@@ -1,6 +1,8 @@
 # Feature 416 probe helpers: window captures (PrintWindow) and pixel comparisons.
 # Dot-sourced by iconset416_probe.ps1 after specs\098-long-path-overruns\probe\fix_probe_lib.ps1.
 Add-Type -AssemblyName System.Drawing
+# feature 543: every picture comes from the shared helper - the real screen never shows in one
+. (Join-Path $PSScriptRoot '..\..\..\tools\probe_capture.ps1')
 if (-not ('Cap416' -as [type])) {
     Add-Type -ReferencedAssemblies System.Drawing -TypeDefinition @'
 using System;
@@ -20,7 +22,7 @@ public static class Cap416
     [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
     [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
     [DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr h, out RECT r);
-    [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h, IntPtr dc, uint flags);
+    public static Func<IntPtr, uint, Bitmap> Shot; // feature 543: the shared helper takes the pictures
     [DllImport("user32.dll")] public static extern int GetDlgCtrlID(IntPtr h);
     [DllImport("user32.dll")] public static extern IntPtr GetParent(IntPtr h);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassNameW(IntPtr h, StringBuilder s, int n);
@@ -39,19 +41,10 @@ public static class Cap416
         return list.ToArray();
     }
 
-    // the window's client area as the program paints it (PW_CLIENTONLY | PW_RENDERFULLCONTENT when 'full')
+    // the window's client area as the program paints it (as composed when 'full')
     public static Bitmap Capture(IntPtr h, bool full)
     {
-        RECT r; GetClientRect(h, out r);
-        int w = Math.Max(1, r.right), hh = Math.Max(1, r.bottom);
-        var bmp = new Bitmap(w, hh, PixelFormat.Format32bppRgb);
-        using (var g = Graphics.FromImage(bmp))
-        {
-            IntPtr dc = g.GetHdc();
-            PrintWindow(h, dc, full ? 3u : 1u);
-            g.ReleaseHdc(dc);
-        }
-        return bmp;
+        return Shot(h, full ? 2u : 0u);
     }
 
     // the part of a window's capture that a child covers (client coordinates of 'top')
@@ -112,6 +105,7 @@ public static class Cap416
 }
 '@
 }
+[Cap416]::Shot = [TcProbeCapture]::RenderedClientCall
 
 # the visible descendants of 'Top' of class 'Cls', top-left first
 function Get-Desc([IntPtr]$Top, [string]$Cls) {

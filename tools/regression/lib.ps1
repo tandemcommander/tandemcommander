@@ -15,6 +15,8 @@ if ($env:USERNAME -ne 'WDAGUtilityAccount') {
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 if (-not ('Tc523.Win' -as [type])) { Add-Type -Path (Join-Path $PSScriptRoot 'native.cs') -ReferencedAssemblies System.Drawing }
 
+. (Join-Path $PSScriptRoot '..\probe_capture.ps1') # the only way a picture is taken (feature 543)
+
 $MainClass = 'TandemCommanderMainWindowVer01'
 $ListClass = 'SalamanderItemsBox'
 $ViewerClass = "Salamander's Viewer Window"
@@ -48,7 +50,7 @@ function Shot([string]$name, [IntPtr]$h) {
     $name = ($name -replace '[^A-Za-z0-9_.-]', '_'); if ($name.Length -gt 100) { $name = $name.Substring(0, 100) }
     $dir = Join-Path $StateOut 'shots'; [void][IO.Directory]::CreateDirectory($dir)
     $p = Join-Path $dir "$name.png"
-    try { if ([Tc523.Win]::Capture($h, $p)) { return $p } } catch {}
+    try { if (Save-ProbeCapture -Hwnd $h -Path $p) { return $p } } catch {}
     return ''
 }
 function Wait-Until([scriptblock]$cond, [double]$sec = 10, [int]$pollMs = 200) {

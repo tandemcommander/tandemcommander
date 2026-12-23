@@ -5,8 +5,6 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
-using System.Drawing;
-using System.Drawing.Imaging;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
@@ -472,7 +470,6 @@ namespace Tc523
         [DllImport("user32.dll", SetLastError = true)] static extern IntPtr SendMessageTimeoutW(IntPtr h, uint msg, IntPtr w, IntPtr l, uint flags, uint timeout, out IntPtr res);
         [DllImport("user32.dll", CharSet = CharSet.Unicode, EntryPoint = "SendMessageTimeoutW")] static extern IntPtr SendStr(IntPtr h, uint msg, IntPtr w, string l, uint flags, uint timeout, out IntPtr res);
         [DllImport("user32.dll", CharSet = CharSet.Unicode, EntryPoint = "SendMessageTimeoutW")] static extern IntPtr SendBuf(IntPtr h, uint msg, IntPtr w, [Out] char[] l, uint flags, uint timeout, out IntPtr res);
-        [DllImport("user32.dll")] static extern bool PrintWindow(IntPtr h, IntPtr hdc, uint flags);
         [DllImport("kernel32.dll", SetLastError = true)] static extern IntPtr OpenProcess(uint access, bool inherit, uint pid);
         [DllImport("kernel32.dll", SetLastError = true)] static extern IntPtr VirtualAllocEx(IntPtr p, IntPtr addr, UIntPtr size, uint type, uint protect);
         [DllImport("kernel32.dll", SetLastError = true)] static extern bool VirtualFreeEx(IntPtr p, IntPtr addr, UIntPtr size, uint type);
@@ -527,23 +524,6 @@ namespace Tc523
             if (SendBuf(h, 0x000D, (IntPtr)buf.Length, buf, 2, timeout, out res) == IntPtr.Zero) return "";
             int n = (int)res.ToInt64(); if (n < 0) n = 0; if (n > buf.Length) n = buf.Length;
             return new string(buf, 0, n);
-        }
-        public static bool Capture(IntPtr h, string file)
-        {
-            RECT r; if (!GetWindowRect(h, out r)) return false;
-            int w = r.Right - r.Left, hh = r.Bottom - r.Top; if (w <= 0 || hh <= 0) return false;
-            using (var bmp = new Bitmap(w, hh))
-            {
-                using (var g = Graphics.FromImage(bmp))
-                {
-                    IntPtr dc = g.GetHdc();
-                    bool ok = PrintWindow(h, dc, 2 /*PW_RENDERFULLCONTENT*/);
-                    g.ReleaseHdc(dc);
-                    if (!ok) return false;
-                }
-                bmp.Save(file, ImageFormat.Png);
-            }
-            return true;
         }
         // list-view of another (64-bit) process: count and the texts of the first `cols` columns, tab separated
         public static int LvCount(IntPtr lv) { return (int)SendR(lv, 0x1004 /*LVM_GETITEMCOUNT*/, 0, 0, 10000); }

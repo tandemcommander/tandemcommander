@@ -90,7 +90,7 @@ try {
     $s = Stat $w.menu ([TcProbeCapture]::Surface($w.menu)); Row 'Surface menu bar kept' ($s -and $s[0] -gt 1 -and $s[0] -lt 300 -and $s[1] -eq 1) "frame with the menu bar $($s[0]) client $($s[1])"
     # a child control: only its area, its own colour
     $kid = [T543]::FindWindowExW($w.child, [IntPtr]::Zero, [IntPtr]::Zero, [IntPtr]::Zero)
-    foreach ($m in 'Client', 'Surface', 'Window') { $b = [TcProbeCapture]::$m($kid); $ok = $b -and $b.Width -eq 200 -and $b.Height -eq 100 -and (($b.GetPixel(5, 5).ToArgb() -band 0xFFFFFF) -eq 0xC80A1E); $t = if ($b) { "$($b.Width)x$($b.Height)"; $b.Dispose() } else { 'null' }; Row "$m child control" ([bool]$ok) $t }
+    foreach ($m in 'Client', 'RenderedClient', 'Surface', 'Window') { $b = [TcProbeCapture]::$m($kid); $ok = $b -and $b.Width -eq 200 -and $b.Height -eq 100 -and (($b.GetPixel(5, 5).ToArgb() -band 0xFFFFFF) -eq 0xC80A1E); $t = if ($b) { "$($b.Width)x$($b.Height)"; $b.Dispose() } else { 'null' }; Row "$m child control" ([bool]$ok) $t }
     # no repaint once the window is prepared
     $n0 = [T543]::SendMessageW($w.painted, 0x8003, [IntPtr]::Zero, [IntPtr]::Zero); $b = [TcProbeCapture]::Surface($w.painted); $b.Dispose(); $n1 = [T543]::SendMessageW($w.painted, 0x8003, [IntPtr]::Zero, [IntPtr]::Zero)
     Row 'Surface asks for no repaint' ($n0 -eq $n1) "paints $n0 -> $n1"

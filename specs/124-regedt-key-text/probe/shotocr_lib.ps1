@@ -8,6 +8,8 @@
 # diacritics folded second (the recognizer of one language does not know every letter of another).
 
 Add-Type -AssemblyName System.Drawing
+# feature 543: every picture comes from the shared helper - the real screen never shows in one
+. (Join-Path $PSScriptRoot '..\..\..\tools\probe_capture.ps1')
 Add-Type -AssemblyName System.Runtime.WindowsRuntime
 if (-not ('Shot124' -as [type])) {
     Add-Type -ReferencedAssemblies System.Drawing -TypeDefinition @'
@@ -19,19 +21,16 @@ public static class Shot124
 {
     [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
     [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out RECT r);
-    [DllImport("user32.dll")] static extern bool PrintWindow(IntPtr h, IntPtr hdc, uint flags);
-    // the whole window (with its frame) into a PNG; false when PrintWindow failed
+    public static Func<IntPtr, uint, Bitmap> Take; // feature 543: the shared helper takes the pictures
+    // the whole window (with its frame) into a PNG; false when the helper refuses
     public static bool Capture(IntPtr h, string file)
     {
-        RECT r; if (!GetWindowRect(h, out r)) return false;
-        int w = r.Right - r.Left, hh = r.Bottom - r.Top; if (w <= 0 || hh <= 0) return false;
-        bool ok;
-        using (var bmp = new Bitmap(w, hh))
+        using (var bmp = Take(h, 2))
         {
-            using (var g = Graphics.FromImage(bmp)) { IntPtr dc = g.GetHdc(); ok = PrintWindow(h, dc, 2); g.ReleaseHdc(dc); }
+            if (bmp == null) return false;
             bmp.Save(file, System.Drawing.Imaging.ImageFormat.Png);
+            return true;
         }
-        return ok;
     }
     // the rectangle of 'child' (screen coordinates) relative to the window rectangle of 'top'
     public static int[] RelRect(IntPtr top, IntPtr child)
@@ -85,6 +84,7 @@ public static class Shot124
 }
 '@
 }
+[Shot124]::Take = [TcProbeCapture]::WindowCall
 
 [void][Windows.Storage.StorageFile, Windows.Storage, ContentType = WindowsRuntime]
 [void][Windows.Graphics.Imaging.BitmapDecoder, Windows.Graphics, ContentType = WindowsRuntime]

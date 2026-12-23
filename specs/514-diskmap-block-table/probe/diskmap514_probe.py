@@ -32,32 +32,21 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "428-portable-build", "probe"))
 import notrace_probe as P  # noqa: E402
 
-u32, g32 = P.u32, ctypes.WinDLL("gdi32")
+u32 = P.u32
 k32 = ctypes.WinDLL("kernel32", use_last_error=True)
 psapi = ctypes.WinDLL("psapi")
 ROOT = os.path.join(os.environ["TEMP"], "tc514")
 DM, VIEW = "Zar.DM.MainWin.WC", "Zar.DM.DMView.WC"
 CDB = r"C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\cdb.exe"
 REPORTS = os.path.join(os.environ["LOCALAPPDATA"], "Tandem Commander")
-for f, a, r in (("GetWindowDC", [wintypes.HWND], wintypes.HDC), ("PrintWindow", [wintypes.HWND, wintypes.HDC, wintypes.UINT], wintypes.BOOL),
-                ("GetClientRect", [wintypes.HWND, ctypes.POINTER(wintypes.RECT)], wintypes.BOOL), ("GetMenu", [wintypes.HWND], wintypes.HMENU),
-                ("GetMenuState", [wintypes.HMENU, wintypes.UINT, wintypes.UINT], wintypes.UINT), ("ReleaseDC", [wintypes.HWND, wintypes.HDC], ctypes.c_int),
+for f, a, r in (("GetClientRect", [wintypes.HWND, ctypes.POINTER(wintypes.RECT)], wintypes.BOOL), ("GetMenu", [wintypes.HWND], wintypes.HMENU),
+                ("GetMenuState", [wintypes.HMENU, wintypes.UINT, wintypes.UINT], wintypes.UINT),
                 ("SetWindowPos", [wintypes.HWND, wintypes.HWND] + [ctypes.c_int] * 4 + [wintypes.UINT], wintypes.BOOL)):
     getattr(u32, f).argtypes, getattr(u32, f).restype = a, r
-g32.CreateCompatibleDC.argtypes, g32.CreateCompatibleDC.restype = [wintypes.HDC], wintypes.HDC
-g32.SelectObject.argtypes, g32.SelectObject.restype = [wintypes.HDC, wintypes.HGDIOBJ], wintypes.HGDIOBJ
-g32.DeleteObject.argtypes, g32.DeleteDC.argtypes = [wintypes.HGDIOBJ], [wintypes.HDC]
-g32.CreateDIBSection.argtypes = [wintypes.HDC, ctypes.c_void_p, wintypes.UINT, ctypes.POINTER(ctypes.c_void_p), wintypes.HANDLE, wintypes.DWORD]
-g32.CreateDIBSection.restype = wintypes.HBITMAP
 k32.CreateJobObjectW.restype = wintypes.HANDLE
 k32.AssignProcessToJobObject.argtypes = [wintypes.HANDLE, wintypes.HANDLE]
 k32.SetInformationJobObject.argtypes = [wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD]
 psapi.GetProcessMemoryInfo.argtypes = [wintypes.HANDLE, ctypes.c_void_p, wintypes.DWORD]
-
-
-class BIH(ctypes.Structure):
-    _fields_ = [("size", wintypes.DWORD), ("w", wintypes.LONG), ("h", wintypes.LONG), ("planes", wintypes.WORD), ("bits", wintypes.WORD),
-                ("comp", wintypes.DWORD), ("img", wintypes.DWORD), ("x", wintypes.LONG), ("y", wintypes.LONG), ("used", wintypes.DWORD), ("imp", wintypes.DWORD)]
 
 
 class LIMIT(ctypes.Structure):  # JOBOBJECT_EXTENDED_LIMIT_INFORMATION
@@ -86,33 +75,22 @@ def limit(p, job, headroom):  # bytes over what the process has now; None = no l
 
 
 def grab(h, path):
-    """The window's client area through PrintWindow (never the screen); returns (w, h, bytes BGRX)."""
-    r = wintypes.RECT()
-    u32.GetClientRect(h, ctypes.byref(r))
-    w, ht = r.right, r.bottom
-    dc = u32.GetWindowDC(h)
-    mem = g32.CreateCompatibleDC(dc)
-    bi = BIH(ctypes.sizeof(BIH), w, -ht, 1, 32, 0, 0, 0, 0, 0, 0)
-    bits = ctypes.c_void_p()
-    bmp = g32.CreateDIBSection(mem, ctypes.byref(bi), 0, ctypes.byref(bits), None, 0)
-    old = g32.SelectObject(mem, bmp)
-    u32.PrintWindow(h, mem, 1)
-    g32.GdiFlush()
-    data = ctypes.string_at(bits, w * ht * 4)
-    g32.SelectObject(mem, old)
-    g32.DeleteObject(bmp)
-    g32.DeleteDC(mem)
-    u32.ReleaseDC(h, dc)
-    with open(path, "wb") as f:
-        f.write(b"BM" + (54 + len(data)).to_bytes(4, "little") + b"\0" * 4 + (54).to_bytes(4, "little") + bytes(bi) + data)
-    return w, ht, data
+    """The window's client area from the shared capture helper (feature 543); returns (w, h, bytes BGRX)."""
+    cmd = ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", os.path.join(HERE, "..", "..", "..", "tools", "probe_capture.ps1")]
+    subprocess.run(cmd + ["-Hwnd", str(int(h)), "-Path", path, "-Mode", "RenderedClient"], check=True, timeout=60)
+    with open(path, "rb") as f:
+        bmp = f.read()
+    off, w, ht = (int.from_bytes(bmp[i:i + 4], "little", signed=True) for i in (10, 18, 22))
+    assert int.from_bytes(bmp[28:30], "little") == 32
+    rows = [bmp[off + y * w * 4:off + (y + 1) * w * 4] for y in range(abs(ht))]
+    return w, abs(ht), b"".join(reversed(rows) if ht > 0 else rows)
 
 
-def black_share(shot):
+def black_share(shot):  # nothing painted: black, or the grey of the capture helper
     w, h, d = shot
     n = w * h
     px = memoryview(d).cast("I")
-    return sum(1 for i in range(0, n, 7) if px[i] & 0xFFFFFF == 0) / (n / 7.0)
+    return sum(1 for i in range(0, n, 7) if px[i] & 0xFFFFFF in (0, 0x808080)) / (n / 7.0)
 
 
 def text_shown(shot):

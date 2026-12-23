@@ -47,6 +47,8 @@ $PopupClass = 'PopupMenuClass'
 if ([IO.Directory]::Exists($CapDir)) { Get-ChildItem -LiteralPath $CapDir -Filter '*.png' | Remove-Item -Force }
 [void][IO.Directory]::CreateDirectory($CapDir)
 
+# feature 543: every picture comes from the shared helper - the real screen never shows in one
+. (Join-Path $PSScriptRoot '..\..\..\tools\probe_capture.ps1')
 # review round 3 (S1, S2): the hot key field read from the dialog's own surface (BitBlt from its
 # window DC, no repaint asked) - a PrintWindow capture can miss that field's paint under load
 if (-not ('HkSurf511' -as [type])) {
@@ -61,23 +63,7 @@ public static class HkSurf511
     [DllImport("user32.dll")] public static extern bool EnableWindow(IntPtr h, bool e);
     [DllImport("user32.dll")] public static extern bool RedrawWindow(IntPtr h, ref RECT r, IntPtr g, uint f);
     [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
-    [DllImport("user32.dll")] public static extern IntPtr GetWindowDC(IntPtr h);
-    [DllImport("user32.dll")] public static extern int ReleaseDC(IntPtr h, IntPtr dc);
     [DllImport("user32.dll")] public static extern uint GetGuiResources(IntPtr p, uint f);
-    [DllImport("gdi32.dll")] public static extern bool BitBlt(IntPtr d, int x, int y, int w, int h, IntPtr s, int sx, int sy, uint rop);
-    public static System.Drawing.Bitmap Surface(IntPtr dlg)
-    {
-        RECT r; GetWindowRect(dlg, out r);
-        int w = r.right - r.left, hh = r.bottom - r.top;
-        var bmp = new System.Drawing.Bitmap(w, hh, System.Drawing.Imaging.PixelFormat.Format32bppRgb);
-        using (var g = System.Drawing.Graphics.FromImage(bmp))
-        {
-            IntPtr dc = g.GetHdc(); IntPtr src = GetWindowDC(dlg);
-            BitBlt(dc, 0, 0, w, hh, src, 0, 0, 0x00CC0020);
-            ReleaseDC(dlg, src); g.ReleaseHdc(dc);
-        }
-        return bmp;
-    }
 }
 '@
 }
@@ -99,7 +85,7 @@ public static class Px511
     public static Bitmap WholeTimed(IntPtr h, int ms) { var t = System.Threading.Tasks.Task.Run(() => Whole(h)); return t.Wait(ms) ? t.Result : null; }
     public static bool RepaintTimed(IntPtr h, int ms) { var t = System.Threading.Tasks.Task.Run(() => Repaint(h)); return t.Wait(ms); }
     [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
-    [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h, IntPtr dc, uint flags);
+    public static Func<IntPtr, uint, Bitmap> Shot; // feature 543: the shared helper takes the pictures
     [DllImport("user32.dll")] public static extern bool PostMessageW(IntPtr h, uint m, IntPtr w, IntPtr l);
     [DllImport("user32.dll")] static extern bool RedrawWindow(IntPtr h, IntPtr r, IntPtr g, uint f);
     [DllImport("user32.dll")] static extern IntPtr GetWindowLongPtrW(IntPtr h, int i);
@@ -109,11 +95,7 @@ public static class Px511
     // the whole window (frame included) as the program paints it
     public static Bitmap Whole(IntPtr h)
     {
-        RECT r; GetWindowRect(h, out r);
-        int w = Math.Max(1, r.right - r.left), hh = Math.Max(1, r.bottom - r.top);
-        var bmp = new Bitmap(w, hh, PixelFormat.Format32bppRgb);
-        using (var g = Graphics.FromImage(bmp)) { IntPtr dc = g.GetHdc(); PrintWindow(h, dc, 2u); g.ReleaseHdc(dc); }
-        return bmp;
+        return Shot(h, 2);
     }
     public static int[] Px(Bitmap b)
     {
@@ -199,6 +181,7 @@ public static class Px511
 }
 '@
 }
+[Px511]::Shot = [TcProbeCapture]::WindowCall
 
 function Guard-Mine {
     # the maintainer's own instance must never run beside the probe's (they share the registry key)
@@ -244,7 +227,7 @@ function Capture-AnyPopup([int]$Id, [scriptblock]$Trigger, [IntPtr]$Owner, [stri
         $cls = [Drv098f]::Cls($p[0])
         $cap = Stable-Capture $p[0]
         $alive = [Drv098f]::IsWindow($p[0]) -and $cls -ne ''
-        if ($alive -and $cap.Width -gt 30 -and $cap.Height -gt 20) { $bm = $cap } else { $cap.Dispose(); Out ("  {0} {1}: the popup closed before its capture - opened again" -f $Tag, $Theme) }
+        if ($alive -and $cap -and $cap.Width -gt 30 -and $cap.Height -gt 20) { $bm = $cap } else { if ($cap) { $cap.Dispose() }; Out ("  {0} {1}: the popup closed before its capture - opened again" -f $Tag, $Theme) }
         # close it: Escape to the popup, cancel mode to its owner
         foreach ($h in @(Popups-Any $Id)) { [void][Px511]::PostMessageW($h, 0x0100, [IntPtr]0x1B, [IntPtr]1); [void][Px511]::PostMessageW($h, 0x0101, [IntPtr]0x1B, [IntPtr]0xC0000001) }
         if ($Owner -ne [IntPtr]::Zero) { [void][Px511]::PostMessageW($Owner, 0x001F, [IntPtr]::Zero, [IntPtr]::Zero) }
@@ -349,8 +332,7 @@ function Run-PluginSheets([int]$Id, [string]$Theme) {
                 # path (PrintWindow 0: WM_PRINT) and as composed (2: PW_RENDERFULLCONTENT)
                 foreach ($fl in @(0, 2)) {
                     $tr = Rect-Of $tab; $tw = $tr.right - $tr.left; $th = $tr.bottom - $tr.top
-                    $tb = New-Object Drawing.Bitmap $tw, $th, ([Drawing.Imaging.PixelFormat]::Format32bppRgb)
-                    $gg = [Drawing.Graphics]::FromImage($tb); $hdc = $gg.GetHdc(); [void][Px511]::PrintWindow($tab, $hdc, [uint32]$fl); $gg.ReleaseHdc($hdc); $gg.Dispose()
+                    $tb = [TcProbeCapture]::Window($tab, [uint32]$fl); if ($null -eq $tb) { continue }
                     Save-Png $tb (Join-Path $CapDir ("dlg_{0}{1}_{2}_tabonly{3}.png" -f $tag, $page, $Theme, $fl))
                     $tp = [Px511]::Px($tb); $m = [Px511]::Mode($tp, $tw, 0, 0, $tw, [Math]::Min($th, 26)); $odd = 0
                     for ($y = 0; $y -lt [Math]::Min($th, 26); $y++) { for ($x = 0; $x -lt $tw; $x++) { if ($tp[$y * $tw + $x] -ne $m) { $odd++ } } }
@@ -405,6 +387,8 @@ function Try-Open([int]$Id, [IntPtr]$Bar, [int]$X, [int[]]$Keys, [int]$Want) {
     Start-Sleep -Milliseconds 80
     $res = @()
     foreach ($h in ($p | Sort-Object { (Rect-Of $_).left })) { $res += [pscustomobject]@{ H = $h; Left = (Rect-Of $h).left; Bmp = (Stable-Capture $h) } }
+    # feature 543: a popup that closed itself meanwhile gives no picture - the caller opens it again
+    if (@($res | Where-Object { $null -eq $_.Bmp }).Count) { foreach ($q in $res) { if ($q.Bmp) { $q.Bmp.Dispose() } }; return @() }
     return $res
 }
 # a popup captured only once it is fully painted: two captures 60 ms apart must be equal (at most
@@ -414,6 +398,7 @@ function Stable-Capture([IntPtr]$H) {
     for ($i = 0; $i -lt 6; $i++) {
         Start-Sleep -Milliseconds 60
         $b = [Px511]::Whole($H)
+        if ($null -eq $a -or $null -eq $b) { if ($a) { $a.Dispose() }; if ($b) { $b.Dispose() }; Out "  no picture of a popup: $([TcProbeCapture]::Refusal)"; return $null }
         $same = ([Cap416]::Diff($a, $b) -eq 0)
         $a.Dispose(); $a = $b
         if ($same) { break }
@@ -615,7 +600,7 @@ function Hot-Key-States([int]$Id, [IntPtr]$D, [string]$Theme) {
     foreach ($st in $steps) {
         & $st.Do
         Start-Sleep -Milliseconds 600
-        $b = [HkSurf511]::Surface($D)
+        $b = [TcProbeCapture]::Surface($D)
         Save-Png $b (Join-Path $CapDir ("hotkey_{0}_{1}.png" -f $st.Tag, $Theme))
         $px = [Px511]::Px($b); $r = Win-Rel $D $hk
         $dis = ($st.Tag -eq 'disabled')
@@ -792,15 +777,19 @@ function Run-Theme([int]$Theme) {
         }
         # ---- PictView's context menu (right button in the image window)
         if ($rend) {
-            $p = @()
-            for ($try = 0; $try -lt 3 -and -not $p.Count; $try++) {
+            $bm = $null; $p = @()
+            for ($try = 0; $try -lt 4 -and -not $bm; $try++) {
                 for ($w = 0; $w -lt 30 -and (Popups $id).Count; $w++) { Start-Sleep -Milliseconds 100 }
                 [void][Px511]::PostMessageW($rend, 0x0204, [IntPtr]2, [IntPtr]((100 -shl 16) -bor 100))
                 [void][Px511]::PostMessageW($rend, 0x0205, [IntPtr]::Zero, [IntPtr]((100 -shl 16) -bor 100))
                 $sw = [Diagnostics.Stopwatch]::StartNew()
                 while ($sw.Elapsed.TotalSeconds -lt 1.5) { $p = @(Popups $id); if ($p.Count) { break }; Start-Sleep -Milliseconds 15 }
+                if (-not $p.Count) { continue }
+                for ($s = 0; $s -lt 20; $s++) { $q = Rect-Of $p[0]; if (($q.right - $q.left) -gt 30 -and ($q.bottom - $q.top) -gt 20) { break }; Start-Sleep -Milliseconds 30 }
+                Start-Sleep -Milliseconds 110
+                $bm = Stable-Capture $p[0]
             }
-            if ($p.Count) { for ($s = 0; $s -lt 20; $s++) { $q = Rect-Of $p[0]; if (($q.right - $q.left) -gt 30 -and ($q.bottom - $q.top) -gt 20) { break }; Start-Sleep -Milliseconds 30 }; Start-Sleep -Milliseconds 110; $bm = Stable-Capture $p[0]; Measure-Bmp $bm 'pv_context' $t; $bm.Dispose() } else { Row $t 'MENU-pv_context' 'FAIL' 'the context menu did not open' }
+            if ($bm) { Measure-Bmp $bm 'pv_context' $t; $bm.Dispose() } else { Row $t 'MENU-pv_context' 'FAIL' 'the context menu did not open, or closed before its picture' }
             for ($w = 0; $w -lt 30 -and (Popups $id).Count; $w++) { Start-Sleep -Milliseconds 100 }
         }
         # ---- the viewer's other faces, for the UI review

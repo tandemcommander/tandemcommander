@@ -12,6 +12,8 @@
     Helpers: Get-GitFrame, Kid, SendKey, Pump, Snap, GitProcs, Dialog-Row, Read-CommandLog,
     Patch-Runs, Open-GitFromPanel, Set-GcProbeEnv (466), Free-DriveLetter. Pure ASCII.
 #>
+# feature 543: every picture comes from the shared helper - the real screen never shows in one
+. (Join-Path $PSScriptRoot '..\..\..\tools\probe_capture.ps1')
 if (-not ('Tc449' -as [type])) {
     Add-Type -ReferencedAssemblies System.Drawing -TypeDefinition @'
 using System;
@@ -31,7 +33,7 @@ public static class Tc449
     [DllImport("user32.dll")] public static extern bool PeekMessageW(out MSG m, IntPtr h, uint a, uint b, uint remove);
     [DllImport("user32.dll", SetLastError = true)] public static extern IntPtr SendMessageTimeoutW(IntPtr h, uint msg, IntPtr w, IntPtr l, uint flags, uint timeout, out IntPtr result);
     [DllImport("kernel32.dll")] public static extern uint GetCurrentThreadId();
-    [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h, IntPtr hdc, uint flags);
+    public static Func<IntPtr, uint, Bitmap> Take; // feature 543: the shared helper takes the pictures
     [DllImport("user32.dll")] public static extern bool RedrawWindow(IntPtr h, IntPtr rc, IntPtr rgn, uint flags);
     [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
     [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);
@@ -69,33 +71,13 @@ public static class Tc449
         return err;
     }
 
-    public static string Shot(IntPtr h, string file)
+    public static string Shot(IntPtr h, string file) { return Save(Take(h, 2), file); }
+    // the window painting itself (WM_PRINT), for a window PrintWindow renders badly as composed
+    public static string ScreenShot(IntPtr h, string file) { return Save(Take(h, 0), file); }
+    static string Save(Bitmap bmp, string file)
     {
-        RECT r;
-        if (!GetWindowRect(h, out r)) return "GetWindowRect failed";
-        int w = r.Right - r.Left, hh = r.Bottom - r.Top;
-        if (w <= 0 || hh <= 0) return "empty window";
-        using (var bmp = new Bitmap(w, hh, PixelFormat.Format32bppArgb))
-        {
-            bool ok;
-            using (var g = Graphics.FromImage(bmp)) { IntPtr dc = g.GetHdc(); ok = PrintWindow(h, dc, 2); g.ReleaseHdc(dc); }
-            if (!ok) return "PrintWindow failed";
-            bmp.Save(file, ImageFormat.Png);
-        }
-        return "";
-    }
-    // the window as the screen shows it (the hidden desktop's screen), for a window PrintWindow renders badly
-    public static string ScreenShot(IntPtr h, string file)
-    {
-        RECT r;
-        if (!GetWindowRect(h, out r)) return "GetWindowRect failed";
-        int w = r.Right - r.Left, hh = r.Bottom - r.Top;
-        if (w <= 0 || hh <= 0) return "empty window";
-        using (var bmp = new Bitmap(w, hh, PixelFormat.Format32bppArgb))
-        {
-            using (var g = Graphics.FromImage(bmp)) { IntPtr dc = g.GetHdc(); PrintWindow(h, dc, 0); g.ReleaseHdc(dc); }
-            bmp.Save(file, ImageFormat.Png);
-        }
+        if (bmp == null) return "no picture: the window could not be prepared";
+        using (bmp) bmp.Save(file, ImageFormat.Png);
         return "";
     }
     public static string Geom(IntPtr dlg, IntPtr[] kids)
@@ -177,6 +159,7 @@ public static class Tc449Dbg
 }
 '@
 }
+[Tc449]::Take = [TcProbeCapture]::WindowCall
 
 # ---- command ids from gccmds.h ---------------------------------------------------------------
 $CmdIds = @{}

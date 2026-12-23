@@ -183,22 +183,14 @@ function Capture([string]$exe, [string]$tag) {
     while ($sw.Elapsed.TotalSeconds -lt 30 -and $v -eq [IntPtr]::Zero) { Start-Sleep -Milliseconds 150; $v = Get-Viewer $p.Id }
     if ($v -eq [IntPtr]::Zero) { throw "$tag : the viewer window never appeared" }
 
-    # SWP_NOZORDER=4 | SWP_NOACTIVATE=0x10 are NOT passed: the window must be on
-    # top and active, because this is a screen capture.
+    # on top and active, as a user sees it (SWP_NOZORDER | SWP_NOACTIVATE are NOT passed)
     [void][Rdf]::SetWindowPos($v, [IntPtr]::Zero, $X, $Y, $W, $H, 0)
     [void][Rdf]::SetForegroundWindow($v)
     Start-Sleep -Seconds 3      # let the engine finish painting
 
-    $rc = New-Object Rdf+RECT
-    [void][Rdf]::GetClientRect($v, [ref]$rc)
-    $pt = New-Object Rdf+POINT
-    $pt.X = 0; $pt.Y = 0
-    [void][Rdf]::ClientToScreen($v, [ref]$pt)
-
-    $bmp = New-Object System.Drawing.Bitmap($rc.Right, $rc.Bottom)
-    $g = [System.Drawing.Graphics]::FromImage($bmp)
-    $g.CopyFromScreen($pt.X, $pt.Y, 0, 0, (New-Object System.Drawing.Size($rc.Right, $rc.Bottom)))
-    $g.Dispose()
+    # feature 543: from the shared helper, never a copy of the screen
+    $bmp = [TcProbeCapture]::RenderedClient($v)
+    if ($null -eq $bmp) { throw "no picture of the viewer ($tag): the window could not be prepared" }
 
     $png = Join-Path $OutDir "render-$tag.png"
     $bmp.Save($png, [System.Drawing.Imaging.ImageFormat]::Png)
@@ -213,7 +205,7 @@ function Capture([string]$exe, [string]$tag) {
     }
     if (Get-Process -Id $p.Id -ErrorAction SilentlyContinue) { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue }
 
-    Write-Host ("  captured {0}: {1}x{2} -> {3}" -f $tag, $rc.Right, $rc.Bottom, $png)
+    Write-Host ("  captured {0}: {1}x{2} -> {3}" -f $tag, $bmp.Width, $bmp.Height, $png)
     return @{ Bitmap = $bmp; Path = $png }
 }
 

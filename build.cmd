@@ -344,6 +344,16 @@ if errorlevel 1 (
     exit /b 1
 )
 
+:: Feature 543: a GUI probe takes a picture only through tools\probe_capture.ps1 - any other way can show
+:: the real screen of the person at the computer in a committed picture; the scripts written before are
+:: listed in tools\probe_captures.tsv and their number can only fall.
+python "%~dp0tools\check_probe_captures.py"
+if errorlevel 1 (
+    echo.
+    echo Probe capture check FAILED - see the lines above ^(feature 543^).
+    exit /b 1
+)
+
 :: Feature 420: the program pins the signer of the installers it downloads; the pin must be the
 :: certificate of tools\codesign\codesign.cfg, or every automatic update would be refused.
 python "%~dp0tools\check_update_pin.py"

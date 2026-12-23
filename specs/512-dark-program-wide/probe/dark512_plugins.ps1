@@ -33,6 +33,8 @@ $ErrorActionPreference = 'Stop'
 $Repo = [IO.Path]::GetFullPath($Repo)
 $Exe = [IO.Path]::GetFullPath($Exe)
 . (Join-Path $Repo 'specs\098-long-path-overruns\probe\fix_probe_lib.ps1')
+# feature 543: every picture comes from the shared helper - the real screen never shows in one
+. (Join-Path $PSScriptRoot '..\..\..\tools\probe_capture.ps1')
 . (Join-Path $Repo 'specs\416-fluent-icon-set\probe\capture416_lib.ps1')
 
 # ---- the mutex, before anything else -----------------------------------------------------------
@@ -85,6 +87,8 @@ using System.Text;
 using System.Threading;
 public static class Pl512
 {
+    public static Func<IntPtr, uint, Bitmap> Shot; // feature 543: the shared helper takes the pictures
+    public static Func<IntPtr, Bitmap> Surf;
     [StructLayout(LayoutKind.Sequential)] public struct RECT { public int left, top, right, bottom; }
     [StructLayout(LayoutKind.Sequential)] public struct POINT { public int x, y; }
     [StructLayout(LayoutKind.Sequential)] public struct MENUBARINFO { public int cbSize; public RECT rcBar; public IntPtr hMenu; public IntPtr hwndMenu; public int flags; }
@@ -98,12 +102,8 @@ public static class Pl512
     [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
     [DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr h, out RECT r);
     [DllImport("user32.dll")] public static extern bool ClientToScreen(IntPtr h, ref POINT p);
-    [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h, IntPtr dc, uint flags);
     [DllImport("user32.dll")] public static extern bool PostMessageW(IntPtr h, uint m, IntPtr w, IntPtr l);
     [DllImport("user32.dll")] static extern IntPtr SendMessageTimeoutW(IntPtr h, uint m, IntPtr w, IntPtr l, uint f, uint t, out IntPtr r);
-    [DllImport("user32.dll")] static extern IntPtr GetWindowDC(IntPtr h);
-    [DllImport("user32.dll")] static extern int ReleaseDC(IntPtr h, IntPtr dc);
-    [DllImport("gdi32.dll")] static extern bool BitBlt(IntPtr d, int x, int y, int w, int h, IntPtr s, int sx, int sy, uint rop);
     [DllImport("user32.dll")] static extern bool RedrawWindow(IntPtr h, IntPtr r, IntPtr g, uint f);
     [DllImport("user32.dll")] static extern IntPtr GetWindowLongPtrW(IntPtr h, int i);
     [DllImport("user32.dll")] public static extern IntPtr GetWindow(IntPtr h, uint cmd);
@@ -195,9 +195,6 @@ public static class Pl512
     [DllImport("user32.dll", EntryPoint = "GetWindowRect")] static extern bool FxGetWindowRect(IntPtr h, out FxRECT r);
     [DllImport("user32.dll", EntryPoint = "GetClientRect")] static extern bool FxGetClientRect(IntPtr h, out FxRECT r);
     [DllImport("user32.dll", EntryPoint = "ClientToScreen")] static extern bool FxClientToScreen(IntPtr h, ref FxPOINT p);
-    [DllImport("user32.dll", EntryPoint = "GetWindowDC")] static extern IntPtr FxGetWindowDC(IntPtr h);
-    [DllImport("user32.dll", EntryPoint = "ReleaseDC")] static extern int FxReleaseDC(IntPtr h, IntPtr dc);
-    [DllImport("gdi32.dll", EntryPoint = "BitBlt")] static extern bool FxBitBlt(IntPtr d, int x, int y, int w, int h, IntPtr s, int sx, int sy, uint rop);
     public static int FxContent(Bitmap b, int x0, int y0, int x1, int y1)
     {
         var d = b.LockBits(new Rectangle(0, 0, b.Width, b.Height), ImageLockMode.ReadOnly, PixelFormat.Format32bppRgb);
@@ -276,9 +273,9 @@ public static class Pl512
             FxPOINT o; o.x = 0; o.y = 0; FxClientToScreen(h, ref o);
             int cx = o.x - r.left, cy = o.y - r.top, cw = cr.right, ch = cr.bottom;
             if (cw < 8 || ch < 8 || cx < 0 || cy < 0 || cx + cw > pw.Width || cy + ch > pw.Height) return pw;
-            using (var s = new Bitmap(pw.Width, pw.Height, PixelFormat.Format32bppRgb))
+            using (var s = Surf(h))
             {
-                using (var g = Graphics.FromImage(s)) { IntPtr dc = g.GetHdc(); IntPtr src = FxGetWindowDC(h); FxBitBlt(dc, 0, 0, pw.Width, pw.Height, src, 0, 0, 0x00CC0020); FxReleaseDC(h, src); g.ReleaseHdc(dc); }
+                if (s == null || s.Width != pw.Width || s.Height != pw.Height) return pw;
                 int a = FxContent(pw, cx, cy, cx + cw, cy + ch), b = FxContent(s, cx, cy, cx + cw, cy + ch);
                 int diff = FxDiff(pw, s, cx, cy, cx + cw, cy + ch), total = ((cw + 1) / 2) * ((ch + 1) / 2);
                 // checker round 1 (N-2): a missing OK / Cancel / Help strip is about 1 % of the client area -
@@ -336,11 +333,8 @@ public static class Pl512
     public static Bitmap Whole(IntPtr h)
     {
         FxMeasure(h);
-        RECT r; GetWindowRect(h, out r);
-        int w = Math.Max(1, r.right - r.left), hh = Math.Max(1, r.bottom - r.top);
-        var bmp = new Bitmap(w, hh, PixelFormat.Format32bppRgb);
-        using (var g = Graphics.FromImage(bmp)) { IntPtr dc = g.GetHdc(); PrintWindow(h, dc, 2u); g.ReleaseHdc(dc); }
-        return FxTruthful(h, bmp);
+        var bmp = Shot(h, 2); // feature 543: the shared helper takes the pictures
+        return bmp == null ? null : FxTruthful(h, bmp);
     }
     // checker iteration 3 preparation (C-1): visible push buttons of the window whose rectangle holds
     // fewer than 20 edge pixels in the capture - a dialog's OK / Cancel / Help not painted at that moment
@@ -372,11 +366,7 @@ public static class Pl512
     static int Lum8(int c) { return (((c >> 16) & 255) * 299 + ((c >> 8) & 255) * 587 + (c & 255) * 114) / 1000; }
     public static Bitmap WholeFlags(IntPtr h, uint flags)
     {
-        RECT r; GetWindowRect(h, out r);
-        int w = Math.Max(1, r.right - r.left), hh = Math.Max(1, r.bottom - r.top);
-        var bmp = new Bitmap(w, hh, PixelFormat.Format32bppRgb);
-        using (var g = Graphics.FromImage(bmp)) { IntPtr dc = g.GetHdc(); PrintWindow(h, dc, flags); g.ReleaseHdc(dc); }
-        return bmp;
+        return Shot(h, flags);
     }
     public static Bitmap WholeFlagsTimed(IntPtr h, uint flags, int ms) { var t = System.Threading.Tasks.Task.Run(() => WholeFlags(h, flags)); return t.Wait(ms) ? t.Result : null; }
     [DllImport("user32.dll")] static extern int GetDlgCtrlID(IntPtr h);
@@ -452,48 +442,6 @@ public static class Pl512
     // a capture given up after 'ms' (null: blocked - File Comparator's Colors page in Dark, 511)
     public static Bitmap WholeTimed(IntPtr h, int ms) { var t = System.Threading.Tasks.Task.Run(() => Whole(h)); return t.Wait(ms) ? t.Result : null; }
     // the window's own surface read from its window DC (no repaint asked)
-    // feature 512 N-B: the frame of a captioned top-level window (title bar, borders) is drawn by DWM,
-    // not by the window; on the hidden desktop the window DC holds the maintainer's real screen there.
-    // Every window-DC capture masks that frame grey, so no capture can show his screen.
-    [DllImport("user32.dll", EntryPoint = "GetWindowLongW")] static extern int NbGetWindowLong(IntPtr h, int i);
-    [DllImport("user32.dll", EntryPoint = "GetWindowRect")] static extern bool NbGetWindowRect(IntPtr h, out NbRECT r);
-    [DllImport("user32.dll", EntryPoint = "ClientToScreen")] static extern bool NbClientToScreen(IntPtr h, ref NbPOINT p);
-    [DllImport("user32.dll", EntryPoint = "GetMenuBarInfo")] static extern bool NbGetMenuBarInfo(IntPtr h, int obj, int item, ref NbMENUBARINFO m);
-    [StructLayout(LayoutKind.Sequential)] public struct NbRECT { public int left, top, right, bottom; }
-    [StructLayout(LayoutKind.Sequential)] public struct NbPOINT { public int x, y; }
-    [StructLayout(LayoutKind.Sequential)] public struct NbMENUBARINFO { public int cbSize; public NbRECT rcBar; public IntPtr hMenu, hwndMenu; public int flags; }
-    public static void MaskFrame(IntPtr h, Bitmap b)
-    {
-        int st = NbGetWindowLong(h, -16);
-        if ((st & 0x40000000) != 0 || (st & 0x00C00000) != 0x00C00000) return; // a child or no caption: no DWM frame
-        NbRECT wr; NbGetWindowRect(h, out wr);
-        NbPOINT o; o.x = 0; o.y = 0; NbClientToScreen(h, ref o);
-        int side = Math.Max(0, o.x - wr.left), top = Math.Max(0, o.y - wr.top);
-        var m = new NbMENUBARINFO(); m.cbSize = Marshal.SizeOf(typeof(NbMENUBARINFO));
-        if (NbGetMenuBarInfo(h, unchecked((int)0xFFFFFFFD), 0, ref m) && m.rcBar.bottom > m.rcBar.top) top = Math.Max(0, Math.Min(top, m.rcBar.top - wr.top));
-        using (var g = Graphics.FromImage(b))
-        using (var br = new SolidBrush(Color.FromArgb(128, 128, 128)))
-        {
-            g.FillRectangle(br, 0, 0, b.Width, top);
-            g.FillRectangle(br, 0, 0, side, b.Height);
-            g.FillRectangle(br, b.Width - side, 0, side, b.Height);
-            g.FillRectangle(br, 0, b.Height - side, b.Width, side);
-        }
-    }
-    public static Bitmap Surface(IntPtr h)
-    {
-        RECT r; GetWindowRect(h, out r);
-        int w = Math.Max(1, r.right - r.left), hh = Math.Max(1, r.bottom - r.top);
-        var bmp = new Bitmap(w, hh, PixelFormat.Format32bppRgb);
-        using (var g = Graphics.FromImage(bmp))
-        {
-            IntPtr dc = g.GetHdc(); IntPtr src = GetWindowDC(h);
-            BitBlt(dc, 0, 0, w, hh, src, 0, 0, 0x00CC0020);
-            ReleaseDC(h, src); g.ReleaseHdc(dc);
-        }
-        MaskFrame(h, bmp);
-        return bmp;
-    }
     public static int[] Px(Bitmap b)
     {
         var d = b.LockBits(new Rectangle(0, 0, b.Width, b.Height), ImageLockMode.ReadOnly, PixelFormat.Format32bppRgb);
@@ -604,6 +552,7 @@ public static class Pl512
 }
 '@
 }
+[Pl512]::Shot = [TcProbeCapture]::WindowCall; [Pl512]::Surf = [TcProbeCapture]::SurfaceCall
 
 # ---- helpers -------------------------------------------------------------------------------------
 function Want([string]$S) { return (-not $Only) -or (@($Only.Split(',') | ForEach-Object { $_.Trim() }) -contains $S) }
@@ -690,7 +639,7 @@ function Cap-Win([IntPtr]$H, [string]$Id, [string]$Theme, [string]$Window, [stri
     if (-not $NoRepaint) { if (-not [Pl512]::RepaintTimed($H, 15000)) { Not-Driven $Id $Theme $Window $What 'the repaint (RedrawWindow) blocked for 15 s (the program stayed responding?)'; return $false }; Start-Sleep -Milliseconds 300 }
     $b = Stable-Capture $H
     if ($null -eq $b) { Not-Driven $Id $Theme $Window $What 'the capture (PrintWindow) blocked for 15 s'; return $false }
-    $b = Fix-Unpainted $H $b ([Pl512]::UnpaintedButtons($H, $b)) { param($w) [Pl512]::Surface($w) } { param($w, $x) [Pl512]::UnpaintedButtons($w, $x) }
+    $b = Fix-Unpainted $H $b ([Pl512]::UnpaintedButtons($H, $b)) { param($w) [TcProbeCapture]::Surface($w) } { param($w, $x) [Pl512]::UnpaintedButtons($w, $x) }
     Save-Cap $b $Id $Theme $Window $What $State $Notes
     $b.Dispose()
     return $true
@@ -919,11 +868,13 @@ function Scan-Native([int]$Id, [IntPtr]$W, [string]$Area, [string]$WinName, [str
 # PrintWindow(PW_RENDERFULLCONTENT) of the owner-drawn popups held only their first rows
 function Alt-Captures([IntPtr]$Pop, [IntPtr]$HMenu, [string]$IdS, [string]$Theme, [string]$Window, [string]$RowId) {
     if (-not [Drv098f]::IsWindow($Pop)) { return }
-    $s = [Pl512]::Surface($Pop)
+    $s = [TcProbeCapture]::Surface($Pop)
+    if ($null -eq $s) { Out "  $IdS-surface: no picture: $([TcProbeCapture]::Refusal)"; return }
     Save-Cap $s "$IdS-surface" $Theme $Window 'popup read from its window DC (BitBlt)' 'normal' 'second capture method: what is on the popup surface'
     [void](Measure-NativeArrows $s $Pop $HMenu ("{0}-SURFACE" -f $RowId) $Theme)
     $s.Dispose()
     $w = [Pl512]::WholeFlags($Pop, 0)
+    if ($null -eq $w) { Out "  $IdS-wmprint: no picture: $([TcProbeCapture]::Refusal)"; return }
     Save-Cap $w "$IdS-wmprint" $Theme $Window 'popup through PrintWindow(0) (WM_PRINT)' 'normal' 'third capture method: the popup paints itself into the capture'
     [void](Measure-NativeArrows $w $Pop $HMenu ("{0}-WMPRINT" -f $RowId) $Theme)
     $w.Dispose()
@@ -939,7 +890,7 @@ function View-Line([IntPtr]$W, [string]$Area, [string]$Theme, [switch]$NoSave) {
     if ($y1 -le $y0) { $note = ' (no gap: the row just above the client area measured)'; $y0 = $y1 - 1 }
     [void][Pl512]::RepaintTimed($W, 10000); Start-Sleep -Milliseconds 400
     foreach ($kind in @('PrintWindow', 'WindowDC')) {
-        $b = if ($kind -eq 'PrintWindow') { [Pl512]::WholeTimed($W, 15000) } else { [Pl512]::Surface($W) }
+        $b = if ($kind -eq 'PrintWindow') { [Pl512]::WholeTimed($W, 15000) } else { [TcProbeCapture]::Surface($W) }
         if ($null -eq $b) { Rows "VIEW-LINE-$Area" $Theme "$kind capture blocked"; continue }
         $cols = ''
         $n = [Pl512]::Light($b, 110, $x0, $y0, $x1, $y1, [ref]$cols)
@@ -967,6 +918,8 @@ function Try-Open([int]$Id, [IntPtr]$Bar, [int]$X, [int[]]$Keys, [int]$Want) {
     if ($p.Count -lt $Want) { return @() }
     $res = @()
     foreach ($h in ($p | Sort-Object { (Rect-Of $_).left })) { $res += [pscustomobject]@{ H = $h; Left = (Rect-Of $h).left; Bmp = (Stable-Capture $h 0) } }
+    # feature 543: a popup that closed itself meanwhile gives no picture - the caller opens it again
+    if (@($res | Where-Object { $null -eq $_.Bmp }).Count) { foreach ($q in $res) { if ($q.Bmp) { $q.Bmp.Dispose() } }; return @() }
     return $res
 }
 function Close-Core([int]$Id, $Got) {
@@ -1132,7 +1085,7 @@ function Sec-DiagPopup([int]$Id, [string]$T) {
         $p = @(Wait-PopupsStable $Id 1 1.5)
         if ($p.Count) {
             Start-Sleep -Milliseconds 150
-            $a1 = [Pl512]::Surface($p[0]); $a2 = [Pl512]::WholeFlags($p[0], 0); $a3 = [Pl512]::WholeFlags($p[0], 1)
+            $a1 = [TcProbeCapture]::Surface($p[0]); $a2 = [Pl512]::WholeFlags($p[0], 0); $a3 = [Pl512]::WholeFlags($p[0], 1)
             Save-Png $a1 (Join-Path $CapDir 'diag-surface.png'); Save-Png $a2 (Join-Path $CapDir 'diag-wmprint.png'); Save-Png $a3 (Join-Path $CapDir 'diag-client.png')
             Out ("  diag alt: surface {0}; wmprint {1}" -f [Cap416]::Stats($a1), [Cap416]::Stats($a2))
         }
@@ -1321,7 +1274,7 @@ function Sheet-Pages([int]$Id, [IntPtr]$Sh, [string]$Key, [string]$Name, [string
         $note = "page {0} of {1}; capture try {2}{3}" -f ($page + 1), $n, $tries, $sel
         if (-not $si.Ok) {
             # the strip missing in every whole-window capture: the sheet's window DC instead, if it holds it
-            $sf = [Pl512]::Surface($Sh); $s2 = if ($tab) { Strip-Info $sf $Sh $tab $pg } else { $si }
+            $sf = [TcProbeCapture]::Surface($Sh); $s2 = if ($tab) { Strip-Info $sf $Sh $tab $pg } else { $si }
             if ($s2.Ok) { $b.Dispose(); $b = $sf; $si = $s2; $note += '; the whole-window captures lacked the tab strip - this one is read from the window DC (BitBlt)' }
             else { $sf.Dispose(); $note += '; the tab strip is missing in every capture (4 PrintWindow tries and the window DC)' }
         }
@@ -1411,8 +1364,8 @@ function Live-Popup([int]$Id, [IntPtr]$W, [string]$IdS, [string]$Theme, [string]
     $p = @(Open-Native $Id $W $k (Mnemonic ([Pl512]::MenuText($bar, $k))))
     if (-not $p.Count) { Not-Driven $IdS $Theme $Window 'View popup' ("the popup did not open (window activated through its input queue: {0})" -f $act); return }
     Start-Sleep -Milliseconds $NativeSettleMs
-    $sf = [Pl512]::Surface($p[0]); Save-Cap $sf $IdS $Theme $Window 'View popup read from its window DC (BitBlt)' 'normal' 'live switch; opened from the keyboard (first row selected)'; $sf.Dispose()
-    $wp = [Pl512]::WholeFlags($p[0], 0); Save-Cap $wp "$IdS-wmprint" $Theme $Window 'View popup through PrintWindow(0) (WM_PRINT)' 'normal' 'live switch'; $wp.Dispose()
+    $sf = [TcProbeCapture]::Surface($p[0]); if ($sf) { Save-Cap $sf $IdS $Theme $Window 'View popup read from its window DC (BitBlt)' 'normal' 'live switch; opened from the keyboard (first row selected)'; $sf.Dispose() } else { Not-Driven $IdS $Theme $Window 'View popup' "no picture: $([TcProbeCapture]::Refusal)" }
+    $wp = [Pl512]::WholeFlags($p[0], 0); if ($wp) { Save-Cap $wp "$IdS-wmprint" $Theme $Window 'View popup through PrintWindow(0) (WM_PRINT)' 'normal' 'live switch'; $wp.Dispose() } else { Not-Driven "$IdS-wmprint" $Theme $Window 'View popup' "no picture: $([TcProbeCapture]::Refusal)" }
     Close-All-Popups $Id $W
 }
 function Run-Live {

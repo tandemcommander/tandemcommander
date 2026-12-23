@@ -7,6 +7,8 @@ param([string]$Only = "")
 $ErrorActionPreference = "Continue"
 $scratch = "C:\Users\pavel\AppData\Local\Temp\claude\E--Projects-tandemcommander\5e8133f4-e803-4818-badb-8187f76aaa29\scratchpad"
 . "$scratch\Cwd.ps1"
+# feature 543: every picture comes from the shared helper - the real screen never shows in one
+. (Join-Path $PSScriptRoot '..\..\..\tools\probe_capture.ps1')
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Drawing, Microsoft.VisualBasic
 
 if (-not ("W071" -as [type])) {
@@ -164,11 +166,7 @@ function Kill-Shells([datetime]$since) { Get-Process | Where-Object { $shellName
 function Cwd-Of($proc) { try { return [Peb071]::GetCwd($proc.Id) } catch { return "<unreadable: $($_.Exception.Message)>" } }
 function Describe($procs) { ($procs | ForEach-Object { "{0}({1}) cwd=[{2}]" -f $_.ProcessName, $_.Id, (Cwd-Of $_) }) -join "; " }
 function Screenshot([IntPtr]$h, [string]$file) {
-    $r = [W071]::Rect($h)
-    if ($r[2] -le $r[0] -or $r[3] -le $r[1]) { Log "  (screenshot: empty rect for $h)"; return }
-    $bmp = New-Object System.Drawing.Bitmap ($r[2] - $r[0]), ($r[3] - $r[1])
-    $g = [System.Drawing.Graphics]::FromImage($bmp); $g.CopyFromScreen($r[0], $r[1], 0, 0, $bmp.Size)
-    $bmp.Save($file, [System.Drawing.Imaging.ImageFormat]::Png); $g.Dispose(); $bmp.Dispose()
+    if (-not (Save-ProbeCapture -Hwnd $h -Path $file)) { Log "  (screenshot: refused for $h)" }
 }
 function Select-Page([IntPtr]$dlg, [string]$name) {
     # the Command Shell page is the 16th top-level tree item (index 15, inserted after Hot Paths);

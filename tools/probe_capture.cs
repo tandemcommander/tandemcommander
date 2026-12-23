@@ -54,6 +54,11 @@ public static class TcProbeCapture
     public const int Grey = 0x808080;      // the colour of everything nobody painted
     public static int TimeoutMs = 10000;   // how long a window may take to repaint or to render itself
 
+    [ThreadStatic] static string why;
+    // why the last picture of this thread was refused
+    public static string Refusal { get { return why; } }
+    static bool No(string reason) { why = reason; return false; }
+
     static IntPtr Root(IntPtr h) { return GetAncestor(h, 2 /*GA_ROOT*/); }
 
     // the DWM frame of a top-level window as widths from its edges; false = the window has none
@@ -99,9 +104,11 @@ public static class TcProbeCapture
     {
         IntPtr root = Root(h);
         RECT r;
-        if (root == IntPtr.Zero || !IsWindow(root) || !IsWindowVisible(root) || IsIconic(root) || !Answers(root) || !GetWindowRect(root, out r)) return false;
+        if (!Shown(root)) return false;
+        if (!Answers(root)) return No("the window does not answer");
+        if (!GetWindowRect(root, out r)) return No("the window is gone");
         IntPtr dc = GetWindowDC(root);
-        if (dc == IntPtr.Zero) return false;
+        if (dc == IntPtr.Zero) return No("no window DC");
         IntPtr brush = CreateSolidBrush(Grey);
         RECT all = new RECT();
         all.right = r.right - r.left;
@@ -111,7 +118,15 @@ public static class TcProbeCapture
         DeleteObject(brush);
         ReleaseDC(root, dc);
         // RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN | RDW_UPDATENOW | RDW_FRAME
-        return filled && Timed(delegate() { return RedrawWindow(root, IntPtr.Zero, IntPtr.Zero, 0x1 | 0x4 | 0x80 | 0x100 | 0x400); });
+        if (!filled) return No("the surface could not be filled");
+        return Timed(delegate() { return RedrawWindow(root, IntPtr.Zero, IntPtr.Zero, 0x1 | 0x4 | 0x80 | 0x100 | 0x400); }) || No("the window did not repaint in time");
+    }
+
+    static bool Shown(IntPtr root)
+    {
+        if (root == IntPtr.Zero || !IsWindow(root)) return No("the window is gone");
+        if (!IsWindowVisible(root)) return No("the window is hidden");
+        return !IsIconic(root) || No("the window is minimized");
     }
 
     // a copy of the surface of the top-level window, frame as it is
@@ -164,19 +179,41 @@ public static class TcProbeCapture
     // and for a program that paints its own frame: these are prepared before every capture.
     static Bitmap SafeSurface(IntPtr root, out bool marked)
     {
-        marked = true;
-        if (root == IntPtr.Zero || !IsWindowVisible(root) || IsIconic(root)) return null;
-        Bitmap b = RawSurface(root);
-        if (b == null) return null;
-        if (FrameIsGrey(root, b)) return b;
-        b.Dispose();
+        Bitmap b;
+        return Ready(root, true, out marked, out b) ? b : null;
+    }
+
+    // the same without the picture when 'want' is false (a popup lives for a moment only: no needless copies)
+    static bool Ready(IntPtr root, bool want, out bool marked, out Bitmap b)
+    {
+        int l, t, r, m;
+        marked = false;
+        b = null;
+        if (!Shown(root)) return false;
+        bool frame = Frame(root, out l, out t, out r, out m);
+        if (frame)
+        {
+            b = RawSurface(root);
+            if (b == null) return No("the surface could not be read");
+            marked = FrameIsGrey(root, b);
+            if (marked && want) return true;
+            b.Dispose();
+            b = null;
+            if (marked) return true;
+        }
         RECT before;
-        if (!GetWindowRect(root, out before) || !Neutralize(root)) return null;
-        b = RawSurface(root);
-        if (b == null) return null;
-        marked = FrameIsGrey(root, b);
-        if (!SameSize(root, before)) { b.Dispose(); return null; } // a new surface meanwhile
-        return b;
+        if (!GetWindowRect(root, out before)) return No("the window is gone");
+        if (!Neutralize(root)) return false;
+        if (frame || want)
+        {
+            b = RawSurface(root);
+            if (b == null) return No("the surface could not be read");
+            marked = frame && FrameIsGrey(root, b);
+            if (!want) { b.Dispose(); b = null; }
+        }
+        if (SameSize(root, before)) return true; // else a new surface meanwhile
+        if (b != null) { b.Dispose(); b = null; }
+        return No("the window changed its size");
     }
 
     static bool SameSize(IntPtr h, RECT r)
@@ -246,35 +283,52 @@ public static class TcProbeCapture
     }
 
     // the window (or control) as Windows renders it, title bar included
-    public static Bitmap Window(IntPtr h)
+    public static Bitmap Window(IntPtr h) { return Window(h, 2 /*PW_RENDERFULLCONTENT*/); }
+
+    // flags of PrintWindow: 2 = as composed, 0 = the window paints itself (WM_PRINT)
+    public static Bitmap Window(IntPtr h, uint flags)
     {
         IntPtr root = Root(h);
         RECT whole, r;
         bool marked;
-        if (!GetWindowRect(root, out whole)) return null;
-        Bitmap s = SafeSurface(root, out marked);
-        if (s == null) return null;
-        s.Dispose();
-        if (!GetWindowRect(h, out r)) return null;
+        if (!GetWindowRect(root, out whole)) { No("the window is gone"); return null; }
+        Bitmap none;
+        if (!Ready(root, false, out marked, out none)) return null;
+        if (!GetWindowRect(h, out r)) { No("the window is gone"); return null; }
         int w = r.right - r.left, hh = r.bottom - r.top;
-        if (w <= 0 || hh <= 0) return null;
+        if (w <= 0 || hh <= 0) { No("the window is empty"); return null; }
         Bitmap b = new Bitmap(w, hh, PixelFormat.Format32bppRgb);
         bool ok = Timed(delegate()
         {
             using (Graphics g = Graphics.FromImage(b))
             {
                 IntPtr dc = g.GetHdc();
-                bool done = PrintWindow(h, dc, 2 /*PW_RENDERFULLCONTENT*/);
+                bool done = PrintWindow(h, dc, flags);
                 g.ReleaseHdc(dc);
                 return done;
             }
         });
-        if (!ok) return null; // b may still be in use by the thread left behind: not disposed
+        if (!ok) { No("the window did not render itself in time"); return null; } // b may still be in use by the thread left behind: not disposed
         // the surface may have been made again while the window was rendering itself
         bool good = SameSize(root, whole) && SameSize(h, r);
         if (good && marked)
             using (Bitmap again = RawSurface(root)) good = again != null && FrameIsGrey(root, again);
-        if (!good) { b.Dispose(); return null; }
+        if (!good) { b.Dispose(); No("the window changed its size or its surface"); return null; }
         return b;
     }
+
+    // the client area of a window or control as Windows renders it (WebView2 and other composed content too)
+    public static Bitmap RenderedClient(IntPtr h) { return RenderedClient(h, 2); }
+    public static Bitmap RenderedClient(IntPtr h, uint flags)
+    {
+        IntPtr root = Root(h);
+        using (Bitmap b = Window(root, flags))
+            return b == null ? null : Cut(b, root, h, true);
+    }
+
+    // for the C# code of a probe, which cannot name this class: assign one to a static field of it
+    public static readonly Func<IntPtr, uint, Bitmap> WindowCall = Window;
+    public static readonly Func<IntPtr, uint, Bitmap> RenderedClientCall = RenderedClient;
+    public static readonly Func<IntPtr, Bitmap> SurfaceCall = Surface;
+    public static readonly Func<IntPtr, Bitmap> ClientCall = Client;
 }

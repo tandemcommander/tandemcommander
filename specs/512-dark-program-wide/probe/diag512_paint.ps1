@@ -17,6 +17,8 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'tc512_foreign.ps1') # the portable edition does not share the key
 $Repo = [IO.Path]::GetFullPath($Repo); $Exe = [IO.Path]::GetFullPath($Exe)
 . (Join-Path $Repo 'specs\098-long-path-overruns\probe\fix_probe_lib.ps1')
+# feature 543: every picture comes from the shared helper - the real screen never shows in one
+. (Join-Path $PSScriptRoot '..\..\..\tools\probe_capture.ps1')
 
 $Mtx = New-Object Threading.Mutex($false, 'Local\Tandem512Probe')
 $gotMtx = $false
@@ -40,13 +42,10 @@ using System.Runtime.InteropServices;
 using System.Text;
 public static class D512
 {
+    public static Func<IntPtr, uint, Bitmap> Shot; // feature 543: the shared helper takes the pictures
     [StructLayout(LayoutKind.Sequential)] public struct RECT { public int left, top, right, bottom; }
     public delegate bool EnumProc(IntPtr h, IntPtr l);
     [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
-    [DllImport("user32.dll")] static extern bool PrintWindow(IntPtr h, IntPtr dc, uint flags);
-    [DllImport("user32.dll")] static extern IntPtr GetWindowDC(IntPtr h);
-    [DllImport("user32.dll")] static extern int ReleaseDC(IntPtr h, IntPtr dc);
-    [DllImport("gdi32.dll")] static extern bool BitBlt(IntPtr d, int x, int y, int w, int h, IntPtr s, int sx, int sy, uint rop);
     [DllImport("user32.dll")] static extern bool RedrawWindow(IntPtr h, IntPtr r, IntPtr g, uint f);
     [DllImport("user32.dll")] static extern bool EnumChildWindows(IntPtr h, EnumProc p, IntPtr l);
     [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
@@ -111,46 +110,7 @@ public static class D512
     }
     public static Bitmap Print(IntPtr h)
     {
-        RECT r; GetWindowRect(h, out r);
-        var b = new Bitmap(Math.Max(1, r.right - r.left), Math.Max(1, r.bottom - r.top), PixelFormat.Format32bppRgb);
-        using (var g = Graphics.FromImage(b)) { IntPtr dc = g.GetHdc(); PrintWindow(h, dc, 2u); g.ReleaseHdc(dc); }
-        return b;
-    }
-    // feature 512 N-B: the frame of a captioned top-level window (title bar, borders) is drawn by DWM,
-    // not by the window; on the hidden desktop the window DC holds the maintainer's real screen there.
-    // Every window-DC capture masks that frame grey, so no capture can show his screen.
-    [DllImport("user32.dll", EntryPoint = "GetWindowLongW")] static extern int NbGetWindowLong(IntPtr h, int i);
-    [DllImport("user32.dll", EntryPoint = "GetWindowRect")] static extern bool NbGetWindowRect(IntPtr h, out NbRECT r);
-    [DllImport("user32.dll", EntryPoint = "ClientToScreen")] static extern bool NbClientToScreen(IntPtr h, ref NbPOINT p);
-    [DllImport("user32.dll", EntryPoint = "GetMenuBarInfo")] static extern bool NbGetMenuBarInfo(IntPtr h, int obj, int item, ref NbMENUBARINFO m);
-    [StructLayout(LayoutKind.Sequential)] public struct NbRECT { public int left, top, right, bottom; }
-    [StructLayout(LayoutKind.Sequential)] public struct NbPOINT { public int x, y; }
-    [StructLayout(LayoutKind.Sequential)] public struct NbMENUBARINFO { public int cbSize; public NbRECT rcBar; public IntPtr hMenu, hwndMenu; public int flags; }
-    public static void MaskFrame(IntPtr h, Bitmap b)
-    {
-        int st = NbGetWindowLong(h, -16);
-        if ((st & 0x40000000) != 0 || (st & 0x00C00000) != 0x00C00000) return; // a child or no caption: no DWM frame
-        NbRECT wr; NbGetWindowRect(h, out wr);
-        NbPOINT o; o.x = 0; o.y = 0; NbClientToScreen(h, ref o);
-        int side = Math.Max(0, o.x - wr.left), top = Math.Max(0, o.y - wr.top);
-        var m = new NbMENUBARINFO(); m.cbSize = Marshal.SizeOf(typeof(NbMENUBARINFO));
-        if (NbGetMenuBarInfo(h, unchecked((int)0xFFFFFFFD), 0, ref m) && m.rcBar.bottom > m.rcBar.top) top = Math.Max(0, Math.Min(top, m.rcBar.top - wr.top));
-        using (var g = Graphics.FromImage(b))
-        using (var br = new SolidBrush(Color.FromArgb(128, 128, 128)))
-        {
-            g.FillRectangle(br, 0, 0, b.Width, top);
-            g.FillRectangle(br, 0, 0, side, b.Height);
-            g.FillRectangle(br, b.Width - side, 0, side, b.Height);
-            g.FillRectangle(br, 0, b.Height - side, b.Width, side);
-        }
-    }
-    public static Bitmap Surface(IntPtr h)
-    {
-        RECT r; GetWindowRect(h, out r);
-        int w = Math.Max(1, r.right - r.left), hh = Math.Max(1, r.bottom - r.top);
-        var b = new Bitmap(w, hh, PixelFormat.Format32bppRgb);
-        using (var g = Graphics.FromImage(b)) { IntPtr dc = g.GetHdc(); IntPtr s = GetWindowDC(h); BitBlt(dc, 0, 0, w, hh, s, 0, 0, 0x00CC0020); ReleaseDC(h, s); g.ReleaseHdc(dc); }
-        MaskFrame(h, b); return b;
+        return Shot(h, 2); // feature 543: the shared helper
     }
     // pixels differing from the dominant colour inside x0..x1, y0..y1 (every 2nd pixel)
     public static int Content(Bitmap b, int x0, int y0, int x1, int y1)
@@ -166,6 +126,7 @@ public static class D512
     }
 }
 '@
+[D512]::Shot = [TcProbeCapture]::WindowCall
 
 function Guard {
     foreach ($p in @(Get-Tc512KeyCopies)) {
@@ -215,7 +176,7 @@ function Measure-Page([int]$Id, [IntPtr]$H, [string]$Theme, [string]$Name) {
     $c0 = Cpu $Id; Start-Sleep -Milliseconds 2000; $c1 = Cpu $Id
     $proc = $script:Procs[$Id]
     Out ("ROW IDLE {0} {1} {2}: {3:0} ms CPU in 2000 ms; GDI objects {4}" -f $Tag, $Theme, $slug, ($c1 - $c0), [D512]::Gdi($proc.Handle))
-    $sp = [D512]::Print($H); $ss = [D512]::Surface($H)
+    $sp = [D512]::Print($H); $ss = [TcProbeCapture]::Surface($H)
     $refP = [D512]::Content($sp, $pr[0], $pr[1], $pr[2], $pr[3]); $refS = [D512]::Content($ss, $pr[0], $pr[1], $pr[2], $pr[3])
     $okP = [D512]::Content($sp, $br[0], $br[1], $br[2], $br[3]); $okS = [D512]::Content($ss, $br[0], $br[1], $br[2], $br[3])
     $sp.Save((Join-Path $OutDir ("{0}__{1}__print.png" -f $slug, $Theme))); $ss.Save((Join-Path $OutDir ("{0}__{1}__surface.png" -f $slug, $Theme)))
@@ -254,7 +215,7 @@ function Measure-Page([int]$Id, [IntPtr]$H, [string]$Theme, [string]$Name) {
         [D512]::Invalidate($H)
         $done = $false
         while ($sw.ElapsedMilliseconds -lt 10000) {
-            $b = [D512]::Surface($H); $v = [D512]::Content($b, $pr[0], $pr[1], $pr[2], $pr[3]); $b.Dispose()
+            $b = [TcProbeCapture]::Surface($H); $v = [D512]::Content($b, $pr[0], $pr[1], $pr[2], $pr[3]); $b.Dispose()
             if ($v -ge 0.97 * $refS) { $done = $true; break }
             Start-Sleep -Milliseconds 5
         }

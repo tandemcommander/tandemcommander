@@ -1,0 +1,35 @@
+# file<TAB>places that can take a picture<TAB>reason - see tools/check_probe_captures.py (feature 543); the numbers can only fall, no new script is added
+specs/123-new-version-check/probe/smoke123.ps1	2	PrintWindow of the program under test on the hidden desktop; its committed pictures were looked at (543)
+specs/123-new-version-check/probe/updcheck_probe.ps1	2	PrintWindow of the program under test on the hidden desktop; its committed pictures were looked at (543)
+specs/152-pictview-print-preview/probe/print_preview_probe.ps1	2	PrintWindow of the program under test on the hidden desktop; its committed pictures were looked at (543)
+specs/244-quick-search-substring-filter/probe/qs244_capture.ps1	2	PrintWindow of the program under test on the hidden desktop; its committed pictures were looked at (543)
+specs/244-quick-search-substring-filter/probe/qs244_cfgpage.ps1	2	PrintWindow of the program under test on the hidden desktop; its committed pictures were looked at (543)
+specs/245-settings-import-salamander/probe/ci245_ui.ps1	2	PrintWindow of the program under test on the hidden desktop; its committed pictures were looked at (543)
+specs/276-infoline-long-name/probe/infoline276_probe.ps1	2	PrintWindow of the program under test on the hidden desktop; its committed pictures were looked at (543)
+specs/281-moved-aside-leftovers/probe/left281_probe.ps1	2	PrintWindow of the program under test on the hidden desktop; its committed pictures were looked at (543)
+specs/314-mdview-page-width/probe/pw314_probe.ps1	2	PrintWindow of the program under test on the hidden desktop; its committed pictures were looked at (543)
+specs/404-panel-tabs-rounded-look/probe/evidence/TabMock.cs	3	the screen DC only measures a text and makes a compatible bitmap; no pixel is read from it
+specs/404-panel-tabs-rounded-look/probe/tabs404_probe.ps1	4	PrintWindow of the program under test on the hidden desktop; its committed pictures were looked at (543); GetDC(0) measures a text
+specs/405-tab-switch-dialog-drag/probe/tabs405_probe.ps1	2	GetDC(0) measures a text; no pixel is read
+specs/407-find-sort-toggle/probe/find_sort_probe.ps1	2	PrintWindow of the program under test on the hidden desktop; its committed pictures were looked at (543)
+specs/407-find-sort-toggle/probe/regedt_sort_probe.ps1	2	PrintWindow of the program under test on the hidden desktop; its committed pictures were looked at (543)
+specs/408-mdview-code-copy/probe/copy408_probe.ps1	2	PrintWindow of the program under test on the hidden desktop; its committed pictures were looked at (543)
+specs/408-mdview-code-copy/probe/feas408_probe.ps1	2	PrintWindow of the program under test on the hidden desktop; its committed pictures were looked at (543)
+specs/413-tab-drag-first-place/probe/tabs413_probe.ps1	4	PrintWindow of the program under test on the hidden desktop; its committed pictures were looked at (543); GetDC(0) measures a text
+specs/423-square-panel-tabs/probe/tabs423_probe.ps1	4	PrintWindow of the program under test on the hidden desktop; its committed pictures were looked at (543); GetDC(0) measures a text
+specs/427-dark-plugin-toolbars/probe/chk_experiment.ps1	2	PrintWindow of the program under test on the hidden desktop; its committed pictures were looked at (543)
+specs/428-portable-build/probe/identity_probe.py	5	PrintWindow of the program under test on the hidden desktop; its committed pictures were looked at (543); GetDC measures a text and makes a compatible bitmap
+specs/430-mdview-reload/probe/reload430_probe.ps1	2	PrintWindow of the program under test on the hidden desktop; its committed pictures were looked at (543)
+specs/457-git-sign-in-credentials/probe/wev.ps1	3	one pixel the probe painted itself is read back; no picture
+specs/458-git-credential-security-audit/probe/probe458/probe458.ps1	2	GetDC(0) measures a text; no pixel is read
+specs/463-git-tab-drag-live/probe/probe463.ps1	2	PrintWindow of the program under test on the hidden desktop; its committed pictures were looked at (543)
+specs/503-git-ui-smooth/probe/probe503.ps1	3	marker pixels the probe painted itself are read back; no picture
+specs/512-dark-program-wide/probe/remapbench/chkbench.cpp	2	draws into its own window to measure time; no picture is saved
+specs/512-dark-program-wide/probe/remapbench/gdibench.cpp	2	draws into its own window to measure time; no picture is saved
+specs/513-filecomp-colors-repaint/probe/fccolors_probe.ps1	2	PrintWindow of the program under test on the hidden desktop; its committed pictures were looked at (543)
+specs/523-regression-suite/evidence/attachments/lib.ps1	1	attachment of the maintainer, stored as given; never run from here
+specs/527-plugin-utf8-services/probe/gui527_probe.ps1	2	PrintWindow of the program under test on the hidden desktop; its committed pictures were looked at (543)
+specs/530-viewer-utf16-text/probe/utf530_probe.ps1	2	PrintWindow of the program under test on the hidden desktop; its committed pictures were looked at (543)
+specs/531-one-time-code-dpapi/probe/otp531_probe.ps1	2	PrintWindow of the program under test on the hidden desktop; its committed pictures were looked at (543)
+specs/536-per-monitor-dpi/probe/dpi536_probe.ps1	4	PrintWindow of the program under test on the hidden desktop; its committed pictures were looked at (543)
+specs/536-per-monitor-dpi/probe/dpiexp.cpp	1	the screen DC is only asked for its DPI

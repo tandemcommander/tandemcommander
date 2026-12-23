@@ -1,0 +1,11 @@
+# file or glob<TAB>rules<TAB>what was hidden; painted by mask543.py (feature 543)
+specs/032-newt-commander-rebrand/screenshots/main-window-*.png	below:102	the panels: the maintainer's real C:\ folder
+specs/033-replace-app-icon/screenshots/main-window-*.png	below:128	the panels: the maintainer's real folders
+specs/034-update-app-icon/screenshots/main-window-*.png	below:128	the panels: the maintainer's real folders
+specs/039-language-build-policy/t013-language-chooser.png	frame:4,4,13,0,6	the window behind the dialog
+specs/039-language-build-policy/t014-missing-language.png	frame:5,8,5,2,6	the window behind the dialog
+specs/071-configurable-command-shell/verification/page-*.png	frame:9,2,9,9,6	the window behind the dialog
+specs/512-dark-program-wide/probe/captures_*/folders-panel__*.png	rect:9,180,811,870;rect:9,1068,820,20	the list of the maintainer's Desktop
+specs/512-dark-program-wide/probe/captures_*/pictview-menu-1-sub-row15__*.png	rect:34,25,437,188	recently opened pictures
+specs/512-dark-program-wide/probe/captures_*/pictview-menu-1-sub-row16__*.png	rect:34,25,351,188	recently used folders
+specs/512-dark-program-wide/probe/captures_*/undelete-dlg-restore__*.png	rect:32,92,615,120	the volumes of the computer with their identifiers

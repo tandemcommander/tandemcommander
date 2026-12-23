@@ -24,7 +24,7 @@
                       "in use", x.png and z.png unchanged, B intact (both builds)
       hist-*          Histogram (CMD_IMG_HISTOGRAM) of a one-color PNG, the same as an 8-bit GIF,
                       and a half-transparent PNG over white: the histogram control is captured
-                      (BitBlt of its DC, else PrintWindow of its window) and its bars read per
+                      (its surface, else PrintWindow of its window) and its bars read per
                       level; the shown channel is identified by the tone band under the bars. The
                       levels must be exactly those of the image (ref120.py). Before 120: extra
                       levels (misaligned bytes, the unused byte read as 255). NOT DRIVEN when the
@@ -63,6 +63,8 @@ $others = @(Get-Process tandemcommander -ErrorAction SilentlyContinue)
 if ($others.Count) { Write-Output ('REFUSED: tandemcommander.exe already runs: ' + (($others | ForEach-Object { '' + $_.Id + ' ' + $_.Path }) -join '; ')); exit 99 }
 
 . (Join-Path $PSScriptRoot '..\..\098-long-path-overruns\probe\fix_probe_lib.ps1')
+# feature 543: every picture comes from the shared helper - the real screen never shows in one
+. (Join-Path $PSScriptRoot '..\..\..\tools\probe_capture.ps1')
 if (-not ('Drv120' -as [type])) {
     Add-Type -ReferencedAssemblies System.Drawing -TypeDefinition @'
 using System;
@@ -94,10 +96,6 @@ public static class Drv120
     [DllImport("user32.dll")] static extern IntPtr WindowFromPoint(POINT p);
     public static IntPtr WindowFromPoint(int x, int y) { POINT p = new POINT(); p.X = x; p.Y = y; return WindowFromPoint(p); }
     [DllImport("user32.dll")] public static extern int GetWindowLongW(IntPtr h, int index);
-    [DllImport("user32.dll")] static extern bool PrintWindow(IntPtr h, IntPtr hdc, uint flags);
-    [DllImport("user32.dll")] static extern IntPtr GetDC(IntPtr h);
-    [DllImport("user32.dll")] static extern int ReleaseDC(IntPtr h, IntPtr dc);
-    [DllImport("gdi32.dll")] static extern bool BitBlt(IntPtr dst, int x, int y, int w, int h, IntPtr src, int sx, int sy, uint rop);
     public static long SendR(IntPtr h, uint msg, long w, long l)
     {
         IntPtr r; if (SendMessageTimeoutW(h, msg, (IntPtr)w, (IntPtr)l, 0, 15000, out r) == IntPtr.Zero) return -999; return r.ToInt64();
@@ -173,39 +171,19 @@ public static class Drv120
         }
         return sb.ToString();
     }
-    // the client area of 'h' as 0xRRGGBB values: method 0 = BitBlt from its DC, 1 = PrintWindow of
-    // its top-level window 'top' (PW_RENDERFULLCONTENT) cut to the client area
-    public static int[] Capture(IntPtr h, IntPtr top, int method, out int w, out int hgt)
+    // a picture of the shared helper (feature 543) as 0xRRGGBB values
+    public static int[] Pixels(Bitmap bmp, out int w, out int hgt)
     {
-        RECT cr; GetClientRect(h, out cr); w = cr.Right; hgt = cr.Bottom;
-        if (w <= 0 || hgt <= 0) return null;
-        int ox = 0, oy = 0, bw = w, bh = hgt;
-        if (method == 1)
+        w = hgt = 0;
+        if (bmp == null) return null;
+        w = bmp.Width; hgt = bmp.Height;
+        using (bmp)
         {
-            RECT tr; GetWindowRect(top, out tr);
-            POINT p = new POINT(); ClientToScreen(h, ref p);
-            ox = p.X - tr.Left; oy = p.Y - tr.Top; bw = tr.Right - tr.Left; bh = tr.Bottom - tr.Top;
-        }
-        using (var bmp = new Bitmap(bw, bh, PixelFormat.Format32bppRgb))
-        {
-            using (var g = Graphics.FromImage(bmp))
-            {
-                IntPtr hdc = g.GetHdc();
-                if (method == 0) { IntPtr src = GetDC(h); BitBlt(hdc, 0, 0, w, hgt, src, 0, 0, 0x00CC0020); ReleaseDC(h, src); }
-                else PrintWindow(top, hdc, 2);
-                g.ReleaseHdc(hdc);
-            }
-            var data = bmp.LockBits(new Rectangle(0, 0, bw, bh), ImageLockMode.ReadOnly, PixelFormat.Format32bppRgb);
-            var all = new int[bw * bh];
-            Marshal.Copy(data.Scan0, all, 0, all.Length);
-            bmp.UnlockBits(data);
+            var data = bmp.LockBits(new Rectangle(0, 0, w, hgt), ImageLockMode.ReadOnly, PixelFormat.Format32bppRgb);
             var res = new int[w * hgt];
-            for (int y = 0; y < hgt; y++)
-                for (int x = 0; x < w; x++)
-                {
-                    int sx = x + ox, sy = y + oy;
-                    res[y * w + x] = (sx < bw && sy < bh) ? (all[sy * bw + sx] & 0xFFFFFF) : 0;
-                }
+            Marshal.Copy(data.Scan0, res, 0, res.Length);
+            bmp.UnlockBits(data);
+            for (int i = 0; i < res.Length; i++) res[i] &= 0xFFFFFF;
             return res;
         }
     }
@@ -530,9 +508,10 @@ function Run-Hist([string]$Case, [string]$Fixture) {
         $res = $null; $how = ''
         foreach ($m in 0, 1) {
             $cw = 0; $ch = 0
-            $cap = [Drv120]::Capture($ctl, $hw, $m, [ref]$cw, [ref]$ch)
+            $shot = if ($m -eq 0) { [TcProbeCapture]::Client($ctl) } else { [TcProbeCapture]::RenderedClient($ctl) }
+            $cap = [Drv120]::Pixels($shot, [ref]$cw, [ref]$ch)
             $res = Read-Histogram $cap $cw $ch
-            if ($res) { $how = @('BitBlt', 'PrintWindow')[$m] + (' {0}x{1}, {2} px per level' -f $cw, $ch, $res.Mag); break }
+            if ($res) { $how = @('its surface', 'PrintWindow')[$m] + (' {0}x{1}, {2} px per level' -f $cw, $ch, $res.Mag); break }
         }
         if (-not $res) { Row $Case 'HIST' 'NOT DRIVEN' 'the capture of the histogram control shows no tone band (nothing rendered on this desktop)' }
         else {

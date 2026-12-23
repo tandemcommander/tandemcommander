@@ -124,6 +124,15 @@ miss.
    verify the restore. Never write the real wallpaper. Fixture folders live
    under `%TEMP%`; every path a probe types must start with the fixture
    root.
+
+   A picture is taken only with `tools\probe_capture.ps1` (feature 543;
+   `Get-Help tools\probe_capture.ps1`), never with PrintWindow, a window
+   DC or a copy of the screen: what a window does not paint shows the
+   maintainer's real screen. The build refuses anything else
+   (`tools/check_probe_captures.py`). Before a commit look at every new
+   picture (`python tools/check_probe_captures.py --images <folder>` helps):
+   real folders, recent files, account or volume names of the maintainer are
+   masked grey, or the picture is not committed.
 8. **Never stop a running probe** (no TaskStop). After an interrupted
    probe, restore the registry from its backup (`%TEMP%\tcNNN_backup.reg`)
    before anything else.

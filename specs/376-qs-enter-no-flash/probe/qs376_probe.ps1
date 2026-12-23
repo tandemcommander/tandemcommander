@@ -11,7 +11,7 @@
       REF   type 'big', Esc: the panel shows the whole parent folder with the cursor on 'big'
             (the picture a flash would show) - captured as the reference FULL;
             type 'big' again: the filtered view - captured as the reference FILT
-      ENTER post Enter to the list box and sample its pixels (BitBlt from the window DC, from
+      ENTER post Enter to the list box and sample its pixels (the shared capture helper, from
             another thread of this process, while the program is busy) for -SampleMs ms; every
             sample is classified:
               FILT    the area below the last parent row is the search tint (the filtered view)
@@ -49,6 +49,8 @@ $others = @(Get-Process tandemcommander -ErrorAction SilentlyContinue)
 if ($others.Count) { Write-Output 'REFUSED: tandemcommander.exe already runs'; exit 99 }
 if (-not $Lib) { $Lib = Join-Path $PSScriptRoot '..\..\098-long-path-overruns\probe\fix_probe_lib.ps1' }
 . $Lib
+# feature 543: every picture comes from the shared helper - the real screen never shows in one
+. (Join-Path $PSScriptRoot '..\..\..\tools\probe_capture.ps1')
 Add-Type -AssemblyName System.Drawing
 if (-not ('Smp376' -as [type])) {
     Add-Type -ReferencedAssemblies System.Drawing -TypeDefinition @'
@@ -60,30 +62,18 @@ using System.Drawing.Imaging;
 using System.Runtime.InteropServices;
 public static class Smp376
 {
-    [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
-    [DllImport("user32.dll")] static extern bool GetClientRect(IntPtr h, out RECT r);
-    [DllImport("user32.dll")] static extern IntPtr GetDC(IntPtr h);
-    [DllImport("user32.dll")] static extern int ReleaseDC(IntPtr h, IntPtr dc);
-    [DllImport("gdi32.dll")] static extern bool BitBlt(IntPtr d, int x, int y, int w, int h, IntPtr s, int sx, int sy, uint rop);
     [DllImport("user32.dll")] static extern bool PostMessageW(IntPtr h, uint msg, IntPtr w, IntPtr l);
 
     public static int W, H;
+    public static Func<IntPtr, Bitmap> Client;
     public static int[] Grab(IntPtr h)
     {
-        RECT r; GetClientRect(h, out r);
-        int w = r.Right - r.Left, hh = r.Bottom - r.Top;
-        if (w <= 0 || hh <= 0) return null;
-        W = w; H = hh;
-        using (var bmp = new Bitmap(w, hh, PixelFormat.Format32bppRgb))
+        // feature 543: from the shared helper; it asks for no repaint once the window is prepared
+        using (var bmp = Client(h))
         {
-            using (var g = Graphics.FromImage(bmp))
-            {
-                IntPtr d = g.GetHdc();
-                IntPtr s = GetDC(h);
-                BitBlt(d, 0, 0, w, hh, s, 0, 0, 0x00CC0020);
-                ReleaseDC(h, s);
-                g.ReleaseHdc(d);
-            }
+            if (bmp == null) return null;
+            int w = bmp.Width, hh = bmp.Height;
+            W = w; H = hh;
             var data = bmp.LockBits(new Rectangle(0, 0, w, hh), ImageLockMode.ReadOnly, PixelFormat.Format32bppRgb);
             var px = new int[w * hh];
             for (int y = 0; y < hh; y++)
@@ -205,6 +195,7 @@ public static class Smp376
 }
 '@
 }
+[Smp376]::Client = [TcProbeCapture]::ClientCall
 
 $Root = $TempRoot + '\tc376'
 $RegBackup = $TempRoot + '\tc376_backup.reg'

@@ -1,5 +1,5 @@
-PASS control window DC, unpainted       without the helper: frame 7639 client 31574 colours
-PASS control PrintWindow, unpainted     without the helper: client 31574 colours
+PASS control window DC, unpainted       without the helper: frame 10530 client 44306 colours
+PASS control PrintWindow, unpainted     without the helper: client 44306 colours
 PASS Surface painted                    frame 1 client 1 own 100%
 PASS Surface unpainted                  frame 1 client 1
 PASS Surface borderless                 client 1
@@ -14,6 +14,7 @@ PASS Window grown borderless            client 1
 PASS Surface grown borderless           client 1
 PASS Surface menu bar kept              frame with the menu bar 26 client 1
 PASS Client child control               200x100
+PASS RenderedClient child control       200x100
 PASS Surface child control              200x100
 PASS Window child control               200x100
 PASS Surface asks for no repaint        paints 3 -> 3
