@@ -21,6 +21,9 @@
 /* $OpenBSD: cipher-chachapoly.c,v 1.8 2016/08/03 05:41:57 djm Exp $ */
 
 #include "libssh2_priv.h"
+
+/* Tandem Commander local patch (feature 538): this file carries upstream fixes
+   made after 1.11.1; readme.txt lists the commits and our own additions */
 #include "misc.h"
 #include "cipher-chachapoly.h"
 
@@ -97,9 +100,9 @@ chachapoly_crypt(struct chachapoly_ctx *ctx, u_int seqnr, u_char *dest,
     }
     r = 0;
 out:
-    memset(expected_tag, 0, sizeof(expected_tag));
-    memset(seqbuf, 0, sizeof(seqbuf));
-    memset(poly_key, 0, sizeof(poly_key));
+    _libssh2_explicit_zero(expected_tag, sizeof(expected_tag));
+    _libssh2_explicit_zero(seqbuf, sizeof(seqbuf));
+    _libssh2_explicit_zero(poly_key, sizeof(poly_key));
     return r;
 }
 
@@ -113,13 +116,13 @@ chachapoly_get_length(struct chachapoly_ctx *ctx, unsigned int *plenp,
     unsigned char *ptr = NULL;
 
     if(len < 4)
-        return -1;
+        return -1;  /* fail */
     ptr = &seqbuf[0];
     _libssh2_store_u64(&ptr, seqnr);
     chacha_ivsetup(&ctx->header_ctx, seqbuf, NULL);
     chacha_encrypt_bytes(&ctx->header_ctx, cp, buf, 4);
     *plenp = _libssh2_ntohu32(buf);
-    return 0;
+    return 0;  /* success */
 }
 
 int

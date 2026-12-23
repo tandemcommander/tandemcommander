@@ -40,6 +40,9 @@
 
 #include "libssh2_priv.h"
 
+/* Tandem Commander local patch (feature 538): this file carries upstream fixes
+   made after 1.11.1; readme.txt lists the commits and our own additions */
+
 #include "transport.h"
 #include "comp.h"
 #include "mac.h"
@@ -571,6 +574,11 @@ static int diffie_hellman_sha_algo(LIBSSH2_SESSION *session,
 #endif /* LIBSSH2DEBUG */
 
 
+        if(!session->hostkey) {
+            ret = _libssh2_error(session, LIBSSH2_ERROR_PROTO,
+                                 "hostkey is NULL");
+            goto clean_exit;
+        }
         if(session->hostkey->init(session, session->server_hostkey,
                                   session->server_hostkey_len,
                                   &session->server_hostkey_abstract)) {
@@ -603,8 +611,12 @@ static int diffie_hellman_sha_algo(LIBSSH2_SESSION *session,
         }
 
         /* Compute the shared secret */
-        libssh2_dh_secret(&exchange_state->x, exchange_state->k,
-                          exchange_state->f, p, exchange_state->ctx);
+        if(libssh2_dh_secret(&exchange_state->x, exchange_state->k,
+                             exchange_state->f, p, exchange_state->ctx)) {
+            ret = _libssh2_error(session, LIBSSH2_ERROR_HOSTKEY_INIT,
+                                 "Invalid DH secret parameters");
+            goto clean_exit;
+        }
         exchange_state->k_value_len = _libssh2_bn_bytes(exchange_state->k) + 5;
         if(_libssh2_bn_bits(exchange_state->k) % 8) {
             /* don't need leading 00 */
@@ -821,10 +833,11 @@ static int diffie_hellman_sha_algo(LIBSSH2_SESSION *session,
         }
 
         /* Cleanup any existing cipher */
-        if(session->local.crypt->dtor) {
+        if(session->local.crypt && session->local.crypt->dtor) {
             session->local.crypt->dtor(session,
                                        &session->local.crypt_abstract);
         }
+        session->local.crypt = session->local.crypt_next;
 
         /* Calculate IV/Secret/Key for each direction */
         if(session->local.crypt->init) {
@@ -873,11 +886,12 @@ static int diffie_hellman_sha_algo(LIBSSH2_SESSION *session,
         _libssh2_debug((session, LIBSSH2_TRACE_KEX,
                        "Client to Server IV and Key calculated"));
 
-        if(session->remote.crypt->dtor) {
+        if(session->remote.crypt && session->remote.crypt->dtor) {
             /* Cleanup any existing cipher */
             session->remote.crypt->dtor(session,
                                         &session->remote.crypt_abstract);
         }
+        session->remote.crypt = session->remote.crypt_next;
 
         if(session->remote.crypt->init) {
             unsigned char *iv = NULL, *secret = NULL;
@@ -923,9 +937,10 @@ static int diffie_hellman_sha_algo(LIBSSH2_SESSION *session,
         _libssh2_debug((session, LIBSSH2_TRACE_KEX,
                        "Server to Client IV and Key calculated"));
 
-        if(session->local.mac->dtor) {
+        if(session->local.mac && session->local.mac->dtor) {
             session->local.mac->dtor(session, &session->local.mac_abstract);
         }
+        session->local.mac = session->local.mac_next;
 
         if(session->local.mac->init) {
             unsigned char *key = NULL;
@@ -950,9 +965,10 @@ static int diffie_hellman_sha_algo(LIBSSH2_SESSION *session,
         _libssh2_debug((session, LIBSSH2_TRACE_KEX,
                        "Client to Server HMAC Key calculated"));
 
-        if(session->remote.mac->dtor) {
+        if(session->remote.mac && session->remote.mac->dtor) {
             session->remote.mac->dtor(session, &session->remote.mac_abstract);
         }
+        session->remote.mac = session->remote.mac_next;
 
         if(session->remote.mac->init) {
             unsigned char *key = NULL;
@@ -984,6 +1000,7 @@ static int diffie_hellman_sha_algo(LIBSSH2_SESSION *session,
             session->local.comp->dtor(session, 1,
                                       &session->local.comp_abstract);
         }
+        session->local.comp = session->local.comp_next;
 
         if(session->local.comp && session->local.comp->init) {
             if(session->local.comp->init(session, 1,
@@ -999,6 +1016,7 @@ static int diffie_hellman_sha_algo(LIBSSH2_SESSION *session,
             session->remote.comp->dtor(session, 0,
                                        &session->remote.comp_abstract);
         }
+        session->remote.comp = session->remote.comp_next;
 
         if(session->remote.comp && session->remote.comp->init) {
             if(session->remote.comp->init(session, 0,
@@ -1514,6 +1532,7 @@ kex_method_diffie_hellman_group_exchange_sha1_key_exchange(
         unsigned char *p, *g;
         struct string_buf buf;
         libssh2_sha1_ctx exchange_hash_ctx;
+        int bits;
 
         if(key_state->data_len < 9) {
             ret = _libssh2_error(session, LIBSSH2_ERROR_PROTO,
@@ -1542,6 +1561,14 @@ kex_method_diffie_hellman_group_exchange_sha1_key_exchange(
         if(_libssh2_bn_from_bin(key_state->p, p_len, p)) {
             ret = _libssh2_error(session, LIBSSH2_ERROR_PROTO,
                                  "Invalid DH-SHA1 p");
+            goto dh_gex_clean_exit;
+        }
+
+        bits = (int)_libssh2_bn_bits(key_state->p);
+        if(bits < LIBSSH2_DH_GEX_MINGROUP ||
+           bits > LIBSSH2_DH_GEX_MAXGROUP) {
+            ret = _libssh2_error(session, LIBSSH2_ERROR_PROTO,
+                                 "DH-SHA1 p out of range");
             goto dh_gex_clean_exit;
         }
 
@@ -1636,6 +1663,7 @@ kex_method_diffie_hellman_group_exchange_sha256_key_exchange(
         size_t p_len, g_len;
         struct string_buf buf;
         libssh2_sha256_ctx exchange_hash_ctx;
+        int bits;
 
         if(key_state->data_len < 9) {
             ret = _libssh2_error(session, LIBSSH2_ERROR_PROTO,
@@ -1664,6 +1692,14 @@ kex_method_diffie_hellman_group_exchange_sha256_key_exchange(
         if(_libssh2_bn_from_bin(key_state->p, p_len, p)) {
             ret = _libssh2_error(session, LIBSSH2_ERROR_PROTO,
                                  "Invalid DH-SHA256 p");
+            goto dh_gex_clean_exit;
+        }
+
+        bits = (int)_libssh2_bn_bits(key_state->p);
+        if(bits < LIBSSH2_DH_GEX_MINGROUP ||
+           bits > LIBSSH2_DH_GEX_MAXGROUP) {
+            ret = _libssh2_error(session, LIBSSH2_ERROR_PROTO,
+                                 "DH-SHA256 p out of range");
             goto dh_gex_clean_exit;
         }
 
@@ -1920,6 +1956,13 @@ static int ecdh_sha2_nistp(LIBSSH2_SESSION *session, libssh2_curve_type type,
         buf.len = data_len;
         buf.dataptr = buf.data;
         buf.dataptr++; /* Advance past packet type */
+
+        /* the host key of the previous key exchange */
+        if(session->server_hostkey) {
+            LIBSSH2_FREE(session, session->server_hostkey);
+            session->server_hostkey = NULL;
+            session->server_hostkey_len = 0;
+        }
 
         if(_libssh2_copy_string(session, &buf, &(session->server_hostkey),
                                 &server_public_key_len)) {
@@ -2178,10 +2221,11 @@ static int ecdh_sha2_nistp(LIBSSH2_SESSION *session, libssh2_curve_type type,
         }
 
         /* Cleanup any existing cipher */
-        if(session->local.crypt->dtor) {
+        if(session->local.crypt && session->local.crypt->dtor) {
             session->local.crypt->dtor(session,
                                        &session->local.crypt_abstract);
         }
+        session->local.crypt = session->local.crypt_next;
 
         /* Calculate IV/Secret/Key for each direction */
         if(session->local.crypt->init) {
@@ -2228,11 +2272,12 @@ static int ecdh_sha2_nistp(LIBSSH2_SESSION *session, libssh2_curve_type type,
         _libssh2_debug((session, LIBSSH2_TRACE_KEX,
                        "Client to Server IV and Key calculated"));
 
-        if(session->remote.crypt->dtor) {
+        if(session->remote.crypt && session->remote.crypt->dtor) {
             /* Cleanup any existing cipher */
             session->remote.crypt->dtor(session,
                                         &session->remote.crypt_abstract);
         }
+        session->remote.crypt = session->remote.crypt_next;
 
         if(session->remote.crypt->init) {
             unsigned char *iv = NULL, *secret = NULL;
@@ -2278,9 +2323,10 @@ static int ecdh_sha2_nistp(LIBSSH2_SESSION *session, libssh2_curve_type type,
         _libssh2_debug((session, LIBSSH2_TRACE_KEX,
                        "Server to Client IV and Key calculated"));
 
-        if(session->local.mac->dtor) {
+        if(session->local.mac && session->local.mac->dtor) {
             session->local.mac->dtor(session, &session->local.mac_abstract);
         }
+        session->local.mac = session->local.mac_next;
 
         if(session->local.mac->init) {
             unsigned char *key = NULL;
@@ -2305,9 +2351,10 @@ static int ecdh_sha2_nistp(LIBSSH2_SESSION *session, libssh2_curve_type type,
         _libssh2_debug((session, LIBSSH2_TRACE_KEX,
                        "Client to Server HMAC Key calculated"));
 
-        if(session->remote.mac->dtor) {
+        if(session->remote.mac && session->remote.mac->dtor) {
             session->remote.mac->dtor(session, &session->remote.mac_abstract);
         }
+        session->remote.mac = session->remote.mac_next;
 
         if(session->remote.mac->init) {
             unsigned char *key = NULL;
@@ -2339,6 +2386,7 @@ static int ecdh_sha2_nistp(LIBSSH2_SESSION *session, libssh2_curve_type type,
             session->local.comp->dtor(session, 1,
                                       &session->local.comp_abstract);
         }
+        session->local.comp = session->local.comp_next;
 
         if(session->local.comp && session->local.comp->init) {
             if(session->local.comp->init(session, 1,
@@ -2354,6 +2402,7 @@ static int ecdh_sha2_nistp(LIBSSH2_SESSION *session, libssh2_curve_type type,
             session->remote.comp->dtor(session, 0,
                                        &session->remote.comp_abstract);
         }
+        session->remote.comp = session->remote.comp_next;
 
         if(session->remote.comp && session->remote.comp->init) {
             if(session->remote.comp->init(session, 0,
@@ -2584,6 +2633,10 @@ curve25519_sha256(LIBSSH2_SESSION *session, unsigned char *data,
             goto clean_exit;
         }
 
+        /* the host key of the previous key exchange */
+        if(session->server_hostkey) {
+            LIBSSH2_FREE(session, session->server_hostkey);
+        }
         session->server_hostkey_len = (uint32_t)hostkey_len;
         session->server_hostkey = LIBSSH2_ALLOC(session,
                                                 session->server_hostkey_len);
@@ -2827,10 +2880,11 @@ curve25519_sha256(LIBSSH2_SESSION *session, unsigned char *data,
         }
 
         /* Cleanup any existing cipher */
-        if(session->local.crypt->dtor) {
+        if(session->local.crypt && session->local.crypt->dtor) {
             session->local.crypt->dtor(session,
                                        &session->local.crypt_abstract);
         }
+        session->local.crypt = session->local.crypt_next;
 
         /* Calculate IV/Secret/Key for each direction */
         if(session->local.crypt->init) {
@@ -2877,11 +2931,12 @@ curve25519_sha256(LIBSSH2_SESSION *session, unsigned char *data,
         _libssh2_debug((session, LIBSSH2_TRACE_KEX,
                        "Client to Server IV and Key calculated"));
 
-        if(session->remote.crypt->dtor) {
+        if(session->remote.crypt && session->remote.crypt->dtor) {
             /* Cleanup any existing cipher */
             session->remote.crypt->dtor(session,
                                         &session->remote.crypt_abstract);
         }
+        session->remote.crypt = session->remote.crypt_next;
 
         if(session->remote.crypt->init) {
             unsigned char *iv = NULL, *secret = NULL;
@@ -2927,9 +2982,10 @@ curve25519_sha256(LIBSSH2_SESSION *session, unsigned char *data,
         _libssh2_debug((session, LIBSSH2_TRACE_KEX,
                        "Server to Client IV and Key calculated"));
 
-        if(session->local.mac->dtor) {
+        if(session->local.mac && session->local.mac->dtor) {
             session->local.mac->dtor(session, &session->local.mac_abstract);
         }
+        session->local.mac = session->local.mac_next;
 
         if(session->local.mac->init) {
             unsigned char *key = NULL;
@@ -2954,9 +3010,10 @@ curve25519_sha256(LIBSSH2_SESSION *session, unsigned char *data,
         _libssh2_debug((session, LIBSSH2_TRACE_KEX,
                        "Client to Server HMAC Key calculated"));
 
-        if(session->remote.mac->dtor) {
+        if(session->remote.mac && session->remote.mac->dtor) {
             session->remote.mac->dtor(session, &session->remote.mac_abstract);
         }
+        session->remote.mac = session->remote.mac_next;
 
         if(session->remote.mac->init) {
             unsigned char *key = NULL;
@@ -2988,6 +3045,7 @@ curve25519_sha256(LIBSSH2_SESSION *session, unsigned char *data,
             session->local.comp->dtor(session, 1,
                                       &session->local.comp_abstract);
         }
+        session->local.comp = session->local.comp_next;
 
         if(session->local.comp && session->local.comp->init) {
             if(session->local.comp->init(session, 1,
@@ -3003,6 +3061,7 @@ curve25519_sha256(LIBSSH2_SESSION *session, unsigned char *data,
             session->remote.comp->dtor(session, 0,
                                        &session->remote.comp_abstract);
         }
+        session->remote.comp = session->remote.comp_next;
 
         if(session->remote.comp && session->remote.comp->init) {
             if(session->remote.comp->init(session, 0,
@@ -3402,6 +3461,7 @@ static int kexinit(LIBSSH2_SESSION * session)
         *(s++) = SSH_MSG_KEXINIT;
 
         if(_libssh2_random(s, 16)) {
+            LIBSSH2_FREE(session, data);
             return _libssh2_error(session, LIBSSH2_ERROR_RANDGEN,
                                   "Unable to get random bytes "
                                   "for KEXINIT cookie");
@@ -3706,7 +3766,8 @@ static int kex_agree_kex_hostkey(LIBSSH2_SESSION * session, unsigned char *kex,
                 /* We've agreed on a key exchange method,
                  * Can we agree on a hostkey that works with this kex?
                  */
-                if(kex_agree_hostkey(session, method->flags, hostkey,
+                if(method->exchange_keys &&
+                   kex_agree_hostkey(session, method->flags, hostkey,
                                      hostkey_len) == 0) {
                     session->kex = method;
                     if(session->burn_optimistic_kexinit && (kex == q)) {
@@ -3783,7 +3844,7 @@ static int kex_agree_crypt(LIBSSH2_SESSION * session,
                     return -1;
                 }
 
-                endpoint->crypt = method;
+                endpoint->crypt_next = method;
                 return 0;
             }
 
@@ -3797,7 +3858,7 @@ static int kex_agree_crypt(LIBSSH2_SESSION * session,
                                      (unsigned char *) (*cryptp)->name,
                                      strlen((*cryptp)->name));
         if(s) {
-            endpoint->crypt = *cryptp;
+            endpoint->crypt_next = *cryptp;
             return 0;
         }
         cryptp++;
@@ -3820,11 +3881,11 @@ static int kex_agree_mac(LIBSSH2_SESSION * session,
     unsigned char *s;
     (void)session;
 
-    override = _libssh2_mac_override(endpoint->crypt);
+    override = _libssh2_mac_override(endpoint->crypt_next);
     if(override) {
         /* This crypto method has its own hmac method built-in, so a separate
          * negotiation (and use) of a separate hmac method is unnecessary */
-        endpoint->mac = override;
+        endpoint->mac_next = override;
         return 0;
     }
 
@@ -3846,7 +3907,7 @@ static int kex_agree_mac(LIBSSH2_SESSION * session,
                     return -1;
                 }
 
-                endpoint->mac = method;
+                endpoint->mac_next = method;
                 return 0;
             }
 
@@ -3860,7 +3921,7 @@ static int kex_agree_mac(LIBSSH2_SESSION * session,
                                      (unsigned char *) (*macp)->name,
                                      strlen((*macp)->name));
         if(s) {
-            endpoint->mac = *macp;
+            endpoint->mac_next = *macp;
             return 0;
         }
         macp++;
@@ -3901,7 +3962,7 @@ static int kex_agree_comp(LIBSSH2_SESSION *session,
                     return -1;
                 }
 
-                endpoint->comp = method;
+                endpoint->comp_next = method;
                 return 0;
             }
 
@@ -3915,7 +3976,7 @@ static int kex_agree_comp(LIBSSH2_SESSION *session,
                                      (unsigned char *) (*compp)->name,
                                      strlen((*compp)->name));
         if(s) {
-            endpoint->comp = *compp;
+            endpoint->comp_next = *compp;
             return 0;
         }
         compp++;
@@ -3936,7 +3997,7 @@ static int kex_agree_methods(LIBSSH2_SESSION * session, unsigned char *data,
                              size_t data_len)
 {
     unsigned char *kex, *hostkey, *crypt_cs, *crypt_sc, *comp_cs, *comp_sc,
-        *mac_cs, *mac_sc;
+        *mac_cs, *mac_sc, *tmp;
     size_t kex_len, hostkey_len, crypt_cs_len, crypt_sc_len, comp_cs_len;
     size_t comp_sc_len, mac_cs_len, mac_sc_len;
     struct string_buf buf;
@@ -3968,6 +4029,12 @@ static int kex_agree_methods(LIBSSH2_SESSION * session, unsigned char *data,
     if(_libssh2_get_string(&buf, &comp_cs, &comp_cs_len))
         return -1;
     if(_libssh2_get_string(&buf, &comp_sc, &comp_sc_len))
+        return -1;
+
+    /* read lang_cs and lang_sc but are unused */
+    if(_libssh2_get_string(&buf, &tmp, NULL))
+        return -1;
+    if(_libssh2_get_string(&buf, &tmp, NULL))
         return -1;
 
     /* If the server sent an optimistic packet, assume that it guessed wrong.
@@ -4019,22 +4086,22 @@ static int kex_agree_methods(LIBSSH2_SESSION * session, unsigned char *data,
                    session->hostkey->name));
     _libssh2_debug((session, LIBSSH2_TRACE_KEX,
                    "Agreed on CRYPT_CS method: %s",
-                   session->local.crypt->name));
+                   session->local.crypt_next->name));
     _libssh2_debug((session, LIBSSH2_TRACE_KEX,
                    "Agreed on CRYPT_SC method: %s",
-                   session->remote.crypt->name));
+                   session->remote.crypt_next->name));
     _libssh2_debug((session, LIBSSH2_TRACE_KEX,
                    "Agreed on MAC_CS method: %s",
-                   session->local.mac->name));
+                   session->local.mac_next->name));
     _libssh2_debug((session, LIBSSH2_TRACE_KEX,
                    "Agreed on MAC_SC method: %s",
-                   session->remote.mac->name));
+                   session->remote.mac_next->name));
     _libssh2_debug((session, LIBSSH2_TRACE_KEX,
                    "Agreed on COMP_CS method: %s",
-                   session->local.comp->name));
+                   session->local.comp_next->name));
     _libssh2_debug((session, LIBSSH2_TRACE_KEX,
                    "Agreed on COMP_SC method: %s",
-                   session->remote.comp->name));
+                   session->remote.comp_next->name));
 
     return 0;
 }
@@ -4150,8 +4217,12 @@ _libssh2_kex_exchange(LIBSSH2_SESSION * session, int reexchange,
 
     if(rc == 0 && session->kex) {
         if(key_state->state == libssh2_NB_state_sent2) {
-            retcode = session->kex->exchange_keys(session,
+            if(session->kex->exchange_keys)
+                retcode = session->kex->exchange_keys(session,
                                                   &key_state->key_state_low);
+            else
+                retcode = LIBSSH2_ERROR_PROTO;  /* No exchange keys present */
+
             if(retcode == LIBSSH2_ERROR_EAGAIN) {
                 session->state &= ~LIBSSH2_STATE_KEX_ACTIVE;
                 return retcode;

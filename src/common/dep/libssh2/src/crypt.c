@@ -39,6 +39,9 @@
  */
 
 #include "libssh2_priv.h"
+
+/* Tandem Commander local patch (feature 538): this file carries upstream fixes
+   made after 1.11.1; readme.txt lists the commits and our own additions */
 #include "cipher-chachapoly.h"
 
 #include <assert.h>
@@ -106,12 +109,12 @@ crypt_init(LIBSSH2_SESSION * session,
     ctx->algo = method->algo;
     if(_libssh2_cipher_init(&ctx->h, ctx->algo, iv, secret, encrypt)) {
         LIBSSH2_FREE(session, ctx);
-        return -1;
+        return -1;  /* fail */
     }
     *abstract = ctx;
     *free_iv = 1;
     *free_secret = 1;
-    return 0;
+    return 0;  /* success */
 }
 
 static int
@@ -411,13 +414,13 @@ crypt_init_chacha20_poly(LIBSSH2_SESSION * session,
 
     if(chachapoly_init(&ctx->chachapoly_ctx, secret, method->secret_len)) {
         LIBSSH2_FREE(session, ctx);
-        return -1;
+        return -1;  /* fail */
     }
 
     *abstract = ctx;
     *free_iv = 1;
     *free_secret = 1;
-    return 0;
+    return 0;  /* success */
 }
 
 
@@ -449,6 +452,9 @@ crypt_encrypt_chacha20_poly_buffer(LIBSSH2_SESSION * session,
         else {
             /* buf is full packet including size and auth tag but buf_len
                doesn't include size */
+            if(buf_len < 4)
+                return 1; /* too short to drop the size field below */
+
             ret = chachapoly_crypt(&ctx->chachapoly_ctx, seqno, buf, buf,
                                    ((u_int)buf_len), 4, ctx->encrypt);
 
@@ -472,8 +478,9 @@ crypt_get_length_chacha20_poly(LIBSSH2_SESSION * session, unsigned int seqno,
 
     (void)session;
 
+    /* success: 0, fail: 1 */
     return chachapoly_get_length(&ctx->chachapoly_ctx, len, seqno, data,
-                                 (u_int)data_size);
+                                 (u_int)data_size) ? 1 : 0;
 }
 
 static int

@@ -40,6 +40,9 @@
 
 #ifdef LIBSSH2_CRYPTO_C /* Compile this via crypto.c */
 
+/* Tandem Commander local patch (feature 538): this file carries upstream fixes
+   made after 1.11.1; readme.txt lists the commits and our own additions */
+
 /* required for cross-compilation against the w64 mingw-runtime package */
 #if defined(_WIN32_WINNT) && (_WIN32_WINNT < 0x0600)
 #undef _WIN32_WINNT
@@ -320,6 +323,7 @@ typedef struct __libssh2_ecdsa_point {
 /* Lookup libssh2_curve_type by name */
 static int
 _libssh2_wincng_ecdsa_curve_type_from_name(IN const char *name,
+                                           IN size_t name_len,
                                            OUT libssh2_curve_type *out_curve);
 
 /* Parse an OpenSSL-formatted ECDSA private key */
@@ -558,6 +562,8 @@ _libssh2_wincng_free(void)
         (void)BCryptCloseAlgorithmProvider(_libssh2_wincng.hAlgDSA, 0);
     if(_libssh2_wincng.hAlgAES_CBC)
         (void)BCryptCloseAlgorithmProvider(_libssh2_wincng.hAlgAES_CBC, 0);
+    if(_libssh2_wincng.hAlgAES_ECB)
+        (void)BCryptCloseAlgorithmProvider(_libssh2_wincng.hAlgAES_ECB, 0);
     if(_libssh2_wincng.hAlgRC4_NA)
         (void)BCryptCloseAlgorithmProvider(_libssh2_wincng.hAlgRC4_NA, 0);
     if(_libssh2_wincng.hAlg3DES_CBC)
@@ -1191,7 +1197,7 @@ _libssh2_wincng_bn_size(const unsigned char *bignum, ULONG length)
 {
     ULONG offset;
 
-    if(!bignum)
+    if(!bignum || length == 0)
         return 0;
 
     length--;
@@ -1374,7 +1380,11 @@ _libssh2_wincng_rsa_new_private_parse(libssh2_rsa_ctx **rsa,
                                      PKCS_RSA_PRIVATE_KEY,
                                      &pbStructInfo, &cbStructInfo);
 
-    _libssh2_wincng_safe_free(pbEncoded, cbEncoded);
+    /* allocated by the PEM reader with the session's allocator */
+    if(pbEncoded) {
+        _libssh2_explicit_zero(pbEncoded, cbEncoded);
+        LIBSSH2_FREE(session, pbEncoded);
+    }
 
     if(ret) {
         return -1;
@@ -1880,7 +1890,11 @@ _libssh2_wincng_dsa_new_private_parse(libssh2_dsa_ctx **dsa,
     ret = _libssh2_wincng_asn_decode_bns(pbEncoded, (DWORD)cbEncoded,
                                          &rpbDecoded, &rcbDecoded, &length);
 
-    _libssh2_wincng_safe_free(pbEncoded, cbEncoded);
+    /* allocated by the PEM reader with the session's allocator */
+    if(pbEncoded) {
+        _libssh2_explicit_zero(pbEncoded, cbEncoded);
+        LIBSSH2_FREE(session, pbEncoded);
+    }
 
     if(ret) {
         return -1;
@@ -2135,6 +2149,12 @@ _libssh2_wincng_p1363signature_from_point(IN const unsigned char *r,
         s_trimmed_len--;
     }
 
+    /* Validate r and s will fit into signature */
+    if(r_trimmed_len > *signature_length / 2 ||
+        s_trimmed_len > *signature_length / 2) {
+        return LIBSSH2_ERROR_INVAL;
+    }
+
     /* Concatenate into zero-filled buffer and zero-pad if necessary */
     *signature = calloc(1, *signature_length);
     if(!*signature) {
@@ -2251,7 +2271,7 @@ _libssh2_wincng_privatekey_from_point(IN _libssh2_wincng_ecc_keytype keytype,
 
     /* Initialize a blob to import */
     ecc_blob_len =
-        sizeof(BCRYPT_ECCPRIVATE_BLOB) + q->x_len + q->y_len + d_len;
+        sizeof(BCRYPT_ECCKEY_BLOB) + q->x_len + q->y_len + d_len;
     ecc_blob = malloc(ecc_blob_len);
     if(!ecc_blob) {
         return LIBSSH2_ERROR_ALLOC;
@@ -2338,21 +2358,26 @@ _libssh2_wincng_uncompressed_point_from_publickey(
         0,
         &ecc_blob_len,
         0);
-    if(BCRYPT_SUCCESS(status) && ecc_blob_len > 0) {
-        ecc_blob = LIBSSH2_ALLOC(session, ecc_blob_len);
-        if(!ecc_blob) {
-            result = LIBSSH2_ERROR_ALLOC;
-            goto cleanup;
-        }
-
-        status = BCryptExportKey(key,
-            NULL,
-            BCRYPT_ECCPUBLIC_BLOB,
-            (PUCHAR)ecc_blob,
-            ecc_blob_len,
-            &ecc_blob_len,
-            0);
+    if(!BCRYPT_SUCCESS(status) || ecc_blob_len == 0) {
+        result = _libssh2_error(session,
+            LIBSSH2_ERROR_PUBLICKEY_PROTOCOL,
+            "Preparing to decode the ECC public key failed");
+        goto cleanup;
     }
+
+    ecc_blob = LIBSSH2_ALLOC(session, ecc_blob_len);
+    if(!ecc_blob) {
+        result = LIBSSH2_ERROR_ALLOC;
+        goto cleanup;
+    }
+
+    status = BCryptExportKey(key,
+        NULL,
+        BCRYPT_ECCPUBLIC_BLOB,
+        (PUCHAR)ecc_blob,
+        ecc_blob_len,
+        &ecc_blob_len,
+        0);
 
     if(!BCRYPT_SUCCESS(status)) {
         result = _libssh2_error(session,
@@ -2397,14 +2422,16 @@ static void
 _libssh_wincng_reverse_bytes(IN PUCHAR buffer,
                              IN size_t buffer_len)
 {
-    PUCHAR start = buffer;
-    PUCHAR end = buffer + buffer_len - 1;
-    while(start < end) {
-        unsigned char tmp = *end;
-        *end = *start;
-        *start = tmp;
-        start++;
-        end--;
+    if(buffer && buffer_len >= 2) {
+        PUCHAR start = buffer;
+        PUCHAR end = buffer + buffer_len - 1;
+        while(start < end) {
+            unsigned char tmp = *end;
+            *end = *start;
+            *start = tmp;
+            start++;
+            end--;
+        }
     }
 }
 
@@ -2457,9 +2484,14 @@ _libssh2_wincng_ecdh_create_key(IN LIBSSH2_SESSION *session,
         return LIBSSH2_ERROR_INVAL;
     }
 
-    *privatekey = NULL;
     *encoded_publickey = NULL;
     *encoded_publickey_len = 0;
+
+    *privatekey = malloc(sizeof(_libssh2_wincng_ecdsa_key));
+    if(!*privatekey) {
+        result = LIBSSH2_ERROR_ALLOC;
+        goto cleanup;
+    }
 
     /* Create an ECDH key pair using the requested curve */
     status = BCryptGenerateKeyPair(
@@ -2495,11 +2527,6 @@ _libssh2_wincng_ecdh_create_key(IN LIBSSH2_SESSION *session,
             session,
             LIBSSH2_ERROR_PUBLICKEY_PROTOCOL,
             "Exporting ECDH key pair failed");
-    }
-
-    *privatekey = malloc(sizeof(_libssh2_wincng_ecdsa_key));
-    if(!*privatekey) {
-        result = LIBSSH2_ERROR_ALLOC;
         goto cleanup;
     }
 
@@ -2513,6 +2540,7 @@ cleanup:
 
     if(result != LIBSSH2_ERROR_NONE && *privatekey) {
         free(*privatekey);
+        *privatekey = NULL;
     }
 
     return result;
@@ -2533,7 +2561,7 @@ _libssh2_wincng_ecdsa_curve_name_with_octal_new(
 {
     int result = LIBSSH2_ERROR_NONE;
 
-    BCRYPT_KEY_HANDLE publickey_handle;
+    BCRYPT_KEY_HANDLE publickey_handle = NULL;
     _libssh2_ecdsa_point publickey;
 
     /* Validate parameters */
@@ -2545,7 +2573,10 @@ _libssh2_wincng_ecdsa_curve_name_with_octal_new(
         return LIBSSH2_ERROR_INVAL;
     }
 
-    *key = NULL;
+    *key = malloc(sizeof(_libssh2_wincng_ecdsa_key));
+    if(!*key) {
+        return LIBSSH2_ERROR_ALLOC;
+    }
 
     result = _libssh2_wincng_ecdsa_decode_uncompressed_point(
         publickey_encoded,
@@ -2563,16 +2594,15 @@ _libssh2_wincng_ecdsa_curve_name_with_octal_new(
         goto cleanup;
     }
 
-    *key = malloc(sizeof(_libssh2_wincng_ecdsa_key));
-    if(!*key) {
-        result = LIBSSH2_ERROR_ALLOC;
-        goto cleanup;
-    }
-
     (*key)->handle = publickey_handle;
     (*key)->curve = curve;
 
 cleanup:
+
+    if(result != LIBSSH2_ERROR_NONE) {
+        free(*key);
+        *key = NULL;
+    }
 
     return result;
 }
@@ -2723,19 +2753,22 @@ cleanup:
  * _libssh2_ecdsa_curve_type_from_name
  *
  */
-int
+static int
 _libssh2_wincng_ecdsa_curve_type_from_name(IN const char *name,
+                                           IN size_t name_len,
                                            OUT libssh2_curve_type *out_curve)
 {
     unsigned int curve;
 
     /* Validate parameters */
-    if(!out_curve) {
+    if(!name || !out_curve) {
         return LIBSSH2_ERROR_INVAL;
     }
 
     for(curve = 0; curve < ARRAY_SIZE(_wincng_ecdsa_algorithms); curve++) {
-        if(strcmp(name, _wincng_ecdsa_algorithms[curve].name) == 0) {
+        size_t want_len = strlen(_wincng_ecdsa_algorithms[curve].name);
+        if(name_len == want_len &&
+           !memcmp(name, _wincng_ecdsa_algorithms[curve].name, want_len)) {
             *out_curve = curve;
             return LIBSSH2_ERROR_NONE;
         }
@@ -2800,10 +2833,16 @@ _libssh2_wincng_ecdsa_verify(IN _libssh2_wincng_ecdsa_key *key,
         break;
 
     default:
-        return LIBSSH2_ERROR_INVAL;
+        result = LIBSSH2_ERROR_INVAL;
+        goto cleanup;
     }
 
     hash = malloc(hash_len);
+    if(!hash) {
+        result = LIBSSH2_ERROR_ALLOC;
+        goto cleanup;
+    }
+
     result = _libssh2_wincng_hash(
         m,
         (ULONG)m_len,
@@ -2947,7 +2986,11 @@ _libssh2_wincng_parse_ecdsa_privatekey(OUT _libssh2_wincng_ecdsa_key **key,
 
     BCRYPT_KEY_HANDLE key_handle = NULL;
 
-    *key = NULL;
+    *key = malloc(sizeof(_libssh2_wincng_ecdsa_key));
+    if(!*key) {
+        result = LIBSSH2_ERROR_ALLOC;
+        goto cleanup;
+    }
 
     data_buffer.data = privatekey;
     data_buffer.dataptr = privatekey;
@@ -2980,7 +3023,8 @@ _libssh2_wincng_parse_ecdsa_privatekey(OUT _libssh2_wincng_ecdsa_key **key,
         goto cleanup;
     }
 
-    result = _libssh2_wincng_ecdsa_curve_type_from_name(keytype, &curve_type);
+    result = _libssh2_wincng_ecdsa_curve_type_from_name(keytype, keytype_len,
+                                                        &curve_type);
     if(result < 0) {
         goto cleanup;
     }
@@ -3024,20 +3068,20 @@ _libssh2_wincng_parse_ecdsa_privatekey(OUT _libssh2_wincng_ecdsa_key **key,
         goto cleanup;
     }
 
-    *key = malloc(sizeof(_libssh2_wincng_ecdsa_key));
-    if(!*key) {
-        result = LIBSSH2_ERROR_ALLOC;
-        goto cleanup;
-    }
-
     (*key)->curve = q.curve;
     (*key)->handle = key_handle;
 
     result = LIBSSH2_ERROR_NONE;
 
 cleanup:
-    if(result != LIBSSH2_ERROR_NONE && key_handle) {
-        (void)BCryptDestroyKey(key_handle);
+    if(result != LIBSSH2_ERROR_NONE) {
+        if(key_handle) {
+            (void)BCryptDestroyKey(key_handle);
+        }
+        if(*key) {
+            free(*key);
+            *key = NULL;
+        }
     }
 
     return result;
@@ -3278,21 +3322,34 @@ _libssh2_wincng_ecdsa_sign(IN LIBSSH2_SESSION *session,
         cng_signature_len / 2 + 5;  /* mpint(s) */
 
     *signature = LIBSSH2_ALLOC(session, signature_maxlen);
+    if(!*signature) {
+        result = LIBSSH2_ERROR_ALLOC;
+        goto cleanup;
+    }
     signature_ptr = *signature;
 
-    _libssh2_store_bignum2_bytes(
-        &signature_ptr,
-        cng_signature,
-        cng_signature_len / 2);
-
-    _libssh2_store_bignum2_bytes(
-        &signature_ptr,
-        cng_signature + (cng_signature_len / 2),
-        cng_signature_len / 2);
-
-    *signature_len = signature_ptr - *signature;
+    if(_libssh2_store_bignum2_bytes(&signature_ptr,
+                                    cng_signature,
+                                    cng_signature_len / 2) &&
+       _libssh2_store_bignum2_bytes(&signature_ptr,
+                                    cng_signature + (cng_signature_len / 2),
+                                    cng_signature_len / 2)) {
+        *signature_len = signature_ptr - *signature;
+    }
+    else {
+        _libssh2_debug((session, LIBSSH2_ERROR_STORE_OVERFLOW,
+                        "Too large write."));
+        result = LIBSSH2_ERROR_STORE_OVERFLOW;
+        goto cleanup;
+    }
 
 cleanup:
+    if(result != LIBSSH2_ERROR_NONE && *signature) {
+        LIBSSH2_FREE(session, *signature);
+        *signature = NULL;
+        *signature_len = 0;
+    }
+
     if(cng_signature) {
         free(cng_signature);
     }
@@ -3359,83 +3416,79 @@ _libssh2_wincng_pub_priv_keyfile_parse(LIBSSH2_SESSION *session,
     ret = _libssh2_wincng_asn_decode_bns(pbEncoded, (DWORD)cbEncoded,
                                          &rpbDecoded, &rcbDecoded, &length);
 
-    _libssh2_wincng_safe_free(pbEncoded, cbEncoded);
+    /* allocated by the PEM reader with the session's allocator */
+    if(pbEncoded) {
+        _libssh2_explicit_zero(pbEncoded, cbEncoded);
+        LIBSSH2_FREE(session, pbEncoded);
+    }
 
     if(ret) {
         return -1;
     }
 
+    ret = -1;
 
     if(length == 9) { /* private RSA key */
+        if(rcbDecoded[2] > (32 * 1024) ||
+           rcbDecoded[1] > (32 * 1024))
+            goto cleanup;
+
         mthlen = 7;
         mth = LIBSSH2_ALLOC(session, mthlen);
-        if(mth) {
-            memcpy(mth, "ssh-rsa", mthlen);
-        }
-        else {
-            ret = -1;
-        }
-
+        if(!mth)
+            goto cleanup;
+        memcpy(mth, "ssh-rsa", mthlen);
 
         keylen = 4 + mthlen + 4 + rcbDecoded[2] + 4 + rcbDecoded[1];
         key = LIBSSH2_ALLOC(session, keylen);
-        if(key) {
-            offset = _libssh2_wincng_pub_priv_write(key, 0, mth, mthlen);
+        if(!key)
+            goto cleanup;
 
-            offset = _libssh2_wincng_pub_priv_write(key, offset,
-                                                    rpbDecoded[2],
-                                                    rcbDecoded[2]);
-
-            _libssh2_wincng_pub_priv_write(key, offset,
-                                           rpbDecoded[1],
-                                           rcbDecoded[1]);
-        }
-        else {
-            ret = -1;
-        }
-
+        offset = _libssh2_wincng_pub_priv_write(key, 0, mth, mthlen);
+        offset = _libssh2_wincng_pub_priv_write(key, offset,
+                                                rpbDecoded[2],
+                                                rcbDecoded[2]);
+        _libssh2_wincng_pub_priv_write(key, offset,
+                                       rpbDecoded[1],
+                                       rcbDecoded[1]);
+        ret = 0; /* success */
     }
     else if(length == 6) { /* private DSA key */
+        if(rcbDecoded[1] > (32 * 1024) ||
+           rcbDecoded[2] > (32 * 1024) ||
+           rcbDecoded[3] > (32 * 1024) ||
+           rcbDecoded[4] > (32 * 1024))
+            goto cleanup;
+
         mthlen = 7;
         mth = LIBSSH2_ALLOC(session, mthlen);
-        if(mth) {
-            memcpy(mth, "ssh-dss", mthlen);
-        }
-        else {
-            ret = -1;
-        }
+        if(!mth)
+            goto cleanup;
+        memcpy(mth, "ssh-dss", mthlen);
 
         keylen = 4 + mthlen + 4 + rcbDecoded[1] + 4 + rcbDecoded[2]
                             + 4 + rcbDecoded[3] + 4 + rcbDecoded[4];
         key = LIBSSH2_ALLOC(session, keylen);
-        if(key) {
-            offset = _libssh2_wincng_pub_priv_write(key, 0, mth, mthlen);
+        if(!key)
+            goto cleanup;
 
-            offset = _libssh2_wincng_pub_priv_write(key, offset,
-                                                    rpbDecoded[1],
-                                                    rcbDecoded[1]);
-
-            offset = _libssh2_wincng_pub_priv_write(key, offset,
-                                                    rpbDecoded[2],
-                                                    rcbDecoded[2]);
-
-            offset = _libssh2_wincng_pub_priv_write(key, offset,
-                                                    rpbDecoded[3],
-                                                    rcbDecoded[3]);
-
-            _libssh2_wincng_pub_priv_write(key, offset,
-                                           rpbDecoded[4],
-                                           rcbDecoded[4]);
-        }
-        else {
-            ret = -1;
-        }
-
-    }
-    else {
-        ret = -1;
+        offset = _libssh2_wincng_pub_priv_write(key, 0, mth, mthlen);
+        offset = _libssh2_wincng_pub_priv_write(key, offset,
+                                                rpbDecoded[1],
+                                                rcbDecoded[1]);
+        offset = _libssh2_wincng_pub_priv_write(key, offset,
+                                                rpbDecoded[2],
+                                                rcbDecoded[2]);
+        offset = _libssh2_wincng_pub_priv_write(key, offset,
+                                                rpbDecoded[3],
+                                                rcbDecoded[3]);
+        _libssh2_wincng_pub_priv_write(key, offset,
+                                       rpbDecoded[4],
+                                       rcbDecoded[4]);
+        ret = 0; /* success */
     }
 
+cleanup:
 
     for(index = 0; index < length; index++) {
         _libssh2_wincng_safe_free(rpbDecoded[index], rcbDecoded[index]);
@@ -3548,13 +3601,10 @@ _libssh2_wincng_pub_priv_openssh_keyfilememory(LIBSSH2_SESSION *session,
            blob is string type, string curve, string Q (RFC 5656) */
         unsigned char *curve, *point;
         size_t curve_len, point_len;
-        char keytype_name[32];
         libssh2_curve_type curve_type;
 
-        memcpy(keytype_name, keytype, keytype_len);
-        keytype_name[keytype_len] = '\0';
-
-        if(_libssh2_wincng_ecdsa_curve_type_from_name(keytype_name,
+        if(_libssh2_wincng_ecdsa_curve_type_from_name((const char *)keytype,
+                                                      keytype_len,
                                                       &curve_type) != 0) {
             ret = _libssh2_error(session,
                                  LIBSSH2_ERROR_METHOD_NOT_SUPPORTED,
@@ -3962,6 +4012,10 @@ _libssh2_wincng_bignum_resize(_libssh2_bn *bn, ULONG length)
     if(length == bn->length)
         return 0;
 
+    /* realloc() to nothing frees the block and would leave it in bn */
+    if(length == 0)
+        return -1;
+
     if(bn->bignum && bn->length > 0 && length < bn->length) {
         _libssh2_explicit_zero(bn->bignum + length, bn->length - length);
     }
@@ -4072,8 +4126,10 @@ _libssh2_wincng_bignum_mod_exp(_libssh2_bn *r,
 
                     _libssh2_wincng_safe_free(bignum, length);
 
-                    if(BCRYPT_SUCCESS(ret)) {
-                        _libssh2_wincng_bignum_resize(r, offset);
+                    if(BCRYPT_SUCCESS(ret) &&
+                       (!offset ||
+                        _libssh2_wincng_bignum_resize(r, offset))) {
+                        ret = (NTSTATUS)STATUS_NO_MEMORY;
                     }
                 }
                 else
@@ -4250,7 +4306,7 @@ _libssh2_dh_key_pair(_libssh2_dh_ctx *dhctx, _libssh2_bn *public,
 {
     const int hasAlgDHwithKDF = _libssh2_wincng.hasAlgDHwithKDF;
 
-    if(group_order < 0)
+    if(group_order <= 0)
         return -1;
 
     while(_libssh2_wincng.hAlgDH && hasAlgDHwithKDF != -1) {
@@ -4434,6 +4490,77 @@ _libssh2_dh_key_pair(_libssh2_dh_ctx *dhctx, _libssh2_bn *public,
     return 0;
 }
 
+/* Validate that the peer's Diffie-Hellman public value `f' lies in the safe
+ * range 1 < f < p-1 and carries at least four set bits, matching the check
+ * the other crypto backends perform. `f' and `p' are the big-endian values
+ * as stored by _libssh2_bn_from_bin(). Returns 0 when valid, negative otherwise.
+ */
+static int
+_libssh2_wincng_dh_validate(const _libssh2_bn *f, const _libssh2_bn *p)
+{
+    const unsigned char *fb, *pb, *q;
+    unsigned char *pm1;
+    size_t flen, plen, pm1len, i, set = 0;
+    int ret;
+
+    if(!f || !f->bignum || !p || !p->bignum)
+        return -4;
+
+    /* strip leading zero bytes to normalize the big-endian values */
+    fb = f->bignum;
+    flen = f->length;
+    while(flen && !*fb) {
+        fb++;
+        flen--;
+    }
+    pb = p->bignum;
+    plen = p->length;
+    while(plen && !*pb) {
+        pb++;
+        plen--;
+    }
+
+    /* f <= 1 */
+    if(flen == 0 || (flen == 1 && fb[0] <= 1))
+        return -1;
+
+    /* reject f >= p - 1, i.e. require f <= p - 2 */
+    if(plen == 0)
+        return -4;
+    pm1 = malloc(plen);
+    if(!pm1)
+        return -4;
+    memcpy(pm1, pb, plen);
+    for(i = plen; i-- > 0;) {
+        if(pm1[i]--)  /* subtract one with borrow, big-endian */
+            break;
+    }
+    q = pm1;
+    pm1len = plen;
+    while(pm1len && !*q) {
+        q++;
+        pm1len--;
+    }
+    ret = (flen > pm1len ||
+           (flen == pm1len && memcmp(fb, q, flen) >= 0)) ? -2 : 0;
+    free(pm1);
+    if(ret)
+        return ret;
+
+    /* require at least four set bits, as the other backends do */
+    for(i = 0; i < flen; i++) {
+        unsigned char b = fb[i];
+        while(b) {
+            set += (size_t)(b & 1U);
+            b >>= 1;
+        }
+    }
+    if(set < 4)
+        return -3;
+
+    return 0;
+}
+
 /* Computes the Diffie-Hellman secret from the previously created context
  * `*dhctx', the public key `f' from the other party and the same prime `p'
  * used at context creation. The result is stored in `secret'.  0 is returned
@@ -4442,6 +4569,9 @@ int
 _libssh2_dh_secret(_libssh2_dh_ctx *dhctx, _libssh2_bn *secret,
                    _libssh2_bn *f, _libssh2_bn *p)
 {
+    if(_libssh2_wincng_dh_validate(f, p)) /* 1 < f < p-1, four set bits */
+        return -1;
+
     if(_libssh2_wincng.hAlgDH && _libssh2_wincng.hasAlgDHwithKDF != -1 &&
        dhctx->dh_handle && dhctx->dh_params && f) {
         BCRYPT_KEY_HANDLE peer_public = NULL;

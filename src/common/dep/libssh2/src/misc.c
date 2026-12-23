@@ -41,6 +41,9 @@
 
 #include "libssh2_priv.h"
 
+/* Tandem Commander local patch (feature 538): this file carries upstream fixes
+   made after 1.11.1; readme.txt lists the commits and our own additions */
+
 #ifdef HAVE_UNISTD_H
 #include <unistd.h>
 #endif
@@ -384,9 +387,9 @@ int _libssh2_base64_decode(LIBSSH2_SESSION *session,
     unsigned char *d;
     const char *s;
     short v;
-    ssize_t i = 0, len = 0;
+    size_t i = 0, len = 0;
 
-    *data = LIBSSH2_ALLOC(session, ((src_len / 4) * 3) + 1);
+    *data = LIBSSH2_ALLOC(session, src_len);
     d = (unsigned char *) *data;
     if(!d) {
         return _libssh2_error(session, LIBSSH2_ERROR_ALLOC,
@@ -921,9 +924,11 @@ int _libssh2_copy_string(LIBSSH2_SESSION *session, struct string_buf *buf,
     }
 
     if(str_len) {
-        *outbuf = LIBSSH2_ALLOC(session, str_len);
+        /* one byte more than the length says: a terminating null */
+        *outbuf = LIBSSH2_ALLOC(session, str_len + 1);
         if(*outbuf) {
             memcpy(*outbuf, str, str_len);
+            (*outbuf)[str_len] = '\0';
         }
         else {
             return -1;
@@ -986,4 +991,15 @@ int _libssh2_eob(struct string_buf *buf)
 {
     unsigned char *endp = &buf->data[buf->len];
     return buf->dataptr >= endp;
+}
+
+int _libssh2_timingsafe_bcmp(const void *b1, const void *b2, size_t n)
+{
+    const unsigned char *p1 = (const unsigned char *)b1;
+    const unsigned char *p2 = (const unsigned char *)b2;
+    int ret = 0;
+
+    for(; n > 0; n--)
+        ret |= *p1++ ^ *p2++;
+    return (ret != 0);
 }

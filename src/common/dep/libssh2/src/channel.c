@@ -41,6 +41,9 @@
 
 #include "libssh2_priv.h"
 
+/* Tandem Commander local patch (feature 538): this file carries upstream fixes
+   made after 1.11.1; readme.txt lists the commits and our own additions */
+
 #ifdef HAVE_UNISTD_H
 #include <unistd.h>
 #endif
@@ -256,14 +259,21 @@ _libssh2_channel_open(LIBSSH2_SESSION * session, const char *channel_type,
                 goto channel_error;
             }
 
+            packet_size = _libssh2_ntohu32(session->open_data + 13);
+
+            if(!packet_size) {
+                _libssh2_error(session, LIBSSH2_ERROR_CHANNEL_FAILURE,
+                               "Invalid packet size received from server");
+                goto channel_error;
+            }
+
             session->open_channel->remote.id =
                 _libssh2_ntohu32(session->open_data + 5);
             session->open_channel->local.window_size =
                 _libssh2_ntohu32(session->open_data + 9);
             session->open_channel->local.window_size_initial =
                 _libssh2_ntohu32(session->open_data + 9);
-            session->open_channel->local.packet_size =
-                _libssh2_ntohu32(session->open_data + 13);
+            session->open_channel->local.packet_size = packet_size;
             _libssh2_debug((session, LIBSSH2_TRACE_CONN,
                            "Connection Established - ID: %u/%u win: %u/%u"
                            " pack: %u/%u",
@@ -283,8 +293,15 @@ _libssh2_channel_open(LIBSSH2_SESSION * session, const char *channel_type,
         }
 
         if(session->open_data[0] == SSH_MSG_CHANNEL_OPEN_FAILURE) {
-            unsigned int reason_code =
-                _libssh2_ntohu32(session->open_data + 5);
+            unsigned int reason_code;
+
+            if(session->open_data_len < 9) {
+                _libssh2_error(session, LIBSSH2_ERROR_PROTO,
+                               "Unexpected packet size");
+                goto channel_error;
+            }
+
+            reason_code = _libssh2_ntohu32(session->open_data + 5);
             switch(reason_code) {
             case SSH_OPEN_ADMINISTRATIVELY_PROHIBITED:
                 _libssh2_error(session, LIBSSH2_ERROR_CHANNEL_FAILURE,
@@ -1725,7 +1742,7 @@ _libssh2_channel_flush(LIBSSH2_CHANNEL *channel, int streamid)
                                    channel->local.id, channel->remote.id));
 
                     /* It's one of the streams we wanted to flush */
-                    channel->flush_refund_bytes += packet->data_len - 13;
+                    channel->flush_refund_bytes += bytes_to_flush;
                     channel->flush_flush_bytes += bytes_to_flush;
 
                     LIBSSH2_FREE(channel->session, packet->data);
@@ -1738,11 +1755,11 @@ _libssh2_channel_flush(LIBSSH2_CHANNEL *channel, int streamid)
             packet = next;
         }
 
+        channel->read_avail -= channel->flush_flush_bytes;
+        channel->remote.window_size -= (uint32_t)channel->flush_flush_bytes;
+
         channel->flush_state = libssh2_NB_state_created;
     }
-
-    channel->read_avail -= channel->flush_flush_bytes;
-    channel->remote.window_size -= (uint32_t)channel->flush_flush_bytes;
 
     if(channel->flush_refund_bytes) {
         int rc =
@@ -1922,7 +1939,13 @@ _libssh2_channel_receive_window_adjust(LIBSSH2_CHANNEL * channel,
                               "packet, deferring");
     }
     else {
-        channel->remote.window_size += adjustment;
+        if(adjustment > UINT32_MAX - channel->remote.window_size) {
+            return _libssh2_error(channel->session, LIBSSH2_ERROR_PROTO,
+                                  "Window adjust out of bounds");
+        }
+        else {
+            channel->remote.window_size += adjustment;
+        }
     }
 
     channel->adjust_state = libssh2_NB_state_idle;
@@ -2883,6 +2906,48 @@ int _libssh2_channel_free(LIBSSH2_CHANNEL *channel)
     }
     if(channel->process_packet) {
         LIBSSH2_FREE(session, channel->process_packet);
+    }
+
+    /* Free some entries in session-structure, if channel found */
+    if(session->open_channel == channel) {
+        session->open_channel = NULL;
+        session->open_state = libssh2_NB_state_idle;
+        if(session->open_packet) {
+            LIBSSH2_FREE(session, session->open_packet);
+            session->open_packet = NULL;
+        }
+        if(session->open_data) {
+            LIBSSH2_FREE(session, session->open_data);
+            session->open_data = NULL;
+        }
+    }
+    if(session->pkeyInit_channel == channel) {
+        session->pkeyInit_channel = NULL;
+        session->pkeyInit_state = libssh2_NB_state_idle;
+        if(session->pkeyInit_data) {
+            LIBSSH2_FREE(session, session->pkeyInit_data);
+            session->pkeyInit_data = NULL;
+        }
+    }
+    if(session->packAdd_channelp == channel) {
+        session->packAdd_channelp = NULL;
+        session->packAdd_state = libssh2_NB_state_idle;
+    }
+    if(session->scpSend_channel == channel) {
+        session->scpSend_channel = NULL;
+        session->scpSend_state = libssh2_NB_state_idle;
+        if(session->scpSend_command) {
+            LIBSSH2_FREE(session, session->scpSend_command);
+            session->scpSend_command = NULL;
+        }
+    }
+    if(session->scpRecv_channel == channel) {
+        session->scpRecv_channel = NULL;
+        session->scpRecv_state = libssh2_NB_state_idle;
+        if(session->scpRecv_command) {
+            LIBSSH2_FREE(session, session->scpRecv_command);
+            session->scpRecv_command = NULL;
+        }
     }
 
     LIBSSH2_FREE(session, channel);

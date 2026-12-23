@@ -41,6 +41,9 @@
 
 #include "libssh2_priv.h"
 
+/* Tandem Commander local patch (feature 538): this file carries upstream fixes
+   made after 1.11.1; readme.txt lists the commits and our own additions */
+
 #ifdef _WIN32
 #include <ws2tcpip.h>  /* for socklen_t */
 #endif
@@ -823,6 +826,7 @@ session_startup(LIBSSH2_SESSION *session, libssh2_socket_t sock)
     }
 
     if(session->startup_state == libssh2_NB_state_sent4) {
+        struct string_buf buf;
         rc = _libssh2_packet_require(session, SSH_MSG_SERVICE_ACCEPT,
                                      &session->startup_data,
                                      &session->startup_data_len, 0, NULL, 0,
@@ -832,24 +836,22 @@ session_startup(LIBSSH2_SESSION *session, libssh2_socket_t sock)
                                   "Failed to get response to "
                                   "ssh-userauth request");
 
-        if(session->startup_data_len < 5) {
-            return _libssh2_error(session, LIBSSH2_ERROR_PROTO,
-                                  "Unexpected packet length");
-        }
+        buf.data = session->startup_data;
+        buf.dataptr = buf.data;
+        buf.len = session->startup_data_len;
 
-        session->startup_service_length =
-            _libssh2_ntohu32(session->startup_data + 1);
+        /* advance past packet type */
+        buf.dataptr++;
 
-
-        if((session->startup_service_length != (sizeof("ssh-userauth") - 1))
-            || strncmp("ssh-userauth",
-                       (const char *) session->startup_data + 5,
-                       session->startup_service_length)) {
+        if(_libssh2_match_string(&buf, "ssh-userauth")) {
             LIBSSH2_FREE(session, session->startup_data);
             session->startup_data = NULL;
             return _libssh2_error(session, LIBSSH2_ERROR_PROTO,
                                   "Invalid response received from server");
         }
+
+        session->startup_service_length = sizeof("ssh-userauth") - 1;
+
         LIBSSH2_FREE(session, session->startup_data);
         session->startup_data = NULL;
 
@@ -912,6 +914,7 @@ session_free(LIBSSH2_SESSION *session)
     LIBSSH2_PACKET *pkg;
     LIBSSH2_CHANNEL *ch;
     LIBSSH2_LISTENER *l;
+    unsigned int i;
     int packets_left = 0;
 
     if(session->free_state == libssh2_NB_state_idle) {
@@ -949,57 +952,45 @@ session_free(LIBSSH2_SESSION *session)
                               &session->startup_key_state.key_state_low);
     }
 
-    /* Tandem Commander local patch (feature 217): the server's host key object
-       is made before its signature is checked; a key exchange that failed
-       between the two (before NEWKEYS) left it allocated - the Debug build's
-       leak report at exit. */
-    if(!(session->state & LIBSSH2_STATE_NEWKEYS) && session->hostkey &&
-       session->hostkey->dtor && session->server_hostkey_abstract) {
+    /* Everything below is released also when the key exchange failed before
+       NEWKEYS */
+
+    /* hostkey */
+    if(session->hostkey && session->hostkey->dtor) {
         session->hostkey->dtor(session, &session->server_hostkey_abstract);
     }
 
-    if(session->state & LIBSSH2_STATE_NEWKEYS) {
-        /* hostkey */
-        if(session->hostkey && session->hostkey->dtor) {
-            session->hostkey->dtor(session, &session->server_hostkey_abstract);
-        }
+    /* Client to Server */
+    /* crypt */
+    if(session->local.crypt && session->local.crypt->dtor) {
+        session->local.crypt->dtor(session, &session->local.crypt_abstract);
+    }
+    /* comp */
+    if(session->local.comp && session->local.comp->dtor) {
+        session->local.comp->dtor(session, 1, &session->local.comp_abstract);
+    }
+    /* mac */
+    if(session->local.mac && session->local.mac->dtor) {
+        session->local.mac->dtor(session, &session->local.mac_abstract);
+    }
 
-        /* Client to Server */
-        /* crypt */
-        if(session->local.crypt && session->local.crypt->dtor) {
-            session->local.crypt->dtor(session,
-                                       &session->local.crypt_abstract);
-        }
-        /* comp */
-        if(session->local.comp && session->local.comp->dtor) {
-            session->local.comp->dtor(session, 1,
-                                      &session->local.comp_abstract);
-        }
-        /* mac */
-        if(session->local.mac && session->local.mac->dtor) {
-            session->local.mac->dtor(session, &session->local.mac_abstract);
-        }
+    /* Server to Client */
+    /* crypt */
+    if(session->remote.crypt && session->remote.crypt->dtor) {
+        session->remote.crypt->dtor(session, &session->remote.crypt_abstract);
+    }
+    /* comp */
+    if(session->remote.comp && session->remote.comp->dtor) {
+        session->remote.comp->dtor(session, 0, &session->remote.comp_abstract);
+    }
+    /* mac */
+    if(session->remote.mac && session->remote.mac->dtor) {
+        session->remote.mac->dtor(session, &session->remote.mac_abstract);
+    }
 
-        /* Server to Client */
-        /* crypt */
-        if(session->remote.crypt && session->remote.crypt->dtor) {
-            session->remote.crypt->dtor(session,
-                                        &session->remote.crypt_abstract);
-        }
-        /* comp */
-        if(session->remote.comp && session->remote.comp->dtor) {
-            session->remote.comp->dtor(session, 0,
-                                       &session->remote.comp_abstract);
-        }
-        /* mac */
-        if(session->remote.mac && session->remote.mac->dtor) {
-            session->remote.mac->dtor(session, &session->remote.mac_abstract);
-        }
-
-        /* session_id */
-        if(session->session_id) {
-            LIBSSH2_FREE(session, session->session_id);
-        }
+    /* session_id */
+    if(session->session_id) {
+        LIBSSH2_FREE(session, session->session_id);
     }
 
     /* Free banner(s) */
@@ -1101,8 +1092,24 @@ session_free(LIBSSH2_SESSION *session)
     if(session->userauth_kybd_packet) {
         LIBSSH2_FREE(session, session->userauth_kybd_packet);
     }
+    if(session->userauth_kybd_auth_name) {
+        LIBSSH2_FREE(session, session->userauth_kybd_auth_name);
+    }
     if(session->userauth_kybd_auth_instruction) {
         LIBSSH2_FREE(session, session->userauth_kybd_auth_instruction);
+    }
+    if(session->userauth_kybd_prompts) {
+        for(i = 0; i < session->userauth_kybd_num_prompts; i++)
+            if(session->userauth_kybd_prompts[i].text)
+                LIBSSH2_FREE(session, session->userauth_kybd_prompts[i].text);
+        LIBSSH2_FREE(session, session->userauth_kybd_prompts);
+    }
+    if(session->userauth_kybd_responses) {
+        for(i = 0; i < session->userauth_kybd_num_prompts; i++)
+            if(session->userauth_kybd_responses[i].text)
+                LIBSSH2_FREE(session,
+                             session->userauth_kybd_responses[i].text);
+        LIBSSH2_FREE(session, session->userauth_kybd_responses);
     }
     if(session->open_packet) {
         LIBSSH2_FREE(session, session->open_packet);
@@ -1130,8 +1137,9 @@ session_free(LIBSSH2_SESSION *session)
     }
 
     /* Free payload buffer */
-    if(session->packet.total_num) {
+    if(session->packet.payload) {
         LIBSSH2_FREE(session, session->packet.payload);
+        session->packet.payload = NULL;
     }
 
     /* Cleanup all remaining packets */

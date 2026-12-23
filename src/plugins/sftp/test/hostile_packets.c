@@ -1,0 +1,382 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later
+ *
+ * Regression client for the libssh2 fixes made after 1.11.1 (feature 538): one connection to
+ * hostile_packets_server.py, one operation, and a verdict about the heap. Compiled together with
+ * the vendored libssh2 sources (run_hostile_packets.cmd). Dev-only; not shipped.
+ *
+ * The session's allocator gives every block pages of its own, the block at the very end of them
+ * and an inaccessible page behind: a read or write past a block, and any use of a freed one,
+ * is an access violation at once. A free of something that is not a live block is reported and
+ * not done; a block of more than 32 MB (a length the server chose) is reported and refused.
+ *
+ * Usage: hostile_packets <port> <operation> [key file [passphrase]]
+ * Prints "STAGE <name> ok" or "STAGE <name> fail <rc> <ms> <message>" per step, then "HEAP ..."
+ * Exit:  0 = the heap is sound (the runner judges the stages), 1 = it is not, 2 = setup failed,
+ *        3 = crashed, 4 = hung
+ */
+
+#include <winsock2.h>
+#include <ws2tcpip.h>
+#include <windows.h>
+#include <crtdbg.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <libssh2.h>
+#include <libssh2_sftp.h>
+
+#define WATCHDOG_MS 12000
+#define TIMEOUT_MS 4000
+#define MAX_BLOCK (32u * 1024 * 1024)
+#define PAGE 4096
+
+typedef struct
+{
+    unsigned char* p;    /* what libssh2 got */
+    unsigned char* base; /* what VirtualAlloc gave */
+    size_t size;
+} Block;
+
+static Block g_live[65536];
+static int g_liveCount, g_badFrees, g_bigBlocks;
+static const char* volatile g_stage = "start";
+
+static int find(const void* p)
+{
+    for (int i = g_liveCount - 1; i >= 0; i--)
+        if (g_live[i].p == p)
+            return i;
+    return -1;
+}
+
+static void* guard_alloc(size_t count, void** abstract)
+{
+    (void)abstract;
+    if (count > MAX_BLOCK)
+    {
+        g_bigBlocks++;
+        printf("[BAD] a block of %zu bytes was asked for\n", count);
+        return NULL;
+    }
+    size_t size = count ? count : 1;
+    size_t pages = (size + PAGE - 1) / PAGE * PAGE;
+    if (g_liveCount >= (int)(sizeof(g_live) / sizeof(g_live[0])))
+        return NULL;
+    unsigned char* base = VirtualAlloc(NULL, pages + PAGE, MEM_RESERVE, PAGE_NOACCESS);
+    if (base == NULL || VirtualAlloc(base, pages, MEM_COMMIT, PAGE_READWRITE) == NULL)
+        return NULL;
+    memset(base, 0xCD, pages); /* uninitialized memory is never zero by luck */
+    Block* b = &g_live[g_liveCount++];
+    b->base = base;
+    b->p = base + pages - size;
+    b->size = size;
+    return b->p;
+}
+
+static void guard_free(void* ptr, void** abstract)
+{
+    (void)abstract;
+    if (ptr == NULL)
+        return;
+    int i = find(ptr);
+    if (i < 0)
+    {
+        g_badFrees++;
+        printf("[BAD] free of %p, which is not a live block\n", ptr);
+        return;
+    }
+    VirtualFree(g_live[i].base, 0, MEM_RELEASE);
+    g_live[i] = g_live[--g_liveCount];
+}
+
+static void* guard_realloc(void* ptr, size_t count, void** abstract)
+{
+    if (ptr == NULL)
+        return guard_alloc(count, abstract);
+    int i = find(ptr);
+    if (i < 0)
+    {
+        g_badFrees++;
+        printf("[BAD] realloc of %p, which is not a live block\n", ptr);
+        return NULL;
+    }
+    size_t old = g_live[i].size;
+    void* p = guard_alloc(count, abstract);
+    if (p != NULL)
+    {
+        memcpy(p, ptr, old < count ? old : count);
+        guard_free(ptr, abstract);
+    }
+    return p;
+}
+
+static LONG WINAPI on_crash(EXCEPTION_POINTERS* e)
+{
+    printf("[CRASH] exception %08lX at stage %s\n", e->ExceptionRecord->ExceptionCode, g_stage);
+    fflush(stdout);
+    TerminateProcess(GetCurrentProcess(), 3);
+    return EXCEPTION_EXECUTE_HANDLER;
+}
+
+static DWORD WINAPI watchdog(void* unused)
+{
+    (void)unused;
+    Sleep(WATCHDOG_MS);
+    printf("[HANG] still at stage %s after %d ms\n", g_stage, WATCHDOG_MS);
+    fflush(stdout);
+    TerminateProcess(GetCurrentProcess(), 4);
+    return 0;
+}
+
+static LIBSSH2_SESSION* g_ses;
+static DWORD g_t0;
+
+static void begin(const char* name)
+{
+    g_stage = name;
+    g_t0 = GetTickCount();
+}
+
+/* prints the result of the step; returns ok */
+static int end(int ok, int rc)
+{
+    if (ok)
+        printf("STAGE %s ok\n", g_stage);
+    else
+    {
+        char* m = NULL;
+        int last = libssh2_session_last_error(g_ses, &m, NULL, 0);
+        printf("STAGE %s fail %d %lu %s (last %d)\n", g_stage, rc ? rc : last,
+               (unsigned long)(GetTickCount() - g_t0), m ? m : "?", last);
+    }
+    return ok;
+}
+
+static char* read_file(const char* name, size_t* len)
+{
+    FILE* f = fopen(name, "rb");
+    if (f == NULL)
+        return NULL;
+    char* buf = malloc(65536);
+    *len = buf ? fread(buf, 1, 65536, f) : 0;
+    fclose(f);
+    return buf;
+}
+
+static void kbd(const char* name, int name_len, const char* instruction, int instruction_len, int num_prompts,
+                const LIBSSH2_USERAUTH_KBDINT_PROMPT* prompts, LIBSSH2_USERAUTH_KBDINT_RESPONSE* responses,
+                void** abstract)
+{
+    (void)name;
+    (void)name_len;
+    (void)instruction;
+    (void)instruction_len;
+    for (int i = 0; i < num_prompts; i++)
+    {
+        printf("prompt %u bytes\n", (unsigned)prompts[i].length);
+        responses[i].text = guard_alloc(9, abstract);
+        memcpy(responses[i].text, "tandem123", 9);
+        responses[i].length = 9;
+    }
+}
+
+static void sftp_op(LIBSSH2_SFTP* sftp, const char* op)
+{
+    LIBSSH2_SFTP_HANDLE* h;
+    LIBSSH2_SFTP_ATTRIBUTES at;
+    char buf[1000], longentry[512];
+    int rc;
+    if (!strcmp(op, "readlink") || !strcmp(op, "realpath"))
+    {
+        /* the target buffer is guarded too */
+        char* target = guard_alloc(1000, NULL);
+        begin(op);
+        rc = libssh2_sftp_symlink_ex(sftp, "/link", 5, target, 1000,
+                                     op[4] == 'l' ? LIBSSH2_SFTP_READLINK : LIBSSH2_SFTP_REALPATH);
+        end(rc >= 0, rc);
+        if (rc >= 0)
+            printf("TARGET %d %.*s\n", rc, rc, target);
+        guard_free(target, NULL);
+    }
+    else if (!strcmp(op, "symlink"))
+    {
+        begin(op);
+        rc = libssh2_sftp_symlink_ex(sftp, "/link", 5, "target", 6, LIBSSH2_SFTP_SYMLINK);
+        end(rc == 0, rc);
+    }
+    else if (!strcmp(op, "stat"))
+    {
+        begin(op);
+        rc = libssh2_sftp_stat_ex(sftp, "/file", 5, LIBSSH2_SFTP_LSTAT, &at);
+        end(rc == 0, rc);
+    }
+    else if (!strcmp(op, "mkdir"))
+    {
+        begin(op);
+        rc = libssh2_sftp_mkdir_ex(sftp, "/new", 4, 0755);
+        end(rc == 0, rc);
+    }
+    else if (!strcmp(op, "rename"))
+    {
+        begin(op);
+        rc = libssh2_sftp_posix_rename_ex(sftp, "/a", 2, "/b", 2);
+        end(rc == 0, rc);
+    }
+    else if (!strcmp(op, "readdir"))
+    {
+        begin("opendir");
+        h = libssh2_sftp_opendir(sftp, "/dir");
+        if (!end(h != NULL, 0))
+            return;
+        begin("readdir");
+        int count = 0;
+        while ((rc = libssh2_sftp_readdir_ex(h, buf, sizeof(buf) - 1, longentry, sizeof(longentry) - 1, &at)) > 0)
+            count++;
+        end(rc == 0, rc);
+        printf("ENTRIES %d\n", count);
+        begin("closedir");
+        rc = libssh2_sftp_closedir(h);
+        end(rc == 0, rc);
+    }
+    else if (!strcmp(op, "read"))
+    {
+        begin("open");
+        h = libssh2_sftp_open(sftp, "/file", LIBSSH2_FXF_READ, 0);
+        if (!end(h != NULL, 0))
+            return;
+        begin("read");
+        size_t total = 0;
+        while ((rc = (int)libssh2_sftp_read(h, buf, sizeof(buf))) > 0)
+            total += rc;
+        end(rc == 0, rc);
+        printf("BYTES %zu\n", total);
+        begin("close");
+        rc = libssh2_sftp_close_handle(h);
+        end(rc == 0, rc);
+    }
+}
+
+int main(int argc, char** argv)
+{
+    setvbuf(stdout, NULL, _IONBF, 0);
+    if (argc < 3)
+    {
+        printf("usage: %s port operation [keyfile [passphrase]]\n", argv[0]);
+        return 2;
+    }
+    const char* op = argv[2];
+    /* no box may ever appear: this runs unattended */
+    SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX);
+    SetUnhandledExceptionFilter(on_crash);
+    _set_error_mode(_OUT_TO_STDERR);
+    _set_abort_behavior(0, _WRITE_ABORT_MSG | _CALL_REPORTFAULT);
+    for (int i = 0; i < _CRT_ERRCNT; i++)
+    {
+        _CrtSetReportMode(i, _CRTDBG_MODE_FILE);
+        _CrtSetReportFile(i, _CRTDBG_FILE_STDOUT);
+    }
+    CloseHandle(CreateThread(NULL, 0, watchdog, NULL, 0, NULL));
+
+    WSADATA wsa;
+    if (WSAStartup(MAKEWORD(2, 2), &wsa) != 0 || libssh2_init(0) != 0)
+        return 2;
+    struct sockaddr_in a;
+    memset(&a, 0, sizeof(a));
+    a.sin_family = AF_INET;
+    a.sin_port = htons((u_short)atoi(argv[1]));
+    a.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    SOCKET s = socket(AF_INET, SOCK_STREAM, 0);
+    if (connect(s, (struct sockaddr*)&a, sizeof(a)) != 0)
+    {
+        printf("[setup] connect failed (%d)\n", WSAGetLastError());
+        return 2;
+    }
+
+    LIBSSH2_SESSION* ses = g_ses = libssh2_session_init_ex(guard_alloc, guard_free, guard_realloc, NULL);
+    if (!ses)
+        return 2;
+    libssh2_session_set_blocking(ses, 1);
+    libssh2_session_set_timeout(ses, TIMEOUT_MS);
+    /* what the plug-in offers: ApplyAlgorithmPreferences of session.cpp */
+    libssh2_session_method_pref(ses, LIBSSH2_METHOD_KEX,
+                                "ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521,"
+                                "diffie-hellman-group-exchange-sha256,"
+                                "diffie-hellman-group16-sha512,diffie-hellman-group18-sha512,"
+                                "diffie-hellman-group14-sha256");
+    const char* ciphers = "chacha20-poly1305@openssh.com,aes256-ctr,aes192-ctr,aes128-ctr";
+    libssh2_session_method_pref(ses, LIBSSH2_METHOD_CRYPT_CS, ciphers);
+    libssh2_session_method_pref(ses, LIBSSH2_METHOD_CRYPT_SC, ciphers);
+    const char* macs = "hmac-sha2-256,hmac-sha2-512";
+    libssh2_session_method_pref(ses, LIBSSH2_METHOD_MAC_CS, macs);
+    libssh2_session_method_pref(ses, LIBSSH2_METHOD_MAC_SC, macs);
+    libssh2_session_method_pref(ses, LIBSSH2_METHOD_HOSTKEY,
+                                "ecdsa-sha2-nistp256,ecdsa-sha2-nistp384,ecdsa-sha2-nistp521,"
+                                "rsa-sha2-256,rsa-sha2-512");
+
+    begin("handshake");
+    int rc = libssh2_session_handshake(ses, s);
+    int ok = end(rc == 0, rc);
+    if (ok && strcmp(op, "handshake") != 0)
+    {
+        begin("login");
+        if (!strcmp(op, "list"))
+        {
+            char* list = libssh2_userauth_list(ses, "tctest", 6);
+            ok = end(list != NULL, 0);
+        }
+        else if (!strcmp(op, "kbdint"))
+        {
+            rc = libssh2_userauth_keyboard_interactive(ses, "tctest", kbd);
+            ok = end(rc == 0, rc);
+        }
+        else if (!strcmp(op, "key"))
+        {
+            size_t len = 0;
+            char* key = argc > 3 ? read_file(argv[3], &len) : NULL;
+            if (key == NULL)
+                return 2;
+            rc = libssh2_userauth_publickey_frommemory(ses, "tctest", 6, NULL, 0, key, len,
+                                                       argc > 4 ? argv[4] : NULL);
+            ok = end(rc == 0, rc);
+            free(key);
+        }
+        else
+        {
+            rc = libssh2_userauth_password(ses, "tctest", "tandem123");
+            ok = end(rc == 0, rc);
+            if (ok && strcmp(op, "login") != 0)
+            {
+                begin("sftp");
+                LIBSSH2_SFTP* sftp = libssh2_sftp_init(ses);
+                if (end(sftp != NULL, 0))
+                {
+                    sftp_op(sftp, op);
+                    begin("shutdown");
+                    libssh2_sftp_shutdown(sftp);
+                }
+            }
+        }
+    }
+    begin("free");
+    libssh2_session_disconnect(ses, "bye");
+    while (libssh2_session_free(ses) == LIBSSH2_ERROR_EAGAIN)
+        Sleep(10);
+    closesocket(s);
+    libssh2_exit();
+    WSACleanup();
+
+    int crt = _CrtCheckMemory();
+    size_t leaked = 0;
+    for (int i = 0; i < g_liveCount; i++)
+    {
+        leaked += g_live[i].size;
+        if (i < 5)
+            printf("[BAD] a block of %zu bytes was never freed\n", g_live[i].size);
+    }
+    printf("HEAP bad-frees=%d never-freed=%d (%zu bytes) big-blocks=%d crt=%s\n", g_badFrees, g_liveCount,
+           leaked, g_bigBlocks, crt ? "sound" : "DAMAGED");
+    fflush(stdout);
+    /* not a return: a damaged CRT heap must not turn the verdict into a crash */
+    TerminateProcess(GetCurrentProcess(), (g_badFrees || g_liveCount || g_bigBlocks || !crt) ? 1 : 0);
+    return 1;
+}

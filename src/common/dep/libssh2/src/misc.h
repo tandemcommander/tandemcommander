@@ -1,5 +1,8 @@
 #ifndef LIBSSH2_MISC_H
 #define LIBSSH2_MISC_H
+
+/* Tandem Commander local patch (feature 538): this file carries upstream fixes
+   made after 1.11.1; readme.txt lists the commits and our own additions */
 /* Copyright (C) Daniel Stenberg
  * All rights reserved.
  *
@@ -142,5 +145,7 @@ void _libssh2_xor_data(unsigned char *output,
                        size_t length);
 
 void _libssh2_aes_ctr_increment(unsigned char *ctr, size_t length);
+
+int _libssh2_timingsafe_bcmp(const void *b1, const void *b2, size_t n);
 
 #endif /* LIBSSH2_MISC_H */

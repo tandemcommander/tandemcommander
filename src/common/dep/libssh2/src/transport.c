@@ -44,6 +44,9 @@
 
 #include "libssh2_priv.h"
 
+/* Tandem Commander local patch (feature 538): this file carries upstream fixes
+   made after 1.11.1; readme.txt lists the commits and our own additions */
+
 #include <errno.h>
 #include <ctype.h>
 #include <assert.h>
@@ -135,7 +138,7 @@ decrypt(LIBSSH2_SESSION * session, unsigned char *source,
     /* if we get called with a len that isn't an even number of blocksizes
        we risk losing those extra bytes. AAD is an exception, since those first
        few bytes aren't encrypted so it throws off the rest of the count. */
-    if(!CRYPT_FLAG_L(session, PKTLEN_AAD))
+    if(!CRYPT_FLAG_R(session, PKTLEN_AAD))
         assert((len % blocksize) == 0);
 
     while(len > 0) {
@@ -150,7 +153,7 @@ decrypt(LIBSSH2_SESSION * session, unsigned char *source,
         /* If the last block would be less than a whole blocksize, combine it
            with the previous block to make it larger. This ensures that the
            whole MAC is included in a single decrypt call. */
-        if(CRYPT_FLAG_L(session, PKTLEN_AAD) && IS_LAST(firstlast)
+        if(CRYPT_FLAG_R(session, PKTLEN_AAD) && IS_LAST(firstlast)
            && (len < blocksize*2)) {
             decryptlen = len;
             lowerfirstlast = LAST_BLOCK;
@@ -160,6 +163,7 @@ decrypt(LIBSSH2_SESSION * session, unsigned char *source,
                                         &session->remote.crypt_abstract,
                                         lowerfirstlast)) {
             LIBSSH2_FREE(session, p->payload);
+            p->payload = NULL;
             return LIBSSH2_ERROR_DECRYPT;
         }
 
@@ -188,6 +192,8 @@ fullpacket(LIBSSH2_SESSION * session, int encrypted /* 1 or 0 */ )
     int compressed;
     const LIBSSH2_MAC_METHOD *remote_mac = NULL;
     uint32_t seq = session->remote.seqno;
+
+    memset(macbuf, '\0', sizeof(macbuf));
 
     if(!encrypted || (!CRYPT_FLAG_R(session, REQUIRES_FULL_PACKET) &&
                       !CRYPT_FLAG_R(session, INTEGRATED_MAC))) {
@@ -226,7 +232,9 @@ fullpacket(LIBSSH2_SESSION * session, int encrypted /* 1 or 0 */ )
              * buffer. Note that 'payload_len' here is the packet_length
              * field which includes the padding but not the MAC.
              */
-            if(memcmp(macbuf, p->payload + p->total_num - mac_len, mac_len)) {
+            if(_libssh2_timingsafe_bcmp(macbuf,
+                                        p->payload + p->total_num - mac_len,
+                                        mac_len)) {
                 _libssh2_debug((session, LIBSSH2_TRACE_SOCKET,
                                "Failed MAC check"));
                 session->fullpacket_macstate = LIBSSH2_MAC_INVALID;
@@ -242,6 +250,14 @@ fullpacket(LIBSSH2_SESSION * session, int encrypted /* 1 or 0 */ )
                 unsigned char *decrypt_buffer;
                 int blocksize = session->remote.crypt->blocksize;
 
+                if(p->total_num < mac_len + 4 + (size_t)blocksize) {
+                    SSH2_SAFEFREE(session, p->payload);
+                    return LIBSSH2_ERROR_DECRYPT;
+                }
+                decrypt_size = (ssize_t)(p->total_num - mac_len - 4);
+
+                first_block[0] = 0;
+
                 rc = decrypt(session, p->payload + 4,
                              first_block, blocksize, FIRST_BLOCK);
                 if(rc) {
@@ -249,15 +265,22 @@ fullpacket(LIBSSH2_SESSION * session, int encrypted /* 1 or 0 */ )
                 }
 
                 /* we need buffer for decrypt */
-                decrypt_size = p->total_num - mac_len - 4;
                 decrypt_buffer = LIBSSH2_ALLOC(session, decrypt_size);
                 if(!decrypt_buffer) {
+                    SSH2_SAFEFREE(session, p->payload);
                     return LIBSSH2_ERROR_ALLOC;
                 }
 
                 /* grab padding length and copy anything else
                    into target buffer */
                 p->padding_length = first_block[0];
+
+                if(p->padding_length > p->packet_length - 1) {
+                    LIBSSH2_FREE(session, decrypt_buffer);
+                    SSH2_SAFEFREE(session, p->payload);
+                    return LIBSSH2_ERROR_PROTO;
+                }
+
                 if(blocksize > 1) {
                     memcpy(decrypt_buffer, first_block + 1, blocksize - 1);
                 }
@@ -301,8 +324,8 @@ fullpacket(LIBSSH2_SESSION * session, int encrypted /* 1 or 0 */ )
              * cannot decompress.
              */
 
-            unsigned char *data;
-            size_t data_len;
+            unsigned char *data = NULL;
+            size_t data_len = 0;
             rc = session->remote.comp->decomp(session,
                                               &data, &data_len,
                                               LIBSSH2_PACKET_MAXDECOMP,
@@ -310,11 +333,18 @@ fullpacket(LIBSSH2_SESSION * session, int encrypted /* 1 or 0 */ )
                                               session->fullpacket_payload_len,
                                               &session->remote.comp_abstract);
             LIBSSH2_FREE(session, p->payload);
+            p->payload = NULL;
             if(rc)
                 return rc;
 
             p->payload = data;
             session->fullpacket_payload_len = data_len;
+        }
+
+        /* the payload must at least hold the message type */
+        if(session->fullpacket_payload_len < 1) {
+            SSH2_SAFEFREE(session, p->payload);
+            return LIBSSH2_ERROR_PROTO;
         }
 
         session->fullpacket_packet_type = p->payload[0];
@@ -329,8 +359,21 @@ fullpacket(LIBSSH2_SESSION * session, int encrypted /* 1 or 0 */ )
         rc = _libssh2_packet_add(session, p->payload,
                                  session->fullpacket_payload_len,
                                  session->fullpacket_macstate, seq);
-        if(rc == LIBSSH2_ERROR_EAGAIN)
+        if(rc == LIBSSH2_ERROR_EAGAIN) {
+            /* _libssh2_packet_add() queues the packet into
+             * session->packets before attempting follow-up
+             * work like key re-exchange. If EAGAIN occurs
+             * during that work, packAdd_state is reset to
+             * idle and the data is already owned by the
+             * packet queue. Clear p->payload to prevent
+             * double-free in session cleanup. */
+            if(session->packAdd_state == libssh2_NB_state_idle)
+                p->payload = NULL;
             return rc;
+        }
+        /* _libssh2_packet_add() takes ownership of the payload
+         * on all non-EAGAIN paths, so clear the pointer */
+        p->payload = NULL;
         if(rc) {
             session->fullpacket_state = libssh2_NB_state_idle;
             return rc;
@@ -547,19 +590,17 @@ int _libssh2_transport_read(LIBSSH2_SESSION * session)
                 unsigned int len = 0;
                 unsigned char *ptr = NULL;
 
-                rc = session->remote.crypt->get_len(session,
+                if(session->remote.crypt->get_len(session,
                                             session->remote.seqno,
                                             &p->buf[p->readidx],
                                             numbytes,
                                             &len,
-                                            &session->remote.crypt_abstract);
-
-                if(rc != LIBSSH2_ERROR_NONE) {
+                                            &session->remote.crypt_abstract)) {
                     p->total_num = 0;   /* no packet buffer available */
                     if(p->payload)
                         LIBSSH2_FREE(session, p->payload);
                     p->payload = NULL;
-                    return rc;
+                    return LIBSSH2_ERROR_DECRYPT;
                 }
 
                 /* store size in buffers for use below */
@@ -598,6 +639,12 @@ int _libssh2_transport_read(LIBSSH2_SESSION * session)
             }
 
             if(!encrypted || !CRYPT_FLAG_R(session, REQUIRES_FULL_PACKET)) {
+                if(etm) {
+                    /* only now: the checks below must see the length of this
+                       packet, not of the one before */
+                    p->packet_length = _libssh2_ntohu32(block);
+                }
+
                 if(p->packet_length < 1) {
                     return LIBSSH2_ERROR_DECRYPT;
                 }
@@ -606,9 +653,12 @@ int _libssh2_transport_read(LIBSSH2_SESSION * session)
                 }
 
                 if(etm) {
+                    /* don't know what padding is until we decrypt the full
+                     packet */
+                    p->padding_length = 0;
+
                     /* we collect entire undecrypted packet including the
                      packet length field that we run MAC over */
-                    p->packet_length = _libssh2_ntohu32(block);
                     total_num = 4 + p->packet_length +
                     remote_mac->mac_len;
                 }
@@ -639,8 +689,12 @@ int _libssh2_transport_read(LIBSSH2_SESSION * session)
                 total_num = 4;
 
                 p->packet_length = _libssh2_ntohu32(block);
-                if(p->packet_length < 1)
+                if(p->packet_length < 1) {
                     return LIBSSH2_ERROR_DECRYPT;
+                }
+                else if(p->packet_length > LIBSSH2_PACKET_MAXPAYLOAD) {
+                    return LIBSSH2_ERROR_OUT_OF_BOUNDARY;
+                }
 
                 /* total_num may include size field, however due to existing
                  * logic it needs to be removed after the entire packet is read
@@ -690,8 +744,8 @@ int _libssh2_transport_read(LIBSSH2_SESSION * session)
                         }
                     }
                     else {
-                        if(p->payload)
-                            LIBSSH2_FREE(session, p->payload);
+                        p->total_num = 0;   /* no packet buffer available */
+                        SSH2_SAFEFREE(session, p->payload);
                         return LIBSSH2_ERROR_OUT_OF_BOUNDARY;
                     }
                 }
@@ -791,16 +845,15 @@ int _libssh2_transport_read(LIBSSH2_SESSION * session)
         if(numdecrypt > 0) {
             /* now decrypt the lot */
             if(CRYPT_FLAG_R(session, REQUIRES_FULL_PACKET)) {
-                rc = session->remote.crypt->crypt(session,
+                if(session->remote.crypt->crypt(session,
                                                session->remote.seqno,
                                                &p->buf[p->readidx],
                                                numdecrypt,
                                                &session->remote.crypt_abstract,
-                                               0);
-
-                if(rc != LIBSSH2_ERROR_NONE) {
+                                               0)) {
                     p->total_num = 0;   /* no packet buffer available */
-                    return rc;
+                    SSH2_SAFEFREE(session, p->payload);
+                    return LIBSSH2_ERROR_DECRYPT;
                 }
 
                 memcpy(p->wptr, &p->buf[p->readidx], numbytes);
@@ -817,6 +870,8 @@ int _libssh2_transport_read(LIBSSH2_SESSION * session)
                 p->padding_length = p->wptr[0];
 
                 if(p->padding_length > p->packet_length - 1) {
+                    p->total_num = 0;   /* no packet buffer available */
+                    SSH2_SAFEFREE(session, p->payload);
                     return LIBSSH2_ERROR_DECRYPT;
                 }
             }
@@ -849,8 +904,8 @@ int _libssh2_transport_read(LIBSSH2_SESSION * session)
                 memcpy(p->wptr, &p->buf[p->readidx], numbytes);
             }
             else {
-                if(p->payload)
-                    LIBSSH2_FREE(session, p->payload);
+                p->total_num = 0;   /* no packet buffer available */
+                SSH2_SAFEFREE(session, p->payload);
                 return LIBSSH2_ERROR_OUT_OF_BOUNDARY;
             }
 
@@ -1011,30 +1066,21 @@ int _libssh2_transport_send(LIBSSH2_SESSION *session,
     size_t orgdata_len = data_len;
     size_t crypt_offset, etm_crypt_offset;
 
-    /*
-     * If the last read operation was interrupted in the middle of a key
-     * exchange, we must complete that key exchange before continuing to write
-     * further data.
-     *
-     * See the similar block in _libssh2_transport_read for more details.
-     */
-    if(session->state & LIBSSH2_STATE_EXCHANGING_KEYS &&
-        !(session->state & LIBSSH2_STATE_KEX_ACTIVE)) {
-        /* Don't write any new packets if we're still in the middle of a key
-         * exchange. */
-        _libssh2_debug((session, LIBSSH2_TRACE_TRANS, "Redirecting into the"
-                       " key re-exchange from _libssh2_transport_send"));
-        rc = _libssh2_kex_exchange(session, 1, &session->startup_key_state);
-        if(rc)
-            return rc;
-    }
-
     debugdump(session, "libssh2_transport_write plain", data, data_len);
     if(data2)
         debugdump(session, "libssh2_transport_write plain2", data2, data2_len);
 
-    /* FIRST, check if we have a pending write to complete. send_existing
-       only sanity-check data and data_len and not data2 and data2_len! */
+    /* Finish flushing any partially-sent packet BEFORE redirecting into a key
+     * re-exchange. A packet already in transmission can only be completed by
+     * a send call with that same packet (send_existing rejects
+     * a different data pointer with EAGAIN). If rekey runs first, a packet
+     * caught mid-send when rekey starts can never be flushed and the session
+     * deadlocks. RFC 4253 7.1 requires completing the in-flight packet; only
+     * NEW packets are withheld, which the rekey redirect (reached only once
+     * nothing is pending) still does.
+     *
+     * send_existing only sanity-checks data and data_len, not data2/data2_len.
+     */
     rc = send_existing(session, data, data_len, &ret);
     if(rc)
         return rc;
@@ -1045,10 +1091,26 @@ int _libssh2_transport_send(LIBSSH2_SESSION *session,
         /* set by send_existing if data was sent */
         return rc;
 
+    /*
+     * If the last read operation was interrupted in the middle of a key
+     * exchange, we must complete that key exchange before writing further
+     * *new* data. See the similar block in _libssh2_transport_read().
+     */
+    if(session->state & LIBSSH2_STATE_EXCHANGING_KEYS &&
+       !(session->state & LIBSSH2_STATE_KEX_ACTIVE)) {
+        /* Do not write any new packets if we are still in the middle of a key
+         * exchange. */
+        _libssh2_debug((session, LIBSSH2_TRACE_TRANS, "Redirecting into the"
+                       " key re-exchange from _libssh2_transport_send()"));
+        rc = _libssh2_kex_exchange(session, 1, &session->startup_key_state);
+        if(rc)
+            return rc;
+    }
+
     encrypted = (session->state & LIBSSH2_STATE_NEWKEYS) ? 1 : 0;
 
     if(encrypted && session->local.crypt &&
-        CRYPT_FLAG_R(session, REQUIRES_FULL_PACKET)) {
+        CRYPT_FLAG_L(session, REQUIRES_FULL_PACKET)) {
         auth_len = session->local.crypt->auth_len;
     }
     else {
@@ -1121,7 +1183,7 @@ int _libssh2_transport_send(LIBSSH2_SESSION *session,
     /* subtract 4 bytes of the packet_length field when padding AES-GCM
        or with ETM */
     crypt_offset = (etm || auth_len ||
-                    (encrypted && CRYPT_FLAG_R(session, PKTLEN_AAD)))
+                    (encrypted && CRYPT_FLAG_L(session, PKTLEN_AAD)))
                    ? 4 : 0;
     etm_crypt_offset = etm ? 4 : 0;
 

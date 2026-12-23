@@ -1,5 +1,8 @@
 #ifndef LIBSSH2_PRIV_H
 #define LIBSSH2_PRIV_H
+
+/* Tandem Commander local patch (feature 538): this file carries upstream fixes
+   made after 1.11.1; readme.txt lists the commits and our own additions */
 /* Copyright (C) Sara Golemon <sarag@libssh2.org>
  * Copyright (C) Daniel Stenberg
  * Copyright (C) Simon Josefsson
@@ -201,6 +204,11 @@ struct iovec {
 #define LIBSSH2_MAX(x, y)  ((x) > (y) ? (x) : (y))
 #define LIBSSH2_MIN(x, y)  ((x) < (y) ? (x) : (y))
 
+/* Compare memory buffer with string literal */
+#define SSH2_IS_LITERAL(have, len, want)      \
+    ((have) && (len) == (sizeof(want) - 1) && \
+     !memcmp(have, want, sizeof(want) - 1))
+
 #define MAX_BLOCKSIZE 32    /* MUST fit biggest crypto block size we use/get */
 #define MAX_MACSIZE 64      /* MUST fit biggest MAC length we support */
 
@@ -220,6 +228,12 @@ struct iovec {
 #define LIBSSH2_REALLOC(session, ptr, count) \
     ((ptr) ? session->realloc((ptr), (count), &(session)->abstract) : \
              session->alloc((count), &(session)->abstract))
+/* Tandem Commander local patch (feature 538): as upstream's macro */
+#define SSH2_SAFEFREE(session, ptr) \
+    do {                            \
+        LIBSSH2_FREE(session, ptr); \
+        (ptr) = NULL;               \
+    } while(0)
 #define LIBSSH2_FREE(session, ptr) \
     session->free((ptr), &(session)->abstract)
 #define LIBSSH2_IGNORE(session, data, datalen) \
@@ -584,6 +598,13 @@ typedef struct _libssh2_endpoint_data
 
     const LIBSSH2_COMP_METHOD *comp;
     void *comp_abstract;
+
+    /* Methods agreed on in the latest KEXINIT. They replace the ones above
+       when the exchange finishes, until then packets keep using the current
+       methods. */
+    const LIBSSH2_CRYPT_METHOD *crypt_next;
+    const struct _LIBSSH2_MAC_METHOD *mac_next;
+    const LIBSSH2_COMP_METHOD *comp_next;
 
     /* Method Preferences -- NULL yields "load order" */
     char *crypt_prefs;

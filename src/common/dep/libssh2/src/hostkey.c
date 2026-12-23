@@ -40,6 +40,9 @@
 
 #include "libssh2_priv.h"
 
+/* Tandem Commander local patch (feature 538): this file carries upstream fixes
+   made after 1.11.1; readme.txt lists the commits and our own additions */
+
 /* Needed for struct iovec on some platforms */
 #ifdef HAVE_SYS_UIO_H
 #include <sys/uio.h>
@@ -210,7 +213,7 @@ hostkey_method_ssh_rsa_sig_verify(LIBSSH2_SESSION * session,
     (void)session;
 
     /* Skip past keyname_len(4) + keyname(7){"ssh-rsa"} + signature_len(4) */
-    if(sig_len < 15)
+    if(sig_len <= 15)
         return -1;
 
     sig += 15;
@@ -285,7 +288,7 @@ hostkey_method_ssh_rsa_sha2_256_sig_verify(LIBSSH2_SESSION * session,
 
     /* Skip past keyname_len(4) + keyname(12){"rsa-sha2-256"} +
        signature_len(4) */
-    if(sig_len < 20)
+    if(sig_len <= 20)
         return -1;
 
     sig += 20;
@@ -360,7 +363,7 @@ hostkey_method_ssh_rsa_sha2_512_sig_verify(LIBSSH2_SESSION * session,
 
     /* Skip past keyname_len(4) + keyname(12){"rsa-sha2-512"} +
        signature_len(4) */
-    if(sig_len < 20)
+    if(sig_len <= 20)
         return -1;
 
     sig += 20;
@@ -431,7 +434,8 @@ hostkey_method_ssh_rsa_dtor(LIBSSH2_SESSION * session, void **abstract)
     libssh2_rsa_ctx *rsactx = (libssh2_rsa_ctx *) (*abstract);
     (void)session;
 
-    _libssh2_rsa_free(rsactx);
+    if(rsactx)
+        _libssh2_rsa_free(rsactx);
 
     *abstract = NULL;
 
@@ -746,7 +750,8 @@ hostkey_method_ssh_dss_dtor(LIBSSH2_SESSION * session, void **abstract)
     libssh2_dsa_ctx *dsactx = (libssh2_dsa_ctx *) (*abstract);
     (void)session;
 
-    _libssh2_dsa_free(dsactx);
+    if(dsactx)
+        _libssh2_dsa_free(dsactx);
 
     *abstract = NULL;
 
@@ -1258,11 +1263,11 @@ hostkey_method_ssh_ed25519_sig_verify(LIBSSH2_SESSION * session,
     libssh2_ed25519_ctx *ctx = (libssh2_ed25519_ctx *) (*abstract);
     (void)session;
 
-    if(sig_len < 19)
-        return -1;
-
     /* Skip past keyname_len(4) + keyname(11){"ssh-ed25519"} +
        signature_len(4) */
+    if(sig_len <= 19)
+        return -1;
+
     sig += 19;
     sig_len -= 19;
 

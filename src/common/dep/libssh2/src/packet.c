@@ -42,6 +42,9 @@
 
 #include "libssh2_priv.h"
 
+/* Tandem Commander local patch (feature 538): this file carries upstream fixes
+   made after 1.11.1; readme.txt lists the commits and our own additions */
+
 #ifdef HAVE_UNISTD_H
 #include <unistd.h>
 #endif
@@ -85,7 +88,7 @@ packet_queue_listener(LIBSSH2_SESSION * session, unsigned char *data,
         buf.dataptr = buf.data;
         buf.len = datalen;
 
-        if(datalen < offset) {
+        if(datalen < offset + 12) {  /* 3 * 4-byte */
             return _libssh2_error(session, LIBSSH2_ERROR_OUT_OF_BOUNDARY,
                                   "Unexpected packet size");
         }
@@ -150,6 +153,14 @@ packet_queue_listener(LIBSSH2_SESSION * session, unsigned char *data,
                         failure_code = SSH_OPEN_RESOURCE_SHORTAGE;
                         _libssh2_debug((session, LIBSSH2_TRACE_CONN,
                                        "Listener queue full, ignoring"));
+                        listen_state->state = libssh2_NB_state_sent;
+                        break;
+                    }
+
+                    if(!listen_state->packet_size) {
+                        _libssh2_debug((session, LIBSSH2_TRACE_CONN,
+                                       "Invalid packet size received from server"));
+                        failure_code = SSH_OPEN_CONNECT_FAILED;
                         listen_state->state = libssh2_NB_state_sent;
                         break;
                     }
@@ -296,7 +307,7 @@ packet_x11_open(LIBSSH2_SESSION * session, unsigned char *data,
         buf.dataptr = buf.data;
         buf.len = datalen;
 
-        if(datalen < offset) {
+        if(datalen < offset + 12) {  /* 3 * 4-byte */
             _libssh2_error(session, LIBSSH2_ERROR_INVAL,
                            "unexpected data length");
             failure_code = SSH_OPEN_CONNECT_FAILED;
@@ -348,6 +359,13 @@ packet_x11_open(LIBSSH2_SESSION * session, unsigned char *data,
 
     if(session->x11) {
         if(x11open_state->state == libssh2_NB_state_allocated) {
+            if(!x11open_state->packet_size) {
+                _libssh2_debug((session, LIBSSH2_TRACE_CONN,
+                               "Invalid packet size received from server"));
+                failure_code = SSH_OPEN_CONNECT_FAILED;
+                goto x11_exit;
+            }
+
             channel = LIBSSH2_CALLOC(session, sizeof(LIBSSH2_CHANNEL));
             if(!channel) {
                 _libssh2_error(session, LIBSSH2_ERROR_ALLOC,
@@ -464,7 +482,7 @@ packet_authagent_open(LIBSSH2_SESSION * session,
 {
     int failure_code = SSH_OPEN_CONNECT_FAILED;
     /* 17 = packet_type(1) + channel(4) + reason(4) + descr(4) + lang(4) */
-    size_t packet_len = 17 + strlen(X11FwdUnAvil);
+    size_t packet_len = 17 + strlen(AuthAgentUnavail);
     unsigned char *p;
     LIBSSH2_CHANNEL *channel = authagent_state->channel;
     int rc;
@@ -475,12 +493,12 @@ packet_authagent_open(LIBSSH2_SESSION * session,
     buf.dataptr = buf.data;
     buf.len = datalen;
 
-    buf.dataptr += offset;
-
-    if(datalen < offset) {
+    if(datalen < offset + 12) {  /* 27-byte header + 3 * 4-byte */
         return _libssh2_error(session, LIBSSH2_ERROR_OUT_OF_BOUNDARY,
                               "Unexpected packet size");
     }
+
+    buf.dataptr += offset;
 
     if(authagent_state->state == libssh2_NB_state_idle) {
         if(_libssh2_get_u32(&buf, &(authagent_state->sender_channel))) {
@@ -499,6 +517,13 @@ packet_authagent_open(LIBSSH2_SESSION * session,
         _libssh2_debug((session, LIBSSH2_TRACE_CONN,
                        "Auth Agent Connection Received on channel %u",
                        authagent_state->sender_channel));
+
+        if(!authagent_state->packet_size) {
+            _libssh2_debug((session, LIBSSH2_TRACE_CONN,
+                           "Invalid packet size received from server"));
+            failure_code = SSH_OPEN_CONNECT_FAILED;
+            goto authagent_exit;
+        }
 
         authagent_state->state = libssh2_NB_state_allocated;
     }
@@ -854,7 +879,8 @@ _libssh2_packet_add(LIBSSH2_SESSION * session, unsigned char *data,
                 buf.len = datalen;
                 buf.dataptr += 1; /* advance past type */
 
-                if(_libssh2_get_u32(&buf, &nr_extensions) != 0) {
+                if(_libssh2_get_u32(&buf, &nr_extensions) != 0 ||
+                                    nr_extensions >= 1024) {
                     rc = _libssh2_error(session, LIBSSH2_ERROR_PROTO,
                                         "Invalid extension info received");
                 }
@@ -868,8 +894,10 @@ _libssh2_packet_add(LIBSSH2_SESSION * session, unsigned char *data,
 
                     nr_extensions -= 1;
 
-                    _libssh2_get_string(&buf, &name, &name_len);
-                    _libssh2_get_string(&buf, &value, &value_len);
+                    if(_libssh2_get_string(&buf, &name, &name_len))
+                        break;
+                    if(_libssh2_get_string(&buf, &value, &value_len))
+                        break;
 
                     if(name && value) {
                         _libssh2_debug((session,
@@ -995,8 +1023,6 @@ libssh2_packet_add_jump_point5:
                  LIBSSH2_CHANNEL_EXTENDED_DATA_IGNORE) &&
                 (msg == SSH_MSG_CHANNEL_EXTENDED_DATA)) {
                 /* Pretend we didn't receive this */
-                LIBSSH2_FREE(session, data);
-
                 _libssh2_debug((session, LIBSSH2_TRACE_CONN,
                               "Ignoring extended data and refunding %ld bytes",
                                (long) (datalen - 13)));
@@ -1016,7 +1042,7 @@ libssh2_packet_add_jump_point5:
 
                 session->packAdd_channelp = channelp;
 
-                /* Adjust the window based on the block we just freed */
+                /* Adjust the window based on the block we ignore */
 libssh2_packet_add_jump_point1:
                 session->packAdd_state = libssh2_NB_state_jump1;
                 rc = _libssh2_channel_receive_window_adjust(session->
@@ -1026,6 +1052,11 @@ libssh2_packet_add_jump_point1:
                 if(rc == LIBSSH2_ERROR_EAGAIN)
                     return rc;
 
+                /* free only now that the window adjust is done: 'data' aliases
+                   session->packet.payload, which the transport layer re-passes
+                   to us if the adjust returns EAGAIN, so an earlier free would
+                   leave that pointer dangling */
+                LIBSSH2_FREE(session, data);
                 session->packAdd_state = libssh2_NB_state_idle;
                 return 0;
             }
@@ -1116,32 +1147,56 @@ libssh2_packet_add_jump_point1:
 
         case SSH_MSG_CHANNEL_REQUEST:
             if(datalen >= 9) {
-                uint32_t channel = _libssh2_ntohu32(data + 1);
-                uint32_t len = _libssh2_ntohu32(data + 5);
-                unsigned char want_reply = 1;
+                uint32_t channel = 0;
+                size_t len = 0;
+                unsigned char want_reply = 0;
+                unsigned char *request = NULL;
+                struct string_buf buf;
+                buf.data = data;
+                buf.dataptr = buf.data;
+                buf.len = datalen;
 
-                if((len + 9) < datalen)
-                    want_reply = data[len + 9];
+                buf.dataptr++; /* Advance past packet type */
+
+                if(_libssh2_get_u32(&buf, &channel)) {
+                    rc = _libssh2_error(session, LIBSSH2_ERROR_PROTO,
+                                        "Unexpected channel value.");
+                    goto clean_exit;
+                }
+
+                if(_libssh2_get_string(&buf, &request, &len)) {
+                    rc = _libssh2_error(session, LIBSSH2_ERROR_PROTO,
+                                        "Unexpected request value.");
+                    goto clean_exit;
+                }
+
+                if(_libssh2_get_byte(&buf, &want_reply)) {
+                    rc = _libssh2_error(session, LIBSSH2_ERROR_PROTO,
+                                        "Unexpected want reply value.");
+                    goto clean_exit;
+                }
 
                 _libssh2_debug((session,
                                LIBSSH2_TRACE_CONN,
                                "Channel %u received request type %.*s (wr %X)",
-                               channel, (int)len, data + 9, want_reply));
+                               channel, (int)len, request, want_reply));
 
-                if(len == strlen("exit-status")
-                    && (strlen("exit-status") + 9) <= datalen
-                    && !memcmp("exit-status", data + 9,
-                               strlen("exit-status"))) {
+                if(len == strlen("exit-status") &&
+                   !memcmp("exit-status", request, strlen("exit-status"))) {
 
                     /* we've got "exit-status" packet. Set the session value */
-                    if(datalen >= 20)
-                        channelp =
-                            _libssh2_channel_locate(session, channel);
+                    channelp = _libssh2_channel_locate(session, channel);
 
-                    if(channelp && (strlen("exit-status") + 14) <= datalen) {
-                        channelp->exit_status =
-                            _libssh2_ntohu32(data + 10 +
-                                             strlen("exit-status"));
+                    if(channelp) {
+                        uint32_t status = 0;
+                        if(_libssh2_get_u32(&buf, &status)) {
+                            rc = _libssh2_error(session, LIBSSH2_ERROR_PROTO,
+                                                "exit-status status error");
+                            goto clean_exit;
+                        }
+
+                        channelp->exit_status = (int)status;
+
                         _libssh2_debug((session, LIBSSH2_TRACE_CONN,
                                        "Exit status %d received for "
                                        "channel %u/%u",
@@ -1151,36 +1206,37 @@ libssh2_packet_add_jump_point1:
                     }
 
                 }
-                else if(len == strlen("exit-signal")
-                         && (strlen("exit-signal") + 9) <= datalen
-                         && !memcmp("exit-signal", data + 9,
-                                    strlen("exit-signal"))) {
+                else if(len == strlen("exit-signal") &&
+                        !memcmp("exit-signal", request,
+                                strlen("exit-signal"))) {
                     /* command terminated due to signal */
-                    if(datalen >= 20)
-                        channelp = _libssh2_channel_locate(session, channel);
+                    channelp = _libssh2_channel_locate(session, channel);
 
-                    if(channelp && (strlen("exit-signal") + 14) <= datalen) {
-                        /* set signal name (without SIG prefix) */
-                        uint32_t namelen =
-                            _libssh2_ntohu32(data + 10 +
-                                             strlen("exit-signal"));
+                    if(channelp) {
+                        /* signal name (without SIG prefix) */
+                        unsigned char *name = NULL;
+                        size_t sig_len = 0;
+                        if(_libssh2_get_string(&buf, &name, &sig_len)) {
+                            rc = _libssh2_error(session, LIBSSH2_ERROR_PROTO,
+                                                "signal name protocol error");
+                            goto clean_exit;
+                        }
 
-                        if(namelen <= UINT_MAX - 1) {
+                        /* the server may send more than one */
+                        if(channelp->exit_signal)
+                            SSH2_SAFEFREE(session, channelp->exit_signal);
+
+                        if(sig_len > 0) {
                             channelp->exit_signal =
-                                LIBSSH2_ALLOC(session, namelen + 1);
-                        }
-                        else {
-                            channelp->exit_signal = NULL;
-                        }
-
-                        if(!channelp->exit_signal)
-                            rc = _libssh2_error(session, LIBSSH2_ERROR_ALLOC,
-                                                "memory for signal name");
-                        else if((strlen("exit-signal") + 14 + namelen <=
-                                 datalen)) {
-                            memcpy(channelp->exit_signal,
-                                   data + 14 + strlen("exit-signal"), namelen);
-                            channelp->exit_signal[namelen] = '\0';
+                                LIBSSH2_ALLOC(session, sig_len + 1);
+                            if(!channelp->exit_signal) {
+                                rc = _libssh2_error(session,
+                                                    LIBSSH2_ERROR_ALLOC,
+                                                    "memory for signal name");
+                                goto clean_exit;
+                            }
+                            memcpy(channelp->exit_signal, name, sig_len);
+                            channelp->exit_signal[sig_len] = '\0';
                             /* TODO: save error message and language tag */
                             _libssh2_debug((session, LIBSSH2_TRACE_CONN,
                                            "Exit signal %s received for "
@@ -1204,6 +1260,9 @@ libssh2_packet_add_jump_point4:
                         return rc;
                 }
             }
+
+clean_exit:
+
             LIBSSH2_FREE(session, data);
             session->packAdd_state = libssh2_NB_state_idle;
             return rc;
@@ -1312,20 +1371,27 @@ libssh2_packet_add_jump_authagent:
                     _libssh2_channel_locate(session,
                                             _libssh2_ntohu32(data + 1));
                 if(channelp) {
-                    channelp->local.window_size += bytestoadd;
+                    if(bytestoadd > UINT32_MAX - channelp->local.window_size) {
+                        rc = _libssh2_error(session, LIBSSH2_ERROR_PROTO,
+                                            "Window adjust out of bounds");
+                    }
+                    else {
+                        channelp->local.window_size += bytestoadd;
 
-                    _libssh2_debug((session, LIBSSH2_TRACE_CONN,
-                                   "Window adjust for channel %u/%u, "
-                                   "adding %u bytes, new window_size=%u",
-                                   channelp->local.id,
-                                   channelp->remote.id,
-                                   bytestoadd,
-                                   channelp->local.window_size));
+                        _libssh2_debug((session, LIBSSH2_TRACE_CONN,
+                                        "Window adjust for channel %u/%u, "
+                                        "adding %u bytes, new window_size=%u",
+                                        channelp->local.id,
+                                        channelp->remote.id,
+                                        bytestoadd,
+                                        channelp->local.window_size));
+                    }
                 }
             }
+
             LIBSSH2_FREE(session, data);
             session->packAdd_state = libssh2_NB_state_idle;
-            return 0;
+            return rc;
         default:
             break;
         }

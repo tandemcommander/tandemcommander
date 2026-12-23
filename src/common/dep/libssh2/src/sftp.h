@@ -1,5 +1,8 @@
 #ifndef LIBSSH2_SFTP_PRIV_H
 #define LIBSSH2_SFTP_PRIV_H
+
+/* Tandem Commander local patch (feature 538): this file carries upstream fixes
+   made after 1.11.1; readme.txt lists the commits and our own additions */
 /*
  * Copyright (C) Daniel Stenberg
  * All rights reserved.
@@ -180,6 +183,7 @@ struct _LIBSSH2_SFTP
     /* State variables used in sftp_fsync() */
     libssh2_nonblocking_states fsync_state;
     unsigned char *fsync_packet;
+    size_t fsync_packet_sent;
     uint32_t fsync_request_id;
 
     /* State variables used in libssh2_sftp_readdir() */
@@ -206,16 +210,19 @@ struct _LIBSSH2_SFTP
     /* State variables used in libssh2_sftp_posix_rename_ex() */
     libssh2_nonblocking_states posix_rename_state;
     unsigned char *posix_rename_packet;
+    size_t posix_rename_packet_sent;
     uint32_t posix_rename_request_id;
 
     /* State variables used in libssh2_sftp_fstatvfs() */
     libssh2_nonblocking_states fstatvfs_state;
     unsigned char *fstatvfs_packet;
+    size_t fstatvfs_packet_sent;
     uint32_t fstatvfs_request_id;
 
     /* State variables used in libssh2_sftp_statvfs() */
     libssh2_nonblocking_states statvfs_state;
     unsigned char *statvfs_packet;
+    size_t statvfs_packet_sent;
     uint32_t statvfs_request_id;
 
     /* State variables used in libssh2_sftp_mkdir() */

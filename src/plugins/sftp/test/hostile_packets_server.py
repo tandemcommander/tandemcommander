@@ -1,0 +1,803 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+"""A hostile SSH / SFTP server for the libssh2 fixes made after 1.11.1 (feature 538) and its runner.
+
+    python hostile_packets_server.py CLIENT_EXE [row name part]
+
+An SSH server written for this test (hashes and ciphers from the cryptography package, everything
+else here), because a library server can send only well-formed packets. Every row of ROWS starts
+one on 127.0.0.1 with its own free port, answers correctly up to the one hostile message the row
+is about, and runs CLIENT_EXE (hostile_packets.exe, built by run_hostile_packets.cmd) against it.
+
+A row passes when the client's heap stayed sound (exit code 0: no access violation, no double
+free, no leak, no block of a size the server made up) and the steps ended as the row says:
+
+    'ok'          every step succeeded (a correct server, or an odd one that must be tolerated)
+    'fail STEP'   everything before STEP succeeded and STEP was refused, before the time-out
+    'late STEP'   the same, but the refusal may be the time-out (the server just went silent)
+    'sound'       only the heap matters
+
+Exit: 0 = every row passed, 1 = a row failed, 2 = nothing ran.
+"""
+import base64
+import concurrent.futures
+import hashlib
+import hmac
+import os
+import re
+import socket
+import struct
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import ec, rsa, utils
+from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+from cryptography.hazmat.primitives.poly1305 import Poly1305
+
+DISCONNECT, IGNORE, DEBUG, SERVICE_REQUEST, SERVICE_ACCEPT, EXT_INFO = 1, 2, 4, 5, 6, 7
+KEXINIT, NEWKEYS = 20, 21
+UA_REQUEST, UA_FAILURE, UA_SUCCESS, UA_BANNER = 50, 51, 52, 53
+UA_60, UA_INFO_RESPONSE = 60, 61  # 60: PK_OK, PASSWD_CHANGEREQ or INFO_REQUEST
+GLOBAL_REQUEST = 80
+CH_OPEN, CH_CONFIRM, CH_FAILURE, CH_ADJUST, CH_DATA, CH_EXT_DATA = 90, 91, 92, 93, 94, 95
+CH_EOF, CH_CLOSE, CH_REQUEST, CH_SUCCESS, CH_REQ_FAILURE = 96, 97, 98, 99, 100
+
+FXP_INIT, FXP_VERSION, FXP_OPEN, FXP_CLOSE, FXP_READ, FXP_WRITE, FXP_LSTAT = 1, 2, 3, 4, 5, 6, 7
+FXP_OPENDIR, FXP_READDIR, FXP_MKDIR, FXP_REALPATH, FXP_READLINK, FXP_SYMLINK = 11, 12, 14, 16, 19, 20
+FXP_STATUS, FXP_HANDLE, FXP_DATA, FXP_NAME, FXP_ATTRS, FXP_EXTENDED = 101, 102, 103, 104, 105, 200
+
+CHACHA, CTR = 'chacha20-poly1305@openssh.com', 'aes256-ctr'
+P14 = int('FFFFFFFFFFFFFFFFC90FDAA22168C234C4C6628B80DC1CD129024E088A67CC74020BBEA63B139B22514A08798E3404DD'
+          'EF9519B3CD3A431B302B0A6DF25F14374FE1356D6D51C245E485B576625E7EC6F44C42E9A637ED6B0BFF5CB6F406B7ED'
+          'EE386BFB5A899FA5AE9F24117C4B1FE649286651ECE45B3DC2007CB8A163BF0598DA48361C55D39A69163FA8FD24CF5F'
+          '83655D23DCA3AD961C62F356208552BB9ED529077096966D670C354E4ABC9804F1746C08CA18217C32905E462E36CE3B'
+          'E39E772C180E86039B2783A2EC07A28FB5C55DF06F4C52C9DE2BCBF6955817183995497CEA956AE515D2261898FA0510'
+          '15728E5A8AACAA68FFFFFFFFFFFFFFFF', 16)
+P2 = int('FFFFFFFFFFFFFFFFC90FDAA22168C234C4C6628B80DC1CD129024E088A67CC74020BBEA63B139B22514A08798E3404DD'
+         'EF9519B3CD3A431B302B0A6DF25F14374FE1356D6D51C245E485B576625E7EC6F44C42E9A637ED6B0BFF5CB6F406B7ED'
+         'EE386BFB5A899FA5AE9F24117C4B1FE649286651ECE65381FFFFFFFFFFFFFFFF', 16)  # 1024 bits (group 2)
+
+HOST_KEY = ec.generate_private_key(ec.SECP256R1())
+
+
+def u32(n):
+    return struct.pack('>I', n)
+
+
+def st(data):
+    data = data.encode() if isinstance(data, str) else data
+    return u32(len(data)) + data
+
+
+def mpint(n):
+    return st(n.to_bytes(n.bit_length() // 8 + 1, 'big')) if n else u32(0)
+
+
+class Reader:
+    def __init__(self, data, pos=0):
+        self.d, self.p = data, pos
+
+    def raw(self, n):
+        self.p += n
+        return self.d[self.p - n:self.p]
+
+    def u32(self):
+        return struct.unpack('>I', self.raw(4))[0]
+
+    def s(self):
+        return self.raw(self.u32())
+
+
+class ChaCha:
+    block, mac_len = 8, 16
+
+    def __init__(self, key, iv, mac):
+        self.main, self.header = key[:32], key[32:64]
+
+    @staticmethod
+    def stream(key, seq, counter, data):
+        nonce = struct.pack('<Q', counter) + struct.pack('>Q', seq)
+        return Cipher(algorithms.ChaCha20(key, nonce), None).encryptor().update(data)
+
+    def seal(self, seq, length, body):
+        out = self.stream(self.header, seq, 0, u32(length)) + self.stream(self.main, seq, 1, body)
+        return out + Poly1305.generate_tag(self.stream(self.main, seq, 0, bytes(32)), out)
+
+    def open(self, seq, read):
+        length = struct.unpack('>I', self.stream(self.header, seq, 0, read(4)))[0]
+        body = self.stream(self.main, seq, 1, read(length))
+        read(16)
+        return body
+
+
+class Ctr:
+    block, mac_len = 16, 32
+
+    def __init__(self, key, iv, mac):
+        self.c = Cipher(algorithms.AES(key[:32]), modes.CTR(iv[:16])).encryptor()
+        self.mac = mac[:32]
+
+    def seal(self, seq, length, body):
+        plain = u32(length) + body
+        return self.c.update(plain) + hmac.digest(self.mac, u32(seq) + plain, 'sha256')
+
+    def open(self, seq, read):
+        first = self.c.update(read(16))
+        length = struct.unpack('>I', first[:4])[0]
+        body = first[4:] + self.c.update(read(length - 12))
+        read(32)
+        return body
+
+
+CIPHERS = {CHACHA: ChaCha, CTR: Ctr}
+
+
+class Closed(Exception):
+    pass
+
+
+class Server:
+    """One connection. A row overrides single methods or attributes through its dict."""
+
+    kex, c2s, s2c = 'ecdh-sha2-nistp256', CHACHA, CHACHA
+    kex_prefix = ''             # put before the key exchange name in KEXINIT
+    after_newkeys = None        # f(self): sent right after the server's first NEWKEYS
+    host_key_blob = None        # replaces the host key of the key exchange reply
+    make_signature = None       # f(self, r, s) -> the inner signature string
+    dh_f, dh_k = None, None     # the server's DH value and the secret it leads to
+    gex = (P14, 2)
+    kex_reply = None            # f(self, reply) -> the reply to send
+    service_accept = u32(12) + b'ssh-userauth'
+    methods = 'publickey,password,keyboard-interactive'
+
+    def __init__(self, conn, options):
+        self.conn, self.buf = conn, b''
+        self.tx, self.rx, self.tx_seq, self.rx_seq = None, None, 0, 0
+        self.session_id = None
+        self.handles = 0
+        for name, value in options.items():
+            setattr(self, name, value.__get__(self) if callable(value) else value)
+
+    # ---- transport
+
+    def read(self, n):
+        while len(self.buf) < n:
+            data = self.conn.recv(65536)
+            if not data:
+                raise Closed()
+            self.buf += data
+        out, self.buf = self.buf[:n], self.buf[n:]
+        return out
+
+    def recv(self):
+        """the payload of the next packet that is not IGNORE / DEBUG / global noise"""
+        while True:
+            if self.rx:
+                body = self.rx.open(self.rx_seq, self.read)
+            else:
+                body = self.read(struct.unpack('>I', self.read(4))[0])
+            self.rx_seq = (self.rx_seq + 1) & 0xFFFFFFFF
+            payload = body[1:len(body) - body[0]]
+            if payload[0] == DISCONNECT:
+                raise Closed()
+            if payload[0] not in (IGNORE, DEBUG, EXT_INFO):
+                return payload
+
+    def pack(self, payload):
+        """padding length, payload and padding of a correct packet"""
+        block = self.tx.block if self.tx else 8
+        head = 1 if isinstance(self.tx, ChaCha) else 5
+        pad = block - (head + len(payload)) % block
+        pad += block if pad < 4 else 0
+        return bytes([pad]) + payload + b'P' * pad
+
+    def send_body(self, body, length=None):
+        """a packet with this body and, when given, another length field"""
+        length = len(body) if length is None else length
+        self.conn.sendall(self.tx.seal(self.tx_seq, length, body) if self.tx else u32(length) + body)
+        self.tx_seq = (self.tx_seq + 1) & 0xFFFFFFFF
+
+    def send(self, payload):
+        self.send_body(self.pack(payload))
+
+    # ---- key exchange
+
+    def kexinit(self):
+        lists = [self.kex_prefix + self.kex, 'ecdsa-sha2-nistp256', self.c2s, self.s2c, 'hmac-sha2-256',
+                 'hmac-sha2-256', 'none', 'none', '', '']
+        return bytes([KEXINIT]) + os.urandom(16) + b''.join(st(x) for x in lists) + b'\0' + u32(0)
+
+    def exchange(self, client_kexinit=None):
+        mine = self.kexinit()
+        self.send(mine)
+        theirs = client_kexinit or self.recv()
+        assert theirs[0] == KEXINIT, theirs[0]
+        blob = self.host_key_blob
+        if blob is None:
+            q = HOST_KEY.public_key().public_bytes(serialization.Encoding.X962,
+                                                   serialization.PublicFormat.UncompressedPoint)
+            blob = st('ecdsa-sha2-nistp256') + st('nistp256') + st(q)
+        prefix = st(self.v_c) + st(b'SSH-2.0-tchostile') + st(theirs) + st(mine) + st(blob)
+        name = hashlib.sha256
+        if self.kex.startswith('ecdh'):
+            q_c = Reader(self.recv(), 1).s()
+            key = ec.generate_private_key(ec.SECP256R1())
+            q_s = key.public_key().public_bytes(serialization.Encoding.X962,
+                                                serialization.PublicFormat.UncompressedPoint)
+            k = int.from_bytes(key.exchange(ec.ECDH(), ec.EllipticCurvePublicKey.from_encoded_point(
+                ec.SECP256R1(), q_c)), 'big')
+            middle, value, number = st(q_c) + st(q_s), st(q_s), 31
+        else:
+            head, number, (p, g) = b'', 31, (P14, 2)
+            if 'exchange' in self.kex:
+                request = Reader(self.recv(), 1)
+                sizes = request.raw(12)
+                p, g = self.gex
+                self.send(bytes([31]) + mpint(p) + mpint(g))
+                head, number = sizes + mpint(p) + mpint(g), 33
+            e = int.from_bytes(Reader(self.recv(), 1).s(), 'big')
+            y = int.from_bytes(os.urandom(32), 'big')
+            f, k = (pow(g, y, p), pow(e, y, p)) if self.dh_f is None else (self.dh_f, self.dh_k)
+            middle, value = head + mpint(e) + mpint(f), mpint(f)
+        h = name(prefix + middle + mpint(k)).digest()
+        self.session_id = self.session_id or h
+        r, s = utils.decode_dss_signature(HOST_KEY.sign(h, ec.ECDSA(hashes.SHA256())))
+        inner = self.make_signature(r, s) if self.make_signature else mpint(r) + mpint(s)
+        reply = bytes([number]) + st(blob) + value + st(st('ecdsa-sha2-nistp256') + st(inner))
+        self.send(self.kex_reply(reply) if self.kex_reply else reply)
+
+        def derive(letter):
+            out = name(mpint(k) + h + letter + self.session_id).digest()
+            while len(out) < 64:
+                out += name(mpint(k) + h + out).digest()
+            return out
+        self.send(bytes([NEWKEYS]))
+        self.tx = CIPHERS[self.s2c](derive(b'D'), derive(b'B'), derive(b'F'))
+        if self.after_newkeys:
+            self.after_newkeys()
+        while self.recv()[0] != NEWKEYS:
+            pass
+        self.rx = CIPHERS[self.c2s](derive(b'C'), derive(b'A'), derive(b'E'))
+
+    # ---- the session
+
+    def run(self):
+        self.conn.sendall(b'SSH-2.0-tchostile\r\n')
+        line = b''
+        while not line.endswith(b'\n'):
+            line += self.read(1)
+        self.v_c = line.strip()
+        self.exchange()
+        while True:
+            p = self.recv()
+            r = Reader(p, 1)
+            if p[0] == KEXINIT:
+                self.exchange(p)
+            elif p[0] == SERVICE_REQUEST:
+                self.on_service()
+            elif p[0] in (UA_REQUEST, UA_INFO_RESPONSE):
+                self.on_auth(p)
+            elif p[0] == CH_OPEN:
+                r.s()
+                self.peer = r.u32()
+                self.on_open()
+            elif p[0] == CH_REQUEST:
+                r.u32()
+                r.s()
+                if r.raw(1) != b'\0':
+                    self.on_request()
+            elif p[0] == CH_DATA:
+                r.u32()
+                self.on_data(r.s())
+            elif p[0] == CH_CLOSE:
+                self.send(bytes([CH_CLOSE]) + u32(self.peer))
+
+    def on_service(self):
+        self.send(bytes([SERVICE_ACCEPT]) + self.service_accept)
+
+    def on_auth(self, p):
+        r = Reader(p, 1)
+        method = b''
+        if p[0] == UA_REQUEST:
+            r.s()
+            r.s()
+            method = r.s()
+        if method == b'none':
+            self.send(bytes([UA_FAILURE]) + st(self.methods) + b'\0')
+        elif method == b'publickey' and r.raw(1) == b'\0':
+            self.on_probe(r.s(), r.s())
+        elif method == b'keyboard-interactive':
+            self.on_kbdint()
+        else:
+            self.on_login()
+
+    def on_probe(self, algorithm, key):
+        self.send(bytes([UA_60]) + st(algorithm) + st(key))
+
+    def on_kbdint(self):
+        self.send(bytes([UA_60]) + st('') + st('') + st('') + u32(1) + st('Password: ') + b'\0')
+
+    def on_login(self):
+        self.send(bytes([UA_SUCCESS]))
+
+    def on_open(self):
+        self.confirm()
+
+    def confirm(self, window=1 << 21, packet=32768):
+        self.send(bytes([CH_CONFIRM]) + u32(self.peer) + u32(7) + u32(window) + u32(packet))
+
+    def on_request(self):
+        self.send(bytes([CH_SUCCESS]) + u32(self.peer))
+
+    # ---- SFTP
+
+    sftp_in = b''
+
+    def data(self, raw):
+        for i in range(0, len(raw), 30000):
+            part = raw[i:i + 30000]
+            self.send(bytes([CH_DATA]) + u32(self.peer) + st(part))
+
+    def fxp(self, kind, body, length=None):
+        body = bytes([kind]) + body
+        self.data(u32(len(body) if length is None else length) + body)
+
+    def on_data(self, data):
+        self.sftp_in += data
+        while len(self.sftp_in) >= 4:
+            n = struct.unpack('>I', self.sftp_in[:4])[0]
+            if len(self.sftp_in) < 4 + n:
+                break
+            p, self.sftp_in = self.sftp_in[4:4 + n], self.sftp_in[4 + n:]
+            if p[0] == FXP_INIT:
+                self.on_init()
+            else:
+                self.on_sftp(p[0], p[1:5], Reader(p, 5))
+
+    def on_init(self):
+        self.fxp(FXP_VERSION, u32(3))
+
+    def status(self, rid, code=0, message=''):
+        self.fxp(FXP_STATUS, rid + u32(code) + st(message) + st(''))
+
+    def on_sftp(self, kind, rid, r):
+        """a correct server; a row's `answers` {kind: f(self, rid, count)} goes first"""
+        self.counts = getattr(self, 'counts', {})
+        self.counts[kind] = count = self.counts.get(kind, 0) + 1
+        special = getattr(self, 'answers', {}).get(kind)
+        if special:
+            special(self, rid, count)
+        elif kind in (FXP_OPEN, FXP_OPENDIR):
+            self.fxp(FXP_HANDLE, rid + st('h1'))
+        elif kind == FXP_READ:
+            if count == 1:
+                self.fxp(FXP_DATA, rid + st(b'x' * 500))
+            else:
+                self.status(rid, 1)
+        elif kind == FXP_READDIR:
+            if count == 1:
+                self.fxp(FXP_NAME, rid + u32(2) + entry('a') + entry('b'))
+            else:
+                self.status(rid, 1)
+        elif kind in (FXP_READLINK, FXP_REALPATH):
+            self.fxp(FXP_NAME, rid + u32(1) + entry('/target'))
+        elif kind == FXP_LSTAT:
+            self.fxp(FXP_ATTRS, rid + ATTRS)
+        else:
+            self.status(rid)
+
+
+ATTRS = u32(1 | 2 | 4 | 8) + struct.pack('>Q', 1234) + u32(0) * 2 + u32(0o100644) + u32(0) * 2
+
+
+def entry(name, long_name=None, attrs=ATTRS):
+    return st(name) + st(long_name if long_name is not None else 'l ' + name) + attrs
+
+
+# ---- key files that must be refused
+
+def pem(kind, data):
+    return ('-----BEGIN %s-----\n%s-----END %s-----\n' % (kind, base64.encodebytes(data).decode(), kind)).encode()
+
+
+def openssh_key(rounds=16, salt=bytes(16), kdf_options=None, keys=1, public=b'p' * 51, private=bytes(64)):
+    return pem('OPENSSH PRIVATE KEY', b'openssh-key-v1\0' + st('aes256-ctr') + st('bcrypt') +
+               st(st(salt) + u32(rounds) if kdf_options is None else kdf_options) + u32(keys) + st(public) +
+               (private if isinstance(private, bytes) else private()))
+
+
+KEY_FILES = {
+    'key-rounds-7fffffff': openssh_key(rounds=0x7FFFFFFF),
+    'key-rounds-ffffffff': openssh_key(rounds=0xFFFFFFFF),
+    'key-rounds-0': openssh_key(rounds=0),
+    'key-salt-empty': openssh_key(salt=b''),
+    'key-kdf-options-empty': openssh_key(kdf_options=b''),
+    'key-private-empty': openssh_key(private=lambda: st(b'')),
+    'key-private-not-a-block': openssh_key(private=lambda: st(bytes(61))),
+    'key-private-false-length': openssh_key(private=lambda: u32(0xFFFFFFF0) + bytes(64)),
+    'key-container-cut': pem('OPENSSH PRIVATE KEY', b'openssh-key-v1\0' + u32(10) + b'aes'),
+    'key-container-empty': pem('OPENSSH PRIVATE KEY', b''),
+    'key-der-indefinite': pem('RSA PRIVATE KEY', b'\x30\x80' + b'\x02\x80' * 9),
+    'key-der-false-length': pem('RSA PRIVATE KEY', b'\x30\x84\xff\xff\xff\xf0' + b'\x02\x01\x00' * 9),
+    'key-der-zeros': pem('RSA PRIVATE KEY', b'\x30\x1b' + b'\x02\x01\x00' * 9),
+}
+
+
+# ---- the rows
+
+def raw(body, length=None):
+    """answers the service request with a raw packet (after NEWKEYS)"""
+    return dict(on_service=lambda self: self.send_body(body, length))
+
+
+def early(f):
+    """before a login: a message sent right after NEWKEYS, then a normal session"""
+    return dict(after_newkeys=f)
+
+
+def sftp(kind, f, **more):
+    return dict(answers={kind: f}, **more)
+
+
+def msg(*parts):
+    data = b''.join(parts)
+    return lambda self, *unused: self.send(data)
+
+
+def on_channel(f):
+    """the channel is confirmed, then f, then the subsystem request is answered as usual"""
+    def request(self):
+        f(self)
+        self.send(bytes([CH_SUCCESS]) + u32(self.peer))
+    return dict(on_request=request)
+
+
+def exit_signal(self, name, length=None):
+    self.send(bytes([CH_REQUEST]) + u32(self.peer) + st('exit-signal') + b'\0' +
+              (st(name) if length is None else u32(length) + name) + b'\0' + st('m') + st(''))
+
+
+def rekey(self, *unused):
+    """the server starts a second key exchange, with the other cipher"""
+    self.c2s = self.s2c = CTR if self.s2c == CHACHA else CHACHA
+    self.exchange_from_server = True
+    self.exchange()
+
+
+def rekey_then_status(self, rid, count):
+    rekey(self)
+    self.status(rid)
+
+
+def drop(self, data=b''):
+    if data:
+        self.data(data)
+    raise Closed()
+
+
+def end_of_channel(kind, data):
+    """part of a message, then EOF or CLOSE of the channel; the connection stays open"""
+    def answer(self, rid, count):
+        if data:
+            self.data(data)
+        self.send(bytes([kind]) + u32(self.peer))
+    return answer
+
+
+def end_during_write(end):
+    """the window is used up by INIT, so the next request waits for more; then comes the end"""
+    def init(self):
+        self.fxp(FXP_VERSION, u32(3))
+        time.sleep(0.5)
+        end(self)
+    return init
+
+
+def names(count, *entries, length=None):
+    def answer(self, rid, n):
+        if n == 1:
+            self.fxp(FXP_NAME, rid + u32(count) + b''.join(entries), length)
+        else:
+            self.status(rid, 1)
+    return answer
+
+
+def link(length, name=b'/target'):
+    return lambda self, rid, n: self.fxp(FXP_NAME, rid + u32(1) + u32(length) + name)
+
+
+ALGS = 'server-sig-algs'
+OK, SOUND = 'ok', 'sound'
+CTRS = dict(c2s=CTR, s2c=CTR)
+G14 = 'diffie-hellman-group14-sha256'
+GEX = 'diffie-hellman-group-exchange-sha256'
+BIG = 0xFFFFFFF0
+
+ROWS = [
+    # name, client operation, options, expected
+    ('good-list', 'list', {}, OK),
+    ('good-kbdint', 'kbdint', {}, OK),
+    ('good-key-rsa', 'key', {}, OK),
+    ('good-key-ecdsa', 'key-ec', {}, OK),
+    ('good-key-sig-algs', 'key', early(msg(bytes([EXT_INFO]), u32(1), st(ALGS), st('rsa-sha2-256,rsa-sha2-512'))),
+     OK),
+    ('good-ctr', 'readdir', CTRS, OK),
+    ('good-group14', 'stat', dict(kex=G14), OK),
+    ('good-gex', 'stat', dict(kex=GEX), OK),
+    ('good-readdir', 'readdir', {}, OK),
+    ('good-read', 'read', {}, OK),
+    ('good-readlink', 'readlink', {}, OK),
+    ('good-realpath', 'realpath', {}, OK),
+    ('good-symlink', 'symlink', {}, OK),
+    ('good-mkdir', 'mkdir', {}, OK),
+    ('good-rename', 'rename', dict(on_init=lambda self: self.fxp(
+        FXP_VERSION, u32(3) + st('posix-rename@openssh.com') + st('1'))), OK),
+    ('mixed-chacha-to-server', 'readdir', dict(c2s=CHACHA, s2c=CTR), OK),
+    ('mixed-chacha-to-client', 'readdir', dict(c2s=CTR, s2c=CHACHA), OK),
+    ('rekey-chacha-to-ctr', 'mkdir', sftp(FXP_MKDIR, rekey_then_status), OK),
+    ('rekey-ctr-to-chacha', 'mkdir', sftp(FXP_MKDIR, rekey_then_status, **CTRS), OK),
+
+    # packet lengths after NEWKEYS: nothing here is authenticated yet when it is used
+    ('chacha-length-fffffff0', 'login', raw(b'J' * 64, BIG), 'fail handshake'),
+    ('chacha-length-ffffffff', 'login', raw(b'J' * 64, 0xFFFFFFFF), 'fail handshake'),
+    ('chacha-length-ffffffec', 'login', raw(b'J' * 64, 0xFFFFFFEC), 'fail handshake'),
+    ('chacha-length-0', 'login', raw(b''), 'fail handshake'),
+    ('chacha-length-1', 'login', raw(b'\0'), 'fail handshake'),
+    ('chacha-length-2', 'login', raw(b'\0\x06'), 'fail handshake'),
+    ('chacha-length-3', 'login', raw(b'\1\x06P'), 'fail handshake'),
+    ('chacha-empty-payload', 'login', raw(b'\x07' + b'P' * 7), 'fail handshake'),
+    ('chacha-padding-too-long', 'login', raw(b'\xff\x06' + b'P' * 14), 'fail handshake'),
+    ('chacha-bad-tag', 'login', dict(on_service=lambda self: self.conn.sendall(
+        ChaCha.stream(self.tx.header, self.tx_seq, 0, u32(16)) + b'J' * 32)), 'fail handshake'),
+    ('ctr-length-fffffff0', 'login', dict(CTRS, **raw(b'J' * 60, BIG)), 'fail handshake'),
+    ('ctr-length-1', 'login', dict(CTRS, **raw(b'\0' + b'J' * 11, 1)), 'fail handshake'),
+    ('ctr-length-4', 'login', dict(CTRS, **raw(b'\3' + b'J' * 11, 4)), 'fail handshake'),
+    ('ctr-empty-payload', 'login', dict(CTRS, **raw(b'\x1b' + b'P' * 27)), 'fail handshake'),
+    ('plain-empty-payload', 'handshake', dict(exchange=lambda self: (
+        self.send_body(b'\x0b' + b'P' * 11), self.recv(), self.recv())), 'fail handshake'),
+
+    # key exchange
+    ('kex-strict-name-of-the-client', 'handshake', dict(kex_prefix='kex-strict-c-v00@openssh.com,'), SOUND),
+    ('dh-f-0', 'handshake', dict(kex=G14, dh_f=0, dh_k=0), 'fail handshake'),
+    ('dh-f-1', 'handshake', dict(kex=G14, dh_f=1, dh_k=1), 'fail handshake'),
+    ('dh-f-p', 'handshake', dict(kex=G14, dh_f=P14, dh_k=0), 'fail handshake'),
+    ('dh-f-p-plus-1', 'handshake', dict(kex=G14, dh_f=P14 + 1, dh_k=1), 'fail handshake'),
+    ('gex-f-1', 'handshake', dict(kex=GEX, dh_f=1, dh_k=1), 'fail handshake'),
+    ('gex-p-1024-bits', 'handshake', dict(kex=GEX, gex=(P2, 2)), 'fail handshake'),
+    ('gex-p-0', 'handshake', dict(kex=GEX, gex=(0, 2), dh_f=1, dh_k=1), 'fail handshake'),
+    ('ecdsa-r-too-long', 'handshake', dict(make_signature=lambda self, r, s: st(b'\x11' * 200) + mpint(s)),
+     'fail handshake'),
+    ('ecdsa-s-too-long', 'handshake', dict(make_signature=lambda self, r, s: mpint(r) + st(b'\x11' * 200)),
+     'fail handshake'),
+    ('ecdsa-signature-empty', 'handshake', dict(make_signature=lambda self, r, s: b''), 'fail handshake'),
+    ('ecdsa-r-false-length', 'handshake', dict(make_signature=lambda self, r, s: u32(BIG) + b'1234'),
+     'fail handshake'),
+    ('host-key-short', 'handshake', dict(host_key_blob=st('ecdsa-sha2-nistp256')), 'fail handshake'),
+    ('host-key-false-length', 'handshake', dict(host_key_blob=st('ecdsa-sha2-nistp256') + u32(BIG)),
+     'fail handshake'),
+    ('host-key-point-short', 'handshake', dict(host_key_blob=st('ecdsa-sha2-nistp256') + st('nistp256') +
+                                               st(b'\4' + b'1' * 9)), 'fail handshake'),
+    ('host-key-point-long', 'handshake', dict(host_key_blob=st('ecdsa-sha2-nistp256') + st('nistp256') +
+                                              st(b'\4' + b'1' * 400)), 'fail handshake'),
+    ('kex-reply-cut', 'handshake', dict(kex_reply=lambda self, reply: reply[:150]), 'fail handshake'),
+    ('kex-reply-only-type', 'handshake', dict(kex_reply=lambda self, reply: reply[:1]), 'fail handshake'),
+    ('kex-point-short', 'handshake', dict(kex_reply=lambda self, reply: reply[:1] + st(b'k') + st(b'\4' * 3) +
+                                          st(b's')), 'fail handshake'),
+
+    # login
+    ('service-accept-short', 'login', dict(on_service=lambda self: self.send_body(
+        b'\x20\x06\0\0\0\x0c' + b'ssh-userauth'.ljust(33, b'P')[:33])), 'fail handshake'),
+    ('service-accept-other', 'login', dict(service_accept=st('ssh-userautX')), 'fail handshake'),
+    ('service-accept-false-length', 'login', dict(service_accept=u32(BIG) + b'ssh-userauth'), 'fail handshake'),
+    ('ext-info-count', 'login', early(msg(bytes([EXT_INFO]), u32(0xFFFFFFFF))), SOUND),
+    ('ext-info-false-length', 'login', early(msg(bytes([EXT_INFO]), u32(1), u32(BIG), b'abc')), SOUND),
+    ('ext-info-short', 'login', early(msg(bytes([EXT_INFO]))), SOUND),
+    ('ext-info-twice', 'login', early(lambda self: [msg(bytes([EXT_INFO]), u32(2), st(ALGS), st('rsa-sha2-256'),
+                                                        st(ALGS), st('rsa-sha2-512'))(self) for _ in range(2)]), OK),
+    ('sig-algs-repeated', 'key', early(msg(bytes([EXT_INFO]), u32(1), st(ALGS),
+                                           st(','.join(['rsa-sha2-512'] * 300)))), OK),
+    ('sig-algs-unknown', 'key', early(msg(bytes([EXT_INFO]), u32(1), st(ALGS), st('nothing-we-know'))),
+     'fail login'),
+    ('banner-false-length', 'login', early(msg(bytes([UA_BANNER]), u32(BIG), b'hello')), SOUND),
+    ('banner-short', 'login', early(msg(bytes([UA_BANNER]))), SOUND),
+    ('auth-list-false-length', 'list', dict(on_auth=msg(bytes([UA_FAILURE]), u32(BIG), b'password')),
+     'fail login'),
+    ('auth-list-short', 'list', dict(on_auth=msg(bytes([UA_FAILURE]))), 'fail login'),
+    ('kbdint-prompt-count', 'kbdint', dict(on_kbdint=msg(bytes([UA_60]), st(''), st(''), st(''), u32(0xFFFFFFFF))),
+     'fail login'),
+    ('kbdint-false-length', 'kbdint', dict(on_kbdint=msg(bytes([UA_60]), st(''), st(''), st(''), u32(1), u32(BIG),
+                                                         b'abc')), 'fail login'),
+    ('kbdint-short', 'kbdint', dict(on_kbdint=msg(bytes([UA_60]))), 'fail login'),
+    ('password-change-short', 'login', dict(on_login=msg(bytes([UA_60]))), 'fail login'),
+    ('password-change', 'login', dict(on_login=msg(bytes([UA_60]), st('change it'), st(''))), 'fail login'),
+    ('pk-ok-short', 'key', dict(on_probe=msg(bytes([UA_60]))), SOUND),
+
+    # messages of the connection
+    ('disconnect-false-length', 'stat', on_channel(msg(bytes([DISCONNECT]), u32(2), u32(BIG), b'bye')),
+     'fail sftp'),
+    ('disconnect-short', 'stat', on_channel(msg(bytes([DISCONNECT]))), 'fail sftp'),
+    ('debug-false-length', 'stat', on_channel(msg(bytes([DEBUG]), b'\1', u32(BIG), b'abc')), SOUND),
+    ('debug-short', 'stat', on_channel(msg(bytes([DEBUG]))), SOUND),
+    ('global-request-short', 'stat', on_channel(msg(bytes([GLOBAL_REQUEST]))), SOUND),
+    ('global-request-false-length', 'stat', on_channel(msg(bytes([GLOBAL_REQUEST]), u32(BIG))), SOUND),
+
+    # the channel
+    ('channel-confirm-short', 'stat', dict(on_open=lambda self: self.send(bytes([CH_CONFIRM]) + u32(self.peer) +
+                                                                          u32(7))), 'fail sftp'),
+    ('channel-packet-size-0', 'stat', dict(on_open=lambda self: self.confirm(packet=0)), 'fail sftp'),
+    ('channel-failure-short', 'stat', dict(on_open=lambda self: self.send(bytes([CH_FAILURE]) + u32(self.peer))),
+     'fail sftp'),
+    ('channel-failure', 'stat', dict(on_open=lambda self: self.send(bytes([CH_FAILURE]) + u32(self.peer) + u32(1) +
+                                                                    st('no') + st(''))), 'fail sftp'),
+    ('exit-signal-twice', 'stat', on_channel(lambda self: [exit_signal(self, 'TERM') for _ in range(3)]), OK),
+    ('exit-signal-false-length', 'stat', on_channel(lambda self: exit_signal(self, b'TERM', BIG)), SOUND),
+    ('exit-signal-ffffffff', 'stat', on_channel(lambda self: exit_signal(self, b'TERM', 0xFFFFFFFF)), SOUND),
+    ('channel-request-short', 'stat', on_channel(lambda self: self.send(bytes([CH_REQUEST]) + u32(self.peer))),
+     SOUND),
+    ('channel-request-false-length', 'stat', on_channel(lambda self: self.send(
+        bytes([CH_REQUEST]) + u32(self.peer) + u32(BIG) + b'exit-status')), SOUND),
+    ('exit-status-short', 'stat', on_channel(lambda self: self.send(
+        bytes([CH_REQUEST]) + u32(self.peer) + st('exit-status') + b'\0')), SOUND),
+    ('extended-data-short', 'stat', on_channel(lambda self: self.send(bytes([CH_EXT_DATA]) + u32(self.peer))),
+     SOUND),
+    ('extended-data-false-length', 'stat', on_channel(lambda self: self.send(
+        bytes([CH_EXT_DATA]) + u32(self.peer) + u32(1) + u32(BIG) + b'abc')), SOUND),
+    ('extended-data', 'stat', on_channel(lambda self: self.send(
+        bytes([CH_EXT_DATA]) + u32(self.peer) + u32(1) + st('a warning'))), OK),
+    ('channel-data-short', 'stat', on_channel(lambda self: self.send(bytes([CH_DATA]) + u32(self.peer))), SOUND),
+    ('channel-data-false-length', 'stat', on_channel(lambda self: self.send(
+        bytes([CH_DATA]) + u32(self.peer) + u32(BIG) + b'abc')), SOUND),
+    ('window-adjust-short', 'stat', on_channel(lambda self: self.send(bytes([CH_ADJUST]) + u32(self.peer))), SOUND),
+    ('eof-short', 'stat', on_channel(msg(bytes([CH_EOF]))), SOUND),
+    ('close-short', 'stat', on_channel(msg(bytes([CH_CLOSE]))), SOUND),
+    ('foreign-channel-open', 'stat', on_channel(msg(bytes([CH_OPEN]), st('x11'), u32(1), u32(1 << 20), u32(32768),
+                                                    st('h'), u32(1))), OK),
+    ('foreign-channel-open-short', 'stat', on_channel(msg(bytes([CH_OPEN]), u32(BIG))), SOUND),
+
+    # SFTP
+    ('version-short', 'stat', dict(on_init=lambda self: self.fxp(FXP_VERSION, b'\0')), 'fail sftp'),
+    ('version-extension-false-length', 'stat', dict(on_init=lambda self: self.fxp(
+        FXP_VERSION, u32(3) + u32(BIG) + b'abc')), 'fail sftp'),
+    ('sftp-length-4g', 'stat', sftp(FXP_LSTAT, lambda self, rid, n: self.fxp(FXP_ATTRS, rid + ATTRS, 0xFFFFFFFF)),
+     'fail stat'),
+    ('sftp-length-0', 'stat', sftp(FXP_LSTAT, lambda self, rid, n: self.data(u32(0) + b'\x69' + rid)),
+     'fail stat'),
+    ('sftp-length-4', 'stat', sftp(FXP_LSTAT, lambda self, rid, n: self.fxp(FXP_ATTRS, rid[:3])), 'fail stat'),
+    ('sftp-end-in-header', 'stat', sftp(FXP_LSTAT, lambda self, rid, n: drop(self, u32(37) + b'\x69')),
+     'fail stat'),
+    ('sftp-end-in-body', 'stat', sftp(FXP_LSTAT, lambda self, rid, n: drop(self, u32(37) + b'\x69' + rid + b'\0\0')),
+     'fail stat'),
+    ('sftp-eof-in-header', 'stat', sftp(FXP_LSTAT, end_of_channel(CH_EOF, u32(37) + b'\x69')), 'fail stat'),
+    ('sftp-eof-in-body', 'stat', sftp(FXP_LSTAT, end_of_channel(CH_EOF, u32(37) + b'\x69' + bytes(20))), 'fail stat'),
+    ('sftp-eof-only', 'stat', sftp(FXP_LSTAT, end_of_channel(CH_EOF, b'')), 'fail stat'),
+    ('sftp-close-in-header', 'stat', sftp(FXP_LSTAT, end_of_channel(CH_CLOSE, u32(37) + b'\x69')), 'fail stat'),
+    ('sftp-close-in-body', 'stat', sftp(FXP_LSTAT, end_of_channel(CH_CLOSE, u32(37) + b'\x69' + bytes(20))),
+     'fail stat'),
+    ('stat-attributes-short', 'stat', sftp(FXP_LSTAT, lambda self, rid, n: self.fxp(FXP_ATTRS, rid + u32(15))),
+     'fail stat'),
+    ('stat-status-short', 'stat', sftp(FXP_LSTAT, lambda self, rid, n: self.fxp(FXP_STATUS, rid)), 'fail stat'),
+    ('stat-only-id', 'stat', sftp(FXP_LSTAT, lambda self, rid, n: self.fxp(FXP_ATTRS, rid)), 'fail stat'),
+    ('handle-short', 'read', sftp(FXP_OPEN, lambda self, rid, n: self.fxp(FXP_HANDLE, rid)), 'fail open'),
+    ('handle-false-length', 'read', sftp(FXP_OPEN, lambda self, rid, n: self.fxp(FXP_HANDLE, rid + u32(BIG) + b'h')),
+     'fail open'),
+    ('handle-longer-than-packet', 'read', sftp(FXP_OPEN, lambda self, rid, n: self.fxp(
+        FXP_HANDLE, rid + u32(200) + b'h')), 'fail open'),
+    ('read-more-than-asked', 'read', sftp(FXP_READ, lambda self, rid, n: self.fxp(
+        FXP_DATA, rid + st(b'x' * 200000))), 'fail read'),
+    ('read-false-length', 'read', sftp(FXP_READ, lambda self, rid, n: self.fxp(FXP_DATA, rid + u32(900) + b'abc')),
+     'fail read'),
+    ('read-empty-data', 'read', sftp(FXP_READ, lambda self, rid, n: self.fxp(FXP_DATA, rid + u32(0))), SOUND),
+    ('read-short', 'read', sftp(FXP_READ, lambda self, rid, n: self.fxp(FXP_DATA, rid)), 'fail read'),
+    ('read-status-short', 'read', sftp(FXP_READ, lambda self, rid, n: self.fxp(FXP_STATUS, rid)), 'fail read'),
+    ('readdir-count', 'readdir', sftp(FXP_READDIR, names(0xFFFFFFFF, entry('a'))), 'fail readdir'),
+    ('readdir-count-0', 'readdir', sftp(FXP_READDIR, names(0)), SOUND),
+    ('readdir-short', 'readdir', sftp(FXP_READDIR, lambda self, rid, n: self.fxp(FXP_NAME, rid)), 'fail readdir'),
+    ('readdir-name-false-length', 'readdir', sftp(FXP_READDIR, names(1, u32(BIG) + b'abc')), 'fail readdir'),
+    ('readdir-long-name-false-length', 'readdir', sftp(FXP_READDIR, names(1, st('a') + u32(BIG))), 'fail readdir'),
+    ('readdir-attributes-short', 'readdir', sftp(FXP_READDIR, names(1, st('a') + st('a') + u32(15))),
+     'fail readdir'),
+    ('readdir-length-4g', 'readdir', sftp(FXP_READDIR, names(1, entry('a'), length=0xFFFFFFF7)), 'fail readdir'),
+    ('readlink-length-900', 'readlink', sftp(FXP_READLINK, link(900)), 'fail readlink'),
+    ('readlink-length-one-more', 'readlink', sftp(FXP_READLINK, link(8)), 'fail readlink'),
+    ('readlink-length-fffffff0', 'readlink', sftp(FXP_READLINK, link(BIG)), 'fail readlink'),
+    ('readlink-exact', 'readlink', sftp(FXP_READLINK, link(7)), OK),
+    ('readlink-no-name', 'readlink', sftp(FXP_READLINK, lambda self, rid, n: self.fxp(FXP_NAME, rid + u32(1))),
+     'fail readlink'),
+    ('readlink-count-0', 'readlink', sftp(FXP_READLINK, lambda self, rid, n: self.fxp(FXP_NAME, rid + u32(0))),
+     'fail readlink'),
+    ('realpath-length-900', 'realpath', sftp(FXP_REALPATH, link(900)), 'fail realpath'),
+    ('symlink-name-reply', 'symlink', sftp(FXP_SYMLINK, link(7)), 'fail symlink'),
+    ('mkdir-drop-during-write', 'mkdir', dict(on_open=lambda self: self.confirm(window=9),
+                                              on_init=end_during_write(drop)), 'fail mkdir'),
+    ('mkdir-close-during-write', 'mkdir', dict(on_open=lambda self: self.confirm(window=9), on_init=end_during_write(
+        lambda self: self.send(bytes([CH_CLOSE]) + u32(self.peer)))), 'late mkdir'),
+    ('mkdir-status-short', 'mkdir', sftp(FXP_MKDIR, lambda self, rid, n: self.fxp(FXP_STATUS, rid)), 'fail mkdir'),
+    ('mkdir-status-message-false-length', 'mkdir', sftp(FXP_MKDIR, lambda self, rid, n: self.fxp(
+        FXP_STATUS, rid + u32(4) + u32(BIG))), 'fail mkdir'),
+] + [(name, name, {}, 'fail login') for name in KEY_FILES]
+
+
+def run_row(exe, key_files, row):
+    name, operation, options, expected = row
+    listener = socket.create_server(('127.0.0.1', 0))
+    listener.settimeout(20)
+    trouble = []
+
+    def serve():
+        try:
+            conn, _ = listener.accept()
+        except OSError as e:
+            trouble.append('no connection: %s' % e)
+            return
+        with conn:
+            conn.settimeout(20)
+            conn.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+            try:
+                Server(conn, options).run()
+            except (Closed, OSError):
+                pass
+            except Exception as e:  # a mistake of this script must not pass for a refusal
+                trouble.append('server: %s: %s' % (type(e).__name__, e))
+    thread = threading.Thread(target=serve, daemon=True)
+    thread.start()
+    command = [exe, str(listener.getsockname()[1]), 'key' if operation.startswith('key') else operation]
+    if operation.startswith('key'):
+        command += [key_files[operation], 'a passphrase']
+    try:
+        done = subprocess.run(command, capture_output=True, text=True, errors='replace', timeout=40)
+        code, out = done.returncode, done.stdout + done.stderr
+    except subprocess.TimeoutExpired:
+        code, out = -1, ''
+    thread.join(5)
+    listener.close()
+
+    failed = re.search(r'^STAGE (\S+) fail (-?\d+) (\d+) (.*)$', out, re.M)
+    problems = ['exit %d' % code] if code != 0 else []
+    if expected == 'ok' and failed:
+        problems.append('%s failed' % failed[1])
+    elif expected.startswith(('fail ', 'late ')):
+        step = expected.split()[1]
+        if not failed or failed[1] != step:
+            problems.append('%s was expected to be refused' % step)
+        elif expected.startswith('fail') and int(failed[3]) > 3000:
+            problems.append('%s ended only by the time-out' % step)
+    detail = ' | '.join(line for line in out.splitlines() if line.startswith('[') or ' fail ' in line)
+    if expected == 'ok':
+        problems += trouble
+    return not problems, name, expected, problems, detail + ''.join(' | ' + t for t in trouble)
+
+
+def main():
+    if len(sys.argv) < 2:
+        print(__doc__)
+        return 2
+    part = sys.argv[2] if len(sys.argv) > 2 else ''
+    rows = [r for r in ROWS if part in r[0]]
+    passed = 0
+    with tempfile.TemporaryDirectory(prefix='tc_hostile_') as folder:
+        key_files = {}
+        for name, key in (('key', rsa.generate_private_key(65537, 2048)),
+                          ('key-ec', ec.generate_private_key(ec.SECP256R1()))):
+            key_files[name] = os.path.join(folder, name)
+            with open(key_files[name], 'wb') as f:
+                f.write(key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.OpenSSH,
+                                          serialization.NoEncryption()))
+        for name, data in KEY_FILES.items():
+            key_files[name] = os.path.join(folder, name)
+            with open(key_files[name], 'wb') as f:
+                f.write(data)
+        with concurrent.futures.ThreadPoolExecutor(8) as pool:
+            for ok, name, expected, problems, detail in pool.map(
+                    lambda row: run_row(sys.argv[1], key_files, row), rows):
+                passed += ok
+                print('%-4s %-34s [%s] %s%s' % ('PASS' if ok else 'FAIL', name, expected, ', '.join(problems),
+                                                '\n       ' + detail if detail else ''))
+    print('TOTAL: %d of %d rows passed' % (passed, len(rows)))
+    return 2 if not rows else 0 if passed == len(rows) else 1
+
+
+if __name__ == '__main__':
+    sys.exit(main())

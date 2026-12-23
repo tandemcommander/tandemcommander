@@ -40,6 +40,9 @@
 
 #include "libssh2_priv.h"
 
+/* Tandem Commander local patch (feature 538): this file carries upstream fixes
+   made after 1.11.1; readme.txt lists the commits and our own additions */
+
 static int
 readline(char *line, int line_size, FILE * fp)
 {
@@ -181,6 +184,9 @@ _libssh2_pem_parse(LIBSSH2_SESSION * session,
         }
     }
 
+    *data = NULL;
+    *datalen = 0;
+
     do {
         if(*line) {
             char *tmp;
@@ -214,6 +220,11 @@ _libssh2_pem_parse(LIBSSH2_SESSION * session,
     if(_libssh2_base64_decode(session, (char **) data, datalen,
                               b64data, b64datalen)) {
         ret = -1;
+        goto out;
+    }
+
+    if(*datalen == 0) {
+        ret = -1; /* Invalid decode */
         goto out;
     }
 
@@ -253,7 +264,6 @@ _libssh2_pem_parse(LIBSSH2_SESSION * session,
         if(method->init(session, method, iv, &free_iv, secret,
                          &free_secret, 0, &abstract)) {
             _libssh2_explicit_zero((char *)secret, sizeof(secret));
-            LIBSSH2_FREE(session, data);
             ret = -1;
             goto out;
         }
@@ -266,8 +276,6 @@ _libssh2_pem_parse(LIBSSH2_SESSION * session,
         if((*datalen % blocksize) != 0) {
             _libssh2_explicit_zero((char *)secret, sizeof(secret));
             method->dtor(session, &abstract);
-            _libssh2_explicit_zero(*data, *datalen);
-            LIBSSH2_FREE(session, *data);
             ret = -1;
             goto out;
         }
@@ -277,8 +285,6 @@ _libssh2_pem_parse(LIBSSH2_SESSION * session,
                 ret = LIBSSH2_ERROR_DECRYPT;
                 _libssh2_explicit_zero((char *)secret, sizeof(secret));
                 method->dtor(session, &abstract);
-                _libssh2_explicit_zero(*data, *datalen);
-                LIBSSH2_FREE(session, *data);
                 goto out;
             }
         }
@@ -293,8 +299,6 @@ _libssh2_pem_parse(LIBSSH2_SESSION * session,
                     ret = LIBSSH2_ERROR_DECRYPT;
                     _libssh2_explicit_zero((char *)secret, sizeof(secret));
                     method->dtor(session, &abstract);
-                    _libssh2_explicit_zero(*data, *datalen);
-                    LIBSSH2_FREE(session, *data);
                     goto out;
                 }
 
@@ -302,14 +306,19 @@ _libssh2_pem_parse(LIBSSH2_SESSION * session,
             }
         }
 
+        /* Clean up */
+        _libssh2_explicit_zero(secret, sizeof(secret));
+        method->dtor(session, &abstract);
+
         /* Account for padding */
         padding = (*data)[*datalen - 1];
+        if(padding > *datalen) {
+            /* Invalid padding len */
+            ret = LIBSSH2_ERROR_DECRYPT;
+            goto out;
+        }
         memset(&(*data)[*datalen-padding], 0, padding);
         *datalen -= padding;
-
-        /* Clean up */
-        _libssh2_explicit_zero((char *)secret, sizeof(secret));
-        method->dtor(session, &abstract);
 #else
         ret = -1;
         goto out;
@@ -317,11 +326,20 @@ _libssh2_pem_parse(LIBSSH2_SESSION * session,
     }
 
     ret = 0;
+
 out:
+
+    if(ret && *data) {
+        _libssh2_explicit_zero(*data, *datalen);
+        SSH2_SAFEFREE(session, *data);
+        *datalen = 0;
+    }
+
     if(b64data) {
         _libssh2_explicit_zero(b64data, b64datalen);
         LIBSSH2_FREE(session, b64data);
     }
+
     return ret;
 }
 
@@ -581,6 +599,8 @@ out:
 #define OPENSSH_HEADER_BEGIN "-----BEGIN OPENSSH PRIVATE KEY-----"
 #define OPENSSH_HEADER_END "-----END OPENSSH PRIVATE KEY-----"
 
+#define SSH2_KDF_ROUNDS_MAX (1 << 20)
+
 static int
 _libssh2_openssh_pem_parse_data(LIBSSH2_SESSION * session,
                                 const unsigned char *passphrase,
@@ -602,7 +622,8 @@ _libssh2_openssh_pem_parse_data(LIBSSH2_SESSION * session,
     unsigned char *f = NULL;
     size_t f_len = 0;
     int ret = 0, keylen = 0, ivlen = 0, total_len = 0;
-    size_t kdf_len = 0, tmp_len = 0, salt_len = 0;
+    size_t ciphername_len = 0, kdfname_len = 0, kdf_len = 0;
+    size_t tmp_len = 0, salt_len = 0;
 
     if(decrypted_buf)
         *decrypted_buf = NULL;
@@ -633,15 +654,15 @@ _libssh2_openssh_pem_parse_data(LIBSSH2_SESSION * session,
 
     decoded.dataptr += strlen(AUTH_MAGIC) + 1;
 
-    if(_libssh2_get_string(&decoded, &ciphername, &tmp_len) ||
-       tmp_len == 0) {
+    if(_libssh2_get_string(&decoded, &ciphername, &ciphername_len) ||
+       ciphername_len == 0) {
         ret = _libssh2_error(session, LIBSSH2_ERROR_PROTO,
                              "ciphername is missing");
         goto out;
     }
 
-    if(_libssh2_get_string(&decoded, &kdfname, &tmp_len) ||
-       tmp_len == 0) {
+    if(_libssh2_get_string(&decoded, &kdfname, &kdfname_len) ||
+       kdfname_len == 0) {
         ret = _libssh2_error(session, LIBSSH2_ERROR_PROTO,
                              "kdfname is missing");
         goto out;
@@ -659,21 +680,21 @@ _libssh2_openssh_pem_parse_data(LIBSSH2_SESSION * session,
     }
 
     if((!passphrase || strlen((const char *)passphrase) == 0) &&
-        strcmp((const char *)ciphername, "none") != 0) {
+        !SSH2_IS_LITERAL(ciphername, ciphername_len, "none")) {
         /* passphrase required */
         ret = LIBSSH2_ERROR_KEYFILE_AUTH_FAILED;
         goto out;
     }
 
-    if(strcmp((const char *)kdfname, "none") != 0 &&
-       strcmp((const char *)kdfname, "bcrypt") != 0) {
+    if(!SSH2_IS_LITERAL(kdfname, kdfname_len, "none") &&
+       !SSH2_IS_LITERAL(kdfname, kdfname_len, "bcrypt")) {
         ret = _libssh2_error(session, LIBSSH2_ERROR_PROTO,
                              "unknown cipher");
         goto out;
     }
 
-    if(!strcmp((const char *)kdfname, "none") &&
-       strcmp((const char *)ciphername, "none") != 0) {
+    if(SSH2_IS_LITERAL(kdfname, kdfname_len, "none") &&
+       !SSH2_IS_LITERAL(ciphername, ciphername_len, "none")) {
         ret = _libssh2_error(session, LIBSSH2_ERROR_PROTO,
                              "invalid format");
         goto out;
@@ -704,17 +725,18 @@ _libssh2_openssh_pem_parse_data(LIBSSH2_SESSION * session,
     decrypted.data = decrypted.dataptr = buf;
     decrypted.len = tmp_len;
 
-    if(ciphername && strcmp((const char *)ciphername, "none") != 0) {
+    if(ciphername && !SSH2_IS_LITERAL(ciphername, ciphername_len, "none")) {
         const LIBSSH2_CRYPT_METHOD **all_methods, *cur_method;
 
         all_methods = libssh2_crypt_methods();
         /* !checksrc! disable EQUALSNULL 1 */
         while((cur_method = *all_methods++) != NULL) {
-            if(*cur_method->name &&
-                memcmp(ciphername, cur_method->name,
-                       strlen(cur_method->name)) == 0) {
+            if(*cur_method->name) {
+                size_t want_len = strlen(cur_method->name);
+                if(ciphername_len == want_len &&
+                   !memcmp(ciphername, cur_method->name, want_len))
                     method = cur_method;
-                }
+            }
         }
 
         /* None of the available crypt methods were able to decrypt the key */
@@ -742,12 +764,17 @@ _libssh2_openssh_pem_parse_data(LIBSSH2_SESSION * session,
             goto out;
         }
 
-        if(strcmp((const char *)kdfname, "bcrypt") == 0 && passphrase) {
+        if(SSH2_IS_LITERAL(kdfname, kdfname_len, "bcrypt") && passphrase) {
             if((_libssh2_get_string(&kdf_buf, &salt, &salt_len)) ||
                 (_libssh2_get_u32(&kdf_buf, &rounds) != 0)) {
                 ret = _libssh2_error(session, LIBSSH2_ERROR_PROTO,
                                      "kdf contains unexpected values");
-                LIBSSH2_FREE(session, key);
+                goto out;
+            }
+
+            if(rounds > SSH2_KDF_ROUNDS_MAX) {
+                ret = _libssh2_error(session, LIBSSH2_ERROR_PROTO,
+                                     "Too many KDF rounds");
                 goto out;
             }
 
@@ -757,14 +784,12 @@ _libssh2_openssh_pem_parse_data(LIBSSH2_SESSION * session,
                                      keylen + ivlen, rounds) < 0) {
                 ret = _libssh2_error(session, LIBSSH2_ERROR_DECRYPT,
                                      "invalid format");
-                LIBSSH2_FREE(session, key);
                 goto out;
             }
         }
         else {
             ret = _libssh2_error(session, LIBSSH2_ERROR_KEYFILE_AUTH_FAILED,
                                  "bcrypted without passphrase");
-            LIBSSH2_FREE(session, key);
             goto out;
         }
 
@@ -880,7 +905,9 @@ _libssh2_openssh_pem_parse_data(LIBSSH2_SESSION * session,
             goto out;
         }
 
-        out_buf->data = LIBSSH2_CALLOC(session, decrypted.len);
+        /* Allocate one extra (zeroed) byte so the buffer is null-terminated.
+           Some parsers rely on this. */
+        out_buf->data = LIBSSH2_CALLOC(session, decrypted.len + 1);
         if(!out_buf->data) {
             ret = _libssh2_error(session, LIBSSH2_ERROR_ALLOC,
                                  "Unable to allocate memory for "
@@ -1083,12 +1110,16 @@ read_asn1_length(const unsigned char *data,
 
     if(*len >= 0x80) {
         lenlen = *len & 0x7F;
-        *len = data[1];
-        if(1 + lenlen > datalen) {
+        /* 0x80 is the indefinite form and carries no length octets */
+        if(lenlen < 1 || 1 + lenlen > datalen) {
             return -1;
         }
+        *len = data[1];
         if(lenlen > 1) {
             *len <<= 8;
+            if(2 + lenlen > datalen) {
+                return -1;
+            }
             *len |= data[2];
         }
     }
