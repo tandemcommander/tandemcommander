@@ -1,0 +1,27 @@
+# after: Release_x64 of the working tree on 6ba1117ac + feature 539 (build.cmd full release), Windows Sandbox, 2026-12-23
+# The row FULL is from a second run of that row alone, same build: in the whole run it failed because the probe did not know the
+# text of the "enough space on target" question; the probe was corrected and only that row repeated.
+PASS MOVE-SAME: asked [] target \u4E2D\u6587='one' big='3000000:708890BC' file 'file'; source there False
+PASS MOVE-OTHER: asked [] target \u4E2D\u6587='one' big='3000000:708890BC' file 'file'; source there False
+PASS COPY: asked [] target \u4E2D\u6587='one' big='3000000:708890BC' file 'file'; source \u4E2D\u6587='one' big='3000000:708890BC' file 'file'
+PASS NESTED: asked [] target 'deep'; source there False
+PASS RACE: asked [Confirm File Overwrite] target B 'late', made meanwhile True; source there False
+PASS SAMEDATA: asked [] target \u4E2D\u6587='one' big='3000000:708890BC' file 'file'; source there False
+PASS DIFF-YES: asked [Confirm File Overwrite] target a='extra' c='fromsource' file 'file'; source there False
+PASS DIFF-SKIP: asked [Confirm File Overwrite] target a='extra' c='fromtarget' file 'file'; source a='extra' c='fromsource' file '-'
+PASS DIFF-SKIPN: asked [Confirm File Overwrite,Error Deleting] target 'fromtarget'; source 'fromsource'
+PASS DIFF-CANCEL: asked [Confirm File Overwrite] target a='-' c='fromtarget' file '-'; source a='extra' c='fromsource' file 'file'
+PASS DIFF-COPYSK: asked [Confirm File Overwrite] target a='extra' c='fromtarget' file 'file'; source a='extra' c='fromsource' file 'file'
+PASS READONLY: asked [] target \u4E2D\u6587='one' big='3000000:708890BC' file 'file'; source there False; attributes ReadOnly, Directory, Archive
+PASS JUNCTION: asked [] junction's folder \u4E2D\u6587='one' big='3000000:708890BC' file 'file' ReadOnly, Directory, Archive; source there False
+PASS DIFF-SKIPALL: asked [g\.txt,Error Deleting] target a='extra' c='fromtarget' file 'file'; source a='extra' c='fromsource' file '-'
+PASS FAT-YES: asked [Alternate Data Streams Loss] target file 'file'; source there False
+PASS FAT-SKIP: asked [Alternate Data Streams Loss] source \u4E2D\u6587='one' big='3000000:708890BC' file 'file'; target file there False
+PASS FAT-CANCEL: asked [Alternate Data Streams Loss] source \u4E2D\u6587='one' big='3000000:708890BC' file 'file'; target file there False
+PASS FAT-COPY: asked [Alternate Data Streams Loss] source \u4E2D\u6587='one' big='3000000:708890BC' file 'file'; target file there False
+PASS FAT-NEST: asked [Alternate Data Streams Loss] source E 'deep', D ReadOnly, Directory; target file 'file'
+PASS FAT-ZONE: asked [] source there False
+PASS NOSTREAM: asked [] target a='-' c='fromtarget' file 'file'; source there False
+PASS NEW: asked [] target \u4E2D\u6587='one' big='3000000:708890BC' file 'file'; source there False
+PASS LIFE: the program ended with 0x00000000 
+PASS FULL: asked [enough space on target,zbig] target there True a '-' zbig '-'; source a 'extra' zbig '20000000:9E21C619' file 'file'

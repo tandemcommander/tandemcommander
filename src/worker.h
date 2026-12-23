@@ -212,6 +212,7 @@ enum COperationCode
 #define OPFL_TGTPATH_IS_NET 0x00000020       // the target path is a network path
 #define OPFL_TGTPATH_IS_FAST 0x00000040      // the target path is a disk, USB disk, flash drive, flash-card reader, CD, DVD, or RAM disk (not a network or floppy)
 #define OPFL_IGNORE_INVALID_NAME 0x00000080  // skip the name validity test (for directories: unchanged name = do not flag as invalid)
+#define OPFL_KEEP_SOURCE_DIR 0x00000100      // ocCreateDir, set by the worker (feature 539): the source directory holds a stream the target did not get, its ocDeleteDir must not run
 
 struct COperation
 {

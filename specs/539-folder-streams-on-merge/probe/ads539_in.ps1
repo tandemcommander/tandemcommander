@@ -12,12 +12,15 @@ its own is moved / copied by F6 / F5 to a place where a folder D exists already:
   DIFF-SKIPN   the same one level deeper
   DIFF-CANCEL  Cancel: neither side changed, also for the other stream of the folder
   DIFF-COPYSK  a copy, Skip: the target keeps its data, the rest is copied
+  DIFF-SKIPALL "Skip All" given for a file of another folder: the stream is not asked about, both sides keep theirs
+  JUNCTION     the target folder is a junction to a read-only folder: that folder gets the streams, the attribute stays
   READONLY     the target folder is read-only: the stream comes, the attribute stays
   FULL         no room for the stream on X: - the error's Skip: the source is whole, the target folder is there
                (it was empty) and holds no half stream
   FAT-YES, FAT-SKIP, FAT-CANCEL, FAT-COPY, FAT-NEST   the target disk is FAT32: the "streams will be lost" question
   FAT-ZONE     only Zone.Identifier: no question
   NOSTREAM, NEW   controls: no stream at all; the target folder does not exist
+  LIFE         the program ended by itself with code 0, no crash report
 #>
 param([switch]$Setup, [string]$Label = '', [string]$Only = '')
 $ErrorActionPreference = 'Continue'
@@ -65,10 +68,12 @@ $rnd = New-Object byte[] 3000000; (New-Object Random 5).NextBytes($rnd); $big = 
 # selected and moved / copied; $answers = @(regex of a window's text, button regex), others close the row as unexpected
 function Ads-Row([string]$id, [string]$op, [string]$tgt, [scriptblock]$prep, [object[]]$answers, [scriptblock]$check, [scriptblock]$onFirst = $null) {
     if (-not (Want $id)) { return }
-    $r = New-Row $id $op ''; $src = 'C:\P\src'
+    # one program for all rows (a start and an exit cost 10 s a row); a crash ends it and the next row starts a new one
+    $r = New-Row $id $op ''; $src = "C:\P\s_$id"
     foreach ($d in @($src, $tgt)) { if ([Tc523.LP]::Exists($d)) { [Tc523.LP]::RemoveTree($d) }; [Tc523.LP]::MkDirs($d) }
     & $prep $src $tgt
-    $app = Start-Tc $r $src 'C:\'
+    if ($script:app -and (Alive $script:app)) { [void](Set-Loc $script:app $script:r1 $src) } else { $script:r1 = $r; $script:app = Start-Tc $r $src 'C:\' }
+    $app = $script:app
     Cmd $app $CM.SELECTALL; [void](Sync $app); Start-Sleep -Milliseconds 300
     $known = @(Get-Tops $app); Cmd $app $(if ($op -eq 'move') { $CM.MOVE } else { $CM.COPY })
     $d = Wait-NewWin $app $known 15
@@ -90,9 +95,9 @@ function Ads-Row([string]$id, [string]$op, [string]$tgt, [scriptblock]$prep, [ob
     $script:asked = $hits -join ','
     $v = & $check $src $tgt   # @(ok, text)
     Out-Row ($v[0] -and $odd.Count -eq 0 -and $okf) $id ("asked [$($script:asked)] $($v[1])" + $(if ($odd.Count) { ' UNEXPECTED ' + ($odd -join ' || ') } else { '' }))
-    End-Row $app $r $null
-    if (@($r.Reasons | Where-Object { $_ -like 'crash*' }).Count) { Out-Row $false "$id-LIFE" (($r.Reasons + $r.Crash) -join '; ') }
+    if (-not (Alive $app)) { End-Life } else { [void](Set-Loc $app $script:r1 'C:\P') }
 }
+function End-Life { if (-not $script:app) { return }; End-Row $script:app $script:r1 $null; $script:app = $null; $c = @($script:r1.Reasons + $script:r1.Crash); Out-Row ($c.Count -eq 0) 'LIFE' "the program ended with $($script:r1.Exit) $($c -join '; ')" }
 $two = { param($s, $t) [Tc523.LP]::MkDirs("$s\D"); [Tc523.LP]::MkDirs("$t\D"); Put "$s\D\f.txt" 'file'; Put "$s\D:$cn" 'one'; [Tc523.LP]::WriteBytes("$s\D:big", $rnd) }
 function Is2([string]$d) { return ((St "$d`:$cn") -eq 'one' -and (St "$d`:big") -eq $big) }
 function Show([string]$d) { return "$cn='$(St "$d`:$cn")' big='$(St "$d`:big")' file '$(St "$d\f.txt")'" }
@@ -105,13 +110,15 @@ Ads-Row 'RACE' 'move' 'W:\tgt' { param($s, $t) [Tc523.LP]::MkDirs("$s\A"); [Tc52
 Ads-Row 'SAMEDATA' 'move' 'W:\tgt' { param($s, $t) & $two $s $t; Put "$t\D:$cn" 'one'; [Tc523.LP]::WriteBytes("$t\D:big", $rnd) } @() $moved
 $diff = { param($s, $t) [Tc523.LP]::MkDirs("$s\D"); [Tc523.LP]::MkDirs("$t\D"); Put "$s\D\f.txt" 'file'; Put "$s\D:a" 'extra'; Put "$s\D:c" 'fromsource'; Put "$t\D:c" 'fromtarget' }
 function ShowD([string]$d) { return "a='$(St "$d`:a")' c='$(St "$d`:c")' file '$(St "$d\f.txt")'" }
-Ads-Row 'DIFF-YES' 'move' 'W:\tgt' $diff @(, @('Confirm File Overwrite', '^Yes$')) { param($s, $t) @(($asked -ne '' -and (ShowD "$t\D") -eq "a='extra' c='fromsource' file 'file'" -and -not (There "$s\D")), "target $(ShowD "$t\D"); source there $(There "$s\D")") }
+Ads-Row 'DIFF-YES' 'move' 'W:\tgt' { param($s, $t) & $diff $s $t; & attrib.exe +h "$t\D" } @(, @('Confirm File Overwrite', '^Yes$')) { param($s, $t) @(($asked -ne '' -and (ShowD "$t\D") -eq "a='extra' c='fromsource' file 'file'" -and -not (There "$s\D")), "target $(ShowD "$t\D"); source there $(There "$s\D")") }
 Ads-Row 'DIFF-SKIP' 'move' 'W:\tgt' $diff @(, @('Confirm File Overwrite', '^Skip$')) { param($s, $t) @(($asked -ne '' -and (ShowD "$t\D") -eq "a='extra' c='fromtarget' file 'file'" -and (St "$s\D:c") -eq 'fromsource'), "target $(ShowD "$t\D"); source $(ShowD "$s\D")") }
 Ads-Row 'DIFF-SKIPN' 'move' 'W:\tgt' { param($s, $t) [Tc523.LP]::MkDirs("$s\D\E"); [Tc523.LP]::MkDirs("$t\D\E"); Put "$s\D\E:c" 'fromsource'; Put "$t\D\E:c" 'fromtarget' } @(@('Confirm File Overwrite', '^Skip$'), @('Error Deleting', '^Skip$')) { param($s, $t) @(($asked -like 'Confirm File*' -and (St "$t\D\E:c") -eq 'fromtarget' -and (St "$s\D\E:c") -eq 'fromsource'), "target '$(St "$t\D\E:c")'; source '$(St "$s\D\E:c")'") }
 Ads-Row 'DIFF-CANCEL' 'move' 'W:\tgt' $diff @(, @('Confirm File Overwrite', '^Cancel$')) { param($s, $t) @(($asked -ne '' -and (ShowD "$t\D") -eq "a='-' c='fromtarget' file '-'" -and (ShowD "$s\D") -eq "a='extra' c='fromsource' file 'file'"), "target $(ShowD "$t\D"); source $(ShowD "$s\D")") }
 Ads-Row 'DIFF-COPYSK' 'copy' 'W:\tgt' $diff @(, @('Confirm File Overwrite', '^Skip$')) { param($s, $t) @(($asked -ne '' -and (ShowD "$t\D") -eq "a='extra' c='fromtarget' file 'file'" -and (ShowD "$s\D") -eq "a='extra' c='fromsource' file 'file'"), "target $(ShowD "$t\D"); source $(ShowD "$s\D")") }
 Ads-Row 'READONLY' 'move' 'W:\tgt' { param($s, $t) & $two $s $t; & attrib.exe +r "$t\D" } @() { param($s, $t) $a = [string](Get-Item "$t\D").Attributes; $v = & $moved $s $t; & attrib.exe -r "$t\D" | Out-Null; @(($v[0] -and $a -match 'ReadOnly'), "$($v[1]); attributes $a") }
-Ads-Row 'FULL' 'move' 'X:\tgt' { param($s, $t) [Tc523.LP]::MkDirs("$s\D"); [Tc523.LP]::MkDirs("$t\D"); Put "$s\D\f.txt" 'file'; Put "$s\D:a" 'extra'; $b = New-Object byte[] 20000000; [Tc523.LP]::WriteBytes("$s\D:zbig", $b) } @(@('not enough|free space|Not enough', '^(Yes|OK|Ignore)$'), @('zbig', '^Skip$')) { param($s, $t) @(($asked -match 'zbig' -and (There "$t\D") -and (St "$t\D:zbig") -eq '-' -and (St "$t\D:a") -eq '-' -and (St "$s\D:a") -eq 'extra' -and (St "$s\D:zbig") -like '20000000:*' -and (St "$s\D\f.txt") -eq 'file'), "target there $(There "$t\D") a '$(St "$t\D:a")' zbig '$(St "$t\D:zbig")'; source a '$(St "$s\D:a")' zbig '$(St "$s\D:zbig")' file '$(St "$s\D\f.txt")'") }
+Ads-Row 'FULL' 'move' 'X:\tgt' { param($s, $t) [Tc523.LP]::MkDirs("$s\D"); [Tc523.LP]::MkDirs("$t\D"); Put "$s\D\f.txt" 'file'; Put "$s\D:a" 'extra'; $b = New-Object byte[] 20000000; [Tc523.LP]::WriteBytes("$s\D:zbig", $b) } @(@('enough space on target', '^(Yes|OK|Ignore)$'), @('zbig', '^Skip$')) { param($s, $t) @(($asked -match 'zbig' -and (There "$t\D") -and (St "$t\D:zbig") -eq '-' -and (St "$t\D:a") -eq '-' -and (St "$s\D:a") -eq 'extra' -and (St "$s\D:zbig") -like '20000000:*' -and (St "$s\D\f.txt") -eq 'file'), "target there $(There "$t\D") a '$(St "$t\D:a")' zbig '$(St "$t\D:zbig")'; source a '$(St "$s\D:a")' zbig '$(St "$s\D:zbig")' file '$(St "$s\D\f.txt")'") }
+Ads-Row 'JUNCTION' 'move' 'W:\tgt' { param($s, $t) if (There 'W:\real') { & attrib.exe -r W:\real | Out-Null; [Tc523.LP]::RemoveTree('W:\real') }; & $two $s $t; [Tc523.LP]::RemoveTree("$t\D"); [Tc523.LP]::MkDirs('W:\real'); & cmd.exe /c "mklink /j $t\D W:\real" | Out-Null; & attrib.exe +r W:\real } @() { param($s, $t) $a = [string](Get-Item 'W:\real').Attributes; & attrib.exe -r W:\real | Out-Null; @(((Is2 'W:\real') -and -not (There "$s\D") -and $a -match 'ReadOnly' -and $asked -eq ''), "junction's folder $(Show 'W:\real') $a; source there $(There "$s\D")") }
+Ads-Row 'DIFF-SKIPALL' 'move' 'W:\tgt' { param($s, $t) & $diff $s $t; [Tc523.LP]::MkDirs("$s\A"); [Tc523.LP]::MkDirs("$t\A"); Put "$s\A\g.txt" 'new'; Put "$t\A\g.txt" 'old' } @(@('g\.txt', '^Skip All$'), @('Error Deleting', '^Skip$')) { param($s, $t) @(($asked -like 'g*' -and $asked -notmatch 'Overwrite' -and (ShowD "$t\D") -eq "a='extra' c='fromtarget' file 'file'" -and (St "$s\D:c") -eq 'fromsource'), "target $(ShowD "$t\D"); source $(ShowD "$s\D")") }
 $loss = 'Alternate Data Streams Loss'
 $srcWhole = { param($s, $t) @(($asked -eq $loss -and (Is2 "$s\D") -and (St "$s\D\f.txt") -eq 'file' -and -not (There "$t\D\f.txt")), "source $(Show "$s\D"); target file there $(There "$t\D\f.txt")") }
 Ads-Row 'FAT-YES' 'move' 'V:\tgt' $two @(, @($loss, '^Yes$')) { param($s, $t) @(($asked -eq $loss -and (St "$t\D\f.txt") -eq 'file' -and -not (There "$s\D")), "target file '$(St "$t\D\f.txt")'; source there $(There "$s\D")") }
@@ -122,4 +129,5 @@ Ads-Row 'FAT-NEST' 'move' 'V:\tgt' { param($s, $t) [Tc523.LP]::MkDirs("$s\D\E");
 Ads-Row 'FAT-ZONE' 'move' 'V:\tgt' { param($s, $t) [Tc523.LP]::MkDirs("$s\D"); [Tc523.LP]::MkDirs("$t\D"); Put "$s\D:Zone.Identifier" 'z' } @(, @($loss, '^Yes$')) { param($s, $t) @(($asked -eq '' -and -not (There "$s\D")), "source there $(There "$s\D")") }
 Ads-Row 'NOSTREAM' 'move' 'W:\tgt' { param($s, $t) [Tc523.LP]::MkDirs("$s\D"); [Tc523.LP]::MkDirs("$t\D"); Put "$s\D\f.txt" 'file'; Put "$t\D:c" 'fromtarget' } @() { param($s, $t) @(((St "$t\D\f.txt") -eq 'file' -and (St "$t\D:c") -eq 'fromtarget' -and -not (There "$s\D")), "target $(ShowD "$t\D"); source there $(There "$s\D")") }
 Ads-Row 'NEW' 'move' 'W:\tgt' { param($s, $t) & $two $s $t; [Tc523.LP]::RemoveTree("$t\D") } @() $moved
+End-Life
 Set-Content -LiteralPath "C:\map\out\DONE_$Label" -Value 'DONE'

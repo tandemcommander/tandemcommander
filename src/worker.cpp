@@ -7,6 +7,8 @@
 #include "salshortname.h"   // feature 203
 #include "salheapstr.h"     // feature 281
 #include "salreparse.h"     // feature 253
+#include "salstreamlist.h"  // feature 526
+#include "saldirstreams.h"  // feature 539
 
 #include "cfgdlg.h"
 #include "worker.h"
@@ -2380,12 +2382,174 @@ wchar_t* BuildADSFullNameBuf(const char* u8Name, int extraChars, wchar_t** end)
     return buf;
 }
 
+// feature 539: one stream of a source directory that is merged into an existing directory
+struct CDirStreamMerge
+{
+    CSalDirStreamStep Step;
+    CQuadWord Size; // of the source stream
+    BOOL Added;     // the target got a stream it did not have (taken back when the directory is skipped or cancelled)
+};
+
+// Feature 539: a new stream of a read-only directory is refused (ERROR_ACCESS_DENIED), and customised
+// directories are read-only. Clears the attribute, the destructor sets it back. Through a handle: it
+// follows a junction, as the path of the stream does.
+class CDirWritableForStreams
+{
+public:
+    CDirWritableForStreams() : Dir(INVALID_HANDLE_VALUE) {}
+    ~CDirWritableForStreams()
+    {
+        if (Dir != INVALID_HANDLE_VALUE)
+        {
+            SetReadOnly(TRUE);
+            HANDLES(CloseHandle(Dir));
+        }
+    }
+    void Clear(const char* dirName)
+    {
+        const char* name = dirName;
+        CSalHeapString nameCopy;
+        MakeCopyWithBackslashIfNeeded(name, nameCopy);
+        Dir = SalCreateFile(name, FILE_READ_ATTRIBUTES | FILE_WRITE_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                            NULL, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, NULL);
+        FILE_BASIC_INFO info;
+        if (Dir != INVALID_HANDLE_VALUE &&
+            (!GetFileInformationByHandleEx(Dir, FileBasicInfo, &info, sizeof(info)) ||
+             (info.FileAttributes & FILE_ATTRIBUTE_READONLY) == 0 || !SetReadOnly(FALSE)))
+        {
+            HANDLES(CloseHandle(Dir)); // not read-only, or it stays so and the stream reports the error
+            Dir = INVALID_HANDLE_VALUE;
+        }
+    }
+
+private:
+    BOOL SetReadOnly(BOOL readOnly)
+    {
+        FILE_BASIC_INFO info;
+        if (!GetFileInformationByHandleEx(Dir, FileBasicInfo, &info, sizeof(info)))
+            return FALSE;
+        DWORD attrs = info.FileAttributes;
+        memset(&info, 0, sizeof(info)); // a zero time = unchanged
+        info.FileAttributes = readOnly ? (attrs | FILE_ATTRIBUTE_READONLY) : (attrs & ~FILE_ATTRIBUTE_READONLY);
+        return SetFileInformationByHandle(Dir, FileBasicInfo, &info, sizeof(info));
+    }
+
+    HANDLE Dir;
+};
+
+// Feature 539: is the stream 'tgtName' there, and does it hold the same data as 'srcName'? What cannot be
+// read is not the same. FALSE = the user cancelled the operation meanwhile.
+static BOOL CompareStreams(const wchar_t* srcName, const wchar_t* tgtName, void* buffer, CProgressDlgData& dlgData,
+                           BOOL* targetHasIt, BOOL* same, CQuadWord* srcSize, CQuadWord* tgtSize)
+{
+    *targetHasIt = *same = FALSE;
+    srcSize->SetUI64(0);
+    tgtSize->SetUI64(0);
+    BOOL ret = TRUE;
+    HANDLE src = CreateFileW(srcName, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_EXISTING,
+                             FILE_FLAG_SEQUENTIAL_SCAN, NULL);
+    HANDLES_ADD_EX(__otQuiet, src != INVALID_HANDLE_VALUE, __htFile, __hoCreateFile, src, GetLastError(), TRUE);
+    HANDLE tgt = CreateFileW(tgtName, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_EXISTING,
+                             FILE_FLAG_SEQUENTIAL_SCAN, NULL);
+    // any other error: "create new" of the copy decides and reports it, nothing is overwritten
+    *targetHasIt = tgt != INVALID_HANDLE_VALUE || GetLastError() == ERROR_SHARING_VIOLATION;
+    HANDLES_ADD_EX(__otQuiet, tgt != INVALID_HANDLE_VALUE, __htFile, __hoCreateFile, tgt, GetLastError(), TRUE);
+    LARGE_INTEGER s, t;
+    BOOL sizes = src != INVALID_HANDLE_VALUE && GetFileSizeEx(src, &s);
+    if (sizes)
+        srcSize->SetUI64(s.QuadPart);
+    if (tgt != INVALID_HANDLE_VALUE && GetFileSizeEx(tgt, &t))
+        tgtSize->SetUI64(t.QuadPart);
+    else
+        sizes = FALSE;
+    if (sizes && s.QuadPart == t.QuadPart)
+    {
+        const DWORD half = REMOVABLE_DISK_COPY_BUFFER / 2; // 'buffer' has at least REMOVABLE_DISK_COPY_BUFFER bytes
+        char* b1 = (char*)buffer;
+        char* b2 = b1 + half;
+        while (1)
+        {
+            WaitForSingleObject(dlgData.WorkerNotSuspended, INFINITE); // if we should be in suspend mode, wait ...
+            if (*dlgData.CancelWorker)
+            {
+                ret = FALSE;
+                break;
+            }
+            DWORD r1, r2;
+            if (!ReadFile(src, b1, half, &r1, NULL) || !ReadFile(tgt, b2, half, &r2, NULL) || r1 != r2 ||
+                memcmp(b1, b2, r1) != 0)
+                break;
+            if (r1 == 0)
+            {
+                *same = TRUE;
+                break;
+            }
+        }
+    }
+    if (src != INVALID_HANDLE_VALUE)
+        HANDLES(CloseHandle(src));
+    if (tgt != INVALID_HANDLE_VALUE)
+        HANDLES(CloseHandle(tgt));
+    return ret;
+}
+
+// Feature 539: the target directory has a stream of the same name with other data - asks as for a file that
+// exists. FALSE = cancel.
+static BOOL AskStreamOverwrite(HWND hProgressDlg, CProgressDlgData& dlgData, const char* sourceName, const char* targetName,
+                               const wchar_t* streamName, const CQuadWord& srcSize, const CQuadWord& tgtSize,
+                               CSalDirStreamStep* step)
+{
+    CSalHeapString bare, srcShown, tgtShown;
+    if (!SalStreamNamesToU8(&streamName, 1, bare) || !srcShown.Printf("%s:%s", sourceName, bare.Text()) ||
+        !tgtShown.Printf("%s:%s", targetName, bare.Text()))
+    {
+        TRACE_E(LOW_MEMORY);
+        return FALSE;
+    }
+    char sAttr[200], tAttr[200];
+    PrintDiskSizeU8(sAttr, _countof(sAttr), srcSize, 1);
+    PrintDiskSizeU8(tAttr, _countof(tAttr), tgtSize, 1);
+
+    WaitForSingleObject(dlgData.WorkerNotSuspended, INFINITE); // if we should be in suspend mode, wait ...
+    if (*dlgData.CancelWorker)
+        return FALSE;
+
+    int ret = IDCANCEL;
+    char* data[5];
+    data[0] = (char*)&ret;
+    data[1] = tgtShown.Get();
+    data[2] = tAttr;
+    data[3] = srcShown.Get();
+    data[4] = sAttr;
+    SendMessage(hProgressDlg, WM_USER_DIALOG, 1, (LPARAM)data);
+    switch (ret)
+    {
+    case IDB_ALL:
+        dlgData.OverwriteAll = TRUE; // break is intentionally omitted here
+    case IDYES:
+        *step = sdssReplace;
+        return TRUE;
+
+    case IDB_SKIPALL:
+        dlgData.SkipAllOverwrite = TRUE; // break is intentionally omitted here
+    case IDB_SKIP:
+        *step = sdssKeepBoth;
+        return TRUE;
+
+    default: // IDCANCEL, or the question could not be opened
+        return FALSE;
+    }
+}
+
 // copies ADS into the newly created file/directory
 // returns FALSE only when cancelled; success + Skip both return TRUE; Skip sets 'skip'
 // (when not NULL) to TRUE
+// feature 539: 'keepSource' not NULL = the target directory existed before and may have streams of its own;
+// what it has is never overwritten without asking, a cancelled or skipped copy takes back only what it
+// added; '*keepSource' = TRUE when the source must stay, because one of its streams was left out
 BOOL DoCopyADS(HWND hProgressDlg, const char* sourceName, BOOL isDir, const char* targetName,
                CQuadWord const& totalDone, CQuadWord& operDone, CQuadWord const& operTotal,
-               CProgressDlgData& dlgData, COperations* script, BOOL* skip, void* buffer)
+               CProgressDlgData& dlgData, COperations* script, BOOL* skip, void* buffer, BOOL* keepSource = NULL)
 {
     BOOL doCopyADSRet = TRUE;
     BOOL lowMemory;
@@ -2436,10 +2600,62 @@ COPY_ADS_AGAIN:
 
         BOOL endProcessing = FALSE;
         CQuadWord operationDone;
-        for (i = 0; i < streamNamesCount; i++)
+
+        // feature 539: all questions about an existing target directory come before anything is written,
+        // so that Cancel leaves both directories as they were
+        struct CAutoDeleteMerge
+        {
+            CDirStreamMerge* P = NULL;
+            ~CAutoDeleteMerge() { delete[] P; }
+        } mergeGuard;
+        CDirStreamMerge* merge = NULL; // NULL = the target is new
+        CDirWritableForStreams tgtWritable;
+        if (keepSource != NULL)
+        {
+            merge = mergeGuard.P = new CDirStreamMerge[streamNamesCount];
+            BOOL write = FALSE;
+            for (i = 0; !endProcessing && i < streamNamesCount; i++)
+            {
+                MyStrCpyNW(srcEnd, streamNames[i], maxAdsNameLen + 1);
+                MyStrCpyNW(tgtEnd, streamNames[i], maxAdsNameLen + 1);
+                merge[i].Added = FALSE;
+                BOOL has, same;
+                CQuadWord tgtSize;
+                if (!CompareStreams(srcName, tgtName, buffer, dlgData, &has, &same, &merge[i].Size, &tgtSize))
+                    endProcessing = TRUE;
+                else
+                {
+                    merge[i].Step = SalDirStreamDecide(has, same, dlgData.OverwriteAll, dlgData.CnfrmFileOver, script->OverwriteOlder,
+                                                       dlgData.SkipAllOverwrite);
+                    if (merge[i].Step == sdssAsk &&
+                        !AskStreamOverwrite(hProgressDlg, dlgData, sourceName, targetName, streamNames[i], merge[i].Size, tgtSize, &merge[i].Step))
+                        endProcessing = TRUE;
+                    if (merge[i].Step == sdssKeepBoth)
+                        *keepSource = TRUE;
+                    if (merge[i].Step == sdssAdd || merge[i].Step == sdssReplace)
+                        write = TRUE;
+                }
+            }
+            if (endProcessing)
+                doCopyADSRet = FALSE; // cancelled
+            else if (write)
+                tgtWritable.Clear(targetName);
+        }
+
+        for (i = 0; !endProcessing && i < streamNamesCount; i++)
         {
             MyStrCpyNW(srcEnd, streamNames[i], maxAdsNameLen + 1);
             MyStrCpyNW(tgtEnd, streamNames[i], maxAdsNameLen + 1);
+
+            if (merge != NULL && (merge[i].Step == sdssLeave || merge[i].Step == sdssKeepBoth)) // nothing to write
+            {
+                operDone += merge[i].Size;
+                lastTransferredFileSize += merge[i].Size;
+                script->SetTFSandProgressSize(lastTransferredFileSize, totalDone + operDone);
+                continue;
+            }
+            // CREATE_ALWAYS replaces only the data of that one stream
+            DWORD createDisposition = merge != NULL && merge[i].Step == sdssReplace ? CREATE_ALWAYS : CREATE_NEW;
 
         COPY_AGAIN_ADS:
 
@@ -2467,11 +2683,11 @@ COPY_ADS_AGAIN:
 
                     while (1)
                     {
-                        HANDLE out = CreateFileW(tgtName, GENERIC_WRITE, 0, NULL, CREATE_NEW, FILE_FLAG_SEQUENTIAL_SCAN, NULL);
+                        HANDLE out = CreateFileW(tgtName, GENERIC_WRITE, 0, NULL, createDisposition, FILE_FLAG_SEQUENTIAL_SCAN, NULL);
                         HANDLES_ADD_EX(__otQuiet, out != INVALID_HANDLE_VALUE, __htFile,
                                        __hoCreateFile, out, GetLastError(), TRUE);
 
-                        BOOL canOverwriteMACADSs = TRUE;
+                        BOOL canOverwriteMACADSs = merge == NULL; // feature 539: in an existing directory they are the user's data
 
                     COPY_OVERWRITE:
 
@@ -2776,6 +2992,8 @@ COPY_ADS_AGAIN:
 
                             operDone += operationDone;
                             lastTransferredFileSize += operationDone;
+                            if (merge != NULL && merge[i].Step == sdssAdd)
+                                merge[i].Added = TRUE;
                             doNextFile = TRUE;
                         }
                         else
@@ -2927,6 +3145,19 @@ COPY_ADS_AGAIN:
             }
             if (endProcessing)
                 break;
+        }
+
+        if (merge != NULL && (!doCopyADSRet || skipped)) // feature 539: the source keeps its streams, the target gives back what it got
+        {
+            for (i = 0; i < streamNamesCount; i++)
+            {
+                if (merge[i].Added)
+                {
+                    MyStrCpyNW(tgtEnd, streamNames[i], maxAdsNameLen + 1);
+                    if (!DeleteFileW(tgtName))
+                        TRACE_E("DoCopyADS(): unable to remove an added stream of " << targetName << ", error: " << GetErrorText(GetLastError()));
+                }
+            }
         }
 
         for (i = 0; i < streamNamesCount; i++)
@@ -6908,13 +7139,14 @@ BOOL DoCreateDir(HWND hProgressDlg, char* name, DWORD attr,
                  CQuadWord& totalDone, CQuadWord& operTotal,
                  const char* sourceDir, BOOL adsCopy, COperations* script,
                  void* buffer, BOOL& skip, BOOL& alreadyExisted,
-                 BOOL createAsEncrypted, BOOL ignInvalidName)
+                 BOOL createAsEncrypted, BOOL ignInvalidName, BOOL& keepSource)
 {
     if (script->CopyAttrs && createAsEncrypted)
         TRACE_E("DoCreateDir(): unexpected parameter value: createAsEncrypted is TRUE when script->CopyAttrs is TRUE!");
 
     skip = FALSE;
     alreadyExisted = FALSE;
+    keepSource = FALSE;
     CQuadWord lastTransferredFileSize;
     script->GetTFS(&lastTransferredFileSize);
 
@@ -6956,6 +7188,7 @@ BOOL DoCreateDir(HWND hProgressDlg, char* name, DWORD attr,
                     }
                     if (!adsSkip)
                         return FALSE; // cancel the entire operation (Skip must return TRUE)
+                    script->SetTFS(lastTransferredFileSize); // the caller adds the whole directory, its streams included
                     skip = TRUE;
                     newAttr = -1; // the directory should no longer exist, so do not apply attributes
                 }
@@ -7220,6 +7453,22 @@ BOOL DoCreateDir(HWND hProgressDlg, char* name, DWORD attr,
 
                         case IDCANCEL:
                             return FALSE;
+                        }
+                    }
+
+                    // feature 539: the streams of the source directory itself - they were left out here and
+                    // a move then deleted the source with them. The existing directory is never removed.
+                    if (sourceDir != NULL && adsCopy)
+                    {
+                        CQuadWord operDone = CREATE_DIR_SIZE; // the directory is there
+                        BOOL adsSkip = FALSE;
+                        if (!DoCopyADS(hProgressDlg, sourceDir, TRUE, name, totalDone,
+                                       operDone, operTotal, dlgData, script, &adsSkip, buffer, &keepSource))
+                            return FALSE; // cancelled
+                        if (adsSkip)
+                        {
+                            script->SetTFS(lastTransferredFileSize); // the caller adds the whole directory, its streams included
+                            goto SKIP_CREATE_ERROR;
                         }
                     }
                     alreadyExisted = TRUE;
@@ -8494,10 +8743,10 @@ unsigned ThreadWorkerBody(void* parameter)
 
                 SetProgress(hProgressDlg, 0, CaclProg(totalDone, script->TotalSize), dlgData);
 
-                BOOL skip, alreadyExisted;
+                BOOL skip, alreadyExisted, keepSource;
                 Error = !DoCreateDir(hProgressDlg, op->TargetName, op->Attr, clearReadonlyMask, dlgData,
                                      totalDone, op->Size, op->SourceName, copyADS, script, buffer, skip,
-                                     alreadyExisted, crAsEncrypted, ignInvalidName);
+                                     alreadyExisted, crAsEncrypted, ignInvalidName, keepSource);
                 if (!Error)
                 {
                     if (skip) // skip directory creation
@@ -8529,6 +8778,8 @@ unsigned ThreadWorkerBody(void* parameter)
                             op->Attr = 0x10000000 /* dir already existed */;
                         else
                             op->Attr = 0x01000000 /* dir was created */;
+                        if (keepSource)
+                            op->OpFlags |= OPFL_KEEP_SOURCE_DIR;
                     }
                     totalDone += op->Size;
                     script->SetProgressSize(totalDone);
@@ -8619,7 +8870,23 @@ unsigned ThreadWorkerBody(void* parameter)
                 }
                 else
                 {
-                    if (op->Opcode == ocDeleteDir)
+                    // feature 539: a move's delete of the source directory is followed by the label of its
+                    // create-dir operation; a directory with a stream that was left out must stay (it would be
+                    // deleted with the stream when nothing else is in it)
+                    BOOL keepDir = FALSE;
+                    if (op->Opcode == ocDeleteDir && i + 1 < script->Count &&
+                        script->At(i + 1).Opcode == ocLabelForSkipOfCreateDir && script->At(i + 1).Attr < (DWORD)script->Count)
+                    {
+                        COperation* crDir = &script->At(script->At(i + 1).Attr);
+                        keepDir = crDir->Opcode == ocCreateDir && (crDir->OpFlags & OPFL_KEEP_SOURCE_DIR) != 0;
+                    }
+                    if (keepDir)
+                    {
+                        totalDone += op->Size;
+                        script->SetProgressSize(totalDone);
+                        SetProgress(hProgressDlg, 0, CaclProg(totalDone, script->TotalSize), dlgData);
+                    }
+                    else if (op->Opcode == ocDeleteDir)
                     {
                         Error = !DoDeleteDir(hProgressDlg, op->SourceName, op->Size,
                                              script, totalDone, op->Attr, (DWORD)(DWORD_PTR)op->TargetName != -1,

@@ -89,6 +89,13 @@ File and Directory Operations</a> for details.</p>
    on NTFS drives</i> option in the <a href="dlgboxes_move.htm">Move/Rename dialog box</a>
    for details on moving between <a href="appendix_filesystems.htm">NTFS</a> disks.
 </p>
+<p>When you move a directory to a place where a directory of the same name already exists, the
+   two are merged. Alternate data streams of the moved directory itself are added to the existing
+   one. When it has a stream of the same name with different contents, you are asked as for an
+   existing file; if you choose <b>Skip</b>, the source
+   directory keeps its own and is not deleted. On disks
+   without alternate data streams (e.g. FAT32) you are asked before the streams are lost.
+</p>
 
 <h4>See Also</h4>
 <p>

@@ -2232,8 +2232,9 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
         BOOL dirCreated = FALSE;
         if (sourcePathSupADS)
         {
-            if ((targetPathState == tpsEncryptedNotExisting || targetPathState == tpsNotEncryptedNotExisting) && // target directory does not exist
-                (targetPathSupADS || !ConfirmADSLossAll))                                                        // if ADS should not be ignored
+            // feature 539: for an existing target directory too - a move deletes the source directory at the
+            // end and its streams were lost without a word (the worker merges them, see DoCreateDir)
+            if (targetPathSupADS || !ConfirmADSLossAll) // if ADS should not be ignored
             {
                 if (script->BytesPerCluster == 0)
                     TRACE_E("How is it possible that script->BytesPerCluster is not yet set???");
@@ -2314,6 +2315,10 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                         {
                             *sourceEnd = 0; // restoring sourcePath
                             *targetEnd = 0; // restoring targetPath
+                            // feature 539: this directory stays, so the one around it cannot be deleted (it was tried,
+                            // which took its read-only attribute and ended with an error message)
+                            if (canDelUpperDirAfterMove != NULL)
+                                *canDelUpperDirAfterMove = FALSE;
                             return TRUE;
                         }
 
