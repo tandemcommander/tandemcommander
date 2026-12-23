@@ -19,7 +19,7 @@
 
 ## Measured after (6ba1117ac + this feature)
 
-- Probe, Release build, Windows Sandbox (`probe/result_after.txt`): 24 rows and LIFE PASS. FULL failed in the whole run, because the
+- Probe, Release build, Windows Sandbox (`probe/result_after.txt`): 23 rows and LIFE PASS. FULL failed in the whole run, because the
   probe did not know the text of the "enough space on target" question; corrected, that row alone repeated on the same build: PASS.
 - JUNCTION and DIFF-SKIPALL were added to the probe after the run "before": they have no "before" value.
 - The question about a stream looked at in a capture (not committed): "Overwrite file: W:\tgt\D:c, 10 bytes / With file: ...\D:c, 10 bytes".
