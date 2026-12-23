@@ -40,7 +40,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | WebView2 viewers (Markdown, Code) | 081, 085, 262, 314, 408, 424, 430, 450, 497 |
 | Privacy and security | 083, 085, 086, 090, 123, 420, 421, 422, 467, 473, 495, 533, 534 |
 | FTP / SFTP | 051, 056, 085, 090, 094, 099, 116, 121, 258, 269, 277, 279, 288, 303, 323, 341, 345, 347, 348, 384, 385, 410, 476, 477, 487, 529, 531, 532 |
-| PictView | 105, 111, 120, 267, 427, 440, 485, 511 |
+| PictView | 105, 111, 120, 267, 427, 440, 485, 511, 537 |
 | Undelete | 114, 115, 148, 324, 489, 491, 506 |
 | File Comparator, Renamer, Database Viewer, Checksum, Disk Map, RegEdit | 102, 104, 117, 118, 121, 143, 147, 254, 257, 266, 278, 287, 387, 388, 427, 474, 482, 486, 494, 513, 514, 529 |
 | Display scaling (per-monitor DPI) | 536 (viewers: 424) |
@@ -10115,3 +10115,17 @@ a few early ones are out of sequence).
     monitor, so the probe sends the message itself - real monitors and Remote Desktop are 4 lines of the release checklist.
   - From backlog item `per-monitor-dpi-awareness`. Probe `dpi536_probe.ps1` 11 FAIL -> 23 PASS in both themes, 424 probe 7/7, 100 %
     layout identical; three reviews (1 MUST in the first: panel icons lost after a change).
+- 537-pictview-image-buffer-sizes: **PictView computed the memory for a picture in 32 bits** - a header claiming
+  65536 x 16385 points gave 262,144 bytes instead of 4,295,229,440. Now `src/common/salimagebuf.h` computes it in 64
+  bits and refuses what a 32-bit size cannot state; the picture ends with "Not enough memory to process the image."
+  - **Measured:** `CreateDIBSection` refuses everything above 2^31 bytes, so the two decodes into a DIB were never
+    wrong; only the reduced decode for thumbnails (`TryReducedDecode`) told a decoder the wrapped size. Shown with a
+    stand-in decoder (`probe/bufharness.cpp` includes the engine source whole), not with a real file.
+  - **Found by opening the crafted files in the viewer:** a picture about 100,000 times wider than the window hung it
+    (zoom 0 doubled for ever in `DetermineZoomIndex`); a flat picture with unequal resolutions (1000 x 1, 72 x 300 dpi)
+    ended the program with a division by zero when turned; Image Information showed wrapped or negative sizes; the
+    megapixel limit of thumbnails wrapped too. All fixed here.
+  - **Traps:** `AllocDib` refuses after `FreeDib`, so the state after a failure is as before. The text of
+    `IDS_BYTES` has `%d` in every language; the 64-bit number is put in its place by the code.
+  - From backlog item `pictview-computes-image-buffer-sizes-in-32-bits`. Probe `pv537_probe.ps1` 8 rows FAIL -> 21 PASS;
+    harness 3 FAIL -> 0; one review, no MUST.

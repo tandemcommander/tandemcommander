@@ -13,13 +13,12 @@ procedure: `RELEASE.md`.
 
 Last triaged: 2026-12-21
 
-Go to: [In progress](#in-progress) (1) · [Next](#next) (189) · [Decisions for the maintainer](#decisions-for-the-maintainer) (32) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (94) · [Parked](#parked) (50) · [Rejected](#rejected) (45) · [Legend](#legend)
+Go to: [In progress](#in-progress) (0) · [Next](#next) (189) · [Decisions for the maintainer](#decisions-for-the-maintainer) (32) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (95) · [Parked](#parked) (50) · [Rejected](#rejected) (45) · [Legend](#legend)
 
 ## In progress
 
 | # | Item | Type | Sev | Area | Feature |
 |---|---|---|---|---|---|
-| 1 | [PictView computes image buffer sizes in 32 bits](items/pictview-computes-image-buffer-sizes-in-32-bits/desc.md) | bug | 2 | pictview | 537 |
 
 ## Next
 
@@ -458,6 +457,7 @@ Go to: [In progress](#in-progress) (1) · [Next](#next) (189) · [Decisions for 
 | [Plug-in windows on their own threads are blurry on a monitor with another scaling](items/plug-in-windows-blurry-on-another-scaling/desc.md) | improvement | 4 | other-plugins | leftover:536 | 2026-12-23 |
 | [Small leftovers of the third review of feature 535 (release text, linear-bound check, pin check)](items/small-leftovers-of-review-535/desc.md) | tech-debt | 2 | build-release | review:535 | 2026-12-23 |
 | [Small leftovers of the third review of feature 536 (display scaling)](items/small-leftovers-of-review-536/desc.md) | tech-debt | 3 | panels-ui | review:536 | 2026-12-23 |
+| [PictView: 32-bit products left after feature 537, and no panel thumbnail probe](items/small-leftovers-of-review-537/desc.md) | tech-debt | 2 | pictview | review:537 | 2026-12-23 |
 
 ## Parked
 

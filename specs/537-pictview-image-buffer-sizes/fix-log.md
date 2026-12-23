@@ -41,3 +41,16 @@ decoders), `--file` with the files of `probe/fixtures.py`; the viewer by `probe/
 | harness | 3 FAIL -> 0 FAIL; the codes of the crafted files are the same before and after |
 | viewer probe | before: 8 rows FAIL (hang, crash, three wrong sizes; `result_before.txt` + `result_before_rows.txt`), after: 21 PASS, 0 FAIL (`probe/result_after.txt`), registry identical |
 | pixel harness of 120 | 0 mismatching checks (`probe/regress_pix120.txt`) |
+
+## Review
+
+Review 1 (independent, refute first): **no MUST, no SHOULD**, six notes of severity 1 - 2. It repeated the harness on both engine
+sources (3 FAIL -> 0), saltests, the encoding check and the viewer probe (21 PASS), ran four rows of the probe on a Release build
+from before the fix as a negative control (6 FAIL: wrong size, hang, "divide by zero"), and sent 23 zoom, fit, turn, mirror and
+scroll commands to each of 9 crafted files (216 PASS).
+
+A round with only findings of severity 1 - 3 closes the run (maintainer's rule): notes 1 - 5 are the Inbox item
+`small-leftovers-of-review-537`, note 6 (the closing texts) is done by the closing. Note 2 limits FR-001: `FillInfo` still states a wrapped
+`BytesPerLine` for a width of 2^30 or more; no memory is computed from it.
+
+After the review only the layout of comments in `src/saltests/imagebuf537_tests.inc` changed (clang-format).

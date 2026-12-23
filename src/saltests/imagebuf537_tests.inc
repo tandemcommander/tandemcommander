@@ -41,16 +41,16 @@ static void TestImageBuf537()
     CHECK(BufIs537(1, 0x3FFFFFFF, 32, 4, 0xFFFFFFFC));
     CHECK(BufRefused537(0x40000000, 1, 32)); // 2^32: the old size was 0
     CHECK(BufRefused537(1, 0x40000000, 32));
-    CHECK(BufRefused537(32768, 32768, 32));  // 2^32 again
-    CHECK(BufRefused537(0xFFFFFFFF, 1, 8));  // fits before the alignment, not after it
+    CHECK(BufRefused537(32768, 32768, 32)); // 2^32 again
+    CHECK(BufRefused537(0xFFFFFFFF, 1, 8)); // fits before the alignment, not after it
 
     // --- the measured sizes that wrapped
-    CHECK(BufRefused537(65536, 16385, 32));    // was 262144
-    CHECK(BufRefused537(40000, 30000, 32));    // was 505032704
-    CHECK(BufRefused537(0x40000010, 1, 32));   // was 64
-    CHECK(BufRefused537(0x10000010, 8, 128));  // a stride of 256
+    CHECK(BufRefused537(65536, 16385, 32));   // was 262144
+    CHECK(BufRefused537(40000, 30000, 32));   // was 505032704
+    CHECK(BufRefused537(0x40000010, 1, 32));  // was 64
+    CHECK(BufRefused537(0x10000010, 8, 128)); // a stride of 256
     CHECK(BufRefused537(32768, 16385, 128));
-    CHECK(BufRefused537(0x80000001, 1, 32));   // negative as an int
+    CHECK(BufRefused537(0x80000001, 1, 32)); // negative as an int
     CHECK(BufRefused537(1, 0x80000001, 32));
     CHECK(BufRefused537(0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF)); // not even 64 bits wrap
 
@@ -76,7 +76,7 @@ static void TestImageBuf537()
     CHECK(SalImageShownHeight(768, 0, 96) == 768);
     CHECK(SalImageShownHeight(768, 96, 0) == 768);
     CHECK(SalImageShownHeight(100, 72, 36) == 200);
-    CHECK(SalImageShownHeight(1, 72, 300) == 1); // was 0
+    CHECK(SalImageShownHeight(1, 72, 300) == 1);                  // was 0
     CHECK(SalImageShownHeight(0x40000010, 96, 96) == 0x40000010); // the product wrapped
     CHECK(SalImageShownHeight(0xFFFFFFFF, 0xFFFFFFFF, 1) == 0x7FFFFFFF);
 
@@ -84,8 +84,8 @@ static void TestImageBuf537()
     CHECK(!SalImageOverMegapixels(4000, 3000, 90));
     CHECK(!SalImageOverMegapixels(1024, 92160, 90)); // exactly 90
     CHECK(SalImageOverMegapixels(1025, 92160, 90));
-    CHECK(SalImageOverMegapixels(65536, 65536, 90));      // the old product was 0
-    CHECK(!SalImageOverMegapixels(4000, 3000, 4096));     // the old limit was 0: no thumbnail at all
+    CHECK(SalImageOverMegapixels(65536, 65536, 90));  // the old product was 0
+    CHECK(!SalImageOverMegapixels(4000, 3000, 4096)); // the old limit was 0: no thumbnail at all
     CHECK(!SalImageOverMegapixels(65536, 65536, 4096));
     CHECK(SalImageOverMegapixels(65537, 65536, 4096));
     CHECK(SalImageOverMegapixels(1, 1, 0));
