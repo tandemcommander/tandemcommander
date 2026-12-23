@@ -13,6 +13,7 @@
 
 #include "salshdelete.h"
 #include "common/salpathfits.h"
+#include "common/salexactpath.h" // feature 542
 
 //
 // ****************************************************************************
@@ -531,6 +532,8 @@ BOOL CShellDelete::RunOperation(HWND owner, int mode, int only, const std::vecto
         // about the same file (review 8 of 518)
         if (mode & SHDEL_SILENT)
             flags |= FOF_SILENT | FOF_NOERRORUI;
+        if (mode & SHDEL_NOERRORUI)
+            flags |= FOF_NOERRORUI;
         hr = op->SetOperationFlags(flags); // without its flags (Recycle!) the operation never runs
         if (SUCCEEDED(hr) && owner != NULL)
             op->SetOwnerWindow(owner);
@@ -979,6 +982,123 @@ void CShellDelete::LearnDepth(const std::vector<int>& batch)
     }
 }
 
+// feature 542: the walk for names the shell cannot handle ends at so many entries or so much time in one
+// run; what is not reached is left to the shell, as every folder was before
+#define SHDEL_NAMES_MAX_ENTRIES 200000
+#define SHDEL_NAMES_MAX_TIME 5000 // ms
+
+struct CShellDeleteNamesLimit
+{
+    int Entries;
+    DWORD Start;
+
+    CShellDeleteNamesLimit()
+    {
+        Entries = 0;
+        Start = GetTickCount();
+    }
+    BOOL Reached() const { return Entries >= SHDEL_NAMES_MAX_ENTRIES || GetTickCount() - Start >= SHDEL_NAMES_MAX_TIME; }
+};
+
+// TRUE when 'pathU8' is a folder (not a link: the shell deletes the link, not what it leads to) and a name
+// in its tree is one Win32 reads as another name or as a device (salexactpath.h). A folder that cannot be
+// read is no answer: FALSE.
+static BOOL ShellDeleteTreeHasAlteredName(const char* pathU8, CShellDeleteNamesLimit* limit)
+{
+    DWORD attr = SalGetFileAttributes(pathU8);
+    if (attr == INVALID_FILE_ATTRIBUTES || (attr & FILE_ATTRIBUTE_DIRECTORY) == 0 || (attr & FILE_ATTRIBUTE_REPARSE_POINT))
+        return FALSE;
+    std::vector<std::string> dirs;
+    dirs.push_back(pathU8);
+    WIN32_FIND_DATAW fd;
+    while (!dirs.empty())
+    {
+        std::string dir = dirs.back();
+        dirs.pop_back();
+        std::string pattern = dir + "\\*";
+        HANDLE h = SalFindFirstFile(pattern.c_str(), &fd);
+        if (h == INVALID_HANDLE_VALUE)
+            continue;
+        struct CFindCloser
+        {
+            HANDLE H;
+            ~CFindCloser() { FindClose(H); }
+        } closer = {h};
+        do
+        {
+            if (wcscmp(fd.cFileName, L".") == 0 || wcscmp(fd.cFileName, L"..") == 0)
+                continue;
+            limit->Entries++;
+            if (limit->Reached())
+                return FALSE;
+            char* nameU8 = SalWToU8Alloc(fd.cFileName);
+            if (nameU8 == NULL)
+                throw std::bad_alloc();
+            BOOL altered = SalComponentWin32Alters(nameU8, nameU8 + strlen(nameU8));
+            try
+            {
+                if (!altered && (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) &&
+                    !(fd.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT))
+                    dirs.push_back(dir + "\\" + nameU8);
+            }
+            catch (...)
+            {
+                free(nameU8);
+                throw;
+            }
+            free(nameU8);
+            if (altered)
+                return TRUE;
+        } while (SalFindNextFile(h, &fd));
+    }
+    return FALSE;
+}
+
+BOOL CShellDelete::ShellCannotHandleAny()
+{
+    try
+    {
+        CShellDeleteNamesLimit limit;
+        for (int i = 0; i < GetCount(); i++)
+        {
+            if (Items[i].State != SALSHDEL_PENDING)
+                continue;
+            if (Items[i].PathW == NULL || !ShellDeletePathIsExact(Items[i].PathU8) || SalPathWin32Alters(Items[i].PathU8) ||
+                !SalPathFitsU8(Items[i].PathU8, SAL_PATHFIT_SHELLITEM))
+                return TRUE;
+            if (!limit.Reached() && ShellDeleteTreeHasAlteredName(Items[i].PathU8, &limit))
+                return TRUE;
+        }
+    }
+    catch (...)
+    {
+        TRACE_E("CShellDelete::ShellCannotHandleAny: low memory"); // the shell's delete, as before
+    }
+    return FALSE;
+}
+
+void CShellDelete::RunFoldersWithAlteredNames(HWND owner, int mode)
+{
+    CShellDeleteNamesLimit limit;
+    for (int i = 0; i < GetCount() && !Cancelled && !Stopped && !limit.Reached(); i++)
+    {
+        if (Items[i].State != SALSHDEL_PENDING || !ShellDeleteTreeHasAlteredName(Items[i].PathU8, &limit))
+            continue;
+        DWORD start = GetTickCount();
+        RunOperation(owner, mode | SHDEL_NOERRORUI, i); // sets it aside itself when its volume takes nothing
+        limit.Start += GetTickCount() - start;          // the time of the shell's operation is not the walk's
+        if (Cancelled || Items[i].State != SALSHDEL_FAILED)
+            continue;
+        // the shell ended the operation at this folder: no other item was in it, the run goes on
+        Stopped = FALSE;
+        StopError = S_OK;
+        if (SalShDelCannotHandleNames(Items[i].Error, ShellDeleteItemExists(Items[i].PathU8)))
+            SetState(i, SALSHDEL_SETASIDE);
+        else
+            SetState(i, SALSHDEL_PENDING); // another cause (a file in use): the ordinary way, with the shell's Retry
+    }
+}
+
 void CShellDelete::RunRecycle(HWND owner, int mode)
 {
     int m = SHDEL_RECYCLE | (mode & SHDEL_SILENT);
@@ -1023,6 +1143,9 @@ void CShellDelete::RunRecycle(HWND owner, int mode)
                 haveLast = TRUE;
             }
         }
+
+        // 0) feature 542: folders holding a name the shell cannot handle
+        RunFoldersWithAlteredNames(owner, m);
 
         // 1) The items within the known depth together, one batch per volume: one item the system will
         //    not recycle (a SUBST drive, a file over the bin's size) makes the shell offer the other

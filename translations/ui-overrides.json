@@ -311,6 +311,11 @@
     }
   },
   "salamand": {
+    "_feature_542": [
+      "Names ending with a dot or a space: the new refusal IDS_SHELLNAME_REFUSED and the third reason in",
+      "IDS_SHDEL_SETASIDE are translated by hand - the commands are named as in each language's menus, the",
+      "Recycle Bin as in _feature_518, the register is formal, the key names stay Shift+Delete."
+    ],
     "_feature_518": [
       "Delete to the Recycle Bin (feature 518): the Recycle Bin is named as the module names it (cs/sk Koš",
       "capitalised, fr Corbeille, hu lomtár, es Papelera); DeepL dropped the space after %s (fr, es) and",
@@ -333,7 +338,8 @@
       "product name 'Windows Terminal' stays as Microsoft names it."
     ],
     "czech": {
-      "IDS_SHDEL_SETASIDE": "Windows nemůže tyto položky přesunout do Koše (jejich cesty jsou pro něj příliš dlouhé, jsou pro něj příliš velké, nebo jejich disk Koš nemá):\\n\\n%s\\n\\nChcete je trvale odstranit? Nelze je obnovit.",
+      "IDS_SHDEL_SETASIDE": "Windows nemůže tyto položky přesunout do Koše (jejich cesty jsou pro něj příliš dlouhé, jsou pro něj příliš velké, obsahují názvy, se kterými si Koš neporadí, nebo jejich disk Koš nemá):\\n\\n%s\\n\\nChcete je trvale odstranit? Nelze je obnovit.",
+      "IDS_SHELLNAME_REFUSED": "Systém Windows a jiné programy čtou název této položky jako jiný název, takže by tento příkaz mohl použít jinou položku:\\n\\n%s\\n\\nNic nebylo provedeno. Vlastní příkazy programu s položkou pracují: Zobrazit, Kopírovat, Přesunout, Přejmenovat a trvalé odstranění (Shift+Delete).",
       "IDS_RECYCLE_TOOLONGFILE": "Windows nemůže tuto položku přesunout do Koše (její cesta je pro něj příliš dlouhá, je pro něj příliš velká, nebo její disk Koš nemá); nebyla odstraněna.",
       "IDS_CONFIRM_RECYCLE": "Opravdu chcete přesunout %s do Koše?",
       "IDS_MENU_TAB_MOVETOOTHER": "&Přesunout do druhého panelu",
@@ -427,7 +433,8 @@
       "IDS_TREE_UNREADABLE": "Obsah této složky nelze načíst: %s"
     },
     "slovak": {
-      "IDS_SHDEL_SETASIDE": "Windows nemôže tieto položky presunúť do Koša (ich cesty sú preň príliš dlhé, sú preň príliš veľké alebo ich disk nemá Kôš):\\n\\n%s\\n\\nChcete ich natrvalo odstrániť? Nie je možné ich obnoviť.",
+      "IDS_SHDEL_SETASIDE": "Windows nemôže tieto položky presunúť do Koša (ich cesty sú preň príliš dlhé, sú preň príliš veľké, obsahujú názvy, s ktorými si Kôš neporadí, alebo ich disk nemá Kôš):\\n\\n%s\\n\\nChcete ich natrvalo odstrániť? Nie je možné ich obnoviť.",
+      "IDS_SHELLNAME_REFUSED": "Systém Windows a iné programy čítajú názov tejto položky ako iný názov, takže by tento príkaz mohol použiť inú položku:\\n\\n%s\\n\\nNič nebolo vykonané. Vlastné príkazy programu s položkou pracujú: Zobraziť, Kopírovať, Presunúť, Premenovať a trvalé odstránenie (Shift+Delete).",
       "IDS_RECYCLE_TOOLONGFILE": "Windows nemôže túto položku presunúť do Koša (jej cesta je preň príliš dlhá, je preň príliš veľká alebo jej disk nemá Kôš); nebola odstránená.",
       "IDS_CONFIRM_RECYCLE": "Naozaj chcete presunúť %s do Koša?",
       "IDS_MENU_TAB_MOVETOOTHER": "&Presunúť do druhého panelu",
@@ -493,7 +500,8 @@
       "IDS_TREE_UNREADABLE": "Obsah tohto priečinka nemožno načítať: %s"
     },
     "german": {
-      "IDS_SHDEL_SETASIDE": "Windows kann diese Elemente nicht in den Papierkorb verschieben (ihre Pfade sind dafür zu lang, sie sind dafür zu groß, oder ihr Laufwerk hat keinen Papierkorb):\\n\\n%s\\n\\nMöchten Sie sie endgültig löschen? Sie können nicht wiederhergestellt werden.",
+      "IDS_SHDEL_SETASIDE": "Windows kann diese Elemente nicht in den Papierkorb verschieben (ihre Pfade sind dafür zu lang, sie sind dafür zu groß, sie enthalten Namen, mit denen er nicht umgehen kann, oder ihr Laufwerk hat keinen Papierkorb):\\n\\n%s\\n\\nMöchten Sie sie endgültig löschen? Sie können nicht wiederhergestellt werden.",
+      "IDS_SHELLNAME_REFUSED": "Windows und andere Programme lesen den Namen dieses Elements als einen anderen Namen, daher könnte dieser Befehl ein anderes Element verwenden:\\n\\n%s\\n\\nEs wurde nichts ausgeführt. Die eigenen Befehle des Programms funktionieren mit dem Element: Anzeigen, Kopieren, Verschieben, Umbenennen und das endgültige Löschen (Shift+Delete).",
       "IDS_RECYCLE_TOOLONGFILE": "Windows kann dieses Element nicht in den Papierkorb verschieben (sein Pfad ist dafür zu lang, es ist dafür zu groß, oder sein Laufwerk hat keinen Papierkorb); es wurde nicht gelöscht.",
       "IDS_MENU_TAB_MOVETOOTHER": "In das andere &Fenster verschieben",
       "IDS_MENU_TAB_NEWASOTHER": "Neue Registerkarte wie im anderen Fens&ter",
@@ -579,7 +587,8 @@
       "IDS_TREE_VIEW": "Baum"
     },
     "french": {
-      "IDS_SHDEL_SETASIDE": "Windows ne peut pas placer ces éléments dans la Corbeille (leurs chemins d’accès sont trop longs pour celle-ci, ils sont trop volumineux pour celle-ci, ou leur lecteur n’a pas de Corbeille) :\\n\\n%s\\n\\nSouhaitez-vous les supprimer définitivement ? Ils ne pourront pas être restaurés.",
+      "IDS_SHDEL_SETASIDE": "Windows ne peut pas placer ces éléments dans la Corbeille (leurs chemins d’accès sont trop longs pour celle-ci, ils sont trop volumineux pour celle-ci, ils contiennent des noms qu’elle ne peut pas traiter, ou leur lecteur n’a pas de Corbeille) :\\n\\n%s\\n\\nSouhaitez-vous les supprimer définitivement ? Ils ne pourront pas être restaurés.",
+      "IDS_SHELLNAME_REFUSED": "Windows et d’autres programmes lisent le nom de cet élément comme un autre nom ; cette commande pourrait donc utiliser un autre élément :\\n\\n%s\\n\\nRien n’a été effectué. Les commandes propres au programme fonctionnent avec cet élément : Visionner, Copier, Déplacer, Renommer et la suppression définitive (Shift+Delete).",
       "IDS_RECYCLE_TOOLONGFILE": "Windows ne peut pas placer cet élément dans la Corbeille (son chemin d’accès est trop long pour celle-ci, il est trop volumineux pour celle-ci, ou son lecteur n’a pas de Corbeille) ; il n’a pas été supprimé.",
       "IDS_CONFIRM_RECYCLE": "Déplacer %s dans la Corbeille ?",
       "IDS_MENU_TAB_MOVETOOTHER": "Dé&placer vers l'autre panneau",
@@ -655,7 +664,8 @@
     },
     "dutch": {
       "IDS_UPDATE_HINT_NOTIFYONLY": "Tandem Commander werkt zichzelf op deze computer niet bij. Nieuwe versies worden door de beheerder van de computer geïnstalleerd.",
-      "IDS_SHDEL_SETASIDE": "Windows kan deze items niet naar de Prullenbak verplaatsen (hun paden zijn daarvoor te lang, ze zijn daarvoor te groot, of hun station heeft geen Prullenbak):\\n\\n%s\\n\\nWilt u ze definitief verwijderen? Ze kunnen niet worden hersteld.",
+      "IDS_SHDEL_SETASIDE": "Windows kan deze items niet naar de Prullenbak verplaatsen (hun paden zijn daarvoor te lang, ze zijn daarvoor te groot, ze bevatten namen die deze niet kan verwerken, of hun station heeft geen Prullenbak):\\n\\n%s\\n\\nWilt u ze definitief verwijderen? Ze kunnen niet worden hersteld.",
+      "IDS_SHELLNAME_REFUSED": "Windows en andere programma’s lezen de naam van dit item als een andere naam, waardoor deze opdracht een ander item zou kunnen gebruiken:\\n\\n%s\\n\\nEr is niets uitgevoerd. De eigen opdrachten van het programma werken met het item: Weergeven, Kopiëren, Verplaatsen, Naam wijzigen en definitief verwijderen (Shift+Delete).",
       "IDS_RECYCLE_TOOLONGFILE": "Windows kan dit item niet naar de Prullenbak verplaatsen (het pad is daarvoor te lang, het is daarvoor te groot, of het station heeft geen Prullenbak); het is niet verwijderd.",
       "IDS_MENU_TAB_MOVETOOTHER": "Naar ander paneel &verplaatsen",
       "IDS_MENU_TAB_NEWASOTHER": "Nieuw tabblad als ander &paneel",
@@ -720,7 +730,8 @@
       "#&Edit": "B&ewerken"
     },
     "hungarian": {
-      "IDS_SHDEL_SETASIDE": "A Windows nem tudja ezeket az elemeket a lomtárba helyezni (az elérési útjuk túl hosszú ahhoz, túl nagyok hozzá, vagy a meghajtójukon nincs lomtár):\\n\\n%s\\n\\nVéglegesen törölni szeretné őket? Ezeket nem lehet visszaállítani.",
+      "IDS_SHDEL_SETASIDE": "A Windows nem tudja ezeket az elemeket a lomtárba helyezni (az elérési útjuk túl hosszú ahhoz, túl nagyok hozzá, olyan neveket tartalmaznak, amelyeket az nem tud kezelni, vagy a meghajtójukon nincs lomtár):\\n\\n%s\\n\\nVéglegesen törölni szeretné őket? Ezeket nem lehet visszaállítani.",
+      "IDS_SHELLNAME_REFUSED": "A Windows és más programok ennek az elemnek a nevét más névként olvassák, ezért ez a parancs egy másik elemet használhatna:\\n\\n%s\\n\\nNem történt semmi. A program saját parancsai működnek az elemmel: Nézet, Másolás, Áthelyezés, Átnevezés és a végleges törlés (Shift+Delete).",
       "IDS_RECYCLE_TOOLONGFILE": "A Windows nem tudja ezt az elemet a lomtárba helyezni (az elérési útja túl hosszú ahhoz, túl nagy hozzá, vagy a meghajtóján nincs lomtár); az elem nem lett törölve.",
       "IDS_CONFIRM_RECYCLE": "Biztos a lomtárba akarja helyezni: %s?",
       "IDS_MENU_TAB_MOVETOOTHER": "Át&helyezés a másik panelre",
@@ -788,7 +799,8 @@
     },
     "romanian": {
       "IDS_UPDATE_HINT_NOTIFYONLY": "Tandem Commander nu se actualizează singur pe acest computer. Versiunile noi sunt instalate de administratorul computerului.",
-      "IDS_SHDEL_SETASIDE": "Windows nu poate muta aceste elemente în Coșul de gunoi (căile lor sunt prea lungi pentru acesta, sunt prea mari pentru acesta sau unitatea lor nu are Coș de gunoi):\\n\\n%s\\n\\nDoriți să le ștergeți definitiv? Acestea nu pot fi recuperate.",
+      "IDS_SHDEL_SETASIDE": "Windows nu poate muta aceste elemente în Coșul de gunoi (căile lor sunt prea lungi pentru acesta, sunt prea mari pentru acesta, conțin nume pe care acesta nu le poate gestiona sau unitatea lor nu are Coș de gunoi):\\n\\n%s\\n\\nDoriți să le ștergeți definitiv? Acestea nu pot fi recuperate.",
+      "IDS_SHELLNAME_REFUSED": "Windows și alte programe citesc numele acestui element ca pe un alt nume, astfel încât această comandă ar putea folosi un alt element:\\n\\n%s\\n\\nNu s-a efectuat nimic. Comenzile proprii ale programului funcționează cu elementul: Vizualizare, Copiere, Mutare, Redenumire și ștergerea definitivă (Shift+Delete).",
       "IDS_RECYCLE_TOOLONGFILE": "Windows nu poate muta acest element în Coșul de gunoi (calea sa este prea lungă pentru acesta, este prea mare pentru acesta sau unitatea sa nu are Coș de gunoi); elementul nu a fost șters.",
       "IDS_MENU_TAB_MOVETOOTHER": "&Mutare în celălalt panou",
       "IDS_MENU_TAB_NEWASOTHER": "Filă nouă ca celălalt &panou",
@@ -850,7 +862,8 @@
     },
     "spanish": {
       "IDS_UPDATE_HINT_NOTIFYONLY": "Tandem Commander no se actualiza por sí mismo en este equipo. Las nuevas versiones las instala el administrador del equipo.",
-      "IDS_SHDEL_SETASIDE": "Windows no puede mover estos elementos a la Papelera (sus rutas son demasiado largas para ella, son demasiado grandes para ella o su unidad no tiene Papelera):\\n\\n%s\\n\\n¿Desea eliminarlos de forma permanente? No se podrán recuperar.",
+      "IDS_SHDEL_SETASIDE": "Windows no puede mover estos elementos a la Papelera (sus rutas son demasiado largas para ella, son demasiado grandes para ella, contienen nombres que esta no puede manejar o su unidad no tiene Papelera):\\n\\n%s\\n\\n¿Desea eliminarlos de forma permanente? No se podrán recuperar.",
+      "IDS_SHELLNAME_REFUSED": "Windows y otros programas leen el nombre de este elemento como otro nombre, por lo que este comando podría usar otro elemento:\\n\\n%s\\n\\nNo se ha realizado nada. Los comandos propios del programa funcionan con el elemento: Ver, Copiar, Mover, Cambiar nombre y el borrado permanente (Shift+Delete).",
       "IDS_RECYCLE_TOOLONGFILE": "Windows no puede mover este elemento a la Papelera (su ruta es demasiado larga para ella, es demasiado grande para ella o su unidad no tiene Papelera); no se ha eliminado.",
       "IDS_CONFIRM_RECYCLE": "¿Está seguro de querer mover %s a la Papelera?",
       "IDS_MENU_TAB_MOVETOOTHER": "&Mover al otro panel",

@@ -33,8 +33,9 @@ extern "C"
 
 BOOL UseOwnRutine(IDataObject* pDataObject)
 {
-    return DropSourcePanel != NULL || // either it is being dragged from us
-           OurClipDataObject;         // or it is ours on the clipboard
+    return DropSourcePanel != NULL ||            // either it is being dragged from us
+           OurClipDataObject ||                  // or it is ours on the clipboard
+           IsExactPathsDataObject(pDataObject); // or it is dragged from a Find window or another instance with exact paths (542)
 }
 
 //
@@ -2038,9 +2039,11 @@ void ShellAction(CFilesWindow* panel, CShellAction action, BOOL useSelection,
                 CTmpEnumData data;
                 data.Indexes = (count == 0) ? &index : indexes;
                 data.Panel = panel;
-                IContextMenu2* menu = CreateIContextMenu2(MainWindow->HWindow, shellPath, // feature 454: the items' folder
-                                                          (count == 0) ? 1 : count,
-                                                          EnumFileNames, &data);
+                IContextMenu2* menu = NULL;
+                if (!ShellNamesRefused(MainWindow->HWindow, shellPath, (count == 0) ? 1 : count, EnumFileNames, &data)) // feature 542: never the properties of another item
+                    menu = CreateIContextMenu2(MainWindow->HWindow, shellPath, // feature 454: the items' folder
+                                               (count == 0) ? 1 : count,
+                                               EnumFileNames, &data);
                 if (menu != NULL)
                 {
                     CShellExecuteWnd shellExecuteWnd;
@@ -2213,9 +2216,22 @@ void ShellAction(CFilesWindow* panel, CShellAction action, BOOL useSelection,
             CTmpEnumData data;
             data.Indexes = (count == 0) ? &index : indexes;
             data.Panel = panel;
-            IDataObject* dataObject = CreateIDataObject(MainWindow->HWindow, shellPath, // feature 454: the items' folder
-                                                        (count == 0) ? 1 : count,
-                                                        EnumFileNames, &data);
+            // feature 542: an item the shell would read as another one goes in its exact form in the
+            // program's own data object (the drag was refused without a word); no link then - the
+            // program does not make links by a drag itself, and the shell cannot name the item
+            DWORD allowedEffects = DROPEFFECT_MOVE | DROPEFFECT_LINK | DROPEFFECT_COPY;
+            IDataObject* dataObject = NULL;
+            CShellItemPaths paths;
+            BOOL collected = paths.Collect(shellPath, (count == 0) ? 1 : count, EnumFileNames, &data); // feature 454: the items' folder
+            BOOL exact = collected && paths.FirstAltered() != NULL;
+            if (!exact)
+                dataObject = CreateIDataObject(MainWindow->HWindow, shellPath, (count == 0) ? 1 : count,
+                                               EnumFileNames, &data);
+            if (dataObject == NULL && collected) // also: the shell made no object (a path too long for it)
+            {
+                dataObject = paths.CreateDataObject();
+                allowedEffects = DROPEFFECT_MOVE | DROPEFFECT_COPY;
+            }
             CImpIDropSource* dropSource = new CImpIDropSource(FALSE);
 
             if (dataObject != NULL && dropSource != NULL)
@@ -2223,7 +2239,7 @@ void ShellAction(CFilesWindow* panel, CShellAction action, BOOL useSelection,
                 DWORD dwEffect;
                 HRESULT hr;
                 DropSourcePanel = panel;
-                hr = DoDragDrop(dataObject, dropSource, DROPEFFECT_MOVE | DROPEFFECT_LINK | DROPEFFECT_COPY, &dwEffect);
+                hr = DoDragDrop(dataObject, dropSource, allowedEffects, &dwEffect);
                 DropSourcePanel = NULL;
             }
 
@@ -2336,6 +2352,8 @@ void ShellAction(CFilesWindow* panel, CShellAction action, BOOL useSelection,
                     else
                     {
 #endif // _WIN64
+                        if (SalPathWin32Alters(shellPath)) // feature 542: the menu was silently missing
+                            ShowShellNameRefused(MainWindow->HWindow, shellPath);
                         panel->ContextMenu = CreateIContextMenu2(MainWindow->HWindow, shellPath);
                         if (panel->ContextMenu != NULL && h != NULL)
                         {
@@ -2378,8 +2396,9 @@ void ShellAction(CFilesWindow* panel, CShellAction action, BOOL useSelection,
                             CTmpEnumData data;
                             data.Indexes = (count == 0) ? &index : indexes;
                             data.Panel = panel;
-                            panel->ContextMenu = CreateIContextMenu2(MainWindow->HWindow, shellPath, (count == 0) ? 1 : count,
-                                                                     EnumFileNames, &data);
+                            if (!ShellNamesRefused(MainWindow->HWindow, shellPath, (count == 0) ? 1 : count, EnumFileNames, &data)) // feature 542: never a menu of another item
+                                panel->ContextMenu = CreateIContextMenu2(MainWindow->HWindow, shellPath, (count == 0) ? 1 : count,
+                                                                         EnumFileNames, &data);
 #ifndef _WIN64
                         }
 #endif // _WIN64
@@ -2395,6 +2414,8 @@ void ShellAction(CFilesWindow* panel, CShellAction action, BOOL useSelection,
                         else
                         {
 #endif // _WIN64
+                            if (SalPathWin32Alters(shellPath)) // feature 542: the menu was silently missing
+                                ShowShellNameRefused(MainWindow->HWindow, shellPath);
                             panel->ContextMenu = CreateIContextMenu2(MainWindow->HWindow, shellPath);
                             GetNewOrBackgroundMenu(MainWindow->HWindow, shellPath, panel->ContextSubmenuNew, 5000, 6000, FALSE);
                             uncRootPath = IsUNCRootPath(shellPath);
@@ -2932,6 +2953,15 @@ void ExecuteAssociation(HWND hWindow, const char* path, const char* name)
             TlsSetValue(ExecuteAssociationTlsIndex, (void*)1);
 
         //  MainWindow->ReleaseMenuNew();  // Windows are not built for multiple context menus
+
+        // feature 542: the association would open another item (neither salopen.exe nor the shell has
+        // an exact form of the name)
+        if (ShellNamesRefused(hWindow, path, 1, ReturnNameFromParam, (void*)name))
+        {
+            if (ExecuteAssociationTlsIndex != TLS_OUT_OF_INDEXES) // a new call is possible now
+                TlsSetValue(ExecuteAssociationTlsIndex, (void*)0);
+            return;
+        }
 
         if (Configuration.UseSalOpen)
         {

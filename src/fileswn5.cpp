@@ -24,6 +24,8 @@
 #include "menu.h"
 #include "salwintext.h"
 #include "common/salpathfits.h" // feature 525
+#include "shellib.h"            // feature 542
+#include "salexactpath.h"       // feature 542
 
 //
 // ****************************************************************************
@@ -1153,6 +1155,12 @@ BOOL ViewFileInt(HWND parent, const char* name, BOOL altView, DWORD handlerID, B
         {
         case VIEWER_EXTERNAL:
         {
+            // feature 542: another program would open another file ('twin.' -> 'twin')
+            if (SalPathWin32Alters(name))
+            {
+                ShowShellNameRefused(parent, name);
+                break;
+            }
             // long-path capable (feature 012); external program command line, OS-capped ~32K = safe degradation
             CSalMaxPathBuffer expCommand, expArguments, expInitDir, cmdLine;
             if (expCommand.Get() == NULL || expArguments.Get() == NULL || expInitDir.Get() == NULL || cmdLine.Get() == NULL)
@@ -1501,6 +1509,13 @@ void CFilesWindow::EditFile(char* name, DWORD handlerID)
 
     if (editor != NULL)
     {
+        // feature 542: another program would open - and save - another file ('twin.' -> 'twin')
+        if (SalPathWin32Alters(name))
+        {
+            ShowShellNameRefused(HWindow, name);
+            return;
+        }
+
         if (addToHistory)
             MainWindow->FileHistory->AddFile(fhitEdit, editor->HandlerID, name); // add file to history
 

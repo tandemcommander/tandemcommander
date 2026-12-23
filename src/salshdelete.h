@@ -31,6 +31,7 @@
 #define SHDEL_RECYCLE 0x01         // to the Recycle Bin; an item the shell would not recycle is set aside
 #define SHDEL_PERMANENT 0x02       // permanently (after the user's Yes, or Shift+Delete)
 #define SHDEL_SILENT 0x10          // no progress window (the worker has its own)
+#define SHDEL_NOERRORUI 0x40       // the shell shows no error box of its own (the caller knows what to do; feature 542)
 #define SHDEL_SYSTEMQUESTIONS 0x20 // permanent only: the shell asks its own "permanently delete?"
 
 #define SHDEL_OP_ALL -1     // RunOperation: every pending item
@@ -58,9 +59,18 @@ public:
     const char* GetPath(int i) const { return Items[i].PathU8; }
     int GetState(int i) const { return Items[i].State; }
     HRESULT GetError(int i) const { return Items[i].Error; }
-    void SetState(int i, int state) { Items[i].State = state; }
+    void SetState(int i, int state, HRESULT error = S_OK)
+    {
+        Items[i].State = state;
+        Items[i].Error = error;
+    }
     int Count(int state) const;      // items in 'state'
     BOOL UserCancelled() const { return Cancelled; }
+
+    // feature 542: TRUE when the shell cannot be given every pending item: a path it would read as another
+    // item's or cannot parse, or a folder holding a name it cannot handle (the walk has its limits: a
+    // folder over them is left to the shell). Such a permanent delete is the program's own (saldelscript.h).
+    BOOL ShellCannotHandleAny();
 
     // one trace line with the counts of the states ('site' names the caller)
     void Trace(const char* site) const;
@@ -103,6 +113,9 @@ protected:
     // one shell operation over the pending items 'only' selects (SHDEL_OP_*, or the index of one
     // item); TRUE = items are pending again (after a set-aside one)
     BOOL RunOperation(HWND owner, int mode, int only, const std::vector<int>* list = NULL);
+    // Recycle, feature 542: the folders holding a name the shell cannot handle ('dot.'), each in an
+    // operation of its own without the shell's error box; one it gives up on is set aside
+    void RunFoldersWithAlteredNames(HWND owner, int mode);
     // Recycle: the items within the known depth, then the deeper ones, then the retries
     void RunRecycle(HWND owner, int mode);
     // Recycle: one item alone; refused alone in a way only its volume explains -> the volume is

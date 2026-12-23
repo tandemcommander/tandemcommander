@@ -18,6 +18,8 @@
 #include "salwintext.h"
 #include "salelbtext.h" // feature 469
 #include "salshdelete.h" // feature 518
+#include "saldelscript.h" // feature 542
+#include "worker.h"
 
 //****************************************************************************
 //
@@ -130,6 +132,77 @@ void CFindDialog::OnHideDuplicateNames()
     SetCursor(hOldCursor);
 }
 
+// the program's question before a delete of the selected items ('resID' = IDS_CONFIRM_RECYCLE or
+// IDS_CONFIRM_DELETE, with one %s for the items); TRUE = Yes
+BOOL CFindDialog::AskDeleteSelected(int resID)
+{
+    HWND hListView = FoundFilesListView->HWindow;
+    int files = 0;
+    int dirs = 0;
+    int one = -1;
+    for (int i = ListView_GetNextItem(hListView, -1, LVNI_SELECTED); i != -1;
+         i = ListView_GetNextItem(hListView, i, LVNI_SELECTED))
+    {
+        CFoundFilesData* item = FoundFilesListView->At(i);
+        if (item->IsDir)
+            dirs++;
+        else
+            files++;
+        one = i;
+    }
+    char expanded[200];
+    const char* oneName = NULL;
+    if (files + dirs == 1 && one != -1)
+    {
+        CFoundFilesData* item = FoundFilesListView->At(one);
+        lstrcpyn(expanded, LoadStrU8(item->IsDir ? IDS_QUESTION_DIRECTORY : IDS_QUESTION_FILE), _countof(expanded));
+        oneName = item->Name;
+    }
+    else
+        ExpandPluralFilesDirs(expanded, _countof(expanded), files, dirs, epfdmNormal, FALSE, TRUE);
+    char subject[400];
+    _snprintf_s(subject, _TRUNCATE, LoadStrU8(resID), expanded);
+    CTruncatedString str;
+    str.Set(subject, oneName);
+    HICON hIcon = (HICON)HANDLES(LoadImageW(Shell32DLL, MAKEINTRESOURCEW(16777), // delete icon
+                                           IMAGE_ICON, 32, 32, IconLRFlags));
+    int res = CMessageBox(HWindow, MSGBOXEX_YESNO | MSGBOXEX_ESCAPEENABLED | MSGBOXEX_SILENT,
+                          LoadStrU8(IDS_CONFIRM_DELETE_TITLE), &str, NULL,
+                          NULL, hIcon, 0, NULL, NULL, NULL, NULL)
+                  .Execute();
+    if (hIcon != NULL)
+        HANDLES(DestroyIcon(hIcon));
+    return res == IDYES;
+}
+
+// feature 542: Esc held while the program walks the folders (no other window of this thread shows it)
+static BOOL FindDeleteScriptCancelled542()
+{
+    return (GetAsyncKeyState(VK_ESCAPE) & 0x8001) != 0 && SalamanderActive();
+}
+
+// feature 542: the pending items of 'del' are deleted permanently by the program's own worker, in a
+// progress dialog modal to this window (the list is updated when it ends)
+void CFindDialog::DeletePendingPermanently(CShellDelete& del)
+{
+    BOOL oldCanClose = CanClose;
+    CanClose = FALSE; // this window is not closed under the questions and the progress dialog
+    HCURSOR hOldCursor = SetCursor(LoadCursor(NULL, IDC_WAIT));
+    GetAsyncKeyState(VK_ESCAPE); // initialize GetAsyncKeyState - see help
+    COperations* script = SalBuildDeleteScript(HWindow, del, FindDeleteScriptCancelled542);
+    SetCursor(hOldCursor);
+    SalReportShellDelete(HWindow, del); // the worker reports its own errors
+    if (script != NULL)
+    {
+        char caption[50];
+        lstrcpyn(caption, LoadStr(IDS_DELETE), _countof(caption));
+        INT_PTR res = CProgressDialog(HWindow, script, caption, NULL, NULL, TRUE, NULL).Execute();
+        if (res == 0 || res == -1 || res == IDABORT) // neither the dialog nor the worker started
+            FreeScript(script);
+    }
+    CanClose = oldCanClose;
+}
+
 void CFindDialog::OnDelete(BOOL toRecycle)
 {
     CALL_STACK_MESSAGE1("CFindDialog::OnDelete()");
@@ -169,48 +242,10 @@ void CFindDialog::OnDelete(BOOL toRecycle)
     // feature 518: to the Recycle Bin the program asks itself (when Windows' own setting asks) and the
     // shell's questions are off - they came in an order that destroyed items without a question;
     // Shift+Delete (permanent) keeps the system's own question as before
-    if (toRecycle && SalWindowsConfirmsRecycle())
+    if (toRecycle && SalWindowsConfirmsRecycle() && !AskDeleteSelected(IDS_CONFIRM_RECYCLE))
     {
-        int files = 0;
-        int dirs = 0;
-        int one = -1;
-        for (int i = ListView_GetNextItem(hListView, -1, LVNI_SELECTED); i != -1;
-             i = ListView_GetNextItem(hListView, i, LVNI_SELECTED))
-        {
-            CFoundFilesData* item = FoundFilesListView->At(i);
-            if (item->IsDir)
-                dirs++;
-            else
-                files++;
-            one = i;
-        }
-        char expanded[200];
-        const char* oneName = NULL;
-        if (files + dirs == 1 && one != -1)
-        {
-            CFoundFilesData* item = FoundFilesListView->At(one);
-            lstrcpyn(expanded, LoadStrU8(item->IsDir ? IDS_QUESTION_DIRECTORY : IDS_QUESTION_FILE), _countof(expanded));
-            oneName = item->Name;
-        }
-        else
-            ExpandPluralFilesDirs(expanded, _countof(expanded), files, dirs, epfdmNormal, FALSE, TRUE);
-        char subject[400];
-        _snprintf_s(subject, _TRUNCATE, LoadStrU8(IDS_CONFIRM_RECYCLE), expanded);
-        CTruncatedString str;
-        str.Set(subject, oneName);
-        HICON hIcon = (HICON)HANDLES(LoadImageW(Shell32DLL, MAKEINTRESOURCEW(16777), // delete icon
-                                               IMAGE_ICON, 32, 32, IconLRFlags));
-        int res = CMessageBox(HWindow, MSGBOXEX_YESNO | MSGBOXEX_ESCAPEENABLED | MSGBOXEX_SILENT,
-                              LoadStrU8(IDS_CONFIRM_DELETE_TITLE), &str, NULL,
-                              NULL, hIcon, 0, NULL, NULL, NULL, NULL)
-                      .Execute();
-        if (hIcon != NULL)
-            HANDLES(DestroyIcon(hIcon));
-        if (res != IDYES)
-        {
-            free(list);
-            return;
-        }
+        free(list);
+        return;
     }
 
     // names are UTF-8 "path\name" items of a double-null list, each a whole path (no length limit:
@@ -227,17 +262,29 @@ void CFindDialog::OnDelete(BOOL toRecycle)
     }
 
     CALL_STACK_MESSAGE1("CFindDialog::OnDelete::CShellDelete");
+    BOOL ownDelete = FALSE;
     if (toRecycle)
     {
         // what the system will not recycle is set aside, never deleted; one question about all of it
         del.Run(HWindow, SHDEL_RECYCLE, "SEW: CFindDialog::OnDelete toRecycle=1");
         if (!del.UserCancelled() && del.Count(SALSHDEL_SETASIDE) > 0 && SalAskDeleteSetAside(HWindow, del))
-            del.Run(HWindow, SHDEL_PERMANENT, "SEW: CFindDialog::OnDelete (permanent)");
+            ownDelete = TRUE; // feature 542: not by the shell, which cannot delete all it refused
     }
     else
-        del.Run(HWindow, SHDEL_PERMANENT | SHDEL_SYSTEMQUESTIONS, "SEW: CFindDialog::OnDelete toRecycle=0");
+    {
+        HCURSOR hOldCursor = SetCursor(LoadCursor(NULL, IDC_WAIT));
+        ownDelete = del.ShellCannotHandleAny();
+        SetCursor(hOldCursor);
+        if (!ownDelete)
+            del.Run(HWindow, SHDEL_PERMANENT | SHDEL_SYSTEMQUESTIONS, "SEW: CFindDialog::OnDelete toRecycle=0");
+        else if (!AskDeleteSelected(IDS_CONFIRM_DELETE)) // the question the shell would ask
+            return;
+    }
     del.Trace("find");
-    SalReportShellDelete(HWindow, del);
+    if (ownDelete)
+        DeletePendingPermanently(del);
+    else
+        SalReportShellDelete(HWindow, del);
 
     // update the list
     FoundFilesListView->CheckAndRemoveSelectedItems(FALSE, lastFocusedIndex, &lastFocusedItem);
@@ -1503,8 +1550,22 @@ void CFindDialog::OnDrag(BOOL rightMouseButton)
         return;
     }
 
-    IDataObject* dataObject = CreateIDataObject(MainWindow->HWindow, commonPrefixPath,
-                                                selCount, MyEnumFileNames, &data);
+    // feature 542: an item the shell would read as another one ('twin.' -> 'twin') goes in its exact form
+    // in the program's own data object, as in the panel's drag (ShellAction)
+    CShellItemPaths paths;
+    BOOL collected = paths.Collect(commonPrefixPath, selCount, MyEnumFileNames, &data);
+    data.LastIndex = -1; // the names are read again below
+    BOOL own = collected && paths.FirstAltered() != NULL;
+    DWORD allowedEffects = DROPEFFECT_COPY | DROPEFFECT_MOVE | DROPEFFECT_LINK;
+    IDataObject* dataObject = NULL;
+    if (!own)
+        dataObject = CreateIDataObject(MainWindow->HWindow, commonPrefixPath, selCount, MyEnumFileNames, &data);
+    if (own || dataObject == NULL && collected && paths.AnyLong())
+    {
+        own = TRUE;
+        dataObject = paths.CreateDataObject();
+        allowedEffects = DROPEFFECT_COPY | DROPEFFECT_MOVE; // no link: the shell cannot name the item
+    }
     if (dataObject == NULL)
     {
         SalMessageBox(HWindow, LoadStr(IDS_FOUNDITEMNOTFOUND), LoadStr(IDS_ERRORTITLE),
@@ -1514,9 +1575,7 @@ void CFindDialog::OnDrag(BOOL rightMouseButton)
     }
 
     DWORD dwEffect;
-    HRESULT hr = DoDragDrop(dataObject, dropSource,
-                            DROPEFFECT_COPY | DROPEFFECT_MOVE | DROPEFFECT_LINK,
-                            &dwEffect);
+    HRESULT hr = DoDragDrop(dataObject, dropSource, allowedEffects, &dwEffect);
 
     if (hr == DRAGDROP_S_DROP)
     {
@@ -1531,7 +1590,9 @@ void CFindDialog::OnDrag(BOOL rightMouseButton)
         {
             // because the move operation runs in its own thread, the files are not deleted yet
             // therefore we force a remove (a hack, but it saves a week of coding...)
-            FoundFilesListView->CheckAndRemoveSelectedItems(TRUE, lastFocusedIndex, &lastFocusedItem);
+            // (feature 542: not for the program's own data object - another program may take nothing from
+            // it and report a move all the same; an item that still exists stays in the list)
+            FoundFilesListView->CheckAndRemoveSelectedItems(!own, lastFocusedIndex, &lastFocusedItem);
         }
     }
 
@@ -1568,6 +1629,9 @@ void CFindDialog::OnContextMenu(int x, int y)
     data.HListView = hListView;
     data.CommonPrefixChars = commonPrefixChars;
     data.LastIndex = -1;
+    if (ShellNamesRefused(HWindow, commonPrefixPath, selCount, MyEnumFileNames, &data)) // feature 542: never a menu of another item
+        return;
+    data.LastIndex = -1; // the names are read again
     ContextMenu = CreateIContextMenu2(HWindow, commonPrefixPath,
                                       selCount, MyEnumFileNames, &data);
 
@@ -1655,6 +1719,28 @@ BOOL CFindDialog::InvokeContextMenu(const char* lpVerb)
             data.HListView = hListView;
             data.CommonPrefixChars = commonPrefixChars;
             data.LastIndex = -1;
+            // feature 542: the clipboard takes an item the shell would read as another one, or a path too
+            // long for it, in the program's own list of paths, as in the panel (523, 027); any other verb
+            // is refused for such a name with a message
+            CShellItemPaths paths;
+            BOOL clipVerb = strcmp(lpVerb, "copy") == 0 || strcmp(lpVerb, "cut") == 0;
+            BOOL collected = paths.Collect(commonPrefixPath, selCount, MyEnumFileNames, &data);
+            data.LastIndex = -1; // the names are read again
+            const char* altered = collected ? paths.FirstAltered() : NULL;
+            if (clipVerb && collected && (altered != NULL || paths.AnyLong()))
+            {
+                DWORD err = paths.PlaceOnClipboard(HWindow);
+                SetCursor(hOldCursor);
+                if (err != ERROR_SUCCESS)
+                    SalMessageBox(HWindow, GetErrorText(err), LoadStr(IDS_ERRORTITLE), MB_ICONEXCLAMATION | MB_OK);
+                return err == ERROR_SUCCESS;
+            }
+            if (altered != NULL)
+            {
+                SetCursor(hOldCursor);
+                ShowShellNameRefused(HWindow, altered);
+                return FALSE;
+            }
             IContextMenu2* menu = CreateIContextMenu2(HWindow, commonPrefixPath,
                                                       selCount, MyEnumFileNames, &data);
 

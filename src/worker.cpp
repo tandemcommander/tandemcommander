@@ -9,6 +9,7 @@
 #include "salreparse.h"     // feature 253
 #include "salstreamlist.h"  // feature 526
 #include "saldirstreams.h"  // feature 539
+#include "salexactpath.h"   // feature 542
 
 #include "cfgdlg.h"
 #include "worker.h"
@@ -4794,6 +4795,33 @@ static void ReportMovedAsideLeftWorker(HWND hProgressDlg, CMovedAsideLeft* left)
     SetLastError(err);
 }
 
+// Feature 542: a file named 'dot.' or 'gap ' is read, replaced and deleted under its own name - every file
+// function of the program opens the exact (\\?\) path, and the Windows file systems keep such names apart
+// from 'dot' and 'gap' (measured on NTFS, FAT32 and exFAT). A server that strips the ending would hand us
+// the OTHER file, so before such a name is used the drive must return exactly that name. TRUE = it does,
+// the name does not end so, or nothing of that name is there; everything else is FALSE (fails closed).
+BOOL FileIsUnderItsOwnName(const char* name)
+{
+    const char* fileName = SalPathFindFileName(name);
+    if (SalTrailingAlteredLen(fileName) == 0)
+        return TRUE; // no work for an ordinary name
+    WIN32_FIND_DATAW data;
+    HANDLE find = SalFindFirstFile(name, &data);
+    if (find == INVALID_HANDLE_VALUE)
+    {
+        DWORD err = GetLastError();
+        return err == ERROR_FILE_NOT_FOUND || err == ERROR_PATH_NOT_FOUND || err == ERROR_NO_MORE_FILES;
+    }
+    HANDLES(FindClose(find));
+    char* foundU8 = SalWToU8Alloc(data.cFileName);
+    BOOL same = foundU8 != NULL && SalNameEqualOrdinalCI(fileName, -1, foundU8, -1);
+    if (!same)
+        TRACE_E("The drive returns another name for " << name << ": " << (foundU8 != NULL ? foundU8 : "(low memory)"));
+    if (foundU8 != NULL)
+        free(foundU8);
+    return same;
+}
+
 BOOL DoCopyFile(COperation* op, HWND hProgressDlg, void* buffer,
                 COperations* script, CQuadWord& totalDone,
                 DWORD clearReadonlyMask, BOOL* skip, BOOL lantasticCheck,
@@ -4804,10 +4832,11 @@ BOOL DoCopyFile(COperation* op, HWND hProgressDlg, void* buffer,
     if (script->CopyAttrs && copyAsEncrypted)
         TRACE_E("DoCopyFile(): unexpected parameter value: copyAsEncrypted is TRUE when script->CopyAttrs is TRUE!");
 
-    // if the path ends with a space/dot, it is invalid and we must not copy it,
-    // CreateFile would trim the spaces/dots and copy a different file or under a different name
-    BOOL invalidSrcName = FileNameIsInvalid(op->SourceName, TRUE);
-    BOOL invalidTgtName = FileNameIsInvalid(op->TargetName, TRUE);
+    // feature 542: a name ending with a space/dot is copied under its own name (FileIsUnderItsOwnName); a
+    // target name is refused as before when it is a new one (not kept from the source)
+    BOOL invalidSrcName = FileNameIsInvalid(op->SourceName, TRUE, TRUE) || !FileIsUnderItsOwnName(op->SourceName);
+    BOOL invalidTgtName = FileNameIsInvalid(op->TargetName, TRUE, (op->OpFlags & OPFL_IGNORE_INVALID_NAME) != 0) ||
+                          !FileIsUnderItsOwnName(op->TargetName);
 
     // optimization: skipping all "older and identical" files is about 4x faster,
     // slowing down when the file is newer is 5%, so it should be well worth it
@@ -5982,24 +6011,26 @@ BOOL DoMoveFile(COperation* op, HWND hProgressDlg, void* buffer,
     if (script->CopyAttrs && copyAsEncrypted)
         TRACE_E("DoMoveFile(): unexpected parameter value: copyAsEncrypted is TRUE when script->CopyAttrs is TRUE!");
 
-    // if the path ends with a space/dot, it is invalid and we must not move it,
-    // MoveFile would trim the spaces/dots and move a different file or under a different name,
-    // directories fare better: appending a backslash helps there, we block the move
-    // only when a new directory name would be invalid (when moving under the old
-    // name, 'ignInvalidName' is TRUE)
-    BOOL invalidName = FileNameIsInvalid(op->SourceName, TRUE, dir) ||
-                       FileNameIsInvalid(op->TargetName, TRUE, dir && ignInvalidName);
+    // a new name that ends with a space/dot is refused; an existing one (when moving under the old
+    // name, 'ignInvalidName' is TRUE) is moved as it is: directories always were, files since
+    // feature 542 - after a check that the drive keeps such a name (FileIsUnderItsOwnName)
+    BOOL invalidName = FileNameIsInvalid(op->SourceName, TRUE, TRUE) ||
+                       FileNameIsInvalid(op->TargetName, TRUE, ignInvalidName) ||
+                       !dir && (!FileIsUnderItsOwnName(op->SourceName) || !FileIsUnderItsOwnName(op->TargetName));
 
     if (!copyAsEncrypted && !script->SameRootButDiffVolume && HasTheSameRootPath(op->SourceName, op->TargetName))
     {
         // if the path ends with a space or dot, we must append '\\', otherwise GetNamedSecurityInfo,
         // GetDirTime, SetFileAttributes, and MoveFile trim the spaces/dots and operate on a different path
+        // (feature 542: only a directory; the branches for an existing file below compare these pointers)
         const char* sourceNameMvDir = op->SourceName;
         CSalHeapString sourceNameMvDirCopy;
-        MakeCopyWithBackslashIfNeeded(sourceNameMvDir, sourceNameMvDirCopy);
+        if (dir)
+            MakeCopyWithBackslashIfNeeded(sourceNameMvDir, sourceNameMvDirCopy);
         const char* targetNameMvDir = op->TargetName;
         CSalHeapString targetNameMvDirCopy;
-        MakeCopyWithBackslashIfNeeded(targetNameMvDir, targetNameMvDirCopy);
+        if (dir)
+            MakeCopyWithBackslashIfNeeded(targetNameMvDir, targetNameMvDirCopy);
 
         int autoRetryAttempts = 0;
         CSrcSecurity srcSecurity;
@@ -6776,9 +6807,9 @@ static DWORD SalRecycleSingleItem(HWND hProgressDlg, const char* name, const cha
 BOOL DoDeleteFile(HWND hProgressDlg, char* name, const CQuadWord& size, COperations* script,
                   CQuadWord& totalDone, DWORD attr, CProgressDlgData& dlgData)
 {
-    // if the path ends with a space/dot it is invalid and we must not delete it,
-    // DeleteFile would trim the spaces/dots and remove a different file
-    BOOL invalidName = FileNameIsInvalid(name, TRUE);
+    // feature 542: a name ending with a space/dot is deleted under its own name (SalDeleteFile takes the
+    // exact path) - after a check that the drive keeps such a name, else another file would be deleted
+    BOOL invalidName = FileNameIsInvalid(name, TRUE, TRUE) || !FileIsUnderItsOwnName(name);
 
     DWORD err;
     const char* errText = NULL; // feature 518: the error box's text when GetErrorText(err) would not say it
@@ -8728,7 +8759,7 @@ unsigned ThreadWorkerBody(void* parameter)
                 SetProgress(hProgressDlg, 0, CaclProg(totalDone, script->TotalSize), dlgData);
 
                 BOOL lantasticCheck = IsLantasticDrive(op->TargetName, lastLantasticCheckRoot, lastIsLantasticPath);
-                BOOL ignInvalidName = op->Opcode == ocMoveDir && (op->OpFlags & OPFL_IGNORE_INVALID_NAME) != 0;
+                BOOL ignInvalidName = (op->OpFlags & OPFL_IGNORE_INVALID_NAME) != 0;
 
                 Error = !DoMoveFile(op, hProgressDlg, buffer, script, totalDone,
                                     op->Opcode == ocMoveDir, clearReadonlyMask, &novellRenamePatch,

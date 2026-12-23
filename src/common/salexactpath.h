@@ -23,6 +23,8 @@
 //                             when Win32 would alter it - the receiver then opens exactly that
 //                             item or fails, never another one
 //   SalExactPathHasPlainForm  a wide \\?\X:\ or \\?\UNC\ path - one that has a plain Win32 form
+//   SalExactPathPlainWAlloc   that plain form (feature 542: the program's own readers of a dropped list)
+//   SalNameEndingKept         a target name keeps the trailing dots and spaces of its source (542)
 //
 // Header-only, no globals; saltests checks it.
 //
@@ -148,4 +150,48 @@ inline BOOL SalExactPathHasPlainForm(const WCHAR* path)
     if (((p[0] >= L'A' && p[0] <= L'Z') || (p[0] >= L'a' && p[0] <= L'z')) && p[1] == L':' && p[2] == L'\\')
         return TRUE;
     return wcsncmp(p, L"UNC\\", 4) == 0;
+}
+
+// feature 542: malloc'd plain form of a wide path SalExactPathHasPlainForm accepts (\\?\X:\a -> X:\a,
+// \\?\UNC\s\h\a -> \\s\h\a), a copy of any other path; NULL on low memory. For the program's own file
+// layer, which opens every path exactly - never for another program.
+inline WCHAR* SalExactPathPlainWAlloc(const WCHAR* path)
+{
+    if (path == NULL)
+        return NULL;
+    size_t skip = 0;
+    BOOL unc = FALSE;
+    if (SalExactPathHasPlainForm(path))
+    {
+        unc = path[4] == L'U';
+        skip = unc ? 7 : 4; // UNC: the backslash before the server stays and gets a second one before it
+    }
+    size_t len = wcslen(path + skip);
+    WCHAR* res = (WCHAR*)malloc((len + 2) * sizeof(WCHAR));
+    if (res == NULL)
+        return NULL;
+    WCHAR* d = res;
+    if (unc)
+        *d++ = L'\\';
+    memcpy(d, path + skip, (len + 1) * sizeof(WCHAR));
+    return res;
+}
+
+// feature 542: the length of the run of dots and spaces 'name' ends with (what Win32 strips)
+inline size_t SalTrailingAlteredLen(const char* name)
+{
+    size_t len = name != NULL ? strlen(name) : 0;
+    size_t n = 0;
+    while (n < len && (name[len - 1 - n] == '.' || name[len - 1 - n] == ' '))
+        n++;
+    return n;
+}
+
+// feature 542: TRUE when 'target' ends with the same dots and spaces as 'source' ('dot.' -> 'DOT.') - a
+// name the program derived from an existing one, not a new name that would only be hard to work with
+inline BOOL SalNameEndingKept(const char* source, const char* target)
+{
+    size_t s = SalTrailingAlteredLen(source);
+    return s > 0 && s == SalTrailingAlteredLen(target) &&
+           memcmp(source + strlen(source) - s, target + strlen(target) - s, s) == 0;
 }

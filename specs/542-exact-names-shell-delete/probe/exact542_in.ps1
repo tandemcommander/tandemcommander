@@ -1,0 +1,280 @@
+﻿<#
+Feature 542 probe, INSIDE Windows Sandbox (started by exact542_sbx.ps1). -Setup (as System): V: = FAT32, W: = NTFS
+(virtual disks). -Label <x>: the rows with the build C:\map\b_<x>, driven by messages; the drag rows and Shift+Delete
+use the sandbox's own mouse and keyboard.
+  A  the shell never gets the other item ('twin.' beside 'twin'):
+     A-OPEN, A-EDIT, A-PROP, A-MENU, A-MENUIN (an ordinary file inside 'dir.')  a message of the program names the item,
+     nothing else opens; A-PROPCTL, A-MENUCTL  controls: an ordinary file gets its window / menu
+     A-DRAG       'twin.' dragged to the other panel: the program's copy dialog, then 'twin.' (its own text) is there
+     A-DRAGCTL    the same with an ordinary file
+     A-FINDCOPY   Find window, Copy: the clipboard names '\\?\...\twin.', never '...\twin' for it
+     A-FINDPROP   Find window, Properties of 'twin.': the message
+  B  a delete the user agreed to happens:
+     B-DOT        a folder with a lone 'dot.': no shell window, the program's question, Yes = gone
+     B-DOTNO      No = nothing changes        B-TWIN  'twin.' beside 'twin' inside: recycled without a question
+     B-MIX        with ordinary items: only the folder is asked about
+     B-LINK       a junction and a link inside: what they lead to stays
+     B-LOCK       a file in use inside: the worker's error, Skip; that file stays, the rest is gone
+     B-HIDDEN     a hidden folder inside, "ask about hidden folders" on, No: it stays, no error
+     B-LONG       255-unit names 3 levels deep  B-CON  a selected file 'CON' (what the program does is recorded)
+     B-CTL        control: ordinary items go to the Recycle Bin without a question
+     B-FIND, B-FINDNEST (the folder and items inside it), B-FINDSHIFT, B-FINDSHCTL (control)   the Find window
+  C  copy, move and the permanent delete work on the file's own name:
+     C-COPY, C-COPYFAT  four files (one with a stream), each with its own text   C-BESIDE  'twin' in the target stays
+     C-OVER  'twin.' in the target: the overwrite question, Yes   C-MOVE, C-MOVEVOL   C-PERM  only 'twin.' is deleted
+     C-NEWNAME  a typed new name 'new.' is refused
+  LIFE the program ended by itself with code 0, no crash report
+#>
+param([switch]$Setup, [switch]$Heap, [string]$Label = '', [string]$Only = '')
+$ErrorActionPreference = 'Continue'
+if (-not (Test-Path 'C:\map\out')) { Write-Output 'NOT RUN: inside Windows Sandbox only'; exit 3 }
+if ($Setup) {
+    if ($Heap) {
+        & reg.exe add 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\tandemcommander.exe' /v GlobalFlag /t REG_DWORD /d 0x02000000 /f | Out-Null
+        & reg.exe add 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\tandemcommander.exe' /v PageHeapFlags /t REG_DWORD /d 0 /f | Out-Null
+        'page heap on'
+    }
+    [void][IO.Directory]::CreateDirectory('C:\P'); & icacls.exe C:\P /grant 'Everyone:(OI)(CI)F' /T | Out-Null
+    foreach ($d in @(@('fat', 300, 'fat32', 'V'), @('ntfs', 300, 'ntfs', 'W'))) {
+        $f = "C:\$($d[0]).vhd"
+        Set-Content -LiteralPath C:\dp.txt -Value @("create vdisk file=$f maximum=$($d[1]) type=expandable", "select vdisk file=$f", 'attach vdisk', 'create partition primary', "format fs=$($d[2]) quick", "assign letter=$($d[3])") -Encoding ASCII
+        & diskpart.exe /s C:\dp.txt | Out-Null
+        "$($d[3]): $(Test-Path "$($d[3]):\") $((New-Object IO.DriveInfo $d[3]).DriveFormat)"
+        & icacls.exe "$($d[3]):\" /grant 'Everyone:(OI)(CI)F' 2>$null | Out-Null
+    }
+    exit 0
+}
+$StateOut = "C:\map\out\$Label"; $StateName = $Label
+[void][IO.Directory]::CreateDirectory($StateOut)
+$Dst = "C:\TC_$Label"; & robocopy "C:\map\b_$Label" $Dst /E /NFL /NDL /NJH /NJS /NP | Out-Null
+$Exe = "$Dst\tandemcommander.exe"
+New-Item -ItemType Directory -Force C:\lib | Out-Null; Copy-Item C:\map\regression\* C:\lib -Force
+. C:\lib\lib.ps1
+Add-Type -Namespace P542 -Name In -MemberDefinition @'
+[DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+[DllImport("user32.dll")] public static extern void mouse_event(uint f, int x, int y, int d, UIntPtr e);
+[DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte scan, uint f, UIntPtr e);
+[DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+[DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+'@
+$res = "C:\map\out\results_$Label.txt"; Remove-Item -LiteralPath $res -Force -ErrorAction SilentlyContinue
+function Out-Row([string]$v, [string]$id, [string]$t) { [IO.File]::AppendAllText($res, ('{0} {1}: {2}' -f $v, $id, (Esc $t)) + "`r`n") }
+function Want([string]$id) { return (-not $Only) -or (@($Only -split ';' | Where-Object { $id -like "$_*" }).Count -gt 0) }
+
+# a fresh configuration, kept for every start (lib.ps1 Restore-Config)
+& cmd.exe /c 'reg delete "HKCU\Software\Tandem Commander" /f >nul 2>&1'
+$p = Start-Process -FilePath $Exe -ArgumentList @('-l', 'C:\', '-r', 'C:\') -PassThru
+$sw = [Diagnostics.Stopwatch]::StartNew()
+while ($sw.Elapsed.TotalSeconds -lt 12 -and -not $p.HasExited) { foreach ($h in [Tc523.Win]::Top([uint32]$p.Id)) { if ([Tc523.Win]::Cls($h) -eq '#32770') { [void][Tc523.Win]::Post($h, 0x0111, 1, 0) } }; Start-Sleep -Milliseconds 400 }
+[void]$p.CloseMainWindow(); [void]$p.WaitForExit(20000); if (-not $p.HasExited) { $p.Kill() }
+$k = 'HKCU\Software\Tandem Commander\Settings\Configuration'
+& reg.exe add $k /v 'Language' /t REG_SZ /d 'english.slg' /f | Out-Null
+& reg.exe add "$k\Confirmation" /v 'Close Salamander' /t REG_DWORD /d 0 /f | Out-Null
+& reg.exe add "$k\Confirmation" /v 'SH Dir Del' /t REG_DWORD /d 1 /f | Out-Null
+& cmd.exe /c "reg export `"HKCU\Software\Tandem Commander`" `"$env:TEMP\tc523_config.reg`" /y >nul 2>&1"
+
+function Put([string]$p, [string]$t) { [Tc523.LP]::WriteText($p, $t) }
+function St([string]$p) { try { return [Text.Encoding]::UTF8.GetString([Tc523.LP]::ReadBytes($p)) } catch { return '-' } }
+function There([string]$p) { return [Tc523.LP]::Exists($p) }
+function MkD([string]$p) { [Tc523.LP]::MkDirs($p) }
+function Wipe([string]$d) {
+    if ([Tc523.LP]::Exists($d)) {
+        & cmd.exe /c "for /f `"delims=`" %i in ('dir /s /b /a:l `"$d`" 2^>nul') do @rmdir `"%i`" 2>nul & del `"%i`" 2>nul" | Out-Null
+        & attrib.exe -h -r "$d\*" /s /d 2>$null | Out-Null
+        [Tc523.LP]::RemoveTree($d)
+    }
+    MkD $d
+}
+function Bin-Count { $n = 0; foreach ($d in 'C', 'W') { $n += @(Get-ChildItem -LiteralPath "$d`:\`$Recycle.Bin" -Recurse -Force -Filter '$I*' -ErrorAction SilentlyContinue).Count }; return $n }
+
+function App([string]$src) {
+    if ($script:app -and (Alive $script:app)) { [void](Set-Loc $script:app $script:r1 $src) }
+    else { $script:r1 = New-Row 'app' '' ''; $script:app = Start-Tc $script:r1 $src 'C:\P\right' }
+    return $script:app
+}
+function End-Life { if (-not $script:app) { return }; End-Row $script:app $script:r1 $null; $script:app = $null; $c = @($script:r1.Reasons + $script:r1.Crash); Out-Row $(if ($c.Count) { 'FAIL' } else { 'PASS' }) 'LIFE' "the program ended with $($script:r1.Exit) $($c -join '; ')" }
+# focuses the item named exactly $path in the left panel (its name is read back through Ctrl+C)
+function Focus-Item($app, [string]$path) {
+    Cmd $app $CM.UNSELECTALL; [void](Sync $app); Key $app $VK.HOME
+    for ($i = 0; $i -lt 12; $i++) {
+        Clear-Clip; Cmd $app $CM.CLIPCOPY; [void](Sync $app); Start-Sleep -Milliseconds 250
+        $f = @(Clip-Files | ForEach-Object { $_ -replace '^\\\\\?\\', '' })
+        if ($f.Count -eq 1 -and $f[0] -ceq $path) { return $true }
+        Key $app $VK.DOWN
+    }
+    return $false
+}
+# answers the windows: @(regex of the text, button regex[, block]); every window is noted; one no pair knows is
+# "unexpected" and is closed. Ends when no window was open for ~2 s
+function Answer($app, [string]$id, [object[]]$answers, $keep = @(), [double]$max = 60) {
+    $script:hits = @(); $script:odd = @(); $quiet = 0; $n = 0; $t = [Diagnostics.Stopwatch]::StartNew()
+    while ($quiet -lt 8 -and $t.Elapsed.TotalSeconds -lt $max) {
+        Start-Sleep -Milliseconds 250
+        if (-not (Alive $app)) { $script:odd += 'the program ended'; return }
+        $open = @(Get-Others $app | Where-Object { $keep -notcontains $_ -and [Tc523.Win]::IsWindowEnabled($_) })
+        if ($open.Count -eq 0) { $quiet++; continue }
+        $quiet = 0
+        $w = @($open | Where-Object { @(Button-Texts $_ | Where-Object { $_ -match '^(Yes|OK|Skip|Retry|Ignore|No|Close|Try Again|All|Ano|Ne|Opakovat|P\u0159esko\u010dit|Zav\u0159\u00edt)$' }).Count -or [Tc523.Win]::Cls($_) -notmatch '^(#32770|OperationStatusWindow)$' })
+        if ($w.Count -eq 0) { continue }   # progress
+        Start-Sleep -Milliseconds 350; $n++
+        if (-not [Tc523.Win]::IsWindow($w[0])) { continue }
+        $txt = Describe $w[0]; [void](Shot "$Label`_$id`_$n" $w[0]); $hit = $false; Log "WIN $id $txt"
+        foreach ($a in $answers) { if ($txt -match $a[0]) { $script:hits += $a[0]; if ($a.Count -gt 2) { & $a[2] }; [void](Click-Rx $w[0] $a[1]); $hit = $true; break } }
+        if (-not $hit) { $script:odd += $txt; if (-not (Click-Rx $w[0] '^(Cancel|Skip|OK|Close|Zru\u0161it)$')) { [void][Tc523.Win]::Post($w[0], 0x0010, 0, 0) } }
+        Start-Sleep -Milliseconds 350
+        if ($n -gt 15) { return }
+    }
+}
+function Judge([string]$id, [bool]$ok, [string]$text, [switch]$Record) {
+    $v = $(if ($Record) { 'INFO' } elseif ($ok -and $script:odd.Count -eq 0) { 'PASS' } else { 'FAIL' })
+    Out-Row $v $id ("asked [$($script:hits -join ',')] $text" + $(if ($script:odd.Count) { ' UNEXPECTED ' + ($script:odd -join ' || ') } else { '' }))
+    if ($script:app -and -not (Alive $script:app)) { End-Life }
+}
+MkD 'C:\P\right'
+$S = 'C:\P\s'
+function Twins([string]$d) { MkD $d; Put "$d\twin." 'dotted'; Put "$d\twin" 'plain'; Put "$d\gap " 'spaced'; Put "$d\gap" 'nospace' }
+function ShowT([string]$d) { return "twin.='$(St "$d\twin.")' twin='$(St "$d\twin")' gap_='$(St "$d\gap ")' gap='$(St "$d\gap")'" }
+$allT = "twin.='dotted' twin='plain' gap_='spaced' gap='nospace'"
+$refused = 'read the name of this item as a different name'
+
+# ---- A
+function A-Row([string]$id, [string]$item, [int]$cmd, [int]$key, [scriptblock]$prep) {
+    if (-not (Want $id)) { return }
+    Wipe $S; & $prep; $dir = Split-Path $item
+    $app = App $dir; $f = Focus-Item $app $item
+    $before = @(Get-Process | ForEach-Object { $_.Id })
+    if ($key) { $l = Left-List $app; [void][Tc523.Win]::Post($l, 0x0100, $key, 1); [void][Tc523.Win]::Post($l, 0x0101, $key, 0xC0000001) } else { Cmd $app $cmd }
+    Answer $app $id @(, @($refused, '^OK$'))
+    $new = @(Get-Process | Where-Object { $before -notcontains $_.Id -and $_.ProcessName -match '^(notepad|OpenWith|rundll32)$' })
+    foreach ($x in $new) { try { $x.Kill() } catch {} }
+    Judge $id ($f -and $script:hits.Count -eq 1 -and $new.Count -eq 0) "focused $f; programs started [$(($new | ForEach-Object ProcessName) -join ',')]"
+}
+A-Row 'A-OPEN' "$S\twin." 0 0x0D { Twins $S }
+A-Row 'A-EDIT' "$S\twin." 743 0 { Twins $S }
+A-Row 'A-PROP' "$S\twin." 812 0 { Twins $S }
+A-Row 'A-MENU' "$S\twin." 858 0 { Twins $S }
+A-Row 'A-MENUIN' "$S\dir.\x.txt" 858 0 { MkD "$S\dir."; MkD "$S\dir"; Put "$S\dir.\x.txt" 'in dotted'; Put "$S\dir\x.txt" 'in plain' }
+# controls: a window / a menu of the ordinary item appears
+foreach ($c in @(@('A-PROPCTL', 812), @('A-MENUCTL', 858))) {
+    if (-not (Want $c[0])) { continue }
+    Wipe $S; Twins $S; $app = App $S; $f = Focus-Item $app "$S\twin"; $known = @(Get-Tops $app); Cmd $app $c[1]
+    $w = Wait-NewWin $app $known 12; $txt = $(if ($w -ne [IntPtr]::Zero) { Describe $w } else { '' }); [void](Shot "$Label`_$($c[0])" $w)
+    $script:hits = @(); $script:odd = @()
+    if ($c[1] -eq 858) { [P542.In]::keybd_event(0x1B, 0, 0, [UIntPtr]::Zero); [P542.In]::keybd_event(0x1B, 0, 2, [UIntPtr]::Zero); Start-Sleep -Milliseconds 400; if ([Tc523.Win]::IsWindow($w)) { [void][Tc523.Win]::Post($w, 0x0100, 0x1B, 1) } } else { [void][Tc523.Win]::Post($w, 0x0010, 0, 0) }
+    Start-Sleep -Milliseconds 600
+    Judge $c[0] ($f -and $w -ne [IntPtr]::Zero -and $txt -notmatch $refused) "focused $f; window $txt"
+}
+# a real drag with the sandbox's mouse: from the focused row of the left list to the middle of the right one
+function Drag-Row([string]$id, [string]$name, [string]$text) {
+    if (-not (Want $id)) { return }
+    Wipe $S; Twins $S; Put "$S\plain.txt" 'ordinary'; Wipe 'C:\P\right'; $app = App $S; [void](Set-Loc $app $script:r1 'C:\P\right' $CM.RIGHT_CHANGEDIR)
+    $f = Focus-Item $app "$S\$name"; $m = Get-Main $app; [void][P542.In]::SetForegroundWindow($m)
+    $lists = @([Tc523.Win]::Kids($m) | Where-Object { [Tc523.Win]::Cls($_) -eq $ListClass -and [Tc523.Win]::IsWindowVisible($_) } | Sort-Object { $r = New-Object Tc523.Win+RECT; [void][Tc523.Win]::GetWindowRect($_, [ref]$r); $r.Left })
+    $rl = New-Object Tc523.Win+RECT; [void][Tc523.Win]::GetWindowRect($lists[0], [ref]$rl); $rr = New-Object Tc523.Win+RECT; [void][Tc523.Win]::GetWindowRect($lists[1], [ref]$rr)
+    # the row: a click on each row until the clipboard names the item
+    $y = -1
+    for ($yy = $rl.Top + 8; $yy -lt $rl.Top + 220; $yy += 8) {
+        [void][P542.In]::SetCursorPos($rl.Left + 30, $yy); Start-Sleep -Milliseconds 60
+        [P542.In]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); [P542.In]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 620   # no double click
+        if ((@(Selected-Files $app) -replace '^\\\\\?\\', '') -ceq "$S\$name") { $y = $yy; break }
+    }
+    if ($y -lt 0) { $script:hits = @(); $script:odd = @(); Out-Row 'NOTDRIVEN' $id 'the mouse did not reach the item'; return }
+    $tx = [int](($rr.Left + $rr.Right) / 2); $ty = [int](($rr.Top + $rr.Bottom) / 2)
+    [void][P542.In]::SetCursorPos($rl.Left + 30, $y); [P542.In]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 200
+    for ($i = 1; $i -le 20; $i++) { [void][P542.In]::SetCursorPos([int]($rl.Left + 30 + ($tx - $rl.Left - 30) * $i / 20), [int]($y + ($ty - $y) * $i / 20)); [P542.In]::mouse_event(1, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 40 }
+    Start-Sleep -Milliseconds 400; [P542.In]::keybd_event(0x11, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 200   # Ctrl = copy
+    [P542.In]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 400; [P542.In]::keybd_event(0x11, 0, 2, [UIntPtr]::Zero)
+    Answer $app $id @(@('Copy', '^(OK|Yes)$'), @('Confirm', '^(OK|Yes)$'))
+    $names = @([Tc523.LP]::Names('C:\P\right')) -join ','
+    Judge $id ($names -ceq $name -and (St "C:\P\right\$name") -eq $text -and (St "$S\$name") -eq $text) "target holds [$names] '$(St "C:\P\right\$name")'; source '$(St "$S\$name")'"
+}
+Drag-Row 'A-DRAGCTL' 'plain.txt' 'ordinary'
+Drag-Row 'A-DRAG' 'twin.' 'dotted'
+
+# ---- the Find window: opens it, searches $mask in $where, selects all; returns the window
+function Open-Find($app, [string]$mask, [string]$where) {
+    $known = @(Get-Tops $app); Cmd $app $CM.FIND; $d = Wait-NewWin $app $known 15; if ($d -eq [IntPtr]::Zero) { return $d }
+    [void](Set-Field $d 2505 $mask); [void](Set-Field $d 2501 $where); [void][Tc523.Win]::Post($d, 0x0111, 1, 0)
+    $lv = @([Tc523.Win]::Kids($d) | Where-Object { [Tc523.Win]::GetDlgCtrlID($_) -eq 2510 })[0]; $script:lv = $lv
+    $last = -1; for ($i = 0; $i -lt 30; $i++) { Start-Sleep -Milliseconds 300; $n = [Tc523.Win]::LvCount($lv); if ($n -gt 0 -and $n -eq $last) { break }; $last = $n }
+    [void][Tc523.Win]::Post($d, 0x0111, 2231, 0); Start-Sleep -Milliseconds 400
+    return $d
+}
+function Close-Find($d) { [void][Tc523.Win]::Post($d, 0x0010, 0, 0); [void](Wait-Until { -not [Tc523.Win]::IsWindow($d) } 10 100) }
+if (Want 'A-FINDCOPY') {
+    Wipe $S; Twins $S; $app = App $S; $d = Open-Find $app 'twin*;gap*' $S; Clear-Clip; [void][Tc523.Win]::Post($d, 0x0111, 2230, 0); Start-Sleep -Milliseconds 900
+    $f = @(Clip-Files | Sort-Object); $want = @("\\?\$S\gap ", "\\?\$S\twin.", "$S\gap", "$S\twin" | Sort-Object); $script:hits = @(); $script:odd = @(); Close-Find $d
+    Judge 'A-FINDCOPY' (($f -join '|') -ceq ($want -join '|')) "clipboard [$($f -join '|')]"
+}
+if (Want 'A-FINDPROP') {
+    Wipe $S; Put "$S\twin." 'dotted'; Put "$S\twin" 'plain'; $app = App $S; $d = Open-Find $app 'twin*' $S; [void][Tc523.Win]::Post($d, 0x0111, 2249, 0)
+    Answer $app 'A-FINDPROP' @(, @($refused, '^OK$')) @($d); Close-Find $d
+    Judge 'A-FINDPROP' ($script:hits.Count -eq 1) 'Properties of [twin., twin]'
+}
+
+# ---- B
+$confirm = @("Are you sure you want to|Recycle Bin\?", '^Yes$')
+$aside = 'permanently'
+function Del($app, [string]$id, [object[]]$answers) { Cmd $app $CM.SELECTALL; [void](Sync $app); Start-Sleep -Milliseconds 250; Cmd $app $CM.DELETE; Answer $app $id $answers }
+# the question about the items set aside comes first in the list: both texts speak of a Recycle Bin
+$yes = @($aside, '^Yes$'); $no = @($aside, '^No$')
+function B-Row([string]$id, [scriptblock]$prep, [object[]]$answers, [scriptblock]$check) {
+    if (-not (Want $id)) { return }
+    Wipe $S; & $prep; $script:bin = Bin-Count; $app = App $S; Del $app $id $answers; $v = & $check
+    Judge $id $v[0] "$($v[1]); recycled $((Bin-Count) - $script:bin)"
+    if (Alive $app) { [void](Set-Loc $app $script:r1 'C:\P') }
+}
+$gone = { @((-not (There "$S\D") -and $script:hits -contains $aside), "D there $(There "$S\D")") }
+B-Row 'B-DOT' { MkD "$S\D"; Put "$S\D\dot." 'd'; Put "$S\D\a.txt" 'a' } @($yes, $confirm) $gone
+B-Row 'B-DOTNO' { MkD "$S\D"; Put "$S\D\dot." 'd'; Put "$S\D\a.txt" 'a' } @($no, $confirm) { @(((St "$S\D\dot.") -eq 'd' -and (St "$S\D\a.txt") -eq 'a' -and $script:hits -contains $aside), "dot. '$(St "$S\D\dot.")' a.txt '$(St "$S\D\a.txt")'") }
+B-Row 'B-TWIN' { Twins "$S\D" } @($yes, $confirm) { @((-not (There "$S\D") -and $script:hits -notcontains $aside -and (Bin-Count) -eq $script:bin + 1), "D there $(There "$S\D")") }
+B-Row 'B-MIX' { MkD "$S\D"; Put "$S\D\dot." 'd'; Put "$S\o.txt" 'o'; MkD "$S\E"; Put "$S\E\e.txt" 'e' } @($yes, $confirm) { @((@([Tc523.LP]::Names($S)).Count -eq 0 -and $script:hits -contains $aside -and (Bin-Count) -eq $script:bin + 2), "left [$(@([Tc523.LP]::Names($S)) -join ',')]") }
+B-Row 'B-LINK' { Wipe 'C:\P\real'; Put 'C:\P\real\keep.txt' 'keep'; MkD "$S\D\sub"; Put "$S\D\dot." 'd'; & cmd.exe /c "mklink /j $S\D\J C:\P\real" | Out-Null; & cmd.exe /c "mklink /j $S\D\sub\J2 C:\P\real" | Out-Null } @($yes, $confirm) { @((-not (There "$S\D") -and (St 'C:\P\real\keep.txt') -eq 'keep'), "D there $(There "$S\D"); the junctions' folder keeps '$(St 'C:\P\real\keep.txt')'") }
+B-Row 'B-LOCK' { MkD "$S\D"; Put "$S\D\dot." 'd'; Put "$S\D\locked.txt" 'l'; Put "$S\D\a.txt" 'a' } @(@($aside, '^Yes$', { $script:fs = [IO.File]::Open("$S\D\locked.txt", 'Open', 'Read', 'None') }), $confirm, @('Error Deleting File', '^Skip$'), @('Error Deleting', '^Skip$', { $script:fs.Close() })) { try { $script:fs.Close() } catch {}; @(((There "$S\D\locked.txt") -and -not (There "$S\D\dot.") -and -not (There "$S\D\a.txt")), "left [$(@([Tc523.LP]::Names("$S\D")) -join ',')]") }
+B-Row 'B-HIDDEN' { MkD "$S\D\H"; MkD "$S\D\E"; Put "$S\D\dot." 'd'; Put "$S\D\H\in.txt" 'in'; Put "$S\D\E\e.txt" 'e'; & attrib.exe +h "$S\D\H" } @(@('hidden|system', '^No$'), $yes, $confirm) { @(((St "$S\D\H\in.txt") -eq 'in' -and -not (There "$S\D\dot.") -and -not (There "$S\D\E") -and $script:hits -contains 'hidden|system'), "left in D [$(@([Tc523.LP]::Names("$S\D")) -join ',')]") }
+B-Row 'B-LONG' { $n = 'n' * 250; MkD "$S\D\$n\$n\$n"; Put "$S\D\$n\$n\$n\x.txt" 'x' } @($yes, $confirm) $gone
+B-Row 'B-CTL' { MkD "$S\D"; Put "$S\D\a.txt" 'a'; Put "$S\o.txt" 'o' } @($yes, $confirm) { @((@([Tc523.LP]::Names($S)).Count -eq 0 -and $script:hits -notcontains $aside -and (Bin-Count) -eq $script:bin + 2), "left [$(@([Tc523.LP]::Names($S)) -join ',')]") }
+if (Want 'B-CON') { Wipe $S; Put "$S\CON" 'con'; $b = Bin-Count; $app = App $S; Del $app 'B-CON' @($yes, $confirm); Judge 'B-CON' $true "CON there $(There "$S\CON"); recycled $((Bin-Count) - $b)" -Record; [void](Set-Loc $app $script:r1 'C:\P') }
+function Find-Del([string]$id, [string]$mask, [bool]$shift, [scriptblock]$prep, [object[]]$answers, [scriptblock]$check) {
+    if (-not (Want $id)) { return }
+    Wipe $S; & $prep; $script:bin = Bin-Count; $app = App 'C:\P'; $d = Open-Find $app $mask $S; $n = [Tc523.Win]::LvCount($script:lv)
+    if ($shift) { [void][P542.In]::SetForegroundWindow($d); Start-Sleep -Milliseconds 300; [P542.In]::keybd_event(0x10, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 250 }
+    [void][Tc523.Win]::Post($d, 0x0111, 2282, 0)
+    if ($shift) { Start-Sleep -Milliseconds 600; [P542.In]::keybd_event(0x10, 0, 2, [UIntPtr]::Zero) }
+    Answer $app $id $answers @($d); $left = [Tc523.Win]::LvCount($script:lv); $en = [Tc523.Win]::IsWindowEnabled($d); Close-Find $d
+    $v = & $check; Judge $id ($v[0] -and $en) "found $n, listed after $left, the window enabled $en; $($v[1]); recycled $((Bin-Count) - $script:bin)"
+}
+$dgone = { @((-not (There "$S\D") -and $left -eq 0), "D there $(There "$S\D")") }
+Find-Del 'B-FIND' 'D' $false { MkD "$S\D"; Put "$S\D\dot." 'd'; Put "$S\D\a.txt" 'a' } @($yes, $confirm) $dgone
+Find-Del 'B-FINDNEST' '*' $true { MkD "$S\D\sub"; Put "$S\D\dot." 'd'; Put "$S\D\sub\a.txt" 'a' } @(, @('Are you sure', '^Yes$')) $dgone
+Find-Del 'B-FINDSHIFT' 'twin.' $true { Put "$S\twin." 'dotted'; Put "$S\twin" 'plain' } @(, @('Are you sure', '^Yes$')) { @((-not (There "$S\twin.") -and (St "$S\twin") -eq 'plain'), "twin. there $(There "$S\twin."); twin '$(St "$S\twin")'") }
+Find-Del 'B-FINDSHCTL' 'o.txt' $true { Put "$S\o.txt" 'o' } @(, @('o\.txt|DirectUI|uia', '^(Yes|Ano)$')) { @((-not (There "$S\o.txt") -and (Bin-Count) -eq $script:bin), "o.txt there $(There "$S\o.txt")") }
+
+# ---- C
+function C-Row([string]$id, [int]$cmd, [string]$tgt, [scriptblock]$prep, [string]$field, [object[]]$answers, [scriptblock]$check, [string]$item = '') {
+    if (-not (Want $id)) { return }
+    Wipe $S; Wipe $tgt; & $prep; $app = App $S
+    if ($item) { $f = Focus-Item $app $item } else { $f = $true; Cmd $app $CM.SELECTALL; [void](Sync $app); Start-Sleep -Milliseconds 250 }
+    $known = @(Get-Tops $app); Cmd $app $cmd; $d = Wait-NewWin $app $known 15; $okf = Set-Field $d 210 $field
+    [void][Tc523.Win]::Post($d, 0x0111, 1, 0); [void](Wait-Until { -not [Tc523.Win]::IsWindow($d) } 5 50)
+    Answer $app $id $answers; $v = & $check; Judge $id ($v[0] -and $okf -and $f) $v[1]
+    if (Alive $app) { [void](Set-Loc $app $script:r1 'C:\P') }
+}
+$T = 'C:\P\t'
+C-Row 'C-COPY' $CM.COPY $T { Twins $S; Put "$S\twin.:note" 'stream' } "$T\" @() { @(((ShowT $T) -ceq $allT -and (ShowT $S) -ceq $allT -and (St "$T\twin.:note") -eq 'stream'), "target $(ShowT $T) stream '$(St "$T\twin.:note")'") }
+C-Row 'C-COPYFAT' $CM.COPY 'V:\t' { Twins $S } 'V:\t\' @() { @(((ShowT 'V:\t') -ceq $allT), "target $(ShowT 'V:\t')") }
+C-Row 'C-BESIDE' $CM.COPY $T { Put "$S\twin." 'dotted'; Put "$T\twin" 'old' } "$T\" @() { @(((St "$T\twin.") -eq 'dotted' -and (St "$T\twin") -eq 'old'), "target $(ShowT $T)") }
+C-Row 'C-OVER' $CM.COPY $T { Put "$S\twin." 'dotted'; Put "$T\twin." 'old'; Put "$T\twin" 'keep' } "$T\" @(, @('Confirm File Overwrite', '^Yes$')) { @(((St "$T\twin.") -eq 'dotted' -and (St "$T\twin") -eq 'keep' -and $script:hits.Count -eq 1), "target $(ShowT $T)") }
+$mv = { @(((ShowT $tg) -ceq $allT -and @([Tc523.LP]::Names($S)).Count -eq 0), "target $(ShowT $tg); source left [$(@([Tc523.LP]::Names($S)) -join ',')]") }
+$tg = $T; C-Row 'C-MOVE' $CM.MOVE $T { Twins $S } "$T\" @() $mv
+$tg = 'W:\t'; C-Row 'C-MOVEVOL' $CM.MOVE 'W:\t' { Twins $S } 'W:\t\' @() $mv
+C-Row 'C-NEWNAME' $CM.COPY $T { Put "$S\plain.txt" 'ordinary' } "$T\new." @(, @('.', '^(Skip|OK|Cancel)$')) { @((@([Tc523.LP]::Names($T)).Count -eq 0 -and $script:hits.Count -ge 1), "target holds [$(@([Tc523.LP]::Names($T)) -join ',')]") }
+End-Life
+if (Want 'C-PERM') {
+    $script:ConfigDword = @{ 'Use Recycle Bin' = 0 }
+    Wipe $S; Twins $S; $app = App $S; $f = Focus-Item $app "$S\twin."; Cmd $app $CM.DELETE
+    Answer $app 'C-PERM' @(, @('Are you sure', '^Yes$'))
+    Judge 'C-PERM' ($f -and (ShowT $S) -ceq "twin.='-' twin='plain' gap_='spaced' gap='nospace'") "left $(ShowT $S)"
+    End-Life
+}
+[IO.File]::WriteAllText("C:\map\out\DONE_$Label", 'done')

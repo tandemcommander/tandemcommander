@@ -1914,7 +1914,7 @@ STRINGTABLE
  
  IDS_RECYCLEBINERROR, "Unable to send file or directory to the Recycle Bin because it has invalid name.\n\nInvalid part of name: ""%s""\n\nHint: Try to rename it before sending to the Recycle Bin or delete it permanently (try Shift+Delete key)."
  IDS_CONFIRM_RECYCLE, "Are you sure you want to move %s to the Recycle Bin?"
- IDS_SHDEL_SETASIDE, "Windows cannot move these items to the Recycle Bin (their paths are too long for it, they are too large for it, or their drive has no Recycle Bin):\n\n%s\n\nDo you want to delete them permanently? They cannot be restored."
+ IDS_SHDEL_SETASIDE, "Windows cannot move these items to the Recycle Bin (their paths are too long for it, they are too large for it, they contain names it cannot handle, or their drive has no Recycle Bin):\n\n%s\n\nDo you want to delete them permanently? They cannot be restored."
  IDS_SHDEL_NOTDELETED, "These items were not deleted (%d):\n\n%s"
  IDS_SHDEL_ANDMORE, "... and %d more"
  IDS_RECYCLE_TOOLONGFILE, "Windows cannot move this item to the Recycle Bin (its path is too long for it, it is too large for it, or its drive has no Recycle Bin); it was not deleted."
@@ -1922,6 +1922,7 @@ STRINGTABLE
  IDS_UNABLETORESOLVELINK, "unable to resolve link"
  IDS_VOLMOUNTPOINT, "volume mount point"
  IDS_PLUGREQ111_NOFILECOMP, "Files cannot be compared: the File Comparator plugin is not installed."
+ IDS_SHELLNAME_REFUSED, "Windows and other programs read the name of this item as a different name, so this command could use a different item:\n\n%s\n\nNothing was done. The program's own commands work with the item: View, Copy, Move, Rename and the permanent Delete (Shift+Delete)."
  
  IDS_DELFILESAFTERPACKINGNOLINKS, "You are trying to move selected files and directories to archive. This is not possible because selection contains link to directory (junction point, volume mount point, or symbolic link). Please continue without deleting files from disk after packing to archive.\n\nLink: %s"
  IDS_DELFILESAFTERPACKINGUNREADABLE, "You are trying to move selected files and directories to archive. This is not possible because a directory in the selection cannot be read, so it cannot be checked for links to directories. Files will not be deleted from disk. Please continue without deleting files from disk after packing to archive.\n\nDirectory: %s"

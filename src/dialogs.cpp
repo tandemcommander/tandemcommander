@@ -591,6 +591,12 @@ CProgressDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
         SetWindowIcon();
 
+        if (RunningInOwnThread && Parent != NULL) // feature 542: modal to a Find window - its parent would stay disabled
+        {
+            EnableWindow(GetDlgItem(HWindow, IDB_MINIMIZE), FALSE);
+            EnableMenuItem(GetSystemMenu(HWindow, FALSE), SC_MINIMIZE, MF_BYCOMMAND | MF_GRAYED);
+        }
+
         SetDlgTitle(FALSE);
         if ((OperationText = new CStaticText(HWindow, IDS_OPERATION, STF_CACHED_PAINT)) == NULL)
             TRACE_E(LOW_MEMORY);
@@ -1306,7 +1312,8 @@ MENU_TEMPLATE_ITEM ProgressDialogMenu2[] =
     case WM_USER_PROGRDLGEND: // probably needless on W2K+: we had to delay the dialog termination a bit
     {
         uMsg = WM_COMMAND;
-        if (RunningInOwnThread && !Configuration.AlwaysOnTop && GetForegroundWindow() == HWindow)
+        // feature 542: closing a modal dialog activates its parent (disabled now: it would be skipped here)
+        if (RunningInOwnThread && Parent == NULL && !Configuration.AlwaysOnTop && GetForegroundWindow() == HWindow)
         {
             // Prior to Windows Vista we only called GetNextWindow(), which was enough to reach the next window in the Z-order.
             // Vista introduced new hidden helper windows such as "MSCTFIME UI" and "Default IME" that sit between us and
@@ -1360,7 +1367,7 @@ MENU_TEMPLATE_ITEM ProgressDialogMenu2[] =
             WorkerNotSuspended = NULL;
             HANDLES(CloseHandle(WContinue));
             WContinue = NULL;
-            if (RunningInOwnThread)
+            if (RunningInOwnThread && Parent == NULL) // feature 542: one with a parent is not in the array
                 ProgressDlgArray.ClearDlgWindow(HWindow);
             if (CancelWorker)
                 wParam = IDCANCEL;
@@ -1473,7 +1480,7 @@ MENU_TEMPLATE_ITEM ProgressDialogMenu2[] =
 
         case IDB_MINIMIZE:
         {
-            if (!AcceptCommands)
+            if (!AcceptCommands || RunningInOwnThread && Parent != NULL) // feature 542: modal to a Find window
                 return TRUE;
             AcceptCommands = FALSE;
 

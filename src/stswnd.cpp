@@ -11,6 +11,7 @@
 #include "plugins.h"
 #include "fileswnd.h"
 #include "shellib.h"
+#include "salexactpath.h" // feature 542
 #include "salclip.h" // feature 516
 #include "svg.h"
 #include "gui.h" // feature 069 (F-P3-07): CopyToolTipAnswer
@@ -1498,13 +1499,26 @@ public:
         {
             if (count == 1) // exactly one, as before
             {
-                if ((int)strlen(p) < pathSize) // feature 097: never cut
+                // feature 542: an item in its exact form (a drag of the program, salexactpath.h) is taken as
+                // the program's plain path
+                WCHAR* w = SalU8ToWAlloc(p);
+                WCHAR* plainW = SalExactPathPlainWAlloc(w);
+                char* plain = plainW != NULL ? SalWToU8Alloc(plainW) : NULL;
+                if (w != NULL)
+                    free(w);
+                if (plainW != NULL)
+                    free(plainW);
+                if (plain == NULL)
+                    TRACE_E(LOW_MEMORY); // nothing is taken
+                else if ((int)strlen(plain) < pathSize) // feature 097: never cut
                 {
-                    strcpy(path, p);
+                    strcpy(path, plain);
                     ret = TRUE;
                 }
                 else if (tooLong != NULL)
                     *tooLong = TRUE;
+                if (plain != NULL)
+                    free(plain);
             }
             free(p);
         }

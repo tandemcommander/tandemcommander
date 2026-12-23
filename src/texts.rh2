@@ -2685,6 +2685,8 @@
 #define IDS_VOLMOUNTPOINT               14171
 // feature 449 (interface 111, CompareFilesW): a free slot of the bundle of 14161
 #define IDS_PLUGREQ111_NOFILECOMP       14172
+// feature 542 (a free slot of the bundle 14160-14175)
+#define IDS_SHELLNAME_REFUSED           14173 // %s = the item Windows would read as another one
 
 // error box title: some error during getting file size of link target
 #define IDS_ERRORGETTINGLINKTGTSIZE     14180

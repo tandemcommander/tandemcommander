@@ -17,6 +17,7 @@
 #include "snooper.h"
 #include "pack.h"
 #include "shellib.h"
+#include "salexactpath.h" // feature 542
 #include "cache.h"
 #include "salheapstr.h" // feature 095
 #include "salfileurl.h" // feature 520
@@ -434,6 +435,8 @@ BOOL CFilesWindow::ClipboardPaste(BOOL onlyLinks, BOOL onlyTest, const char* pas
                     menu->Release();
                     OurClipDataObject = FALSE;
                 }
+                else if (SalPathWin32Alters(shellPastePath)) // feature 542: nothing was pasted, without a word
+                    ShowShellNameRefused(MainWindow->HWindow, shellPastePath);
 
                 //--- refresh directories that are not auto-refreshed
                 // we do not know the source directory (important for "move"), we will rely on

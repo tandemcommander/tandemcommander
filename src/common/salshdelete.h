@@ -74,6 +74,26 @@ inline DWORD SalShDelErrorCode(HRESULT hr)
     return (DWORD)hr;
 }
 
+// Feature 542: TRUE when an item failed because the shell cannot work with a name inside it - the item
+// itself is there, but the shell says that something was not found or that a name or a parameter is not
+// valid: it reads 'dot.' as 'dot' and gives up on the whole folder, which it leaves untouched (measured,
+// specs/542-exact-names-shell-delete/fix-log.md). Such a folder is set aside and offered like the items
+// the Recycle Bin refuses. Used only for a folder known to hold such a name.
+inline BOOL SalShDelCannotHandleNames(HRESULT error, BOOL stillExists)
+{
+    if (!stillExists || !FAILED(error))
+        return FALSE;
+    switch (SalShDelErrorCode(error))
+    {
+    case ERROR_FILE_NOT_FOUND:
+    case ERROR_PATH_NOT_FOUND:
+    case ERROR_INVALID_NAME:
+    case ERROR_INVALID_PARAMETER:
+        return TRUE;
+    }
+    return FALSE;
+}
+
 // at most this many names in a question or a report; the rest is "... and N more"
 #define SALSHDEL_MAX_LISTED 20
 

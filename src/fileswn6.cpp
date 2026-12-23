@@ -23,6 +23,7 @@
 #include "salarcedit.h" // feature 108
 #include "salbkgndcheck.h" // feature 372
 #include "salstreamlist.h" // feature 526
+#include "salexactpath.h"  // feature 542
 
 // helper variables for the dialogs in BuildScriptXXX()
 BOOL ConfirmADSLossAll = FALSE;
@@ -3084,6 +3085,13 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                 return skip;
             }
         }
+        // feature 542: a file named 'dot.' or 'gap ' keeps its name (a name the program made from it -
+        // "Copy of ..." - its ending); a new name with such an ending is refused by the worker
+        if (mapName == NULL ? strcmp(SalPathFindFileName(op.TargetName), fileName) == 0
+                            : SalNameEndingKept(fileName, op.TargetName))
+        {
+            op.OpFlags |= OPFL_IGNORE_INVALID_NAME;
+        }
         // feature 092: a copy onto the same file is recognised by the file system's rule; the
         // move keeps strcmp (the same name in another case is a rename)
         // feature 195: in a case-sensitive folder the name in another case is another name - the
@@ -3118,14 +3126,15 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
         {
             // if the path ends with a space/period, it is invalid and we must not perform the copy,
             // CreateFile trims spaces/periods, potentially resulting in copying a different file or to a different name
-            BOOL invalidSrcName = FileNameIsInvalid(op.SourceName, TRUE);
+            // (feature 542: an existing file with such a name is copied under its own name)
+            BOOL invalidSrcName = FileNameIsInvalid(op.SourceName, TRUE, TRUE);
 
             // optimization "overwrite older" for copying from a slow network to a fast local disk
             // (reading file times over a slow network is much faster when the directory
             // listing is read sequentially instead of querying each file individually)
             if (!invalidSrcName && (srcAndTgtPathsFlags & OPFL_TGTPATH_IS_NET) == 0 && script->OverwriteOlder && fileLastWriteTime != NULL)
             {
-                BOOL invalidTgtName = FileNameIsInvalid(op.TargetName, TRUE);
+                BOOL invalidTgtName = FileNameIsInvalid(op.TargetName, TRUE, (op.OpFlags & OPFL_IGNORE_INVALID_NAME) != 0);
                 if (!invalidTgtName)
                 {
                     HANDLE find;

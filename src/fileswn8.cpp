@@ -20,6 +20,7 @@
 #include <vector>            // feature 454
 #include <string>            // feature 518
 #include "salshdelete.h"     // feature 518
+#include "saldelscript.h"    // feature 542
 
 //
 // ****************************************************************************
@@ -63,6 +64,19 @@ static void ShowRecycleBinNameError518(const char* part)
     }
     else
         SalMessageBox(MainWindow->HWindow, LoadStrU8(IDS_RECYCLEBINERROR), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+}
+
+// feature 542: Esc or the Close button of the wait window during the walk of SalBuildDeleteScript
+static BOOL DeleteScriptCancelled542()
+{
+    if (!UserWantsToCancelSafeWaitWindow())
+        return FALSE;
+    MSG msg; // discard the buffered ESC
+    while (PeekMessage(&msg, NULL, WM_KEYFIRST, WM_KEYLAST, PM_REMOVE))
+        ;
+    int res = SalMessageBox(MainWindow->HWindow, LoadStr(IDS_CANCELOPERATION), LoadStr(IDS_QUESTION), MB_YESNO | MB_ICONQUESTION);
+    UpdateWindow(MainWindow->HWindow);
+    return res == IDYES;
 }
 
 BOOL CFilesWindow::DeleteThroughRecycleBin(int* selection, int selCount, CFileData* oneFile)
@@ -136,13 +150,41 @@ BOOL CFilesWindow::DeleteThroughRecycleBin(int* selection, int selCount, CFileDa
     // Windows asks); what the system will not recycle is set aside, never deleted - the user is
     // asked once about all of it; afterwards every item still there is named
     del.Run(MainWindow->HWindow, SHDEL_RECYCLE, "SEW: CFilesWindow::DeleteThroughRecycleBin");
+    COperations* script = NULL;
     if (!del.UserCancelled() && del.Count(SALSHDEL_SETASIDE) > 0 &&
         SalAskDeleteSetAside(MainWindow->HWindow, del))
     {
-        del.Run(MainWindow->HWindow, SHDEL_PERMANENT, "SEW: CFilesWindow::DeleteThroughRecycleBin (permanent)");
+        // feature 542: the program's own permanent delete, not the shell's - the shell cannot delete all
+        // that its Recycle Bin refused (a name ending with a dot or a space)
+        HWND hFocusedWnd = GetFocus();
+        CreateSafeWaitWindow(LoadStr(IDS_ANALYSINGDIRTREEESC), NULL, 1000, TRUE, MainWindow->HWindow);
+        EnableWindow(MainWindow->HWindow, FALSE);
+        HCURSOR oldCur = SetCursor(LoadCursor(NULL, IDC_WAIT));
+        GetAsyncKeyState(VK_ESCAPE); // initialize GetAsyncKeyState - see help
+
+        script = SalBuildDeleteScript(MainWindow->HWindow, del, DeleteScriptCancelled542);
+
+        // the order and the focus as in FilesAction (a disabled main window would activate another program)
+        EnableWindow(MainWindow->HWindow, TRUE);
+        DestroySafeWaitWindow();
+        HWND hwnd = GetForegroundWindow();
+        while (hwnd != NULL && hwnd != MainWindow->HWindow)
+            hwnd = GetParent(hwnd);
+        if (hwnd == MainWindow->HWindow)
+            SetFocus(hFocusedWnd);
+        SetCursor(oldCur);
     }
     del.Trace("panel");
-    SalReportShellDelete(MainWindow->HWindow, del);
+    SalReportShellDelete(MainWindow->HWindow, del); // the worker reports its own errors
+    if (script != NULL)
+    {
+        char caption[50];
+        lstrcpyn(caption, LoadStr(IDS_DELETE), _countof(caption));
+        script->SetWorkPath1(GetPath(), TRUE); // the refresh of directories that are not auto-refreshed
+        if (!StartProgressDialog(script, caption, NULL, NULL))
+            FreeScript(script);
+        UpdateWindow(MainWindow->HWindow);
+    }
 
     return FALSE; // we keep the selection (the items deleted vanish with the refresh)
 }

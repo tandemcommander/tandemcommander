@@ -334,7 +334,7 @@ protected:
     void SetWindowIcon();
 
 protected:
-    BOOL RunningInOwnThread;                // TRUE/FALSE = dialog runs in its own thread ("background") / dialog runs in the main thread and is modal to its parent (usually one of the panels)
+    BOOL RunningInOwnThread;                // TRUE/FALSE = dialog runs in its own thread ("background") / dialog runs in the main thread and is modal to its parent (usually one of the panels); feature 542: TRUE with a parent = modal to a Find window, in that window's thread
     CStartProgressDialogData* ProgrDlgData; // non-NULL only if the dialog runs in its own thread and the main thread hasn't been resumed yet (waiting for dialog opening and operation start)
 
     HANDLE Worker;                // worker thread associated with this dialog (NULL if it doesn't exist yet/any more)

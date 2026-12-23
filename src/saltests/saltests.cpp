@@ -34870,6 +34870,7 @@ static void TestDarkControls512()
 #include "pwd531_tests.inc"  // feature 531: stored passwords, the questions at SSH login
 #include "dirstreams539_tests.inc" // feature 539: a folder's streams merged into an existing folder
 #include "menuloop540_tests.inc"   // feature 540: a window closed while its menu is open
+#include "exact542_tests.inc"      // feature 542: names ending with a dot or a space
 
 // feature 535: the tests build their folders below the temporary folder and compare paths with the ones
 // the system resolves. Where TEMP is an 8.3 path (GitHub's runners: C:\Users\RUNNER~1\...) both differ,
@@ -35236,6 +35237,7 @@ int main(int argc, char** argv)
     TestKbdInt531();
     RunTests539();
     RunTests540();
+    RunTests542();
     TestImageBuf537();
 
     printf("saltests: %d checks, %d failed\n", g_checks, g_failures);

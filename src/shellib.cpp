@@ -18,6 +18,7 @@ extern "C"
 #include "salfolderpick.h" // feature 453
 #include "salexactpath.h"  // feature 523
 #include "salshellname.h"  // feature 526
+#include "common/salshdelete.h" // feature 542: SalShDelDisplayCut
 
 // original location in fileswnd.h (kept here only because of MakeCopyOfName in CImpDropTarget::ProcessClipboardData)
 extern BOOL OurClipDataObject; // TRUE when "paste" is done with our IDataObject
@@ -573,9 +574,23 @@ BOOL IsSimpleSelection(IDataObject* pDataObject, CDragDropOperData* namesList)
                             if (data->fWide)
                             {
                                 wchar_t* prefix = prefixBuf;
-                                const wchar_t* fileW = (wchar_t*)(((char*)data) + data->pFiles);
+                                const wchar_t* itemW = (wchar_t*)(((char*)data) + data->pFiles);
+                                WCHAR* plainW = NULL;
                                 while (1) // double null terminated, assumes no empty strings (start)
                                 {
+                                    // feature 542: an item in its exact form (\\?\C:\dir\twin., from a drag or
+                                    // Ctrl+C of the program) is read as the program's plain path, so that it
+                                    // shares its folder with the other items
+                                    if (plainW != NULL)
+                                        free(plainW);
+                                    plainW = SalExactPathPlainWAlloc(itemW);
+                                    if (plainW == NULL)
+                                    {
+                                        TRACE_E(LOW_MEMORY);
+                                        ret = FALSE;
+                                        break;
+                                    }
+                                    const wchar_t* fileW = plainW;
                                     if (*fileW == 0) // no more names, success!
                                     {
                                         if (namesList != NULL) // add the common path of all names to namesList
@@ -685,8 +700,10 @@ BOOL IsSimpleSelection(IDataObject* pDataObject, CDragDropOperData* namesList)
                                         break;
                                     }
 
-                                    fileW = FindNextString(fileW);
+                                    itemW = FindNextString(itemW);
                                 }
+                                if (plainW != NULL)
+                                    free(plainW);
                             }
                             else
                             {
@@ -1796,6 +1813,15 @@ ITEMIDLIST** CreateItemIdList(LPSHELLFOLDER folder, int files,
             pidl = NULL;
             break;
         }
+        // feature 542: no shell object is ever made for a name the shell reads as another item - any
+        // component (a tree row's 'dir.\in.txt'), whoever asks. The callers tell the user
+        // (ShellNamesRefused); this is the last guard
+        if (fileName == NULL || SalRelPathWin32Alters(fileName, fileName + strlen(fileName)))
+        {
+            TRACE_I("CreateItemIdList: the shell would read this name as another item: " << (fileName != NULL ? fileName : "(null)"));
+            pidl = NULL;
+            break;
+        }
         pidl = (ITEMIDLIST*)GetItemIdListForFileName(folder, fileName, addUNCPrefix, useEnumForPIDLs, enumNamePrefix);
         if (pidl != NULL)
             list[i] = pidl;
@@ -1838,8 +1864,8 @@ BOOL GetShellFolder(const char* dir, IShellFolder*& shellFolderObj, LPITEMIDLIST
     LPSHELLFOLDER desktop;
     // if the path contains components ending with spaces or dots, the shell will not return
     // the folder for the requested path, but only for the path created by trimming those
-    // spaces/dots, so we should give up on it early...
-    if (PathContainsValidComponents((char*)dir, FALSE))
+    // spaces/dots, so we should give up on it early... (feature 542: also a bare device name)
+    if (PathContainsValidComponents((char*)dir, FALSE) && !SalPathWin32Alters(dir))
     {
         if (SUCCEEDED((ret = SHGetDesktopFolder(&desktop))))
         {
@@ -2086,6 +2112,194 @@ BOOL GetShellFolder(const char* dir, IShellFolder*& shellFolderObj, LPITEMIDLIST
         }
         return FALSE;
     }
+}
+
+//*****************************************************************************
+//
+// CShellItemPaths (feature 542)
+//
+
+#define SALCF_EXACTPATHS "SalExactPathList" // the mark of CShellItemPaths::CreateDataObject
+
+BOOL CShellItemPaths::Collect(const char* rootDir, int files, CEnumFileNamesFunction nextFile, void* param)
+{
+    try
+    {
+        Paths.clear();
+        std::string root = rootDir;
+        if (root.empty() || root.back() != '\\')
+            root += '\\';
+        Paths.reserve(files);
+        for (int i = 0; i < files; i++)
+        {
+            const char* name = nextFile(i, param);
+            if (name == NULL)
+            {
+                TRACE_E("CShellItemPaths::Collect(): a name is missing");
+                Paths.clear();
+                return FALSE;
+            }
+            Paths.push_back(root + name);
+        }
+        return files > 0;
+    }
+    catch (...)
+    {
+        TRACE_E(LOW_MEMORY);
+        Paths.clear();
+        return FALSE;
+    }
+}
+
+const char* CShellItemPaths::FirstAltered() const
+{
+    for (const std::string& p : Paths)
+        if (SalPathWin32Alters(p.c_str()))
+            return p.c_str();
+    return NULL;
+}
+
+BOOL CShellItemPaths::AnyLong() const
+{
+    for (const std::string& p : Paths)
+        if (!SalPathFitsU8(p.c_str(), SAL_PATHFIT_CLASSIC))
+            return TRUE;
+    return FALSE;
+}
+
+HGLOBAL CShellItemPaths::BuildDropFiles() const
+{
+    int count = (int)Paths.size();
+    if (count == 0)
+        return NULL;
+    char** paths = (char**)calloc(count, sizeof(char*));
+    if (paths == NULL)
+        return NULL;
+    BOOL ok = TRUE;
+    for (int i = 0; i < count && ok; i++)
+    {
+        paths[i] = SalExactPathU8Alloc(Paths[i].c_str());
+        ok = paths[i] != NULL;
+    }
+    HGLOBAL hDrop = ok ? SalBuildWideDropFiles(paths, count) : NULL;
+    for (int i = 0; i < count; i++)
+        free(paths[i]);
+    free(paths);
+    return hDrop;
+}
+
+IDataObject* CShellItemPaths::CreateDataObject() const
+{
+    HGLOBAL hDrop = BuildDropFiles();
+    if (hDrop == NULL)
+    {
+        TRACE_E("CShellItemPaths::CreateDataObject(): the list of paths cannot be built");
+        return NULL;
+    }
+    IDataObject* dataObject = NULL;
+    HRESULT hr = SHCreateDataObject(NULL, 0, NULL, NULL, IID_IDataObject, (void**)&dataObject);
+    if (SUCCEEDED(hr) && dataObject != NULL)
+    {
+        FORMATETC formatEtc = {CF_HDROP, NULL, DVASPECT_CONTENT, -1, TYMED_HGLOBAL};
+        STGMEDIUM stgMedium;
+        memset(&stgMedium, 0, sizeof(stgMedium));
+        stgMedium.tymed = TYMED_HGLOBAL;
+        stgMedium.hGlobal = hDrop;
+        hr = dataObject->SetData(&formatEtc, &stgMedium, TRUE); // on success the object owns the block
+        if (SUCCEEDED(hr))
+        {
+            // the mark for IsExactPathsDataObject; without it the drop would only have no effect
+            HGLOBAL hMark = GlobalAlloc(GMEM_MOVEABLE | GMEM_ZEROINIT, sizeof(DWORD));
+            if (hMark != NULL)
+            {
+                formatEtc.cfFormat = (CLIPFORMAT)RegisterClipboardFormat(SALCF_EXACTPATHS);
+                stgMedium.hGlobal = hMark;
+                HRESULT hrMark = dataObject->SetData(&formatEtc, &stgMedium, TRUE);
+                if (FAILED(hrMark))
+                {
+                    TRACE_E("CShellItemPaths::CreateDataObject(): the mark cannot be set: 0x" << std::hex << hrMark << std::dec);
+                    GlobalFree(hMark);
+                }
+            }
+            return dataObject;
+        }
+        dataObject->Release();
+    }
+    TRACE_E("CShellItemPaths::CreateDataObject(): 0x" << std::hex << hr << std::dec);
+    GlobalFree(hDrop);
+    return NULL;
+}
+
+BOOL IsExactPathsDataObject(IDataObject* pDataObject)
+{
+    if (pDataObject == NULL)
+        return FALSE;
+    FORMATETC formatEtc = {(CLIPFORMAT)RegisterClipboardFormat(SALCF_EXACTPATHS), NULL, DVASPECT_CONTENT, -1, TYMED_HGLOBAL};
+    return pDataObject->QueryGetData(&formatEtc) == S_OK;
+}
+
+DWORD CShellItemPaths::PlaceOnClipboard(HWND hOwnerWindow) const
+{
+    HGLOBAL hDrop = BuildDropFiles();
+    if (hDrop == NULL)
+        return ERROR_NOT_ENOUGH_MEMORY;
+    DWORD err = ERROR_SUCCESS;
+    if (OpenClipboard(hOwnerWindow))
+    {
+        EmptyClipboard();
+        if (SetClipboardData(CF_HDROP, hDrop) == NULL)
+            err = GetLastError();
+        CloseClipboard();
+    }
+    else
+    {
+        err = GetLastError();
+        if (err == ERROR_SUCCESS)
+            err = ERROR_ACCESS_DENIED; // another program holds the clipboard
+        TRACE_E("OpenClipboard() has failed!");
+    }
+    if (err != ERROR_SUCCESS)
+        GlobalFree(hDrop);
+    return err;
+}
+
+void ShowShellNameRefused(HWND hParent, const char* path)
+{
+    // a very long path is shown by its beginning and its end, as in the questions of a delete (518)
+    std::string shown;
+    try
+    {
+        int headBytes, tailStart;
+        if (SalShDelDisplayCut(path, 400, 120, 200, &headBytes, &tailStart))
+        {
+            shown.assign(path, headBytes);
+            shown += "...";
+            shown += path + tailStart;
+        }
+        else
+            shown = path;
+    }
+    catch (...)
+    {
+        TRACE_E(LOW_MEMORY);
+    }
+    CSalHeapString text;
+    if (text.Printf(LoadStrU8(IDS_SHELLNAME_REFUSED), shown.c_str()))
+        SalMessageBox(hParent, text.Get(), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+    else
+        SalMessageBox(hParent, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+}
+
+BOOL ShellNamesRefused(HWND hParent, const char* rootDir, int files, CEnumFileNamesFunction nextFile, void* param)
+{
+    CShellItemPaths paths;
+    if (!paths.Collect(rootDir, files, nextFile, param))
+        return FALSE; // low memory: CreateItemIdList refuses such a name itself
+    const char* altered = paths.FirstAltered();
+    if (altered == NULL)
+        return FALSE;
+    ShowShellNameRefused(hParent, altered);
+    return TRUE;
 }
 
 //*****************************************************************************
@@ -2422,7 +2636,9 @@ void OpenFolderAndFocusItem(HWND hOwnerWindow, const char* dir, const char* item
     strcpy(mydir, dir);
     if (item[0] != 0)
         SalPathAppend(mydir, item, mydir.Size());
-    if (PathContainsValidComponents(mydir.Get(), FALSE))
+    if (!PathContainsValidComponents(mydir.Get(), FALSE) || SalPathWin32Alters(mydir.Get()))
+        ShowShellNameRefused(hOwnerWindow, mydir.Get()); // feature 542: refused as before, but not silently
+    else
     {
         BOOL useOldMethod = TRUE; // SHOpenFolderAndSelectItems is supported from XP onward, and we still run on W2K and XP without SPx
         if (item[0] != 0)         // if no item should be selected, avoid using SHOpenFolderAndSelectItems because it would display the parent directory (see MSDN)
@@ -2495,8 +2711,6 @@ void OpenFolderAndFocusItem(HWND hOwnerWindow, const char* dir, const char* item
             }
         }
     }
-    else
-        TRACE_I("OpenFolderAndFocusItem: unable to open folder for path containing invalid components: \"" << mydir.Get() << "\"");
 }
 
 //*****************************************************************************

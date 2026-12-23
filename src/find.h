@@ -67,6 +67,7 @@ extern HACCEL FindDialogAccelTable;
 
 class CFoundFilesListView;
 class CFindDialog;
+class CShellDelete;
 class CMenuPopup;
 class CMenuBar;
 
@@ -849,6 +850,8 @@ protected:
     void OnHideSelection();
     void OnHideDuplicateNames();
     void OnDelete(BOOL toRecycle);
+    BOOL AskDeleteSelected(int resID);                 // feature 542
+    void DeletePendingPermanently(CShellDelete& del); // feature 542
     void OnSelectAll();
     void OnInvertSelection();
     void OnShowLog();

@@ -4,6 +4,9 @@
 
 #pragma once
 
+#include <string>
+#include <vector>
+
 // library initialization
 BOOL InitializeShellib();
 
@@ -19,6 +22,40 @@ typedef const char* (*CEnumFileNamesFunction)(int index, void* param);
 // Creates a data object for drag & drop operations on the selected files and directories from rootDir
 IDataObject* CreateIDataObject(HWND hOwnerWindow, const char* rootDir, int files,
                                CEnumFileNamesFunction nextFile, void* param);
+
+// Feature 542: the full paths of the items an action hands over, for the case the shell cannot be trusted
+// with them: its parser reads a name that ends with a dot or a space as another item ('twin.' -> 'twin')
+// and a bare device name as the device (salexactpath.h). The program's own CF_HDROP carries such an item in
+// its exact form (\\?\...) and the others as they are: the program's own readers take it, another program
+// takes nothing - never another item.
+class CShellItemPaths
+{
+public:
+    // reads all names from 'nextFile'; FALSE = low memory or a missing name (nothing may be done then)
+    BOOL Collect(const char* rootDir, int files, CEnumFileNamesFunction nextFile, void* param);
+    // the first path Windows would read as another item; NULL = none
+    const char* FirstAltered() const;
+    // TRUE when a path is longer than the shell's own copy / cut verb takes (feature 027)
+    BOOL AnyLong() const;
+    IDataObject* CreateDataObject() const;       // for a drag; NULL = error
+    DWORD PlaceOnClipboard(HWND hOwnerWindow) const; // CF_HDROP, returns a Win32 error; the caller adds SetClipCutCopyInfo
+
+protected:
+    HGLOBAL BuildDropFiles() const;
+    std::vector<std::string> Paths; // UTF-8 (WTF-8)
+};
+
+// Feature 542: TRUE for a data object of CShellItemPaths::CreateDataObject (of any running instance) - the
+// program's panels must carry it out themselves, the shell's drop target takes nothing from it. Asks
+// only for a format mark: the data are not rendered.
+BOOL IsExactPathsDataObject(IDataObject* pDataObject);
+
+// Feature 542: tells the user that a command was refused because Windows reads 'path' as another item
+void ShowShellNameRefused(HWND hParent, const char* path);
+
+// Feature 542: TRUE when the shell would read one of the items as another one - the user was told
+// (ShowShellNameRefused) and the command must not go on
+BOOL ShellNamesRefused(HWND hParent, const char* rootDir, int files, CEnumFileNamesFunction nextFile, void* param);
 
 // Creates a context menu interface for the selected files and directories from rootDir
 IContextMenu2* CreateIContextMenu2(HWND hOwnerWindow, const char* rootDir, int files,

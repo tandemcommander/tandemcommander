@@ -211,7 +211,7 @@ enum COperationCode
 #define OPFL_SRCPATH_IS_FAST 0x00000010      // the source path is a disk, USB disk, flash drive, flash-card reader, CD, DVD, or RAM disk (not a network or floppy)
 #define OPFL_TGTPATH_IS_NET 0x00000020       // the target path is a network path
 #define OPFL_TGTPATH_IS_FAST 0x00000040      // the target path is a disk, USB disk, flash drive, flash-card reader, CD, DVD, or RAM disk (not a network or floppy)
-#define OPFL_IGNORE_INVALID_NAME 0x00000080  // skip the name validity test (for directories: unchanged name = do not flag as invalid)
+#define OPFL_IGNORE_INVALID_NAME 0x00000080  // skip the name validity test (directories, feature 542 also files: unchanged name = do not flag as invalid)
 #define OPFL_KEEP_SOURCE_DIR 0x00000100      // ocCreateDir, set by the worker (feature 539): the source directory holds a stream the target did not get, its ocDeleteDir must not run
 
 struct COperation
@@ -401,6 +401,10 @@ HANDLE StartWorker(COperations* script, HWND hDlg, CChangeAttrsData* attrsData,
                    BOOL* cancelWorker, int* operationProgress, int* summaryProgress);
 
 void FreeScript(COperations* script);
+
+// feature 542: FALSE = 'name' (a full path) ends with a dot or a space and the drive returns another
+// name for it - working with it would work with another item
+BOOL FileIsUnderItsOwnName(const char* name);
 
 //
 // File information classes and Io Status block (see NTDDK.H)

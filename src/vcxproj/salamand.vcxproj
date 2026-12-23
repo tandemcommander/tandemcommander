@@ -561,6 +561,8 @@
     </ClCompile>
     <ClCompile Include="..\salbzip2.cpp">
     </ClCompile>
+    <ClCompile Include="..\saldelscript.cpp">
+    </ClCompile>
     <ClCompile Include="..\salinflt.cpp">
     </ClCompile>
     <ClCompile Include="..\salshdelete.cpp">
@@ -913,6 +915,8 @@
     <ClInclude Include="..\salamand.h">
     </ClInclude>
     <ClInclude Include="..\salinflt.h">
+    </ClInclude>
+    <ClInclude Include="..\saldelscript.h">
     </ClInclude>
     <ClInclude Include="..\salshdelete.h">
     </ClInclude>
