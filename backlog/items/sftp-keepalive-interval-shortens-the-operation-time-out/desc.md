@@ -1,7 +1,7 @@
 ---
 title: SFTP: with keepalive on, the operation time-out comes too early or never
 type: bug
-status: open
+status: in-progress
 severity: 6
 area: sftp
 source: review:538
@@ -10,7 +10,7 @@ created: 2026-12-23
 updated: 2026-12-23
 verified: 2026-12-23 b43c9849b
 effort: M
-feature: -
+feature: 541
 related: []
 depends-on: []
 reason: -
@@ -52,3 +52,4 @@ Only the operation time-out ends a wait, and it always does: the elapsed time is
 - 2026-12-23 — moved to Next position 1
 - 2026-12-23 — maintainer decisions of the batch of 2026-12-23
 - 2026-12-23 — verified at b43c9849b: reproduced at b43c9849b: 3 s answer ends with -9 after 2 s; upload to a stopped server never times out, 9.4 s of CPU
+- 2026-12-23 — run started, feature 541
