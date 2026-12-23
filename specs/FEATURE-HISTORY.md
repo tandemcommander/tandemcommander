@@ -31,7 +31,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | Rebrand, identity | 046 |
 | Encoding: UTF-8 / WTF-8 contracts, names, dialogs, titles | 052, 058, 066, 068, 069, 075, 092, 093, 100, 101, 121, 248, 256, 261, 264, 283, 289, 300, 379, 381, 397, 398, 445, 446, 453, 464, 465, 519, 520, 521, 522, 526, 527, 530 |
 | Long paths, buffers | 088, 095, 097, 098, 121, 251, 259, 270, 274, 276, 280, 286, 291, 293, 295, 298, 299, 301, 304, 305, 311, 315, 380, 386, 389, 392, 468, 469, 498, 516, 518, 523 (whole-program regression suite), 524, 525, 528, 529 |
-| Data-loss guards (same file, links, safe replace, pack over source) | 098, 099, 103, 105, 106, 107, 119, 249, 253, 263, 268, 272, 281, 292, 294, 296, 297, 343, 390, 391, 406, 433 |
+| Data-loss guards (same file, links, safe replace, pack over source) | 098, 099, 103, 105, 106, 107, 119, 249, 253, 263, 268, 272, 281, 292, 294, 296, 297, 343, 390, 391, 406, 433, 539 |
 | Archives in the core, disk cache, external archivers | 084, 095, 096, 097, 108, 109, 112, 144, 252, 260, 273, 275, 306, 308, 309, 310, 316, 317, 318, 319, 321, 325, 326, 327, 328, 329, 330, 331, 332, 333, 334, 335, 336, 337, 338, 339, 340, 349, 350, 351, 352, 353, 354, 355, 356, 357, 358, 359, 360, 361, 362, 363, 364, 365, 366, 367, 368, 369, 370, 377, 378, 382, 383, 393, 394, 395, 396, 400, 401, 402, 403, 471, 475, 478, 479, 484, 488, 492, 499, 500, 501, 502, 505, 509 |
 | ZIP plug-in | 086, 094, 106, 110, 113, 119, 271, 290, 320, 399, 480, 481, 490 |
 | 7zip plug-in (engine 26.03, RAR) | 087, 089, 093, 113 |
@@ -10143,3 +10143,16 @@ a few early ones are out of sequence).
     1.11.1 too, *Inbox*). DROP the patches when a release that contains them is vendored.
   - From backlog item `sftp-libssh2-security-fixes-made-after-1-11-1`. `run_hostile_packets.cmd` 123 -> 199 of 199 rows; OpenSSH with a key
     renewal every megabyte 18 -> 48 of 48 transfers; six reviews (3 MUST, one of them our own).
+- 539-folder-streams-on-merge: **moving a folder over a folder of the same name lost the alternate streams of the folder itself** - they were
+  left out without a word and the move deleted them with the source, also on FAT32. Now they are merged into the existing folder (also
+  one that appears meanwhile); a stream with other data asks as a file does, *Skip* keeps both and the source folder; FAT32 asks the "streams
+  will be lost" question. All questions come before the first write; *Cancel* takes back only what was added.
+  - **What a clean-up deletes must be marked from the start:** the "added" mark was set only while the questions were asked, so *Cancel* at the
+    first one deleted the TARGET's own later streams (60 of 61). The probe passed on that build by luck (zero memory): run it with `-Heap` (page
+    heap in the sandbox), and put the cancelled question before other streams, not after them.
+  - A new stream on a read-only folder is refused: the attribute is cleared and set back through a handle (follows a junction). The source folder is
+    kept by `OPFL_KEEP_SOURCE_DIR` on the create step, found through the label that follows a move's `ocDeleteDir`.
+  - Limits: a stream changed by another program between the copy and the delete of its folder is lost (so for new folders too); after *Skip* of a
+    nested stream the outer folder's delete still reports "not empty"; a network share was not driven.
+  - From backlog item `move-into-an-existing-folder-loses-the-folder-streams`. Probe `ads539_sbx.ps1` 16 FAIL -> 24 of 24 rows, also with page
+    heap, and 9 rows of a reviewer; two reviews without MUST, the serious mistake was found by `codex`.

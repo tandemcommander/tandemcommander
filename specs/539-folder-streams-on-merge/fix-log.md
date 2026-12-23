@@ -19,7 +19,7 @@
 
 ## Measured after (6ba1117ac + this feature)
 
-- Probe, Release build, Windows Sandbox (`probe/result_after.txt`): 23 rows and LIFE PASS. FULL failed in the whole run, because the
+- First whole run (before the review fixes): 23 rows and LIFE PASS. FULL failed in the whole run, because the
   probe did not know the text of the "enough space on target" question; corrected, that row alone repeated on the same build: PASS.
 - JUNCTION and DIFF-SKIPALL were added to the probe after the run "before": they have no "before" value.
 - The question about a stream looked at in a capture (not committed): "Overwrite file: W:\tgt\D:c, 10 bytes / With file: ...\D:c, 10 bytes".
@@ -27,7 +27,7 @@
 ## Checks
 
 - `build.cmd` (Debug): BUILD SUCCEEDED, exit 0. `build.cmd full release`: BUILD SUCCEEDED.
-- `saltests`: 776978 checks, 0 failed (776782 before; `dirstreams539_tests.inc`).
+- `saltests`: 777106 checks, 0 failed (776782 before; `dirstreams539_tests.inc`).
 - `python tools/check_encoding.py --strict`: TOTAL: 0 finding(s).
 - No UI string was added or changed: no `.slt` refresh. T003 needed no change of `saltests.vcxproj` (it does not list `.inc` files).
 
@@ -69,3 +69,11 @@
   (`IDS_ERR_FILEOPEN`); the unit check now tells "ask" from "keep both" in all 64 cases; the lost read-only attribute is named in
   *Known limits*. Left: the target gets the Archive attribute (Windows sets it when a stream is written); streams of the same size
   are compared also after "All".
+- After the fixes (2ac08af50): Debug and Release built, the whole probe twice on the same Release build, without and with `-Heap`: 24 rows
+  and LIFE PASS both times (`probe/result_after.txt`).
+- Review 2 (independent agent, refute-first, 2ac08af50): no MUST, no SHOULD, four notes of severity 1 - 2. It drove 20 rows on the build before the
+  feature (16 FAIL) and on the fixed one (all PASS), and rows of its own with page heap; its row "*Yes*, then *Cancel*" shows the `Added`
+  mistake too (before the fix the target's stream `c` was deleted). Taken over: its rows (`RV-*`), as it ran them. Remember: DIFF-CANCELMANY and
+  RV-YESCANCEL guard this class of mistake only with `-Heap`. Left: the Archive attribute; the "streams will be lost" question comes also
+  for an empty folder that "Skip empty directories" then leaves out (for a new target before this feature too).
+- NOT DRIVEN: a target on a network share (no network in the sandbox); a line in the manual checks before the release.

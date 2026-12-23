@@ -329,6 +329,7 @@ still shows a few "too long path name" boxes (Inbox `registry-editor-shows-up-to
 - [ ] Per-monitor scaling and plug-ins (feature 536): on the second monitor open a plug-in's configuration dialog, File Comparator, PictView and an FTP panel - expected: right size and place over the main window; the windows on a thread of their own may be blurry there, as before.
 - [ ] Per-monitor scaling over Remote Desktop (feature 536): start in a session from a 100 % client, disconnect, reconnect from a 150 % client without signing out - expected: the main window is sharp and laid out for the new scaling.
 - [ ] SFTP over a real network (feature 538): upload and download one file of at least 2 GB from a server on the internet, with the default settings - expected: no stop, no error, the content identical (compare a hash).
+- [ ] Folder streams on a network share (feature 539): make a folder `D` with a stream (`cmd /c "echo x> D:note"`), and an empty `D` on a share of an NTFS disk of another computer; move the first over the second with F6 - expected: no question, `dir /r` on the share shows `D:note`, the source folder is gone.
 
 ## Log
 
@@ -448,3 +449,4 @@ still shows a few "too long path name" boxes (Inbox `registry-editor-shows-up-to
 - 2026-12-23 — feature 536: 4 checks of per-monitor display scaling appended (Settings, two monitors, plug-ins, Remote Desktop)
 - 2026-12-23 — added to Steps
 - 2026-12-23 — feature 538: 1 check of a large SFTP transfer over a real network appended
+- 2026-12-23 — feature 539: 1 check of folder streams on a network share appended

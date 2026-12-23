@@ -1,4 +1,4 @@
-<#
+﻿<#
 Feature 539 probe, INSIDE Windows Sandbox (started by ads539_sbx.ps1). -Setup (as System): V: = FAT32, W: = NTFS,
 X: = a small NTFS disk (virtual disks). -Label <x>: the rows with the build C:\map\b_<x>. A folder D with streams of
 its own is moved / copied by F6 / F5 to a place where a folder D exists already:
@@ -21,6 +21,8 @@ its own is moved / copied by F6 / F5 to a place where a folder D exists already:
   FAT-YES, FAT-SKIP, FAT-CANCEL, FAT-COPY, FAT-NEST   the target disk is FAT32: the "streams will be lost" question
   FAT-ZONE     only Zone.Identifier: no question
   NOSTREAM, NEW   controls: no stream at all; the target folder does not exist
+  RV-*         rows of the second reviewer: disk full after an agreed replacement (Cancel, Skip, Retry with room made),
+               a locked target stream (Retry, Skip), "Yes" then "Cancel", "Yes" "Skip" "Yes", FAT32 with streams on two levels
   LIFE         the program ended by itself with code 0, no crash report
 #>
 param([switch]$Setup, [switch]$Heap, [string]$Label = '', [string]$Only = '')
@@ -95,7 +97,7 @@ function Ads-Row([string]$id, [string]$op, [string]$tgt, [scriptblock]$prep, [ob
         $quiet = 0; Start-Sleep -Milliseconds 300; $n++
         $txt = Describe $w[0]; [void](Shot "$Label`_$id`_$n" $w[0]); $hit = $false
         if ($onFirst -and $n -eq 1) { & $onFirst $src $tgt }
-        foreach ($a in $answers) { if ($txt -match $a[0]) { $hits += $a[0]; [void](Click-Rx $w[0] $a[1]); $hit = $true; break } }
+        foreach ($a in $answers) { if ($txt -match $a[0]) { $hits += $a[0]; if ($a.Count -gt 2) { & $a[2] $src $tgt }; [void](Click-Rx $w[0] $a[1]); $hit = $true; break } }
         if (-not $hit) { $odd += $txt; if (-not (Click-Rx $w[0] '^(Cancel|OK|Close)$')) { [void][Tc523.Win]::Post($w[0], 0x0010, 0, 0) } }
         Start-Sleep -Milliseconds 300
         if ($n -gt 20) { break }
@@ -139,5 +141,29 @@ Ads-Row 'FAT-NEST' 'move' 'V:\tgt' { param($s, $t) [Tc523.LP]::MkDirs("$s\D\E");
 Ads-Row 'FAT-ZONE' 'move' 'V:\tgt' { param($s, $t) [Tc523.LP]::MkDirs("$s\D"); [Tc523.LP]::MkDirs("$t\D"); Put "$s\D:Zone.Identifier" 'z' } @(, @($loss, '^Yes$')) { param($s, $t) @(($asked -eq '' -and -not (There "$s\D")), "source there $(There "$s\D")") }
 Ads-Row 'NOSTREAM' 'move' 'W:\tgt' { param($s, $t) [Tc523.LP]::MkDirs("$s\D"); [Tc523.LP]::MkDirs("$t\D"); Put "$s\D\f.txt" 'file'; Put "$t\D:c" 'fromtarget' } @() { param($s, $t) @(((St "$t\D\f.txt") -eq 'file' -and (St "$t\D:c") -eq 'fromtarget' -and -not (There "$s\D")), "target $(ShowD "$t\D"); source there $(There "$s\D")") }
 Ads-Row 'NEW' 'move' 'W:\tgt' { param($s, $t) & $two $s $t; [Tc523.LP]::RemoveTree("$t\D") } @() $moved
+Add-Type -Namespace RV -Name F -MemberDefinition '[DllImport("kernel32.dll",CharSet=CharSet.Unicode,SetLastError=true)] public static extern IntPtr CreateFileW(string n,uint a,uint s,IntPtr p,uint c,uint f,IntPtr t); [DllImport("kernel32.dll")] public static extern bool CloseHandle(IntPtr h);'
+$script:lock = [IntPtr]::Zero
+$z5 = New-Object byte[] 5000000; (New-Object Random 9).NextBytes($z5); $z5s = "$($z5.Length):" + [Tc523.LP]::Sha256Bytes($z5).Substring(0, 8)
+function Unfill { Remove-Item X:\fill -Force -ErrorAction SilentlyContinue }
+function Fill { $f = (New-Object IO.DriveInfo 'X').AvailableFreeSpace - 1000000; if ($f -gt 0) { $h = [IO.File]::Create('X:\fill'); $h.SetLength($f); $h.Close() } }
+$sp = 'enough space on target'; $ov = 'Confirm File Overwrite'
+function Four([string]$d) { return "a='$(St "$d`:a")' m='$(St "$d`:m")' own='$(St "$d`:own")' zbig='$(St "$d`:zbig")' file '$(St "$d\f.txt")'" }
+$full = { param($s, $t) [Tc523.LP]::MkDirs("$s\D"); [Tc523.LP]::MkDirs("$t\D"); Put "$s\D\f.txt" 'file'; Put "$s\D:a" 'extra'; Put "$s\D:m" 'new'; Put "$t\D:m" 'old'; Put "$t\D:own" 'mine'; [Tc523.LP]::WriteBytes("$s\D:zbig", (New-Object byte[] 20000000)) }
+$srcAll = "a='extra' m='new' own='-' zbig='20000000:"
+Unfill
+Ads-Row 'RV-FULLCANCEL' 'move' 'X:\tgt' $full @(@($sp, '^(Yes|OK|Ignore)$'), @($ov, '^Yes$'), @('zbig', '^Cancel$')) { param($s, $t) $a = Four "$t\D"; $b = Four "$s\D"; @(($asked -match 'zbig' -and $a -eq "a='-' m='new' own='mine' zbig='-' file '-'" -and $b.StartsWith($srcAll) -and $b.EndsWith("'file'")), "target $a; source $b") }
+Ads-Row 'RV-FULLSKIP' 'move' 'X:\tgt' $full @(@($sp, '^(Yes|OK|Ignore)$'), @($ov, '^Yes$'), @('zbig', '^Skip$')) { param($s, $t) $a = Four "$t\D"; $b = Four "$s\D"; @(($asked -match 'zbig' -and $a -eq "a='-' m='new' own='mine' zbig='-' file '-'" -and $b.StartsWith($srcAll) -and $b.EndsWith("'file'")), "target $a; source $b") }
+$pre = { param($s, $t) Unfill; [Tc523.LP]::MkDirs("$s\A"); [Tc523.LP]::MkDirs("$t\A"); Put "$s\A\g.txt" 'new'; Put "$t\A\g.txt" 'old'; [Tc523.LP]::MkDirs("$s\D"); [Tc523.LP]::MkDirs("$t\D"); Put "$s\D\f.txt" 'file'; Put "$s\D:a" 'extra'; Put "$t\D:own" 'mine'; [Tc523.LP]::WriteBytes("$s\D:zbig", $z5) }
+Ads-Row 'RV-RETRYADD' 'move' 'X:\tgt' $pre @(@('g\.txt', '^Yes$', { Fill }), @('zbig', '^Retry$', { Unfill })) { param($s, $t) $a = Four "$t\D"; @(($asked -match 'zbig' -and $a -eq "a='extra' m='-' own='mine' zbig='$z5s' file 'file'" -and -not (There "$s\D")), "target $a; source there $(There "$s\D")") }
+Ads-Row 'RV-RETRYREPL' 'move' 'X:\tgt' { param($s, $t) & $pre $s $t; Put "$t\D:zbig" 'oldz' } @(@('g\.txt', '^Yes$', { Fill }), @($ov, '^Yes$'), @('zbig', '^Retry$', { Unfill })) { param($s, $t) $a = Four "$t\D"; @(($asked -match 'zbig' -and $a -eq "a='extra' m='-' own='mine' zbig='$z5s' file 'file'" -and -not (There "$s\D")), "target $a; source there $(There "$s\D")") }
+Unfill
+Ads-Row 'RV-LOCKRETRY' 'move' 'W:\tgt' { param($s, $t) & $diff $s $t; $script:lock = [RV.F]::CreateFileW("$t\D:c", 0x80000000L, 0, [IntPtr]::Zero, 3, 0, [IntPtr]::Zero) } @(@($ov, '^Yes$'), @('D:c', '^Retry$', { [void][RV.F]::CloseHandle($script:lock) })) { param($s, $t) $a = ShowD "$t\D"; @(($asked -match 'D:c' -and $a -eq "a='extra' c='fromsource' file 'file'" -and -not (There "$s\D")), "target $a; source there $(There "$s\D")") }
+Ads-Row 'RV-LOCKSKIP' 'move' 'W:\tgt' { param($s, $t) & $diff $s $t; $script:lock = [RV.F]::CreateFileW("$t\D:c", 0x80000000L, 0, [IntPtr]::Zero, 3, 0, [IntPtr]::Zero) } @(@($ov, '^Yes$'), @('D:c', '^Skip$')) { param($s, $t) [void][RV.F]::CloseHandle($script:lock); $a = ShowD "$t\D"; $b = ShowD "$s\D"; @(($asked -match 'D:c' -and $a -eq "a='-' c='fromtarget' file '-'" -and $b -eq "a='extra' c='fromsource' file 'file'"), "target $a; source $b") }
+$three = { param($s, $t) [Tc523.LP]::MkDirs("$s\D"); [Tc523.LP]::MkDirs("$t\D"); foreach ($k in 'a', 'b', 'c') { Put "$s\D:$k" "s$k"; Put "$t\D:$k" "t$k" }; Put "$s\D:z" 'sz'; Put "$t\D:own" 'mine' }
+function Five([string]$d) { return (@('a', 'b', 'c', 'own', 'z') | ForEach-Object { St "$d`:$_" }) -join ' ' }
+Ads-Row 'RV-YESCANCEL' 'move' 'W:\tgt' $three @(@('D:a', '^Yes$'), @('D:b', '^Cancel$')) { param($s, $t) $a = Five "$t\D"; $b = Five "$s\D"; @(($asked -eq 'D:a,D:b' -and $a -eq 'ta tb tc mine -' -and $b -eq 'sa sb sc - sz'), "target $a; source $b") }
+Ads-Row 'RV-YESSKIPYES' 'move' 'W:\tgt' $three @(@('D:a', '^Yes$'), @('D:b', '^Skip$'), @('D:c', '^Yes$')) { param($s, $t) $a = Five "$t\D"; $b = Five "$s\D"; @(($asked -eq 'D:a,D:b,D:c' -and $a -eq 'sa tb sc mine sz' -and $b -eq 'sa sb sc - sz'), "target $a; source $b") }
+Ads-Row 'RV-FATNESTCOPY' 'move' 'V:\tgt' { param($s, $t) [Tc523.LP]::MkDirs("$s\D\E"); [Tc523.LP]::MkDirs("$t\D\E"); Put "$s\D:n" 'top'; Put "$s\D\E:n" 'deep'; Put "$s\D\f.txt" 'file' } @(, @('Alternate Data Streams Loss', '^Skip$')) { param($s, $t) @(((St "$s\D:n") -eq 'top' -and (St "$s\D\E:n") -eq 'deep' -and (St "$s\D\f.txt") -eq 'file' -and -not (There "$t\D\f.txt")), "source '$(St "$s\D:n")' '$(St "$s\D\E:n")'") }
+
 End-Life
 Set-Content -LiteralPath "C:\map\out\DONE_$Label" -Value 'DONE'
