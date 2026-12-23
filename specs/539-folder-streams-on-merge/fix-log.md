@@ -41,5 +41,31 @@
 ## Known limits
 
 - After *Skip* of a nested folder's stream (decided while the operation runs) the delete of the folder around it still ends with "Error
-  Deleting ... not empty", as for a skipped file today. Row DIFF-SKIPN.
+  Deleting ... not empty" and takes its read-only attribute, as for a skipped file today. Row DIFF-SKIPN.
 - A stream the user agreed to overwrite is written over in place, as a file is: *Cancel* in the middle of it does not bring the old data back.
+- A stream of the moved folder that another program changes after it was compared or copied, and before the folder is deleted at the
+  end of its contents, is lost with it. The same window is there for a new target folder, before this feature too.
+- An added stream that another program holds open cannot be taken back after *Cancel* / *Skip*: it stays in the target (traced); the
+  source is whole.
+- A same-volume move prepared as one rename, whose target folder appears meanwhile, ends with the existing "error moving" question;
+  the source stays whole.
+
+## Review
+
+- Outside helper `codex` (read-only, on b957a3fff + log): one true MUST finding. `CDirStreamMerge::Added` was set only while the
+  questions were asked; *Cancel* at one of them left the later entries unset and the clean-up, which reads all, deleted the TARGET's
+  own streams of those names. `DIFF-CANCEL` did not see it: its question is at the last stream. Attempt 1: the members have their
+  initial values in the struct. New row DIFF-CANCELMANY (61 streams, *Cancel* at the first). On the build before the fix the row
+  PASSED by luck (the memory was zero); so the probe got `-Heap` (page heap fills new memory), and with it: FAIL, 60 of the target's
+  61 streams gone. After the fix: PASS with and without page heap (see below).
+  The others: a stale "same data" decision, a failed taking back, a same-volume rename -> *Known limits*; "*Cancel* during an empty
+  stream leaves it" - as every item finished before *Cancel*, the source is whole; `new` without a check - the program's new-handler
+  (`allochan.cpp`) asks; sizes of streams of an empty folder left out by "Skip empty directories" stayed in the totals - fixed
+  (severity 3, `BuildScriptDir`); progress of a source stream that cannot be read counts 0 - left (severity 1).
+- Review 1 (independent agent, refute-first, 0831024cd): no MUST, no SHOULD. It ran the probe (all PASS), the rows JUNCTION and
+  DIFF-SKIPALL on the build before the feature (both FAIL there) and ten rows of its own (hidden/system/read-only target, disk full at a
+  replaced stream, `D.` beside `D`, `OLD`/`old`, locked streams, a denied target, a junction as the source, three levels). It did
+  not see the finding above. Notes fixed: a locked stream was shown with 0 bytes in the question, now with the text used for files
+  (`IDS_ERR_FILEOPEN`); the unit check now tells "ask" from "keep both" in all 64 cases; the lost read-only attribute is named in
+  *Known limits*. Left: the target gets the Archive attribute (Windows sets it when a stream is written); streams of the same size
+  are compared also after "All".

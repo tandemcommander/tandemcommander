@@ -2385,10 +2385,14 @@ wchar_t* BuildADSFullNameBuf(const char* u8Name, int extraChars, wchar_t** end)
 // feature 539: one stream of a source directory that is merged into an existing directory
 struct CDirStreamMerge
 {
-    CSalDirStreamStep Step;
-    CQuadWord Size; // of the source stream
-    BOOL Added;     // the target got a stream it did not have (taken back when the directory is skipped or cancelled)
+    CSalDirStreamStep Step = sdssLeave;
+    CQuadWord Size = CQuadWord(0, 0); // of the source stream
+    // the target got a stream it did not have (taken back when the directory is skipped or cancelled); must be
+    // FALSE from the start: a cancelled question leaves the streams after it undecided and the clean-up reads all
+    BOOL Added = FALSE;
 };
+
+static const CQuadWord UNKNOWN_STREAM_SIZE(0xFFFFFFFF, 0xFFFFFFFF); // the stream could not be opened
 
 // Feature 539: a new stream of a read-only directory is refused (ERROR_ACCESS_DENIED), and customised
 // directories are read-only. Clears the attribute, the destructor sets it back. Through a handle: it
@@ -2438,13 +2442,12 @@ private:
 };
 
 // Feature 539: is the stream 'tgtName' there, and does it hold the same data as 'srcName'? What cannot be
-// read is not the same. FALSE = the user cancelled the operation meanwhile.
+// read is not the same, its size is UNKNOWN_STREAM_SIZE. FALSE = the user cancelled the operation meanwhile.
 static BOOL CompareStreams(const wchar_t* srcName, const wchar_t* tgtName, void* buffer, CProgressDlgData& dlgData,
                            BOOL* targetHasIt, BOOL* same, CQuadWord* srcSize, CQuadWord* tgtSize)
 {
     *targetHasIt = *same = FALSE;
-    srcSize->SetUI64(0);
-    tgtSize->SetUI64(0);
+    *srcSize = *tgtSize = UNKNOWN_STREAM_SIZE;
     BOOL ret = TRUE;
     HANDLE src = CreateFileW(srcName, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_EXISTING,
                              FILE_FLAG_SEQUENTIAL_SCAN, NULL);
@@ -2507,8 +2510,14 @@ static BOOL AskStreamOverwrite(HWND hProgressDlg, CProgressDlgData& dlgData, con
         return FALSE;
     }
     char sAttr[200], tAttr[200];
-    PrintDiskSizeU8(sAttr, _countof(sAttr), srcSize, 1);
-    PrintDiskSizeU8(tAttr, _countof(tAttr), tgtSize, 1);
+    if (srcSize == UNKNOWN_STREAM_SIZE)
+        lstrcpyn(sAttr, LoadStrU8(IDS_ERR_FILEOPEN), _countof(sAttr));
+    else
+        PrintDiskSizeU8(sAttr, _countof(sAttr), srcSize, 1);
+    if (tgtSize == UNKNOWN_STREAM_SIZE)
+        lstrcpyn(tAttr, LoadStrU8(IDS_ERR_FILEOPEN), _countof(tAttr));
+    else
+        PrintDiskSizeU8(tAttr, _countof(tAttr), tgtSize, 1);
 
     WaitForSingleObject(dlgData.WorkerNotSuspended, INFINITE); // if we should be in suspend mode, wait ...
     if (*dlgData.CancelWorker)
@@ -2618,7 +2627,6 @@ COPY_ADS_AGAIN:
             {
                 MyStrCpyNW(srcEnd, streamNames[i], maxAdsNameLen + 1);
                 MyStrCpyNW(tgtEnd, streamNames[i], maxAdsNameLen + 1);
-                merge[i].Added = FALSE;
                 BOOL has, same;
                 CQuadWord tgtSize;
                 if (!CompareStreams(srcName, tgtName, buffer, dlgData, &has, &same, &merge[i].Size, &tgtSize))
@@ -2630,6 +2638,8 @@ COPY_ADS_AGAIN:
                     if (merge[i].Step == sdssAsk &&
                         !AskStreamOverwrite(hProgressDlg, dlgData, sourceName, targetName, streamNames[i], merge[i].Size, tgtSize, &merge[i].Step))
                         endProcessing = TRUE;
+                    if (merge[i].Size == UNKNOWN_STREAM_SIZE)
+                        merge[i].Size.SetUI64(0); // only for the progress from here on
                     if (merge[i].Step == sdssKeepBoth)
                         *keepSource = TRUE;
                     if (merge[i].Step == sdssAdd || merge[i].Step == sdssReplace)

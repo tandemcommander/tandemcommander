@@ -18,6 +18,9 @@ static void RunTests539()
         CHECK((step == sdssLeave) == (has && same));
         // other data of the target is replaced only with the user's "All" or with the questions turned off
         CHECK((step == sdssReplace) == (has && !same && (all || !confirm && !older)));
+        // the rest: a question, unless "Skip All" was answered before
+        CHECK((step == sdssKeepBoth) == (has && !same && !all && (confirm || older) && skip));
+        CHECK((step == sdssAsk) == (has && !same && !all && (confirm || older) && !skip));
     }
     CHECK(SalDirStreamDecide(true, false, false, true, false, false) == sdssAsk);
     CHECK(SalDirStreamDecide(true, false, false, true, false, true) == sdssKeepBoth);

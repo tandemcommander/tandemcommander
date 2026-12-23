@@ -3,6 +3,7 @@ Feature 539 probe, run on the HOST: starts Windows Sandbox (no network, no clipb
 hidden desktop and runs ads539_in.ps1 in it for every Release build given. Never drives the program on the
 maintainer's machine and never touches the host's registry.
   -Builds  label=folder[,label=folder...]   (the Release_x64 output folders)
+  -Heap    page heap for the program (inside the sandbox): new memory is filled, see ads539_in.ps1
   -Out     output folder (results_<label>.txt, logs, captures)
 #>
 [CmdletBinding()]
@@ -10,6 +11,7 @@ param(
     [Parameter(Mandatory = $true)][string]$Builds,
     [Parameter(Mandatory = $true)][string]$Out,
     [string]$Only = '',
+    [switch]$Heap,
     [int]$Minutes = 40
 )
 $ErrorActionPreference = 'Stop'
@@ -57,7 +59,7 @@ try {
     if (-not $up) { throw 'no user session' }
     Remove-Item -LiteralPath (Join-Path $Out 'pingu.txt') -Force
     Say 'user session ready; preparing the virtual disks'
-    Say (Exec-System 'powershell -NoProfile -ExecutionPolicy Bypass -File C:\map\out\ads539_in.ps1 -Setup')
+    Say (Exec-System ('powershell -NoProfile -ExecutionPolicy Bypass -File C:\map\out\ads539_in.ps1 -Setup' + $(if ($Heap) { ' -Heap' } else { '' })))
     foreach ($b in $list) {
         $done = Join-Path $Out ('DONE_' + $b[0]); Remove-Item -LiteralPath $done -Force -ErrorAction SilentlyContinue
         $c = 'powershell -NoProfile -ExecutionPolicy Bypass -STA -File C:\map\out\ads539_in.ps1 -Label ' + $b[0] + $(if ($Only) { ' -Only ' + $Only } else { '' })

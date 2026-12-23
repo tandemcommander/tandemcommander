@@ -11,6 +11,7 @@ its own is moved / copied by F6 / F5 to a place where a folder D exists already:
   DIFF-SKIP    Skip: the target keeps its data, the source folder and its stream stay, the file inside is moved
   DIFF-SKIPN   the same one level deeper
   DIFF-CANCEL  Cancel: neither side changed, also for the other stream of the folder
+  DIFF-CANCELMANY  Cancel at the first stream, before 60 others that both sides have: all of them stay in the target
   DIFF-COPYSK  a copy, Skip: the target keeps its data, the rest is copied
   DIFF-SKIPALL "Skip All" given for a file of another folder: the stream is not asked about, both sides keep theirs
   JUNCTION     the target folder is a junction to a read-only folder: that folder gets the streams, the attribute stays
@@ -22,10 +23,17 @@ its own is moved / copied by F6 / F5 to a place where a folder D exists already:
   NOSTREAM, NEW   controls: no stream at all; the target folder does not exist
   LIFE         the program ended by itself with code 0, no crash report
 #>
-param([switch]$Setup, [string]$Label = '', [string]$Only = '')
+param([switch]$Setup, [switch]$Heap, [string]$Label = '', [string]$Only = '')
 $ErrorActionPreference = 'Continue'
 if (-not (Test-Path 'C:\map\out')) { Write-Output 'NOT RUN: inside Windows Sandbox only'; exit 3 }
 if ($Setup) {
+    if ($Heap) {
+        # page heap for the program: new memory is filled with a pattern, never zero by luck (a value read
+        # before it is set is then seen; without it DIFF-CANCELMANY passed with that very mistake in the code)
+        & reg.exe add 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\tandemcommander.exe' /v GlobalFlag /t REG_DWORD /d 0x02000000 /f | Out-Null
+        & reg.exe add 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\tandemcommander.exe' /v PageHeapFlags /t REG_DWORD /d 0 /f | Out-Null
+        'page heap on'
+    }
     [void][IO.Directory]::CreateDirectory('C:\P'); & icacls.exe C:\P /grant 'Everyone:(OI)(CI)F' /T | Out-Null
     foreach ($d in @(@('fat', 300, 'fat32', 'V'), @('ntfs', 300, 'ntfs', 'W'), @('small', 16, 'ntfs', 'X'))) {
         $f = "C:\$($d[0]).vhd"
@@ -114,6 +122,8 @@ Ads-Row 'DIFF-YES' 'move' 'W:\tgt' { param($s, $t) & $diff $s $t; & attrib.exe +
 Ads-Row 'DIFF-SKIP' 'move' 'W:\tgt' $diff @(, @('Confirm File Overwrite', '^Skip$')) { param($s, $t) @(($asked -ne '' -and (ShowD "$t\D") -eq "a='extra' c='fromtarget' file 'file'" -and (St "$s\D:c") -eq 'fromsource'), "target $(ShowD "$t\D"); source $(ShowD "$s\D")") }
 Ads-Row 'DIFF-SKIPN' 'move' 'W:\tgt' { param($s, $t) [Tc523.LP]::MkDirs("$s\D\E"); [Tc523.LP]::MkDirs("$t\D\E"); Put "$s\D\E:c" 'fromsource'; Put "$t\D\E:c" 'fromtarget' } @(@('Confirm File Overwrite', '^Skip$'), @('Error Deleting', '^Skip$')) { param($s, $t) @(($asked -like 'Confirm File*' -and (St "$t\D\E:c") -eq 'fromtarget' -and (St "$s\D\E:c") -eq 'fromsource'), "target '$(St "$t\D\E:c")'; source '$(St "$s\D\E:c")'") }
 Ads-Row 'DIFF-CANCEL' 'move' 'W:\tgt' $diff @(, @('Confirm File Overwrite', '^Cancel$')) { param($s, $t) @(($asked -ne '' -and (ShowD "$t\D") -eq "a='-' c='fromtarget' file '-'" -and (ShowD "$s\D") -eq "a='extra' c='fromsource' file 'file'"), "target $(ShowD "$t\D"); source $(ShowD "$s\D")") }
+$many = { param($s, $t) [Tc523.LP]::MkDirs("$s\D"); [Tc523.LP]::MkDirs("$t\D"); foreach ($k in 0..60) { $n = 'm{0:00}' -f $k; Put "$t\D:$n" "t$k"; Put "$s\D:$n" "s$k" } }
+Ads-Row 'DIFF-CANCELMANY' 'move' 'W:\tgt' $many @(, @('Confirm File Overwrite', '^Cancel$')) { param($s, $t) $lt = @(0..60 | Where-Object { (St ("$t\D:m{0:00}" -f $_)) -ne "t$_" }); $ls = @(0..60 | Where-Object { (St ("$s\D:m{0:00}" -f $_)) -ne "s$_" }); @(($asked -eq 'Confirm File Overwrite' -and $lt.Count -eq 0 -and $ls.Count -eq 0), "of 61 streams lost or changed: target $($lt.Count), source $($ls.Count)") }
 Ads-Row 'DIFF-COPYSK' 'copy' 'W:\tgt' $diff @(, @('Confirm File Overwrite', '^Skip$')) { param($s, $t) @(($asked -ne '' -and (ShowD "$t\D") -eq "a='extra' c='fromtarget' file 'file'" -and (ShowD "$s\D") -eq "a='extra' c='fromsource' file 'file'"), "target $(ShowD "$t\D"); source $(ShowD "$s\D")") }
 Ads-Row 'READONLY' 'move' 'W:\tgt' { param($s, $t) & $two $s $t; & attrib.exe +r "$t\D" } @() { param($s, $t) $a = [string](Get-Item "$t\D").Attributes; $v = & $moved $s $t; & attrib.exe -r "$t\D" | Out-Null; @(($v[0] -and $a -match 'ReadOnly'), "$($v[1]); attributes $a") }
 Ads-Row 'FULL' 'move' 'X:\tgt' { param($s, $t) [Tc523.LP]::MkDirs("$s\D"); [Tc523.LP]::MkDirs("$t\D"); Put "$s\D\f.txt" 'file'; Put "$s\D:a" 'extra'; $b = New-Object byte[] 20000000; [Tc523.LP]::WriteBytes("$s\D:zbig", $b) } @(@('enough space on target', '^(Yes|OK|Ignore)$'), @('zbig', '^Skip$')) { param($s, $t) @(($asked -match 'zbig' -and (There "$t\D") -and (St "$t\D:zbig") -eq '-' -and (St "$t\D:a") -eq '-' -and (St "$s\D:a") -eq 'extra' -and (St "$s\D:zbig") -like '20000000:*' -and (St "$s\D\f.txt") -eq 'file'), "target there $(There "$t\D") a '$(St "$t\D:a")' zbig '$(St "$t\D:zbig")'; source a '$(St "$s\D:a")' zbig '$(St "$s\D:zbig")' file '$(St "$s\D\f.txt")'") }

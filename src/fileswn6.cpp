@@ -2219,6 +2219,7 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
 
     int createDirIndex = -1;
     CQuadWord dirStartTotalFileSize = script->TotalFileSize;
+    CQuadWord dirStreamsSize(0, 0), dirStreamsOccupied(0, 0); // feature 539: the directory's own streams, as added to the totals
     if (type == atCopy || type == atMove) // create the target directory
     {
         srcAndTgtPathsFlags &= ~(OPFL_SRCPATH_IS_NET | OPFL_SRCPATH_IS_FAST);
@@ -2252,6 +2253,8 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                     {
                         script->OccupiedSpace += adsOccupiedSpace;
                         script->TotalFileSize += adsSize;
+                        dirStreamsSize = adsSize;
+                        dirStreamsOccupied = adsOccupiedSpace;
 
                         op.Opcode = ocCreateDir;
                         op.OpFlags = OPFL_COPY_ADS | (checkNewDirName ? 0 : OPFL_IGNORE_INVALID_NAME);
@@ -2834,6 +2837,8 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
         script->Delete(createDirIndex);
         if (!script->IsGood())
             script->ResetState();
+        script->TotalFileSize -= dirStreamsSize; // feature 539: its streams are not copied either
+        script->OccupiedSpace -= dirStreamsOccupied;
         // if this directory is being skipped, the parent directory cannot be deleted
         if (canDelUpperDirAfterMove != NULL)
             *canDelUpperDirAfterMove = FALSE;
