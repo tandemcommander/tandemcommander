@@ -13,13 +13,12 @@ procedure: `RELEASE.md`.
 
 Last triaged: 2026-12-21
 
-Go to: [In progress](#in-progress) (1) · [Next](#next) (190) · [Decisions for the maintainer](#decisions-for-the-maintainer) (32) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (92) · [Parked](#parked) (50) · [Rejected](#rejected) (45) · [Legend](#legend)
+Go to: [In progress](#in-progress) (0) · [Next](#next) (190) · [Decisions for the maintainer](#decisions-for-the-maintainer) (32) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (94) · [Parked](#parked) (50) · [Rejected](#rejected) (45) · [Legend](#legend)
 
 ## In progress
 
 | # | Item | Type | Sev | Area | Feature |
 |---|---|---|---|---|---|
-| 1 | [Per-monitor DPI awareness (blurry UI on RDS and mixed-DPI setups)](items/per-monitor-dpi-awareness/desc.md) | improvement | 3 | enterprise | 536 |
 
 ## Next
 
@@ -456,7 +455,9 @@ Go to: [In progress](#in-progress) (1) · [Next](#next) (190) · [Decisions for 
 | [Viewer: a text dragged out of a UTF-8 or UTF-16 file carries old memory behind its end](items/viewer-dragged-unicode-text-carries-old-memory/desc.md) | bug | 3 | viewer | review:530 | 2026-12-22 |
 | [Viewer: scrolling up in one giant wrapped line of UTF-8 text is about ten times slower than before 530](items/viewer-slow-scroll-up-in-a-giant-wrapped-utf-8-line/desc.md) | bug | 3 | viewer | review:530 | 2026-12-22 |
 | [Viewer: three small leftovers of the second review of 530 (changed file, long line question, trace)](items/viewer-small-leftovers-of-review-530/desc.md) | bug | 2 | viewer | review:530 | 2026-12-22 |
+| [Plug-in windows on their own threads are blurry on a monitor with another scaling](items/plug-in-windows-blurry-on-another-scaling/desc.md) | improvement | 4 | other-plugins | leftover:536 | 2026-12-23 |
 | [Small leftovers of the third review of feature 535 (release text, linear-bound check, pin check)](items/small-leftovers-of-review-535/desc.md) | tech-debt | 2 | build-release | review:535 | 2026-12-23 |
+| [Small leftovers of the third review of feature 536 (display scaling)](items/small-leftovers-of-review-536/desc.md) | tech-debt | 3 | panels-ui | review:536 | 2026-12-23 |
 
 ## Parked
 

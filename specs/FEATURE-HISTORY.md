@@ -43,6 +43,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | PictView | 105, 111, 120, 267, 427, 440, 485, 511 |
 | Undelete | 114, 115, 148, 324, 489, 491, 506 |
 | File Comparator, Renamer, Database Viewer, Checksum, Disk Map, RegEdit | 102, 104, 117, 118, 121, 143, 147, 254, 257, 266, 278, 287, 387, 388, 427, 474, 482, 486, 494, 513, 514, 529 |
+| Display scaling (per-monitor DPI) | 536 (viewers: 424) |
 | Crash reporting, antivirus findings | 077, 079 |
 | Cloud status icons | 058, 059 |
 | Panel Tree view (Alt+1: tree rows, root, empty-folder look, refresh pause, twins) | 454 |
@@ -10099,3 +10100,18 @@ a few early ones are out of sequence).
   - Limits: the workflow has not run on GitHub yet (release checklist); no attestation, no `/Brepro` (`builds-not-bit-reproducible`).
   - From backlog item `ci-builds-only-debug-and-runs-none-of-the-build-checks`. Probe `run_workflow.py` runs the workflow's own steps in new
     clones: 0 of 2 legs -> 2 of 2; three negative controls fail as they should; three reviews (MUST: the 8.3 `TEMP`, the wall-clock bounds).
+- 536-per-monitor-dpi: **on a monitor with another scaling, after a change of the scaling or a reconnect of a remote session Windows
+  stretched the whole program and it was blurry** - now the main window, panels, bars, menus, dialogs, Find and the internal viewer are
+  per-monitor aware and lay themselves out again on `WM_DPICHANGED`.
+  - The manifest stays system aware on purpose: a plug-in's own thread starts in the process default. A window thread of the core calls
+    `SalDpiEnterThread()` (`src/saldpi.h`); sizes come from there, never from `GetSystemMetrics` / `LOGPIXELSX`. Icons and fonts exist
+    once per scaling (`SalDpiGfx()`). A dialog that places its own controls needs `SalDpiOwnDialogScaling` + `SalDpiScaleDialog`.
+  - Stored sizes stay in pixels of the system scaling (`SalDpiBase()`), rectangles for plug-ins go through `SalDpiRectToSystem`; plug-ins
+    that measure with system metrics on the main thread use `CSalSystemDpiScope` (`src/common/saldpisystem.h`). No interface change.
+  - Traps: an emptied icon cache must be marked invalid or the panel keeps simple icons; moving the window inside `WM_DPICHANGED` can bring
+    a second one; icons an open menu paints with may be destroyed only once no menu uses them; pens and brushes shared with other threads
+    are not remade; a window caption painted active / inactive breaks a pixel comparison of whole windows.
+  - Limits: plug-in windows on their own threads are as before (right size, blurry on another scaling); the machine has one 96-DPI
+    monitor, so the probe sends the message itself - real monitors and Remote Desktop are 4 lines of the release checklist.
+  - From backlog item `per-monitor-dpi-awareness`. Probe `dpi536_probe.ps1` 11 FAIL -> 23 PASS in both themes, 424 probe 7/7, 100 %
+    layout identical; three reviews (1 MUST in the first: panel icons lost after a change).

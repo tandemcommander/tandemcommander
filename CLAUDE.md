@@ -237,6 +237,8 @@ Each is one line of a longer story; the number is the feature whose entry in
 - Toolbar, menu, drive and `..` icons come from the active icon set (`saliconset.h`): a new button needs a
   Fluent 2 file and its dark variant (`tools/brand/fluent-icons/`, `check_iconset.py`); Classic is never restyled (416).
   A new plug-in of the tree needs its id in `SalIconSetPluginId` and a set icon + dark (`gen_fluent_plugins.py`, 417).
+- A window thread of the core calls `SalDpiEnterThread()`; sizes, fonts and icons come from `src/saldpi.h` for the window's scaling, never
+  from `GetSystemMetrics` / `LOGPIXELSX`; stored sizes stay in pixels of `SalDpiBase()`; the manifest stays system aware for plug-ins (536).
 - `SalamanderBusy` is TRUE while any message (a timer's too) is dispatched: `DecideCloseApp()` or any
   "is the program idle?" decision made in a message handler always sees it busy - make it in the idle
   part of the main loop (`salamdr1.cpp`) and set busy around what it starts (421).

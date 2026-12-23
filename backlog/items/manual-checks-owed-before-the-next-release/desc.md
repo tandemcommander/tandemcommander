@@ -324,6 +324,10 @@ still shows a few "too long path name" boxes (Inbox `registry-editor-shows-up-to
 - [ ] Hashes of the release (feature 535): after `build.cmd dist` run `python tools/release/release.py body <x.y.z>`, publish its file as the text of the GitHub release and compare its two SHA-256 with `gh release view v<x.y.z> --json assets` (`digest`) - expected: equal.
 - [ ] Certificate renewal (feature 535): put the dates of `backlog/RELEASE.md`, *Renewal of the code-signing certificate*, into your calendar: order by 2027-05-03, release A with the new thumbprint by 2027-06-01, release B signed with it by 2027-07-26.
 - [ ] Build attestations (feature 535), when wanted: they need a release built and signed on GitHub, i.e. a cloud signing service of the certificate's issuer and its secrets in the repository - decide at the certificate renewal.
+- [ ] Per-monitor scaling, one monitor (feature 536): start at 100 %, open Find, a file in the viewer (F3), Configuration and a long copy, set the scaling to 150 % in Settings without signing out, then back - expected: main window, panels, toolbars, menus, Find and viewer sharp and in proportion each time, also caption and system menus; the open dialogs usable; column widths as at the start after the return.
+- [ ] Per-monitor scaling, two monitors with different scaling (feature 536): drag the main window, Find and a viewer from one to the other, maximize on each, open menus, tooltips, the drive list, a progress window and the update dialog there; close on the second monitor and start again - expected: sharp, right size, on the same monitor; the text in the status bar of Find fits its height.
+- [ ] Per-monitor scaling and plug-ins (feature 536): on the second monitor open a plug-in's configuration dialog, File Comparator, PictView and an FTP panel - expected: right size and place over the main window; the windows on a thread of their own may be blurry there, as before.
+- [ ] Per-monitor scaling over Remote Desktop (feature 536): start in a session from a 100 % client, disconnect, reconnect from a 150 % client without signing out - expected: the main window is sharp and laid out for the new scaling.
 
 ## Log
 
@@ -440,3 +444,4 @@ still shows a few "too long path name" boxes (Inbox `registry-editor-shows-up-to
 - 2026-12-23 — feature 534: 1 check of managed installations and the downgrade refusal appended
 - 2026-12-23 — added to Steps
 - 2026-12-23 — feature 535: 5 steps appended (first server run, GitHub settings, release hashes, certificate dates, attestations)
+- 2026-12-23 — feature 536: 4 checks of per-monitor display scaling appended (Settings, two monitors, plug-ins, Remote Desktop)

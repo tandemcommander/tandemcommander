@@ -32,7 +32,7 @@ no bar, font or icon changes. Gap confirmed at HEAD: `src/manifest.xml` says `dp
 |---|---|
 | probe, default theme (`probe/result_after.txt`) | PASS 23, FAIL 0 |
 | probe, dark theme (`probe/result_after_dark.txt`) | PASS 23, FAIL 0 |
-| the same probe on the build before (negative control) | 9 FAIL |
+| the first version of the probe on the build before (negative control) | 9 FAIL |
 | 100 %: place of every child window, before / after | 60 lines identical |
 | 424 probe (viewers), main window awareness now 2 | PASS 7, FAIL 0 |
 | saltests | 776733 checks, 0 failed |
@@ -118,3 +118,8 @@ The row VIEW SELECT failed once with 54612 pixels while these fixes were checked
 Windows paints active or inactive (measured apart: the client area differs by 0 pixels in six changes, in both
 themes). The row now compares the client area and reports the caption on its own; on the build before the fixes
 it still fails with every pixel of the selection.
+
+### Review 3 (independent agent, the fixes of review 2) - no MUST, 1 SHOULD (3), 5 NOTE (1-2)
+
+Its own run of the probe: 23 PASS, 0 FAIL. The findings come from reading, none was reproduced. All are of severity
+3 or less: not fixed, recorded in the Inbox item `small-leftovers-of-review-536`; the reviews end here.
