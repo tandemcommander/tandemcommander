@@ -37,9 +37,9 @@
 
 ## Phase 6: Verification and documents
 
-- [ ] T019 `probe/exact542_in.ps1`: rows for FR-001 to FR-014, run on the build before and after (SC-001, SC-004)
+- [X] T019 `probe/exact542_in.ps1`: rows for FR-001 to FR-014, run on the build before and after (SC-001, SC-004)
 - [X] T020 Two-stage translation refresh for the two texts
-- [ ] T021 Encoding guard, `build.cmd full`, saltests
+- [X] T021 Encoding guard, `build.cmd full`, saltests
 - [ ] T022 `build.cmd full release`; regression groups copy, move, delete, browse; `tools/regression/known-failures.json` and `README.md` (FR-015, SC-002, SC-003)
 - [X] T023 The manual's delete page, when it describes the changed behaviour
 - [ ] T024 The checklist line for the real mouse drag

@@ -56,6 +56,8 @@ Add-Type -Namespace P542 -Name In -MemberDefinition @'
 [DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte scan, uint f, UIntPtr e);
 [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
 [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+[StructLayout(LayoutKind.Sequential)] public struct PT { public int X, Y; }
+[DllImport("user32.dll")] public static extern IntPtr WindowFromPoint(PT p);
 '@
 $res = "C:\map\out\results_$Label.txt"; Remove-Item -LiteralPath $res -Force -ErrorAction SilentlyContinue
 function Out-Row([string]$v, [string]$id, [string]$t) { [IO.File]::AppendAllText($res, ('{0} {1}: {2}' -f $v, $id, (Esc $t)) + "`r`n") }
@@ -177,7 +179,7 @@ function Drag-Row([string]$id, [string]$name, [string]$text) {
         Key $app $VK.HOME; Start-Sleep -Milliseconds 60   # a click on the focused item would start the rename in the panel
         [void][P542.In]::SetCursorPos($rl.Left + 30, $yy); Start-Sleep -Milliseconds 60
         [P542.In]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); [P542.In]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 620   # no double click
-        $got = @(Selected-Files $app | ForEach-Object { $_ -replace '^\\\\\?\\', '' }) -join '|'; Log "MOUSE $yy [$(Esc $got)]"
+        $got = @(Selected-Files $app | ForEach-Object { $_ -replace '^\\\\\?\\', '' }) -join '|'; $pt = New-Object P542.In+PT; $pt.X = $rl.Left + 30; $pt.Y = $yy; Log "MOUSE $yy [$(Esc $got)] over $([Tc523.Win]::Cls([P542.In]::WindowFromPoint($pt)))"
         if ($got -ceq "$S\$name") { $y = $yy; break }
     }
     if ($y -lt 0) { $script:hits = @(); $script:odd = @(); [void](Shot "$Label`_$id" $m); Out-Row 'NOTDRIVEN' $id 'the mouse did not reach the item'; return }
@@ -191,8 +193,8 @@ function Drag-Row([string]$id, [string]$name, [string]$text) {
     $names = @([Tc523.LP]::Names('C:\P\right')) -join ','
     Judge $id ($names -ceq $name -and (St "C:\P\right\$name") -eq $text -and (St "$S\$name") -eq $text) "target holds [$names] '$(St "C:\P\right\$name")'; source '$(St "$S\$name")'"
 }
-Drag-Row 'A-DRAGCTL' 'plain.txt' 'ordinary'
-Drag-Row 'A-DRAG' 'twin.' 'dotted'
+# each with a program of its own: after a drag the sandbox's clicks did not reach the same window any more
+if (Want 'A-DRAG') { End-Life; Drag-Row 'A-DRAG' 'twin.' 'dotted'; End-Life; Drag-Row 'A-DRAGCTL' 'plain.txt' 'ordinary'; End-Life }
 
 # ---- the Find window: opens it, searches $mask in $where, selects all; returns the window
 function Open-Find($app, [string]$mask, [string]$where) {

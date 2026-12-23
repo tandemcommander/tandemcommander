@@ -71,6 +71,25 @@ Two texts of `salamand` changed: 14154 `IDS_SHDEL_SETASIDE` (names the shell can
 
 ## Measured after
 
+`probe/exact542_sbx.ps1` runs `exact542_in.ps1` in Windows Sandbox (Windows 11, build of the host) for the Release build before
+the change (`before`, of 89de79c0c) and after it (`after`), the last run of `after` with page heap:
+
+| Rows | before | after |
+|---|---|---|
+| A: open, edit, Properties, menu of `twin.` and of an item in `dir.` | the shell got `twin` (properties of `twin`, its menu, "Open with") | 5 PASS: the message, nothing starts |
+| A: Find window Copy / Properties | clipboard `...\twin` twice; the shell's sheet of two `twin` | PASS: `\\?\...\twin.` and `...\twin`; the message |
+| A: controls (properties, menu, mouse drag of ordinary files) | PASS | PASS |
+| B: `dot.` in a folder, mixed selection, links, a file in use, a hidden folder | FAIL: the shell's "Item not found", the folder stays | PASS |
+| B: `twin.` beside `twin`, three levels of 250-unit names, ordinary items | PASS | PASS (recycled as before / asked and deleted) |
+| B: a file `CON` | reported, not deleted | PASS: asked, deleted |
+| B: Find window: folder, nested items, `a.b.` with Delete and Shift+Delete | FAIL | PASS, `a.b` stays |
+| C: copy (NTFS with a stream, FAT32), beside / over an existing name, move, move to another volume, permanent delete | FAIL: error 123 | PASS |
+| C: a typed new name `new.` | `new` | `new` (as before) |
+
+`saltests`: 777,192 checks, 0 failed. Encoding guard strict: 0. `build.cmd full` and `build.cmd full release`: BUILD SUCCEEDED.
+Mistakes of the probe found on the way: a function named `Del` (the alias of `Remove-Item` wins), a click on the focused item
+starts the rename in the panel, the mask `twin.` lists `twin` too, a property sheet of the shell left open disturbed the next rows.
+
 ## Review
 
 ### Second opinion of `codex` (read only, 12 findings; `agy` was at its quota)
