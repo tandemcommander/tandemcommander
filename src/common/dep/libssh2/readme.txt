@@ -102,10 +102,9 @@ Local patches (re-apply when updating; marked "Tandem Commander local patch"):
     _libssh2_wincng_ecdh_gen_k() destroys the server's public key handle
     and the agreed secret on every path (two CNG objects leaked per
     connection).
-  - feature 217, src\session.c: session_free() destroys the server's host
-    key object when the key exchange failed before NEWKEYS (it was made
-    before its signature was checked and leaked - the Debug build's leak
-    report at exit).
+  - feature 217, src\session.c: replaced in feature 538 by upstream's
+    815aaf82, which releases the server's host key object and all key
+    exchange data in session_free() whatever the state is.
   - feature 531, src\userauth.c: userauth_list() releases the list and the
     banner of an earlier call before it stores new ones. The SFTP plugin asks
     for the methods again after each step of a login in several steps; every
@@ -122,6 +121,173 @@ Local patches (re-apply when updating; marked "Tandem Commander local patch"):
     src\plugins\sftp\test\run_hostile_open.cmd (a hostile paramiko server;
     the unpatched tree fails its two okbad rows with a double free).
 
+  - feature 538, include\libssh2.h and 16 files of src\: the fixes upstream made
+    after 1.11.1 (up to master 42e3e67e of 2026-12-22) in code the SFTP plugin
+    runs, ported one by one; no release contains them yet. The names are those
+    of 1.11.1 (upstream renamed its internal functions later); a macro of
+    theirs (SSH2_SAFEFREE, SSH2_IS_LITERAL) and the error code
+    LIBSSH2_ERROR_STORE_OVERFLOW came along. DROP all of them when a release
+    that contains them is vendored; the verdict on every one of the 531 commits
+    is in specs\538-sftp-libssh2-fixes\research.md. Taken, oldest first:
+      2fb5803c Fix possible double free if key in error cases (#1550)
+      8cad398b _libssh2_base64_decode() handle malformed data (#1551)
+      1ac1ff44 kex.c: fix possible null pointer dereference in
+               diffie_hellman_sha_algo() (#1508)
+      d8ae40ba Fixes when server/client uses encryption method with integrated
+               MAC and the other doesn't (#1582)
+      51b35d1b fix two NULL checks
+      31ec5a8b packet: authagent_open: fix failure packet length (#1701)
+      2dae3024 Update sftp_symlink to avoid out of bounds read on malformed
+               packet #1705 (#1717)
+      4ed26f57 Fix sftp_symlink when getting SSH_FXP_STATUS response (#1731)
+      ae0a2316 kex: missing free() when random data cannot be generated (#1780)
+      a93359ad packet: move size check to before size manipulation (#1704)
+      ce2a7b80 session.c: fix heap-buffer-overflow in session_startup() (#1799)
+      00b17231 Add validation for data length and padding in pem files (#1797)
+      358d51bc transport.c: Avoid possible dubble-free (#1800)
+      2b71623a Fix incorrect frees on errors #1802 (#1803)
+      80981c76 channel: in channel_free, find all members in session structure
+               with the channelpointer and free and clear those entries (#1753)
+      18c3a345 transport.c: Handle invalid etm packet padding (#1814)
+      83072b0e packet.c: Fix possible heap overflow in SSH_MSG_CHANNEL_REQUEST
+               #1815 (#1816)
+      7dd4493b sftp: missing FREE in error condition (#1806)
+      39f14b87 transport.c: use constant time function for MAC memcmp() (#1824)
+      fe907ca4 kex.c, packet.c: Validate DH prime range, validate server
+               extensions count (#1825)
+      a0057aef Add window size bounds checking (#1848)
+      590cdfe7 Improve bounds checking in exit-signal sig name handling (#1859)
+      47a49a5c packet.c: check exit_signal allocation before memcpy (#1861)
+      f8b9fc5b wincng.c: Additional input validation (#1860)
+      17626857 packet: check _libssh2_get_string() return in EXT_INFO handler
+      ba2a7ff9 userauth: various fixes to _libssh2_key_sign_algorithm()
+      b671ac9b userauth: various fixes to _libssh2_key_sign_algorithm() (cont.)
+      456b9b94 packet: fix packet bounds check in packet_authagent_open()
+      06e5f49f packet: fix bounds checks
+      412e9df8 src: verify _libssh2_store_bignum2_bytes() success
+      5efc68df pem.c: Add additional bounds checks to read_asn1_length #2011
+               (#2028)
+      56c12e9d pem, wincng: fix checking for OpenSSH PEM magic string
+      d328895f hostkey: reject zero-length inner signatures
+      25c99065 wincng: validate arguments in wcng_reverse_bytes()
+      2f7f107f wincng: fix leaking *secret on error in ssh2_ecdh_gen_k()
+      cf4ba378 wincng: fix leaking hAlgAES_ECB handle on deinit
+      4d60ec37 kex.c: check for lang_cs and lang_sc values #2016 (#2044)
+      97acf3df transport.c: Additional boundary checks for packet length (#2052)
+      8eb4953c wincng: fix potential NULL deref in
+               wcng_uncompressed_point_from_publickey()
+      e3379a5c sftp.c: cap readdir response size and fix window adjust overflow
+               (#2133)
+      9ffbe62b channel.c: Check open_data length before accessing reason_code
+               (#2140)
+      823a2286 transport, session: fix payload memory leak and potential
+               double-free
+      926203ef kex: verify ssh2_dh_secret() success
+      74ecd109 crypto: ssh2_dh_key_pair() reject group_order <= 0, where missing
+      8b5acaa9 wincng: fix to bail out on ECDH key export fail
+      45041199 wincng: fix NULL deref on OOM in ssh2_ecdsa_verify()
+      15621fa9 channel: fix refund bytes for DATA packets in
+               ssh2_channel_flush()
+      5131a70a transport: fix potential deadlock in ssh2_transport_send()
+      a196a090 wincng: fix memleak on fail path in ssh2_ecdsa_verify()
+      fe34a066 wincng: fix NULL deref on OOM in ssh2_ecdsa_sign()
+      41140636 wincng: fix leaking objects on ECDSA context OOM
+      42e33d81 transport: fix potential heap overflow on ETM decrypt
+               [GHSA-6c79-444r-wx26]
+      092b2829 sftp: reject bad readdir name counts and clear stuck dir state
+      d69ee04e transport: fix two memleaks on error paths in
+               transport_fullpacket()
+      815aaf82 session: free kex buffers unconditionally in
+               libssh2_session_free()
+      00986be1 wincng: fix NULL derefs on OOM in wcng_pub_privkey_file_parse()
+      16879e47 wincng: cap private key components in
+               wcng_pub_privkey_file_parse()
+      3b84c15c pem: fix ssh2_pem_parse_blob() memleak in no-MD5 builds
+      2877fa64 transport: fix to translate low-level crypt result to LIBSSH2
+               error code
+      12a8bda8 crypt: fix propagating get_len() error code in
+               ssh2_transport_read()
+      15257c08 crypt: fix length underflow on short chacha20-poly1305 packets
+               [GHSA-x4g5-mgfc-cxvv]
+      0fcb6625 pem: null-terminate decrypted OpenSSH key buffer to fix OOB read
+      262c97f7 src: fix potential OOB reads in EDCDA/ED25519 OpenSSH-formatted
+               key parsing
+      f4ae1d5a misc: make ssh2_copy_string() add a null-terminator
+      bf7fa4c1 packet: fix use-after-free of ignored extended data on eagain
+      0d275121 sftp: fix memleak on OOM in sftp_init()
+      0a17ea04 packet: fix memleak on receiving multiple exit-signal packets
+               [GHSA-53q9-wmqr-fh7c]
+      75b472cf session: free keyboard-interactive state in session_free()
+      cdbda3cd sftp: free response buffer on sftp_read() protocol-error paths
+      48eb7c9f wincng: fix allow/free mismatch with wcng_load_priv() return
+               buffers
+      9438f90a sftp: fix handling unexpected EOF in sftp_packet_read()
+               [GHSA-2q3j-q544-xxp7]
+      b5c37a91 channel, packet: validate packet size received from server
+               [GHSA-4q73-hh48-fmr8]
+      01d0c895 wincng: fix ECC private key blob allocation size
+      10c374ca wincng: check bignum length and resize result in
+               wcng_bn_mod_exp()
+      7f28c290 wincng: validate Diffie-Hellman public value in ssh2_dh_secret()
+               [GHSA-m9rg-h9jv-9gvh]
+      5d27ee28 pem: cap accepted KDF rounds in pem_parse_data_openssh()
+               [GHSA-vc97-vgww-qggv]
+      87a0fb35 userauth: free list packet on oversize methods in
+               userauth_list() error path
+      3209951d userauth: free key method when userauth_key_sign_algs() fails
+      b9254798 sftp: fix double free after failed write in sftp_mkdir() (#2706)
+      70864b47 Check for valid packet_length when using etm #2676
+               [GHSA-949f-w9qj-9q6h]
+      020f6332 Use ssh2_explicit_zero for secure memory zeroing (#2715)
+               [GHSA-8hw3-rc4g-4gch]
+      22bba2ef kex: do not match sudo KEX methods from server (#2707)
+      ba116d0e pem: free cipher context on invalid padding in ssh2_pem_parse()
+               (#2690)
+      6125bfe5 sftp: reject NAME reply to SYMLINK request in sftp_symlink()
+               (#2675)
+      441ca6df transport: reject packets with an empty payload (#2685)
+      7be4b001 Eliminate redundant byte adjustments in channel.c (#2727)
+      dd154670 sftp: clear attributes on STATUS OK reply in sftp_fstat() (#2729)
+      5a3462b1 kex: defer cipher/MAC/comp swap to kex_finish on rekey (#2681)
+      41d8bb69 pem: reject indefinite-length DER in pem_read_asn1_length()
+               (#2702)
+      c21c2cba sftp: resume short writes instead of resending the request
+               (#2736)
+    Our own additions of the same feature (not upstream; check whether a new
+    release has them before dropping):
+      * transport.c: the buffer of a packet is released and forgotten on every
+        path that refuses it; the length of an encrypt-then-MAC packet is read
+        before it is checked.
+      * kex.c: the host key of the previous key exchange is released on a
+        rekey (105 bytes leaked by each one).
+      * sftp.c: a file handle whose length does not fit the reply is refused
+        (upstream shortens it); a packet of fewer than 5 bytes is refused at
+        once instead of waiting for the rest of its header; the state of an
+        operation is reset after a too short reply; the unsent posix-rename
+        request is released at shutdown.
+      * wincng.c: _libssh2_wincng_bignum_resize() refuses the length 0
+        (realloc would free the block and leave it in the bignum).
+    Not taken because the plugin does not reach the code - look again when
+    the plugin starts to use it:
+      * agent, public key subsystem, known hosts, scp, security keys, X11 and
+        port forwarding (among them the advisories fixed by 44cd1c28,
+        a13bb6c7, b4e6761d, 4884fc61 and 102e4448);
+      * zlib (7bcb223b, e8f815d3, d4e57803, d48eaede), the other crypto
+        backends (among them GHSA-c4f7-cvfc-33j7, a2ed82d4), Ed25519, X25519
+        and ML-KEM;
+      * a custom banner (3bf32257), a password-change callback (7b1fdaa1,
+        af1b5019), a public key blob from the caller (209522cb), open_ex_r
+        (21840ddf), the none MAC (91b0d464);
+      * wraps of a 32-bit size_t (ff50682c, c097c681, 256d04b6, 66d73ffe,
+        2fedc0b3, 338f4e50): the plugin is x64 only.
+    Not wanted: 343e55fe (LIBSSH2_ERROR_BUFFER_TOO_SMALL of the listing means
+    a longer buffer to the plugin); 826fdb28, 6019f6f0, 49d44ac8 (the plugin's
+    allocator wipes everything it frees, feature 531). GHSA-p6p8-66vc-3f24
+    (59329f34) corrects only the documentation of the keyboard-interactive
+    answers; the plugin's answers come from the heap its allocator frees.
+    Verified by src\plugins\sftp\test\run_hostile_packets.cmd (a hostile SSH
+    server; the tree before this feature fails 42 of its 153 rows).
+
 How to update:
   1. Download the release archive libssh2-<ver>.tar.gz from https://libssh2.org
      (not a git tag: its version text ends in _DEV and matches no release).
@@ -132,4 +298,6 @@ How to update:
      (tools\check_vendored_versions.py, run by build.cmd, compares them),
      and check for new/removed .c files
      against the ClCompile list in sftp.vcxproj.
-  4. Rebuild and run the sftp plugin verification (specs\008-sftp-plugin\quickstart.md).
+  4. Run src\plugins\sftp\test\run_hostile_packets.cmd, run_hostile_open.cmd
+     and run_keyauth.cmd.
+  5. Rebuild and run the sftp plugin verification (specs\008-sftp-plugin\quickstart.md).

@@ -640,19 +640,18 @@ _libssh2_openssh_pem_parse_data(LIBSSH2_SESSION * session,
     decoded.dataptr = (unsigned char *)f;
     decoded.len = f_len;
 
-    if(decoded.len < strlen(AUTH_MAGIC)) {
+    if(decoded.len < sizeof(AUTH_MAGIC)) {
         ret = _libssh2_error(session, LIBSSH2_ERROR_PROTO, "key too short");
         goto out;
     }
 
-    if(strncmp((char *) decoded.dataptr, AUTH_MAGIC,
-               strlen(AUTH_MAGIC)) != 0) {
+    if(memcmp(decoded.dataptr, AUTH_MAGIC, sizeof(AUTH_MAGIC)) != 0) {
         ret = _libssh2_error(session, LIBSSH2_ERROR_PROTO,
                              "key auth magic mismatch");
         goto out;
     }
 
-    decoded.dataptr += strlen(AUTH_MAGIC) + 1;
+    decoded.dataptr += sizeof(AUTH_MAGIC);
 
     if(_libssh2_get_string(&decoded, &ciphername, &ciphername_len) ||
        ciphername_len == 0) {

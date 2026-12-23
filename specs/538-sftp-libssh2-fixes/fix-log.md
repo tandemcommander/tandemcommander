@@ -1,0 +1,46 @@
+# Fix log: 538-sftp-libssh2-fixes
+
+Backlog item `sftp-libssh2-security-fixes-made-after-1-11-1`. Measured from commit 4d013390c.
+
+## Before
+
+- The vendored libssh2 was 1.11.1 with the patches of features 051, 217, 476 and 531. No newer release exists.
+- `run_hostile_open.cmd` 8 of 8, `run_keyauth.cmd` 7 of 7.
+- New `run_hostile_packets.cmd` (a hostile SSH server written for the test; every allocation of the client ends at an
+  inaccessible page) against the unpatched tree: **111 of 153 rows pass, 42 fail**:
+  - crash (access violation): chacha20 packet length fffffff0, 1, 2 and 3; the client's strict-kex name in the server's
+    KEXINIT; ECDSA signature numbers that are too long; a repeated `server-sig-algs`; a link and a real-path reply with a
+    length of 900 or one more than sent; a key exchange that changes chacha20 to CTR; three damaged PEM key files (these
+    three only with an allocator that is not the C heap, see below);
+  - endless: the count of EXT_INFO, the end of the channel inside an SFTP message, a key exchange from CTR to chacha20;
+  - blocks never released or of a size chosen by the server: chacha20 length ffffffff, a wrong tag, exit-signal twice or
+    with a false length, READ with more than asked or a false length, a 4 GB listing;
+  - double free: a request whose sending fails (`mkdir-drop-during-write`);
+  - accepted: a 1024-bit group, a file handle longer than its reply, a short SERVICE_ACCEPT;
+  - only the time-out ended them: empty payloads, a packet size of 0, too short SFTP packets, the end of the channel;
+  - a correct server with different ciphers in the two directions could not be used at all.
+
+## After
+
+- 90 of the 531 later commits that touch a compiled file are ported (list in the vendored `readme.txt`, the verdict on
+  each one in `research.md`).
+- `run_hostile_packets.cmd`: **153 of 153**. `run_hostile_open.cmd` 8 of 8, `run_keyauth.cmd` 7 of 7.
+
+## Method and traps
+
+- Upstream renamed its internal functions, so a script translated the names back and `patch` applied the commits in
+  their order. `patch` put several hunks into the wrong function without a word (it accepts a fuzzy place); the whole
+  difference was therefore read, and those and the refused hunks were done by hand.
+- Two runs of the test started in the same second drew the same `%RANDOM%`, shared one folder and tested the same
+  program - the unpatched tree "passed". The runner now takes only a folder it could make itself.
+- The rows with a server DH value of 0, 1 and p pass on both trees: Windows refuses those values itself.
+
+## Findings fixed on the way (severity 5 or less)
+
+- Rekey: the ECDH exchange lost the previous copy of the host key, 105 bytes each time (rows `rekey-*`). Upstream still
+  has it.
+- An SFTP packet of fewer than 5 bytes waited for the rest of a header that never comes, until the time-out (rows
+  `version-short`, `sftp-length-4`). It is refused at once.
+- A PEM key file read with the session's allocator was released with the C one. In the plug-in both are the same heap,
+  so nothing broke; upstream's 48eb7c9f is taken anyway (rows `key-der-*`).
+- `_libssh2_wincng_bignum_resize()` with length 0 would have left a released block in the number; refused.

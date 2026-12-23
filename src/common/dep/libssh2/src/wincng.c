@@ -3124,9 +3124,9 @@ _libssh2_wincng_ecdsa_new_private_frommemory(
        could never succeed from memory. Route PEM text through the
        bounds-checked container parser (which also handles encrypted
        containers) and reuse the existing private-key-section parser. */
-    if(data_len < strlen(OPENSSL_PRIVATEKEY_AUTH_MAGIC) ||
-       strncmp(data, OPENSSL_PRIVATEKEY_AUTH_MAGIC,
-               strlen(OPENSSL_PRIVATEKEY_AUTH_MAGIC)) != 0) {
+    if(data_len < sizeof(OPENSSL_PRIVATEKEY_AUTH_MAGIC) ||
+       memcmp(data, OPENSSL_PRIVATEKEY_AUTH_MAGIC,
+              sizeof(OPENSSL_PRIVATEKEY_AUTH_MAGIC)) != 0) {
         struct string_buf *decrypted = NULL;
 
         result = _libssh2_openssh_pem_parse_memory(session, passphrase,
@@ -3168,7 +3168,9 @@ _libssh2_wincng_ecdsa_new_private_frommemory(
     }
 
     /* Read OPENSSL_PRIVATEKEY_AUTH_MAGIC */
-    if(strncmp(data, OPENSSL_PRIVATEKEY_AUTH_MAGIC, data_len) != 0) {
+    if(data_len < sizeof(OPENSSL_PRIVATEKEY_AUTH_MAGIC) ||
+       memcmp(data, OPENSSL_PRIVATEKEY_AUTH_MAGIC,
+              sizeof(OPENSSL_PRIVATEKEY_AUTH_MAGIC)) != 0) {
         result = -1;
         goto cleanup;
     }
@@ -3176,7 +3178,7 @@ _libssh2_wincng_ecdsa_new_private_frommemory(
     data_buffer.len = data_len;
     data_buffer.data = (unsigned char *)data;
     data_buffer.dataptr =
-        (unsigned char *)data + strlen(OPENSSL_PRIVATEKEY_AUTH_MAGIC) + 1;
+        (unsigned char *)data + sizeof(OPENSSL_PRIVATEKEY_AUTH_MAGIC);
 
     /* Read ciphername, should be 'none' as we don't support passphrases */
     result = _libssh2_match_string(&data_buffer, "none");
