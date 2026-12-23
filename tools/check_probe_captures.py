@@ -126,14 +126,29 @@ def scan_text(text, ext):
     return found, bad
 
 
+def loaded_names(text):
+    """file names (.ps1, lower case) a PowerShell script dot-sources, also through a variable"""
+    names = set()
+    for m in re.finditer(r"(?m)(?:^|[;{(])[ \t]*\.[ \t]+([^\n;}]*)", text):
+        what = m.group(1)
+        for var in re.findall(r"\$(\w+)", what):
+            what += " ".join(re.findall(r"(?im)\$" + var + r"\b[ \t]*=[ \t]*([^\n]*)", text))
+        names.update(x.lower() for x in re.findall(r"[\w.-]+\.ps1", what))
+    return names
+
+
 def not_loaded(texts):
     """PowerShell scripts that name the helper and load it neither themselves nor through a library that does"""
-    load = {rel for rel, t in texts.items() if re.search(r"(?m)^\s*\.\s.*probe_capture\.ps1", t)}
-    libs = {os.path.basename(rel).lower() for rel in load}
+    code = {rel: re.sub(r"(?m)^[ \t]*#.*$", "", re.sub(r"(?ms)^[ \t]*<#.*?#>", lambda m: "\n" * m.group(0).count("\n"), t)) for rel, t in texts.items()}
+    loads = {rel: loaded_names(t) for rel, t in code.items()}
+    good, more = {"probe_capture.ps1"}, True
+    while more:   # libraries that load a library
+        new = {os.path.basename(rel).lower() for rel, names in loads.items() if names & good} - good
+        good, more = good | new, bool(new)
     res = []
-    for rel, t in sorted(texts.items()):
-        m = re.search(r"\[TcProbeCapture\]|(?m:^[^#\n]*\bSave-ProbeCapture\b)", t)
-        if m and rel not in load and not any(b in t.lower() for b in libs):
+    for rel, t in sorted(code.items()):
+        m = re.search(r"\[TcProbeCapture\]|\bSave-ProbeCapture\b", t)
+        if m and not loads[rel] & good:
             res.append("%s:%d: uses the shared helper but does not load tools\\probe_capture.ps1" % (rel, t.count("\n", 0, m.start()) + 1))
     return res
 
@@ -161,7 +176,7 @@ def scan_tree(root):
                 if places:
                     res[rel] = places
                 bad += ["%s:%d: 'probe-capture:' without a reason" % (rel, n) for n, _ in marks]
-    return res, bad + not_loaded({r: t for r, t in texts.items() if "probecapture" in t.lower() or "probe_capture" in t.lower()})
+    return res, bad + not_loaded(texts)
 
 
 def read_list(root):

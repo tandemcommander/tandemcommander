@@ -16,6 +16,7 @@
 // The screen itself (CopyFromScreen, a copy from GetDC(0)) is never read.
 
 using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Imaging;
 using System.Runtime.InteropServices;
@@ -46,6 +47,8 @@ public static class TcProbeCapture
     [DllImport("user32.dll")] static extern bool RedrawWindow(IntPtr h, IntPtr r, IntPtr rgn, uint flags);
     [DllImport("user32.dll", SetLastError = true)]
     static extern IntPtr SendMessageTimeoutW(IntPtr h, uint msg, IntPtr w, IntPtr l, uint flags, uint ms, out IntPtr res);
+    delegate bool MonitorProc(IntPtr monitor, IntPtr dc, ref RECT r, IntPtr l);
+    [DllImport("user32.dll")] static extern bool EnumDisplayMonitors(IntPtr dc, IntPtr clip, MonitorProc f, IntPtr l);
     [DllImport("dwmapi.dll")] static extern int DwmFlush();
     [DllImport("gdi32.dll")] static extern IntPtr CreateSolidBrush(int color);
     [DllImport("gdi32.dll")] static extern bool DeleteObject(IntPtr o);
@@ -116,6 +119,8 @@ public static class TcProbeCapture
     // WS_CLIPCHILDREN window sometimes leaves out the area of a child, and FillRect still succeeds (measured, 543
     // review 2: the child then showed the screen under a grey frame). What was grey once and is not grey later has
     // been painted by the window. Not reached: the mark is taken away again and the window is refused.
+    // Outside of the monitors (a maximized window reaches over the edges) a DC paints nothing and what is there stays:
+    // it is not asked to be grey, HideOffScreen makes it grey in every picture (measured, 543 review 3).
     static bool FillGrey(IntPtr root, RECT r)
     {
         int w = r.right - r.left, hh = r.bottom - r.top;
@@ -123,6 +128,14 @@ public static class TcProbeCapture
         DwmFlush(); // a change of size still under way makes the surface again
         bool[] seen = new bool[w * hh];
         int left = seen.Length;
+        RECT[] monitors = Monitors();
+        if (!Inside(monitors, r))
+        {
+            for (int y = 0, k = 0; y < hh; y++)
+                for (int x = 0; x < w; x++, k++)
+                    if (!OnMonitor(monitors, r.left + x, r.top + y)) { seen[k] = true; left--; }
+            if (left == 0) return No("the window is outside of the screen");
+        }
         for (int n = 0; n < 12 && left > 0; n++)
         {
             if (n > 5) Thread.Sleep(10);
@@ -143,11 +156,46 @@ public static class TcProbeCapture
                 }
                 finally { b.UnlockBits(d); }
             }
-            if (!SameSize(root, r)) { Fill(root, 0, 0, w, hh, 0); return No("the window changed its size"); }
+            if (!SamePlace(root, r)) { Fill(root, 0, 0, w, hh, 0); return No("the window changed its size or its place"); }
         }
         if (left == 0) return true;
         Fill(root, 0, 0, w, hh, 0);
         return No("the surface could not be filled whole");
+    }
+
+    static RECT[] Monitors()
+    {
+        List<RECT> all = new List<RECT>();
+        EnumDisplayMonitors(IntPtr.Zero, IntPtr.Zero, delegate(IntPtr m, IntPtr dc, ref RECT r, IntPtr l) { all.Add(r); return true; }, IntPtr.Zero);
+        return all.ToArray();
+    }
+
+    // paints grey what of a picture of the area r lies outside of the monitors
+    static void HideOffScreen(Bitmap b, RECT r)
+    {
+        RECT[] monitors = Monitors();
+        if (Inside(monitors, r)) return;
+        using (Graphics g = Graphics.FromImage(b))
+        using (SolidBrush br = new SolidBrush(Color.FromArgb(128, 128, 128)))
+        {
+            foreach (RECT m in monitors)
+                g.ExcludeClip(new Rectangle(m.left - r.left, m.top - r.top, m.right - m.left, m.bottom - m.top));
+            g.FillRectangle(br, 0, 0, b.Width, b.Height);
+        }
+    }
+
+    static bool Inside(RECT[] monitors, RECT r)
+    {
+        foreach (RECT m in monitors)
+            if (r.left >= m.left && r.top >= m.top && r.right <= m.right && r.bottom <= m.bottom) return true;
+        return false;
+    }
+
+    static bool OnMonitor(RECT[] monitors, int x, int y)
+    {
+        foreach (RECT m in monitors)
+            if (x >= m.left && x < m.right && y >= m.top && y < m.bottom) return true;
+        return false;
     }
 
     static bool Fill(IntPtr root, int x, int y, int w, int h, int color)
@@ -204,15 +252,20 @@ public static class TcProbeCapture
         int l, t, r, m;
         RECT w;
         if (!Frame(root, out l, out t, out r, out m) || !GetWindowRect(root, out w)) return false; // no mark: the caller prepares the window
-        return GreyPart(root, w.left, w.top, w.right, w.top + t) && GreyPart(root, w.left, w.bottom - m, w.right, w.bottom)
-            && GreyPart(root, w.left, w.top + t, w.left + l, w.bottom - m) && GreyPart(root, w.right - r, w.top + t, w.right, w.bottom - m);
+        RECT[] monitors = Monitors();
+        int seen = 0;
+        return GreyPart(root, monitors, ref seen, w.left, w.top, w.right, w.top + t) && GreyPart(root, monitors, ref seen, w.left, w.bottom - m, w.right, w.bottom)
+            && GreyPart(root, monitors, ref seen, w.left, w.top + t, w.left + l, w.bottom - m) && GreyPart(root, monitors, ref seen, w.right - r, w.top + t, w.right, w.bottom - m)
+            && seen > 0;
     }
 
-    static bool GreyPart(IntPtr root, int left, int top, int right, int bottom)
+    // seen: the pixels on a monitor; those outside cannot be painted and say nothing
+    static bool GreyPart(IntPtr root, RECT[] monitors, ref int seen, int left, int top, int right, int bottom)
     {
         if (right <= left || bottom <= top) return true;
         RECT part = new RECT();
         part.left = left; part.top = top; part.right = right; part.bottom = bottom;
+        bool whole = Inside(monitors, part);
         using (Bitmap b = Copy(root, part))
         {
             if (b == null) return false;
@@ -225,7 +278,11 @@ public static class TcProbeCapture
                 {
                     Marshal.Copy(new IntPtr(d.Scan0.ToInt64() + (long)y * d.Stride), row, 0, w);
                     for (int x = 0; x < w; x++)
+                    {
+                        if (!whole && !OnMonitor(monitors, left + x, top + y)) continue;
                         if ((row[x] & 0xFFFFFF) != Grey) return false;
+                        seen++;
+                    }
                 }
             }
             finally { b.UnlockBits(d); }
@@ -243,28 +300,32 @@ public static class TcProbeCapture
         marked = false;
         b = null;
         if (!Shown(root)) return false;
+        RECT before;
+        if (!GetWindowRect(root, out before)) return No("the window is gone");
         bool frame = Frame(root, out l, out t, out r, out m);
         if (frame)
         {
             if (area != 0 && (b = Part(root, h, area)) == null) return No("the surface could not be read");
             marked = Marked(root);
-            if (marked) return true;
+            if (marked && SamePlace(root, before)) return true;
             if (b != null) { b.Dispose(); b = null; }
         }
-        RECT before;
         if (!GetWindowRect(root, out before)) return No("the window is gone");
         if (!Neutralize(root)) return false;
         if (area != 0 && (b = Part(root, h, area)) == null) return No("the surface could not be read");
         marked = frame && Marked(root);
-        if (SameSize(root, before)) return true; // else a new surface meanwhile
+        if (SamePlace(root, before)) return true; // else a new surface meanwhile
         if (b != null) { b.Dispose(); b = null; }
-        return No("the window changed its size");
+        return No("the window changed its size or its place");
     }
 
     static Bitmap Part(IntPtr root, IntPtr h, int area)
     {
         RECT r;
-        return Area(h, area == 2, out r) ? Copy(root, r) : null;
+        if (!Area(h, area == 2, out r)) return null;
+        Bitmap b = Copy(root, r);
+        if (b != null) HideOffScreen(b, r);
+        return b;
     }
 
     // the window or its client area on the screen
@@ -282,10 +343,11 @@ public static class TcProbeCapture
         return true;
     }
 
-    static bool SameSize(IntPtr h, RECT r)
+    // the same size (else a new surface) and place (else a part that was off the screen may be on it now)
+    static bool SamePlace(IntPtr h, RECT r)
     {
         RECT n;
-        return GetWindowRect(h, out n) && n.right - n.left == r.right - r.left && n.bottom - n.top == r.bottom - r.top;
+        return GetWindowRect(h, out n) && n.left == r.left && n.top == r.top && n.right == r.right && n.bottom == r.bottom;
     }
 
     // Fills the DWM frame of a whole-window picture grey (title bar and borders); the menu bar stays.
@@ -352,9 +414,10 @@ public static class TcProbeCapture
         });
         if (!ok) { No("the window did not render itself in time"); return null; } // b may still be in use by the thread left behind: not disposed
         // the surface may have been made again while the window was rendering itself
-        bool good = SameSize(root, whole) && SameSize(h, r);
+        bool good = SamePlace(root, whole) && SamePlace(h, r);
         if (good && marked && (flags & 2) != 0) good = Marked(root);
-        if (!good) { b.Dispose(); No("the window changed its size or its surface"); return null; }
+        if (!good) { b.Dispose(); No("the window changed its size, its place or its surface"); return null; }
+        HideOffScreen(b, r);
         return b;
     }
 

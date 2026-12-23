@@ -127,8 +127,28 @@ class Tree(unittest.TestCase):
         self.put("specs/900-x/p.ps1", "# tools\\probe_capture.ps1 takes the picture\n" + use)
         self.assertIn("does not load", self.findings()[0])
         self.put("specs/900-x/lib900.ps1", ". '..\\tools\\probe_capture.ps1'\n")
-        self.put("specs/900-x/p.ps1", ". '.\\lib900.ps1'\n" + use)
+        self.put("specs/900-x/chain.ps1", ". (Join-Path $PSScriptRoot 'lib900.ps1')\n")
+        for load in (". '.\\lib900.ps1'\n", "$x = 1; . '.\\lib900.ps1'\n", "if ($y) { . '.\\lib900.ps1' }\n", "$Lib = 'a\\lib900.ps1'\n. $Lib\n", ". .\\chain.ps1\n"):
+            self.put("specs/900-x/p.ps1", load + use)
+            self.assertEqual(self.findings(), [], load)
+        for load in (". '.\\my_lib900.ps1'\n", "# . '.\\lib900.ps1'\n", "<#\n. '.\\lib900.ps1'\n#>\n", "$x = 'lib900.ps1'\n"):
+            self.put("specs/900-x/p.ps1", load + use)
+            self.assertIn("does not load", " ".join(self.findings()), load)
+        self.put("specs/900-x/p.ps1", "<#\n uses [TcProbeCapture]\n#>\n$x = 1\n")
         self.assertEqual(self.findings(), [])
+
+    def test_every_converted_script_needs_its_load_line(self):
+        texts = {}
+        for base, _, files in os.walk(os.path.join(c.ROOT, "specs")):
+            for f in files:
+                if f.lower().endswith(".ps1"):
+                    with open(os.path.join(base, f), encoding="utf-8-sig", errors="replace") as fh:
+                        texts[os.path.relpath(os.path.join(base, f), c.ROOT)] = fh.read()
+        self.assertEqual(c.not_loaded(texts), [])
+        for rel in [r for r, t in texts.items() if "probe_capture.ps1" in t and "[TcProbeCapture]" in t and "capture416_lib.ps1" not in t]:
+            cut = dict(texts)
+            cut[rel] = "\n".join(x for x in texts[rel].split("\n") if "probe_capture.ps1" not in x)
+            self.assertTrue(any(x.startswith(rel + ":") for x in c.not_loaded({rel: cut[rel]})), rel)
 
     def test_folders(self):
         self.put("specs/900-x/build/p.ps1", "$g.CopyFromScreen(1)\n")

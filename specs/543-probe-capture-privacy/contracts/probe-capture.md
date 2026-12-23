@@ -17,7 +17,8 @@ frame into the surface and removes the mark: the mark is checked before the pict
 asks the window for a repaint again. `Refusal` is the reason of the last refusal in the process, also one on a worker thread.
 A frame is the mark, so `Surface` and `Client` read only the frame and the wanted area, not the whole window.
 
-Rules: a pixel nobody painted is (128,128,128). A window that cannot be prepared gives null, never a picture.
+Rules: a pixel nobody painted is (128,128,128), and so is every part of a window outside of the monitors (a maximized window reaches
+8 pixels over the edges). A window that cannot be prepared gives null, never a picture.
 `Save-ProbeCapture -Hwnd <h> -Path <png> [-Mode Window|Surface|Client|RenderedClient]` saves and returns true / false.
 Other languages: `powershell -NoProfile -ExecutionPolicy Bypass -File tools\probe_capture.ps1 -Hwnd <n> -Path <png> [-Mode …]`,
 exit 0 = saved, 1 = refused, 2 = wrong arguments.

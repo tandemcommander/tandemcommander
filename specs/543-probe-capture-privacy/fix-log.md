@@ -77,7 +77,7 @@ item: 120, 376 (client DC), 511, 512 (window DC), 514, and three capture librari
 | 512 `diag512_paint`, page General, Dark | all rows; content 6,111 as before (6,091), time to content in the window DC 54 ms (37 - 53 stored). The time through PrintWindow, 224 ms (37 - 43 stored), is not the helper: a plain `PrintWindow(h, dc, 2)` took 265 ms then, `DwmFlush` 250 ms - Windows composed the screen about four times a second |
 | 512 probes, `dark512_core -Only viewer`, `dark512_plugins -Only codeview`, Dark | 29 + 26 pictures, 0 NOT DRIVEN, looked at: what the window does not paint is grey, the frame included |
 | the converted scripts and `tools/regression/native.cs` | parse and compile, 0 bad; 376 and 418 (library of 416, flag 0) run live after review 1; 081, 120, 514, diag512 and the libraries of 124 and 449 after review 2. Not run: 071 (written for a folder of drive E that is gone) and the regression suite (Windows Sandbox, 20 minutes a state) |
-| `tools/test_check_probe_captures.py` | 11 tests OK |
+| `tools/test_check_probe_captures.py` | 12 tests OK |
 | `tools/check_probe_captures.py` | 0 findings; 34 old scripts, 80 places; runs inside `build.cmd` |
 | `probe/mask543.py --check` | 77 pictures, 0 findings |
 | attachments | `git diff main -- '*attachments*'` empty |
@@ -119,3 +119,13 @@ resizing, custom frames, over 4,400 pictures). All confirmed here before the fix
 | S1 the control rows failed on a uniform screen | such a control is NOT DRIVEN, not PASS or FAIL, and counted |
 | N3 empty client area without a reason; N4 right-to-left windows measured from the wrong edge; N5 `GetMethod("PrintWindow")`, `desktopCapturer`; N6 the table above | fixed |
 | N1 thread objects wait for the garbage collector; N2 a window that paints its own frame is checked by its size only | left: no leak was found by 500 and 493 pictures |
+
+**Review 3** (independent, refute-first): 1 MUST, 1 SHOULD, 3 NOTE; the findings of review 2 resolved.
+
+| Finding | What was done |
+|---|---|
+| M1 the read-back of review 2 refused every maximized window and every window over the edge of the screen: a DC paints nothing there | pixels outside of the monitors are not asked to be grey and are painted grey in every picture (they keep older content, seen with a window moved over the bottom edge); a window that moves while its picture is taken is refused. 12 new rows: maximized, over the left and over the bottom edge, all four methods, 3 runs, 0 failed |
+| S1 the load check of the guard matched names inside other names (`lib.ps1` in `fix_probe_lib.ps1`) and missed 120, 376 and four more | only dot-source statements count, whole file names, variables and chains of libraries followed, comments ignored; a test takes the load line away from every converted script and expects the finding |
+| N1 the read-back also closed a leak of windows with a region | kept |
+| N2 a surface made again between two passes at the same size | not produced in 1,100 pictures; left |
+| N3 the scratch files of the run | deleted at the end of the run |

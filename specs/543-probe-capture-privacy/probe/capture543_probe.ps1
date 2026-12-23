@@ -22,6 +22,8 @@ public class TestForm543 : Form {
   protected override void OnPaint(PaintEventArgs e) { Paints++; }
   protected override void WndProc(ref Message m) {
     if (m.Msg == 0x8001) { BringToFront(); Size = new Size(m.WParam.ToInt32(), m.LParam.ToInt32()); return; }
+    if (m.Msg == 0x8005) { int k = m.WParam.ToInt32(); var a = Screen.PrimaryScreen.Bounds; WindowState = k == 0 ? FormWindowState.Maximized : FormWindowState.Normal;
+      if (k == 1) Bounds = new Rectangle(a.Left - 200, 100, 700, 450); if (k == 2) Bounds = new Rectangle(a.Left + 100, a.Bottom - 250, 700, 450); if (k == 3) Bounds = new Rectangle(150, 120, 700, 450); return; }
     if (m.Msg == 0x8002) { System.Threading.Thread.Sleep(m.WParam.ToInt32()); return; }
     if (m.Msg == 0x8004) { var t = new Timer(); int end = Environment.TickCount + m.WParam.ToInt32(); bool big = false; t.Interval = 15;
       t.Tick += delegate { big = !big; Size = big ? new Size(900, 600) : new Size(700, 450); if (Environment.TickCount > end) { t.Stop(); Size = new Size(700, 450); } }; t.Start(); return; }
@@ -118,6 +120,11 @@ try {
         $c = Stat $w[$n] ([T543]::Raw($w[$n], $true)); Control "control grown $n" $c[1] "without the helper: client $($c[1]) colours" 1
         foreach ($m in 'Window', 'Surface') { $s = Stat $w[$n] ([TcProbeCapture]::$m($w[$n])); Row "$m grown $n" ($s -and $s[1] -eq 1) "client $($s[1])" }
     }
+    # over the edges of the screen: nothing can be painted there, it is grey in the picture (review 3)
+    $k = 0; foreach ($where in 'maximized', 'over the left edge', 'over the bottom edge') { [void][T543]::SendMessageW($w.unpainted, 0x8005, [IntPtr]$k, [IntPtr]::Zero); $k++; Start-Sleep -Milliseconds 300
+        foreach ($m in 'Client', 'Surface', 'RenderedClient', 'Window') { $b = [TcProbeCapture]::$m($w.unpainted); $t = [TcProbeCapture]::Refusal; $n = if ($b) { $o = if ($m -eq 'Window') { $s = Stat $w.unpainted $b; $s[1] } else { [T543]::Colours($b); $b.Dispose() }; $o } else { -1 }
+            Row "$m $where" ($n -eq 1) "$n colours$(if ($n -lt 0) { ': ' + $t })" } }
+    [void][T543]::SendMessageW($w.unpainted, 0x8005, [IntPtr]3, [IntPtr]::Zero)
     # a menu bar stays, the title bar goes
     $s = Stat $w.menu ([TcProbeCapture]::Surface($w.menu)); Row 'Surface menu bar kept' ($s -and $s[0] -gt 1 -and $s[0] -lt 300 -and $s[1] -eq 1) "frame with the menu bar $($s[0]) client $($s[1])"
     # a child control: only its area, its own colour
