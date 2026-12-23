@@ -38,7 +38,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | Plug-in interface 107/108/109/110/111/112/113, closing for an update (Restart Manager) | 080, 088, 118, 121, 245, 428, 432, 449, 527, 528 |
 | Git Client plug-in (window, Git engine, operations, Undo, LFS, progress window, New Tab page, sidebar, repository lock, tab order and drag) | 449, 451, 452, 455, 457, 458, 459, 460, 461, 462, 463, 466, 483, 503, 504, 507, 508, 510 |
 | WebView2 viewers (Markdown, Code) | 081, 085, 262, 314, 408, 424, 430, 450, 497 |
-| Privacy and security | 083, 085, 086, 090, 123, 420, 421, 422, 467, 473, 495, 533, 534 |
+| Privacy and security | 083, 085, 086, 090, 123, 420, 421, 422, 467, 473, 495, 533, 534, 543 |
 | FTP / SFTP | 051, 056, 085, 090, 094, 099, 116, 121, 258, 269, 277, 279, 288, 303, 323, 341, 345, 347, 348, 384, 385, 410, 476, 477, 487, 529, 531, 532, 538, 541 |
 | PictView | 105, 111, 120, 267, 427, 440, 485, 511, 537 |
 | Undelete | 114, 115, 148, 324, 489, 491, 506 |
@@ -10202,3 +10202,16 @@ a few early ones are out of sequence).
   - Probe traps: a PowerShell function named `Del` loses to the alias; the mask `twin.` lists `twin` too; a shell sheet left open disturbs later rows.
   - From backlog item `drag-and-drop-and-the-shell-context-menu-act-on-twin-when`. Probe `exact542_sbx.ps1` (Windows Sandbox): most rows of the
     old build FAIL -> 0 FAIL, page heap included; regression suite 28 of 28, four known failures gone; five reviews.
+- 543-probe-capture-privacy: pictures taken by the GUI probes could show the maintainer's real screen - now every probe takes them through
+  `tools/probe_capture.ps1` (`TcProbeCapture`), and `tools/check_probe_captures.py` fails the build for any other way.
+  - Traps: a window's surface starts as a copy of the real screen, so not only the frame but every pixel nobody paints shows it, through the
+    window DC, the client DC and `PrintWindow` alike. The helper fills the surface grey (read back: one `FillRect` can leave out a child) and
+    asks for a repaint; the grey DWM frame is the mark that the surface is still that one. A window that grows gets a new surface; one that
+    grows and shrinks back between two looks has the old size (its events are watched). `PrintWindow(…, 2)` gives the last composed picture,
+    which may be older than the repaint. Outside of the monitors nothing can be painted.
+  - All 3,007 image blobs of the history were looked at; 77 pictures masked in the tree (`probe/mask543.py`). What published history still
+    holds, and whether to rewrite it, is the maintainer's: decision item `published-history-holds-private-pictures`.
+  - A test window that changes its size without end takes all memory of the computer (60 GB in two minutes, not counted for any process):
+    such a window needs its own end, and the commit charge is watched beside the test.
+  - From backlog item `probe-captures-committed-by-earlier-features-may-show-the`. Probe `capture543_probe.ps1`: helper of review 1 fails 20
+    rows, of review 3 6, now 0; four reviews, the fixes of the fourth not reviewed again (maintainer 2026-12-23).
