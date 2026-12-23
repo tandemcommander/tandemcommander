@@ -20,6 +20,8 @@
 #include <vector>            // feature 454
 #include <string>            // feature 518
 #include "salshdelete.h"     // feature 518
+#include "shellib.h"         // feature 542
+#include "salexactpath.h"    // feature 542
 #include "saldelscript.h"    // feature 542
 
 //
@@ -1579,6 +1581,18 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
     }
 }
 
+// feature 542: a mail program is given the plain path (MAPI has no exact form of it) and would attach
+// 'twin' for 'twin.': such a file is named to the user and nothing is sent. FALSE = stop
+static BOOL EmailAddFile(CSimpleMAPI* mapi, const char* path, const CQuadWord* size)
+{
+    if (SalPathWin32Alters(path))
+    {
+        ShowShellNameRefused(MainWindow->HWindow, path);
+        return FALSE;
+    }
+    return mapi->AddFile(path, size);
+}
+
 // extracts all subdirectories from 'path' directory and calls itself recursively
 // adds files mapi
 // returns TRUE, if everything succeeded; otherwise returns FALSE
@@ -1644,7 +1658,7 @@ BOOL EmailFilesAddDirectory(CSimpleMAPI* mapi, const char* path, BOOL* errGetFil
                 {
                     size.Set(file.nFileSizeLow, file.nFileSizeHigh);
                 }
-                if (cancel || !mapi->AddFile(myPath.Get(), &size))
+                if (cancel || !EmailAddFile(mapi, myPath.Get(), &size))
                 {
                     ok = FALSE;
                     break;
@@ -1740,7 +1754,7 @@ void CFilesWindow::EmailFiles()
                                 {
                                     size = f->Size;
                                 }
-                                if (cancel || !mapi->AddFile(path, &size))
+                                if (cancel || !EmailAddFile(mapi, path, &size))
                                 {
                                     send = FALSE;
                                     break;

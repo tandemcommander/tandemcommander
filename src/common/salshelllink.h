@@ -40,6 +40,7 @@
 #include <limits.h> // INT_MAX
 #include "salunicode.h"
 #include "salpath.h"
+#include "salexactpath.h" // feature 542
 
 // Feature 305: the plain form of a path: "\\?\UNC\x" -> "\\x", "\\?\x" -> "x", anything else
 // unchanged. malloc'ed; NULL on low memory (or for NULL).
@@ -185,7 +186,8 @@ inline WCHAR* SalShellLinkLoadNameAlloc(const char* u8path)
     WCHAR* w = SalLegacyToWAlloc(u8path); // feature 526: UTF-8 is never read in the code page, also on low memory
     if (w != NULL && isU8)
     {
-        if (wcslen(w) < MAX_PATH)
+        // feature 542: a shortcut in a folder 'dir.' is read there, not in 'dir'
+        if (wcslen(w) < MAX_PATH && !SalPathWin32Alters(u8path))
             return w;
         free(w);
         return SalPathToWExtAlloc(u8path); // NULL: longer than any path Windows knows

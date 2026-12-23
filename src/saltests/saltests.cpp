@@ -14288,6 +14288,10 @@ static void TestShellLinkLoadName181()
     CHECK(w != NULL && wcslen(w) == 8);
     free(w);
     CHECK(SalShellLinkLoadNameAlloc(NULL) == NULL);
+    // feature 542: a shortcut in 'dir.' is not read from 'dir'
+    w = SalShellLinkLoadNameAlloc("C:\\dir.\\go.lnk");
+    CHECK(w != NULL && wcscmp(w, L"\\\\?\\C:\\dir.\\go.lnk") == 0);
+    free(w);
 }
 
 // feature 197: a reparse directory is deleted as a LINK unless it is proven a plain one - the delete

@@ -4,7 +4,8 @@ Feature 542 probe, INSIDE Windows Sandbox (started by exact542_sbx.ps1). -Setup 
 use the sandbox's own mouse and keyboard.
   A  the shell never gets the other item ('twin.' beside 'twin'):
      A-OPEN, A-EDIT, A-PROP, A-MENU, A-MENUIN (an ordinary file inside 'dir.')  a message of the program names the item,
-     nothing else opens; A-PROPCTL, A-MENUCTL  controls: an ordinary file gets its window / menu
+     nothing else opens; A-MAIL  the same for Files > E-mail; A-LNK  Enter on a shortcut in 'dir.' follows that one, not
+     the one in 'dir'; A-PROPCTL, A-MENUCTL  controls: an ordinary file gets its window / menu
      A-DRAG       'twin.' dragged to the other panel: the program's copy dialog, then 'twin.' (its own text) is there
      A-DRAGCTL    the same with an ordinary file
      A-FINDCOPY   Find window, Copy: the clipboard names '\\?\...\twin.', never '...\twin' for it
@@ -56,6 +57,7 @@ Add-Type -Namespace P542 -Name In -MemberDefinition @'
 [DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte scan, uint f, UIntPtr e);
 [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
 [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+[DllImport("kernel32.dll", CharSet = CharSet.Unicode)] public static extern bool CopyFileW(string a, string b, bool f);
 [StructLayout(LayoutKind.Sequential)] public struct PT { public int X, Y; }
 [DllImport("user32.dll")] public static extern IntPtr WindowFromPoint(PT p);
 '@
@@ -156,6 +158,15 @@ A-Row 'A-EDIT' "$S\twin." 743 0 { Twins $S }
 A-Row 'A-PROP' "$S\twin." 812 0 { Twins $S }
 A-Row 'A-MENU' "$S\twin." 858 0 { Twins $S }
 A-Row 'A-MENUIN' "$S\dir.\x.txt" 858 0 { MkD "$S\dir."; MkD "$S\dir"; Put "$S\dir.\x.txt" 'in dotted'; Put "$S\dir\x.txt" 'in plain' }
+A-Row 'A-MAIL' "$S\twin." 733 0 { Twins $S }
+if (Want 'A-LNK') {   # Enter on 'dir.\go.lnk' (to the folder t1) beside 'dir\go.lnk' (to t2)
+    Wipe $S; foreach ($x in 'dir.', 'dir', 't1', 't2') { MkD "$S\$x" }; Put "$S\t1\one.txt" '1'; Put "$S\t2\two.txt" '2'
+    $wsh = New-Object -ComObject WScript.Shell
+    foreach ($x in @(@('dir.', 't1'), @('dir', 't2'))) { $l = $wsh.CreateShortcut("$S\go_$($x[1]).lnk"); $l.TargetPath = "$S\$($x[1])"; $l.Save(); [void][P542.In]::CopyFileW("$S\go_$($x[1]).lnk", "\\?\$S\$($x[0])\go.lnk", $false) }
+    $app = App "$S\dir."; $f = Focus-Item $app "$S\dir.\go.lnk"; Key $app 0x0D; Start-Sleep -Milliseconds 1500
+    Answer $app 'A-LNK' @(); $n = @(Panel-Files $app) -join '|'
+    Judge 'A-LNK' ($f -and $n -ceq "$S\t1\one.txt") "focused $f; the panel shows [$n]"; End-Life
+}
 # controls: a window / a menu of the ordinary item appears
 foreach ($c in @(@('A-PROPCTL', 812), @('A-MENUCTL', 858))) {
     if (-not (Want $c[0])) { continue }
