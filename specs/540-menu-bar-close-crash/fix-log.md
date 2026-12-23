@@ -49,7 +49,11 @@
   closed one in the list. The flag is gone: windows are taken out of the list one by one and told outside the section. Severity 3, by reading.
 
 - A toolbar button's drop-down menu closed with its window: `CToolBar::WindowProc` ran on in the deleted toolbar. Before 540 the thread hung in
-  the menu; with the menu ending the program ended with 0xC0000409. It stops now when its window is gone. Severity 5 (review 2); PV-TB-*.
+  the menu; with the menu ending the program ended with 0xC0000409. It stops now when its window is gone. Severity 5 (review 2). Row PV-TB-send
+  exercises it (-post and -exit close after the toolbar's code); on c2035b343 it failed 3 of 3 times in the reviewer's run, on the build before
+  540 it fails for the older reason (the hung loop).
+- The same code wrote into the button it had before the menu; the drive bar is rebuilt when a drive appears while its menu is open, so the button
+  may be freed. It takes the button again by its index now. Severity 4, older than 540, by reading (review 3); no row drives it.
 
 ## Known limits
 
@@ -76,3 +80,6 @@
   fixed with rows, see above. NOTE: the guard of the main window under a modal box (kept, *Known limits*); a key replayed to the window behind the
   menu (keys are not replayed now); no negative control for the cross-thread call (stays). It also drove the Change Drive menu, the shell menu
   nested in it and Batch Rename's drop-down button: all PASS, the first two fail on the build before.
+- Review 3 (independent agent, only 315b6b560): no MUST, no SHOULD. NOTE: the freed button (severity 4, fixed, see above); which row proves the toolbar
+  line (2, said above); a wait of the probe whose result was not used (1, fixed); a toolbar whose window alone is destroyed under its menu keeps
+  two flags (1, left: no way to it found).

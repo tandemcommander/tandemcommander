@@ -13,13 +13,12 @@ procedure: `RELEASE.md`.
 
 Last triaged: 2026-12-23
 
-Go to: [In progress](#in-progress) (1) · [Next](#next) (191) · [Decisions for the maintainer](#decisions-for-the-maintainer) (32) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (89) · [Parked](#parked) (50) · [Rejected](#rejected) (48) · [Legend](#legend)
+Go to: [In progress](#in-progress) (0) · [Next](#next) (191) · [Decisions for the maintainer](#decisions-for-the-maintainer) (32) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (89) · [Parked](#parked) (50) · [Rejected](#rejected) (48) · [Legend](#legend)
 
 ## In progress
 
 | # | Item | Type | Sev | Area | Feature |
 |---|---|---|---|---|---|
-| 1 | [DB Viewer: a click on its menu bar while the program closes crashes in CMenuBar](items/db-viewer-a-click-on-its-menu-bar-while-the-program-closes/desc.md) | bug | 7 | other-plugins | 540 |
 
 ## Next
 

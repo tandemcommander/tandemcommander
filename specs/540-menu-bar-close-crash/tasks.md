@@ -27,8 +27,8 @@
 
 ## Phase 6: Polish
 - [X] T011 Build, saltests, encoding guard, all probe rows; specs/540-menu-bar-close-crash/probe/result_after.txt
-- [ ] T012 Independent review, findings in specs/540-menu-bar-close-crash/fix-log.md
-- [ ] T013 CHANGELOG.md, specs/FEATURE-HISTORY.md, closing-report.md, the standing rule of 143 in CLAUDE.md if it needs a word
+- [X] T012 Independent review, findings in specs/540-menu-bar-close-crash/fix-log.md
+- [X] T013 CHANGELOG.md, specs/FEATURE-HISTORY.md, closing-report.md, the standing rule of 143 in CLAUDE.md if it needs a word
 
 ## Dependencies
 T002 -> T003, T004 -> T005-T009 -> T010, T011 -> T012 -> T013. T003 can run beside T004.

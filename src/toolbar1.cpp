@@ -1036,14 +1036,15 @@ CToolBar::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     // feature 540: a window closed while its drop-down menu was open has deleted this object
                     if (!IsWindow(hToolBar))
                         return 0;
-                    item->State &= ~(TLBI_STATE_PRESSED | TLBI_STATE_DROPDOWNPRESSED);
+                    if (index < Items.Count) // 'item' may be gone: a drive bar is rebuilt while its menu is open
+                        Items[index]->State &= ~(TLBI_STATE_PRESSED | TLBI_STATE_DROPDOWNPRESSED);
                     MonitorCapture = oldMonitorCapture;
                     POINT p;
                     GetCursorPos(&p);
                     ScreenToClient(HWindow, &p);
                     DownIndex = -1;
                     SendMessage(HWindow, WM_MOUSEMOVE, 0, MAKELPARAM(p.x, p.y));
-                    if (HotIndex == index)
+                    if (HotIndex == index && index < Items.Count)
                         DrawItem(HotIndex); // pokud nedoslo ke zmene, musim prekreslit stav
                     RelayToolTip = TRUE;
                     DropDownUpTime = GetTickCount();

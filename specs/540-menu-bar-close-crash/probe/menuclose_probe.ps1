@@ -201,10 +201,10 @@ function Row-Run([string]$Kind, [string]$Where, [string]$How) {
                 Post $w 0x80DC $tb.ToInt64() $i   # WM_USER_TBDROPDOWN
                 if (Until { @(Pops $id).Count -ge 1 } 0.15) {
                     $bx = (Rect (Pops $id)[0]).Left - (Rect $tb).Left + 6
-                    Post $w 0x0100 0x1B 1; [void](Until { @(Pops $id).Count -eq 0 } 2); Start-Sleep -Milliseconds 300
+                    Post $w 0x0100 0x1B 1; $shut = Until { @(Pops $id).Count -eq 0 } 2; Start-Sleep -Milliseconds 300
                     $lp = ([int](((Rect $tb).Bottom - (Rect $tb).Top) / 2) -shl 16) -bor $bx
                     Post $tb 0x0201 1 $lp; Post $tb 0x0202 0 $lp
-                    $ready = Until { @(Pops $id).Count -ge 1 } 3
+                    $ready = $shut -and (Until { @(Pops $id).Count -ge 1 } 3)
                 }
             }
             if ($bx -ge 0) { break }

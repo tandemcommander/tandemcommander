@@ -330,6 +330,7 @@ still shows a few "too long path name" boxes (Inbox `registry-editor-shows-up-to
 - [ ] Per-monitor scaling over Remote Desktop (feature 536): start in a session from a 100 % client, disconnect, reconnect from a 150 % client without signing out - expected: the main window is sharp and laid out for the new scaling.
 - [ ] SFTP over a real network (feature 538): upload and download one file of at least 2 GB from a server on the internet, with the default settings - expected: no stop, no error, the content identical (compare a hash).
 - [ ] Folder streams on a network share (feature 539): make a folder `D` with a stream (`cmd /c "echo x> D:note"`), and an empty `D` on a share of an NTFS disk of another computer; move the first over the second with F6 - expected: no question, `dir /r` on the share shows `D:note`, the source folder is gone.
+- [ ] Closing with a menu open (feature 540): open a table in Database Viewer and a picture in PictView, open a menu of each with the mouse, and close the program from the taskbar (right click, *Close window*) and from Task Manager (*End task* on the window) - expected: the menu goes away, the question about the open windows comes, *Yes* closes everything, no crash report.
 
 ## Log
 
@@ -450,3 +451,4 @@ still shows a few "too long path name" boxes (Inbox `registry-editor-shows-up-to
 - 2026-12-23 — added to Steps
 - 2026-12-23 — feature 538: 1 check of a large SFTP transfer over a real network appended
 - 2026-12-23 — feature 539: 1 check of folder streams on a network share appended
+- 2026-12-23 — feature 540: 1 check of closing the program with a menu open appended

@@ -42,7 +42,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | FTP / SFTP | 051, 056, 085, 090, 094, 099, 116, 121, 258, 269, 277, 279, 288, 303, 323, 341, 345, 347, 348, 384, 385, 410, 476, 477, 487, 529, 531, 532, 538 |
 | PictView | 105, 111, 120, 267, 427, 440, 485, 511, 537 |
 | Undelete | 114, 115, 148, 324, 489, 491, 506 |
-| File Comparator, Renamer, Database Viewer, Checksum, Disk Map, RegEdit | 102, 104, 117, 118, 121, 143, 147, 254, 257, 266, 278, 287, 387, 388, 427, 474, 482, 486, 494, 513, 514, 529 |
+| File Comparator, Renamer, Database Viewer, Checksum, Disk Map, RegEdit | 102, 104, 117, 118, 121, 143, 147, 254, 257, 266, 278, 287, 387, 388, 427, 474, 482, 486, 494, 513, 514, 529, 540 |
 | Display scaling (per-monitor DPI) | 536 (viewers: 424) |
 | Crash reporting, antivirus findings | 077, 079 |
 | Cloud status icons | 058, 059 |
@@ -10156,3 +10156,18 @@ a few early ones are out of sequence).
     nested stream the outer folder's delete still reports "not empty"; a network share was not driven.
   - From backlog item `move-into-an-existing-folder-loses-the-folder-streams`. Probe `ads539_sbx.ps1` 16 FAIL -> 24 of 24 rows, also with page
     heap, and 9 rows of a reviewer; two reviews without MUST, the serious mistake was found by `codex`.
+- 540-menu-bar-close-crash: **a window closed while its own menu was open crashed the program or left its thread hanging** - Database Viewer when the
+  program closed (the report), and the same in PictView, Batch Rename and Find; the main window lost the request. Now the menu ends without a
+  command and the window closes after it. Fixed in the core's menu, so plug-ins built elsewhere have it too; interface unchanged (113).
+  - **Not a race of two threads, as the report looked:** the window's own thread dispatches `WM_CLOSE` inside its menu loop, and `WM_DESTROY`
+    deletes the menu bar and the menu whose loops are on the stack (`HotIndex` 0xDDDDDDDD). With the bar's loop alone there is no crash, but
+    `PeekMessage` eats `WM_QUIT` and the thread never ends.
+  - Rules in `src/common/salmenuloop.h`: a posted close is put back into the queue after the menu (`SalMenuLoopEndsFor`); a menu object is deleted
+    when no menu code of the thread is on the stack (`SalDestroyMenuBar` / `SalDestroyMenuPopup`); a window with code of its own around a menu
+    keeps a *sent* close with `SalMenuLoopPostAfter` (Find, main window). Never re-post it at once: a modal box above the menu would spin.
+  - **A fix that makes a hung loop return wakes up the code behind it:** Find's `OnContextMenu` and the toolbar's drop-down ran on in deleted
+    objects - a hang became a crash (reviews 1 and 2). After such a change list the callers above every loop and close the window in each.
+  - Also: `CMenuWindowQueue` called window procedures of menus of other threads and read a flag outside its lock; it posts to them now.
+  - Limits: a dialog or box of a viewer open while the viewer is closed; the cross-thread part has no failing control.
+  - From backlog item `db-viewer-a-click-on-its-menu-bar-while-the-program-closes`. Probe `menuclose_probe.ps1`: normal use the same, the close
+    rows crash, hang or lose the close -> 50 of 50 PASS; three reviews.
