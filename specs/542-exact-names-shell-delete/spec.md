@@ -131,3 +131,4 @@ The user deletes a folder the Recycle Bin refuses and answers Yes to "Do you wan
 - Assumption (autonomous run): Explorer not accepting an exact path is a limit of Windows; the drag is then without effect, not without a word from the program.
 - Assumption (autonomous run): the *Convert* command and *Change Attributes* are not named by the item and keep their behaviour.
 - Assumption (autonomous run): a real mouse drag cannot be driven on the hidden desktop; the data the drag carries is checked instead and the drag itself is owed to a person.
+- Assumption (autonomous run): the User Menu and the command line pass text the user composes; the program does not judge it. They keep their behaviour.
