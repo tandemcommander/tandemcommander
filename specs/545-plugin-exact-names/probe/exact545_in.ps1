@@ -28,7 +28,7 @@ sandbox's own keyboard. "The pair" = 'dir.' beside 'dir' (or 'twin.' beside 'twi
      G-OPEN     the repository in 'rep.' beside the one in 'rep': refused (the strip at the bottom of the window says so, see the picture), 'rep' is not shown    G-OPENCTL  control
   K-VERIFY  Checksum in 'dir.': the file of 'dir.' is verified, not the one of 'dir'
   N-CMD  Renamer in 'dir.', manual mode, a command: refused, nothing runs in 'dir'     N-CMDCTL  control in 'dir'
-  D-OPEN Disk Map of 'dir.', double click on 'run.cmd': refused, 'dir\run.cmd' does not run    D-OPENCTL  control in 'dir'
+  D-OPEN Disk Map of 'dir.', File > Open File on 'run.cmd': refused, 'dir\run.cmd' does not run    D-OPENCTL  control in 'dir'
   R-EXP  Registry Editor, Export to 'dir.\key.reg' beside 'dir\key.reg': written there, the other file stays    R-EXPCTL  control
   LIFE the program ended by itself with code 0, no crash report
 #>
@@ -358,7 +358,7 @@ if (Want 'D-OPEN') {
             [void](Shot "$Label`_$($c[0])_map" $w)
             $area = 0; $view = [IntPtr]::Zero
             foreach ($k in [Tc523.Win]::Kids($w)) { $rc = New-Object int[] 4; [void][P545.In]::GetWindowRect($k, $rc); $a = ($rc[2] - $rc[0]) * ($rc[3] - $rc[1]); if ($a -gt $area) { $area = $a; $view = $k; $vr = $rc } }
-            if ($view -ne [IntPtr]::Zero) { $pt = ([int](($vr[3] - $vr[1]) / 2) -shl 16) -bor [int](($vr[2] - $vr[0]) / 2); foreach ($m in @(0x200, 0x201, 0x202, 0x203, 0x202)) { [void][Tc523.Win]::Post($view, $m, 1, $pt); Start-Sleep -Milliseconds 80 } } else { $note = 'no map view' }
+            if ($view -ne [IntPtr]::Zero) { $pt = ([int](($vr[3] - $vr[1]) / 2) -shl 16) -bor [int](($vr[2] - $vr[0]) / 2); foreach ($m in @(0x200, 0x201, 0x202)) { [void][Tc523.Win]::Post($view, $m, 1, $pt); Start-Sleep -Milliseconds 80 }; Start-Sleep -Milliseconds 300; [void][Tc523.Win]::Post($w, 0x0111, 111, 0) } else { $note = 'no map view' }
             Start-Sleep -Milliseconds 2500
             Answer $app $c[0] @(, @('read the name of this item', '^OK$')) @($w); [void](Shot "$Label`_$($c[0])_after" $w)
             [void][Tc523.Win]::Post($w, 0x0010, 0, 0); [void](Wait-Until { -not [Tc523.Win]::IsWindow($w) } 8 100)
@@ -374,19 +374,19 @@ if (Want 'D-OPEN') {
 if ($script:app -and (Alive $script:app)) { $fr = Frame $script:app; if ($fr -ne [IntPtr]::Zero) { [void][Tc523.Win]::Post($fr, 0x0010, 0, 0); [void](Wait-Until { -not [Tc523.Win]::IsWindow($fr) } 10 200) } }
 End-Life
 
-# ---- R: Registry Editor, a life of its own: Export gets the hot key Ctrl+Alt+Shift+E in the saved configuration
+# ---- R: Registry Editor, a life of its own: Export gets the hot key Ctrl+Shift+K in the saved configuration
 if (Want 'R-EXP') {
     $script:r1 = $null; $set = 0
     if (-not (Test-Path 'HKCU:\Software\Tandem Commander\Settings\Plugins')) { $a0 = App 'C:\P'; End-Life }
     foreach ($p in @(Get-ChildItem 'HKCU:\Software\Tandem Commander\Settings\Plugins' -ErrorAction SilentlyContinue)) {
         if ((Get-ItemProperty $p.PSPath).DLL -notmatch 'regedt\.spl$') { continue }
-        foreach ($m in @(Get-ChildItem (Join-Path $p.PSPath 'Menu') -ErrorAction SilentlyContinue)) { if ((Get-ItemProperty $m.PSPath).ID -eq 4) { Set-ItemProperty -LiteralPath $m.PSPath -Name 'HotKey' -Value 0x10745 -Type DWord; $set++ } }
+        foreach ($m in @(Get-ChildItem (Join-Path $p.PSPath 'Menu') -ErrorAction SilentlyContinue)) { if ((Get-ItemProperty $m.PSPath).ID -eq 4) { Set-ItemProperty -LiteralPath $m.PSPath -Name 'HotKey' -Value 0x1034B -Type DWord; $set++ } }
     }
     [void](New-Item 'HKCU:\Software\TcProbe545' -Force); Set-ItemProperty 'HKCU:\Software\TcProbe545' -Name v -Value 'exported'
     foreach ($c in @(@('R-EXP', 'dir.'), @('R-EXPCTL', 'dir'))) {
         Wipe $S; foreach ($x in @('dir.', 'dir')) { MkD "$S\$x" }; Put "$S\dir\key.reg" 'plain old'
         $app = App 'C:\P'; $script:hits = @(); $script:odd = @(); $known = @(Get-Tops $app); $note = "hot key set $set"
-        Press-Combo (Get-Main $app) @(0x11, 0x12, 0x10) 0x45
+        Press-Combo (Get-Main $app) @(0x11, 0x10) 0x4B
         $w = Wait-NewWin $app $known 12
         if ($w -ne [IntPtr]::Zero) {
             [void](Set-Field $w 101 'reg:\HKEY_CURRENT_USER\Software\TcProbe545'); [void](Set-Field $w 102 "$S\$($c[1])\key.reg"); [void](Shot "$Label`_$($c[0])" $w)
