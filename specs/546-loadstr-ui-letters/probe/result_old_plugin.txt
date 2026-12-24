@@ -1,0 +1,4 @@
+== svcold.spl (built with the SDK of interface 111), czech.slg: the program before the change against the new one
+PASS 654 lines compared, 41 module texts, 0 different
+== svcold.spl (built with the SDK of interface 111), english.slg patched: the program before the change against the new one
+PASS 654 lines compared, 41 module texts, 0 different

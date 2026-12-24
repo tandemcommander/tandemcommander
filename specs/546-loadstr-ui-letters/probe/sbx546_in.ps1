@@ -3,14 +3,14 @@ Runs INSIDE Windows Sandbox (user session) for feature 546, started by sbx546.ps
 shared trees to the local disk and runs ui546_probe.ps1 with the Czech language for the new build and the one
 before, in parallel groups of windows, and saltests --texts546. Results go to C:\out.
 #>
-param([Parameter(Mandatory = $true)][string]$Page, [string]$Only = '')
+param([Parameter(Mandatory = $true)][string]$Page, [string]$Only = '', [string]$Builds = 'new,base')
 $ErrorActionPreference = 'Continue'
 $env:TC_PROBE_ALLOW_VISIBLE_DESKTOP = '1'
 $log = 'C:\out\in_' + $Page + '.log'
 "start $(Get-Date -Format s) ACP $([Text.Encoding]::Default.CodePage)" | Out-File $log -Encoding utf8
 $groups = if ($Only) { @($Only) } else { @('ABOUT,CFG,CORECFG,COREMSG,VIEW', 'CORE,CORE2,DISKMAP,FILECOMP,RENAMER', 'ZIP,7ZIP,TAR,UNCAB,UNISO,CHECKSUM,CODEVIEW,MDVIEW', 'DBVIEWER,PEVIEWER,PICTVIEW,REGEDT,UNDELETE,GITCLIENT,FOLDERS,PORTABLES,SFTP,FTP') }
 $hasRx = '[\u010C\u010D\u010E\u010F\u011A\u011B\u0147\u0148\u0158\u0159\u0160\u0161\u0164\u0165\u016E\u016F\u017D\u017E]'
-foreach ($b in 'new', 'base') {
+foreach ($b in $Builds -split ',') {
     $jobs = @(); $k = 0
     foreach ($g in $groups) {
         $k++; $tree = $env:TEMP + '\t_' + $b + $k

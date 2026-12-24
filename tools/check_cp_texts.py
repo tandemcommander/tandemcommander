@@ -19,6 +19,8 @@ cannot see:
   - a control subclassed with a code-page procedure (SetWindowLongPtr GWLP_WNDPROC without W, AttachToWindow): it
     paints its own text through the code page and list boxes, combos and edits lose the letters given to them.
     -> AttachToWindowKeepKind, AttachToControl, the W function
+  - a dialog made by a code-page function (DialogBoxParam, CreateDialogParam ... without W): Windows takes its title
+    through the code page.  -> SalDialogBoxParamU8, SalCreateDialogParamU8, CDialog, the W function
   - a plain literal with a letter outside ASCII, VERSINFO_COPYRIGHT included: it is compiled in the code page of the
     computer that builds.  -> SAL_U8_LITERAL, L""
 An exception is marked on its line or on the line before:   // code-page text: <reason, three words or more>
@@ -64,6 +66,7 @@ HELPER_RE = re.compile(r"\b(SalGetWindowTextCp|SalGetDlgItemTextCp|SalGetWindowT
                        r"SalSendDlgItemTextCp|LoadStrCodePage|LoadStrCpBuf)\s*\(")
 PROC_RE = re.compile(r"\bSetWindowLongPtr(A?)\s*\(")
 ATTACH_RE = re.compile(r"\bAttachToWindow\s*\(")
+DIALOG_RE = re.compile(r"\b(DialogBox|CreateDialog)(?:Indirect)?(?:Param)?A?\s*\(")
 LITERAL_RE = re.compile(r'//[^\n]*|/\*.*?\*/|\'(?:\\.|[^\'\\\n])*\'|(\bVERSINFO_COPYRIGHT\b)|(R"(\w*)\(.*?\)\3")|("(?:\\.|[^"\\\n])*")', re.S)
 WIDE_BEFORE_RE = re.compile(r'(?:\b(?:L|u8|u|U)|\bSAL_U8_LITERAL\((?:\s|\\\n|//[^\n]*\n|"(?:\\.|[^"\\\n])*"|\b\w+\b)*|\b(?:L|u8)"(?:\\.|[^"\\\n])*"(?:\s|\\\n|"(?:\\.|[^"\\\n])*"|\b[A-Z_][A-Z0-9_]*\b)*)$')
 MARK_RE = re.compile(r"//\s*code-page text:\s*(.*?)\s*$")
@@ -115,7 +118,7 @@ def code_sites(text, rel):
         return []
     letters = not text.isascii() or "VERSINFO_COPYRIGHT" in text
     if not (MESSAGE_RE.search(text) or "LoadStr" in text or "TextCp" in text or GETITEM_RE.search(text) or
-            "GWLP_WNDPROC" in text or "AttachToWindow" in text or letters):
+            "GWLP_WNDPROC" in text or "AttachToWindow" in text or DIALOG_RE.search(text) or letters):
         return []
     code = strip(text)
     sites = []
@@ -159,6 +162,8 @@ def code_sites(text, rel):
                 add(m.start(), "SetWindowLongPtr makes the window a code-page one: AttachToWindowKeepKind or SetWindowLongPtrW")
         for m in ATTACH_RE.finditer(code):
             add(m.start(), "AttachToWindow makes the window a code-page one: AttachToWindowKeepKind")
+        for m in DIALOG_RE.finditer(code):
+            add(m.start(), "%s takes the title of the dialog through the code page: SalDialogBoxParamU8, SalCreateDialogParamU8" % m.group(1))
     if letters:
         for m in LITERAL_RE.finditer(text):
             if m.group(1) is None and (m.group(2) or m.group(4) or "").isascii():
@@ -247,6 +252,8 @@ SELF_TESTS = [  # (what, code, findings expected, marks expected)
     ("a wide subclass", "SetWindowLongPtrW(edit, GWLP_WNDPROC, (LONG_PTR)EditProc);", 0, 0),
     ("other data of a window", "SetWindowLongPtr(w, GWLP_USERDATA, (LONG_PTR)this);", 0, 0),
     ("attached in the code page", "lv->AttachToWindow(GetDlgItem(h, IDC_L)); b->AttachToWindowKeepKind(h);", 1, 0),
+    ("a dialog", "return DialogBoxParam(HLanguage, MAKEINTRESOURCE(IDD_A), parent, Proc, 0);\nCreateDialogIndirectParamA(m, t, p, Proc, 0);", 2, 0),
+    ("a dialog with its title", "SalDialogBoxParamU8(HLanguage, IDD_A, parent, Proc, 0); DialogBoxParamW(m, i, p, Proc, 0); DialogBoxW(m, i, p, Proc);", 0, 0),
     ("a letter in a literal", 'f("Copyright \u00a9 2026");', 1, 0),
     ("the copyright", 'SetData(VERSINFO_VERSION, VERSINFO_COPYRIGHT, x);\ns = "%s " VERSINFO_VERSION "\\n" VERSINFO_COPYRIGHT;', 2, 0),
     ("the copyright in UTF-8", 'f(SAL_U8_LITERAL(VERSINFO_COPYRIGHT), SAL_U8_LITERAL("%s " VERSINFO_VERSION "\\n"\n VERSINFO_COPYRIGHT "\u00a9"));', 0, 0),

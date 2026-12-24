@@ -92,7 +92,7 @@ int CAdvancedSEDialog::Proceed()
 
     EnableWindow(Parent, FALSE);
 
-    CreateDialogParam(HLanguage, MAKEINTRESOURCE(IDD_ADVANCEDSE),
+    SalCreateDialogParamU8(HLanguage, IDD_ADVANCEDSE,
                       Parent, AdvancedSEDlgProc, (LPARAM)this);
     if (!Dlg)
         return -1;
@@ -1347,6 +1347,7 @@ BOOL CAdvancedSEDialog::OnPreview()
             HGLOBAL hGlobal = LoadResource(sfxHInstance, hrsrc);
             if (hGlobal != NULL)
             {
+                // code-page text: the title comes from the settings of the archive, set in WM_INITDIALOG
                 INT_PTR ret2 = DialogBoxIndirectParam(HLanguage, (LPCDLGTEMPLATE)hGlobal, Dlg, SfxPreviewDlgProc,
                                                       (LPARAM)&data);
                 if (ret2 == 0 || ret2 == -1)
@@ -1782,7 +1783,7 @@ INT_PTR WINAPI SfxTextsDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lPara
 INT_PTR CSfxTextsDialog::Proceed()
 {
     CALL_STACK_MESSAGE1("CSfxTextsDialog::Proceed()");
-    return DialogBoxParam(HLanguage, MAKEINTRESOURCE(IDD_SFXTEXTS),
+    return SalDialogBoxParamU8(HLanguage, IDD_SFXTEXTS,
                           Parent, SfxTextsDlgProc, (LPARAM)this);
 }
 
@@ -2076,7 +2077,7 @@ INT_PTR WINAPI ManageFavoritiesDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPAR
 INT_PTR CManageFavoritiesDialog::Proceed()
 {
     CALL_STACK_MESSAGE1("CManageFavoritiesDialog::Proceed()");
-    return DialogBoxParam(HLanguage, MAKEINTRESOURCE(IDD_MANFAVS),
+    return SalDialogBoxParamU8(HLanguage, IDD_MANFAVS,
                           Parent, ManageFavoritiesDlgProc, (LPARAM)this);
 }
 

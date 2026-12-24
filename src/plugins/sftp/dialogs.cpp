@@ -183,7 +183,7 @@ BOOL ShowPasswordPrompt(HWND parent, const char* promptText, char* out, int outS
     d.Out = out;
     d.OutSize = outSize;
     out[0] = 0;
-    return DialogBoxParam(HLanguage, MAKEINTRESOURCE(IDD_PASSWORD), parent, PasswordPromptProc, (LPARAM)&d) == IDOK;
+    return SalDialogBoxParamU8(HLanguage, IDD_PASSWORD, parent, PasswordPromptProc, (LPARAM)&d) == IDOK;
 }
 
 // ---------------------------------------------------------------------------
@@ -279,7 +279,7 @@ BOOL ShowKbdQuestion(HWND parent, const char* host, const char* user, CSFTPKbdQu
     d.User = user;
     d.Question = q;
     q->Answer[0] = 0;
-    return DialogBoxParam(HLanguage, MAKEINTRESOURCE(IDD_KBDQUESTION), parent, KbdQuestionProc, (LPARAM)&d) == IDOK;
+    return SalDialogBoxParamU8(HLanguage, IDD_KBDQUESTION, parent, KbdQuestionProc, (LPARAM)&d) == IDOK;
 }
 
 // ---------------------------------------------------------------------------
@@ -380,7 +380,7 @@ int ShowHostKeyDialog(HWND parent, BOOL changed, const char* host, int port,
     d.StoredFingerprint = storedFingerprint;
     if (parent == NULL)
         parent = SalamanderGeneral->GetMsgBoxParent();
-    return (int)DialogBoxParam(HLanguage, MAKEINTRESOURCE(IDD_HOSTKEY), parent, HostKeyProc, (LPARAM)&d);
+    return (int)SalDialogBoxParamU8(HLanguage, IDD_HOSTKEY, parent, HostKeyProc, (LPARAM)&d);
 }
 
 // ---------------------------------------------------------------------------
@@ -456,7 +456,7 @@ BOOL ShowRenameDialog(HWND parent, const char* prompt, char* name)
     CRenameData d;
     d.Prompt = prompt;
     d.Name = name;
-    return DialogBoxParam(HLanguage, MAKEINTRESOURCE(IDD_RENAME), parent, RenameProc, (LPARAM)&d) == IDOK;
+    return SalDialogBoxParamU8(HLanguage, IDD_RENAME, parent, RenameProc, (LPARAM)&d) == IDOK;
 }
 
 // ---------------------------------------------------------------------------
@@ -510,7 +510,7 @@ BOOL ShowSymlinkDialog(HWND parent, char* name, char* target)
     CSymlinkData d;
     d.Name = name;
     d.Target = target;
-    return DialogBoxParam(HLanguage, MAKEINTRESOURCE(IDD_SYMLINK), parent, SymlinkProc, (LPARAM)&d) == IDOK;
+    return SalDialogBoxParamU8(HLanguage, IDD_SYMLINK, parent, SymlinkProc, (LPARAM)&d) == IDOK;
 }
 
 // ---------------------------------------------------------------------------
@@ -680,7 +680,7 @@ BOOL ShowChmodDialog(HWND parent, const char* targetLabel, BOOL multiple,
     d.Recurse = FALSE;
     d.SetTime = FALSE;
     d.Mtime = 0;
-    if (DialogBoxParam(HLanguage, MAKEINTRESOURCE(IDD_CHMOD), parent, ChmodProc, (LPARAM)&d) != IDOK)
+    if (SalDialogBoxParamU8(HLanguage, IDD_CHMOD, parent, ChmodProc, (LPARAM)&d) != IDOK)
         return FALSE;
     *mode = d.Mode;
     *recurse = d.Recurse;
@@ -778,7 +778,7 @@ BOOL ShowOwnerGroupDialog(HWND parent, const char* targetLabel, BOOL hasDir,
     d.SetUid = FALSE;
     d.SetGid = FALSE;
     d.Recurse = FALSE;
-    if (DialogBoxParam(HLanguage, MAKEINTRESOURCE(IDD_OWNERGROUP), parent, OwnerGroupProc, (LPARAM)&d) != IDOK)
+    if (SalDialogBoxParamU8(HLanguage, IDD_OWNERGROUP, parent, OwnerGroupProc, (LPARAM)&d) != IDOK)
         return FALSE;
     *uid = d.Uid;
     *gid = d.Gid;
@@ -848,7 +848,7 @@ static INT_PTR CALLBACK ConfigProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lP
 
 void ShowConfigDialog(HWND parent)
 {
-    DialogBoxParam(HLanguage, MAKEINTRESOURCE(IDD_CONFIG), parent, ConfigProc, 0);
+    SalDialogBoxParamU8(HLanguage, IDD_CONFIG, parent, ConfigProc, 0);
 }
 
 // ---------------------------------------------------------------------------
@@ -1647,5 +1647,5 @@ BOOL ShowConnectDialog(HWND parent, BOOL organizeMode, CSFTPServer* result)
     d.PwdDirty = FALSE;
     d.PassDirty = FALSE;
     d.SuppressDirty = FALSE;
-    return DialogBoxParam(HLanguage, MAKEINTRESOURCE(IDD_CONNECT), parent, ConnectProc, (LPARAM)&d) == IDOK;
+    return SalDialogBoxParamU8(HLanguage, IDD_CONNECT, parent, ConnectProc, (LPARAM)&d) == IDOK;
 }

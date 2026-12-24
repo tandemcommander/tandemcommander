@@ -690,6 +690,7 @@ CDialog::CDialogProc(HWND hwndDlg, UINT uMsg, WPARAM wParam, LPARAM lParam)
                 TRACE_E("Error during creating of dialog.");
                 return TRUE;
             }
+            SalDialogTitleFromTemplate(hwndDlg, dlg->Modul, dlg->ResID); // feature 546
             dlg->NotifDlgJustCreated();      // zavedeno jako misto pro upravu layoutu dialogu
             if (WinLibThemeProvider != NULL) // feature 036: dark title bar + control theming
                 WinLibThemeProvider->ThemeApplyToDialog(hwndDlg);
@@ -964,6 +965,7 @@ CPropSheetPage::CPropSheetPageProc(HWND hwndDlg, UINT uMsg, WPARAM wParam,
                 TRACE_E("Error during creating of dialog.");
                 return TRUE;
             }
+            SalDialogTitleFromTemplate(hwndDlg, dlg->Modul, dlg->ResID); // feature 546
             dlg->NotifDlgJustCreated();      // zavedeno jako misto pro upravu layoutu dialogu
             if (WinLibThemeProvider != NULL) // feature 036: dark title bar + control theming
             {

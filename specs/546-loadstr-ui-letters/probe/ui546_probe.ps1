@@ -633,7 +633,7 @@ try {
                 if (-not $ed) { Row 'FTP' 'download' 'NOT DRIVEN' ('no edit in ' + (Esc ([Drv098f]::Txt($dlg)))) }
                 else {
                     [void][Drv098f]::SetText([IntPtr]$ed, ($Root + '\dl'), 5000); $known = @($known) + @($dlg)
-                    Act 'FTP' 'download' $id { Click-Ok $dlg } 15 @() $null 5000
+                    Act 'FTP' 'download' $id { Click-Ok $dlg } 15 @() { param($w) for ($k = 0; $k -lt 60 -and [Drv098f]::IsWindow($w); $k++) { Start-Sleep -Milliseconds 500 } } 5000   # it ends by itself in 20 s
                 }
             }
             Close-New $id @() 'FTP' 'left open'
@@ -644,7 +644,7 @@ try {
             for ($k = 0; $k -lt 12; $k++) {
                 $h = @(Get-Tops $id | Where-Object { [Drv098f]::Cls($_) -ne $MainClass -and [Drv098f]::Cls($_) -notmatch 'tooltips|IME' -and [Drv098f]::IsWindowEnabled($_) }) | Select-Object -First 1
                 if (-not $h) { break }
-                $yes = Buttons $h | Where-Object { [Drv098f]::GetDlgCtrlID($_) -eq 6 } | Select-Object -First 1
+                $yes = Buttons $h | Where-Object { [Drv098f]::GetDlgCtrlID($_) -eq 6 -or [Drv098f]::Txt($_) -match '^&(Disc|Odpoj)' } | Select-Object -First 1
                 if ($yes) { if (-not $script:Seen.ContainsKey($h)) { $script:Seen[$h] = 1; Look 'FTP' 'stop connecting?' $h }; Click $yes } else { Dismiss $h }
                 Start-Sleep -Milliseconds 700
             }

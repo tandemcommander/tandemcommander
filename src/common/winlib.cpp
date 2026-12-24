@@ -774,6 +774,7 @@ CDialog::CDialogProc(HWND hwndDlg, UINT uMsg, WPARAM wParam, LPARAM lParam)
                 TRACE_ET(_T("Unable to create dialog."));
                 return TRUE;
             }
+            SalDialogTitleFromTemplate(hwndDlg, dlg->Modul, dlg->ResID); // feature 546: Windows took the title through the code page
             dlg->NotifDlgJustCreated(); // zavedeno jako misto pro upravu layoutu dialogu
         }
         break;

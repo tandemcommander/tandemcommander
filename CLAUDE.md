@@ -114,7 +114,10 @@ Each is one line of a longer story; the number is the feature whose entry in
   `SalPathHasPrefixOrdinalCI` (092; header-only `salnameorder.h` for plugins,
   115). Byte-compared identity keys: `SalNameIdentityKeyAlloc` (109). No
   byte-length guard before comparing.
-- `LoadStr` is code page; UTF-8 sinks take `LoadStrU8`, wide sinks `LoadStrW`.
+- A text of the program is UTF-8 from `LoadStrU8` (wide: `LoadStrW`) to the place that shows it, and is shown by the helpers of
+  `src/common/saltextu8.h` or a `W` function - in the core and in every shipped plug-in; `LoadStr` serves only older plug-ins. A dialog is made by
+  `CDialog` or `SalDialogBoxParamU8`, a control subclassed by `AttachToWindowKeepKind`, the copyright text is `SAL_U8_LITERAL`. The compiler
+  (`salnocptexts.h`) and `tools/check_cp_texts.py` refuse the rest; one that must stay is marked `// code-page text: <reason>` (546).
 - A length limit is counted as Windows counts it: UTF-16 units of the WTF-8 text against the
   target's limit (`SalPathFitsU8`, `src/common/salpathfits.h`), never `strlen` against `MAX_PATH`. A delete
   to the Recycle Bin goes through `CShellDelete` (`salshdelete.h`): the system's own limit decides, and what

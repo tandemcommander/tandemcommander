@@ -286,5 +286,5 @@ static INT_PTR CALLBACK LogsProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPar
 
 void ShowLogsDialog(HWND parent, int showUID)
 {
-    DialogBoxParam(HLanguage, MAKEINTRESOURCE(IDD_LOGS), parent, LogsProc, (LPARAM)showUID);
+    SalDialogBoxParamU8(HLanguage, IDD_LOGS, parent, LogsProc, (LPARAM)showUID);
 }

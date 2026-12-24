@@ -31,6 +31,7 @@ public:
     static void ShowModal(HINSTANCE hInstance, HWND hWndParent)
     {
         //DialogBox(this->_hInstance, MAKEINTRESOURCE(IDD_ABOUTBOX), this->_hWnd, About);
+        // code-page text: the stand-alone program of Disk Map, not built with the plug-in
         DialogBox(hInstance, MAKEINTRESOURCE(IDD_ABOUTBOX), hWndParent, CAboutDialog::s_About);
     }
 #endif // SALAMANDER

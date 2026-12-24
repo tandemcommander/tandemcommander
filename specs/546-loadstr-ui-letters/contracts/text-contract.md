@@ -11,6 +11,8 @@
    A control is subclassed with a procedure of its own kind (`AttachToWindowKeepKind`, `AttachToControl`, the constructor with a control id):
    with a code-page procedure a control reads its own text through the code page when it paints, and `LB_ADDSTRING`, `CB_ADDSTRING`,
    `EM_REPLACESEL` lose letters. A literal with a letter outside ASCII (`VERSINFO_COPYRIGHT`) is `SAL_U8_LITERAL(...)` or `L""`.
+   Windows also takes the title of a dialog made by `DialogBoxParamA` / `CreateDialogParamA` and of a property page through the code page: `CDialog`,
+   `CPropSheetPage`, `SalDialogBoxParamU8` and `SalCreateDialogParamU8` store the title of the template again in `WM_INITDIALOG`.
 5. **Plug-in interface 113**: unchanged methods, structures and version. The program now also takes UTF-8 in: `CheckBoxText`, the titles of
    `DialogError` / `DialogQuestion`, the caption of `CreateSafeWaitWindow`, `CColumn::Name` / `Description`, `SetColumnName`,
    `GetNoItemsInPanelText`, the text of `SetProgress` / `SetProgress2`, the plug-in name of `LoadLanguageModule`. Texts a plug-in gets from the old

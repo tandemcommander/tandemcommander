@@ -434,6 +434,7 @@ CPropSheetPage::CPropSheetPageProc(HWND hwndDlg, UINT uMsg, WPARAM wParam,
                 TRACE_ET(_T("Unable to create dialog."));
                 return TRUE;
             }
+            SalDialogTitleFromTemplate(hwndDlg, dlg->Modul, dlg->ResID); // feature 546
             dlg->NotifDlgJustCreated(); // zavedeno jako misto pro upravu layoutu dialogu
         }
         break;
@@ -1239,6 +1240,7 @@ int CTreePropHolderDlg::ExecuteIndirect(LPCDLGTEMPLATE hDialogTemplate)
 {
     HWND hOldFocus = GetFocus();
     EnableWindow(Parent, FALSE);
+    // code-page text: the dialog's title is set from TPD->Caption in its WM_INITDIALOG
     CreateDialogIndirectParam(Modul, hDialogTemplate, Parent,
                               (DLGPROC)CDialog::CDialogProc, (LPARAM)this);
     MSG msg;

@@ -9,6 +9,9 @@
       the words as they look when the letters the code page lacks are lost ("Fil?" for "Fil<U+0436>")
   python -I mkfix546.py rows <tree> <language.slg> <code page> <out.txt>
       the same for a real language file and a code page (1250, 1252): words that lose a letter in that page
+  python -I mkfix546.py dialogs <module.slg> [<module.slg> ...]
+      changes the titles and the texts of the dialogs of COPIED modules as patch_slg.py changes the strings
+      (e -> U+0436, o -> U+4E2D); the dialogs are the part patch_slg.py leaves alone
 """
 import io
 import os
@@ -127,6 +130,125 @@ def strings(path):
         k.FreeLibrary(m)
 
 
+def kernel():
+    import ctypes
+    from ctypes import wintypes as w
+    k = ctypes.WinDLL("kernel32", use_last_error=True)
+    k.LoadLibraryExW.restype = w.HMODULE
+    k.LoadLibraryExW.argtypes = [w.LPCWSTR, w.HANDLE, w.DWORD]
+    k.FreeLibrary.argtypes = [w.HMODULE]
+    k.FindResourceExW.restype = w.HANDLE
+    k.FindResourceExW.argtypes = [w.HMODULE, ctypes.c_void_p, ctypes.c_void_p, w.WORD]
+    k.LoadResource.restype = w.HANDLE
+    k.LoadResource.argtypes = [w.HMODULE, w.HANDLE]
+    k.LockResource.restype = ctypes.c_void_p
+    k.LockResource.argtypes = [w.HANDLE]
+    k.SizeofResource.argtypes = [w.HMODULE, w.HANDLE]
+    k.BeginUpdateResourceW.restype = w.HANDLE
+    k.BeginUpdateResourceW.argtypes = [w.LPCWSTR, w.BOOL]
+    k.UpdateResourceW.argtypes = [w.HANDLE, ctypes.c_void_p, ctypes.c_void_p, w.WORD, ctypes.c_char_p, w.DWORD]
+    k.EndUpdateResourceW.argtypes = [w.HANDLE, w.BOOL]
+    return ctypes, w, k
+
+
+def dialog_resources(path):
+    """[(id, language, bytes)] of the RT_DIALOG resources with a number"""
+    ctypes, w, k = kernel()
+    m = k.LoadLibraryExW(path, None, 2)
+    if not m:
+        raise ctypes.WinError(ctypes.get_last_error())
+    out = []
+    ENUML = ctypes.WINFUNCTYPE(w.BOOL, w.HMODULE, ctypes.c_void_p, ctypes.c_void_p, w.WORD, ctypes.c_void_p)
+    ENUMN = ctypes.WINFUNCTYPE(w.BOOL, w.HMODULE, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p)
+
+    def on_lang(mod, t, n, lang, p):
+        r = k.FindResourceExW(mod, t, n, lang)
+        out.append((n, lang, ctypes.string_at(k.LockResource(k.LoadResource(mod, r)), k.SizeofResource(mod, r))))
+        return True
+
+    cb = ENUML(on_lang)
+
+    def on_name(mod, t, n, p):
+        if n and n < 0x10000:
+            k.EnumResourceLanguagesW(w.HMODULE(mod), ctypes.c_void_p(t), ctypes.c_void_p(n), cb, None)
+        return True
+
+    k.EnumResourceNamesW(w.HMODULE(m), ctypes.c_void_p(5), ENUMN(on_name), None)
+    k.FreeLibrary(m)
+    return out
+
+
+def dialog(data, change, texts):
+    """the dialog template with every text changed; the texts are added to 'texts'"""
+    pos = 0
+    out = bytearray()
+
+    def take(n):
+        nonlocal pos
+        out.extend(data[pos:pos + n])
+        pos += n
+
+    def word():
+        return struct.unpack_from("<H", data, pos)[0]
+
+    def text(shown):
+        nonlocal pos
+        if word() == 0xFFFF:
+            take(4)
+            return
+        end = pos
+        while data[end:end + 2] != b"\0\0":
+            end += 2
+        s = data[pos:end].decode("utf-16-le", "surrogatepass")
+        if shown and s:
+            texts.append(s)
+            s = change(s)
+        out.extend(s.encode("utf-16-le", "surrogatepass") + b"\0\0")
+        pos = end + 2
+
+    def align():
+        nonlocal pos
+        pos += -pos % 4
+        out.extend(b"\0" * (-len(out) % 4))
+
+    ex = data[:4] == b"\1\0\xff\xff"
+    style, count = struct.unpack_from("<IH", data, 12) if ex else (struct.unpack_from("<I", data, 0)[0], struct.unpack_from("<H", data, 8)[0])
+    take(26 if ex else 18)
+    text(False)
+    text(False)
+    text(True)
+    if style & 0x40:
+        take(6 if ex else 2)
+        text(False)
+    for _ in range(count):
+        align()
+        take(24 if ex else 18)
+        text(False)
+        text(True)
+        n = word()
+        take(2 + n)
+    return bytes(out)
+
+
+def patch_dialogs(path):
+    ctypes, w, k = kernel()
+    all_ = dialog_resources(path)
+    upd = k.BeginUpdateResourceW(path, False)
+    if not upd:
+        raise ctypes.WinError(ctypes.get_last_error())
+    count = 0
+    for n, lang, data in all_:
+        assert dialog(data, lambda s: s, []).rstrip(b"\0") == data.rstrip(b"\0"), (path, n)
+        texts = []
+        new = dialog(data, lambda s: s.replace("e", "\u0436").replace("o", "\u4e2d"), texts)
+        count += len(texts)
+        if not k.UpdateResourceW(upd, 5, n, lang, new, len(new)):
+            raise ctypes.WinError(ctypes.get_last_error())
+    if not k.EndUpdateResourceW(upd, False):
+        raise ctypes.WinError(ctypes.get_last_error())
+    return len(all_), count
+
+
 WORD = re.compile(r"[^\W\d_]+")
 
 
@@ -148,7 +270,10 @@ def words(tree, name, page, out):
     for folder, _, names in os.walk(tree):
         if name in names and os.path.basename(folder).lower() == "lang":
             files += 1
-            for _, s in strings(os.path.join(folder, name)):
+            texts = [s for _, s in strings(os.path.join(folder, name))]
+            for _, _, d in dialog_resources(os.path.join(folder, name)):
+                dialog(d, lambda s: s, texts)
+            for s in texts:
                 for one in WORD.findall(s.replace("&", "")):
                     bad = lose(one, page)
                     if bad != one:
@@ -169,5 +294,8 @@ if __name__ == "__main__":
         words(a[1], "english.slg", 1250, a[2])
     elif len(a) == 5 and a[0] == "rows":
         words(a[1], a[2], int(a[3]), a[4])
+    elif len(a) >= 2 and a[0] == "dialogs":
+        done = [patch_dialogs(os.path.abspath(p)) for p in a[1:]]
+        print(f"{len(done)} modules, {sum(d for d, _ in done)} dialogs, {sum(t for _, t in done)} texts changed")
     else:
         sys.exit(__doc__)

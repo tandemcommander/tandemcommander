@@ -635,9 +635,9 @@ DWORD WINAPI CProgressDlg::ThreadProc(PVOID pParameter)
 {
     CProgressDlg* that = (CProgressDlg*)pParameter;
 
-    INT_PTR nResult = DialogBoxParam(
+    INT_PTR nResult = SalDialogBoxParamU8(
         HLanguage,
-        MAKEINTRESOURCE(DLG_WIAPROGRESS),
+        DLG_WIAPROGRESS,
         that->m_hWndParent,
         DialogProc,
         (LPARAM)that);

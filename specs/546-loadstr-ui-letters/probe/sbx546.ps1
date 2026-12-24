@@ -6,8 +6,8 @@
 .DESCRIPTION
     For each code page: the page is written, the sandbox restarted, then sbx546_in.ps1 runs ui546_probe.ps1
     with -Language czech.slg for both builds and saltests --texts546 of the new one. Release builds only
-    (the sandbox has no debug runtime). At the end the texts of the new build under 1252 are compared with
-    those under 1250: every window has to show the same (rows "same").
+    (the sandbox has no debug runtime). Afterwards "same546.py out\new_1252.txt out\new_1250.txt"
+    compares the texts of the new build: every window has to show the same under both.
     -New / -Base  portable Release trees            -Data   the folder of "mkfix546.py data"
     -Rows         folder with rows_1250.txt and rows_1252.txt ("mkfix546.py rows": the lost words)
     -Saltests     folder with saltests.exe          -Py     a folder with python.exe (the FTP server)
@@ -24,9 +24,11 @@ param(
     [string]$Py = 'C:\Program Files\Python314',
     [string[]]$Pages = @('1252', '1250'),
     [string]$Only = '',
-    [string]$Repo = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..\..\..')).Path
+    [string]$Builds = 'new,base',
+    [string]$Repo
 )
 $ErrorActionPreference = 'Stop'
+if (-not $Repo) { $Repo = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..\..\..')).Path }   # empty in a param() default of 5.1
 if ($Pages.Count -eq 1) { $Pages = $Pages[0] -split ',' }
 [void][IO.Directory]::CreateDirectory($Out); $Out = (Resolve-Path -LiteralPath $Out).Path
 $Log = Join-Path $Out 'host.log'
@@ -75,8 +77,8 @@ try {
         [void](Exec-System ('cmd /c reg add HKLM\SYSTEM\CurrentControlSet\Control\Nls\CodePage /v ACP /t REG_SZ /d ' + $page + ' /f'))
         [void](Exec-System ('cmd /c reg add HKLM\SYSTEM\CurrentControlSet\Control\Nls\CodePage /v OEMCP /t REG_SZ /d ' + $oem + ' /f'))
         [void](Exec-System 'shutdown /r /t 1'); Say ('code page ' + $page + ', restarting'); Start-Sleep -Seconds 25; Wait-Ready 900
-        [void](Exec-User ('powershell -NoProfile -ExecutionPolicy Bypass -File C:\repo\specs\546-loadstr-ui-letters\probe\sbx546_in.ps1 -Page ' + $page + $(if ($Only) { ' -Only ' + $Only })))
-        foreach ($b in 'new', 'base') {
+        [void](Exec-User ('powershell -NoProfile -ExecutionPolicy Bypass -File C:\repo\specs\546-loadstr-ui-letters\probe\sbx546_in.ps1 -Page ' + $page + $(if ($Only) { ' -Only ' + $Only }) + ' -Builds ' + $Builds))
+        foreach ($b in $Builds -split ',') {
             $f = Join-Path $Out ($b + '_' + $page + '.txt')
             if (-not (Test-Path -LiteralPath $f)) { Say ('ROW ' + $b + ' ' + $page + ' FAIL no result'); $bad++; continue }
             $l = @([IO.File]::ReadAllLines($f)); $fails = @($l | Where-Object { $_ -match '^\S+ .* FAIL ' })

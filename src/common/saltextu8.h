@@ -271,6 +271,86 @@ inline HWND SalCreateWindowExU8(DWORD exStyle, const char* className, const char
     return hWnd;
 }
 
+// ---------------------------------------------------------------- titles of dialogs
+
+// the title in a dialog template (DLGTEMPLATE or DLGTEMPLATEEX, 'size' bytes); NULL when it has none or is damaged
+inline const WCHAR* SalDialogTemplateTitle(const void* dlgTemplate, size_t size)
+{
+    const WORD* w = (const WORD*)dlgTemplate;
+    size_t count = size / sizeof(WORD), i;
+    if (w == NULL || count < 9)
+        return NULL;
+    i = w[0] == 1 && w[1] == 0xFFFF ? 13 : 9; // the fixed part: 26 bytes, 18 bytes
+    for (int field = 0; field < 2; field++)   // the menu and the class: nothing, a number, or a name
+    {
+        if (i >= count)
+            return NULL;
+        if (w[i] == 0xFFFF)
+            i += 2;
+        else
+        {
+            while (i < count && w[i] != 0)
+                i++;
+            i++;
+        }
+    }
+    for (size_t end = i; end < count; end++)
+        if (w[end] == 0)
+            return end > i ? (const WCHAR*)(w + i) : NULL;
+    return NULL;
+}
+
+// Windows gives a dialog made by the code-page functions (DialogBoxParamA, CreateDialogParamA, a property page) its
+// title through the code page: "Zmenit atributy" under 1252, though the template and the texts of its controls are
+// UTF-16. Called first in WM_INITDIALOG: stores the title of the template 'resID' as it is written there
+inline void SalDialogTitleFromTemplate(HWND dlg, HINSTANCE module, int resID)
+{
+    if (dlg == NULL || module == NULL || resID == 0 || IsWindowUnicode(dlg))
+        return;
+    HRSRC res = FindResourceW(module, MAKEINTRESOURCEW(resID), (LPCWSTR)RT_DIALOG);
+    HGLOBAL data = res != NULL ? LoadResource(module, res) : NULL;
+    const WCHAR* title = data != NULL ? SalDialogTemplateTitle(LockResource(data), SizeofResource(module, res)) : NULL;
+    if (title == NULL)
+        return;
+    for (const WCHAR* s = title; *s != 0; s++)
+        if (*s >= 0x80)
+        {
+            DefWindowProcW(dlg, WM_SETTEXT, 0, (LPARAM)title); // SetWindowTextW would pass the code page again
+            break;
+        }
+}
+
+struct CSalDialogStart
+{
+    DLGPROC Proc;
+    LPARAM Param;
+    HINSTANCE Module;
+    int ResID;
+};
+
+inline INT_PTR CALLBACK SalDialogStartProc(HWND dlg, UINT msg, WPARAM wParam, LPARAM lParam)
+{
+    if (msg != WM_INITDIALOG)
+        return FALSE;
+    CSalDialogStart start = *(const CSalDialogStart*)lParam;
+    SalDialogTitleFromTemplate(dlg, start.Module, start.ResID);
+    SetWindowLongPtr(dlg, DWLP_DLGPROC, (LONG_PTR)start.Proc);
+    return start.Proc(dlg, msg, wParam, start.Param);
+}
+
+// DialogBoxParam and CreateDialogParam with the whole title; 'proc' gets the messages from WM_INITDIALOG on
+inline INT_PTR SalDialogBoxParamU8(HINSTANCE module, int resID, HWND parent, DLGPROC proc, LPARAM param)
+{
+    CSalDialogStart start = {proc, param, module, resID};
+    return DialogBoxParam(module, MAKEINTRESOURCE(resID), parent, SalDialogStartProc, (LPARAM)&start);
+}
+
+inline HWND SalCreateDialogParamU8(HINSTANCE module, int resID, HWND parent, DLGPROC proc, LPARAM param)
+{
+    CSalDialogStart start = {proc, param, module, resID};
+    return CreateDialogParam(module, MAKEINTRESOURCE(resID), parent, SalDialogStartProc, (LPARAM)&start);
+}
+
 // MessageBox of Windows (the program's own is SalMessageBox)
 inline int SalWinMessageBoxU8(HWND parent, const char* text, const char* caption, UINT type)
 {

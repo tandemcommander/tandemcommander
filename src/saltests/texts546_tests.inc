@@ -219,4 +219,28 @@ static void TestTexts546()
             CHECK((int)strnlen(d, sizeof(d)) < size && SalShownTornTail(d, (int)strlen(d)) == 0);
         }
     }
+
+    // ---- the title of a dialog template ----
+    {
+        // DLGTEMPLATE: 9 words, no menu, no class, the title
+        WORD plain[] = {0, 0, 0, 0, 0, 0, 0, 0, 0, /*menu*/ 0, /*class*/ 0, L'Z', L'm', 0x011B, 0x65E5, 0, 8, 0};
+        const WCHAR* t = SalDialogTemplateTitle(plain, sizeof(plain));
+        CHECK(t != NULL && wcscmp(t, L"Zm\x011B\x65E5") == 0);
+        // DLGTEMPLATEEX: 13 words, a menu by number, a class by name
+        WORD ex[] = {1, 0xFFFF, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, /*menu*/ 0xFFFF, 101, /*class*/ L'C', L'x', 0, 0x011B, 0, 8, 0, 0, 0};
+        t = SalDialogTemplateTitle(ex, sizeof(ex));
+        CHECK(t != NULL && wcscmp(t, L"\x011B") == 0);
+        // no title
+        WORD none[] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 0};
+        CHECK(SalDialogTemplateTitle(none, sizeof(none)) == NULL);
+        // damaged: every shorter size gives nothing or the whole title, and reads nothing behind the end
+        for (size_t size = 0; size < sizeof(plain); size++)
+        {
+            t = SalDialogTemplateTitle(plain, size);
+            CHECK(size >= 16 * sizeof(WORD) ? t == (const WCHAR*)(plain + 11) : t == NULL);
+        }
+        CHECK(SalDialogTemplateTitle(NULL, 100) == NULL);
+        WORD open[] = {1, 0xFFFF, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xFFFF};
+        CHECK(SalDialogTemplateTitle(open, sizeof(open)) == NULL);
+    }
 }

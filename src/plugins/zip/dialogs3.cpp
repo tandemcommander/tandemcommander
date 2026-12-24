@@ -117,7 +117,7 @@ INT_PTR
 CCommentDialog::Proceed()
 {
     CALL_STACK_MESSAGE1("CCommentDialog::Proceed()");
-    return DialogBoxParam(HLanguage, MAKEINTRESOURCE(IDD_COMMENT),
+    return SalDialogBoxParamU8(HLanguage, IDD_COMMENT,
                           Parent, CommentDlgProc, (LPARAM)this);
 }
 
@@ -325,7 +325,7 @@ INT_PTR
 CWaitForDialog::Proceed()
 {
     CALL_STACK_MESSAGE1("CWaitForDialog::Proceed()");
-    return DialogBoxParam(HLanguage, MAKEINTRESOURCE(IDD_WAITFOR),
+    return SalDialogBoxParamU8(HLanguage, IDD_WAITFOR,
                           Parent, WaitForDlgProc, (LPARAM)this);
 }
 
@@ -423,7 +423,7 @@ INT_PTR
 CChangeTextsDialog::Proceed()
 {
     CALL_STACK_MESSAGE1("CChangeTextDialog::Proceed()");
-    return DialogBoxParam(HLanguage, MAKEINTRESOURCE(IDD_CHANGELANG),
+    return SalDialogBoxParamU8(HLanguage, IDD_CHANGELANG,
                           Parent, ChangeTextDlgProc, (LPARAM)this);
 }
 

@@ -236,7 +236,7 @@ INT_PTR WINAPI PackDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam)
 INT_PTR CPackDialog::Proceed()
 {
     CALL_STACK_MESSAGE1("CPackDialog::Proceed()");
-    return DialogBoxParam(HLanguage, MAKEINTRESOURCE(IDD_EXPACKOPTIONS),
+    return SalDialogBoxParamU8(HLanguage, IDD_EXPACKOPTIONS,
                           Parent, PackDlgProc, (LPARAM)this);
 }
 
@@ -841,7 +841,7 @@ INT_PTR WINAPI ConfigDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam)
 INT_PTR CConfigDialog::Proceed()
 {
     CALL_STACK_MESSAGE1("CConfigDialog::Proceed()");
-    return DialogBoxParam(HLanguage, MAKEINTRESOURCE(IDD_CONFIG),
+    return SalDialogBoxParamU8(HLanguage, IDD_CONFIG,
                           Parent, ConfigDlgProc, (LPARAM)this);
 }
 
@@ -1103,7 +1103,7 @@ INT_PTR WINAPI PasswordDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lPara
 INT_PTR CPasswordDialog::Proceed()
 {
     CALL_STACK_MESSAGE1("CPasswordDialog::Proceed()");
-    return DialogBoxParam(HLanguage, MAKEINTRESOURCE(IDD_PASSWORD),
+    return SalDialogBoxParamU8(HLanguage, IDD_PASSWORD,
                           Parent, PasswordDlgProc, (LPARAM)this);
 }
 
@@ -1207,7 +1207,7 @@ INT_PTR WINAPI LowDiskSpaceDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM l
 INT_PTR CLowDiskSpaceDialog::Proceed()
 {
     CALL_STACK_MESSAGE1("CLowDiskSpaceDialog::Proceed()");
-    return DialogBoxParam(HLanguage, MAKEINTRESOURCE(IDD_LOWFREESPACE),
+    return SalDialogBoxParamU8(HLanguage, IDD_LOWFREESPACE,
                           Parent, LowDiskSpaceDlgProc, (LPARAM)this);
 }
 
@@ -1320,7 +1320,7 @@ INT_PTR WINAPI ChangeDiskDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lPa
 INT_PTR CChangeDiskDialog::Proceed()
 {
     CALL_STACK_MESSAGE1("CChangeDiskDialog::Proceed()");
-    return DialogBoxParam(HLanguage, MAKEINTRESOURCE(IDD_CHANGEDISK),
+    return SalDialogBoxParamU8(HLanguage, IDD_CHANGEDISK,
                           Parent, ChangeDiskDlgProc, (LPARAM)this);
 }
 
@@ -1397,7 +1397,7 @@ INT_PTR WINAPI ChangeDiskDlgProc2(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lP
 INT_PTR CChangeDiskDialog2::Proceed()
 {
     CALL_STACK_MESSAGE1("CChangeDiskDialog2::Proceed()");
-    return DialogBoxParam(HLanguage, MAKEINTRESOURCE(IDD_CHANGEDISK2),
+    return SalDialogBoxParamU8(HLanguage, IDD_CHANGEDISK2,
                           Parent, ChangeDiskDlgProc2, (LPARAM)this);
 }
 
@@ -1559,7 +1559,7 @@ INT_PTR WINAPI ChangeDiskDlgProc3(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lP
 INT_PTR CChangeDiskDialog3::Proceed()
 {
     CALL_STACK_MESSAGE1("CChangeDiskDialog3::Proceed()");
-    return DialogBoxParam(HLanguage, MAKEINTRESOURCE(IDD_CHANGEDISK3),
+    return SalDialogBoxParamU8(HLanguage, IDD_CHANGEDISK3,
                           Parent, ChangeDiskDlgProc3, (LPARAM)this);
 }
 
@@ -1806,7 +1806,7 @@ INT_PTR WINAPI OverwriteDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lPar
 INT_PTR COverwriteDialog::Proceed()
 {
     CALL_STACK_MESSAGE1("COverwriteDialog::Proceed()");
-    return DialogBoxParam(HLanguage, MAKEINTRESOURCE(IDD_OVERWRITE),
+    return SalDialogBoxParamU8(HLanguage, IDD_OVERWRITE,
                           Parent, OverwriteDlgProc, (LPARAM)this);
 }
 
@@ -1911,7 +1911,7 @@ INT_PTR WINAPI OverwriteDlgProc2(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lPa
 INT_PTR COverwriteDialog2::Proceed()
 {
     CALL_STACK_MESSAGE1("COverwriteDialog2::Proceed()");
-    return DialogBoxParam(HLanguage, MAKEINTRESOURCE(IDD_OVERWRITE2),
+    return SalDialogBoxParamU8(HLanguage, IDD_OVERWRITE2,
                           Parent, OverwriteDlgProc2, (LPARAM)this);
 }
 
@@ -2006,7 +2006,7 @@ INT_PTR WINAPI RenFavDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam)
 INT_PTR CRenFavDialog::Proceed()
 {
     CALL_STACK_MESSAGE1("CRenFavDialog::Proceed()");
-    return DialogBoxParam(HLanguage, MAKEINTRESOURCE(IDD_RENAMEFAVSET),
+    return SalDialogBoxParamU8(HLanguage, IDD_RENAMEFAVSET,
                           Parent, RenFavDlgProc, (LPARAM)this);
 }
 
@@ -2116,7 +2116,7 @@ INT_PTR WINAPI CreateSFXDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lPar
 INT_PTR CCreateSFXDialog::Proceed()
 {
     CALL_STACK_MESSAGE1("CCreateSFXDialog::Proceed()");
-    return DialogBoxParam(HLanguage, MAKEINTRESOURCE(IDD_CREATESFX),
+    return SalDialogBoxParamU8(HLanguage, IDD_CREATESFX,
                           Parent, CreateSFXDlgProc, (LPARAM)this);
 }
 

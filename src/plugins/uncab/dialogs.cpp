@@ -122,7 +122,7 @@ INT_PTR
 CNextVolumeDialog::Proceed()
 {
     CALL_STACK_MESSAGE1("CNextVolumeDialog::Proceed()");
-    return DialogBoxParam(HLanguage, MAKEINTRESOURCE(IDD_CHANGEDISK),
+    return SalDialogBoxParamU8(HLanguage, IDD_CHANGEDISK,
                           Parent, NextVolumeDlgProc, (LPARAM)this);
 }
 
@@ -288,7 +288,7 @@ INT_PTR
 CContinuedFileDialog::Proceed()
 {
     CALL_STACK_MESSAGE1("CContinuedFileDialog::Proceed()");
-    return DialogBoxParam(HLanguage, MAKEINTRESOURCE(IDD_ERROR),
+    return SalDialogBoxParamU8(HLanguage, IDD_ERROR,
                           Parent, ContinuedFileDlgProc, (LPARAM)this);
 }
 
@@ -397,7 +397,7 @@ INT_PTR
 CConfigDialog::Proceed()
 {
     CALL_STACK_MESSAGE1("CConfigDialog::Proceed()");
-    return DialogBoxParam(HLanguage, MAKEINTRESOURCE(IDD_CONFIG),
+    return SalDialogBoxParamU8(HLanguage, IDD_CONFIG,
                           Parent, ConfigDlgProc, (LPARAM)this);
 }
 
@@ -492,7 +492,7 @@ INT_PTR
 CAttentionDialog::Proceed()
 {
     CALL_STACK_MESSAGE1("CAttentionDialog::Proceed()");
-    return DialogBoxParam(HLanguage, MAKEINTRESOURCE(IDD_WARNING),
+    return SalDialogBoxParamU8(HLanguage, IDD_WARNING,
                           Parent, AttentionDlgProc, (LPARAM)this);
 }
 
