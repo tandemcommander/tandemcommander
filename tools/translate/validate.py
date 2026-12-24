@@ -26,6 +26,8 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
+from . import plural
+
 #: printf-style conversions, including width/precision/length modifiers and the
 #: positional ``%1$s`` form.
 _PLACEHOLDER = re.compile(r"%(?:\d+\$)?[-+ #0]*\d*(?:\.\d+)?(?:hh|h|ll|l|L|z|j|t)?[diouxXeEfgGaAcspn%]")
@@ -225,6 +227,11 @@ def check(english: str, translated: str) -> Result:
     tr_amp = translated.count("&") - 2 * translated.count("&&")
     if en_amp != tr_amp:
         r.fail("accelerator", f"{en_amp} -> {tr_amp}")
+
+    if english.startswith(plural.SIGNATURE):
+        wrong = plural.problem(english, translated)
+        if wrong:
+            r.fail("plural", wrong)
 
     # An accelerator must sit immediately before the character it underlines.
     # "& C" keeps the & count intact but underlines nothing.

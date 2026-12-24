@@ -114,7 +114,7 @@ COMMENT,"Version française"
 
 [STRINGTABLE 7]
 2208,1,"Ouvrir dans la visionneuse intégrée"
-2209,1,"Code Viewer ouvre désormais les fichiers source et de configuration. Appuie sur Alt+F3 pour lancer la visionneuse intégrée ; modifie les types de fichiers dans Options > Visionneuses."
+2209,1,"Code Viewer ouvre désormais les fichiers source et de configuration. Appuyez sur Alt+F3 pour lancer la visionneuse intégrée ; modifiez les types de fichiers dans Options > Visionneuses."
 2210,1,"La coloration syntaxique a été désactivée pour ce fichier ; affichage en texte brut."
 2211,1,"Numéro de ligne (ou ligne:colonne) :"
 2212,1,"Ce fichier contient %d séquences d’octets non valides dans l’encodage sélectionné ; elles sont affichées sous forme de caractères de remplacement."

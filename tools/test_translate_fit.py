@@ -6,9 +6,9 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from translate import fit, runtime_texts  # noqa: E402
+from translate import fit, plural, runtime_texts, validate  # noqa: E402
 from translate.config import load_enabled_modules  # noqa: E402
-from translate.slt import Row, Section  # noqa: E402
+from translate.slt import Row, Section, load  # noqa: E402
 
 FACE = ("MS Shell Dlg",)
 K = fit.Kind
@@ -286,6 +286,43 @@ class RuntimeTexts(unittest.TestCase):
                                            'SetWindowTextU8(GetDlgItem(HWindow, IDC_C),\n  on ? LoadStrU8(IDS_C) : LoadStrU8(IDS_D));\n'
                                            'SetDlgItemTextU8(HWindow, IDC_E, name);\n', encoding="utf-8")
             self.assertEqual(runtime_texts.written(Path(t), True), {("IDC_A", "IDS_A"), ("IDC_C", "IDS_C"), ("IDC_C", "IDS_D")})
+
+
+class Plural(unittest.TestCase):
+    TEXTS = Path(__file__).resolve().parent.parent / "translations"
+
+    def test_the_form_of_a_number(self):
+        ru = "{!}%d {файлов|0|файл|1|файла|4|файлов}"
+        self.assertEqual([plural.expand(ru, n, "russian")[3:] for n in (0, 1, 2, 5, 11, 21, 22, 25, 111, 101)],
+                         ["файлов", "файл", "файла", "файлов", "файлов", "файл", "файла", "файлов", "файлов", "файл"])
+        self.assertEqual(plural.expand("{!}%d Verzeichni{sse|0|s|1|sse}{}", 21, "german"), "%d Verzeichnisse")
+        self.assertEqual(plural.words("{!}%d &řád{ek|1|ky|4|ků} v %s", "czech"), {"řádek", "řádky", "řádků"})
+        self.assertEqual(plural.words("{!}%d {l'autre|1|les autres}", "french"), {"l'autre", "les", "autres"})
+
+    def test_a_broken_text_is_refused(self):
+        english = "{!}%d director{y|1|ies}"
+        self.assertTrue(validate.check(english, "{!}%d répertoire{s|0||1|s}").ok)
+        for bad in ("{!}%d director{io|1|s} usa(d|1|dos)", "{!}%d Verzeichni{s|1|sse}}", "{!}%d fichier{s}", "%d répertoires",
+                    "{!}%d map{pen|x|pen}", "{!}%d map{pen|4|pen|1|pen}", "{!}%d map{2:pen|1|pen}"):
+            self.assertFalse(validate.check(english, bad).ok, bad)
+
+    def test_every_word_a_form_makes_was_read(self):
+        """The end of a word alone looks right: only the finished word shows "5 director oare" or "2 octetss"."""
+        read, broken = plural.read_words(), []
+        languages = sorted(p.name for p in self.TEXTS.iterdir() if p.is_dir())
+        for language in languages:
+            made = set()
+            for m in load_enabled_modules():
+                for section in load(self.TEXTS / language / f"{m.name}.slt").sections:
+                    for row in section.rows if section.kind == "STRINGTABLE" else ():
+                        if row.text.startswith(plural.SIGNATURE):
+                            try:
+                                made |= plural.words(row.text, language)
+                            except plural.PluralError as error:
+                                broken.append(f"{language}/{m.name} {row.numbers[0]}: {error}")
+            if language != "chinesesimplified":  # no forms there, the whole text would be the word
+                broken += [f"{language}: {w}" for w in sorted(made - read[language])]
+        self.assertEqual(broken, [], "read the sentences; a right word is added to tools/translate/plural_words.tsv")
 
 
 if __name__ == "__main__":

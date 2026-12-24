@@ -216,7 +216,7 @@
       "IDS_ASK_OVERWRITEREMOTE": "Fișierul există deja pe server:\\n%s\\n\\nDoriți să îl suprascrieți?\\n(Da = acest fișier, Nu = îl omiteți, Anulează = omiteți restul)\\n\\nAcesta este înlocuit cu o copie nouă acolo unde serverul permite: celelalte legături hard către el păstrează conținutul vechi, iar lista ACL și atributele sale extinse nu sunt preluate.",
       "IDS_ASK_DELETELEFTTEMPS": "La încărcări anterioare, conexiunea s-a pierdut înainte ca fișierele temporare să poată fi șterse; acestea au rămas pe server:\\n%s\\nDoriți să le ștergeți acum?\\n(Sunt doar copii: fișierele pentru care au fost încărcate nu au fost modificate.)",
       "IDS_DELETINGFILE": "Se șterge %s...",
-      "IDS_SYMLINK_FROMPANEL": "Selectați panoul SFTP și utilizați acolo comanda „Creați o legătură simbolică”.",
+      "IDS_SYMLINK_FROMPANEL": "Selectați panoul SFTP și utilizați acolo comanda „Creare legătură simbolică”.",
       "IDS_WHY_DIRNOTREAD": "directorul nu a putut fi citit în întregime.",
       "IDS_WHY_NOTREGULAR": "nu este un fișier obișnuit (ci un dispozitiv, FIFO sau socket).",
       "IDS_WHY_SHORTNAME": "numele local este numele scurt (8.3) al altui element, care nu a putut fi mutat deoparte: %s",
@@ -309,7 +309,7 @@
       "IDS_ASK_DELETELEFTTEMPS": "Bij eerdere uploads werd de verbinding verbroken voordat de tijdelijke bestanden konden worden verwijderd; deze zijn achtergebleven op de server:\\n%s\\nWilt u ze nu verwijderen?\\n(Het zijn alleen kopieën: de bestanden waarvoor ze zijn geüpload, zijn hierdoor niet gewijzigd.)",
       "IDS_ERR_LEFTTEMPS": "Niet alle achtergebleven tijdelijke bestanden konden worden verwijderd; het eerste:\\n%s",
       "IDS_UPLOADINGFILE": "%s uploaden...",
-      "IDS_SYMLINK_FROMPANEL": "Selecteer het SFTP-paneel en gebruik daar de opdracht \"Symbolische koppeling maken\".",
+      "IDS_SYMLINK_FROMPANEL": "Selecteer het SFTP-paneel en gebruik daar de opdracht \"Symbolische link maken\".",
       "IDS_FILTER_PRIVATEKEYS": "Privésleutels",
       "IDS_WHY_NAMEEXISTS": "er bestaat al een bestand of map met die naam.",
       "IDS_WHY_SAMELOCALNAME": "een ander item van deze bewerking is al onder dezelfde lokale naam opgeslagen; dit item wordt overgeslagen.",
@@ -929,7 +929,7 @@
       "#%d lines": "Строк: %d",
       "#Ln %d, Col %d": "Строка %d, столбец %d",
       "#Larger files are shown as plain text.": "Файлы больше - простым текстом.",
-      "#Files with longer lines open as plain text.": "Файлы с длиннее строками - простым текстом."
+      "#Files with longer lines open as plain text.": "Файлы с более длинными строками - простым текстом."
     },
     "_feature_549": [
       "The machine texts of Chinese, Russian and Ukrainian were read against the English by codex with a glossary of the terms the human translators use; its corrections are the texts here (549, review549.py).",
@@ -1331,7 +1331,7 @@
       "IDC_VIEW_TEXT7": " Intelligenter Spaltenmodus (schmale Namensspalte) für gewählte Ansicht in: ",
       "IDC_VIEW_LEFT_SMARTMODE": "&Linkes Fenster (nur wenn Breite der Namensspalte nicht fest ist; Strg+N)",
       "IDC_VIEW_RIGHT_SMARTMODE": "&Rechtes Fenster (nur wenn Breite der Namensspalte nicht fest ist; Strg+N)",
-      "#When name agrees to mask, check attributes:": "Passt der Name zur Maske, prüfe die Attribute:",
+      "#When name agrees to mask, check attributes:": "Passt der Name zur Maske, die Attribute prüfen:",
       "#Note 1: it is ignored when Recycle Bin is used for all items (see Recycle Bin page).": "Tip1: Sie wird ignoriert, wenn der Papierkorb für alles benutzt wird (s. 'Papierkorb').",
       "IDC_DRVSPEC_REMOTEACT": "&Keine Aktualisierung beim Aktivieren von Tandem Commander (ggf. manuell)",
       "IDC_SETBYMAINWINDOW": "An Tand&em Commander Hauptfenster ausrichten",
@@ -1743,7 +1743,7 @@
       "IDS_PORTABLE_PWDNOTE_CONTINUE": "Nu &acum",
       "IDS_PORTABLE_IMPORTPENDING": "Configurația din acest fișier va fi importată la următoarea pornire a Tandem Commander (dacă nu este deschisă nicio altă fereastră a acestei copii portabile):\\n%s\\n\\nPână atunci rămân setările actuale. Doriți să închideți Tandem Commander acum?",
       "IDS_PORTABLE_EXPORTHINT": "Pentru a utiliza configurația exportată într-o altă copie portabilă, alegeți acolo Opțiuni > Importa Configurația. Un Tandem Commander instalat o importă atunci când deschideți fișierul (Editorul de registry o adaugă în registry).\\n\\nVă recomandăm să adăugați ștergerea configurației existente direct în fișierul exportat. În caz contrar, configurația importată se combină cu cea actuală, ceea ce poate duce la setări incoerente.",
-      "IDS_BTBTEXTS_S": "CtxHelp,,ActFolder,EditNew,,RedenPeLoc,ChDir,Șterge,CăiRapide,CtxMenu,,",
+      "IDS_BTBTEXTS_S": "AjutorCtx,,DirActiv,EditNou,,RedenPeLoc,SchimbăDir,Șterge,CăiRapide,MeniuCtx,,",
       "IDS_VIEWERFIND_NOTINCP": "Nu se poate găsi „%s”. Textul conține caractere pe care pagina de cod în care este afișat acest fișier nu le poate afișa; dacă fișierul este în UTF-8, alegeți UTF-8 din meniul „Convertește”.",
       "IDS_TREE_VIEW_NAME": "Arbore",
       "IDS_TREE_TOODEEP": "Acest folder se află prea adânc sub rădăcină pentru a fi afișat în arbore. Stabiliți-l pe acesta sau un folder de deasupra lui ca rădăcină cu „Stabilește ca rădăcină a arborelui”.",
@@ -4482,7 +4482,7 @@
       "IDS_ERRMOVEMSC": "Ez az eszköz egy tárolóegység, amelyet a Windows lemezként is megjelenít, így a célhelyen lévő elem lehet éppen ez az elem; itt nem cserélődik le és nem törlődik (használja inkább a meghajtóbetűjelet). Az eredeti megmaradt."
     },
     "romanian": {
-      "IDS_SELECTEDDEVICEFMT": "{!}%d dispozitiv{e|0||1|e} selectat{1:e|0||1|e}",
+      "IDS_SELECTEDDEVICEFMT": "{!}%d {1:dispozitive selectate|0|dispozitiv selectat|1|dispozitive selectate|19|de dispozitive selectate}",
       "IDS_ERRLIST": "Folderul nu poate fi afișat: %s",
       "IDS_ERRMKDIR": "Folderul nu poate fi creat pe dispozitiv: %s",
       "IDS_ERRISFOLDER": "Există deja un folder cu acest nume; un fișier nu îl poate înlocui.",
@@ -4774,7 +4774,7 @@
       "#Op&en Solve Error dialogs for errors automatically if operation dialog is idle": "De&schide automat dialogurile Rezolvă Eroarea când dialogul operațiunii este în așteptare",
       "#Show m&essage \"If you always want to list hidden files and directories on this FTP server, ...\"": "Arată me&sajul \"Dacă doriți să listați mereu fișierele și directoarele ascunse ...\"",
       "#If transf&er fails, how to retry it in case target file was resumed:": "Dacă transf&erul eșuează, cum se reîncearcă după reluarea scrierii în fișier:",
-      "IDS_OPERATIONSUSEEXISTINGDIR": "Folosește existentul",
+      "IDS_OPERATIONSUSEEXISTINGDIR": "Folosește Existent",
       "IDS_PROXYSERVER_OPEN": "OPEN gazdă:port",
       "IDS_PROXYSERVER_USER1": "USER utilizator@gazdă:port",
       "IDS_PROXYSERVER_USER2": "USER utilizator@gazdă port",

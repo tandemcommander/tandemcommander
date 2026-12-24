@@ -79,7 +79,7 @@ COMMENT,"Deutsche Version"
 13000,8,9,29,8,1,"&Satz:"
 100,40,7,74,12,1,""
 1,8,32,50,14,0,"OK"
-2,65,32,50,14,1,"Beenden"
+2,65,32,50,14,1,"Abbrechen"
 
 [STRINGTABLE 0]
 11089,1,"Datenbank Betrachter"

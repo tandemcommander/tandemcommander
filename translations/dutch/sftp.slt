@@ -274,7 +274,7 @@ COMMENT,"Nederlandse versie"
 
 [STRINGTABLE 11]
 176,1,"%s verwijderen..."
-177,1,"Selecteer het SFTP-paneel en gebruik daar de opdracht "Symbolische koppeling maken"."
+177,1,"Selecteer het SFTP-paneel en gebruik daar de opdracht "Symbolische link maken"."
 178,1,"Het SSH/Winsock-subsysteem kan niet worden geïnitialiseerd."
 179,1,"Alle bestanden"
 180,1,"Privésleutels"

@@ -194,7 +194,7 @@ COMMENT,"Version française"
 1004,1,"Lecture impossible à partir du fichier '%s'. "
 1005,1,"Accès impossible au fichier '%s'. "
 1006,1,"Erreur interne dans l'algorithme de comparaison."
-1007,1,"Impossible d'ouvrir le fichier '%s' pour la comparaison suivante,le fichier est trop gros.\nUtilisez la comparaison binaire."
+1007,1,"Impossible d'ouvrir le fichier '%s' pour la comparaison de texte, le fichier est trop gros.\nUtilisez la comparaison binaire."
 
 [STRINGTABLE 1]
 1008,1,"Impossible d'ouvrir le fichier: '%s'. "

@@ -152,6 +152,12 @@ python -m translate.menucheck --templates <templates dir>
 - **Plural texts** (`{!}...`) are always pins: DeepL cannot write their syntax.
   Russian and Ukrainian need three forms, `{один|1|два|4|пять}`
   (`specs/549-chinese-russian-ukrainian-on/contracts/plural-rule.md`).
+- The forms of a plural text (`{!}%d Verzeichni{sse|0|s|1|sse}`) are often only the
+  ends of words, so nobody sees a wrong one in the file. `plural.py` makes the
+  sentence as the program does; the checks refuse a text the program cannot read;
+  `plural_words.tsv` holds the words that were read, and
+  `python tools/test_translate_fit.py` names a new one: read its sentence for
+  1, 2 and 5, then add it.
 
 ## Room for the texts
 

@@ -285,7 +285,7 @@ COMMENT,"Deutsche Version"
 1135,1,"Erwarte Zahl eines Teilausdrucks"
 
 [STRINGTABLE 10]
-1136,1,"Erwarte Zahl eines Teilausdrucks, Zahl des Teilausdrucks in Klammern oder das  Zeichen '$'."
+1136,1,"Erwarte Zahl eines Teilausdrucks, Zahl des Teilausdrucks in Klammern oder das Zeichen '$'."
 1137,1,"Unerwartetes Ende der Zeichenkette, ein Backslash kann nicht am Ende der Zeichenkette stehen."
 1138,1,"Alphabetische Zeichen (Alpha)"
 1139,1,"Alphanumerische Zeichen (Alnum)"

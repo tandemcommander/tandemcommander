@@ -53,12 +53,12 @@ COMMENT,"Versiunea romana"
 2,156,53,50,14,1,"Anulează"
 
 [DIALOG 1400]
-257,100,1,"Configurare Recuperare ce ai șters"
+257,100,1,"Configurare Recuperare fișiere șterse"
 3000,7,7,180,8,1,"Director &temporar alternativ pentru vizualizare fișiere:"
 1401,7,17,222,14,1,""
 1402,235,17,16,14,0,"..."
 1403,7,39,244,10,1,"Tot timpul &refolosește informații din scanări anterioare cluster pe FAT"
-1404,7,50,193,10,1,"Nu atenționa când recuperezi de pe acela&și disc logic"
+1404,7,50,193,10,1,"Nu atenționa la recuperarea pe acela&și disc logic"
 1405,7,61,243,10,1,"Nu atenționa înainte de recuperare fișiere criptat&e pe FAT sau exFAT"
 1,146,80,50,14,0,"OK"
 2,201,80,50,14,1,"Anulează"
@@ -104,7 +104,7 @@ COMMENT,"Versiunea romana"
 31,1,"Scanare clustere vacante..."
 
 [STRINGTABLE 2]
-32,1,"{!}Scanare clustere vacante... (%d cluster {|1|s} director găsit)"
+32,1,"{!}Scanare clustere vacante... (%d {1:clustere director găsite|0|cluster director găsit|1|clustere director găsite|19|de clustere director găsite})"
 33,1,"Vreți să reutilizați informațiile din scanarea anterioară a clusterului?"
 34,1,"Se alege întotdeauna Da (dacă este necesar, puteți reseta aceasta în dialogul Configurare)"
 35,1,"Reîncarc clusterele găsite anterior..."

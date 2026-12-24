@@ -114,7 +114,7 @@ COMMENT,"Versión en español"
 
 [STRINGTABLE 7]
 2208,1,"Abrir en el visor integrado"
-2209,1,"Ahora Code Viewer abre los archivos fuente y de configuración. Pulsa Alt+F3 para abrir el visor integrado; cambia los tipos de archivo en Opciones > Visores."
+2209,1,"Ahora Code Viewer abre los archivos fuente y de configuración. Pulse Alt+F3 para abrir el visor integrado; cambie los tipos de archivo en Opciones > Visores."
 2210,1,"Se ha desactivado el resaltado de sintaxis para este archivo; se muestra texto sin formato."
 2211,1,"Número de línea (o línea:columna):"
 2212,1,"Este archivo contiene %d secuencias de bytes que no son válidas en la codificación seleccionada; se muestran como caracteres de sustitución."

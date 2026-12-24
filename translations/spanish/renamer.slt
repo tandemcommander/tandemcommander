@@ -148,7 +148,7 @@ COMMENT,"Versión en español"
 
 [STRINGTABLE 1]
 1000,1,"Cambio de nombre"
-1001,1,"Potente utilidad de cambio de nombre con previsualización real."
+1001,1,"Potente utilidad de cambio de nombre con previsualización en tiempo real."
 1003,1,"Acerca del Plugin"
 1005,1,"Cambio de nombre - Error"
 1006,1,"Memoria insuficiente."
@@ -174,9 +174,9 @@ COMMENT,"Versión en español"
 
 [STRINGTABLE 3]
 1024,1,"Ordenar por &ruta\tCtrl+F4"
-1025,1,"Ordenar por nombres de &fichero\tCtrl+N"
-1026,1,"Ordenar por ruta &relativa\tCtrl+R"
-1027,1,"Ordenar por ruta &completa\tCtrl+F"
+1025,1,"Renombrar nombres de &fichero\tCtrl+N"
+1026,1,"Renombrar ruta &relativa\tCtrl+R"
+1027,1,"Renombrar ruta &completa\tCtrl+F"
 1028,1,"Fuente para modo &manual..."
 1029,1,"Re&iniciar\tCtrl+D"
 1032,1,"&Salir\tAlt+F4"

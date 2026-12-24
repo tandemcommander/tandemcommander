@@ -83,7 +83,7 @@ COMMENT,"Versión en español"
 
 [STRINGTABLE 0]
 11089,1,"Visor de bases de datos"
-11090,1,"Ficheros de bases de datos Display dBase, FoxPro y CSV."
+11090,1,"Muestra ficheros de bases de datos dBase, FoxPro y CSV."
 11092,1,"Acerca del Plugin"
 11101,1,"Algunas ventanas del Visor de bases de datos están abiertas. ¿Quiere cerrarlas?"
 

@@ -104,7 +104,7 @@ COMMENT,"Versión en español"
 31,1,"Explorando clusters vacantes..."
 
 [STRINGTABLE 2]
-32,1,"{!}Explorando clusters vacantes... (%d cluster{|1|s} de directorios encontrados{1:|1|s})"
+32,1,"{!}Explorando clusters vacantes... (%d {1:cluster de directorios encontrado|1|clusters de directorios encontrados})"
 33,1,"¿Desea volver a usar información de la exploración de clusters previa?"
 34,1,"Escoger siempre Sí (si es necesario, se puede modificar en el diálogo Configuración)"
 35,1,"Recargando clusters previamente encontrados..."

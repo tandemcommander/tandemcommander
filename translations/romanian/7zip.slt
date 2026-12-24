@@ -134,7 +134,7 @@ COMMENT,"Versiunea romana"
 [STRINGTABLE 4]
 1056,1,"Eroare în citirea fișierului sursă."
 1057,1,"Eroare în citirea din fișierul arhivă."
-1058,1,"{!}Nu pot scrie %d byte{|1|s}."
+1058,1,"{!}Nu pot scrie %d {1:octeți|0|octet|1|octeți|19|de octeți}."
 1060,1,"Stochează"
 1061,1,"Cea mai rapidă"
 1062,1,"Rapidă"

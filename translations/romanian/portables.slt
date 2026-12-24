@@ -10,7 +10,7 @@ WEB,"www.tandemcommander.org"
 COMMENT,"Versiunea romana"
 
 [STRINGTABLE 0]
-128,1,"{!}%d dispozitiv{e|0||1|e} selectat{1:e|0||1|e}"
+128,1,"{!}%d {1:dispozitive selectate|0|dispozitiv selectat|1|dispozitive selectate|19|de dispozitive selectate}"
 129,1,"Niciun dispozitiv"
 
 [STRINGTABLE 1]

@@ -18,7 +18,9 @@ Outcome: closed
 - Romanian texts have their diacritics; about 830 texts of the eight older languages with typing errors are corrected, and 17 English ones.
 - 73 texts that were English in the code are translated in all eleven languages: the questions and reasons of the SFTP Client, the errors of PictView,
   the filters of a file dialog of Undelete, one menu item of the Code Viewer.
-- About 230 texts of the older languages that said something else or the opposite, or addressed the user informally, are corrected.
+- About 650 texts of the older languages that said something else or the opposite, were partly English, or addressed the user informally, are corrected.
+- About 110 texts with plural forms were broken ("2 octetss", "5 director oare"). `translate.validate` refuses a text the program cannot read, and a test compares the
+  words the forms make with a list that was read (`tools/translate/plural_words.tsv`).
 - The Help menu of these languages says what the command does (report an issue on GitHub); it still named an official forum.
 
 ### Where the texts come from (7,730 a language)
@@ -78,6 +80,7 @@ attempts and ten review rounds are a decision about the procedure; no limit was 
 
 ## Limits
 
+- Romanian says "101 de fișiere" (right: "101 fișiere"): the plural forms know limits, not the last two digits.
 - Message boxes' own buttons, *Cancel* of a property sheet and Windows' file dialogs are in the language of Windows.
 - In every language English: the logs of the SFTP and the FTP Client, what a server or a library says, the reports of PE Viewer and of an RPM file.
 

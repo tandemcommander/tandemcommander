@@ -104,7 +104,7 @@ COMMENT,"Nederlandse versie"
 31,1,"Scannen van vacante clusters..."
 
 [STRINGTABLE 2]
-32,1,"{!}Scannen van vacante clusters... (%d mappen cluster{|1|s} gevonden)"
+32,1,"{!}Scannen van vrije clusters... (%d mapcluster{|1|s} gevonden)"
 33,1,"Wilt u eerdere informatie hergebruiken van de afgelopen cluster scan?"
 34,1,"Kies altijd Ja (indien nodig is dit te wijzigen in het configuratie venster)"
 35,1,"Herladen van eerder gevonden clusters..."

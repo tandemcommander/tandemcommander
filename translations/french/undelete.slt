@@ -104,7 +104,7 @@ COMMENT,"Version française"
 31,1,"Examen des clusters libres..."
 
 [STRINGTABLE 2]
-32,1,"{!}Examen des clusters libres... (%d cluster{|1|s} de répertoire trouvé(s))"
+32,1,"{!}Examen des clusters libres... (%d cluster{|1|s} de répertoire trouvé{1:|1|s})"
 33,1,"Voulez-vous reprendre les informations d'un examen de clusters précédent?"
 34,1,"Choisissez toujours Oui (si nécessaire, vous pourrez y revenir dans la Configuration)"
 35,1,"Rechargement des clusters précédemment trouvés en cours..."

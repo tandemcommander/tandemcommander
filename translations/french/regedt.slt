@@ -207,7 +207,7 @@ COMMENT,"Version française"
 1082,1,"{!}%s %d valeur{|1|s} et %d clé{|1|s} en"
 1083,1,"Déplacer/Renommer"
 1084,1,"Copie des entrées du registre en cours, veuillez patienter (appuyez sur Echap pour annuler)..."
-1085,1,"Déplacement des entrées du registre en cours, veuillez patienter (press ESC to cancel)..."
+1085,1,"Déplacement des entrées du registre en cours, veuillez patienter (appuyez sur Echap pour annuler)..."
 1086,1,"Suppression des entrées du registre en cours, veuillez patienter (appuyez sur Echap pour annuler)..."
 1087,1,"Voulez-vous annuler cette opération?"
 

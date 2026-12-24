@@ -223,7 +223,7 @@ Each is one line of a longer story; the number is the feature whose entry in
   questions.
 - Every text fits its place in all 11 languages: `translate.merge` / `relayout` print what "does not fit" (shorten it or give the dialog
   room); a control the code writes a text into needs its row in `tools/translate/runtime_texts.tsv` (its texts, or `-` and why), else
-  `tools/test_translate_fit.py` fails (549).
+  `tools/test_translate_fit.py` fails; so it does for a word a plural form makes that is not in `plural_words.tsv` - read the sentence first (549).
 
 ## Working method
 

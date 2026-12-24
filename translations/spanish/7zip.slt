@@ -162,7 +162,7 @@ COMMENT,"Versión en español"
 [STRINGTABLE 6]
 1090,1,"Reintentar"
 1091,1,"Interrumpir"
-1095,1,"Error de bloqueo de ficheros"
+1095,1,"Error de bloqueo del archivo"
 1096,1,"No se pueden añadir 1 o más ficheros a la lista. La ruta total es muy larga.\nAlgunos directorios o ficheros pueden faltar en la lista del archivo."
 1097,1,"No se pueden añadir 1 o más directorios a la lista. La ruta total es muy larga.\nAlgunos directorios o ficheros pueden faltar en la lista del archivo."
 1098,1,"El nombre "%s" con ruta completa es muy largo.\n\nRuta: %s"

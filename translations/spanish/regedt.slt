@@ -283,7 +283,7 @@ COMMENT,"Versión en español"
 
 [STRINGTABLE 11]
 1152,1,"{!}%d clave{|1|s} seleccionada{1:|1|s}"
-1153,1,"{!}%d valor{|1|es} seleccionados y %d clave{|1|s} seleccionadas"
+1153,1,"{!}%d valor{|1|es} seleccionado{1:|1|s} y %d clave{|1|s} seleccionada{2:|1|s}"
 1154,1,"{!}<%d> byte{s|0||1|s} en "
 1155,1,"La edición del Registro ha sido desactivada por su administrador (la política de Windows «DisableRegistryTools»)."
 1158,1,"No se puede cambiar de nombre al valor por omisión. El valor no está definido."

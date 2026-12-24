@@ -274,7 +274,7 @@ COMMENT,"Versiunea romana"
 
 [STRINGTABLE 11]
 176,1,"Se șterge %s..."
-177,1,"Selectați panoul SFTP și utilizați acolo comanda „Creați o legătură simbolică”."
+177,1,"Selectați panoul SFTP și utilizați acolo comanda „Creare legătură simbolică”."
 178,1,"Nu se poate inițializa subsistemul SSH/Winsock."
 179,1,"Toate fișierele"
 180,1,"Chei private"

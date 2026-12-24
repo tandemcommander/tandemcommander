@@ -36,7 +36,7 @@ COMMENT,"Versiunea romana"
 
 [DIALOG 106]
 220,85,1,"Configurare UnCAB"
-300,23,22,154,8,1,"precedent când dezarhivezi."
+300,23,22,154,8,1,"precedent la dezarhivare."
 107,12,10,197,12,1,"&Automat sari peste fișierele continuate din volumul"
 301,23,44,111,8,1,"nu poate fi listat."
 116,12,32,197,12,1,"Nu afișa atenționare cân&d tot conținutul arhivei"
@@ -90,7 +90,7 @@ COMMENT,"Versiunea romana"
 [STRINGTABLE 3]
 1040,1,"Introduceți discul cu numărul de volum cabinet %d sau localizați fișierul cabinet potrivit pe disc.\n\nApăsați OK când sunteți gata."
 1041,1,"Eroare"
-1042,1,"Răsfoiește și extrage archive CAB."
+1042,1,"Răsfoiește și extrage arhive CAB."
 1043,1,"Despre Plugin"
 1044,1,"Fișierul cabinet denumește următorul volum sau disc cu o cale în loc de un simplu nume. Fișierul cabinet a fost respins."
 

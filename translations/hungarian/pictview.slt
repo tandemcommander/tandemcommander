@@ -41,7 +41,7 @@ COMMENT,"Magyar változat"
 268,150,1,"Haladó"
 3006,6,5,256,69,1,"Bélyegképek a fájl panelekben"
 3007,14,18,240,16,1,"Néhány kép hibás bélyegképet tartalmaz, melyek nem forgathatók helyesen vagy nem állíthatók vissza az utolsó módosítások."
-2050,14,35,214,12,1,"Eredet&i bélyegképek, képbe tárolásának kihagyása (lassabb)"
+2050,14,35,218,12,1,"A képfájlokban tárolt eredet&i bélyegképek mellőzése (lassabb)"
 3008,14,51,241,1,1,""
 3009,14,59,176,8,1,"Ne készí&tsen bélyegképet a képről, ha nagyobb"
 2051,191,57,17,12,1,""
@@ -558,7 +558,7 @@ COMMENT,"Magyar változat"
 2248,1,"Az adagoló elakadt."
 2249,1,"Az adagoló több oldalt érzékelt."
 2250,1,"Fájl írási hiba (tele a lemez?)."
-2251,1,"Az eszköz  korábban vagy a művelet során kapcsolat nélkülivé vált."
+2251,1,"Az eszköz korábban vagy a művelet során kapcsolat nélkülivé vált."
 
 [STRINGTABLE 24]
 2280,1,"hüvelyk"
@@ -578,7 +578,7 @@ COMMENT,"Magyar változat"
 
 [STRINGTABLE 26]
 2306,1,"Kivétel lépett fel a PictView-ben, lépjen kapcsolatba a készítőkkel!\nHa éppen képekkel dolgozott, mikor ez a hiba fellépett,\n"
-2307,1,"próbálja újra előhozni ezt a hibát a képpel és ha a kivétel\nújra előjön, küldje el  képet nekünk (előidézzük és javítjuk a hibát).\nKöszönjük az együttműködést!"
+2307,1,"próbálja újra előhozni ezt a hibát a képpel és ha a kivétel\nújra előjön, küldje el a képet nekünk (előidézzük és javítjuk a hibát).\nKöszönjük az együttműködést!"
 
 [STRINGTABLE 27]
 4003,1,"Importált bitmap"

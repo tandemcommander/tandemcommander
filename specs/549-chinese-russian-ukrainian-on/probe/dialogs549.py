@@ -4,7 +4,7 @@
 
 Reports a control that is gone (LOST), outside its dialog (OUTSIDE), on another line (ROW), over another one (OVERLAP) or
 on the other side of a neighbour of its line (ORDER), each only when it was not so before, and access keys repeated in more
-dialogs than before (KEYS). A module the base does not have is compared with the English template.
+dialogs than before (KEYS). The lines of the dialogs in MOVED are not compared. A module the base does not have is compared with the English template.
 """
 import re, subprocess, sys
 from pathlib import Path
@@ -14,6 +14,8 @@ sys.stdout.reconfigure(encoding='utf-8')
 from translate import fit, slt
 from translate.config import load_enabled_modules
 TEMPLATES = ROOT / 'build/tandemcommander/translator/templates'
+#: Dialogs whose English layout got more room in this feature, so their lines moved on purpose (looked at in the pictures).
+MOVED = {410, 550, 2600}
 
 
 def dialogs(data, name):
@@ -45,7 +47,7 @@ def compare(language, module, number, old, new, kinds, hit):
             continue  # parked outside the window on purpose
         if a[0] + a[2] > max(w, b[0] + b[2]) or a[1] + a[3] > max(h, b[1] + b[3]) or a[0] < min(0, b[0]):
             hit('OUTSIDE', number, new.rows[i + 1].numbers[0], a, b, text)
-        if a[1] != b[1]:
+        if a[1] != b[1] and number not in MOVED:
             hit('ROW', number, new.rows[i + 1].numbers[0], a, b, text)
         for j in seen[n + 1:]:
             if 'group' in (name(i), name(j)):

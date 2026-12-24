@@ -233,3 +233,27 @@ Measured after: `layout549.py` 0 for 11 languages, English and Chinese in SimSun
 All 15 walks repeated with this build (Release portable tree, all eleven languages, dark for the three new ones, Ukrainian at 150 %): exit 0; the findings are those of
 the walk before (test paths shown with "...", message boxes at 150 %, the late *broken picture* in 4 of 15). *Plugins manager*, *Image properties* and the message about
 a broken picture were looked at in the pictures.
+
+### Round 5 (2026-12-24, at b6377ecee, reject: 2 MUST, both in texts)
+
+| # | Finding | What was done |
+|---|---|---|
+| M1 MUST (6) | Hungarian FTP: "Átnevezi?" (rename it?) where *Yes* overwrites the file on the server; the same in the text of the option | "Felülírja?" in both. The reviewer read the questions of the other modules: no other harmful one |
+| M2 MUST (4-5) | Plural texts: the ends of the words were left English or split ("5 director oare", "2 octetss", "2 directors tempora(l", "2 ausgewählte Verzeichnisse}"), 47 of them Romanian; nothing noticed | every plural text of all eleven languages was expanded for 1, 2 and 5 and read; about 110 corrected (Romanian all, with "de" from 20 on as its Git texts have it; French, Spanish, Dutch, German; also "Kopírovat 1 hodnota" in Czech and Slovak and three sentences in Chinese). `tools/translate/plural.py` makes the forms as the program does; `validate.check` refuses a text the program cannot read; a test compares the words the forms make with `plural_words.tsv`, the list that was read - on the texts of b6377ecee it reports 64 words and 3 texts that cannot be read |
+| S1, S3-S9 SHOULD (3-4) | Texts of another meaning: German "konnte nicht gespeichert werden" for *open*, French "l'%s de la clé", Czech and Slovak "Sort by Path" = by extension, Dutch *active* for *inactive*, ... | all corrected |
+| S2 SHOULD (4) | Informal address that the search of round 4 missed: it looked for pronouns, an imperative has none | the first word of every sentence whose English is an instruction was listed for six languages and read; about 45 texts corrected in German, French, Spanish, Hungarian and Romanian |
+| NOTE | "Skip" for *Keep* in 7-Zip (Czech, Slovak), wrong words, typing errors, English texts of the bottom bar in French, Spanish and Romanian; the exit code of `dialogs549.py` | corrected; `dialogs549.py` knows the three dialogs that were changed on purpose and ends with 0 |
+
+Found on the way: doubled words ("Wilt u echt wilt", "ha ha", "pentru pentru"), English words left in French, Spanish "?Desea", German "dass" for "das".
+
+A second search of the same kind, by key words: for about 45 English words with one meaning (delete, copy, move, rename, source, target, empty, only, never, ...) every
+translation was listed that has none of the usual words of its language for them; the same for English words left in a translation and for doubled spaces. All eleven
+languages were read (about 2,300 rows; most are free translations and right). About 270 more texts of the eight older languages are corrected - "Suppression" for
+*rewriting* (French), "niet gevonden" for *was found* (Dutch), "copiar" for *delete* and "Ordenar" for *Rename* (Spanish), "obsahom" for *attributes* (Slovak), English
+"empty", "default", "custom" in Romanian - and five texts of Russian and Chinese (wording and spaces only).
+
+Limit: Romanian says "101 de fișiere" (right: "101 fișiere"); the forms know limits, not the last two digits.
+
+Measured after it: `build.cmd full` and `build.cmd full release` BUILD SUCCEEDED, 264 modules, menu check 0; `saltests` 777,698 checks, 0 failed; `layout549` {} for all
+eleven languages, English and Chinese in SimSun; `lists549` 0 of 693; `buffers549` 0 over; `coverage549` and `check_encoding` 0; `test_translate_fit` 32 tests OK.
+`dialogs549` found one new double access key (Romanian welcome window, "&Ieșire" beside "&Importă"): now "I&eșire", exit 0.
