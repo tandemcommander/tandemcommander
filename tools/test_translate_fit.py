@@ -81,7 +81,7 @@ class Fit(unittest.TestCase):
         kinds.child = True
         d = fit.lay_out(s, kinds, FACE)
         self.assertTrue(d.fits(d.boxes[1]))
-        self.assertEqual((d.boxes[1].right, d.boxes[2].x), (90, 92))
+        self.assertEqual((d.boxes[1].right, d.boxes[2].x), (93, 95))
         self.assertLess(d.boxes[0].cx, 70)
 
     def test_label_alone_in_its_column_starts_further_left(self):
@@ -92,7 +92,7 @@ class Fit(unittest.TestCase):
         kinds.child = True
         d = fit.lay_out(s, kinds, FACE)
         self.assertTrue(d.fits(d.boxes[1]))
-        self.assertEqual((d.boxes[0].x, d.boxes[1].right, d.boxes[2].x), (5, 150, 152))
+        self.assertEqual((d.boxes[0].x, d.boxes[1].right, d.boxes[2].x), (5, 153, 155))
 
     def test_a_text_that_got_its_room_keeps_it(self):
         s = Section(kind="DIALOG", number=1, rows=[
@@ -144,8 +144,24 @@ class Fit(unittest.TestCase):
     def test_every_language_is_laid_out(self):
         s = Section(kind="DIALOG", number=1, rows=[Row(numbers=[100, 60, 1], text="T"), Row(numbers=[1, 5, 5, 20, 8, 1], text="Größerer Text")])
         kinds = fit.Controls([K("text")])
-        self.assertEqual(fit.fit_dialog(s, {1: kinds}, "german"), 1)
+        self.assertEqual(fit.fit_dialog(s, {1: kinds}, "german"), (1, []))
         self.assertGreater(s.rows[1].numbers[3], 20)
+
+    def test_what_does_not_fit_is_reported(self):
+        s = Section(kind="DIALOG", number=7, rows=[Row(numbers=[100, 60, 1], text="T"), Row(numbers=[42, 5, 5, 90, 12, 1], text="Очень длинный флажок " * 9)])
+        changed, short = fit.fit_dialog(s, {7: fit.Controls([K("check")])}, "russian")
+        self.assertEqual(len(short), 1)
+        self.assertIn("dialog 7 #42", short[0])
+
+    def test_every_scaling_of_windows_is_measured(self):
+        """The letters do not grow evenly with the scaling: 175 % (168 DPI) needs the most room."""
+        self.assertEqual(fit.DPIS, tuple(96 * p // 100 for p in (100, 125, 150, 175, 200, 225, 250, 300, 350)))
+        text, faces = "Не обновлять при активации окна программы", fit.SHELL_FACES
+        need = fit.need_width(text, "check", faces)
+        for dpi in fit.DPIS:
+            with self.subTest(dpi=dpi):
+                bx, _ = fit._gdi().use(faces[1], dpi)
+                self.assertLessEqual(fit._gdi().draw(text, 1, 0x20)[0] + 17 * dpi // 96, need * bx // 4 + 1)
 
     def test_kinds_skip_comments(self):
         with tempfile.TemporaryDirectory() as t:

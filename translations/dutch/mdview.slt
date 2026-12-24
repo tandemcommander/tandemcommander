@@ -13,7 +13,7 @@ COMMENT,"Nederlandse versie"
 220,60,1,"Zoeken"
 3000,7,9,60,8,1,"Zoek&tekst:"
 301,7,21,206,12,1,""
-1,102,40,62,14,1,"Volge&nde zoeken"
+1,101,40,63,14,1,"Volge&nde zoeken"
 2,166,40,50,14,1,"Annuleren"
 
 [DIALOG 310]

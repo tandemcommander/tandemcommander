@@ -11,9 +11,9 @@ COMMENT,"Versiunea romana"
 
 [DIALOG 1200]
 228,83,1,"Configurare UnISO"
-1201,8,11,196,10,1,"&Șterge atributul de mod doar-citire când copii din arhivă"
-1202,8,23,210,10,1,"&Arată sesiunea ca director (permite acces la toate sesiunile)"
-1203,8,35,134,10,1,"A&rată imaginea discului boot ca fișier"
+1201,8,11,201,10,1,"&Șterge atributul de mod doar-citire când copii din arhivă"
+1202,8,23,211,10,1,"&Arată sesiunea ca director (permite acces la toate sesiunile)"
+1203,8,35,135,10,1,"A&rată imaginea discului boot ca fișier"
 3000,2,58,224,1,1,""
 1,116,64,50,14,0,"OK"
 2,171,64,50,14,1,"Anulează"

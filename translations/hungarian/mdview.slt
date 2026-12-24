@@ -11,7 +11,7 @@ COMMENT,"Magyar változat"
 
 [DIALOG 300]
 220,60,1,"Keresés"
-3000,7,9,63,8,1,"Keresendő &szöveg:"
+3000,7,9,64,8,1,"Keresendő &szöveg:"
 301,7,21,206,12,1,""
 1,97,40,67,14,1,"&Következő keresés"
 2,166,40,50,14,1,"Mégse"

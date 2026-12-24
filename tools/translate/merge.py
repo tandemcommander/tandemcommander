@@ -68,6 +68,8 @@ class Coverage:
     reaccel: int = 0
     invalid: list[str] = field(default_factory=list)
     dup_accel: list[str] = field(default_factory=list)
+    #: texts of dialogs that do not fit their control: they need a shorter wording (549)
+    short: list[str] = field(default_factory=list)
     #: popups of one menu with the same caption but different English (517)
     menu_repeats: list[str] = field(default_factory=list)
 
@@ -341,7 +343,11 @@ def build_slt(
         # Grow controls the translation outgrew, before the accelerator check.
         if section.kind == "DIALOG":
             changed = fit_dialog(section, kinds, language.folder)  # feature 549; None = nothing can be measured here
-            cov.widened += len(widen(section, classes)) if changed is None else changed
+            if changed is None:
+                cov.widened += len(widen(section, classes))
+            else:
+                cov.widened += changed[0]
+                cov.short += changed[1]
 
         # Windows cycles between controls that share an accelerator instead of
         # activating one, so a duplicate within a dialog or menu is a real
@@ -547,6 +553,7 @@ def print_report(reports: list[Coverage], dry_run: bool) -> None:
         agg.widened += r.widened
         agg.invalid += r.invalid
         agg.dup_accel += [f"{r.module} {d}" for d in r.dup_accel]
+        agg.short += [f"{r.module} {d}" for d in r.short]
     for agg in by_lang.values():
         print(
             f"{agg.language:<20} {agg.total:>6} {agg.human:>6} {agg.machine:>8} "
@@ -567,6 +574,11 @@ def print_report(reports: list[Coverage], dry_run: bool) -> None:
         f"controls widened to fit: {total_widen}   "
         f"accelerators reassigned: {total_reaccel}"
     )
+    if any(a.short for a in by_lang.values()):
+        print("\ntexts that do not fit their dialog (a shorter wording is needed):")
+        for agg in by_lang.values():
+            for msg in agg.short:
+                print(f"  [{agg.language}] {msg}")
     if total_invalid:
         print("\nvalidation failures (kept English):")
         shown = 0

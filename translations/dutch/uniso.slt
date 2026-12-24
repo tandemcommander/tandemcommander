@@ -11,9 +11,9 @@ COMMENT,"Nederlandse versie"
 
 [DIALOG 1200]
 220,83,1,"UnISO Configuratie"
-1201,8,11,206,10,1,"&Verwijder het kenmerk Alleen-lezen bij kopiëren uit archief"
-1202,8,23,199,10,1,"&Toon sessie als map (toegang tot all sessies toegestaan)"
-1203,8,35,123,10,1,"T&oon boot image disk als bestand"
+1201,8,11,208,10,1,"&Verwijder het kenmerk Alleen-lezen bij kopiëren uit archief"
+1202,8,23,200,10,1,"&Toon sessie als map (toegang tot all sessies toegestaan)"
+1203,8,35,125,10,1,"T&oon boot image disk als bestand"
 3000,2,58,216,1,1,""
 1,108,64,50,14,0,"OK"
 2,163,64,50,14,1,"Annuleren"

@@ -54,12 +54,12 @@ COMMENT,"Magyar változat"
 
 [DIALOG 1400]
 257,100,1,"Visszaállítási beállítás"
-3000,7,7,165,8,1,"Al&ternatív ideiglenes mappa fájlok megnézéséhez:"
+3000,7,7,168,8,1,"Al&ternatív ideiglenes mappa fájlok megnézéséhez:"
 1401,7,17,222,14,1,""
 1402,235,17,16,14,0,"..."
-1403,7,39,227,10,1,"Mindig használja az előző klaszte&rből szerzett információt FAT-on"
-1404,7,50,219,10,1,"Ne &szóljon, ugyanarra a logikai lemezre történő visszaállításkor"
-1405,7,61,235,10,1,"N&e szóljon titkosított fájlok visszaállítása előtt FAT-ra vagy exFAT-ra"
+1403,7,39,228,10,1,"Mindig használja az előző klaszte&rből szerzett információt FAT-on"
+1404,7,50,220,10,1,"Ne &szóljon, ugyanarra a logikai lemezre történő visszaállításkor"
+1405,7,61,236,10,1,"N&e szóljon titkosított fájlok visszaállítása előtt FAT-ra vagy exFAT-ra"
 1,146,80,50,14,0,"OK"
 2,201,80,50,14,1,"Mégse"
 

@@ -13,8 +13,8 @@ COMMENT,"Deutsche Version"
 220,60,1,"Suchen"
 3000,7,9,60,8,1,"Such&text:"
 301,7,21,206,12,1,""
-1,108,40,53,14,1,"Weiter suche&n"
-2,163,40,50,14,1,"Abbrechen"
+1,108,40,54,14,1,"Weiter suche&n"
+2,164,40,50,14,1,"Abbrechen"
 
 [DIALOG 310]
 270,110,1,"Konfiguration des Markdown-Viewers"

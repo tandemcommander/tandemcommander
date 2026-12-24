@@ -44,10 +44,11 @@ def default_templates_dir() -> Path:
 
 def relayout_file(template_path: Path, target_path: Path, write: bool,
                   classes: ControlClasses | None = None,
-                  kinds: dict[int, Controls] | None = None) -> tuple[int, int, list[str]]:
+                  kinds: dict[int, Controls] | None = None, short: list[str] | None = None) -> tuple[int, int, list[str]]:
     """Copy dialog geometry from the template into the target ``.slt``.
 
-    Returns ``(rows_changed, controls_widened, problems)``. Text is never read
+    Returns ``(rows_changed, controls_widened, problems)``; the texts that do not
+    fit their control are added to ``short``. Text is never read
     from the template, so it cannot be modified here. Nothing is written when a
     problem is reported, so a structural mismatch leaves the file untouched.
     """
@@ -84,7 +85,12 @@ def relayout_file(template_path: Path, target_path: Path, write: bool,
                 row.numbers = new_numbers
                 changed += 1
         fitted = fit_dialog(section, kinds or {}, target_path.parent.name)
-        widened += len(widen(section, classes)) if fitted is None else fitted
+        if fitted is None:
+            widened += len(widen(section, classes))
+        else:
+            widened += fitted[0]
+            if short is not None:
+                short += fitted[1]
 
     if problems:
         return 0, 0, problems
@@ -148,7 +154,8 @@ def main(argv: list[str] | None = None) -> int:
         if not target.is_file():
             print(f"  {language.folder:20s} (no {args.module}.slt)")
             continue
-        changed, widened, problems = relayout_file(template_path, target, not args.dry_run, classes, kinds)
+        short: list[str] = []
+        changed, widened, problems = relayout_file(template_path, target, not args.dry_run, classes, kinds, short)
         if problems:
             failures.extend(problems)
             print(f"  {language.folder:20s} REFUSED")
@@ -157,6 +164,8 @@ def main(argv: list[str] | None = None) -> int:
             continue
         total_changed += changed
         print(f"  {language.folder:20s} {changed:4d} row(s) re-geometried, {widened} widened")
+        for text in short:
+            print(f"      does not fit: {text}")
 
     print(f"\nrows changed: {total_changed}")
     if failures:

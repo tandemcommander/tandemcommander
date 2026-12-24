@@ -26,6 +26,9 @@ carry over too: ``Salamandera -> Tandem Commandera``, ``Salamanders -> Tandem
 Commanders``, ``Salamandert -> Tandem Commandert``. That keeps the grammar of the
 surrounding sentence intact, which a bare replacement would break.
 
+The word before the name follows it (feature 549): French ``d'Altap Salamander`` becomes ``de Tandem Commander``,
+Hungarian ``az Altap Salamander`` becomes ``a Tandem Commander``.
+
 It is not perfect -- a few sentences will still read stiffly, and a preposition
 may occasionally want changing. Those are flagged for human review rather than
 guessed at (spec T049).
@@ -88,6 +91,10 @@ _RULES: list[tuple[re.Pattern, object]] = [
     (re.compile(r"\bALTAP\b"), PROJECT.upper()),
     (re.compile(r"\bAltap\b"), PROJECT),
     (re.compile(r"\baltap\b"), PROJECT),
+    # --- the word before the name: it stood before a vowel (Altap, Open), Tandem begins with a consonant (549) ----
+    (re.compile(r"(?:(?<!\w)|(?<=\\n))([dD])'(?=&?Tandem Commander)"), lambda m: m.group(1) + "e "),        # French
+    (re.compile(r"(?:\b|(?<=\\n))([qQ]u)'(?=&?Tandem Commander)"), lambda m: m.group(1) + "e "),
+    (re.compile(r"(?:\b|(?<=\\n))([aA])z (?=&?Tandem Commander)"), lambda m: m.group(1) + " "),             # Hungarian
 ]
 
 

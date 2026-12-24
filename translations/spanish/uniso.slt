@@ -10,13 +10,13 @@ WEB,"www.tandemcommander.org"
 COMMENT,"Versión en español"
 
 [DIALOG 1200]
-252,83,1,"Configuración UnISO"
-1201,8,11,189,10,1,"&Borrar atributo de sólo lectura al copiar desde archivo"
-1202,8,23,240,10,1,"&Mostrar sesión como directorio (permitir acceso a todas las sesiones)"
-1203,8,35,167,10,1,"&Ver imagen de disco de arranque como fichero"
-3000,2,58,248,1,1,""
-1,140,64,50,14,0,"OK"
-2,195,64,50,14,1,"Cancelar"
+260,83,1,"Configuración UnISO"
+1201,8,11,192,10,1,"&Borrar atributo de sólo lectura al copiar desde archivo"
+1202,8,23,241,10,1,"&Mostrar sesión como directorio (permitir acceso a todas las sesiones)"
+1203,8,35,170,10,1,"&Ver imagen de disco de arranque como fichero"
+3000,2,58,256,1,1,""
+1,148,64,50,14,0,"OK"
+2,203,64,50,14,1,"Cancelar"
 
 [STRINGTABLE 0]
 1000,1,"UnISO"

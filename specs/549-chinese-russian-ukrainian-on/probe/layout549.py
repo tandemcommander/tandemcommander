@@ -1,6 +1,6 @@
 """Feature 549: every compiled dialog of every language module measured with GDI.
 
-    python layout549.py <folder of a built tree> <language.slg> [...] [--dpi 96,144,192] [--face NAME] [--list] [--json FILE]
+    python layout549.py <folder of a built tree> <language.slg> [...] [--dpi 96,120,...] [--face NAME] [--list] [--json FILE]
 
 For each dialog of each module (tandemcommander + plug-ins) the font of the dialog is made at each display scaling, the
 units are computed as Windows does, and each text is compared with its control: one line against the width, a text that
@@ -183,7 +183,7 @@ def overlaps(d):
 if __name__ == '__main__':
     a = sys.argv[1:]
     opt = lambda n, d: a[a.index(n) + 1] if n in a else d
-    dpis = [int(x) for x in opt('--dpi', '96,144,192').split(',')]
+    dpis = [int(x) for x in opt('--dpi', '96,120,144,168,192,216,240,288,336').split(',')]
     face = opt('--face', None)
     root = a[0]
     langs = [x for x in a[1:] if x.endswith('.slg')]

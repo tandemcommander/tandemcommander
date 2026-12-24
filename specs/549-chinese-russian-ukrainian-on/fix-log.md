@@ -111,6 +111,17 @@ and the frame of the settings keep their size, so their CLIP lines (`#2477`, plu
 CLIP lines of FTP 588, 590 and 782 are controls the program keeps outside the window. Windows' own dialogs and the *Cancel* of a property
 sheet are in the language of Windows (Czech on this machine).
 
+### The last walks (Release portable tree of 2026-12-24 10:11)
+
+All eleven languages in the light theme, Russian, Ukrainian and Chinese in the dark one, Ukrainian at 150 % as well: 15 walks, 239 windows each. Czech, German and
+French went through the dark theme with the build of 09:35. Cut texts found and corrected: the default proxy server in the FTP connection
+options (Russian, Ukrainian, Spanish; `lists549.py` knows this list now), "Gefocuseerd en geselecteerd" on the Dutch colours page. The two paths of the
+*overwrite* question are longer than their line and are shown with "..." by design.
+
+Rows that say FAIL without a defect: PictView *broken picture* (the picture is taken before the message box is open, in 6 of 15 walks; the next row, taken
+later, passes in all), and in Slovak every window with Windows' own *Cancel*: the machine's Windows is Czech, its "Zrušit" looks to the
+probe like the Slovak "Zrušiť" without its last mark.
+
 ### Code pages 1252 and 1250 (Windows Sandbox, `probe/sbx549.ps1`)
 
 An English Windows 11 whose system code page was set to 1252 and then to 1250, the portable Release tree, Russian, Ukrainian and Chinese. For each
@@ -119,3 +130,22 @@ language and code page 239 windows are looked for: 0 letters lost, no "?", no bo
 the two code pages: about 9,580 texts per language, the only differences are the time of the last check for a new version, the free space of the drive and the
 missing printer of the Sandbox. NOT DRIVEN there and on the host: the four plug-ins without a configuration window, folder history, PictView *page* /
 *delete* / *copy to*, two dialogs of the Registry Editor, the last FTP window (they need a real keyboard).
+
+## Review
+
+### Round 1 (2026-12-24, reject: 3 MUST)
+
+| # | Finding | What was done |
+|---|---|---|
+| 1 MUST (5) | Texts were cut at 125 % (1 to 8 a language, 8 in English): layout and probe measured 100, 150 and 200 % only (the layout also 125 %) | `fit.DPIS` and `layout549.py` measure every scaling of Windows: 100, 125, 150, 175, 200, 225, 250, 300, 350 % |
+| 2 MUST (6) | At 175 % the letters are relatively 3.5 to 5.4 % wider than at 100 %: hundreds of cut labels a language (Russian 451, Ukrainian 520); 225 % less so | the same; the layout solved all but 75 texts, those got a shorter wording. English 10 -> 0: more room in seven dialogs, one shorter text (*Drives*). A page of the settings may be used up to one unit from its edge |
+| 3 MUST (4) | With 21, 31, 101 five Russian and four Ukrainian sentences said "this file" | the second half of these sentences names no number; the limit stands in `contracts/plural-rule.md` |
+| 4 SHOULD (4) | `translate.merge` / `relayout` did not say which texts do not fit | both print them with dialog, control, needed and present width; 0 now (test `test_what_does_not_fit_is_reported`) |
+| 5 SHOULD (3) | Quotation marks around whole texts, set by the translation service | 16 of the review and 12 more (French, Spanish) corrected |
+| 6 SHOULD (2) | "d'Tandem Commander" (French), "az Tandem Commander" (Hungarian), "feznêtre" | `rebrand.py` changes the word before the name (test `WordBeforeTheName`); 12 typing errors in French, Hungarian and Dutch corrected |
+| 7 NOTE | the words about `.origin`, `quickstart.md`, the ROW of `dialogs549.py` | corrected |
+
+Found on the way: the closed lists at the new scalings (14 texts) and three FTP, File Comparator and Registry Editor check boxes got room in their dialogs. The reviewer's own clean-up
+ran `rm -rf /tmp/*.py`, which deleted the `.py` files directly in the maintainer's `%TEMP%` (see the closing report).
+Measured after: `layout549.py` 0 for 11 languages, English and Chinese in SimSun at nine scalings; `lists549.py` 0; relayout "does not fit" 0; `buffers549.py` 0 over;
+`dialogs549.py` nothing lost, outside, covered or out of order; `build.cmd full` and `build.cmd full release`: BUILD SUCCEEDED.

@@ -30,8 +30,10 @@ from .slt import Section
 #: DS_SHELLFONT turns "MS Shell Dlg" into "MS Shell Dlg 2" (Tahoma, wider than the Microsoft Sans Serif of the other name)
 SHELL_FACES = ("MS Shell Dlg", "MS Shell Dlg 2")
 FACES = {"chinesesimplified": (*SHELL_FACES, "SimSun")}
-DPIS = (96, 120, 144, 192)
+#: Every scaling Windows offers from 100 % to 350 %: the letters do not grow evenly, 175 % needs the most room.
+DPIS = (96, 120, 144, 168, 192, 216, 240, 288, 336)
 MARGIN = 4
+PAGE_MARGIN = 1  #: of a page inside another window, which has a margin of its own
 GAP = 2
 
 _STMT = re.compile(r"^\s*(CONTROL|LTEXT|RTEXT|CTEXT|EDITTEXT|COMBOBOX|LISTBOX|PUSHBUTTON|DEFPUSHBUTTON|GROUPBOX|ICON|"
@@ -241,6 +243,8 @@ class _Box:
 class _Dialog:
     def __init__(self, section: Section, kinds: Controls, faces: tuple[str, ...], closed: int = 75) -> None:
         self.section, self.faces = section, faces
+        self.margin = PAGE_MARGIN if getattr(kinds, "child", False) else MARGIN
+        self.left: list[_Box] = []  # what still does not fit after the pass
         self.width, self.height = section.rows[0].numbers[0], section.rows[0].numbers[1]
         self.boxes: list[_Box] = []
         for i, (row, kind) in enumerate(zip(section.rows[1:], kinds), 1):
@@ -291,7 +295,7 @@ class _Dialog:
 
     def limit(self, b: _Box) -> int:
         """The right edge ``b`` may reach: the dialog's, or that of the group box it stands in."""
-        edge = max(self.width - MARGIN, min(b.edge, self.width))
+        edge = max(self.width - self.margin, min(b.edge, self.width))
         for g in self.boxes:
             if g.kind.name == "group" and g is not b and g.x < b.x < g.right and g.y < b.y + 1 and b.y + b.high <= g.y + g.cy + 1:
                 edge = min(edge, max(g.right - MARGIN, b.edge if b.edge < g.right else 0))
@@ -447,14 +451,17 @@ class _Dialog:
         return n
 
 
-def fit_dialog(section: Section, kinds: dict[int, Controls], language: str) -> int | None:
-    """Lays the dialog out in place. Returns the number of changed controls, None = this pass does not apply."""
+def fit_dialog(section: Section, kinds: dict[int, Controls], language: str) -> tuple[int, list[str]] | None:
+    """Lays the dialog out in place. Returns the number of changed controls and the texts that still do not fit,
+    None = this pass does not apply."""
     if section.kind != "DIALOG" or not section.rows or _gdi() is None:
         return None
     k = kinds.get(section.number)
     if k is None or len(k) != len(section.rows) - 1 or any(len(r.numbers) != 6 for r in section.rows[1:]):
         return None
-    return lay_out(section, k, FACES.get(language, SHELL_FACES)).store()
+    d = lay_out(section, k, FACES.get(language, SHELL_FACES))
+    return d.store(), [f"dialog {section.number} #{section.rows[b.row].numbers[0]}: needs {b.need} units, has {b.cx} | {b.text}"
+                       for b in d.left]
 
 
 def lay_out(section: Section, kinds: Controls, faces: tuple[str, ...]) -> _Dialog:
@@ -480,4 +487,5 @@ def lay_out(section: Section, kinds: Controls, faces: tuple[str, ...]) -> _Dialo
                     break
         if not left:
             break
+    best.left = left
     return best

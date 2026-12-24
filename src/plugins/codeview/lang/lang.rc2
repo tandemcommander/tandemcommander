@@ -118,12 +118,12 @@ STYLE DS_SETFONT | DS_FIXEDSYS | DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTI
 CAPTION "Code Viewer Configuration"
 FONT 8, "MS Shell Dlg", 400, 0, 0x1
 BEGIN
-    LTEXT           "&Font:", IDC_STATIC_3, 7, 9, 60, 8
-    EDITTEXT        IDC_CFG_FONTNAME, 70, 7, 150, 12, ES_AUTOHSCROLL
-    LTEXT           "Si&ze (0 = default):", IDC_STATIC_4, 7, 25, 60, 8
-    EDITTEXT        IDC_CFG_FONTSIZE, 70, 23, 40, 12, ES_AUTOHSCROLL | ES_NUMBER
-    LTEXT           "&Tab width:", IDC_STATIC_5, 7, 41, 60, 8
-    EDITTEXT        IDC_CFG_TABWIDTH, 70, 39, 40, 12, ES_AUTOHSCROLL | ES_NUMBER
+    LTEXT           "&Font:", IDC_STATIC_3, 7, 9, 64, 8
+    EDITTEXT        IDC_CFG_FONTNAME, 74, 7, 146, 12, ES_AUTOHSCROLL
+    LTEXT           "Si&ze (0 = default):", IDC_STATIC_4, 7, 25, 64, 8
+    EDITTEXT        IDC_CFG_FONTSIZE, 74, 23, 40, 12, ES_AUTOHSCROLL | ES_NUMBER
+    LTEXT           "&Tab width:", IDC_STATIC_5, 7, 41, 64, 8
+    EDITTEXT        IDC_CFG_TABWIDTH, 74, 39, 40, 12, ES_AUTOHSCROLL | ES_NUMBER
     LTEXT           "&Highlighting limit (KB):", IDC_STATIC_6, 7, 61, 90, 8
     EDITTEXT        IDC_CFG_HLLIMIT, 110, 59, 40, 12, ES_AUTOHSCROLL | ES_NUMBER
     LTEXT           "Larger files are shown as plain text.", IDC_STATIC_7, 155, 61, 138, 8

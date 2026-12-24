@@ -28,6 +28,7 @@ sys.path.insert(0, os.environ.get("NEG_TOOLS") or str(HERE))
 from translate import match as M  # noqa: E402
 from translate import merge  # noqa: E402
 from translate.config import Language  # noqa: E402
+from translate.rebrand import rebrand  # noqa: E402
 from translate.slt import parse  # noqa: E402
 
 HEADER = (
@@ -346,6 +347,20 @@ class MergeReportsRepeats(unittest.TestCase):
         bad = CS_MENU.replace('"&Soubor"', '"&Nápověda"')
         _, _, cov = build(slt(en), slt(bad))
         self.assertEqual(len(cov.menu_repeats), 1)
+
+
+class WordBeforeTheName(unittest.TestCase):
+    """The article of the predecessor's name follows the new one (549)."""
+
+    def test_french_and_hungarian(self):
+        for old, new in (("d'Altap Salamander", "de Tandem Commander"), ("la fenêtre \\nd'Tandem Commander", "la fenêtre \\nde Tandem Commander"),
+                         ("qu'Altap Salamander", "que Tandem Commander"), ("Az &Tandem Commander", "A &Tandem Commander"), ("\\naz Tandem Commander", "\\na Tandem Commander"),
+                         ("elfoglalt az Altap Salamander", "elfoglalt a Tandem Commander")):
+            self.assertEqual(rebrand(old), new)
+
+    def test_other_words_stay(self):
+        for text in ("d'archive", "až Tandem Commander", "Az archívum", "la d'une"):
+            self.assertEqual(rebrand(text), text)
 
 
 class Variables(unittest.TestCase):

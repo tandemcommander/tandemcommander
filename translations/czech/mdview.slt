@@ -17,13 +17,13 @@ COMMENT,"Česká verze"
 2,163,40,50,14,1,"Zrušit"
 
 [DIALOG 310]
-270,110,1,"Konfigurace prohlížeče Markdown"
-311,7,9,256,10,1,"Udržovat vy&kreslovací engine připravený pro okamžité zobrazení"
-3001,18,23,248,21,1,"Soubory Markdown se poté po prvním zobrazení v relaci otevírají okamžitě, za cenu malého množství paměti, která je rezervována po zbytek relace."
-312,7,45,256,10,1,"&Automatické obnovení"
-3002,18,59,245,25,1,"Každé okno Markdown Vieweru si krátce po změně souboru na disku samo znovu načte svůj soubor; pozice čtení zůstane zachována."
-1,158,89,50,14,0,"OK"
-2,213,89,50,14,1,"Zrušit"
+278,110,1,"Konfigurace prohlížeče Markdown"
+311,7,9,264,10,1,"Udržovat vy&kreslovací engine připravený pro okamžité zobrazení"
+3001,18,23,253,17,1,"Soubory Markdown se poté po prvním zobrazení v relaci otevírají okamžitě, za cenu malého množství paměti, která je rezervována po zbytek relace."
+312,7,45,264,10,1,"&Automatické obnovení"
+3002,18,59,253,25,1,"Každé okno Markdown Vieweru si krátce po změně souboru na disku samo znovu načte svůj soubor; pozice čtení zůstane zachována."
+1,166,89,50,14,0,"OK"
+2,221,89,50,14,1,"Zrušit"
 
 [STRINGTABLE 0]
 46,1,"Markdown Viewer"

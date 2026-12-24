@@ -11,9 +11,9 @@ COMMENT,"Version française"
 
 [DIALOG 300]
 220,60,1,"Rechercher"
-3000,7,9,69,8,1,"&Texte à rechercher :"
+3000,7,9,70,8,1,"&Texte à rechercher :"
 301,7,21,206,12,1,""
-1,96,40,68,14,1,"Rechercher suiva&nt"
+1,94,40,70,14,1,"Rechercher suiva&nt"
 2,166,40,50,14,1,"Annuler"
 
 [DIALOG 310]

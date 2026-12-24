@@ -109,7 +109,11 @@
       "IDS_KBD_SERVERASKS": "Server %s požaduje ďalšie informácie na prihlásenie ako %s. Text uvedený nižšie odoslal server.",
       "IDS_ERR_LOGINREFUSED": "Overenie sa nepodarilo: server neprijal prihlásenie.",
       "IDS_PASSWORD_NOTPROTECTED": "Systém Windows nemôže heslo chrániť. Teraz sa použije, ale neuloží sa.",
-      "#SFTP Client": "SFTP Client"
+      "#SFTP Client": "SFTP Client",
+      "IDS_ERR_RMDIR": "Nie je možné odstrániť adresár „%s“: %s",
+      "IDS_ERR_DELETE": "Nie je možné odstrániť „%s“: %s",
+      "IDS_ERR_RENAME": "Nie je možné premenovať „%s“: %s",
+      "IDS_ERR_DOWNLOAD": "Nie je možné stiahnuť „%s“: %s"
     },
     "french": {
       "IDS_ERR_GENERIC": "Erreur SFTP %d : %s",
@@ -127,7 +131,8 @@
       "IDS_ERR_GENERIC": "Error de SFTP %d: %s",
       "IDS_KBD_SERVERASKS": "El servidor %s solicita más información para iniciar sesión como %s. El siguiente texto lo ha enviado el servidor.",
       "IDS_ERR_LOGINREFUSED": "Error de autenticación: el servidor no ha aceptado el inicio de sesión.",
-      "IDS_PASSWORD_NOTPROTECTED": "Windows no puede proteger la contraseña. Se utilizará ahora, pero no se guardará."
+      "IDS_PASSWORD_NOTPROTECTED": "Windows no puede proteger la contraseña. Se utilizará ahora, pero no se guardará.",
+      "IDS_ERR_DELETE": "No se puede eliminar «%s»: %s"
     },
     "german": {
       "IDS_ERR_GENERIC": "SFTP-Fehler %d: %s",
@@ -207,7 +212,8 @@
       "The machine texts of Chinese, Russian and Ukrainian were read against the English by codex with a glossary of the terms the human translators use; its corrections are the texts here (549, review549.py).",
       "Written by hand (Claude): texts DeepL left in English or translated wrongly.",
       "Corrected after an independent review (codex): the inherited text was wrong or unclear.",
-      "Corrected after an independent review (codex): the machine text was wrong or used another term."
+      "Corrected after an independent review (codex): the machine text was wrong or used another term.",
+      "Shorter texts that fit the closed lists and their windows."
     ],
     "chinesesimplified": {
       "#&New": "新建(&N)",
@@ -393,12 +399,16 @@
       "#Solar Dark": "Солнечная (тёмная)",
       "#Nordic Dark": "Скандинавская (тёмная)",
       "#%s\\n\\nThe file could not be read again: %s\\nThe viewer still shows the content it read last.": "%s\\n\\nНе удалось повторно прочитать файл: %s\\nВ окне просмотра остаётся последнее прочитанное содержимое.",
-      "IDS_WINDOW_TITLE": "Просмотр Markdown"
+      "IDS_WINDOW_TITLE": "Просмотр Markdown",
+      "#Warm Sepia (light)": "Теплая сепия (светлая)",
+      "#Midnight (dark)": "Полночь (темная)",
+      "#High Contrast Black": "Черный с высоким контрастом"
     },
     "_feature_549": [
       "The machine texts of Chinese, Russian and Ukrainian were read against the English by codex with a glossary of the terms the human translators use; its corrections are the texts here (549, review549.py).",
       "Written by hand (Claude): texts DeepL left in English or translated wrongly.",
-      "Corrected after an independent review (codex): the machine text was wrong or used another term."
+      "Corrected after an independent review (codex): the machine text was wrong or used another term.",
+      "Shorter texts that fit the closed lists and their windows."
     ],
     "chinesesimplified": {
       "#Markdown Viewer Configuration": "Markdown 查看器配置",
@@ -435,7 +445,8 @@
       "#Solar Dark": "Сонячна (темна)",
       "#Nordic Dark": "Скандинавська (темна)",
       "#%s\\n\\nThe file could not be read again: %s\\nThe viewer still shows the content it read last.": "%s\\n\\nНе вдалося знову прочитати файл: %s\\nЗасіб перегляду й надалі показує останній прочитаний вміст.",
-      "IDS_WINDOW_TITLE": "Засіб перегляду Markdown"
+      "IDS_WINDOW_TITLE": "Засіб перегляду Markdown",
+      "#Arctic Light": "Арктичне світло"
     }
   },
   "codeview": {
@@ -498,7 +509,8 @@
       "#Solarized Dark": "Solarized Dark",
       "#Catppuccin Mocha": "Catppuccin Mocha",
       "#Gruvbox Dark": "Gruvbox Dark",
-      "#Nord": "Nord"
+      "#Nord": "Nord",
+      "#Files with longer lines open as plain text.": "Bestanden met langere regels openen als platte tekst."
     },
     "hungarian": {
       "IDS_PLUGINNAME": "Code Viewer",
@@ -589,7 +601,8 @@
       "The machine texts of Chinese, Russian and Ukrainian were read against the English by codex with a glossary of the terms the human translators use; its corrections are the texts here (549, review549.py).",
       "Shorter texts that fit their place in the dialog.",
       "Written by hand (Claude): texts DeepL left in English or translated wrongly.",
-      "Corrected after an independent review (codex): the machine text was wrong or used another term."
+      "Corrected after an independent review (codex): the machine text was wrong or used another term.",
+      "Shorter texts that fit the closed lists and their windows."
     ],
     "chinesesimplified": {
       "#Code Viewer now opens source and configuration files. Press Alt+F3 for the built-in viewer; change the file types in Options > Viewers.": "现在，源代码和配置文件会在代码查看器中打开。按 Alt+F3 可用内置查看器打开。在“选项”>“查看器”中可更改关联的文件类型。"
@@ -620,7 +633,8 @@
       "#This file contains %d byte sequences that are not valid in the selected encoding; they are shown as replacement characters.": "Цей файл містить недійсні для вибраного кодування послідовності байтів (%d). Вони відображаються як символи заміни.",
       "#The default file types of Code Viewer will be restored the next time the application starts. Entries you kept are left as they are.": "Типи файлів за замовчуванням для засобу перегляду коду буде відновлено під час наступного запуску програми. Записи, які ви залишили, залишаться без змін.",
       "#Do you want to open it in the built-in viewer?": "Чи хочете ви відкрити його у вбудованому засобі перегляду?",
-      "#%d lines": "Рядків: %d"
+      "#%d lines": "Рядків: %d",
+      "#Larger files are shown as plain text.": "Більші файли показуються як звичайний текст."
     }
   },
   "salamand": {
@@ -763,11 +777,15 @@
       "IDS_USRMNUTOOLONGCMDORARGS": "Nelze provést příkaz z Uživatelské nabídky. Příkaz nebo jeho argumenty jsou příliš dlouhé. Maximální délka příkazu s parametry závisí na verzi Windows, a zda je příkaz prováděn přes okno prostředí.",
       "#Copy files: use faster asy&nchronous algorithm on network (Windows 7 and later)": "Kopírování &souborů: na síti používat rychlejší asynchronní algoritmus (od Windows 7)",
       "#pixels (drag width in Header line)": "bodů (změna tažením v záhlaví)",
-      "#D&o not refresh on activation of Tandem Commander (manual refresh may be needed)": "&Neaktualizovat při aktivaci Tandem Commanderu (může být nutná ruční aktualizace)",
       "#How to change visibility of ": "Jak zobrazit/skrýt položky ",
       "#Redirect t&yping from panel to Command line (hold ALT for Quick Search)": "Přesměrovat ps&aní z panelu do příkazového řádku (rychlé hledání s klávesou Alt)",
       "#Treat dire&ctories as if have extensions (also show extensions in Ext column)": "Nakládat s adresáři, jako by měly příp&ony (zobrazit přípony i ve sloupci Přípona)",
-      "#Choose a language for Tandem Commander. The setting affects the language for text that appears in dialog boxes, menus and toolbars.": "Vyberte jazyk pro Tandem Commander. Nastavení ovlivňuje jazyk, kterým se zobrazují texty v dialogových oknech, nabídkách a panelech nástrojů."
+      "#Choose a language for Tandem Commander. The setting affects the language for text that appears in dialog boxes, menus and toolbars.": "Vyberte jazyk pro Tandem Commander. Nastavení ovlivňuje jazyk, kterým se zobrazují texty v dialogových oknech, nabídkách a panelech nástrojů.",
+      "IDC_VIEW_RIGHT_SMARTMODE": "P&ravý panel (jen pro volnou šířku sloupce Název; Ctrl+N v pravém panelu)",
+      "IDC_VIEW_LEFT_SMARTMODE": "&Levý panel (jen pro volnou šířku sloupce Název; Ctrl+N v levém panelu)",
+      "IDC_DRVSPEC_REMOTEACT": "&Neaktualizovat při aktivaci Tandem Commanderu (případně aktualizujte ručně)",
+      "IDC_SHIFTFORHOTPATHS": "Po&užívat Shift+číslici pro adresářové zkratky (koliduje s národní klávesnicí)",
+      "IDS_SIZEMODE_MIXED": "Zkráceně (například 15 B, 3,41 KB nebo 12,5 MB)"
     },
     "slovak": {
       "IDS_SHDEL_SETASIDE": "Windows nemôže tieto položky presunúť do Koša (ich cesty sú preň príliš dlhé, sú preň príliš veľké, obsahujú názvy, s ktorými si Kôš neporadí, alebo ich disk nemá Kôš):\\n\\n%s\\n\\nChcete ich natrvalo odstrániť? Nie je možné ich obnoviť.",
@@ -840,14 +858,20 @@
       "IDS_USRMNUTOOLONGCMDORARGS": "Nie je možné previesť príkaz z Užívateľskej ponuky. Príkaz alebo jeho argumenty sú príliš dlhé. Maximálna dĺžka príkazu s parametrami závisí na verzii Windows a či je príkaz vykonávaný cez okno prostredia.",
       "#Copy files: use faster asy&nchronous algorithm on network (Windows 7 and later)": "Kopírovanie &súborov: na sieti použiť rýchlejší asynchrónny algoritmus (od Windows 7)",
       "# Set smart mode (narrow Name column to reduce scrolling) for selected view in: ": " Inteligentný režim (úzky stĺpec Názov obmedzí rolovanie) pre vybrané zobrazenie v: ",
-      "#D&o not refresh on activation of Tandem Commander (manual refresh may be needed)": "&Neaktualizovať pri aktivácii Tandem Commandera (môže byť nutná ručná aktualizácia)",
       "#How to change visibility of ": "Ako zobraziť/skryť položky ",
       "#Redirect t&yping from panel to Command line (hold ALT for Quick Search)": "Presmerovať pís&anie z panelu do príkazového riadku (rýchle hľadanie s klávesou Alt)",
       "#&Use Shift+number for go to Hot Path (it conflicts with national keyboard layouts)": "Po&užívať Shift+číslica pre adresárové skratky (koliduje s národnou klávesnicou)",
       "#Treat dire&ctories as if have extensions (also show extensions in Ext column)": "Zaobchádzať s adresármi, ako by mali príp&ony (zobraziť prípony aj v stĺpci Prípona)",
       "#Use Options/Archivers Autoconfiguration to search for installed external archivers.": "Externé archivátory vyhľadáte cez Možnosti/Autokonfigurácia arch. programov.",
       "#&Set speed limit:": "&Obmedzenie rýchlosti:",
-      "#Choose a language for Tandem Commander. The setting affects the language for text that appears in dialog boxes, menus and toolbars.": "Vyberte jazyk pre Tandem Commander. Nastavenie ovplyvňuje jazyk, ktorým sa zobrazujú texty v dialógových oknách, ponukách a paneloch nástrojov."
+      "#Choose a language for Tandem Commander. The setting affects the language for text that appears in dialog boxes, menus and toolbars.": "Vyberte jazyk pre Tandem Commander. Nastavenie ovplyvňuje jazyk, ktorým sa zobrazujú texty v dialógových oknách, ponukách a paneloch nástrojov.",
+      "IDC_ASYNCCOPYALG": "Kopírovanie &súborov: na sieti rýchlejší asynchrónny algoritmus (od Windows 7)",
+      "IDC_VIEW_TEXT7": " Inteligentný režim (úzky stĺpec Názov obmedzí rolovanie) pre zobrazenie v: ",
+      "IDC_DRVSPEC_REMOTEACT": "&Neaktualizovať pri aktivácii Tandem Commandera (prípadne aktualizujte ručne)",
+      "IDC_QUICKSEARCH_ALT": "Presmerovať pís&anie z panelu do príkazového riadku (rýchle hľadanie: Alt)",
+      "IDC_SORTDIRSBYEXT": "Zaobchádzať s adresármi, ako by mali príp&ony (prípony aj v stĺpci Prípona)",
+      "IDC_TABS_BROWSERKEYS": "Klávesové sk&ratky kariet ako v prehliadači (Ctrl+T, Ctrl+W, Ctrl+Page Up/Down)",
+      "IDS_SIZEMODE_MIXED": "Skrátene (napríklad 15 B, 3,41 KB alebo 12,5 MB)"
     },
     "german": {
       "IDS_SHDEL_SETASIDE": "Windows kann diese Elemente nicht in den Papierkorb verschieben (ihre Pfade sind dafür zu lang, sie sind dafür zu groß, sie enthalten Namen, mit denen er nicht umgehen kann, oder ihr Laufwerk hat keinen Papierkorb):\\n\\n%s\\n\\nMöchten Sie sie endgültig löschen? Sie können nicht wiederhergestellt werden.",
@@ -943,11 +967,26 @@
       "IDS_USRMNUTOOLONGCMDORARGS": "Der Befehl 'Benutzermenü' kann nicht ausgeführt werden. Der Befehl oder seine Parameter sind zu lang. Die maximale Länge des Befehls mit Parameter hängt von der Windows-Version und ob der Befehl durch Shell oder nicht ausgeführt wird ab.",
       "#&Speed limit:": "Ge&schwindigkeitslimit:",
       "#Copy files: use faster asy&nchronous algorithm on network (Windows 7 and later)": "Dateien kopieren: Im Netzwerk schnellere &async. Methode (ab Windows 7)",
-      "#D&o not refresh on activation of Tandem Commander (manual refresh may be needed)": "&Keine Aktualisierung bei Aktivierung von Tandem Commander (ggf. manuell nötig)",
       "#&Save on close": "&Beim Beenden merken",
       "#B&rowser-like tab shortcuts (Ctrl+T, Ctrl+W, Ctrl+Page Up/Down)": "Tab-Tastenkürzel wie im &Browser (Strg+T, Strg+W, Strg+Bild auf/ab)",
       "#Choose a language for Tandem Commander. The setting affects the language for text that appears in dialog boxes, menus and toolbars.": "Wählen Sie eine Sprache für Tandem Commander. Diese Einstellung wirkt sich auf die Texte in Dialogboxen, Menüs und Symbolleisten aus.",
-      "#To view or change conversion tables used in viewers and Convert command, click Details.": "Klicken Sie auf 'Details', um die Konvertierungstabelle für die Dateibetrachter und Konvertierungsbefehle anzuzeigen oder zu ändern."
+      "#To view or change conversion tables used in viewers and Convert command, click Details.": "Klicken Sie auf 'Details', um die Konvertierungstabelle für die Dateibetrachter und Konvertierungsbefehle anzuzeigen oder zu ändern.",
+      "IDC_VIEW_LEFT_FIXED": "&Feste Breite im linken Fenster:",
+      "IDC_VIEW_RIGHT_FIXED": "F&este Breite im rechten Fenster:",
+      "IDC_VIEW_TEXT7": " Intelligenter Spaltenmodus (schmale Namensspalte) für gewählte Ansicht in: ",
+      "IDC_VIEW_LEFT_SMARTMODE": "&Linkes Fenster (nur wenn Breite der Namensspalte nicht fest ist; Strg+N)",
+      "IDC_VIEW_RIGHT_SMARTMODE": "&Rechtes Fenster (nur wenn Breite der Namensspalte nicht fest ist; Strg+N)",
+      "#When name agrees to mask, check attributes:": "Passt der Name zur Maske, prüfe die Attribute:",
+      "#Note 1: it is ignored when Recycle Bin is used for all items (see Recycle Bin page).": "Tip1: Sie wird ignoriert, wenn der Papierkorb für alles benutzt wird (s. 'Papierkorb').",
+      "IDC_DRVSPEC_REMOTEACT": "&Keine Aktualisierung beim Aktivieren von Tandem Commander (ggf. manuell)",
+      "IDC_SETBYMAINWINDOW": "An Tand&em Commander Hauptfenster ausrichten",
+      "IDC_SORTDIRSBYEXT": "Verzeichnisse wie mit Er&weiterung behandeln (Erweiterungen in Erw-Spalte)",
+      "IDC_SHIFTFORHOTPATHS": "Mit Umschalt+Ziffer F&avoriten wählen (kollidiert mit nationalen Tastaturen)",
+      "#You can set your current skill level in this dialog box. Menus will be reduced and you will learn to use more important commands first.": "Hier können Sie den Stand Ihrer Kenntnisse festlegen. Die Menüs werden reduziert und Sie lernen zunächst die wichtigeren Kommandos.",
+      "#Hold SHIFT to delete files and directories permanently.": "Mit UMSCHALT löschen Sie Dateien und Verzeichnisse endgültig.",
+      "#Confirmations are driven by Recycle Bin properties.": "Bestätigungen erfolgen entsprechend den Papierkorbeigenschaften.",
+      "#Hold SHIFT to move files and directories to the Recycle Bin.": "Mit UMSCHALT verschieben Sie Dateien und Verzeichnisse in den Papierkorb.",
+      "#Confirmations are driven by Confirmations page.": "Es gelten die Einstellungen unter 'Bestätigungen'."
     },
     "french": {
       "IDS_SHDEL_SETASIDE": "Windows ne peut pas placer ces éléments dans la Corbeille (leurs chemins d’accès sont trop longs pour celle-ci, ils sont trop volumineux pour celle-ci, ils contiennent des noms qu’elle ne peut pas traiter, ou leur lecteur n’a pas de Corbeille) :\\n\\n%s\\n\\nSouhaitez-vous les supprimer définitivement ? Ils ne pourront pas être restaurés.",
@@ -1040,7 +1079,7 @@
       "#Show item in &User Menu bar": "Afficher dans la barre du menu &Utilisateur",
       "#Checked Hot Paths will be displayed in the Change Drive menu.": "Les répertoires favoris cochés sont affichés dans le menu Changer de lecteur.",
       "#Note 1: it is ignored when Recycle Bin is used for all items (see Recycle Bin page).": "Note 1 : ignoré si la Corbeille est utilisée pour tous les objets (voir la page Corbeille).",
-      "#D&o not refresh on activation of Tandem Commander (manual refresh may be needed)": "&Pas de rafraîchissement à l'activation de Tandem Commander (manuel si besoin)",
+      "#D&o not refresh on activation of Tandem Commander (may need manual refresh)": "&Pas de rafraîchissement à l'activation de Tandem Commander (manuel si besoin)",
       "#Hold SHIFT to move files and directories to the Recycle Bin.": "Maintenir MAJ pour déplacer les fichiers et répertoires vers la Corbeille.",
       "#&Show icon tincture in panel (system/hidden/selected/focused items)": "&Teinter les icônes du panneau (éléments système, cachés, sélectionnés, courants)",
       "#S&et to position of Tandem Commander's main window": "P&osition de la fenêtre principale de Tandem Commander",
@@ -1060,7 +1099,29 @@
       "IDS_PLUGINFUNCCUSTUNPACK": "Dépaqueteur (dialogue Dépaqueter)",
       "IDS_PLUGINFUNCCUSTPACK": "Empaqueteur (dialogue Empaqueter)",
       "IDS_COLORITEM_HOT": "Éléments survolés",
-      "IDS_FILELISTLINE_HINT": "Il est possible de fixer la largeur maximale à un nombre donné de caractères ou bien à 'max'.\\nExemple : $(FileName:20) ou $(FileName:max)."
+      "IDS_FILELISTLINE_HINT": "Il est possible de fixer la largeur maximale à un nombre donné de caractères ou bien à 'max'.\\nExemple : $(FileName:20) ou $(FileName:max).",
+      "#C&lose shell window after command execution (in Command line)": "&Fermer la fenêtre DOS après exécution de la commande (ligne de commande)",
+      "IDC_QUICKRENAME_SELALL": "&Sélectionner aussi l'extension pour Renommage rapide et empaquetage",
+      "#Hold SHIFT to delete files and directories permanently.": "Maintenir MAJ pour détruire définitivement fichiers ou répertoires.",
+      "IDC_SETBYMAINWINDOW": "P&osition de la fenêtre de Tandem Commander",
+      "IDE_PRIMARYCTXMENU": "&Clic droit : menu de raccourcis (maintenir Ctrl pour (dé)sélectionner)",
+      "IDC_QUICKSEARCH_ALT": "Re&diriger la frappe vers la ligne de commande (Alt : recherche rapide)",
+      "IDC_SORTDIRSBYEXT": "Considérer que les réper&toires ont des extensions (affichées dans la colonne Ext.)",
+      "IDC_STATUSAREA": "Afficher l'&icône de Tandem Commander dans la zone de notification",
+      "IDC_TREE_REMEMBER": "Mémo&riser les dossiers développés (les 10 dernières racines de chaque onglet)",
+      "#You can choose whether deleted files and directories will be placed in the Recycle Bin or will be permanently deleted from your disk.": "Décider si les fichiers et répertoires supprimés sont placés dans la Corbeille avant leur destruction définitive du disque.",
+      "#You can choose whether recently used values (history) will be stored in Registry as a part of configuration of Tandem Commander and plugins.": "Il est possible de décider que l'historique soit enregistré dans le Registre, comme élément de la configuration d'Tandem Commander et des modules.",
+      "IDS_CFGIMP_LN_NOSLOT": "%s : les 30 emplacements de raccourcis sont tous utilisés",
+      "IDS_CFGIMP_LN_TOOLONG": "%s : trop long pour Tandem Commander",
+      "IDS_CFGIMP_LN_NOPLUGIN": "%s : le plugin %s ne fait pas partie de Tandem Commander",
+      "IDS_CFGIMP_LN_COVERED": "%s : Tandem Commander dispose déjà d’une entrée pour ces fichiers",
+      "IDS_CFGIMP_LN_KEYTC": "%s : ce raccourci appartient à une commande de Tandem Commander",
+      "IDS_CFGIMP_LN_KEYHAS": "%s : la commande dispose déjà d’un raccourci",
+      "IDS_CFGIMP_LN_KEYREMOVED": "%s : vous avez supprimé ce raccourci dans Tandem Commander ; il reste supprimé",
+      "IDS_SALAMANDBUSY": "L'instance d'Tandem Commander est occupée.\\nEn ouvrir une nouvelle ?",
+      "IDS_CONFIGEXPUPTOXP": "Si vous voulez relire la configuration lors de chaque démarrage d'Tandem Commander, l'exporter vers le répertoire d'installation dans un fichier intitulé config.reg. Pour importer un autre fichier de configuration utiliser le paramètre -C (e.g. \"tandemcommander.exe -C myconfig.reg\") de la ligne de commande.\\n\\nIl est recommandé d'effacer la configuration du registre après enregistrement de celle-ci dans un fichier. Autrement, les éléments de la configuration lue seraient ajoutés à ceux déjà présents dans le registre : il pourrait en résulter une configuration incohérente.",
+      "IDS_COLORITEM_BLENDEDICONS": "Couleur des icônes du panneau",
+      "IDC_VIEW_TEXT4": " Largeur des colonnes sélectionnées dans la liste des colonnes disponibles : "
     },
     "dutch": {
       "IDS_UPDATE_HINT_NOTIFYONLY": "Tandem Commander werkt zichzelf op deze computer niet bij. Nieuwe versies worden door de beheerder van de computer geïnstalleerd.",
@@ -1132,9 +1193,15 @@
       "IDS_EMAILFILES_NOAPP": "Er is geen standaard e-mailapp ingesteld in Windows, waardoor de bestanden niet aan een bericht kunnen worden toegevoegd.\\n\\nKies in Windows-instellingen > Apps > Standaardapps een e-mailapp voor het linktype MAILTO. Gebruik daarna de opdracht opnieuw.",
       "IDS_EMAILFILES_NOTOPENED": "De standaard e-mailapp, %s, kan niet met uw bestanden worden geopend.\\n\\nFout: %s\\n\\nStart de e-mailapp, controleer of deze is ingesteld en gebruik de opdracht opnieuw.",
       "IDS_USRMNUTOOLONGCMDORARGS": "Niet in staat om gebruikersmenu opdracht uit te voeren. Opdracht of de argumenten zijn te lang. Maximale lengte van opdracht met argumenten is afhankelijk van Windows versie en of het commando via de shell uit gevoerd wordt.",
-      "#D&o not refresh on activation of Tandem Commander (manual refresh may be needed)": "&Niet vernieuwen bij activeren van Tandem Commander (soms handmatig nodig)",
+      "#D&o not refresh on activation of Tandem Commander (may need manual refresh)": "&Niet vernieuwen bij activeren van Tandem Commander (soms handmatig nodig)",
       "#Choose a language for Tandem Commander. The setting affects the language for text that appears in dialog boxes, menus and toolbars.": "Kies een taal voor Tandem Commander. Deze instelling heeft invloed op de tekst die verschijnt in de dialogen, menu's en werkbalken.",
-      "IDS_COLORITEM_FOCUSEDFRAME": "Kader van item met focus in paneel"
+      "IDS_COLORITEM_FOCUSEDFRAME": "Kader van item met focus in paneel",
+      "IDS_COLORLABEL_FOCUSED": "Gefocust",
+      "IDS_COLORLABEL_FOCUSEDSELECTED": "Gefocust en geselecteerd",
+      "#When name agrees to mask, check attributes:": "Als naam aan masker voldoet, attributen testen:",
+      "IDC_TABS_BROWSERKEYS": "Sneltoetsen voo&r tabbladen als in browser (Ctrl+T, Ctrl+W, Ctrl+Page Up/Down)",
+      "#Hold SHIFT to delete files and directories permanently.": "Houd SHIFT vast om bestanden en mappen permanent te wissen.",
+      "#Confirmations are driven by Confirmations page.": "Bevestigingen worden gehanteerd conform de 'Bevestigingen' pagina."
     },
     "hungarian": {
       "IDS_SHDEL_SETASIDE": "A Windows nem tudja ezeket az elemeket a lomtárba helyezni (az elérési útjuk túl hosszú ahhoz, túl nagyok hozzá, olyan neveket tartalmaznak, amelyeket az nem tud kezelni, vagy a meghajtójukon nincs lomtár):\\n\\n%s\\n\\nVéglegesen törölni szeretné őket? Ezeket nem lehet visszaállítani.",
@@ -1212,7 +1279,9 @@
       "IDS_USRMNUTOOLONGCMDORARGS": "Nem hajtható végre az Egyéni menü parancs. A parancs vagy annak argumentumai túl hosszúak. Az argumentumos parancs maximális hossza a Windows verziójától függ és hogy parancssori ablakban futtatja-e vagy sem.",
       "#Co&mpare Directories: ignore time differences up to": "&Mappák összevetése: legnagyobb megengedett időkülönbség",
       "#Copy files: use faster asy&nchronous algorithm on network (Windows 7 and later)": "Fájlok másolása: gyorsabb aszi&nkron algoritmus hálózaton (Windows 7 és újabb)",
-      "#Choose a language for Tandem Commander. The setting affects the language for text that appears in dialog boxes, menus and toolbars.": "Válasszon nyelvet a Tandem Commanderhez. A nyelvi beállítások az ablakok szövegeire, a menükre és az eszköztárakra lesznek hatással."
+      "#Choose a language for Tandem Commander. The setting affects the language for text that appears in dialog boxes, menus and toolbars.": "Válasszon nyelvet a Tandem Commanderhez. A nyelvi beállítások az ablakok szövegeire, a menükre és az eszköztárakra lesznek hatással.",
+      "#Unable to exit Tandem Commander until all disk operations are finished. Please wait until these operations are finished or cancel them now. If you do not want to exit Tandem Commander now, press the Cancel button.": "Most nem lehet kilépni az Tandem Commander-ből, míg minden lemezművelet be nem fejeződik. Várjon amíg a műveletek befejeződnek vagy szakítsa meg őket. Ha mégsem akar most kilépni a Tandem Commander-ből, nyomja meg a Mégse gombot.",
+      "IDS_FORCEDSHUTDOWNDISKOPER": "A Windows elutasítja a leállítás megszakítását. Ez az üzenet ideiglenesen blokkolja.\\n\\nNéhány lemezművelet még folyamatban van. Meg akarja őket szakítani? Csak akkor válassza, hogy Nem, ha manuálisan megszakította a leállítást, különben kockáztatja, hogy befejezetlen fájlok maradhatnak a lemezen.\\n\\nKérem, manuálisan szakítsa meg a leállítást, mielőtt bezárja ezt az üzenetet, különben az Tandem Commander a beállítások mentése nélkül áll le."
     },
     "romanian": {
       "IDS_UPDATE_HINT_NOTIFYONLY": "Tandem Commander nu se actualizează singur pe acest computer. Versiunile noi sunt instalate de administratorul computerului.",
@@ -1277,7 +1346,7 @@
       "# Set smart mode (narrow Name column to reduce scrolling) for selected view in: ": " Mod inteligent (coloana Nume îngustă, mai puțină derulare) în vizualizarea selectată: ",
       "#&Left panel (only for non-fixed width of Name column; use Ctrl+N in left panel)": "Panoul &stâng (doar cu lățime nefixată a coloanei Nume; Ctrl+N în panoul stâng)",
       "#&Right panel (only for non-fixed width of Name column; use Ctrl+N in right panel)": "Panoul &drept (doar cu lățime nefixată a coloanei Nume; Ctrl+N în panoul drept)",
-      "#Note 1: it is ignored when Recycle Bin is used for all items (see Recycle Bin page).": "Notă 1: este ignorat când Recycle Bin se folosește pentru toate (vezi pagina Recycle Bin).",
+      "#Note 1: it is ignored when Recycle Bin is used for all items (see Recycle Bin page).": "Notă 1: este ignorat când Recycle Bin se folosește pentru toate (vezi Recycle Bin).",
       "#Redirect t&yping from panel to Command line (hold ALT for Quick Search)": "Redirecționează ta&starea din panou în linia de comandă (ALT = Căutare Rapidă)",
       "#&Use Shift+number for go to Hot Path (it conflicts with national keyboard layouts)": "&Folosește Shift+număr pentru Cale Rapidă (în conflict cu tastaturile naționale)",
       "#&Right-click to open shortcut menu (hold CTRL to select/unselect)": "&Click dreapta deschide meniul contextual (cu CTRL selectează/deselectează)",
@@ -1285,7 +1354,15 @@
       "#Choose a language for Tandem Commander. The setting affects the language for text that appears in dialog boxes, menus and toolbars.": "Alege o limbă pentru Tandem Commander. Setarea afectează limba textelor din dialoguri, meniuri și bare de instrumente.",
       "#When name agrees to mask, check attributes:": "Dacă numele se potrivește, verifică atributele:",
       "IDS_COLORITEM_THUMBNAILFRAME": "Chenarul miniaturii în panou",
-      "IDS_FILELISTLINE_HINT": "Puteți seta mărimea unei valori variabile la un număr de caractere sau la 'max' (să se potrivească cu cea mai mare valoare).\\nDe exemplu: $(FileName:20) sau $(FileName:max)."
+      "IDS_FILELISTLINE_HINT": "Puteți seta mărimea unei valori variabile la un număr de caractere sau la 'max' (să se potrivească cu cea mai mare valoare).\\nDe exemplu: $(FileName:20) sau $(FileName:max).",
+      "IDC_ASYNCCOPYALG": "&Copiere fișiere: algoritm asincron mai rapid pe rețea (Windows 7 și ulterior)",
+      "IDC_VIEW_TEXT2": "pixeli (lărgime trasă în antet)",
+      "IDC_VIEW_TEXT5": "pixeli (lărgime trasă în antet)",
+      "IDC_VIEW_TEXT6": "Notă: nebifat = lărgimea coloanei urmează cea mai lungă valoare din coloană",
+      "IDC_VIEW_TEXT7": " Mod inteligent (coloana Nume îngustă, mai puțină derulare) în vizualizarea din: ",
+      "#CR = Carriage Return": "CR = Retur de car",
+      "#Shortcuts for Tandem Commander commands cannot be changed in this version.": "Scurtăturile comenzilor Tandem Commander nu pot fi schimbate în această versiune.",
+      "IDS_MENU_CMD_FLD_DESKTOP": "De&sktop"
     },
     "russian": {
       "IDS_UPDATE_HINT_NOTIFYONLY": "Tandem Commander не обновляется самостоятельно на этом компьютере. Новые версии устанавливает администратор компьютера.",
@@ -1480,7 +1557,7 @@
       "#Note 2: it is ignored in archives and is ignored when Recycle Bin is used for all items.": "Примечание 2: не применяется в архивах и при использовании Корзины для всех объектов.",
       "#To set confirmation on delete when using Recycle Bin, open Properties from right-click context menu on Recycle Bin shortcut on your desktop.": "Чтобы включить подтверждение удаления в Корзину, щелкните правой кнопкой мыши по значку Корзины на рабочем столе и выберите \"Свойства\".",
       "#&Floppy drives": "&Дисководы для дискет",
-      "#Other &removable drives (e.q. USB flash drives, ZIP and JAZ drives)": "П&рочие съемные диски (например, флеш-накопители USB и дисководы ZIP и JAZ)",
+      "#Other &removable drives (e.q. USB flash drives, ZIP and JAZ drives)": "П&рочие съемные диски (например, USB-накопители, диски ZIP и JAZ)",
       "#Fi&xed drives (e.g. local harddisks)": "&Несъемные диски (например, локальные жесткие диски)",
       "#Confirmations are driven by Recycle Bin properties.": "Запросы на подтверждение удаления настраиваются в свойствах Корзины.",
       "#such as detailed progress bar, skip, and retry are not supported.": "(подробный индикатор, пропуск, повтор) недоступны.",
@@ -1838,7 +1915,15 @@
       "#Choose a language for Tandem Commander. The setting affects the language for text that appears in dialog boxes, menus and toolbars.": "Выберите язык для Tandem Commander. Эта настройка определяет язык текста в диалоговых окнах, меню и на панелях инструментов.",
       "#When name agrees to mask, check attributes:": "При совпадении с маской проверить атрибуты:",
       "IDS_COLORITEM_FOCUSEDFRAME": "Рамка элемента с фокусом",
-      "IDS_SIZEMODE_MIXED": "В кратком формате (например, 15 Б, 3,41 КБ или 12,5 МБ)"
+      "IDS_SIZEMODE_MIXED": "Кратко (например, 15 Б, 3,41 КБ или 12,5 МБ)",
+      "#To specify path in the root directory (UNC or local) insert one backslash to the beginning.": "Путь в корневой папке (UNC или локальной) начинайте с одной обратной косой черты.",
+      "IDC_P1_ANSI": "&Требуется список файлов в ANSI",
+      "IDC_P2_ANSI": "&Требуется список файлов в ANSI",
+      "IDC_UM_TOOLBAR": "Показыва&ть в панели меню пользователя",
+      "IDC_VIEW_RIGHT_SMARTMODE": "&Правая панель (при нефиксированной ширине столбца \"Имя\"; Ctrl+N)",
+      "IDC_VIEW_LEFT_SMARTMODE": "&Левая панель (при нефиксированной ширине столбца \"Имя\"; Ctrl+N)",
+      "IDC_DRVSPEC_REMOTEACT": "Не обновл&ять при активации Tandem Commander (обновление вручную)",
+      "IDS_PUT_NONE": "- не поддерживается -"
     },
     "ukrainian": {
       "IDS_UPDATE_HINT_NOTIFYONLY": "Tandem Commander не оновлюється самостійно на цьому комп’ютері. Нові версії встановлює адміністратор комп’ютера.",
@@ -1903,7 +1988,7 @@
       "#Note 1: it is ignored when Recycle Bin is used for all items (see Recycle Bin page).": "Примітка 1: не діє, якщо для всіх елементів використовується Кошик.",
       "#To set confirmation on delete when using Recycle Bin, open Properties from right-click context menu on Recycle Bin shortcut on your desktop.": "Щоб налаштувати підтвердження видалення до Кошика, відкрийте «Властивості» в контекстному меню Кошика на робочому столі.",
       "#Use simple icons": "Прості піктограми",
-      "#D&o not refresh on activation of Tandem Commander (manual refresh may be needed)": "Не &оновлювати під час активації Tandem Commander (оновлюйте вручну)",
+      "#D&o not refresh on activation of Tandem Commander (may need manual refresh)": "Не &оновлювати під час активації Tandem Commander (оновлюйте вручну)",
       "#such as detailed progress bar, skip, and retry are not supported.": "як-от докладний перебіг, пропуск і повторення, не підтримуються.",
       "#&Show icon tincture in panel (system/hidden/selected/focused items)": "&Тонувати піктограми на панелі (системні/приховані/вибрані/активні)",
       "#S&et to position of Tandem Commander's main window": "&За положенням головного вікна Tandem Commander",
@@ -2617,9 +2702,15 @@
       "#Converting": "Перетворення",
       "IDS_COLUMN_NAME_EXT": "Розш",
       "IDS_COLORITEM_FOCUSEDFRAME": "Рамка елемента у фокусі",
-      "IDS_SIZEMODE_MIXED": "У короткому форматі (наприклад, 15 Б, 3,41 КБ або 12,5 МБ)",
+      "IDS_SIZEMODE_MIXED": "Коротко (наприклад, 15 Б, 3,41 КБ або 12,5 МБ)",
       "IDC_TITLEBAR_PATH": "Відображати &шлях у заголовку вікна як:",
-      "IDC_TITLEBAR_PREFIX": "&Власний текст на початку заголовка:"
+      "IDC_TITLEBAR_PREFIX": "&Власний текст на початку заголовка:",
+      "IDT_UMC_HOWTOREVERT": "як повернути",
+      "IDC_SAVEONCLOSE": "Зберегти &при виході",
+      "IDC_VIEW_LEFT_SMARTMODE": "&Ліва панель (лише без сталої ширини стовпця «Ім'я»; Ctrl+N ліворуч)",
+      "IDC_VIEW_TEXT7": " Звужувати стовпець «Ім'я», щоб менше прокручувати, для вигляду в: ",
+      "IDS_COLORLABEL_ACTIVESELECTED": "Активний, вибраний",
+      "IDS_MENU_CMD_FLD_PERSONAL": "&Мої документи"
     },
     "chinesesimplified": {
       "IDS_UPDATE_HINT_NOTIFYONLY": "Tandem Commander 不会在此计算机上自行更新。新版本由计算机管理员安装。",
@@ -3060,7 +3151,10 @@
       "#B&rowser-like tab shortcuts (Ctrl+T, Ctrl+W, Ctrl+Page Up/Down)": "Atajos de pestañas como en un navegado&r (Ctrl+T, Ctrl+W, Ctrl+Re Pág/Av Pág)",
       "#Choose a language for Tandem Commander. The setting affects the language for text that appears in dialog boxes, menus and toolbars.": "Seleccione un idioma para Tandem Commander. Este ajuste afecta al idioma del texto que aparece en cuadros de diálogo, menús y barras de herramientas.",
       "IDS_COLORITEM_FOCUSEDFRAME": "Marco del elemento enfocado",
-      "IDS_FILELISTLINE_HINT": "Puede ajustar el valor del ancho de variable a un nº de caracteres o 'max' (ajustar el valor más grande).\\nPor ejemplo: $(FileName:20) o $(FileName:max)."
+      "IDS_FILELISTLINE_HINT": "Puede ajustar el valor del ancho de variable a un nº de caracteres o 'max' (ajustar el valor más grande).\\nPor ejemplo: $(FileName:20) o $(FileName:max).",
+      "IDC_VIEW_LEFT_SMARTMODE": "Panel i&zquierdo (sólo si ancho no fijo de columna Nombre; Ctrl+N en él)",
+      "IDC_DRVSPEC_REMOTEACT": "N&o refrescar al activar Tandem Commander (puede requerir refresco manual)",
+      "IDS_CFGIMP_LN_COVERED": "%s: Tandem Commander ya tiene una entrada para estos archivos"
     },
     "_feature_078": [
       "Panel tabs (feature 078): the term for a tab follows each language's platform",
@@ -3242,7 +3336,9 @@
       "#&File": "&Fichier",
       "#&Options": "&Options",
       "#Show operation &summary dialog box": "Montrer le &résumé de l'opération",
-      "#It is necessary only if the installation program launch another executable which continues installation while the original installation program is finished.\\nIn this manner behaves e.g some versions of Install Shield.": "Nécessaire seulement si le programme d'installation lance un autre exécutable qui poursuit l'installation après la fin du programme d'origine.\\nCertaines versions d'InstallShield, par exemple, se comportent de cette manière."
+      "#It is necessary only if the installation program launch another executable which continues installation while the original installation program is finished.\\nIn this manner behaves e.g some versions of Install Shield.": "Nécessaire seulement si le programme d'installation lance un autre exécutable qui poursuit l'installation après la fin du programme d'origine.\\nCertaines versions d'InstallShield, par exemple, se comportent de cette manière.",
+      "#If you believe, it should be a multi-volume archive, please insert a disk with the last part of the archive or locate the file on the fixed disk. Press OK when ready.": "S'il s'agit d'une archive multi-volume, insérez le disque contenant la dernière partie de l'archive ou indiquez l'emplacement du fichier sur le disque fixe. Appuyez sur OK une fois prêt.",
+      "IDC_REQSADMIN": "Exige des &privilèges administrateur "
     },
     "spanish": {
       "IDS_PLUGINNAME": "ZIP",
@@ -3460,7 +3556,10 @@
       "#;In this manner behaves e.g like some versions of Install Shield.\\r\\n;This option is ignored unless 'remove_temp' is set to 1.\\r\\n\\r\\n": ";Так поводяться, наприклад, деякі версії Install Shield.\\r\\n;Цей параметр ігнорується, якщо для параметра 'remove_temp' не встановлено значення 1.\\r\\n\\r\\n",
       "#Packed": "Запаковано",
       "#Packed size of file": "Розмір запакованого файлу",
-      "#This file is one of the files being packed. The archive cannot be written over it.": "Цей файл є одним із файлів, які запаковуються. Неможливо записати архів замість цього файлу."
+      "#This file is one of the files being packed. The archive cannot be written over it.": "Цей файл є одним із файлів, які запаковуються. Неможливо записати архів замість цього файлу.",
+      "IDC_BACKUP": "Використовувати тимчасову &копію архіву для змін (рекомендовано, захист від збою)",
+      "IDC_OVEWRITE": "Автоперезапис &файлів",
+      "#Automatically &replace texts with their default values": "&Автоматично замінювати тексти типовими значеннями"
     },
     "chinesesimplified": {
       "IDS_PLUGINNAME": "ZIP",
@@ -3602,7 +3701,8 @@
       "IDS_MOVETOITSELF": "Kan bestand niet naar zichzelf verschuiven.",
       "IDS_MOVEDIRTOITSELF": "Kan map niet naar zichzelf verschuiven.",
       "IDS_E_ALTEREDDIR": "Windows en andere programma’s lezen de naam van deze map als een andere naam, waardoor de opdracht met de bestanden van een andere map zou werken:\\n\\n%s\\n\\nEr is niets uitgevoerd. Wijzig eerst de naam van de map.",
-      "IDS_VAR_ORIGNAME": "$(OriginalName)"
+      "IDS_VAR_ORIGNAME": "$(OriginalName)",
+      "#To include ']' character write it at the beginning of the set.\\n\\nTo include '^' character in the positive character set write it anywhere but not at the beginning of the set.": "Om het ']' teken toe te voegen schrijft het aan het begin van de set.\\n\\nOm het '^' teken toe te voegen in de positieve tekenreeks schrijf het ergens maar niet in het begin van de set."
     },
     "hungarian": {
       "IDS_MOVETOITSELF": "Nem helyezhető át a fájl önmagába.",
@@ -3633,7 +3733,7 @@
       "#Cannot move a file to itself.": "Нельзя переместить файл на то же место.",
       "#Cannot move a directory to itself.": "Нельзя переместить папку в саму себя.",
       "#&Substring of:": "&Подстрока из:",
-      "#Hints:\\n\\nUse '-' to include a character range (eg. A-Z).\\n\\nTo include '-' character write it at the beginning or end of the set (eg. -AZ).": "Советы:\\n\\nИспользуйте \"-\" (дефис) для указания диапазона символов (например, A-Z).\\n\\nЧтобы включить в набор символ \"-\", введите его в начале или конце набора (например, -AZ).",
+      "#Hints:\\n\\nUse '-' to include a character range (eg. A-Z).\\n\\nTo include '-' character write it at the beginning or end of the set (eg. -AZ).": "Советы:\\n\\nДиапазон символов задается знаком \"-\" (например, A-Z).\\n\\nСам символ \"-\" ставьте в начале или в конце набора (например, -AZ).",
       "#To include ']' character write it at the beginning of the set.\\n\\nTo include '^' character in the positive character set write it anywhere but not at the beginning of the set.": "Чтобы включить символ \"]\" в набор, введите его в начале набора.\\n\\nЧтобы включить символ \"^\" в набор символов без отрицания, введите его в любом месте, кроме начала набора.",
       "#To include a POSIX character class use [:class:], where class is one of alpha, alnum, ascii, blank, cntrl, digit, graph, lower, print, punct, space, upper, word, xdigit.\\n\\nTo include backslash use \\\\\\\\.": "Для включения символьного класса POSIX используйте [:class:], где вместо class указывается одно из следующих значений: alpha, alnum, ascii, blank, cntrl, digit, graph, lower, print, punct, space, upper, word, xdigit.\\n\\nДля включения обратной косой черты используйте \\\\\\\\.",
       "#Hint: Use 0 to specify whole matched expression.": "Совет: укажите 0, чтобы выбрать весь совпавший текст.",
@@ -4094,7 +4194,11 @@
       "IDS_PROXYSERVER_USER3": "USER utilisateur-proxy@hôte:port",
       "IDS_PROXYSERVER_USER4": "USER utilisateur@hôte:port utilisateur-proxy",
       "IDS_PROXYSERVER_USER5": "USER utilisateur@utilisateur-proxy@hôte:port",
-      "#commands are separated by semi-colon (CWD []; HELP)": "les commandes sont séparées par un point virgule (CWD []; HELP)"
+      "#commands are separated by semi-colon (CWD []; HELP)": "les commandes sont séparées par un point virgule (CWD []; HELP)",
+      "#again in binary transfer mode (without this unwanted conversion). Or if you know the": "retélécharger ce fichier en mode de transfert binaire (sans cette mauvaise conversion). Ou, si vous",
+      "IDS_IMPORT_TYPEKEPT": "%s : un type de serveur portant ce nom existe déjà ; le vôtre est conservé",
+      "IDS_IMPORT_NOPASSWORD": "%s - importé sans son mot de passe enregistré",
+      "IDS_IMPORT_NOPROXY": "%s : son serveur proxy est absent des anciens paramètres ; le serveur proxy par défaut est utilisé"
     },
     "spanish": {
       "#mask hints": "ayuda de plantillas",
@@ -4129,7 +4233,7 @@
       "#Op&en Solve Error dialogs for errors automatically if operation dialog is idle": "De&schide automat dialogurile Rezolvă Eroarea când dialogul operațiunii este în așteptare",
       "#Show m&essage \"If you always want to list hidden files and directories on this FTP server, ...\"": "Arată me&sajul \"Dacă doriți să listați mereu fișierele și directoarele ascunse ...\"",
       "#If transf&er fails, how to retry it in case target file was resumed:": "Dacă transf&erul eșuează, cum se reîncearcă după reluarea scrierii în fișier:",
-      "IDS_OPERATIONSUSEEXISTINGDIR": "Folosește Director Existent",
+      "IDS_OPERATIONSUSEEXISTINGDIR": "Folosește existentul",
       "IDS_PROXYSERVER_OPEN": "OPEN gazdă:port",
       "IDS_PROXYSERVER_USER1": "USER utilizator@gazdă:port",
       "IDS_PROXYSERVER_USER2": "USER utilizator@gazdă port",
@@ -4174,7 +4278,8 @@
       "IDS_SAVEPASSWORD_ACCOUNT": "az Ön Windows-fiókja védi",
       "IDS_ADCSTR_SYSTCONTAINS": "SYST válasz tartalma",
       "IDS_ADCSTR_SYSTCONTAINSREG": "Szabályos kifejezés található a SYST válaszban",
-      "IDS_ERRDATACONDECOMPRERROR": "Az adat sérült vagy hiányos, így nem tömöríthető ki helyesen (MODE Z)."
+      "IDS_ERRDATACONDECOMPRERROR": "Az adat sérült vagy hiányos, így nem tömöríthető ki helyesen (MODE Z).",
+      "IDS_PROXYSERVER_USER5": "USER felhaszn.@proxy-felhasználó@host:port"
     },
     "_feature_531": [
       "IDS_SAVEPASSWORD_ACCOUNT (the hint next to 'Save password' without a Master Password) was written by the feature's run in all languages (the DeepL quota was exhausted), after the module's own texts."
@@ -4485,7 +4590,7 @@
       "#&Remember choice and do not show this dialog again for operations with the same error": "&Запомнить выбор и не показывать этот диалог для операций с той же ошибкой",
       "#A&pply to operations with the same error now": "Применить к текущим операциям с такой же &ошибкой",
       "#U&se these attributes in operations with the same error now": "При&менять эти атрибуты к текущим операциям с такой же ошибкой",
-      "#file due to unwanted conversion to system default line ends. You can download this file": "причине нежелательного преобразования концов строк в формат, принятый по умолчанию в системе. Вы",
+      "#file due to unwanted conversion to system default line ends. You can download this file": "причине нежелательного преобразования концов строк в формат, принятый по умолчанию в системе.",
       "#Appl&y to connections with error now": "Применит&ь к текущим соединениям с ошибкой",
       "#S&how Raw Listing...": "П&оказать необработанный список...",
       "#&Show in Panel": "&Показать на панели",
@@ -4622,7 +4727,8 @@
       "IDS_PROXYSERVER_USER2": "USER логин@хост порт",
       "IDS_PROXYSERVER_USER3": "USER прокси-логин@хост:порт",
       "IDS_PROXYSERVER_USER4": "USER логин@хост:порт прокси-логин",
-      "IDS_PROXYSERVER_USER5": "USER логин@прокси-логин@хост:порт"
+      "IDS_PROXYSERVER_USER5": "USER логин@прокси-логин@хост:порт",
+      "#again in binary transfer mode (without this unwanted conversion). Or if you know the": "Вы можете снова загрузить файл в бинарном режиме (без преобразования). Если вы уверены, что файл"
     },
     "ukrainian": {
       "IDS_PLSTR_BLOCKSINSELFILES": "{!}<%s> блок{ів|0||1|и|4|ів} у <%s> вибран{их файлах|0|ому файлі|1|их файлах}",
@@ -4919,7 +5025,7 @@
       "IDS_OPERATIONSAUTORENAME": "Використати іншу назву",
       "IDS_OPERATIONSRESUMEOROVERWR": "Продовжити/перезаписати",
       "IDS_STC_TYPE_EXT": "Розширення (створюється з назви файлу)",
-      "IDS_TRANSFMODEAUTO": "Автоматично (див. маски ASCII у «Значеннях за замовчуванням»)",
+      "IDS_TRANSFMODEAUTO": "Автоматично (маски ASCII у «Значеннях за замовчуванням»)",
       "IDS_TRANSFMODEDEFAULT": "За замовчуванням (див. однойменну сторінку налаштувань)",
       "IDS_PROXYSERVER_DEFAULT": "За замовчуванням (див. налаштування)",
       "IDS_PROXYSERVER_SITE4": "SITE логін@хост порт",
@@ -8555,7 +8661,8 @@
       "#&Mainline parent:": "主线父提交(&M):",
       "#The remote or a hook sent a message. It is shown below.": "远程仓库或钩子发送了下面这条消息。",
       "#Stash local changes": "贮藏本地更改",
-      "#Apply the stashed changes again": "重新应用已贮藏的更改"
+      "#Apply the stashed changes again": "重新应用已贮藏的更改",
+      "IDS_L_TAB_NEW_OPEN": "新标签页已打开"
     },
     "russian": {
       "IDS_D_FILES": "{!}%d файл{ов|0||1|а|4|ов}",
@@ -8566,11 +8673,11 @@
       "IDS_Q_DISCARDUNTRACKED": "{!}Переместить %d неотслеживаем{ых файлов|0|ый файл|1|ых файла|4|ых файлов} в Корзину?\\n\\n%s",
       "IDS_Q_REMOVE": "{!}Удалить %d файл{ов|0||1|а|4|ов} из репозитория и рабочего дерева?\\n\\n%s",
       "IDS_Q_DELETEUNMERGED": "{!}В ветке есть %d коммит{ов|0||1|а|4|ов}, которых нет в текущей ветке: «%s» в неё не слита. Сразу после удаления ветку можно вернуть командой «Правка > Отменить», позже найти эти коммиты трудно. Всё равно удалить её?",
-      "IDS_Q_DETACHEDLEAVE": "{!}Ни в одну ветку не входит %d коммит{ов|0||1|а|4|ов}. Сразу после перехода можно вернуться {1:к ним|0|к нему|1|к ним} командой \"Правка > Отменить\", позже найти {1:их|0|его|1|их} трудно. Продолжить?",
+      "IDS_Q_DETACHEDLEAVE": "{!}Ни в одну ветку не входит %d коммит{ов|0||1|а|4|ов}. Сразу после перехода можно вернуться командой \"Правка > Отменить\", позже это будет трудно. Продолжить?",
       "IDS_Q_CHERRYPICK": "{!}Применить %d коммит{ов|0||1|а|4|ов} к %s?",
-      "IDS_Q_USEMINE": "{!}Разрешить конфликт в %d файл{ах|0|е|1|ах} вашей версией? Чужие изменения в {1:этих файлах|0|этом файле|1|этих файлах} будут потеряны.",
-      "IDS_Q_USETHEIRS": "{!}Разрешить конфликт в %d файл{ах|0|е|1|ах} чужой версией? Ваши изменения в {1:этих файлах|0|этом файле|1|этих файлах} будут потеряны (снимок сохраняется).",
-      "IDS_Q_STOPTRACKING": "{!}Прекратить отслеживать %d файл{ов|0||1|а|4|ов}? {1:Они останутся|0|Он останется|1|Они останутся} в рабочем дереве, но {1:будут удалены|0|будет удалён|1|будут удалены} из репозитория следующим коммитом.",
+      "IDS_Q_USEMINE": "{!}Разрешить конфликт в %d файл{ах|0|е|1|ах} вашей версией? Чужие изменения там будут потеряны.",
+      "IDS_Q_USETHEIRS": "{!}Разрешить конфликт в %d файл{ах|0|е|1|ах} чужой версией? Ваши изменения там будут потеряны (снимок сохраняется).",
+      "IDS_Q_STOPTRACKING": "{!}Прекратить отслеживать %d файл{ов|0||1|а|4|ов}? Рабочее дерево не изменится, удаление из репозитория произойдет в следующем коммите.",
       "IDS_Q_DISCARDLINES": "{!}Отменить изменения в %d строк{ах|0|е|1|ах}? Сохраняется снимок, поэтому их можно вернуть командой «Правка > Отменить».",
       "IDS_Q_RESETFILES": "{!}Жёсткий сброс удалит незафиксированные изменения в %d файл{ах|0|е|1|ах} (снимок сохраняется):\\n\\n%s",
       "IDS_Q_RESETLEAVE": "{!}С ветки будет убрано коммитов: %d{}. Их можно вернуть командой «Правка > Отменить».",
@@ -8930,7 +9037,8 @@
       "#The remote or a hook sent a message. It is shown below.": "Внешний репозиторий или хук отправил сообщение. Оно показано ниже.",
       "#skipped": "пропущено",
       "#Stash local changes": "Отложить локальные изменения в stash",
-      "#Apply the stashed changes again": "Снова применить отложенные изменения"
+      "#Apply the stashed changes again": "Снова применить отложенные изменения",
+      "IDS_DF_SIDEBYSIDE": "Бок о бок"
     },
     "ukrainian": {
       "IDS_D_FILES": "{!}%d файл{ів|0||1|и|4|ів}",
@@ -8941,11 +9049,11 @@
       "IDS_Q_DISCARDUNTRACKED": "{!}Перемістити %d невідстежуван{их файлів|0|ий файл|1|і файли|4|их файлів} до Кошика?\\n\\n%s",
       "IDS_Q_REMOVE": "{!}Видалити %d файл{ів|0||1|и|4|ів} зі сховища та робочого дерева?\\n\\n%s",
       "IDS_Q_DELETEUNMERGED": "{!}Гілка має %d коміт{ів|0||1|и|4|ів}, яких немає в поточній гілці: «%s» не злито з нею. Одразу після видалення гілку можна повернути командою «Редагування > Скасувати», пізніше знайти ці коміти важко. Усе одно видалити її?",
-      "IDS_Q_DETACHEDLEAVE": "{!}%d коміт{ів|0||1|и|4|ів} не належ{1:ать|0|ить|1|ать} до жодної гілки. Команда «Редагування > Скасувати» дає змогу повернутися до {1:них|0|нього|1|них} одразу після переходу. Згодом знайти {1:їх|0|його|1|їх} буде важко. Продовжити?",
+      "IDS_Q_DETACHEDLEAVE": "{!}%d коміт{ів|0||1|и|4|ів} не належ{1:ать|0|ить|1|ать} до жодної гілки. Одразу після переходу можна повернутися командою «Редагування > Скасувати», згодом це буде важко. Продовжити?",
       "IDS_Q_CHERRYPICK": "{!}Застосувати %d коміт{ів|0||1|и|4|ів} до %s?",
-      "IDS_Q_USEMINE": "{!}Розв'язати конфлікт у %d файл{ах|0|і|1|ах} вашою версією? Чужі зміни в {1:цих файлах|0|цьому файлі|1|цих файлах} буде втрачено.",
-      "IDS_Q_USETHEIRS": "{!}Розв'язати конфлікт у %d файл{ах|0|і|1|ах} чужою версією? Ваші зміни в {1:цих файлах|0|цьому файлі|1|цих файлах} буде втрачено (знімок зберігається).",
-      "IDS_Q_STOPTRACKING": "{!}Припинити відстежувати %d файл{ів|0||1|и|4|ів}? {1:Вони залишаться|0|Він залишиться|1|Вони залишаться} в робочому дереві, але {1:їх|0|його|1|їх} буде видалено зі сховища наступним комітом.",
+      "IDS_Q_USEMINE": "{!}Розв'язати конфлікт у %d файл{ах|0|і|1|ах} вашою версією? Чужі зміни там буде втрачено.",
+      "IDS_Q_USETHEIRS": "{!}Розв'язати конфлікт у %d файл{ах|0|і|1|ах} чужою версією? Ваші зміни там буде втрачено (знімок зберігається).",
+      "IDS_Q_STOPTRACKING": "{!}Припинити відстежувати %d файл{ів|0||1|и|4|ів}? Робоче дерево не зміниться, вилучення зі сховища станеться в наступному коміті.",
       "IDS_Q_DISCARDLINES": "{!}Скасувати зміни в %d рядк{ах|0|у|1|ах}? Зберігається знімок, тож їх можна повернути командою «Редагування > Скасувати».",
       "IDS_Q_RESETFILES": "{!}Жорстке скидання видалить незакомічені зміни в %d файл{ах|0|і|1|ах} (знімок зберігається):\\n\\n%s",
       "IDS_Q_RESETLEAVE": "{!}З гілки буде прибрано комітів: %d{}. Їх можна повернути командою «Редагування > Скасувати».",
@@ -9397,7 +9505,8 @@
       "The better of two independent texts (Claude, codex).",
       "Corrected after an independent review (codex): the inherited text was wrong or unclear.",
       "Corrected after an independent review (codex): the machine text was wrong or used another term.",
-      "Written by hand (Claude): one term for one thing after the review."
+      "Written by hand (Claude): one term for one thing after the review.",
+      "Shorter texts that fit the closed lists and their windows."
     ]
   },
   "uncab": {
@@ -9694,7 +9803,8 @@
   "filecomp": {
     "french": {
       "#&Options": "&Options",
-      "#&Help": "&Aide"
+      "#&Help": "&Aide",
+      "#&Number of context lines to show if only differences are viewed:": "&Nombre de lignes de contexte (affichage des seules différences) :"
     },
     "_feature_517": [
       "#&Options (fr): the original popup caption of MENU 6010 / 600 / 109 / 1105 / 400 is '&Options' (the French",
@@ -9714,13 +9824,15 @@
       "#&Help": "&Nápověda"
     },
     "german": {
-      "#&Help": "&Hilfe"
+      "#&Help": "&Hilfe",
+      "#&Number of context lines to show if only differences are viewed:": "&Anzahl Kontextzeilen, falls nur Unterschiede angezeigt werden:"
     },
     "hungarian": {
       "#&Help": "&Súgó"
     },
     "romanian": {
-      "#&Help": "A&jutor"
+      "#&Help": "A&jutor",
+      "#Confirm files &selection before launching File Comparator": "Confirmă &selecția fișierelor la lansarea Comparatorului de Fișiere"
     },
     "slovak": {
       "#&Help": "&Nápoveda"
@@ -9741,7 +9853,7 @@
       "#&Case": "&Регістр літер",
       "#Files Type": "Тип файлів",
       "#Combine &diacritic marks to precomposed characters": "&Об'єднувати літери з діакритичними знаками",
-      "#Confirm files &selection before launching File Comparator": "&Підтверджувати вибір файлів перед запуском порівнювача файлів",
+      "#Confirm files &selection before launching File Comparator": "&Підтверджувати вибір перед запуском порівнювача файлів",
       "#&White space character:": "&Символ для позначення пробільних символів:",
       "#Recompare\\tCtrl+R": "Порівняти повторно\\tCtrl+R",
       "#E&xit\\tAlt+F4": "Ви&йти\\tAlt+F4",
@@ -9785,7 +9897,8 @@
       "Shorter texts that fit their place in the dialog.",
       "Corrected after an independent review (codex): the inherited text was wrong or unclear.",
       "Corrected after an independent review (codex): the machine text was wrong or used another term.",
-      "Another access key: the first one was used twice in its dialog."
+      "Another access key: the first one was used twice in its dialog.",
+      "Shorter texts that fit the closed lists and their windows."
     ],
     "russian": {
       "#text": "текст",
@@ -9850,7 +9963,8 @@
     },
     "german": {
       "IDS_REGEXPHELP": "Geben Sie einen regulären Ausdruck ein.",
-      "#External editor setting. External editor is used for raw editing registry values.": "Externer Editor zur direkten Bearbeitung von Registrierungswerten."
+      "#External editor setting. External editor is used for raw editing registry values.": "Externer Editor zur direkten Bearbeitung von Registrierungswerten.",
+      "IDC_OPTIONS": "&Optionen zeigen"
     },
     "french": {
       "IDS_REGEXPHELP": "Entrez une expression régulière."
@@ -10023,7 +10137,8 @@
       "#Target file name is already used for a directory.": "Ім'я цільового файлу вже використовується для папки.",
       "#Cannot rename default value. Value is not defined.": "Неможливо перейменувати параметр за замовчуванням. Параметр не визначено.",
       "#Salamander Directory": "Папка Salamander",
-      "#The exported registry data are kept in the file %ls because the target file disappeared and the export could not take its name.": "Експортовані дані реєстру зберігаються у файлі %ls, оскільки цільовий файл зник і його ім'я не вдалося присвоїти файлу з експортованими даними."
+      "#The exported registry data are kept in the file %ls because the target file disappeared and the export could not take its name.": "Експортовані дані реєстру зберігаються у файлі %ls, оскільки цільовий файл зник і його ім'я не вдалося присвоїти файлу з експортованими даними.",
+      "#Cancel": "Скасувати"
     },
     "_feature_549": [
       "Plural texts of the three languages written by hand (contracts/plural-rule.md): Russian and Ukrainian need three forms (21 is one, 22 is few, 25 is many), Chinese one form and its measure word.",
@@ -10032,7 +10147,8 @@
       "Written by hand (Claude): texts DeepL left in English or translated wrongly.",
       "Corrected after an independent review (codex): the inherited text was wrong or unclear.",
       "Corrected after an independent review (codex): the machine text was wrong or used another term.",
-      "Another access key: the first one was used twice in its dialog."
+      "Another access key: the first one was used twice in its dialog.",
+      "Shorter texts that fit the closed lists and their windows."
     ]
   },
   "pictview": {
@@ -10055,12 +10171,16 @@
       "#&Ignore original thumbnails stored in image files (slower)": "&Ignorer les miniatures enregistrées dans les fichiers image (plus lent)",
       "#Remember &path when saving screenshots, scans, clipboard pastes": "Mémoriser le &chemin des copies d'écran, numérisations et collages",
       "IDS_ROT_90": "90° vers la droite",
-      "IDS_ROT_270": "270° vers la droite"
+      "IDS_ROT_270": "270° vers la droite",
+      "IDC_SAVE_GIF_89a": "Créer &GIF89a"
     },
     "dutch": {
       "IDS_COPYTO_ITSELF": "Het bestand kan niet over zichzelf worden gekopieerd.",
       "IDS_ERRORDELETINGFILE": "Fout bij het verwijderen van het bestand",
-      "IDS_ERRORCOPYINGFILE": "Fout bij het kopiëren van het bestand"
+      "IDS_ERRORCOPYINGFILE": "Fout bij het kopiëren van het bestand",
+      "IDC_CFGADV_REMEMBER_PATH": "&Pad onthouden bij opslaan van schermafdrukken, scans en klembord",
+      "#Some images may contain an inaccurate thumbnail, which is not rotated correctly or does not reflect the latest changes.": "Sommige miniaturen kunnen onjuist zijn: verkeerd gedraaid of zonder de laatste wijzigingen.",
+      "#Do not create &thumbnails of images with more than": "Geen minia&turen van afbeeldingen met meer dan"
     },
     "_feature_545": [
       "545: 'onto itself' read 'into itself' (cs, sk, de, nl); the Recycle Bin is named as the core does (sk Kos, fr Corbeille with a capital)."
@@ -10204,13 +10324,14 @@
       "#Image is tiled": "Изображение разбито на прямоугольные блоки",
       "#Unsupported combination of output format, compression, and bit-depth.": "Неподдерживаемая комбинация выходного формата, метода сжатия и глубины цвета.",
       "#&Make strips": "П&олосы",
-      "IDC_COPYTO_BR_5": "Обзор&..."
+      "IDC_COPYTO_BR_5": "Обзор&...",
+      "IDS_N_OF_N_FILES_PROCESSED": "{!}Обработано файлов: %d из %d. Остальные файлы не изменены."
     },
     "ukrainian": {
       "IDS_NCOLORS": "{!}%d кол{ір|1|ьори|4|ьорів}",
       "IDS_PIXELS": "{!}%d піксел{ь|1|і|4|ів}",
       "IDS_BYTES": "{!}%d байт{|1|и|4|ів}",
-      "IDS_N_OF_N_FILES_PROCESSED": "{!}Оброблено лише %d{} із %d файлів. {Інший файл|1|Інші файли} не змінено.",
+      "IDS_N_OF_N_FILES_PROCESSED": "{!}Оброблено файлів: %d із %d. Решту файлів не змінено.",
       "#&Ignore original thumbnails stored in image files (slower)": "&Не брати ескізи, збережені у файлах зображень (повільніше)",
       "#megapixels.": "Мпікс.",
       "#Auto&rotate EXIF JPEG images (digital camera pictures)": "&Автоповорот зображень JPEG з EXIF (знімки з камер)",
@@ -10300,7 +10421,9 @@
       "#Error in scan definition!": "Помилка в описі проходу!",
       "#Unsupported number of components in a scan!": "Непідтримувана кількість компонентів у проході!",
       "#The file does not contain a preview!": "Файл не містить зображення для попереднього перегляду!",
-      "#PageUp && PageDown keys, mouse wheel": "Клавіші Page Up і Page Down, коліщатко миші"
+      "#PageUp && PageDown keys, mouse wheel": "Клавіші Page Up і Page Down, коліщатко миші",
+      "IDS_CLRS_TC24": "24-біт TrueColor",
+      "IDS_CLRS_TC32": "32-біт TrueColor"
     },
     "_feature_549": [
       "Plural texts of the three languages written by hand (contracts/plural-rule.md): Russian and Ukrainian need three forms (21 is one, 22 is few, 25 is many), Chinese one form and its measure word.",
@@ -10325,7 +10448,8 @@
     "_feature_549": [
       "The machine texts of Chinese, Russian and Ukrainian were read against the English by codex with a glossary of the terms the human translators use; its corrections are the texts here (549, review549.py).",
       "Corrected after an independent review (codex): the inherited text was wrong or unclear.",
-      "Corrected after an independent review (codex): the machine text was wrong or used another term."
+      "Corrected after an independent review (codex): the machine text was wrong or used another term.",
+      "Shorter texts that fit the closed lists and their windows."
     ],
     "ukrainian": {
       "#Portable Executable Viewer Configuration": "Конфігурація засобу перегляду файлів PE",
@@ -10338,6 +10462,9 @@
       "#Portable Executable Viewer Configuration": "Настройка средства просмотра исполняемых файлов (PE)",
       "#Exception has occured.\\n\\nViewed file: %s\\n\\nIf you think that viewed file is not corrupted, please attach this file to an issue at github.com/tandemcommander/tandemcommander/issues.\\nWe will reproduce and fix the viewer bug. Thanks for cooperation!": "Произошло исключение.\\n\\nПросматриваемый файл: %s\\n\\nЕсли вы считаете, что файл не поврежден, приложите его к сообщению об ошибке на github.com/tandemcommander/tandemcommander/issues.\\nМы воспроизведем и исправим ошибку средства просмотра. Спасибо за сотрудничество!",
       "#No Portable Executable section selected in plugin configuration was found.\\nUse menu Options > Plugin Configuration > Portable Executable Viewer\\nin Tandem Commander main window to setup visible sections.": "В файле не найдено ни одной секции PE из числа выбранных в настройках модуля.\\nВоспользуйтесь меню \"Параметры - Настройка модуля - Средство просмотра исполняемых файлов (PE)\"\\nв главном окне Tandem Commander для выбора отображаемых секций."
+    },
+    "french": {
+      "IDS_HIDDEN_SECTIONS": "Aucune section d'exécutable n'a été sélectionnée dans la configuration du module.\\nUtilisez le menu Options > Configuration de module > Visualiseur de fichier exécutable\\ndans la fenêtre principale d'Tandem Commander pour définir les sections visibles."
     }
   },
   "dbviewer": {

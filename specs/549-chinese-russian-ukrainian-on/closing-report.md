@@ -11,13 +11,18 @@ Outcome: closed
 - Russian and Ukrainian numbers take the right form of a word (21 файл, 22 файла, 25 файлов): `src/common/salplural.h`.
 - Chinese access keys have the usual form `文本(&F)`.
 - Buffers that were too small for Cyrillic texts are larger; one of them ended the first start in Russian or Ukrainian with a crash.
+- `tools/translate/rebrand.py`: the word before the name follows it - "de Tandem Commander" (47 French texts said "d'Tandem Commander"), "a Tandem Commander"
+  (68 Hungarian texts said "az").
+- One English text is shorter: "(may need manual refresh)" on the *Drives* page.
 - Romanian texts have their diacritics; typing errors in Romanian, French, Hungarian, German and Spanish are corrected.
 
 ### Where the texts come from (7,658 a language)
 
 | | people (inherited) | DeepL | codex | Claude | the better of Claude and codex | pins of earlier features |
 |---|---|---|---|---|---|---|
-@SOURCES@
+| Russian | 5,070 | 1,118 | 1,277 | 184 | 7 | 2 |
+| Ukrainian | 7 | 5,318 | 1,904 | 421 | 7 | 1 |
+| Chinese | 5,350 | 1,399 | 858 | 43 | 6 | 2 |
 
 "codex" are DeepL's texts it corrected as a second reader and texts DeepL left in English. `agy` was at its usage limit the whole day, so two instead of three
 opinions were compared (the decision says "where possible").
@@ -37,12 +42,15 @@ opinions were compared (the decision says "where possible").
 |---|---|---|
 | texts without a translation: Chinese / Russian / Ukrainian | 1,369 / 1,369 / 1,394 | 0 / 0 / 0 |
 | old translations of another meaning (string slots used again) | 29 | 0 |
-| `probe/layout549.py`, texts that do not fit (257 dialogs, 3,002 controls, 96-192 DPI): Russian / Ukrainian / Chinese in SimSun | 404 / 473 / 96 | 0 |
+| `probe/layout549.py`, texts that do not fit (257 dialogs, 3,002 controls; before: 100, 150 and 200 %, after: every scaling of Windows from 100 to 350 %): Russian / Ukrainian / Chinese in SimSun | 404 / 473 / 96 | 0 |
 | the same: cs / de / fr / nl / hu / ro / sk / es | 151 / 218 / 296 / 190 / 94 / 181 / 182 / 183 | 0 |
+| English texts that do not fit at 125 % or 175 % | 10 | 0 |
 | `probe/lists549.py`, texts of 63 closed lists, 11 languages | 147 found by its first, smaller version | 0 |
+| names of the program translated in Spanish, French, Romanian, ... (variables / FTP commands) | 10 / 47 | 0 |
 | `probe/buffers549.py`, 789 calls with a fixed buffer | 3 cut, 1 crash | 0 |
-| `probe/dialogs549.py`, the eight languages against the start | - | 0 lost, outside, covered, out of order |
-@WALKS@
+| `probe/dialogs549.py`, the eight languages against the start | - | 0 lost, outside, covered, out of order (its one ROW a language is dialog 410, moved on purpose) |
+| `probe/run549.ps1`, 239 windows of the program and 21 plug-ins, 11 languages, light and dark, 150 % | 52 cut texts in the first Ukrainian walk, 44 in Czech | 0 cut, 0 lost letters; the rows that say FAIL are explained in `fix-log.md` |
+| `probe/sbx549.ps1`, the same windows, code pages 1252 and 1250, 3 languages | - | 0 lost letters, the same texts on both |
 
 Commands: `quickstart.md`, `fix-log.md`.
 

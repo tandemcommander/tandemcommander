@@ -12,12 +12,12 @@ COMMENT,"Version française"
 [DIALOG 1000]
 344,84,1,"Calcul des checksums"
 1001,5,5,334,54,0,"List1"
-1007,5,68,54,8,1,"Calcul en cours:"
-1006,77,68,84,8,0,"Progress1"
-1002,163,65,55,14,1,"Con&figurer..."
-1003,223,65,55,14,1,"&Sauvegarder..."
+1007,5,68,55,8,1,"Calcul en cours:"
+1006,78,68,84,8,0,"Progress1"
+1002,164,65,55,14,1,"Con&figurer..."
+1003,223,65,56,14,1,"&Sauvegarder..."
 1004,284,65,55,14,1,"&Arrêter"
-1005,5,68,70,8,1,"astuce presse-papier"
+1005,5,68,71,8,1,"astuce presse-papier"
 
 [DIALOG 1001]
 189,109,1,"Configuration du Checksum"
