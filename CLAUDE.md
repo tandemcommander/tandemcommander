@@ -195,6 +195,8 @@ Each is one line of a longer story; the number is the feature whose entry in
   `tools/check_plugin_services.py` fails the build (527). A new service states its encoding (`// encoding:`).
 - A path of a plug-in's file system or inside an archive is judged by the plug-in that receives it (`salfspathfits.h`,
   `sallistingname.h`); a walk of a listing or of nested folders is a loop, never a recursion - 4,000 folders overflowed the stack (528).
+- The product ships no manual: no Help button, F1 command, help call or text that sends to one. `tools/check_help_ways.py` fails the build; one that
+  must stay is marked `// help way: <reason>`. The help services of the interface stay for plug-ins that bring their own file (548).
 - In Dark a winliblt dialog or page gets `WM_NOTIFY` from its themed controls before its own
   `WM_INITDIALOG` (theming runs first): its handlers never touch state that init creates unchecked (513).
 

@@ -1,4 +1,4 @@
-help548_probe after_german; german default; 2026-12-24 07:07
+help548_probe after_german; german default; 2026-12-24 07:39
 DLG        select PASS        'Ausw\u00E4hlen' row left 72 right 74: 1@72+75 2@159+75
 DLG        unselect PASS        'Abw\u00E4hlen' row left 72 right 74: 1@72+75 2@159+75
 DLG        copy   PASS        'Kopieren' row left 69 right 71: 1@69+75 2@153+75 212@237+75

@@ -35,7 +35,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | Archives in the core, disk cache, external archivers | 084, 095, 096, 097, 108, 109, 112, 144, 252, 260, 273, 275, 306, 308, 309, 310, 316, 317, 318, 319, 321, 325, 326, 327, 328, 329, 330, 331, 332, 333, 334, 335, 336, 337, 338, 339, 340, 349, 350, 351, 352, 353, 354, 355, 356, 357, 358, 359, 360, 361, 362, 363, 364, 365, 366, 367, 368, 369, 370, 377, 378, 382, 383, 393, 394, 395, 396, 400, 401, 402, 403, 471, 475, 478, 479, 484, 488, 492, 499, 500, 501, 502, 505, 509 |
 | ZIP plug-in | 086, 094, 106, 110, 113, 119, 271, 290, 320, 399, 480, 481, 490 |
 | 7zip plug-in (engine 26.03, RAR) | 087, 089, 093, 113 |
-| Plug-in interface 107/108/109/110/111/112/113, closing for an update (Restart Manager) | 080, 088, 118, 121, 245, 428, 432, 449, 527, 528 |
+| Plug-in interface 107/108/109/110/111/112/113, closing for an update (Restart Manager) | 080, 088, 118, 121, 245, 428, 432, 449, 527, 528, 548 |
 | Git Client plug-in (window, Git engine, operations, Undo, LFS, progress window, New Tab page, sidebar, repository lock, tab order and drag) | 449, 451, 452, 455, 457, 458, 459, 460, 461, 462, 463, 466, 483, 503, 504, 507, 508, 510, 545 |
 | WebView2 viewers (Markdown, Code) | 081, 085, 262, 314, 408, 424, 430, 450, 497 |
 | Privacy and security | 083, 085, 086, 090, 123, 420, 421, 422, 467, 473, 495, 533, 534, 543 |
@@ -47,7 +47,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | Crash reporting, antivirus findings | 077, 079 |
 | Cloud status icons | 058, 059 |
 | Panel Tree view (Alt+1: tree rows, root, empty-folder look, refresh pause, twins) | 454 |
-| User-facing features (Command Shell, panel tabs, new version check, quick search filter, settings import, network drive names, UNC share lists) | 071, 078, 123, 244, 245, 246, 284, 285, 312, 313, 346, 372, 373, 374, 375, 376, 404, 405, 407, 413, 416, 417, 418, 420, 421, 422, 423, 425, 431, 442, 444, 448, 454, 512, 534, 544, 547 |
+| User-facing features (Command Shell, panel tabs, new version check, quick search filter, settings import, network drive names, UNC share lists) | 071, 078, 123, 244, 245, 246, 284, 285, 312, 313, 346, 372, 373, 374, 375, 376, 404, 405, 407, 413, 416, 417, 418, 420, 421, 422, 423, 425, 431, 442, 444, 448, 454, 512, 534, 544, 547, 548 |
 
 ## Feature notes
 
@@ -10283,3 +10283,16 @@ a few early ones are out of sequence).
     while the dialog is open is owed to a person.
   - From backlog item `change-directory-hides-the-plug-in-option-where-it-does`. Probe `chdir547_probe.ps1` (9 languages, both themes) 55 rows FAIL
     before, 115 PASS / 0 FAIL after; one review without a MUST.
+- 548-remove-help-buttons: about a hundred dialogs of the program and the plug-ins, the Help menus of the viewers, F1 and Shift+F1 offered a manual the
+  product does not ship; each ended in *Help Error: Unable to find help file* - now none is shown, F1 opens nothing, the rest of each button row is placed
+  again. *About*, the version check and the small hints from the program's own texts stay.
+  - The interface keeps `SetHelpFileName`, `OpenHtmlHelp`, `OpenHtmlHelpForSalamander`, `MSGBOXEX_HELP`, `HelpForMenuItem`: a plug-in that installs its own
+    help file still opens it, without a file the answer is FALSE and no box.
+  - `tools/check_help_ways.py` fails the build for a new Help button, F1 command, help call or text that sends to a manual; `// help way: <reason>` marks
+    one that must stay (21 places). All old places: `specs/548-remove-help-buttons/places.md`.
+  - Tool bar entries 52 and 53 are retired; they leave the stored text only when the bar is stored again.
+  - A check box with `BS_PUSHLIKE` stands in button rows too: a script that looks for push buttons tears the row (EXIF window of PictView).
+  - On the way: `translator.exe` did not compile from scratch since 546 while every local build used an old copy; `build_langs.ps1` now runs MSBuild for it
+    every time and makes a language module again when the tool is newer.
+  - From backlog item `help-buttons-lead-nowhere-because-no-manual-is-shipped`. Probe `help548_probe.ps1` 41 rows FAIL before, 65 PASS / 0 FAIL after in
+    English, German and Czech dark; `dlgdiff548.py` compares all 2,315 compiled dialogs: 909 lost only the button; two reviews.

@@ -8,7 +8,7 @@ run lasted).
 `probe/help548_probe.ps1` on the old build (`probe/result_before.txt`): 41 rows FAIL. Every Help button of the opened dialogs, F1 in
 each of them, F1 in the internal viewer, PictView, DB Viewer and File Comparator, and the commands 2210 - 2213 open the box *Help Error: Unable to find
 help file*. A stored tool bar with 52 and 53 shows both buttons and stores them again. `tools/check_help_ways.py` over the old
-sources: 320 places. Compiled dialogs in all shipped languages: 909 with a Help button.
+sources: 344 places. Compiled dialogs in all shipped languages: 909 with a Help button.
 
 ## Decisions
 
@@ -26,12 +26,12 @@ sources: 320 places. Compiled dialogs in all shipped languages: 909 with a Help 
 |---|---|
 | probe, English (`result_after.txt`), Czech dark (`result_after_czech_dark.txt`), German (`result_after_german.txt`) | each PASS 65, FAIL 0, NOT DRIVEN 7; the registry restored and compared |
 | NOT DRIVEN | 7002, 7006, 7008, 7013, 7022 - 7024: these plug-ins have no configuration window |
-| `probe/dlgdiff548.py` old tree / new tree (`result_dlgdiff.txt`) | 154 modules, 2,315 dialogs: 909 lost only the Help button, 55 intended differences (listed in the script), 0 findings |
+| `probe/dlgdiff548.py` old tree / new tree (`result_dlgdiff.txt`) | 154 modules, 2,315 dialogs: 909 lost only the Help button, 57 intended differences (listed in the script), 0 findings |
 | the same, old tree / old tree (negative control) | 909 findings |
 | plug-ins of the old build under the new program (`result_oldplugins.txt`) | they load and work; their Help button and F1 open nothing. The FAIL rows are their button, which is in their own files |
 | the same with a help file `<plug-in>.chm` in `help\english` (`result_oldplugins_chm.txt`) | the program gives the file to HTML Help, as before (the stand-in file, one of Windows, has no such topic: *Unable to launch HtmlHelp*) |
 | switched-off plug-ins (automation, checkver, demomenu, demoplug, demoview, mmviewer, nethood) | compile |
-| pictures of all windows, English light and Czech dark | looked at: rows even, no gap, nothing clipped. Not stored: they show the maintainer's FTP bookmarks and folders |
+| pictures of all windows, English light and Czech dark | looked at: rows even, no gap, nothing clipped (the EXIF window was not among them, review 2). Not stored: they show the maintainer's FTP bookmarks and folders |
 
 F1 in the probe is WM_KEYDOWN, WM_KEYUP and WM_KEYF1 (0x4D), from which Windows makes WM_HELP as of the real key; the old build
 answers it with the box, so the row can fail.
@@ -90,3 +90,14 @@ translators' words are pinned). Pins with the note `_feature_548` in `translatio
 - "an incremental build keeps old language modules" and "a language or a plug-in that is off has old translations": true, and the rule
   of the project since 007 / 517 (`build.cmd full` makes the modules, a language that is switched on is refreshed). Not changed.
 - Task List, *Refresh* and *Close* moved to the bottom of the column (2): meant so, *Close* ends with the list as *Help* did.
+
+**Round 2** (independent agent, refute-first): one MUST of severity 3; nothing above it, so it is the last round.
+
+- MUST (3): the EXIF window of PictView had a hole of one button between *Highlight* and *Copy*. *Highlight* is a check box drawn as a
+  button (`BS_PUSHLIKE`), the script of the placement and the comparison saw only push buttons. Moved in the template and the 8
+  translations. `dlgdiff548.py` now knows such controls and reports every even row that got a hole: 9 findings (one per language) before
+  the correction, 0 after; the Database Viewer's *CSV Options* is a group of its own at the left (listed as intended).
+- NOTE (1): the number of old places after the check was extended: 344. Corrected.
+- NOTE (1): the text rule of the check may refuse a harmless sentence ("see ... may help"); a mark with a reason answers it. Left.
+- Resizing of the Pack auto-configuration, the Registry Editor's Find, EXIF, DB Viewer *Fields* and others was driven by the reviewer: the
+  distances stay. The FTP operation window was only read (it needs a server).

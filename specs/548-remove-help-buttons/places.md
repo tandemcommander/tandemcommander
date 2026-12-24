@@ -1,7 +1,8 @@
 # Every place that opened, or offered, the manual (FR-001)
 
-Measured on the tree before the feature (13c1d0fb1): `tools/check_help_ways.py` run over the old sources finds 320 places
-(`oldways`, the list at the end, with the old line numbers); on the tree of the feature it finds 0 and lists the places that stay.
+Measured on the tree before the feature (13c1d0fb1): `tools/check_help_ways.py` run over the old sources finds 344 places
+(the list at the end holds the 320 calls and buttons with their old line numbers; the other 24 are the names of help files in texts and
+two texts, rows *F1 in a dialog* and *Texts*); on the tree of the feature it finds 0 and lists the places that stay.
 The ways that are no call and no button (modes, texts, tables) were found by reading and are in the first two tables.
 
 ## What became of them

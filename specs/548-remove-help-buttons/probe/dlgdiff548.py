@@ -110,6 +110,7 @@ INTENDED = {  # (module, dialog): what changed besides the Help button
     ("lang", 1050): {"dialog itself changed", "controls 11 expected, 10 found"},  # the note about the Help menu
     ("lang", 1110): {"controls 4 expected, 2 found"},  # "a comprehensive list ... in help" of the Keyboard page
     ("lang", 2380): {"control 2387 cx: 41 -> 84", "control 2387 moved"},  # "line hints": the width of the other hint links
+    ("dbviewer", 12240): {"row torn between 12242 and 1: 2 -> 53", "row torn between 12242 and 1: 6 -> 61"},  # CSV Options is a group of its own at the left; its Dutch and German label is long
     ("ftp", 560): {"control 578 style: 50030000 -> 50020000"},  # the hint is no link any more, no tab stop
     ("ftp", 920): {"control 936 style: 50030000 -> 50020000"},
 }
@@ -117,6 +118,24 @@ INTENDED = {  # (module, dialog): what changed besides the Help button
 
 def pushbutton(c):
     return c["cls"] == 0x80 and (c["style"] & 0xF) in (0, 1)
+
+
+def buttonlike(c):  # also a check box or radio button drawn as a button (BS_PUSHLIKE)
+    return pushbutton(c) or c["cls"] == 0x80 and bool(c["style"] & 0x1000)
+
+
+def torn(expected, items):
+    """neighbours of an even row of buttons that got a hole between them (review 2)"""
+    out = []
+    pairs = [(a, b) for a, b in zip(expected, items) if buttonlike(b)]
+    for a, b in pairs:
+        right = [(q["x"], p, q) for p, q in pairs if q["y"] == b["y"] and q["x"] > b["x"]]
+        if right:
+            _, p, q = min(right, key=lambda t: t[0])
+            before, after = p["x"] - a["x"] - a["cx"], q["x"] - b["x"] - b["cx"]
+            if a["y"] == p["y"] and 0 <= before <= 14 and after > before + 2:
+                out.append(f"row torn between {b['id']} and {q['id']}: {before} -> {after}")
+    return out
 
 
 def overlap(a, b):
@@ -148,8 +167,9 @@ def compare(old, new, translated):
             out.append(f"control {a['id']} style: {want:x} -> {b['style']:x}")
         if (a["x"], a["y"]) != (b["x"], b["y"]):
             moved.append(b)
-            if not has or not pushbutton(a):
+            if not has or not buttonlike(a):
                 out.append(f"control {a['id']} moved")
+    out += torn(expected, new["items"])
     for b in moved:
         if b["x"] < 0 or b["y"] < 0 or b["x"] + b["cx"] > new["cx"] or b["y"] + b["cy"] > new["cy"]:
             out.append(f"control {b['id']} outside the dialog")
