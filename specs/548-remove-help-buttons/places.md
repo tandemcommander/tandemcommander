@@ -17,7 +17,7 @@ The ways that are no call and no button (modes, texts, tables) were found by rea
 | Tool bar buttons 52 and 53 | `src/toolbar4.cpp` | retired entries: skipped when a stored bar is loaded, so its other buttons stay; gone from the stored text when the bar is stored again (customised, switched off or on) |
 | Help menus | internal viewer, DB Viewer, PictView, File Comparator, Renamer, the window FTP Logs (the one of Find went in 019, its dead commands now) | entries of the manual gone; a menu that held nothing else is gone; *About* stays |
 | Links | *Help* in the popup of regular expressions (Find, internal viewer, Renamer), *a comprehensive list of shortcuts* on the Keyboard page, *it is not secure* in FTP (dialogs 560, 920) | the first two gone; in FTP the words stay as a plain text (they are a warning), no tab stop |
-| Texts | "... see Help" of the user menu's *too long* message; the note about the Help menu in the compatibility-mode box (dialog 1050) | the sentence is gone |
+| Texts | "... see Help" of the user menu's *too long* message; "see Tandem Commander documentation" in the status bar of the Registry Editor's Find (`IDS_REGEXPHELP`); the note about the Help menu in the compatibility-mode box (dialog 1050) | the sentence is gone |
 | Help for a plug-in's menu item (`HelpForMenuItem`) | 7zip, checksum, checkver, demomenu, demoplug, demoview, diskmap, filecomp, ftp, mmviewer, pictview, regedt, renamer, undelete, zip | the function is part of the interface; the shipped ones answer FALSE and the program does not ask |
 
 ## What stays, and why

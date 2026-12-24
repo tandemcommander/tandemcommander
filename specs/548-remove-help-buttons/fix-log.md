@@ -44,9 +44,9 @@ refused); encoding guard TOTAL 0; `check_iconset.py` 0 problems; `saltests`: 777
 ## Translations
 
 Modules salamand, 7zip, checksum, dbviewer, filecomp, ftp, pictview, regedt, renamer, undelete, zip in 8 languages: two-stage refresh.
-Only entries of the Help buttons, menus and links went; one text changed (`IDS_USRMNUTOOLONGCMDORARGS`, without its last sentence; the
+Only entries of the Help buttons, menus and links went; two texts changed (`IDS_REGEXPHELP` of regedt, review 1, and `IDS_USRMNUTOOLONGCMDORARGS`, without its last sentence; the
 translators' words are pinned). Pins with the note `_feature_548` in `translations/ui-overrides.json`: that text, `#&Help` (filecomp),
-`#DPI%` (pictview, Spanish). DeepL got 40 characters. `translate.slt --verify`: byte-exact.
+`#DPI%` (pictview, Spanish). DeepL got 240 characters. `translate.slt --verify`: byte-exact.
 
 ## Findings fixed on the way
 
@@ -61,6 +61,7 @@ translators' words are pinned). Pins with the note `_feature_548` in `translatio
    It has the width of the other hint links (84) and the same right edge.
 6. The pictures *HelpContents* and *WhatIsThis* of the icon sets had no user any more: removed, `check_iconset.py` 0 problems (83
    buttons with a picture, 93 + 93 files; the count in `saltests` too).
+7. French: the command *Find Now* of the Find window was called *Sommaire de l'aide* (contents of the help) (3): *Rechercher maintenant*.
 
 ## Attempts
 
@@ -68,3 +69,24 @@ translators' words are pinned). Pins with the note `_feature_548` in `translatio
 - Probe: the row BAR first read the value after the copies had ended without storing the bar; it now switches the bar off and on. The
   row *comparator* compared one file with itself; two files are selected now. The guard for a foreign copy ignores the portable
   edition, which has settings of its own, and watches during the whole run.
+
+## Review
+
+**Round 1** (independent agent, refute-first): one MUST.
+
+- MUST (3): `IDS_REGEXPHELP` of the Registry Editor sent the user to "Tandem Commander documentation". The sentence is gone in the
+  English text and in 8 languages; row *Texts* of `places.md`.
+- SHOULD (3): the check did not see `WC_BUTTON`, `L"Help"`, a menu item *Help Contents*, a help file named in a text, a help function
+  taken as a pointer or by its name, and texts that send to a manual. All are found now, each with a test.
+- NOTE (2): one line on stderr of MSBuild could have hidden the error of the translator build in `build_langs.ps1`: guarded as in the
+  menu check of the same file.
+- NOTE (2): `src/tserver` (a developer's tool in no build of the product) does not build, before and after the feature. Left.
+- NOTE (1): "toolbars, and helps" in the language dialog: sends nobody anywhere. Left.
+
+**Second opinion** (`codex`, read-only; `agy` was at its limit). Checked in the code:
+
+- the reason of a mark was taken from a string of the code and from an empty `/* help way: */` (4): only a comment with a reason counts
+  now; a `CONTROL` with the id 9, `0x0070` and `CreateWindow` with a button *Help* are found (3). Tests added.
+- "an incremental build keeps old language modules" and "a language or a plug-in that is off has old translations": true, and the rule
+  of the project since 007 / 517 (`build.cmd full` makes the modules, a language that is switched on is refreshed). Not changed.
+- Task List, *Refresh* and *Close* moved to the bottom of the column (2): meant so, *Close* ends with the list as *Help* did.

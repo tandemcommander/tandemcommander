@@ -107,7 +107,11 @@ function Resolve-Translator {
     # changed). It was built once and kept: feature 546 broke its sources and every local full build stayed green
     # with the executable of an earlier day, while the build server, which starts from nothing, was red.
     if (-not $have) { Write-Host '  translator.exe not found -- building it (Release|Win32)' }
-    $log = & $MSBuild $proj /t:Build /p:Configuration=Release /p:Platform=Win32 /v:minimal /nologo 2>&1
+    # 'Stop' would make an exception of the first stderr line, see the menu check below
+    $eap = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try { $log = & $MSBuild $proj /t:Build /p:Configuration=Release /p:Platform=Win32 /v:minimal /nologo 2>&1 }
+    finally { $ErrorActionPreference = $eap }
     if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $exe -PathType Leaf)) {
         $log | Where-Object { "$_" -match 'error' } | Select-Object -First 10 | ForEach-Object { Write-Host "  $_" }
         Write-Host 'ERROR: failed to build translator.exe from the sources in the tree.'

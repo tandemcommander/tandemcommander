@@ -6,18 +6,21 @@ r"""Feature 548: nothing in the program or its plug-ins leads to a manual - the 
 The build fails (exit 1) when a source of src/ brings such a way back:
   resources (.rc .rc2 .dlg)
     * a button with the id IDHELP or the caption "Help" (any access key, dots, a hidden button too)
-    * a menu item or a text with the key F1 or Shift+F1 ("...\tF1")
+    * a menu item or a text with the key F1 or Shift+F1 ("...\tF1"); a menu item "Help", "Help Contents", "Help Index" ...
+    * an English text that sends the user to a manual ("see help", "see ... documentation", "press F1"); "Help > ..." is a menu
     * an accelerator VK_F1 without Ctrl and Alt
   code (.cpp .h .c .cc .cxx .hpp .inc .rh .rh2; comments and texts are not code)
-    * a call of the help services: OpenHtmlHelp, OpenHtmlHelpForSalamander, SetHelpFileName, SetupWinLibHelp,
+    * the help services, called or taken as a pointer: OpenHtmlHelp, OpenHtmlHelpForSalamander, SetHelpFileName, SetupWinLibHelp,
       OpenPluginHelpFile, HtmlHelp, HtmlHelpA / W, WinHelp, WinHelpA / W
+    * a text of the code with a help file ("x.chm", "x.hlp") or the name of a help function of Windows
     * a Help button: IDHELP, PSH_HASHELP, PSP_HASHELP, MSGBOXEX_HELP, MB_HELP, OFN_SHOWHELP, CC_SHOWHELP,
       CF_SHOWHELP, FR_SHOWHELP, PD_SHOWHELP, PSD_SHOWHELP
 A place that has to stay carries  // help way: <reason>  on its line or the line before; the reason is required.
 The plug-in interface and the source library of plug-ins declare and implement these names for plug-ins
 that bring their own help file (specs/548-remove-help-buttons/contracts/help-services.md): INTERFACE below.
 Not looked at: vendored code and the tools of src/ that are not part of the product (SKIP below).
-Not seen: a button made by code with a text from the string table, a name put together at run time.
+Not seen: any other button or a menu item made by code with a text from the string table, a name put together at run time, another
+wording of a text, the translations (they follow the English texts).
 
 Usage: python tools/check_help_ways.py          check; exit 1 on a finding, last line TOTAL: <n>
        python tools/check_help_ways.py --list   also every marked place with its reason
@@ -48,14 +51,20 @@ SKIP = (  # below src/: vendored code, tools that are not part of the product
 )
 MARK = "help way:"
 CALLS = re.compile(r"\b(OpenHtmlHelp(?:ForSalamander)?|SetHelpFileName|SetupWinLibHelp|OpenPluginHelpFile"
-                   r"|HtmlHelp[AW]?|WinHelp[AW]?)\s*\(")
+                   r"|HtmlHelp[AW]?|WinHelp[AW]?)\b")
 FLAGS = re.compile(r"\b(IDHELP|PS[HP]_HASHELP|MSGBOXEX_HELP|MB_HELP|(?:OFN|CC|CF|FR|PD|PSD)_(?:SHOW|ENABLE)?HELP)\b")
-RC_STRING = r'"((?:[^"]|"")*)"'
+LITERAL = re.compile(r"//[^\n]*|/\*.*?\*/|'(?:[^'\\\n]|\\.)*'|" + r'"((?:[^"\\\n]|\\.)*)"', re.S)  # comments first: no literal in them
+CHM = re.compile(r"(?<!\*)\.(?:chm|hlp)\b|^HtmlHelp[AW]?$|^WinHelp[AW]?$", re.I)  # a help file (not a mask), or a service by its name
+SENDS = re.compile(r"\b(?:see|refer to|consult|look (?:in|into|at|up))\b[^.!?]*\b(?:help|manual|documentation)\b(?!\s*>)"
+                   r"|\bpress (?:Shift\s*\+\s*)?F1\b", re.I)
+RC_STRING = r'L?"((?:[^"]|"")*)"'
 RC_BUTTON = re.compile(r"^\s*(?:DEF|AUTO)?(?:PUSHBUTTON|PUSHBOX)\s+" + RC_STRING + r"\s*,\s*(\w+)", re.I)
 RC_CONTROL = re.compile(r"^\s*CONTROL\s+" + RC_STRING + r'\s*,\s*(\w+)\s*,\s*"?(\w+)"?', re.I)
+CODE_BUTTON = re.compile(r'(?:"button"|\bWC_BUTTONW?)\s*,\s*(?:L|u8)?"&?H&?e&?l&?p(?:\.{3})?"', re.I)
 RC_HELP_ID = re.compile(r"\bIDHELP\b")
 RC_F1 = re.compile(r'\\t\s*(?:Shift\s*\+\s*)?F1\s*"', re.I)
-RC_ACCEL = re.compile(r"^\s*(?:VK_F1|0x70|112)\s*,\s*\w+\s*(?:,\s*(.*))?$", re.I)
+RC_ACCEL = re.compile(r"^\s*(?:VK_F1|0x0*70|0*112)\s*,\s*\w+\s*(?:,\s*(.*))?$", re.I)
+MENU_HELP = re.compile(r"help(?:\s+(?:contents|index|topics|search)\b.*)?(?:\.{3}|…)?(?:\\t.*)?$", re.I)
 CAPTION = re.compile(r"help(?:\.{3}|…)?", re.I)
 
 
@@ -112,13 +121,18 @@ def scan_resource(text):
     for n, line in join_controls(rc_code(text)):
         button = RC_BUTTON.match(line)
         control = RC_CONTROL.match(line)
-        if button and (button.group(2) == "IDHELP" or button.group(2) == "9" or is_help_caption(button.group(1))):
+        if button and (button.group(2) in ("IDHELP", "9") or is_help_caption(button.group(1))):
             found.append((n, "a Help button"))
-        elif control and (control.group(2) == "IDHELP"
-                          or control.group(3).lower() == "button" and is_help_caption(control.group(1))):
+        elif control and (control.group(2) in ("IDHELP", "9")
+                          or control.group(3).lower() in ("button", "wc_button") and is_help_caption(control.group(1))):
             found.append((n, "a Help button"))
         elif RC_HELP_ID.search(re.sub(RC_STRING, '""', line)):
             found.append((n, "the id of a Help button (IDHELP)"))
+        texts = re.findall(RC_STRING, line)
+        if re.match(r"\s*MENUITEM\b", line) and texts and MENU_HELP.match(texts[0].replace("&", "")):
+            found.append((n, "a menu item of the manual"))
+        if any(SENDS.search(t) for t in texts):
+            found.append((n, "a text that sends the user to a manual"))
         if RC_F1.search(line):
             found.append((n, "a command with the key F1"))
         accel = RC_ACCEL.match(line)
@@ -133,15 +147,24 @@ def scan_code(text):
     for rule, what in ((CALLS, "a help service"), (FLAGS, "a Help button")):
         for m in rule.finditer(code):
             found.append((code.count("\n", 0, m.start(1)), "%s: %s" % (what, m.group(1))))
+    comments = [m.span() for m in LITERAL.finditer(text) if m.group(0).startswith(("//", "/*"))]
+    for m in CODE_BUTTON.finditer(text):
+        if not any(a <= m.start() < b for a, b in comments):
+            found.append((text.count("\n", 0, m.start()), "a Help button"))
+    for m in LITERAL.finditer(text):
+        if m.group(1) and CHM.search(m.group(1)):
+            found.append((text.count("\n", 0, m.start()), 'a help file or service in a text: "%s"' % m.group(1)[:60]))
     return sorted(set(found))
 
 
 def reason_of(lines, n):
     for k in (n, n - 1):
         if 0 <= k < len(lines):
-            m = re.search(r"(?://|/\*).*?" + re.escape(MARK) + r"\s*(\S.*)", lines[k])
-            if m:
-                return m.group(1).strip()
+            comments = [m.group(0) for m in LITERAL.finditer(lines[k]) if m.group(0).startswith(("//", "/*"))]
+            for comment in comments:
+                m = re.search(re.escape(MARK) + r"\s*(\S.*)", re.sub(r"\*/$", "", comment))
+                if m:
+                    return m.group(1).strip()
     return None
 
 

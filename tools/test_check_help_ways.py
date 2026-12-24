@@ -26,6 +26,19 @@ BAD = [  # (file, text): each leads to a manual
     ("texts.rc2", ' IDS_MENU_X, "What is this?\\tShift+F1"'),
     ("app.rc2", '    VK_F1,     CM_X, VIRTKEY, NOINVERT'),
     ("app.rc2", '    VK_F1,     CM_X, SHIFT, VIRTKEY, NOINVERT'),
+    ("lang.rc", '    CONTROL         "Help",IDC_X,WC_BUTTON,BS_OWNERDRAW | WS_TABSTOP,126,192,50,14'),
+    ("lang.rc", '    PUSHBUTTON      L"Help",IDC_X,126,192,50,14'),
+    ("lang.rc", '        MENUITEM "&Help Contents...", CM_X'),
+    ("lang.rc", '        MENUITEM "&Help", CM_X'),
+    ("lang.rc2", '  IDS_X, "Enter regular expression. For details on regular expressions see Tandem Commander documentation."'),
+    ("texts.rc2", ' IDS_X, "The command is too long. See help for limits overview."'),
+    ("texts.rc2", ' IDS_X, "Press F1 for more."'),
+    ("a.cpp", '    ShellExecuteW(h, L"open", L"help\\\\english\\\\salamand.chm", NULL, NULL, SW_SHOW);'),
+    ("a.cpp", "    PFN f = &::HtmlHelpW;"),
+    ("a.cpp", '    CreateWindowW(L"BUTTON", L"&Help", WS_CHILD, 0, 0, 1, 1, h, NULL, m, NULL);'),
+    ("lang.rc", '    CONTROL         "?",9,"Button",BS_PUSHBUTTON,126,192,50,14'),
+    ("app.rc2", '    0x0070,     CM_X, VIRTKEY, NOINVERT'),
+    ("a.cpp", '    f = GetProcAddress(m, "HtmlHelpW");'),
     ("a.cpp", "    SalamanderGeneral->OpenHtmlHelp(hWindow, HHCDisplayContext, helpID, FALSE);"),
     ("a.cpp", "    SG->OpenHtmlHelpForSalamander(hWindow, HHCDisplayContext, 1, FALSE);"),
     ("a.cpp", '    SalamanderGeneral->SetHelpFileName("x.chm");'),
@@ -54,6 +67,11 @@ GOOD = [
     ("app.rc2", '    VK_F1,     CM_PROPERTIES, CONTROL, VIRTKEY, NOINVERT'),
     ("app.rc", '    VK_F1,          CM_LCHANGEDRIVE,        VIRTKEY, ALT'),
     ("app.rc", '    VK_F11,         CM_FULLSCREEN,          VIRTKEY'),
+    ("texts.rc2", ' IDS_X, "For bug reports please use menu Help > Report Issue on GitHub."'),
+    ("texts.rc2", ' IDS_X, "Try to release some memory. If it does not help, you can click Ignore."'),
+    ("lang.rc", '    LTEXT           "External editor settings for manual mode:",IDC_STATIC_1,7,7,240,8'),
+    ("a.cpp", '    Add("*.chm"); // lists x.chm files'),
+    ("a.cpp", '    /* "x.chm" */'),
     ("a.cpp", "    // OpenHtmlHelp(hWindow, 0, 0, FALSE);"),
     ("a.cpp", '    TRACE_E("SetHelpFileName() was not called, IDHELP");'),
     ("a.cpp", "    case WM_HELP:\n        return TRUE;"),
@@ -66,7 +84,7 @@ class Rules(unittest.TestCase):
     def test_bad(self):
         for name, text in BAD:
             with self.subTest(text=text):
-                self.assertEqual([r for _, _, r in c.scan(text, name)], [None])
+                self.assertEqual({r for _, _, r in c.scan(text, name)}, {None})
 
     def test_good(self):
         for name, text in GOOD:
@@ -79,7 +97,7 @@ class Rules(unittest.TestCase):
             self.assertEqual([r for _, _, r in c.scan(text, "a.cpp")], ["older plug-ins"])
         # no reason, two lines above, the words outside of a comment: no mark
         for text in ("    case IDHELP: // help way:", "    // help way: x\n\n    case IDHELP:",
-                     '    f(IDHELP, "help way: x");'):
+                     '    f(IDHELP, "help way: x");', '    f(IDHELP, "// help way: x");', "    case IDHELP: /* help way: */"):
             self.assertEqual([r for _, _, r in c.scan(text, "a.cpp")], [None])
 
     def test_line_numbers(self):

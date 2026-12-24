@@ -313,7 +313,8 @@
   "salamand": {
     "_feature_548": [
       "IDS_USRMNUTOOLONGCMDORARGS: the English text lost its last sentence ('See help for limits overview.'), the",
-      "program ships no manual. Pinned to the translators' own text without that sentence; nothing to translate."
+      "program ships no manual. Pinned to the translators' own text without that sentence; nothing to translate.",
+      "IDS_FFMENU_FIND_NOW (fr): the command Find Now of the Find window was called 'Contents of the help'."
     ],
     "_feature_544": [
       "The messages of Files > E-mail (default mail app of Windows). IDS_EMAILFILES_NOTOPENED (all languages) and",
@@ -688,6 +689,7 @@
       "IDS_FFMENU_OPTIONS": "Op&tions",
       "IDS_EMAILFILES_PREPARING": "Préparation du message avec vos fichiers, pour annuler taper la touche ESC...",
       "IDS_EMAILFILES_NOTOPENED": "L'application de messagerie par défaut, %s, n'a pas pu être ouverte avec vos fichiers.\\n\\nErreur : %s\\n\\nLancez l'application de messagerie, vérifiez qu'elle est correctement configurée, puis réexécutez la commande.",
+      "IDS_FFMENU_FIND_NOW": "&Rechercher maintenant\\tCtrl+F",
       "IDS_USRMNUTOOLONGCMDORARGS": "Impossible d'exécuter la commande du menu utilisateur. La commande ou ses arguments sont trop longs. La longueur maximale de la commande dépend de la version utilisée de Windows, du fait que cette commande est exécutée à partir de l'interpréteur de commandes ou non."
     },
     "dutch": {
@@ -4906,6 +4908,36 @@
     },
     "spanish": {
       "#&Help": "&Ayuda"
+    }
+  },
+  "regedt": {
+    "_feature_548": [
+      "IDS_REGEXPHELP: the English text lost its second sentence (it sent the user to the documentation, the program ships",
+      "none). Pinned to the translators' own first sentence; nl: 'Geen ... in' said 'no expression', a typing error."
+    ],
+    "czech": {
+      "IDS_REGEXPHELP": "Zadejte regulární výraz."
+    },
+    "slovak": {
+      "IDS_REGEXPHELP": "Zadajte regulárny výraz."
+    },
+    "german": {
+      "IDS_REGEXPHELP": "Geben Sie einen regulären Ausdruck ein."
+    },
+    "french": {
+      "IDS_REGEXPHELP": "Entrez une expression régulière."
+    },
+    "dutch": {
+      "IDS_REGEXPHELP": "Voer een reguliere expressie in."
+    },
+    "hungarian": {
+      "IDS_REGEXPHELP": "Adjon meg szabályos kifejezést."
+    },
+    "romanian": {
+      "IDS_REGEXPHELP": "Introdu expresie normala."
+    },
+    "spanish": {
+      "IDS_REGEXPHELP": "Escriba la expresión regular."
     }
   },
   "pictview": {
