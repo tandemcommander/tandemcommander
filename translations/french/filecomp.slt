@@ -81,9 +81,8 @@ COMMENT,"Version française"
 312,4,237,209,1,1,""
 136,11,242,202,12,1,"&Utiliser ces réglages dans les comparaisons futures"
 313,4,257,209,1,1,""
-1,48,266,50,14,0,"OK"
-2,104,266,50,14,1,"Annuler"
-9,160,266,50,14,1,"Aide"
+1,104,266,50,14,0,"OK"
+2,160,266,50,14,1,"Annuler"
 
 [DIALOG 140]
 254,221,1,"Général"
@@ -168,8 +167,6 @@ COMMENT,"Version française"
 638,1,"C&opie auto de la sélection dans le presse-papiers"
 619,1,"&Configuration..."
 0,1,"&Aide"
-629,1,"&Table des matières\tF1"
-637,1,"&Raccourcis clavier"
 630,1,"&A propos"
 
 [MENU 601]

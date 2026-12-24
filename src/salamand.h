@@ -613,16 +613,6 @@ protected:
     BOOL Add(const WCHAR* nameW, DWORD type);
 };
 
-class CSalamanderHelp : public CWinLibHelp
-{
-public:
-    virtual void OnHelp(HWND hWindow, UINT helpID, HELPINFO* helpInfo,
-                        BOOL ctrlPressed, BOOL shiftPressed);
-    virtual void OnContextMenu(HWND hWindow, WORD xPos, WORD yPos);
-};
-
-extern CSalamanderHelp SalamanderHelp;
-
 //****************************************************************************
 //
 // CLanguage

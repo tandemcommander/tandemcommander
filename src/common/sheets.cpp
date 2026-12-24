@@ -28,8 +28,6 @@
 #define SHEETS_DRAW_TEXT(hdc, text, r, format) DrawText(hdc, text, -1, r, format)
 #endif
 
-extern CWinLibHelp* WinLibHelp;
-
 // see sheets.h: optional theme hook (defaults to plain GetSysColor so other
 // consumers of this library keep their behavior)
 COLORREF(*SheetsGetSysColorHook)
@@ -332,23 +330,10 @@ CPropSheetPage::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     }
 
     case WM_HELP:
-    {
-        if (WinLibHelp != NULL && HelpID != -1)
-        {
-            WinLibHelp->OnHelp(HWindow, HelpID, (HELPINFO*)lParam,
-                               (GetKeyState(VK_CONTROL) & 0x8000) != 0,
-                               (GetKeyState(VK_SHIFT) & 0x8000) != 0);
-            return TRUE;
-        }
         break; // F1 nechame propadnout do parenta
-    }
 
     case WM_CONTEXTMENU:
-    {
-        if (WinLibHelp != NULL)
-            WinLibHelp->OnContextMenu((HWND)wParam, LOWORD(lParam), HIWORD(lParam));
         return TRUE;
-    }
 
     case WM_NOTIFY:
     {
@@ -538,7 +523,6 @@ int CPropertyDialog::GetCurSel()
 //
 
 #define _TPD_IDC_TREE 1
-#define _TPD_IDC_HELP 9
 #define _TPD_IDC_GRIP 10
 #define _TPD_IDC_SEP 11
 #define _TPD_IDC_CAPTION 3
@@ -805,37 +789,12 @@ CTreePropHolderDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     }
 
     case WM_HELP:
-    {
-        if (WinLibHelp != NULL && ChildDialog != NULL && ChildDialog->HelpID != -1)
-        {
-            WinLibHelp->OnHelp(HWindow, ChildDialog->HelpID, (HELPINFO*)lParam,
-                               (GetKeyState(VK_CONTROL) & 0x8000) != 0,
-                               (GetKeyState(VK_SHIFT) & 0x8000) != 0);
-        }
-        return TRUE; // F1 nenechame propadnout do parenta ani pokud nevolame WinLibHelp->OnHelp()
-    }
+        return TRUE; // F1 nenechame propadnout do parenta (feature 548: the program has no manual)
 
     case WM_COMMAND:
     {
         switch (LOWORD(wParam))
         {
-        case _TPD_IDC_HELP:
-        {
-            if (WinLibHelp != NULL && ChildDialog != NULL && ChildDialog->HelpID != -1)
-            {
-                HELPINFO hi;
-                memset(&hi, 0, sizeof(hi));
-                hi.cbSize = sizeof(hi);
-                hi.iContextType = HELPINFO_WINDOW;
-                hi.dwContextId = ChildDialog->HelpID;
-                GetCursorPos(&hi.MousePos);
-                WinLibHelp->OnHelp(HWindow, ChildDialog->HelpID, &hi, FALSE, FALSE);
-            }
-            else
-                TRACE_ET(_T("CTreePropHolderDlg::DialogProc(): ignoring _TPD_IDC_HELP: SetupWinLibHelp() was not called or ChildDialog is NULL or ChildDialog->HelpID is -1!"));
-            return TRUE;
-        }
-
         case _TPD_IDC_OK:
         {
             // musim provest validaci aktualni stranky
@@ -1041,7 +1000,7 @@ void CTreePropHolderDlg::LayoutControls()
     GripSize.cx = SalDpiMetric(SM_CXVSCROLL);
     GripSize.cy = SalDpiMetric(SM_CYHSCROLL);
 
-    HDWP hdwp = HANDLES(BeginDeferWindowPos(8));
+    HDWP hdwp = HANDLES(BeginDeferWindowPos(7));
     if (hdwp != NULL)
     {
         // treeview
@@ -1082,7 +1041,7 @@ void CTreePropHolderDlg::LayoutControls()
                                       1,
                                       SWP_NOZORDER));
         // OK button
-        int buttonsX = cRect.right - (3 * ButtonSize.cx + 2 * ButtonMargin) - GripSize.cx / 2;
+        int buttonsX = cRect.right - (2 * ButtonSize.cx + ButtonMargin) - GripSize.cx / 2;
         int buttonsY = sepY + 1 + MarginSize.cy;
         HWND hOK = GetDlgItem(HWindow, _TPD_IDC_OK);
         hdwp = HANDLES(DeferWindowPos(hdwp, hOK, NULL,
@@ -1095,14 +1054,6 @@ void CTreePropHolderDlg::LayoutControls()
         HWND hCancel = GetDlgItem(HWindow, IDCANCEL);
         hdwp = HANDLES(DeferWindowPos(hdwp, hCancel, NULL,
                                       buttonsX + ButtonSize.cx + ButtonMargin,
-                                      buttonsY,
-                                      ButtonSize.cx,
-                                      ButtonSize.cy,
-                                      SWP_NOZORDER));
-        // Help button
-        HWND hHelp = GetDlgItem(HWindow, _TPD_IDC_HELP);
-        hdwp = HANDLES(DeferWindowPos(hdwp, hHelp, NULL,
-                                      buttonsX + 2 * ButtonSize.cx + 2 * ButtonMargin,
                                       buttonsY,
                                       ButtonSize.cx,
                                       ButtonSize.cy,
@@ -1332,8 +1283,7 @@ int CTreePropDialog::AddItemEx(LPWORD& lpw, const TCHAR* className, WORD id, int
 }
 
 int CTreePropDialog::Execute(const TCHAR* buttonOK,
-                             const TCHAR* buttonCancel,
-                             const TCHAR* buttonHelp)
+                             const TCHAR* buttonCancel)
 {
     if (Count > 0)
     {
@@ -1447,7 +1397,7 @@ int CTreePropDialog::Execute(const TCHAR* buttonOK,
         *(DWORD*)lpw = WS_VISIBLE | WS_POPUP | WS_BORDER | WS_SYSMENU | WS_CAPTION |
                        DS_SETFONT | DS_MODALFRAME | DS_CENTER | DS_FIXEDSYS | WS_SIZEBOX;
         lpw += 2;
-        *lpw++ = 8; // cDlgItems (number of controls)
+        *lpw++ = 7; // cDlgItems (number of controls)
         *lpw++ = 0; // x
         *lpw++ = 0; // y
         *lpw++ = 0; // cx
@@ -1492,9 +1442,6 @@ int CTreePropDialog::Execute(const TCHAR* buttonOK,
         AddItemEx(lpw, _T("button"), IDCANCEL,
                   0, 0, 0, 0,
                   WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON | WS_TABSTOP, 0, buttonCancel);
-        AddItemEx(lpw, _T("button"), _TPD_IDC_HELP,
-                  0, 0, 0, 0,
-                  WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON | WS_TABSTOP, 0, buttonHelp);
         // Grip (resize)
         AddItemEx(lpw, _T("scrollbar"), _TPD_IDC_GRIP,
                   0, 0, 0, 0,

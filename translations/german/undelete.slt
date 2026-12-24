@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\undelete\undelete.atp"
 TEXTVERSION,"1.11 (x64)"
-VERSION,"1,1,1,199"
+VERSION,"1,1,1,200"
 
 [TRANSLATION]
 LANGID,1031
@@ -29,9 +29,8 @@ COMMENT,"Deutsche Version"
 1107,7,244,184,10,1,"L&eere Verzeichnisse zeigen"
 1108,7,256,184,10,1,"&Metadateien zeigen"
 1109,7,268,184,10,1,"Beschädigte &Dateien abschätzen"
-1,278,264,50,14,0,"OK"
-2,332,264,50,14,1,"Abbrechen"
-9,386,264,50,14,1,"Hilfe"
+1,332,264,50,14,0,"OK"
+2,386,264,50,14,1,"Abbrechen"
 
 [DIALOG 1200]
 353,102,1,"Wiederherstellen"
@@ -61,9 +60,8 @@ COMMENT,"Deutsche Version"
 1403,7,39,246,10,1,"Informationen früherer &Clusterscans über FAT wiederverwenden"
 1404,7,50,246,10,1,"Keine &Warnung beim Wiederherstellen in dasselbe logische Laufwerk"
 1405,7,61,246,10,1,"&Keine Warnung beim Wiederherstellen von verschlüsselten Dateien in FAT oder exFAT"
-1,91,80,50,14,0,"OK"
-2,146,80,50,14,1,"Abbrechen"
-9,201,80,50,14,1,"Hilfe"
+1,146,80,50,14,0,"OK"
+2,201,80,50,14,1,"Abbrechen"
 
 [DIALOG 1500]
 276,95,1,"Wiederherstellen verschlüsselter Dateien aus einem Backup"
@@ -71,9 +69,8 @@ COMMENT,"Deutsche Version"
 1201,7,41,262,8,1,"&Wiederherstellen %s nach:"
 1501,7,51,244,14,1,""
 1402,255,51,14,14,0,"..."
-1,57,74,50,14,0,"OK"
-2,113,74,50,14,1,"Abbrechen"
-9,169,74,50,14,1,"Hilfe"
+1,85,74,50,14,0,"OK"
+2,141,74,50,14,1,"Abbrechen"
 
 [STRINGTABLE 0]
 1,1,"Wiederherstellen"

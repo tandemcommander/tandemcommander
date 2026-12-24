@@ -153,10 +153,6 @@ CAdvancedSEDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         case IDCANCEL:
             EndDialog(IDCANCEL);
             return TRUE;
-        case IDHELP:
-            SalamanderGeneral->OpenHtmlHelp(Dlg, HHCDisplayContext, IDD_ADVANCEDSE, FALSE);
-            return TRUE;
-
         //spec dir menu
         case CM_TEMP:
         case CM_PROGFILES:
@@ -197,8 +193,7 @@ CAdvancedSEDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         break;
 
     case WM_HELP:
-        SalamanderGeneral->OpenHtmlHelp(Dlg, HHCDisplayContext, IDD_ADVANCEDSE, FALSE);
-        return TRUE;
+        return TRUE; // never let F1 reach the parent
         /*
     case WM_CONTEXTMENU:
     {
@@ -286,7 +281,7 @@ void CAdvancedSEDialog::ResetValueControls()
     {
         int id = GetDlgCtrlID(wnd);
         if (id == IDC_SPECDIR || id == IDC_WAITFOR || id == IDC_TEXTS || id == IDC_CHANGEICON ||
-            id == IDCANCEL || id == IDHELP)
+            id == IDCANCEL)
         {
             LONG style = GetWindowLong(wnd, GWL_STYLE);
             SetWindowLong(wnd, GWL_STYLE, (style & ~BS_DEFPUSHBUTTON) | BS_PUSHBUTTON);
@@ -1807,16 +1802,11 @@ INT_PTR CSfxTextsDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
         case IDC_RESET:
             return OnReset();
-
-        case IDHELP:
-            SalamanderGeneral->OpenHtmlHelp(Dlg, HHCDisplayContext, IDD_SFXTEXTS, FALSE);
-            return TRUE;
         }
         break;
 
     case WM_HELP:
-        SalamanderGeneral->OpenHtmlHelp(Dlg, HHCDisplayContext, IDD_SFXTEXTS, FALSE);
-        return TRUE;
+        return TRUE; // never let F1 reach the parent
 
         //case WM_DESTROY: break;
     }

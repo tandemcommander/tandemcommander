@@ -2799,7 +2799,7 @@ CMenuPopup::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     {
         if (SharedRes->MenuBar != NULL && SharedRes->MenuBar->HelpMode)
         {
-            SetCursor(HHelpCursor);
+            SetCursor(LoadCursor(NULL, IDC_HELP));
             return TRUE;
         }
         break;

@@ -42,7 +42,6 @@ const WCHAR* CWINDOW_CLASSNAMEW = L"WinLib Universal Window Unicode";
 const WCHAR* CWINDOW_CLASSNAME2W = L"WinLib Universal Window Unicode2"; // nema CS_VREDRAW | CS_HREDRAW
 #endif                                                                  // _UNICODE
 
-CWinLibHelp* WinLibHelp = NULL;
 CWindowsManager WindowsManager;
 HINSTANCE HInstance = NULL;
 BOOL WinLibReleased = FALSE; // TRUE = uz se volalo ReleaseWinLib()
@@ -97,12 +96,6 @@ void ReleaseWinLib()
     if (c > 0)
         TRACE_ET(_T("ReleaseWinLib(): WindowsManager still contains opened windows: ") << c);
     WinLibReleased = TRUE;
-}
-
-BOOL SetupWinLibHelp(CWinLibHelp* winLibHelp)
-{
-    WinLibHelp = winLibHelp;
-    return TRUE;
 }
 
 // ****************************************************************************
@@ -371,13 +364,6 @@ CWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     {
     case WM_HELP:
     {
-        if (WinLibHelp != NULL && HelpID != -1)
-        {
-            WinLibHelp->OnHelp(HWindow, HelpID, (HELPINFO*)lParam,
-                               (GetKeyState(VK_CONTROL) & 0x8000) != 0,
-                               (GetKeyState(VK_SHIFT) & 0x8000) != 0);
-            return TRUE;
-        }
         if (GetWindowLongPtr(HWindow, GWL_STYLE) & WS_CHILD)
             break;   // pokud F1 nezpracujeme a pokud je to child okno, nechame F1 propadnout do parenta
         return TRUE; // pokud to neni child, ukoncime zpracovani F1
@@ -694,44 +680,15 @@ CDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     }
 
     case WM_HELP:
-    {
-        if (WinLibHelp != NULL && HelpID != -1)
-        {
-            WinLibHelp->OnHelp(HWindow, HelpID, (HELPINFO*)lParam,
-                               (GetKeyState(VK_CONTROL) & 0x8000) != 0,
-                               (GetKeyState(VK_SHIFT) & 0x8000) != 0);
-        }
-        return TRUE; // F1 nenechame propadnout do parenta ani pokud nevolame WinLibHelp->OnHelp()
-    }
+        return TRUE; // F1 nenechame propadnout do parenta (feature 548: the program has no manual)
 
     case WM_CONTEXTMENU:
-    {
-        if (WinLibHelp != NULL)
-            WinLibHelp->OnContextMenu((HWND)wParam, LOWORD(lParam), HIWORD(lParam));
         return TRUE;
-    }
 
     case WM_COMMAND:
     {
         switch (LOWORD(wParam))
         {
-        case IDHELP:
-        {
-            if (WinLibHelp != NULL && HelpID != -1)
-            {
-                HELPINFO hi;
-                memset(&hi, 0, sizeof(hi));
-                hi.cbSize = sizeof(hi);
-                hi.iContextType = HELPINFO_WINDOW;
-                hi.dwContextId = ResID; // ve WM_HELP taky chodi ResID a ne HelpID, tak at je to konzistentni
-                GetCursorPos(&hi.MousePos);
-                WinLibHelp->OnHelp(HWindow, HelpID, &hi, FALSE, FALSE);
-            }
-            else
-                TRACE_ET(_T("CDialog::DialogProc(): ignoring IDHELP: SetupWinLibHelp() was not called or HelpID is -1!"));
-            return TRUE;
-        }
-
         case IDOK:
             if (!ValidateData() ||
                 !TransferData(ttDataFromWindow))
@@ -774,7 +731,9 @@ CDialog::CDialogProc(HWND hwndDlg, UINT uMsg, WPARAM wParam, LPARAM lParam)
                 TRACE_ET(_T("Unable to create dialog."));
                 return TRUE;
             }
+#if defined(INSIDE_SALAMANDER) && !defined(_UNICODE)
             SalDialogTitleFromTemplate(hwndDlg, dlg->Modul, dlg->ResID); // feature 546: Windows took the title through the code page
+#endif // INSIDE_SALAMANDER && !_UNICODE (feature 548: translator.exe is built without saltextu8.h)
             dlg->NotifDlgJustCreated(); // zavedeno jako misto pro upravu layoutu dialogu
         }
         break;

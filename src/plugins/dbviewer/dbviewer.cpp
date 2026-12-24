@@ -178,10 +178,6 @@ MENU_TEMPLATE_ITEM MenuTemplate[] =
 
         // Help
         {MNTT_PB, IDS_MENU_HELP, MNTS_B | MNTS_I | MNTS_A, CML_HELP, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_HELP_CONTENTS, MNTS_B | MNTS_I | MNTS_A, CM_HELP_CONTENTS, IDX_TB_HELP, 0, NULL},
-        {MNTT_IT, IDS_MENU_HELP_INDEX, MNTS_B | MNTS_I | MNTS_A, CM_HELP_INDEX, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_HELP_SEARCH, MNTS_B | MNTS_I | MNTS_A, CM_HELP_SEARCH, -1, 0, NULL},
-        {MNTT_SP, -1, MNTS_B | MNTS_I | MNTS_A, 0, -1, 0, NULL},
         {MNTT_IT, IDS_MENU_HELP_ABOUT, MNTS_B | MNTS_I | MNTS_A, CM_ABOUT, -1, 0, NULL},
         {MNTT_PE},
 
@@ -255,11 +251,6 @@ const char* LoadStrU8(int resID)
     return SplLoadStrU8(SalGeneral, HLanguage, resID);
 }
 
-void WINAPI HTMLHelpCallback(HWND hWindow, UINT helpID)
-{
-    SalGeneral->OpenHtmlHelp(hWindow, HHCDisplayContext, helpID, FALSE);
-}
-
 void GetDefaultLogFont(LOGFONT* lf)
 {
     if (!SystemParametersInfo(SPI_GETICONTITLELOGFONT, sizeof(LOGFONT), lf, 0))
@@ -302,7 +293,6 @@ BOOL InitViewer()
     if (!InitializeWinLib(PLUGIN_NAME, DLLInstance))
         return FALSE;
     SetWinLibStrings("Invalid number!", PLUGIN_NAME);
-    SetupWinLibHelp(HTMLHelpCallback);
     SetupWinLibTheme(SalGeneral); // feature 036: dark theme for WinLib dialogs
     return TRUE;
 }
@@ -357,9 +347,6 @@ CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbs
 
     // obtain the generic Salamander interface
     SalGeneral = salamander->GetSalamanderGeneral();
-
-    // set the help file name
-    SalGeneral->SetHelpFileName("dbviewer.chm");
 
     // obtain the interface that provides customized Windows controls used in Salamander
     SalamanderGUI = salamander->GetSalamanderGUI();
@@ -1878,37 +1865,6 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         case CM_CONFIGURATION:
         {
             OnConfiguration(Renderer.HWindow, FALSE);
-            return 0;
-        }
-
-        case CM_HELP_CONTENTS:
-        case CM_HELP_SEARCH:
-        case CM_HELP_INDEX:
-        {
-            CHtmlHelpCommand command2;
-            DWORD_PTR dwData = 0;
-            switch (LOWORD(wParam))
-            {
-            case CM_HELP_CONTENTS:
-            {
-                SalGeneral->OpenHtmlHelp(HWindow, HHCDisplayContext, IDH_INTRODUCTION, TRUE); // avoid showing two message boxes in a row
-                command2 = HHCDisplayTOC;
-                break;
-            }
-
-            case CM_HELP_INDEX:
-            {
-                command2 = HHCDisplayIndex;
-                break;
-            }
-
-            case CM_HELP_SEARCH:
-            {
-                command2 = HHCDisplaySearch;
-                break;
-            }
-            }
-            SalGeneral->OpenHtmlHelp(HWindow, command2, dwData, FALSE);
             return 0;
         }
 

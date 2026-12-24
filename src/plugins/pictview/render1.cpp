@@ -4752,38 +4752,6 @@ LRESULT CRendererWindow::OnCommand(WPARAM wParam, LPARAM lParam, BOOL* closingVi
         return 0;
     }
 
-    case CMD_HELP_CONTENTS:
-    case CMD_HELP_INDEX:
-    case CMD_HELP_SEARCH:
-    {
-        CHtmlHelpCommand command;
-        DWORD_PTR dwData = 0;
-        switch (LOWORD(wParam))
-        {
-        case CMD_HELP_CONTENTS:
-        {
-            SalamanderGeneral->OpenHtmlHelp(HWindow, HHCDisplayContext, IDH_INTRODUCTION, TRUE); // we do not want two message boxes in a row
-            command = HHCDisplayTOC;
-            break;
-        }
-
-        case CMD_HELP_INDEX:
-        {
-            command = HHCDisplayIndex;
-            break;
-        }
-
-        case CMD_HELP_SEARCH:
-        {
-            command = HHCDisplaySearch;
-            break;
-        }
-        }
-
-        SalamanderGeneral->OpenHtmlHelp(HWindow, command, dwData, FALSE);
-        break;
-    }
-
     case CMD_IMG_PROP:
     {
         if (pvii.Width != CW_USEDEFAULT)

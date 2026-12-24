@@ -114,7 +114,6 @@ const char* EXECUTE_ENV = "$[]";
 const char* EXECUTE_SEPARATOR = "Separator";
 const char* EXECUTE_BROWSE = "Browse";       // directory browsing using the Open dialog
 const char* EXECUTE_BROWSEDIR = "BrowseDir"; // directory browsing using GetTargetDirectory
-const char* EXECUTE_HELP = "Help";
 const char* EXECUTE_TERMINATOR = "Terminator";
 const char* EXECUTE_SUBMENUSTART = "SubMenuStart";
 const char* EXECUTE_SUBMENUEND = "SubMenuEnd";
@@ -531,7 +530,6 @@ MENU_TEMPLATE_ITEM RegularExpressionItems[] =
   {MNTT_IT, IDS_REGEXP_ALPHABETIC_STRING
   {MNTT_IT, IDS_REGEXP_IDENTIFIER
   {MNTT_IT, IDS_REGEXP_QUOTED_STRING
-  {MNTT_IT, IDS_REGEXP_HELP
   {MNTT_PE, 0
 };
 */
@@ -566,8 +564,6 @@ CExecuteItem RegularExpressionItems[] =
         {REGEXP_ALPHABETIC_STRING, IDS_REGEXP_ALPHABETIC_STRING, 0},
         {REGEXP_IDENTIFIER, IDS_REGEXP_IDENTIFIER, 0},
         {REGEXP_QUOTED_STRING, IDS_REGEXP_QUOTED_STRING, 0},
-        {EXECUTE_SEPARATOR, 0, 0},
-        {EXECUTE_HELP, IDS_REGEXP_HELP, EIF_DONT_FOCUS},
         {EXECUTE_TERMINATOR, 0, 0},
 };
 
@@ -2128,8 +2124,6 @@ TrackExecuteMenu(HWND hParent, int buttonResID, int editlineResID,
             BrowseDirCommand(hParent, editlineResID, filterResID); // JRFIXME
             return item;
         }
-        if (item->Keyword == EXECUTE_HELP)
-            return item;
 
         if (item->Flags & EIF_VARIABLE)
             sprintf(buff, "$(%s)", item->Keyword);

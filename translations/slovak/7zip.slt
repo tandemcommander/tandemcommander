@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\7zip\7zip.atp"
 TEXTVERSION,"1.31 (x64)"
-VERSION,"1,3,1,192"
+VERSION,"1,3,1,200"
 
 [TRANSLATION]
 LANGID,1051
@@ -29,9 +29,8 @@ COMMENT,"Slovenská verzia"
 1208,88,137,86,104,1,""
 1209,10,155,99,12,1,"Vytvoriť &solid archív"
 1308,3,175,214,1,1,""
-1,53,181,50,14,0,"OK"
-2,108,181,50,14,1,"Zrušiť"
-9,163,181,50,14,1,"Nápoveda"
+1,108,181,50,14,0,"OK"
+2,163,181,50,14,1,"Zrušiť"
 
 [DIALOG 1201]
 290,224,1,"Vytvorenie nového archívu"
@@ -57,9 +56,8 @@ COMMENT,"Slovenská verzia"
 1308,8,181,274,1,1,""
 1214,16,187,270,12,1,"&Nabudúce nezobrazovať (môžete neskôr zmeniť v dialógu Konfigurácia)"
 1217,10,204,50,14,1,"M&ožnosti..."
-1,120,204,50,14,0,"OK"
-2,175,204,50,14,1,"Zrušiť"
-9,230,204,50,14,1,"Nápoveda"
+1,175,204,50,14,0,"OK"
+2,230,204,50,14,1,"Zrušiť"
 
 [DIALOG 1202]
 257,87,1,"Vloženie 7-Zip hesla"

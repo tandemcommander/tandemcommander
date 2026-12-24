@@ -206,8 +206,6 @@ namespace Fx
         // Copy constructor is private to prevent use.
         CFxPluginInterface(const CFxPluginInterface&);
 
-        static void WINAPI WinLibHtmlHelpCallback(HWND hWindow, UINT helpID);
-
     protected:
         CFxPluginInterface();
 
@@ -232,8 +230,6 @@ namespace Fx
         virtual void WINAPI GetPluginName(CFxString& name) const;
 
         virtual void WINAPI GetPluginDescription(CFxString& description) const;
-
-        virtual void WINAPI GetPluginHelpFileName(CFxString& fileName) const;
 
         virtual void WINAPI GetPluginHomePageUrl(CFxString& url) const;
 

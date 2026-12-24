@@ -109,7 +109,6 @@ CToolBar::CToolBar(HWND hNotifyWindow, CObjectOrigin origin)
     InserMarkAfter = FALSE;
     MouseIsTracked = FALSE;
     DropDownUpTime = GetTickCount();
-    HelpMode = FALSE;
 }
 
 CToolBar::~CToolBar()
@@ -887,10 +886,6 @@ CToolBar::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         return 0;
     }
 
-    case WM_USER_HELP_MOUSELEAVE:
-    {
-        HelpMode = FALSE;
-    }
     case WM_CAPTURECHANGED:
     case WM_MOUSELEAVE:
     case WM_CANCELMODE:
@@ -913,10 +908,6 @@ CToolBar::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         break;
     }
 
-    case WM_USER_HELP_MOUSEMOVE:
-    {
-        HelpMode = TRUE;
-    }
     case WM_MOUSEMOVE:
     {
         int xPos = (short)LOWORD(lParam);
@@ -931,7 +922,7 @@ CToolBar::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             // mouse tracking
             if (hitItem)
             {
-                if (!HelpMode && !MouseIsTracked)
+                if (!MouseIsTracked)
                 {
                     TRACKMOUSEEVENT tme;
                     tme.cbSize = sizeof(tme);

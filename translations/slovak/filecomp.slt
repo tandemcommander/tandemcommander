@@ -81,9 +81,8 @@ COMMENT,"Slovenská verzia"
 312,4,237,209,1,1,""
 136,11,242,192,12,1,"&Použiť toto nastavenie pre ďalšie porovnanie"
 313,4,257,209,1,1,""
-1,48,266,50,14,0,"OK"
-2,104,266,50,14,1,"Zrušiť"
-9,160,266,50,14,1,"Nápoveda"
+1,104,266,50,14,0,"OK"
+2,160,266,50,14,1,"Zrušiť"
 
 [DIALOG 140]
 254,221,1,"Hlavné"
@@ -168,8 +167,6 @@ COMMENT,"Slovenská verzia"
 638,1,"&Auto-kópia výberu do schránky"
 619,1,"&Konfigurácia..."
 0,1,"&Nápoveda"
-629,1,"O&bsah\tF1"
-637,1,"&Klávesové skratky"
 630,1,"&O plugine"
 
 [MENU 601]

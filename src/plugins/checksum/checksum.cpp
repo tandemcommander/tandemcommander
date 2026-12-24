@@ -79,11 +79,6 @@ int WINAPI SalamanderPluginGetReqVer()
 
 // ****************************************************************************
 
-void WINAPI HTMLHelpCallback(HWND hWindow, UINT helpID)
-{
-    SalamanderGeneral->OpenHtmlHelp(hWindow, HHCDisplayContext, helpID, FALSE);
-}
-
 CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbstract* salamander)
 {
     // configure SalamanderDebug for "dbg.h"
@@ -115,12 +110,8 @@ CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbs
     SalamanderGUI = salamander->GetSalamanderGUI();
     SalamanderCrypt = SalamanderGeneral->GetSalamanderCrypt();
 
-    // set the help file name
-    SalamanderGeneral->SetHelpFileName("checksum.chm");
-
     InitializeWinLib("Checksum" /* do not translate! */, DLLInstance);
 
-    SetupWinLibHelp(HTMLHelpCallback);
     SetupWinLibTheme(SalamanderGeneral); // feature 036: dark theme for WinLib dialogs
 
     // set the basic information about the plugin
@@ -334,19 +325,7 @@ BOOL CPluginInterfaceForMenuExt::ExecuteMenuItem(CSalamanderForOperationsAbstrac
 }
 
 BOOL WINAPI
-CPluginInterfaceForMenuExt::HelpForMenuItem(HWND parent, int id)
+CPluginInterfaceForMenuExt::HelpForMenuItem(HWND /*parent*/, int /*id*/)
 {
-    int helpID = 0;
-    switch (id)
-    {
-    case 1:
-        helpID = IDH_VERIFYCHKSUM;
-        break;
-    case 2:
-        helpID = IDH_CALCCHKSUM;
-        break;
-    }
-    if (helpID != 0)
-        SalamanderGeneral->OpenHtmlHelp(parent, HHCDisplayContext, helpID, FALSE);
-    return helpID != 0;
+    return FALSE; // feature 548: no manual is shipped
 }

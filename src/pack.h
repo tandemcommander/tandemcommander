@@ -232,8 +232,7 @@ protected:
     int ButtonW1, // button dimensions (they need not all have the same width; e.g. the DE+HU+CHS version has them different)
         ButtonW2,
         ButtonW3,
-        ButtonW4,
-        ButtonW5;
+        ButtonW4;
     int ButtonMargin; // space between buttons
     int ButtonH;
     int StatusHeight; // height of the status bar

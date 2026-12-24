@@ -1298,7 +1298,7 @@ CLoginErrorDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 // CConfigPageConfirmations
 //
 
-CConfigPageConfirmations::CConfigPageConfirmations() : CCommonPropSheetPage(NULL, HLanguage, IDD_CFGCONFIRMATIONS, IDD_CFGCONFIRMATIONS, PSP_HASHELP, NULL)
+CConfigPageConfirmations::CConfigPageConfirmations() : CCommonPropSheetPage(NULL, HLanguage, IDD_CFGCONFIRMATIONS, IDD_CFGCONFIRMATIONS, 0, NULL)
 {
 }
 
@@ -1325,7 +1325,7 @@ void CConfigPageConfirmations::Transfer(CTransferInfo& ti)
 // CConfigPageAdvanced
 //
 
-CConfigPageAdvanced::CConfigPageAdvanced() : CCommonPropSheetPage(NULL, HLanguage, IDD_CFGADVANCED, IDD_CFGADVANCED, PSP_HASHELP, NULL)
+CConfigPageAdvanced::CConfigPageAdvanced() : CCommonPropSheetPage(NULL, HLanguage, IDD_CFGADVANCED, IDD_CFGADVANCED, 0, NULL)
 {
 }
 
@@ -1402,7 +1402,7 @@ void CConfigPageAdvanced::Transfer(CTransferInfo& ti)
 // CConfigPageLogs
 //
 
-CConfigPageLogs::CConfigPageLogs() : CCommonPropSheetPage(NULL, HLanguage, IDD_CFGLOGS, IDD_CFGLOGS, PSP_HASHELP, NULL)
+CConfigPageLogs::CConfigPageLogs() : CCommonPropSheetPage(NULL, HLanguage, IDD_CFGLOGS, IDD_CFGLOGS, 0, NULL)
 {
     LastLogMaxSize = -1;
     LogMaxSizeBuf[0] = 0;
@@ -2089,9 +2089,6 @@ CProxyServerDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         // we want the password edit line to send WM_APP_SHOWPASSWORD on ctrl+right-click
         CPasswordEditLine* passwordEL = new CPasswordEditLine(HWindow, IDE_PRXSRV_PASSWD);
 
-        CGUIHyperLinkAbstract* hint = SalamanderGUI->AttachHyperLink(HWindow, IDC_PRXSRV_SAVEPASSWD_HINT, STF_HYPERLINK_COLOR | STF_UNDERLINE);
-        hint->SetActionPostCommand(IDC_PRXSRV_SAVEPASSWD_HINT);
-
         // if the user has not set a master password in Salamander, storing passwords is not safe
         CSalamanderPasswordManagerAbstract* passwordManager = SalamanderGeneral->GetSalamanderPasswordManager();
         // if the user uses the password manager, change the "it is not secure" message
@@ -2159,13 +2156,6 @@ CProxyServerDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         {
             if (HIWORD(wParam) == CBN_SELCHANGE)
                 EnableControls(TRUE, TRUE);
-            break;
-        }
-
-        case IDC_PRXSRV_SAVEPASSWD_HINT:
-        {
-            // open Salamander help with guidance for the password manager
-            SalamanderGeneral->OpenHtmlHelpForSalamander(HWindow, HHCDisplayContext, HTMLHELP_SALID_PWDMANAGER, FALSE);
             break;
         }
 

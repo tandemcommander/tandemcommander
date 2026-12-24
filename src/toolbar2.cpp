@@ -534,8 +534,6 @@ void CToolBar::DrawItem(HDC hDC, int index)
         BOOL dropDown = FALSE; // je drop down zamackly?
         BOOL checked = FALSE;
         BOOL grayed = !Customizing && (item->State & TLBI_STATE_GRAYED);
-        if (HelpMode && HotIndex == index)
-            grayed = FALSE; // v helpmode jsou i disabled polozky vysviceny
 
         // vykreslim ramecek
         if (!grayed && ((HotIndex == index || item->State & TLBI_STATE_CHECKED) || (item->State & TLBI_STATE_PRESSED)))

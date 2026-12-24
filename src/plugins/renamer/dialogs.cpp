@@ -36,11 +36,6 @@ GetSH32DirIcon()
     return shi.hIcon;
 }
 
-void WINAPI HTMLHelpCallback(HWND hWindow, UINT helpID)
-{
-    SG->OpenHtmlHelp(hWindow, HHCDisplayContext, helpID, FALSE);
-}
-
 BOOL InitDialogs()
 {
     CALL_STACK_MESSAGE1("InitDialogs()");
@@ -57,7 +52,6 @@ BOOL InitDialogs()
 
     if (!InitializeWinLib("Renamer" /* do not translate! */, DLLInstance))
         return FALSE;
-    SetupWinLibHelp(HTMLHelpCallback);
     SetupWinLibTheme(SG); // feature 036: dark theme for WinLib dialogs
 
     MinBeepWhenDone = TRUE;

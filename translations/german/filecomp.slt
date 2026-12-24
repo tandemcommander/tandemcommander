@@ -81,9 +81,8 @@ COMMENT,"Deutsche Version"
 312,4,237,209,1,1,""
 136,11,242,202,12,1,"Ben&utze diese Einstellungen für zukünftige Vergleiche"
 313,4,257,209,1,1,""
-1,48,266,50,14,0,"OK"
-2,104,266,50,14,1,"Abbrechen"
-9,160,266,50,14,1,"Hilfe"
+1,104,266,50,14,0,"OK"
+2,160,266,50,14,1,"Abbrechen"
 
 [DIALOG 140]
 254,221,1,"Allgemeine Einstellungen"
@@ -168,8 +167,6 @@ COMMENT,"Deutsche Version"
 638,1,"&Auswahl in Zwischenablage kopieren"
 619,1,"&Konfiguration..."
 0,1,"&Hilfe"
-629,1,"&Inhalt\tF1"
-637,1,"&Tastaturbelegung"
 630,1,"Ü&ber"
 
 [MENU 601]

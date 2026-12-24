@@ -165,11 +165,6 @@ COperationDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         p.y = r2.top;
         ScreenToClient(HWindow, &p);
         CancelXROffset = r1.right - p.x;
-        GetWindowRect(GetDlgItem(HWindow, IDHELP), &r2);
-        p.x = r2.left;
-        p.y = r2.top;
-        ScreenToClient(HWindow, &p);
-        HelpXROffset = r1.right - p.x;
         GetWindowRect(GetDlgItem(HWindow, IDI_ERRORICON), &r2);
         p.x = r2.left;
         p.y = r2.top;

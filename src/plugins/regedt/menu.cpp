@@ -132,25 +132,7 @@ BOOL CPluginInterfaceForMenuExt::ExecuteMenuItem(CSalamanderForOperationsAbstrac
 }
 
 BOOL WINAPI
-CPluginInterfaceForMenuExt::HelpForMenuItem(HWND parent, int id)
+CPluginInterfaceForMenuExt::HelpForMenuItem(HWND /*parent*/, int /*id*/)
 {
-    int helpID = 0;
-    switch (id)
-    {
-    case MID_FIND:
-        helpID = IDH_SEARCHREG;
-        break;
-    case MID_NEWKEY:
-        helpID = IDH_NEWKEY;
-        break;
-    case MID_NEWVAL:
-        helpID = IDH_NEWVALUE;
-        break;
-    case MID_EXPORT:
-        helpID = IDH_EXPORT;
-        break;
-    }
-    if (helpID != 0)
-        SG->OpenHtmlHelp(parent, HHCDisplayContext, helpID, FALSE);
-    return helpID != 0;
+    return FALSE; // feature 548: no manual is shipped
 }

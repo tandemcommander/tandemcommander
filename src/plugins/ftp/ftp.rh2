@@ -213,7 +213,6 @@
 
 #define CM_LISTHIDDENFILES     1356
 
-#define CM_HELPFORLOGSWND      1357
 
 #define CM_SHOWCERT            1358
 

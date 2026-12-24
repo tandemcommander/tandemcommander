@@ -32,11 +32,6 @@ CThreadQueue AuxThreadQueue("FTP Aux"); // queue of all auxiliary threads
 CRITICAL_SECTION IncListingCounterSect; // critical section for IncListingCounter()
 DWORD IncListingCounterCounter = 1;     // counter for IncListingCounter()
 
-void WINAPI HTMLHelpCallback(HWND hWindow, UINT helpID)
-{
-    SalamanderGeneral->OpenHtmlHelp(hWindow, HHCDisplayContext, helpID, FALSE);
-}
-
 BOOL InitFS()
 {
 #ifdef _DEBUG // must be 4 bytes because it is stored in LastWrite into the upper and lower DWORD
@@ -58,7 +53,6 @@ BOOL InitFS()
 
     if (!InitializeWinLib("FTP_Client", DLLInstance))
         return FALSE;
-    SetupWinLibHelp(HTMLHelpCallback);
     SetupWinLibTheme(SalamanderGeneral); // feature 036: dark theme for WinLib dialogs
     SetWinLibStrings(LoadStrU8(IDS_INVALIDNUMBER), LoadStrU8(IDS_FTPPLUGINTITLE));
 

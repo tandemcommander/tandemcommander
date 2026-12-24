@@ -58,9 +58,6 @@
 #define CM_CODING_PREV             10030
 #define CM_CSV_OPTIONS             10031
 #define CM_FILE_REFRESH            10032
-#define CM_HELP_CONTENTS           10033
-#define CM_HELP_INDEX              10034
-#define CM_HELP_SEARCH             10035
 #define CM_FILE_PREV               10036
 #define CM_FILE_NEXT               10037
 #define CM_FILE_PREVSELFILE        10038
@@ -229,9 +226,6 @@
 // Help
 #define IDS_MENU_HELP              11280
 #define IDS_MENU_HELP_ABOUT        11281
-#define IDS_MENU_HELP_CONTENTS     11282
-#define IDS_MENU_HELP_INDEX        11283
-#define IDS_MENU_HELP_SEARCH       11284
 
 // Toolbar Tooltips
 #define IDS_TBTT_COPY              11500

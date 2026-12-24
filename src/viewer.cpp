@@ -550,12 +550,7 @@ CFindSetDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             if (item != NULL)
             {
                 BOOL regular = (IsDlgButtonChecked(HWindow, IDC_VIEWREGEXP) == BST_CHECKED);
-                if (item->Keyword == EXECUTE_HELP)
-                {
-                    // open the help page dedicated to regular expressions
-                    OpenHtmlHelp(NULL, HWindow, HHCDisplayContext, IDH_REGEXP, FALSE);
-                }
-                if (item->Keyword != EXECUTE_HELP && !regular)
+                if (!regular)
                 {
                     // the user selected an expression, so tick the checkbox for regular search
                     CheckDlgButton(HWindow, IDC_VIEWREGEXP, BST_CHECKED);

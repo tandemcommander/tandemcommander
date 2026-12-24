@@ -358,9 +358,6 @@ CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbs
     SG = salamander->GetSalamanderGeneral();
     SalGUI = salamander->GetSalamanderGUI();
 
-    // set the help file name
-    SG->SetHelpFileName("regedt.chm");
-
     // detect which OS we run on
     WindowsVistaAndLater = SalIsWindowsVersionOrGreater(6, 0, 0);
 

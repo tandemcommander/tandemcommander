@@ -875,7 +875,6 @@ protected:
     int ParseBorderX;
     int ReadBorderX;
     int CloseBorderX;
-    int HelpBorderX;
     int CloseBorderY;
     int ResultsSpacingX;
     int ResultsSpacingY;
@@ -1172,7 +1171,6 @@ protected:
     int HideXROffset;
     int PauseXROffset;
     int CancelXROffset;
-    int HelpXROffset;
     int ErrIconXROffset;
     int ErrIconYOffset;
     int ErrHintXROffset;

@@ -90,7 +90,7 @@ CColorsCfgItem ColorItems[CD_NUMBER_OF_ITEMS] =
 
 CPropPageColors::CPropPageColors(SALCOLOR* colors, DWORD* changeFlag,
                                  CPropPageGeneral* pageGeneral)
-    : CCommonPropSheetPage(NULL, HLanguage, IDD_CFGCOLORS, IDD_CFGCOLORS, PSP_HASHELP, NULL)
+    : CCommonPropSheetPage(NULL, HLanguage, IDD_CFGCOLORS, IDD_CFGCOLORS, 0, NULL)
 {
     CALL_STACK_MESSAGE1("CColorsDialog::CColorsDialog(, )");
     Colors = colors;

@@ -376,7 +376,7 @@ BOOL WINAPI CPluginInterfaceForMenuExt::ExecuteMenuItem(CSalamanderForOperations
 
 BOOL WINAPI CPluginInterfaceForMenuExt::HelpForMenuItem(HWND parent, int id)
 {
-    // 452: the Git Client has no help file - FALSE lets the core show its own help on plug-ins
+    // 452: the Git Client has no help file (feature 548: the core never calls this any more)
     (void)parent;
     (void)id;
     return FALSE;

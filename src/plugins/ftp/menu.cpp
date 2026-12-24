@@ -267,51 +267,7 @@ BOOL CPluginInterfaceForMenuExt::ExecuteMenuItem(CSalamanderForOperationsAbstrac
 }
 
 BOOL WINAPI
-CPluginInterfaceForMenuExt::HelpForMenuItem(HWND parent, int id)
+CPluginInterfaceForMenuExt::HelpForMenuItem(HWND /*parent*/, int /*id*/)
 {
-    int helpID = 0;
-    switch (id)
-    {
-    case FTPCMD_CONNECTFTPSERVER:
-        helpID = IDH_CONNECTFTPSERVER;
-        break;
-    case FTPCMD_ORGANIZEBOOKMARKS:
-        helpID = IDH_ORGANIZEBOOKMARKS;
-        break;
-    case FTPCMD_SHOWLOGS:
-        helpID = IDH_SHOWLOGS;
-        break;
-    case FTPCMD_DISCONNECT_F12:
-        helpID = IDH_DISCONNECT_F12;
-        break;
-
-    case FTPCMD_TRMODESUBMENU:
-    case FTPCMD_TRMODEAUTO:
-    case FTPCMD_TRMODEASCII:
-    case FTPCMD_TRMODEBINARY:
-        helpID = IDH_TRMODESUBMENU;
-        break;
-
-    case FTPCMD_REFRESHPATH:
-        helpID = IDH_REFRESHPATH;
-        break;
-    case FTPCMD_ADDBOOKMARK:
-        helpID = IDH_ADDBOOKMARK;
-        break;
-    case FTPCMD_SENDFTPCOMMAND:
-        helpID = IDH_SENDFTPCOMMAND;
-        break;
-    case FTPCMD_SHOWRAWLISTING:
-        helpID = IDH_SHOWRAWLISTING;
-        break;
-    case FTPCMD_LISTHIDDENFILES:
-        helpID = IDH_LISTHIDDENFILES;
-        break;
-    case FTPCMD_SHOWCERT:
-        helpID = IDH_SHOWCERT;
-        break;
-    }
-    if (helpID != 0)
-        SalamanderGeneral->OpenHtmlHelp(parent, HHCDisplayContext, helpID, FALSE);
-    return helpID != 0;
+    return FALSE; // feature 548: no manual is shipped
 }

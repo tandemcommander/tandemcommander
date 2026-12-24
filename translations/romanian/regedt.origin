@@ -56,7 +56,6 @@
 "DIALOG:135:158": "machine",
 "DIALOG:135:700": "human",
 "DIALOG:135:701": "human",
-"DIALOG:135:9": "machine",
 "DIALOG:165:#caption": "human",
 "DIALOG:165:1": "skip",
 "DIALOG:165:101": "skip",

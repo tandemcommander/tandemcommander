@@ -147,7 +147,6 @@ COperationDlg::COperationDlg(HWND parent, HWND centerToWnd, CFTPOperation* oper,
     HideXROffset = 0;
     PauseXROffset = 0;
     CancelXROffset = 0;
-    HelpXROffset = 0;
     ErrIconXROffset = 0;
     ErrIconYOffset = 0;
     ErrHintXROffset = 0;
@@ -1174,9 +1173,6 @@ void COperationDlg::LayoutDialog(BOOL showSizeBox)
                                           SWP_NOZORDER | SWP_NOSIZE));
             hdwp = HANDLES(DeferWindowPos(hdwp, GetDlgItem(HWindow, IDCANCEL), NULL,
                                           clientRect.right - CancelXROffset, DetailsYOffset, 0, 0,
-                                          SWP_NOZORDER | SWP_NOSIZE));
-            hdwp = HANDLES(DeferWindowPos(hdwp, GetDlgItem(HWindow, IDHELP), NULL,
-                                          clientRect.right - HelpXROffset, DetailsYOffset, 0, 0,
                                           SWP_NOZORDER | SWP_NOSIZE));
             hdwp = HANDLES(DeferWindowPos(hdwp, GetDlgItem(HWindow, IDI_ERRORICON), NULL,
                                           clientRect.right - ErrIconXROffset, ErrIconYOffset, 0, 0,

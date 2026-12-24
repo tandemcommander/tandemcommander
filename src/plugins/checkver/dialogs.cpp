@@ -53,11 +53,7 @@ INT_PTR CALLBACK InternetProc(HWND hWindow, UINT uMsg, WPARAM wParam, LPARAM lPa
     }
 
     case WM_HELP:
-    {
-        if ((GetKeyState(VK_CONTROL) & 0x8000) == 0 && (GetKeyState(VK_SHIFT) & 0x8000) == 0)
-            SalGeneral->OpenHtmlHelp(hWindow, HHCDisplayContext, IDD_INTERNET, FALSE);
         return TRUE; // never let F1 reach the parent
-    }
 
     case WM_APP + 55:
     {
@@ -93,13 +89,6 @@ INT_PTR CALLBACK InternetProc(HWND hWindow, UINT uMsg, WPARAM wParam, LPARAM lPa
         }
         switch (LOWORD(wParam))
         {
-        case IDHELP:
-        {
-            if ((GetKeyState(VK_CONTROL) & 0x8000) == 0 && (GetKeyState(VK_SHIFT) & 0x8000) == 0)
-                SalGeneral->OpenHtmlHelp(hWindow, HHCDisplayContext, IDD_INTERNET, FALSE);
-            return TRUE;
-        }
-
         case IDOK:
         {
             // retrieve data from the dialog
@@ -282,11 +271,7 @@ INT_PTR CALLBACK CfgDlgProc(HWND hWindow, UINT uMsg, WPARAM wParam, LPARAM lPara
     }
 
     case WM_HELP:
-    {
-        if ((GetKeyState(VK_CONTROL) & 0x8000) == 0 && (GetKeyState(VK_SHIFT) & 0x8000) == 0)
-            SalGeneral->OpenHtmlHelp(hWindow, HHCDisplayContext, IDD_CONFIGURATION, FALSE);
         return TRUE; // never let F1 reach the parent
-    }
 
     case WM_COMMAND:
     {
@@ -294,13 +279,6 @@ INT_PTR CALLBACK CfgDlgProc(HWND hWindow, UINT uMsg, WPARAM wParam, LPARAM lPara
             EnableControls(hWindow);
         switch (LOWORD(wParam))
         {
-        case IDHELP:
-        {
-            if ((GetKeyState(VK_CONTROL) & 0x8000) == 0 && (GetKeyState(VK_SHIFT) & 0x8000) == 0)
-                SalGeneral->OpenHtmlHelp(hWindow, HHCDisplayContext, IDD_CONFIGURATION, FALSE);
-            return TRUE;
-        }
-
         case IDC_CFG_REMOVE:
         {
             HWND hListBox = GetDlgItem(hWindow, IDC_CFG_FILTER);
@@ -596,11 +574,7 @@ MENU_TEMPLATE_ITEM AppendToSystemMenu[] =
     }
 
     case WM_HELP:
-    {
-        if ((GetKeyState(VK_CONTROL) & 0x8000) == 0 && (GetKeyState(VK_SHIFT) & 0x8000) == 0)
-            SalGeneral->OpenHtmlHelp(hWindow, HHCDisplayContext, IDD_MAIN, FALSE);
         return TRUE; // never let F1 reach the parent
-    }
 
     case WM_SIZE:
     {
@@ -660,13 +634,6 @@ MENU_TEMPLATE_ITEM AppendToSystemMenu[] =
     {
         switch (LOWORD(wParam))
         {
-        case IDHELP:
-        {
-            if ((GetKeyState(VK_CONTROL) & 0x8000) == 0 && (GetKeyState(VK_SHIFT) & 0x8000) == 0)
-                SalGeneral->OpenHtmlHelp(hWindow, HHCDisplayContext, IDD_MAIN, FALSE);
-            return TRUE;
-        }
-
         case IDC_MAIN_CFG:
         {
             if (PluginIsReleased)

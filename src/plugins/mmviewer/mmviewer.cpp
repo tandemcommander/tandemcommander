@@ -289,9 +289,6 @@ CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbs
     // obtain the interface providing customized Windows controls used in Salamander
     SalamanderGUI = salamander->GetSalamanderGUI();
 
-    // set the help file name
-    SalGeneral->SetHelpFileName("mmviewer.chm");
-
     if (!InitViewer())
         return NULL; // error
 
@@ -1238,18 +1235,9 @@ BOOL CPluginInterfaceForMenuExt::ExecuteMenuItem(CSalamanderForOperationsAbstrac
 }
 
 BOOL WINAPI
-CPluginInterfaceForMenuExt::HelpForMenuItem(HWND parent, int id)
+CPluginInterfaceForMenuExt::HelpForMenuItem(HWND /*parent*/, int /*id*/)
 {
-    int helpID = 0;
-    switch (id)
-    {
-    case MENUCMD_HTMLEXPORT:
-        helpID = IDH_EXPORT;
-        break;
-    }
-    if (helpID != 0)
-        SalGeneral->OpenHtmlHelp(parent, HHCDisplayContext, helpID, FALSE);
-    return helpID != 0;
+    return FALSE; // feature 548: no manual is shipped
 }
 
 static char msgbuf[1024];

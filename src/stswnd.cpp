@@ -2380,7 +2380,7 @@ CStatusWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         }
         LButtonDown = FALSE;
         RButtonDown = FALSE;
-        if (!MainWindow->HelpMode && GetActiveWindow() == NULL)
+        if (GetActiveWindow() == NULL)
             SetForegroundWindow(MainWindow->HWindow);
         break;
     }

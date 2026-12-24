@@ -2426,19 +2426,6 @@ CViewerWindow::WindowProcBody(UINT uMsg, WPARAM wParam, LPARAM lParam)
             return 0;
         }
 
-        case CM_VIEWERHLP_KEYBOARD:
-        {
-            OpenHtmlHelp(NULL, HWindow, HHCDisplayContext, IDH_VIEWERKEYBOARD, FALSE);
-            return 0;
-        }
-
-        case CM_VIEWERHLP_INTRO:
-        {
-            OpenHtmlHelp(NULL, HWindow, HHCDisplayTOC, 0, TRUE); // we do not want two message boxes in a row
-            OpenHtmlHelp(NULL, HWindow, HHCDisplayContext, IDH_VIEWERINTRO, FALSE);
-            return 0;
-        }
-
         case CM_NEXTCODING:
         {
             if (MouseDrag)

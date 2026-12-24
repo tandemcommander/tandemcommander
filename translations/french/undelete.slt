@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\undelete\undelete.atp"
 TEXTVERSION,"1.11 (x64)"
-VERSION,"1,1,1,199"
+VERSION,"1,1,1,200"
 
 [TRANSLATION]
 LANGID,1036
@@ -29,9 +29,8 @@ COMMENT,"Version française"
 1107,7,244,184,10,1,"M&ontrer les répertoires vides"
 1108,7,256,184,10,1,"Montrer les &métafichiers"
 1109,7,268,184,10,1,"Estimer les dommages aux &fichiers"
-1,278,264,50,14,0,"OK"
-2,332,264,50,14,1,"Annuler"
-9,386,264,50,14,1,"Aide"
+1,332,264,50,14,0,"OK"
+2,386,264,50,14,1,"Annuler"
 
 [DIALOG 1200]
 353,102,1,"Récupération"
@@ -61,9 +60,8 @@ COMMENT,"Version française"
 1403,7,39,246,10,1,"Toujours &réutiliser les infos de cluster de FAT précédentes"
 1404,7,50,246,10,1,"Ne pas avertir lors d'une récupération sur le &même disque logique"
 1405,7,61,246,10,1,"Ne pas avertir avant de récupérer des fichiers &cryptés vers la FAT ou exFAT"
-1,91,80,50,14,0,"OK"
-2,146,80,50,14,1,"Annuler"
-9,201,80,50,14,1,"Aide"
+1,146,80,50,14,0,"OK"
+2,201,80,50,14,1,"Annuler"
 
 [DIALOG 1500]
 276,95,1,"Restauration de fichiers cryptés depuis une sauvegarde"
@@ -71,9 +69,8 @@ COMMENT,"Version française"
 1201,7,41,262,8,1,"&Restaurer %s vers:"
 1501,7,51,244,14,1,""
 1402,255,51,14,14,0,"..."
-1,57,74,50,14,0,"OK"
-2,113,74,50,14,1,"Annuler"
-9,169,74,50,14,1,"Aide"
+1,85,74,50,14,0,"OK"
+2,141,74,50,14,1,"Annuler"
 
 [STRINGTABLE 0]
 1,1,"Récupération"

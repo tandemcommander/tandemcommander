@@ -301,13 +301,6 @@ MENU_TEMPLATE_ITEM MenuTemplate[] =
 
         // Help
         {MNTT_PB, IDS_MENU_HELP, MNTS_B | MNTS_I | MNTS_A, CML_HELP, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_HELP_CONTENTS, MNTS_B | MNTS_I | MNTS_A, CMD_HELP_CONTENTS, IDX_TB_HELP, 0, NULL},
-        {MNTT_IT, IDS_MENU_HELP_INDEX, MNTS_B | MNTS_I | MNTS_A, CMD_HELP_INDEX, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_HELP_SEARCH, MNTS_B | MNTS_I | MNTS_A, CMD_HELP_SEARCH, -1, 0, NULL},
-        {MNTT_SP, -1, MNTS_B | MNTS_I | MNTS_A, 0, -1, 0, NULL},
-        //    {MNTT_IT,    IDS_MENU_HELP_KEYBOARD,       MNTS_B|MNTS_I|MNTS_A, CMD_HELP_KEYBOARD,          -1,                      0,                 NULL},
-        //    {MNTT_IT,    IDS_MENU_HELP_MOUSE,          MNTS_B|MNTS_I|MNTS_A, CMD_HELP_MOUSE,             -1,                      0,                 NULL},
-        //    {MNTT_SP,    -1,                           MNTS_B|MNTS_I|MNTS_A, 0,                          -1,                      0,                 NULL},
         {MNTT_IT, IDS_MENU_HELP_ABOUT, MNTS_B | MNTS_I | MNTS_A, CMD_ABOUT, -1, 0, NULL},
         {MNTT_PE},
 
@@ -590,9 +583,6 @@ CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbs
 
     // obtain the general Salamander interface
     SalamanderGeneral = salamander->GetSalamanderGeneral();
-
-    // set the help file name
-    SalamanderGeneral->SetHelpFileName("pictview.chm");
 
     // obtain the interface providing customized Windows controls used in Salamander
     SalamanderGUI = salamander->GetSalamanderGUI();
@@ -1413,42 +1403,14 @@ BOOL CPluginInterfaceForMenuExt::ExecuteMenuItem(CSalamanderForOperationsAbstrac
     return FALSE;
 }
 
-BOOL CPluginInterfaceForMenuExt::HelpForMenuItem(HWND parent, int id)
+BOOL CPluginInterfaceForMenuExt::HelpForMenuItem(HWND /*parent*/, int /*id*/)
 {
-    int helpID = 0;
-    switch (id)
-    {
-    case CMD_PASTE:
-        helpID = IDH_VIEWBMPFROMCLIP;
-        break;
-    case CMD_CAPTURE:
-        helpID = IDH_SCREENCAPTURE;
-        break;
-    case CMD_REGENERATE_THUMBNAIL:
-        helpID = IDH_UPDATETHUMBNAIL;
-        break;
-    case CMD_SCAN:
-        helpID = IDH_SCANIMAGE;
-        break;
-#ifdef ENABLE_TWAIN32
-    case CMD_SCAN_SOURCE:
-        helpID = IDH_SELSCANNERSOURCE;
-        break;
-#endif // ENABLE_TWAIN32
-    }
-    if (helpID != 0)
-        SalamanderGeneral->OpenHtmlHelp(parent, HHCDisplayContext, helpID, FALSE);
-    return helpID != 0;
+    return FALSE; // feature 548: no manual is shipped
 }
 
 // ****************************************************************************
 // VIEWER SECTION
 // ****************************************************************************
-
-void WINAPI HTMLHelpCallback(HWND hWindow, UINT helpID)
-{
-    SalamanderGeneral->OpenHtmlHelp(hWindow, HHCDisplayContext, helpID, FALSE);
-}
 
 BOOL LoadPictViewDll(HWND hParentWnd)
 {
@@ -1542,7 +1504,6 @@ BOOL InitViewer(HWND hParentWnd)
         return FALSE;
     }
     SetWinLibStrings(_T("Invalid number!"), LoadStrU8(IDS_PLUGINNAME));
-    SetupWinLibHelp(HTMLHelpCallback);
     SetupWinLibTheme(SalamanderGeneral); // feature 036: dark theme for WinLib dialogs
 
     INITCOMMONCONTROLSEX initCtrls;

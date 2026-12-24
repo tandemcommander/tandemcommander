@@ -151,8 +151,6 @@ CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbs
     // obtain the interface providing customized Windows controls used in Salamander
     SalamanderGUI = salamander->GetSalamanderGUI();
 
-    SalamanderGeneral->SetHelpFileName("zip.chm");
-
     /*
     // beta valid until the end of February 2001
   SYSTEMTIME st;
@@ -763,25 +761,9 @@ BOOL CPluginInterfaceForMenuExt::ExecuteMenuItem(CSalamanderForOperationsAbstrac
     return TRUE;
 }
 
-BOOL CPluginInterfaceForMenuExt::HelpForMenuItem(HWND parent, int id)
+BOOL CPluginInterfaceForMenuExt::HelpForMenuItem(HWND /*parent*/, int /*id*/)
 {
-    CALL_STACK_MESSAGE2("CPluginInterfaceForMenuExt::HelpForMenuItem(, %d)", id);
-    int helpID = 0;
-    switch (id)
-    {
-    case MID_COMMENT:
-        helpID = IDH_COMMENT;
-        break;
-    case MID_CREATESFX:
-        helpID = IDH_CREATESFX;
-        break;
-    case MID_TEST:
-        helpID = IDH_TEST;
-        break;
-    }
-    if (helpID != 0)
-        SalamanderGeneral->OpenHtmlHelp(parent, HHCDisplayContext, helpID, FALSE);
-    return helpID != 0;
+    return FALSE; // feature 548: no manual is shipped
 }
 
 //

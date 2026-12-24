@@ -55,7 +55,7 @@ void CCommonPropSheetPage::NotifDlgJustCreated()
 // CConfigPageGeneral
 //
 
-CConfigPageGeneral::CConfigPageGeneral() : CCommonPropSheetPage(NULL, HLanguage, IDD_CFGGENERAL, IDD_CFGGENERAL, PSP_HASHELP, NULL)
+CConfigPageGeneral::CConfigPageGeneral() : CCommonPropSheetPage(NULL, HLanguage, IDD_CFGGENERAL, IDD_CFGGENERAL, 0, NULL)
 {
     LastTotSpeed = -1;
     TotSpeedBuf[0] = 0;
@@ -218,7 +218,7 @@ CConfigPageGeneral::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 // CConfigPageDefaults
 //
 
-CConfigPageDefaults::CConfigPageDefaults() : CCommonPropSheetPage(NULL, HLanguage, IDD_CFGDEFAULTS, IDD_CFGDEFAULTS, PSP_HASHELP, NULL)
+CConfigPageDefaults::CConfigPageDefaults() : CCommonPropSheetPage(NULL, HLanguage, IDD_CFGDEFAULTS, IDD_CFGDEFAULTS, 0, NULL)
 {
     LastMaxCon = -1;
     MaxConBuf[0] = 0;
@@ -678,7 +678,7 @@ int CALLBACK CenterCallback(HWND HWindow, UINT uMsg, LPARAM lParam)
 
 CConfigDlg::CConfigDlg(HWND parent)
     : CPropertyDialog(parent, HLanguage, LoadStrU8(IDS_CONFIGTITLE),
-                      Config.LastCfgPage, PSH_HASHELP | PSH_USECALLBACK | PSH_NOAPPLYNOW,
+                      Config.LastCfgPage, PSH_USECALLBACK | PSH_NOAPPLYNOW,
                       NULL, &Config.LastCfgPage, CenterCallback)
 {
     Add(&PageGeneral);
@@ -1360,9 +1360,6 @@ CConnectDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         // reposition the password edit lines
         AlignPasswordControls();
 
-        CGUIHyperLinkAbstract* hint = SalamanderGUI->AttachHyperLink(HWindow, IDC_SAVEPASSWORD_HINT, STF_HYPERLINK_COLOR | STF_UNDERLINE);
-        hint->SetActionPostCommand(IDC_SAVEPASSWORD_HINT);
-
         // if the user has not set a master password in Salamander, storing passwords is not safe
         CSalamanderPasswordManagerAbstract* passwordManager = SalamanderGeneral->GetSalamanderPasswordManager();
         // if the user uses the password manager, change the "it is not secure" message
@@ -1542,13 +1539,6 @@ CConnectDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 SelChanged();
                 EnableControls();
             }
-            break;
-        }
-
-        case IDC_SAVEPASSWORD_HINT:
-        {
-            // open Salamander help with information about the password manager
-            SalamanderGeneral->OpenHtmlHelpForSalamander(HWindow, HHCDisplayContext, HTMLHELP_SALID_PWDMANAGER, FALSE);
             break;
         }
 

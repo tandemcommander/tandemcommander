@@ -34,22 +34,10 @@ extern const WCHAR* CWINDOW_CLASSNAMEW;  // jmeno tridy unicodoveho universalnih
 extern const WCHAR* CWINDOW_CLASSNAME2W; // jmeno tridy unicodoveho universalniho okna - nema CS_VREDRAW | CS_HREDRAW
 #endif                                   // _UNICODE
 
-class CWinLibHelp;
-
 // je potreba zavolat pred pouzitim WinLibu
 BOOL InitializeWinLib();
 // je potreba zavolat po pouziti WinLibu
 void ReleaseWinLib();
-// je treba zavolat pred pouzivanim helpu
-BOOL SetupWinLibHelp(CWinLibHelp* winLibHelp);
-
-class CWinLibHelp
-{
-public:
-    virtual void OnHelp(HWND /*hWindow*/, UINT /*helpID*/, HELPINFO* /*helpInfo*/,
-                        BOOL /*ctrlPressed*/, BOOL /*shiftPressed*/) {}
-    virtual void OnContextMenu(HWND /*hWindow*/, WORD /*xPos*/, WORD /*yPos*/) {}
-};
 
 // ****************************************************************************
 

@@ -311,6 +311,10 @@
     }
   },
   "salamand": {
+    "_feature_548": [
+      "IDS_USRMNUTOOLONGCMDORARGS: the English text lost its last sentence ('See help for limits overview.'), the",
+      "program ships no manual. Pinned to the translators' own text without that sentence; nothing to translate."
+    ],
     "_feature_544": [
       "The messages of Files > E-mail (default mail app of Windows). IDS_EMAILFILES_NOTOPENED (all languages) and",
       "_MAPIFAILED (hu) failed the merge's validation: DeepL dropped line breaks or a %s. The others: de 'Meldung' is",
@@ -441,7 +445,8 @@
       "IDS_EMAILFILES_PREPARING": "Připravuje se zpráva s vašimi soubory, stiskněte ESC pro zrušení...",
       "IDS_EMAILFILES_NOFILES": "Výchozí poštovní aplikace %s nepřijímá soubory z jiných programů.\\n\\nPřipojte soubory přímo v poštovní aplikaci, nebo vyberte jinou poštovní aplikaci pro typ odkazu MAILTO v Nastavení Windows > Aplikace > Výchozí aplikace.",
       "IDS_EMAILFILES_NOTOPENED": "Výchozí poštovní aplikaci %s se nepodařilo otevřít s vašimi soubory.\\n\\nChyba: %s\\n\\nSpusťte poštovní aplikaci, zkontrolujte, zda je nastavena, a použijte příkaz znovu.",
-      "IDS_EMAILFILES_NOAPP": "Ve Windows není nastavena žádná výchozí poštovní aplikace, takže soubory nelze připojit ke zprávě.\\n\\nV Nastavení Windows > Aplikace > Výchozí aplikace vyberte poštovní aplikaci pro typ odkazu MAILTO. Potom použijte příkaz znovu."
+      "IDS_EMAILFILES_NOAPP": "Ve Windows není nastavena žádná výchozí poštovní aplikace, takže soubory nelze připojit ke zprávě.\\n\\nV Nastavení Windows > Aplikace > Výchozí aplikace vyberte poštovní aplikaci pro typ odkazu MAILTO. Potom použijte příkaz znovu.",
+      "IDS_USRMNUTOOLONGCMDORARGS": "Nelze provést příkaz z Uživatelské nabídky. Příkaz nebo jeho argumenty jsou příliš dlouhé. Maximální délka příkazu s parametry závisí na verzi Windows, a zda je příkaz prováděn přes okno prostředí."
     },
     "slovak": {
       "IDS_SHDEL_SETASIDE": "Windows nemôže tieto položky presunúť do Koša (ich cesty sú preň príliš dlhé, sú preň príliš veľké, obsahujú názvy, s ktorými si Kôš neporadí, alebo ich disk nemá Kôš):\\n\\n%s\\n\\nChcete ich natrvalo odstrániť? Nie je možné ich obnoviť.",
@@ -510,7 +515,8 @@
       "IDS_TREE_SETROOT": "&Nastaviť ako koreň stromu\tCtrl+PgDn",
       "IDS_TREE_UNREADABLE": "Obsah tohto priečinka nemožno načítať: %s",
       "IDS_EMAILFILES_NOFILES": "Predvolená e-mailová aplikácia %s neprijíma súbory z iných programov.\\n\\nPriložte súbory priamo v e-mailovej aplikácii alebo vyberte inú e-mailovú aplikáciu pre typ odkazu MAILTO v Nastaveniach Windows > Aplikácie > Predvolené aplikácie.",
-      "IDS_EMAILFILES_NOTOPENED": "Predvolenú e-mailovú aplikáciu %s sa nepodarilo otvoriť s vašimi súbormi.\\n\\nChyba: %s\\n\\nSpustite e-mailovú aplikáciu, skontrolujte, či je nastavená, a príkaz použite znovu."
+      "IDS_EMAILFILES_NOTOPENED": "Predvolenú e-mailovú aplikáciu %s sa nepodarilo otvoriť s vašimi súbormi.\\n\\nChyba: %s\\n\\nSpustite e-mailovú aplikáciu, skontrolujte, či je nastavená, a príkaz použite znovu.",
+      "IDS_USRMNUTOOLONGCMDORARGS": "Nie je možné previesť príkaz z Užívateľskej ponuky. Príkaz alebo jeho argumenty sú príliš dlhé. Maximálna dĺžka príkazu s parametrami závisí na verzii Windows a či je príkaz vykonávaný cez okno prostredia."
     },
     "german": {
       "IDS_SHDEL_SETASIDE": "Windows kann diese Elemente nicht in den Papierkorb verschieben (ihre Pfade sind dafür zu lang, sie sind dafür zu groß, sie enthalten Namen, mit denen er nicht umgehen kann, oder ihr Laufwerk hat keinen Papierkorb):\\n\\n%s\\n\\nMöchten Sie sie endgültig löschen? Sie können nicht wiederhergestellt werden.",
@@ -602,7 +608,8 @@
       "IDS_EMAILFILES_READERR": "Die Nachricht wurde nicht erstellt, da eine Datei nicht gelesen werden kann.\\n\\nDatei: %s\\nFehler: %s",
       "IDS_EMAILFILES_MAPIFAILED": "Die Standard-E-Mail-App %s hat die Nachricht mit Ihren Dateien nicht erstellt. Sie hat den Fehler %u zurückgegeben.\\n\\nStarten Sie die E-Mail-App, überprüfen Sie, ob sie eingerichtet ist, und führen Sie den Befehl erneut aus.",
       "IDS_EMAILFILES_NOAPP": "In Windows ist keine Standard-E-Mail-App festgelegt, daher können die Dateien nicht an eine Nachricht angehängt werden.\\n\\nWählen Sie unter „Windows-Einstellungen > Apps > Standard-Apps“ eine E-Mail-App für den Link-Typ „MAILTO“ aus. Führen Sie den Befehl anschließend erneut aus.",
-      "IDS_EMAILFILES_NOTOPENED": "Die Standard-E-Mail-App %s konnte nicht mit Ihren Dateien geöffnet werden.\\n\\nFehler: %s\\n\\nStarten Sie die E-Mail-App, überprüfen Sie, ob sie eingerichtet ist, und führen Sie den Befehl erneut aus."
+      "IDS_EMAILFILES_NOTOPENED": "Die Standard-E-Mail-App %s konnte nicht mit Ihren Dateien geöffnet werden.\\n\\nFehler: %s\\n\\nStarten Sie die E-Mail-App, überprüfen Sie, ob sie eingerichtet ist, und führen Sie den Befehl erneut aus.",
+      "IDS_USRMNUTOOLONGCMDORARGS": "Der Befehl 'Benutzermenü' kann nicht ausgeführt werden. Der Befehl oder seine Parameter sind zu lang. Die maximale Länge des Befehls mit Parameter hängt von der Windows-Version und ob der Befehl durch Shell oder nicht ausgeführt wird ab."
     },
     "french": {
       "IDS_SHDEL_SETASIDE": "Windows ne peut pas placer ces éléments dans la Corbeille (leurs chemins d’accès sont trop longs pour celle-ci, ils sont trop volumineux pour celle-ci, ils contiennent des noms qu’elle ne peut pas traiter, ou leur lecteur n’a pas de Corbeille) :\\n\\n%s\\n\\nSouhaitez-vous les supprimer définitivement ? Ils ne pourront pas être restaurés.",
@@ -680,7 +687,8 @@
       "#&Options": "&Options",
       "IDS_FFMENU_OPTIONS": "Op&tions",
       "IDS_EMAILFILES_PREPARING": "Préparation du message avec vos fichiers, pour annuler taper la touche ESC...",
-      "IDS_EMAILFILES_NOTOPENED": "L'application de messagerie par défaut, %s, n'a pas pu être ouverte avec vos fichiers.\\n\\nErreur : %s\\n\\nLancez l'application de messagerie, vérifiez qu'elle est correctement configurée, puis réexécutez la commande."
+      "IDS_EMAILFILES_NOTOPENED": "L'application de messagerie par défaut, %s, n'a pas pu être ouverte avec vos fichiers.\\n\\nErreur : %s\\n\\nLancez l'application de messagerie, vérifiez qu'elle est correctement configurée, puis réexécutez la commande.",
+      "IDS_USRMNUTOOLONGCMDORARGS": "Impossible d'exécuter la commande du menu utilisateur. La commande ou ses arguments sont trop longs. La longueur maximale de la commande dépend de la version utilisée de Windows, du fait que cette commande est exécutée à partir de l'interpréteur de commandes ou non."
     },
     "dutch": {
       "IDS_UPDATE_HINT_NOTIFYONLY": "Tandem Commander werkt zichzelf op deze computer niet bij. Nieuwe versies worden door de beheerder van de computer geïnstalleerd.",
@@ -750,7 +758,8 @@
       "#&Edit": "B&ewerken",
       "IDS_EMAILFILES_PREPARING": "Het bericht met uw bestanden wordt voorbereid, druk ESC om te annuleren...",
       "IDS_EMAILFILES_NOAPP": "Er is geen standaard e-mailapp ingesteld in Windows, waardoor de bestanden niet aan een bericht kunnen worden toegevoegd.\\n\\nKies in Windows-instellingen > Apps > Standaardapps een e-mailapp voor het linktype MAILTO. Gebruik daarna de opdracht opnieuw.",
-      "IDS_EMAILFILES_NOTOPENED": "De standaard e-mailapp, %s, kan niet met uw bestanden worden geopend.\\n\\nFout: %s\\n\\nStart de e-mailapp, controleer of deze is ingesteld en gebruik de opdracht opnieuw."
+      "IDS_EMAILFILES_NOTOPENED": "De standaard e-mailapp, %s, kan niet met uw bestanden worden geopend.\\n\\nFout: %s\\n\\nStart de e-mailapp, controleer of deze is ingesteld en gebruik de opdracht opnieuw.",
+      "IDS_USRMNUTOOLONGCMDORARGS": "Niet in staat om gebruikersmenu opdracht uit te voeren. Opdracht of de argumenten zijn te lang. Maximale lengte van opdracht met argumenten is afhankelijk van Windows versie en of het commando via de shell uit gevoerd wordt."
     },
     "hungarian": {
       "IDS_SHDEL_SETASIDE": "A Windows nem tudja ezeket az elemeket a lomtárba helyezni (az elérési útjuk túl hosszú ahhoz, túl nagyok hozzá, olyan neveket tartalmaznak, amelyeket az nem tud kezelni, vagy a meghajtójukon nincs lomtár):\\n\\n%s\\n\\nVéglegesen törölni szeretné őket? Ezeket nem lehet visszaállítani.",
@@ -824,7 +833,8 @@
       "IDS_EMAILFILES_NOFILES": "Az alapértelmezett e-mail-alkalmazás (%s) nem fogad el fájlokat más programoktól.\\n\\nCsatolja a fájlokat saját maga az e-mail-alkalmazásban, vagy válasszon másik e-mail-alkalmazást a MAILTO linktípushoz a Windows Gépház > Alkalmazások > Alapértelmezett alkalmazások lapján.",
       "IDS_EMAILFILES_NOAPP": "A Windows rendszerben nincs beállítva alapértelmezett e-mail-alkalmazás, ezért a fájlok nem csatolhatók üzenethez.\\n\\nA Windows Gépház > Alkalmazások > Alapértelmezett alkalmazások lapján válasszon egy e-mail-alkalmazást a MAILTO linktípushoz. Ezután használja újra a parancsot.",
       "IDS_EMAILFILES_NOTOPENED": "Az alapértelmezett e-mail-alkalmazás (%s) nem nyitható meg a fájljaival.\\n\\nHiba: %s\\n\\nIndítsa el az e-mail-alkalmazást, ellenőrizze, hogy be van-e állítva, és használja újra a parancsot.",
-      "IDS_EMAILFILES_MAPIFAILED": "Az alapértelmezett e-mail-alkalmazás (%s) nem hozta létre az üzenetet a fájljaival. A visszaadott hiba: %u.\\n\\nIndítsa el az e-mail-alkalmazást, ellenőrizze, hogy be van-e állítva, és használja újra a parancsot."
+      "IDS_EMAILFILES_MAPIFAILED": "Az alapértelmezett e-mail-alkalmazás (%s) nem hozta létre az üzenetet a fájljaival. A visszaadott hiba: %u.\\n\\nIndítsa el az e-mail-alkalmazást, ellenőrizze, hogy be van-e állítva, és használja újra a parancsot.",
+      "IDS_USRMNUTOOLONGCMDORARGS": "Nem hajtható végre az Egyéni menü parancs. A parancs vagy annak argumentumai túl hosszúak. Az argumentumos parancs maximális hossza a Windows verziójától függ és hogy parancssori ablakban futtatja-e vagy sem."
     },
     "romanian": {
       "IDS_UPDATE_HINT_NOTIFYONLY": "Tandem Commander nu se actualizează singur pe acest computer. Versiunile noi sunt instalate de administratorul computerului.",
@@ -881,7 +891,8 @@
       "IDS_MASTERPASSWORD_WEAKOLD": "Parola Master conține o literă care nu poate fi stocată în pagina de coduri a sistemului. Aceasta a fost stocată cu un semn de întrebare sau o literă similară în locul ei, astfel încât parola este mai slabă decât pare.\\n\\nVă rugăm să alegeți o nouă Parolă Master în Configurare > Securitate.",
       "IDS_EMAILFILES_PREPARING": "Se pregătește mesajul cu fișierele dvs., apăsați tasta ESC pentru anulare...",
       "IDS_EMAILFILES_WRITEERR": "Mesajul cu fișierele dvs. nu poate fi pregătit.\\n\\nDirector: %s\\nEroare: %s",
-      "IDS_EMAILFILES_NOTOPENED": "Aplicația de e-mail implicită, %s, nu a putut fi deschisă cu fișierele dvs.\\n\\nEroare: %s\\n\\nPorniți aplicația de e-mail, verificați dacă este configurată și utilizați din nou comanda."
+      "IDS_EMAILFILES_NOTOPENED": "Aplicația de e-mail implicită, %s, nu a putut fi deschisă cu fișierele dvs.\\n\\nEroare: %s\\n\\nPorniți aplicația de e-mail, verificați dacă este configurată și utilizați din nou comanda.",
+      "IDS_USRMNUTOOLONGCMDORARGS": "Nu pot executa comanda Meniu Utilizator. Comanda sau argumentele sale sunt prea lungi. Lungimea maxima a comenzii cu argumente depinde de versiunea de Windows si daca executarea comenzii se face prin shell sau nu."
     },
     "russian": {
       "IDS_UPDATE_HINT_NOTIFYONLY": "Tandem Commander не обновляется самостоятельно на этом компьютере. Новые версии устанавливает администратор компьютера."
@@ -954,7 +965,8 @@
       "IDS_TREE_SETROOT": "E&stablecer como raíz del árbol\tCtrl+PgDn",
       "IDS_TREE_SHOWEXCLUDED": "Mostrar elementos excluidos e&n el árbol",
       "IDS_TREE_UNREADABLE": "No se puede leer el contenido de esta carpeta: %s",
-      "IDS_EMAILFILES_NOTOPENED": "La aplicación de correo predeterminada, %s, no se ha podido abrir con sus archivos.\\n\\nError: %s\\n\\nInicie la aplicación de correo, compruebe que está configurada y vuelva a ejecutar el comando."
+      "IDS_EMAILFILES_NOTOPENED": "La aplicación de correo predeterminada, %s, no se ha podido abrir con sus archivos.\\n\\nError: %s\\n\\nInicie la aplicación de correo, compruebe que está configurada y vuelva a ejecutar el comando.",
+      "IDS_USRMNUTOOLONGCMDORARGS": "Imposible ejecutar comando del Menú de usuario. El comando o sus argumentos son demasiado largos. La longitud máxima del comando con argumentos depende de la versión de Windows y de si se ejecuta a través de la shell o no."
     },
     "_feature_078": [
       "Panel tabs (feature 078): the term for a tab follows each language's platform",
@@ -4860,7 +4872,8 @@
   },
   "filecomp": {
     "french": {
-      "#&Options": "&Options"
+      "#&Options": "&Options",
+      "#&Help": "&Aide"
     },
     "_feature_517": [
       "#&Options (fr): the original popup caption of MENU 6010 / 600 / 109 / 1105 / 400 is '&Options' (the French",
@@ -4871,6 +4884,28 @@
     ],
     "dutch": {
       "#&Help": "&Help"
+    },
+    "_feature_548": [
+      "#&Help: the commands Contents and Keyboard Shortcuts left the Help menu (no manual is shipped), so the popup",
+      "is matched by its new first command and would be translated again. Pinned to the module's own caption."
+    ],
+    "czech": {
+      "#&Help": "&Nápověda"
+    },
+    "german": {
+      "#&Help": "&Hilfe"
+    },
+    "hungarian": {
+      "#&Help": "&Súgó"
+    },
+    "romanian": {
+      "#&Help": "A&jutor"
+    },
+    "slovak": {
+      "#&Help": "&Nápoveda"
+    },
+    "spanish": {
+      "#&Help": "&Ayuda"
     }
   },
   "pictview": {
@@ -4894,6 +4929,12 @@
     },
     "_feature_545": [
       "545: 'onto itself' read 'into itself' (cs, sk, de, nl); the Recycle Bin is named as the core does (sk Kos, fr Corbeille with a capital)."
-    ]
+    ],
+    "_feature_548": [
+      "#DPI% (es): the English text was kept (the translation of 'DPI%' failed the check of the merge); the unit is the same word."
+    ],
+    "spanish": {
+      "#DPI%": "DPI%"
+    }
   }
 }

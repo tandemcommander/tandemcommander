@@ -44,18 +44,15 @@ int GetCommandShellPresetNameResID(int preset)
     }
 }
 
-// E1/E2: the message names the program and carries a Help button that opens
-// the Command Shell configuration topic (IDD_CFGPAGE_CMDSHELL is its help alias)
+// E1/E2: the message names the program
 static void ShowCommandShellError(HWND parent, const char* u8Text)
 {
     MSGBOXEX_PARAMS params;
     memset(&params, 0, sizeof(params));
     params.HParent = parent;
-    params.Flags = MSGBOXEX_OK | MSGBOXEX_HELP | MSGBOXEX_ICONEXCLAMATION;
+    params.Flags = MSGBOXEX_OK | MSGBOXEX_ICONEXCLAMATION;
     params.Caption = LoadStrU8(IDS_CMDSHELL_ERRTITLE);
     params.Text = u8Text;
-    params.ContextHelpId = IDD_CFGPAGE_CMDSHELL;
-    params.HelpCallback = MessageBoxHelpCallback;
     SalMessageBoxEx(&params);
 }
 
@@ -159,11 +156,9 @@ void CMainWindow::OpenCommandShell(CFilesWindow* activePanel, const char* folder
             MSGBOXEX_PARAMS params;
             memset(&params, 0, sizeof(params));
             params.HParent = HWindow;
-            params.Flags = MSGBOXEX_OK | MSGBOXEX_HELP | MSGBOXEX_ICONEXCLAMATION;
+            params.Flags = MSGBOXEX_OK | MSGBOXEX_ICONEXCLAMATION;
             params.Caption = LoadStrU8(IDS_POLICIESRESTRICTION_TITLE);
             params.Text = LoadStrU8(IDS_POLICIESRESTRICTION);
-            params.ContextHelpId = IDH_GROUPPOLICY;
-            params.HelpCallback = MessageBoxHelpCallback;
             SalMessageBoxEx(&params);
             ok = FALSE;
         }

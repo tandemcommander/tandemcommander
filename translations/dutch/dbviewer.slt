@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\dbviewer\dbviewer.atp"
 TEXTVERSION,"1.24 (x64)"
-VERSION,"1,2,4,198"
+VERSION,"1,2,4,200"
 
 [TRANSLATION]
 LANGID,1043
@@ -24,18 +24,16 @@ COMMENT,"Nederlandse versie"
 12223,14,58,91,12,1,"&Opslaan bij afsluiten"
 12224,107,58,165,12,1,"Zelfde positi&e als Tandem Commander's hoofdvenster"
 12225,13,85,60,14,1,"CSV Opties..."
-1,113,85,50,14,0,"OK"
-2,168,85,50,14,1,"Annuleren"
-9,223,85,50,14,1,"Help"
+1,168,85,50,14,0,"OK"
+2,223,85,50,14,1,"Annuleren"
 
 [DIALOG 12240]
 282,178,1,"Velden"
 12241,6,6,270,142,1,""
 13000,4,153,274,1,1,""
-12242,6,159,107,14,1,"&Standaardwaarden herstellen"
-1,115,159,50,14,0,"OK"
-2,170,159,50,14,1,"Annuleren"
-9,225,159,50,14,1,"Help"
+12242,6,159,111,14,1,"&Standaardwaarden herstellen"
+1,170,159,50,14,0,"OK"
+2,225,159,50,14,1,"Annuleren"
 
 [DIALOG 12250]
 303,137,1,"CSV Opties"
@@ -56,9 +54,8 @@ COMMENT,"Nederlandse versie"
 12263,215,18,77,12,1,"Automatisch selecteren"
 12265,215,32,74,12,1,"Kolomnamen"
 12266,215,46,60,12,1,"Data"
-1,136,118,50,14,0,"OK"
-2,191,118,50,14,1,"Annuleren"
-9,246,118,50,14,1,"Help"
+1,191,118,50,14,0,"OK"
+2,246,118,50,14,1,"Annuleren"
 12252,6,118,95,14,1,"Instellen als stan&daard"
 
 [DIALOG 12300]
@@ -74,9 +71,8 @@ COMMENT,"Nederlandse versie"
 12305,113,65,81,12,1,"&Hoofd-/klein letter gevoelig"
 12306,113,77,90,12,1,"&Reguliere expressie"
 13004,8,102,194,1,1,""
-1,20,110,50,14,0,"OK"
-2,80,110,50,14,1,"Annuleren"
-9,140,110,50,14,1,"Help"
+1,50,110,50,14,0,"OK"
+2,110,110,50,14,1,"Annuleren"
 
 [DIALOG 12400]
 123,54,1,"Ga naar regel"
@@ -206,9 +202,6 @@ COMMENT,"Nederlandse versie"
 [STRINGTABLE 12]
 11280,1,"&Help"
 11281,1,"&Over..."
-11282,1,"&Inhoud\tF1"
-11283,1,"I&ndex..."
-11284,1,"&Zoeken..."
 
 [STRINGTABLE 13]
 11500,1,"Kopiëren\tCtrl+C"

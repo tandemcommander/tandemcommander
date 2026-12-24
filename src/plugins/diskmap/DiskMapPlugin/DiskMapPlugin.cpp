@@ -302,9 +302,6 @@ CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbs
     // obtain the interface providing customized Windows controls used in Salamander
     SalamanderGUI = salamander->GetSalamanderGUI();
 
-    // set the name of the help file
-    SalamanderGeneral->SetHelpFileName("diskmap.chm");
-
     CWindow::SetHInstance(DLLInstance, HLanguage);
 
     if (!CMainWindow::RegisterClass())
@@ -812,16 +809,7 @@ BOOL WINAPI CPluginInterfaceForMenuExt::ExecuteMenuItem(CSalamanderForOperations
     return FALSE;
 }
 
-BOOL WINAPI CPluginInterfaceForMenuExt::HelpForMenuItem(HWND parent, int id)
+BOOL WINAPI CPluginInterfaceForMenuExt::HelpForMenuItem(HWND /*parent*/, int /*id*/)
 {
-    int helpID = 0;
-    switch (id)
-    {
-    case MENUCMD_OPEN:
-        helpID = IDH_SHOWDISKMAP;
-        break;
-    }
-    if (helpID != 0)
-        SalamanderGeneral->OpenHtmlHelp(parent, HHCDisplayContext, helpID, FALSE);
-    return helpID != 0;
+    return FALSE; // feature 548: no manual is shipped
 }

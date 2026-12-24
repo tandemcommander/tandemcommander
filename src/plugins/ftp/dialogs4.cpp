@@ -564,7 +564,6 @@ CSrvTypeTestParserDlg::CSrvTypeTestParserDlg(HWND parent, CFTPParser* parser,
     ParseBorderX = 0;
     ReadBorderX = 0;
     CloseBorderX = 0;
-    HelpBorderX = 0;
     CloseBorderY = 0;
     ResultsSpacingX = 0;
     ResultsSpacingY = 0;
@@ -1011,7 +1010,6 @@ void CSrvTypeTestParserDlg::OnWMSize(int width, int height, BOOL notInitDlg, WPA
     HWND buttonParse = GetDlgItem(HWindow, IDB_PARSER_PARSELIST);
     HWND buttonRead = GetDlgItem(HWindow, IDB_PARSER_LOADLIST);
     HWND buttonClose = GetDlgItem(HWindow, IDOK);
-    HWND buttonHelp = GetDlgItem(HWindow, IDHELP);
     HWND results = GetDlgItem(HWindow, IDL_PARSER_COLUMNS);
 
     HDWP hdwp = HANDLES(BeginDeferWindowPos(8));
@@ -1030,9 +1028,6 @@ void CSrvTypeTestParserDlg::OnWMSize(int width, int height, BOOL notInitDlg, WPA
                                       SWP_NOZORDER | SWP_NOMOVE));
 
         hdwp = HANDLES(DeferWindowPos(hdwp, buttonClose, NULL, width - CloseBorderX, height - CloseBorderY, 0, 0,
-                                      SWP_NOZORDER | SWP_NOSIZE));
-
-        hdwp = HANDLES(DeferWindowPos(hdwp, buttonHelp, NULL, width - HelpBorderX, height - CloseBorderY, 0, 0,
                                       SWP_NOZORDER | SWP_NOSIZE));
 
         if (SizeBox != NULL)
@@ -1097,11 +1092,6 @@ CSrvTypeTestParserDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         ScreenToClient(HWindow, &p);
         CloseBorderX = r8.right - p.x;
         CloseBorderY = r8.bottom - p.y;
-        GetWindowRect(GetDlgItem(HWindow, IDHELP), &r9);
-        p.x = r9.left;
-        p.y = r9.top;
-        ScreenToClient(HWindow, &p);
-        HelpBorderX = r8.right - p.x;
         GetWindowRect(GetDlgItem(HWindow, IDL_PARSER_COLUMNS), &r10);
         ResultsSpacingX = r8.right - (r10.right - r10.left);
         ResultsSpacingY = r8.bottom - (r10.bottom - r10.top);

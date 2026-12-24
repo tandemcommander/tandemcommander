@@ -972,7 +972,7 @@ CSolveLowMemoryErr::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 // CConfigPageOperations
 //
 
-CConfigPageOperations::CConfigPageOperations() : CCommonPropSheetPage(NULL, HLanguage, IDD_CFGOPERATIONS, IDD_CFGOPERATIONS, PSP_HASHELP, NULL)
+CConfigPageOperations::CConfigPageOperations() : CCommonPropSheetPage(NULL, HLanguage, IDD_CFGOPERATIONS, IDD_CFGOPERATIONS, 0, NULL)
 {
 }
 
@@ -1014,7 +1014,7 @@ void CConfigPageOperations::Transfer(CTransferInfo& ti)
 // CConfigPageOperations2
 //
 
-CConfigPageOperations2::CConfigPageOperations2() : CCommonPropSheetPage(NULL, HLanguage, IDD_CFGOPERATIONS2, IDD_CFGOPERATIONS2, PSP_HASHELP, NULL)
+CConfigPageOperations2::CConfigPageOperations2() : CCommonPropSheetPage(NULL, HLanguage, IDD_CFGOPERATIONS2, IDD_CFGOPERATIONS2, 0, NULL)
 {
 }
 

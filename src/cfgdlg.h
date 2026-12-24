@@ -969,9 +969,6 @@ class CCfgPageKeyboard : public CCommonPropSheetPage
 {
 public:
     CCfgPageKeyboard();
-
-protected:
-    virtual INT_PTR DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam);
 };
 
 //

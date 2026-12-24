@@ -200,7 +200,6 @@ protected:
     int OptionsW;
     int ResultsY;
     int StatusHeight;
-    int AddY;
     int FoundItemsH;
 
     CStatusBar* StatusBar;

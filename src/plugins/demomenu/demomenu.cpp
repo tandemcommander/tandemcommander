@@ -123,9 +123,6 @@ CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbs
     // Acquire the interface providing customized Windows controls used in Salamander
     //  SalamanderGUI = salamander->GetSalamanderGUI();
 
-    // Register the name of the help file
-    SalamanderGeneral->SetHelpFileName("demomenu.chm");
-
     // Provide the basic plugin metadata
     salamander->SetBasicPluginData(LoadStr(IDS_PLUGINNAME), 0, VERSINFO_VERSION_NO_PLATFORM, VERSINFO_COPYRIGHT,
                                    LoadStr(IDS_PLUGIN_DESCRIPTION), PluginNameShort,

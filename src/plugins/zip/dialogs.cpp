@@ -278,16 +278,11 @@ INT_PTR CPackDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
         case IDC_CONFIG:
             return OnConfig(HIWORD(wParam), LOWORD(wParam), (HWND)lParam);
-
-        case IDHELP:
-            SalamanderGeneral->OpenHtmlHelp(Dlg, HHCDisplayContext, IDD_EXPACKOPTIONS, FALSE);
-            return TRUE;
         }
         break;
 
     case WM_HELP:
-        SalamanderGeneral->OpenHtmlHelp(Dlg, HHCDisplayContext, IDD_EXPACKOPTIONS, FALSE);
-        return TRUE;
+        return TRUE; // never let F1 reach the parent
 
     case WM_DESTROY:
         SubClassStatic(IDC_ARCHIVE, false);
@@ -865,16 +860,11 @@ INT_PTR CConfigDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
         case IDC_DEFAULT:
             return OnDefault(HIWORD(wParam), LOWORD(wParam), (HWND)lParam);
-
-        case IDHELP:
-            SalamanderGeneral->OpenHtmlHelp(Dlg, HHCDisplayContext, IDD_CONFIG, FALSE);
-            return TRUE;
         }
         break;
 
     case WM_HELP:
-        SalamanderGeneral->OpenHtmlHelp(Dlg, HHCDisplayContext, IDD_CONFIG, FALSE);
-        return TRUE;
+        return TRUE; // never let F1 reach the parent
     }
     return FALSE;
 }
@@ -2141,16 +2131,11 @@ CCreateSFXDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
         case IDC_ADVANCED:
             return OnAdvanced(HIWORD(wParam), LOWORD(wParam), (HWND)lParam);
-
-        case IDHELP:
-            SalamanderGeneral->OpenHtmlHelp(Dlg, HHCDisplayContext, IDD_CREATESFX, FALSE);
-            return TRUE;
         }
         break;
 
     case WM_HELP:
-        SalamanderGeneral->OpenHtmlHelp(Dlg, HHCDisplayContext, IDD_CREATESFX, FALSE);
-        return TRUE;
+        return TRUE; // never let F1 reach the parent
     }
     return FALSE;
 }

@@ -133,9 +133,6 @@ CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbs
     // get Salamander's general interface
     SalGeneral = salamander->GetSalamanderGeneral();
 
-    // set the help file name
-    SalGeneral->SetHelpFileName("checkver.chm");
-
     // set the basic plugin information
     salamander->SetBasicPluginData(LoadStr(IDS_PLUGINNAME),
                                    FUNCTION_CONFIGURATION | FUNCTION_LOADSAVECONFIGURATION,
@@ -524,16 +521,7 @@ BOOL CPluginInterfaceForMenuExt::ExecuteMenuItem(CSalamanderForOperationsAbstrac
 }
 
 BOOL WINAPI
-CPluginInterfaceForMenuExt::HelpForMenuItem(HWND parent, int id)
+CPluginInterfaceForMenuExt::HelpForMenuItem(HWND /*parent*/, int /*id*/)
 {
-    int helpID = 0;
-    switch (id)
-    {
-    case CM_CHECK_VERSION:
-        helpID = IDH_CHECKVER;
-        break;
-    }
-    if (helpID != 0)
-        SalGeneral->OpenHtmlHelp(parent, HHCDisplayContext, helpID, FALSE);
-    return helpID != 0;
+    return FALSE; // feature 548: no manual is shipped
 }

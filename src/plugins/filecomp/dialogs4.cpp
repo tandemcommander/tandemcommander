@@ -13,7 +13,7 @@ DWORD LastCfgPage;
 //
 
 CPropPageGeneral::CPropPageGeneral(CConfiguration* configuration, DWORD* changeFlag)
-    : CCommonPropSheetPage(NULL, HLanguage, IDD_CFGGENERAL, IDD_CFGGENERAL, PSP_HASHELP, NULL)
+    : CCommonPropSheetPage(NULL, HLanguage, IDD_CFGGENERAL, IDD_CFGGENERAL, 0, NULL)
 {
     CALL_STACK_MESSAGE1("CPropPageGeneral::CPropPageGeneral(, , , , )");
     HFont = NULL;
@@ -250,7 +250,7 @@ int CALLBACK CenterCallback(HWND HWindow, UINT uMsg, LPARAM lParam)
 CConfigurationDialog::CConfigurationDialog(HWND parent, CConfiguration* configuration,
                                            SALCOLOR* colors, CCompareOptions* options, DWORD* changeFlag)
     : CPropertyDialog(parent, HLanguage, LoadStrU8(IDS_CONFIGURATIONTITLE),
-                      LastCfgPage, PSH_HASHELP | PSH_NOAPPLYNOW | PSH_USECALLBACK, NULL, &LastCfgPage,
+                      LastCfgPage, PSH_NOAPPLYNOW | PSH_USECALLBACK, NULL, &LastCfgPage,
                       CenterCallback),
       Page1(configuration, changeFlag),
       Page2(colors, changeFlag, &Page1),

@@ -70,9 +70,7 @@ BOOL CPluginInterfaceForMenuExt::ExecuteMenuItem(CSalamanderForOperationsAbstrac
     return ret;
 };
 
-BOOL CPluginInterfaceForMenuExt::HelpForMenuItem(HWND parent, int id)
+BOOL CPluginInterfaceForMenuExt::HelpForMenuItem(HWND /*parent*/, int /*id*/)
 {
-    if (id == MID_RENAME)
-        SG->OpenHtmlHelp(parent, HHCDisplayContext, IDH_BATCHRENAME, FALSE);
-    return id == MID_RENAME;
+    return FALSE; // feature 548: no manual is shipped
 }

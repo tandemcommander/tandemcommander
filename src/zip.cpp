@@ -4982,7 +4982,7 @@ CSalamanderGeneral::GetImageListColorFlags()
     return ::GetImageListColorFlags();
 }
 
-void CSalamanderGeneral::SetHelpFileName(const char* chmName)
+void CSalamanderGeneral::SetHelpFileName(const char* chmName) // help way: the plug-in interface
 {
     CALL_STACK_MESSAGE_NONE
     if (chmName == NULL || *chmName == 0)
@@ -4991,6 +4991,7 @@ void CSalamanderGeneral::SetHelpFileName(const char* chmName)
         lstrcpyn(HelpFileName, chmName, MAX_PATH);
 }
 
+// help way: the plug-in interface
 BOOL CSalamanderGeneral::OpenHtmlHelp(HWND parent, CHtmlHelpCommand command, DWORD_PTR dwData, BOOL quiet)
 {
     CALL_STACK_MESSAGE4("CSalamanderGeneral::OpenHtmlHelp(, %d, %Iu, %d)", command, dwData, quiet);
@@ -4999,31 +5000,16 @@ BOOL CSalamanderGeneral::OpenHtmlHelp(HWND parent, CHtmlHelpCommand command, DWO
         TRACE_E("CSalamanderGeneral::OpenHtmlHelp(): plugin must call CSalamanderGeneral::SetHelpFileName() first!");
         return FALSE;
     }
-    else
-    {
-        return ::OpenHtmlHelp(HelpFileName, parent, command, dwData, quiet);
-    }
+    // feature 548: only for a plug-in that brings its own help file; without it FALSE and no box
+    return OpenPluginHelpFile(HelpFileName, parent, command, dwData, quiet); // help way: the plug-in interface
 }
 
+// help way: the plug-in interface
 BOOL CSalamanderGeneral::OpenHtmlHelpForSalamander(HWND parent, CHtmlHelpCommand command, DWORD_PTR dwData, BOOL quiet)
 {
     CALL_STACK_MESSAGE4("CSalamanderGeneral::OpenHtmlHelpForSalamander(, %d, %Iu, %d)", command, dwData, quiet);
-    DWORD_PTR newData = dwData;
-    if (command == HHCDisplayContext)
-    {
-        switch (dwData)
-        {
-        case HTMLHELP_SALID_PWDMANAGER:
-            newData = IDH_PWDMANAGER;
-            break; // password manager help
-        default:
-        {
-            TRACE_E("CSalamanderGeneral::OpenHtmlHelpForSalamander(): invalid dwData parameter, see allowed HTMLHELP_SALID_XXX constants.");
-            return FALSE;
-        }
-        }
-    }
-    return ::OpenHtmlHelp(NULL, parent, command, newData, quiet);
+    // feature 548: the program has no manual; the service stays for older plug-ins and shows nothing
+    return FALSE;
 }
 
 BOOL CSalamanderGeneral::PathsAreOnTheSameVolume(const char* path1, const char* path2,

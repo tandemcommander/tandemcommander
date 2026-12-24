@@ -79,17 +79,11 @@ CheckForMicrosoftSanfSerif()
 }
 */
 
-void WINAPI HTMLHelpCallback(HWND hWindow, UINT helpID)
-{
-    SG->OpenHtmlHelp(hWindow, HHCDisplayContext, helpID, FALSE);
-}
-
 BOOL InitDialogs()
 {
     CALL_STACK_MESSAGE1("InitDialogs()");
     if (!InitializeWinLib("RegEdt", DLLInstance))
         return FALSE;
-    SetupWinLibHelp(HTMLHelpCallback);
     SetupWinLibTheme(SG); // feature 036: dark theme for WinLib dialogs
 
     if (!CreateEnvFont())

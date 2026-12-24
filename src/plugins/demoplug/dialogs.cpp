@@ -68,7 +68,7 @@ void CCommonPropSheetPage::NotifDlgJustCreated()
 //
 
 CConfigPageFirst::CConfigPageFirst()
-    : CCommonPropSheetPage(NULL, HLanguage, IDD_CFGPAGEFIRST, IDD_CFGPAGEFIRST, PSP_HASHELP, NULL)
+    : CCommonPropSheetPage(NULL, HLanguage, IDD_CFGPAGEFIRST, IDD_CFGPAGEFIRST, 0, NULL)
 {
 }
 
@@ -133,7 +133,7 @@ void CConfigPageSecond::Transfer(CTransferInfo& ti)
 //
 
 CConfigPageViewer::CConfigPageViewer()
-    : CCommonPropSheetPage(NULL, HLanguage, IDD_CFGPAGEVIEWER, IDD_CFGPAGEVIEWER, PSP_HASHELP, NULL)
+    : CCommonPropSheetPage(NULL, HLanguage, IDD_CFGPAGEVIEWER, IDD_CFGPAGEVIEWER, 0, NULL)
 {
 }
 
@@ -193,7 +193,7 @@ int CALLBACK CenterCallback(HWND HWindow, UINT uMsg, LPARAM lParam)
 
 CConfigDialog::CConfigDialog(HWND parent)
     : CPropertyDialog(parent, HLanguage, LoadStr(IDS_CFG_TITLE),
-                      LastCfgPage, PSH_USECALLBACK | PSH_NOAPPLYNOW | PSH_HASHELP,
+                      LastCfgPage, PSH_USECALLBACK | PSH_NOAPPLYNOW,
                       NULL, &LastCfgPage, CenterCallback)
 {
     Add(&PageFirst);

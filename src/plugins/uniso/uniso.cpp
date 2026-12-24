@@ -228,9 +228,6 @@ CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbs
 
     SalamanderSafeFile = salamander->GetSalamanderSafeFile();
 
-    // set the name of the help file
-    SalamanderGeneral->SetHelpFileName("uniso.chm");
-
     SalamanderGeneral->GetConfigParameter(SALCFG_SORTBYEXTDIRSASFILES, &SortByExtDirsAsFiles,
                                           sizeof(SortByExtDirsAsFiles), NULL);
 

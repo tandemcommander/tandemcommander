@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\undelete\undelete.atp"
 TEXTVERSION,"1.11 (x64)"
-VERSION,"1,1,1,199"
+VERSION,"1,1,1,200"
 
 [TRANSLATION]
 LANGID,1051
@@ -29,9 +29,8 @@ COMMENT,"Slovenská verzia"
 1107,7,244,184,10,1,"Zob&raziť prázdne adresáre"
 1108,7,256,184,10,1,"Zobraziť &metasúbory"
 1109,7,268,184,10,1,"Od&hadnúť poškodenie súborov"
-1,278,264,50,14,0,"OK"
-2,332,264,50,14,1,"Zrušiť"
-9,386,264,50,14,1,"Nápoveda"
+1,332,264,50,14,0,"OK"
+2,386,264,50,14,1,"Zrušiť"
 
 [DIALOG 1200]
 353,102,1,"Obnovenie súborov a adresárov"
@@ -61,9 +60,8 @@ COMMENT,"Slovenská verzia"
 1403,7,39,246,10,1,"&Vždy použiť predchádzajúci cluster skenovaných informácií na FAT"
 1404,7,50,246,10,1,"Nezobraziť upozornenie pri obnovení do &rovnakého logického disku"
 1405,7,61,246,10,1,"Nezobraziť upozornenie pri obnovení š&ifrovaného súboru na FAT alebo exFAT"
-1,91,80,50,14,0,"OK"
-2,146,80,50,14,1,"Zrušiť"
-9,201,80,50,14,1,"Nápoveda"
+1,146,80,50,14,0,"OK"
+2,201,80,50,14,1,"Zrušiť"
 
 [DIALOG 1500]
 276,95,1,"Obnovenie šifrovaného súboru zo zálohy"
@@ -71,9 +69,8 @@ COMMENT,"Slovenská verzia"
 1201,7,41,262,8,1,"&Obnoviť %s do:"
 1501,7,51,244,14,1,""
 1402,255,51,14,14,0,"..."
-1,57,74,50,14,0,"OK"
-2,113,74,50,14,1,"Zrušiť"
-9,169,74,50,14,1,"Nápoveda"
+1,85,74,50,14,0,"OK"
+2,141,74,50,14,1,"Zrušiť"
 
 [STRINGTABLE 0]
 1,1,"Obnovenie súborov a adresárov"

@@ -415,11 +415,6 @@ BOOL CreateEnvFont()
     return TRUE;
 }
 
-void WINAPI HTMLHelpCallback(HWND hWindow, UINT helpID)
-{
-    SG->OpenHtmlHelp(hWindow, HHCDisplayContext, helpID, FALSE);
-}
-
 BOOL InitDialogs()
 {
     CALL_STACK_MESSAGE1("InitDialogs()");
@@ -431,7 +426,6 @@ BOOL InitDialogs()
     if (!InitializeWinLib("FILECOMP", DLLInstance))
         return FALSE;
     SetWinLibStrings(LoadStrU8(IDS_INVALIDNUMBER), LoadStrU8(IDS_PLUGINNAME));
-    SetupWinLibHelp(HTMLHelpCallback);
     SetupWinLibTheme(SG); // feature 036: dark theme for WinLib dialogs
     if (!CWindow::RegisterUniversalClass(
             CS_DBLCLKS, 0, 0, DLLInstance,

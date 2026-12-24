@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\regedt\regedt.atp"
 TEXTVERSION,"1.14 (x64)"
-VERSION,"1,1,4,199"
+VERSION,"1,1,4,200"
 
 [TRANSLATION]
 LANGID,1043
@@ -56,7 +56,6 @@ COMMENT,"Nederlandse versie"
 1,268,7,50,14,1,"N&u zoeken"
 701,6,27,42,8,1,"Zoe&ken in:"
 137,61,25,202,132,1,""
-9,268,24,50,14,1,"He&lp"
 139,258,42,60,12,1,"&Opties weergeven"
 140,61,42,90,12,1,"Su&bsleutels opnemen"
 141,6,60,50,8,1,"Zoeken naar:"

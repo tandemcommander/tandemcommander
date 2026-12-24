@@ -242,8 +242,6 @@ CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbs
 
     CALL_STACK_MESSAGE1("SalamanderPluginEntry()");
 
-    SG->SetHelpFileName("filecomp.chm");
-
     if (!InitDialogs())
     {
         ReleaseLCUtils();
@@ -875,18 +873,9 @@ BOOL CPluginInterfaceForMenu::ExecuteMenuItem(CSalamanderForOperationsAbstract* 
 }
 
 BOOL WINAPI
-CPluginInterfaceForMenu::HelpForMenuItem(HWND parent, int id)
+CPluginInterfaceForMenu::HelpForMenuItem(HWND /*parent*/, int /*id*/)
 {
-    int helpID = 0;
-    switch (id)
-    {
-    case MID_COMPAREFILES:
-        helpID = IDH_COMPAREFILES;
-        break;
-    }
-    if (helpID != 0)
-        SG->OpenHtmlHelp(parent, HHCDisplayContext, helpID, FALSE);
-    return helpID != 0;
+    return FALSE; // feature 548: no manual is shipped
 }
 
 // ****************************************************************************

@@ -661,7 +661,7 @@ void CColumnsDialog::OnMove(BOOL up)
 
 void CColumnsDialog::RecalcLayout(DWORD NewDlgW, DWORD NewDlgH)
 {
-    static int moveIDs[] = {IDOK, IDCANCEL, IDHELP};
+    static int moveIDs[] = {IDOK, IDCANCEL};
     RECT r;
     HWND hControl;
     HDWP hdwp = BeginDeferWindowPos(SizeOf(moveIDs) + 3);

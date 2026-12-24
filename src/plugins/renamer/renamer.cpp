@@ -216,9 +216,6 @@ CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbs
     SG = salamander->GetSalamanderGeneral();
     SalGUI = salamander->GetSalamanderGUI();
 
-    // set the help file name
-    SG->SetHelpFileName("renamer.chm");
-
     if (!InitDialogs())
         return NULL;
 

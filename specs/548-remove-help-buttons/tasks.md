@@ -57,8 +57,8 @@
 ## Phase 8: Polish
 
 - [ ] T020 Two-stage translation refresh of the touched modules: translations/*/ (FR-005, FR-011)
-- [ ] T021 Build full, encoding guard, saltests, the switched-off plug-ins compile, dlgdiff548 and the probe in English, Czech, German, both themes: specs/548-remove-help-buttons/probe/ (SC-001 to SC-003)
-- [ ] T022 Dead sources of the manual's button in the backlog's checklist and documents: specs/548-remove-help-buttons/fix-log.md, architecture/ (scaling owed to a person)
+- [ ] T021 Build full, encoding guard, saltests, the switched-off plug-ins compile, dlgdiff548 and the probe in English, Czech, German, both themes, with rows for About and the version check: specs/548-remove-help-buttons/probe/ (SC-001 to SC-003, FR-007)
+- [ ] T022 Documents that describe the Help buttons or the help services: architecture/, specs/548-remove-help-buttons/fix-log.md; a real change of the scaling goes to the release checklist
 
 ## Dependencies
 

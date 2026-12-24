@@ -996,19 +996,6 @@ BOOL CPlugins::ExecuteMenuItem(CFilesWindow* panel, HWND parent, int suid)
     return FALSE;
 }
 
-BOOL CPlugins::HelpForMenuItem(HWND parent, int suid)
-{
-    BOOL helpDisplayed;
-    int i;
-    for (i = 0; i < Data.Count; i++)
-    {
-        CPluginData* pluginData = Data[i];
-        if (pluginData->HelpForMenuItem(parent, i, suid, helpDisplayed))
-            return helpDisplayed; // processed, stop
-    }
-    return FALSE;
-}
-
 HIMAGELIST
 CPlugins::CreateIconsList(BOOL gray)
 {

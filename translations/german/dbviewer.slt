@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\dbviewer\dbviewer.atp"
 TEXTVERSION,"1.24 (x64)"
-VERSION,"1,2,4,198"
+VERSION,"1,2,4,200"
 
 [TRANSLATION]
 LANGID,1031
@@ -24,18 +24,16 @@ COMMENT,"Deutsche Version"
 12223,14,58,91,12,1,"Beim &Beenden speichern"
 12224,107,58,165,12,1,"Wie &Position des Tandem Commander Hauptfensters"
 12225,13,85,62,14,1,"CSV Optionen..."
-1,113,85,50,14,0,"OK"
-2,168,85,50,14,1,"Abbrechen"
-9,223,85,50,14,1,"Hilfe"
+1,168,85,50,14,0,"OK"
+2,223,85,50,14,1,"Abbrechen"
 
 [DIALOG 12240]
 282,178,1,"Felder"
 12241,6,6,270,142,1,""
 13000,4,153,274,1,1,""
 12242,6,159,103,14,1,"&Standard wiederherstellen"
-1,115,159,50,14,0,"OK"
-2,170,159,50,14,1,"Abbrechen"
-9,225,159,50,14,1,"Hilfe"
+1,170,159,50,14,0,"OK"
+2,225,159,50,14,1,"Abbrechen"
 
 [DIALOG 12250]
 303,137,1,"CSV Optionen"
@@ -56,9 +54,8 @@ COMMENT,"Deutsche Version"
 12263,215,18,60,12,1,"Automatisch"
 12265,215,32,74,12,1,"Spaltennamen"
 12266,215,46,60,12,1,"Daten"
-1,136,118,50,14,0,"OK"
-2,191,118,50,14,1,"Abbrechen"
-9,246,118,50,14,1,"Hilfe"
+1,191,118,50,14,0,"OK"
+2,246,118,50,14,1,"Abbrechen"
 12252,6,118,63,14,1,"Als &Standard"
 
 [DIALOG 12300]
@@ -74,9 +71,8 @@ COMMENT,"Deutsche Version"
 12305,113,65,81,12,1,"&Groß-/Kleinschreibung"
 12306,113,77,86,12,1,"&Regulärer Ausdruck"
 13004,8,102,194,1,1,""
-1,20,110,50,14,0,"OK"
-2,80,110,50,14,1,"Abbrechen"
-9,140,110,50,14,1,"Hilfe"
+1,50,110,50,14,0,"OK"
+2,110,110,50,14,1,"Abbrechen"
 
 [DIALOG 12400]
 123,54,1,"Gehe zu Satz"
@@ -206,9 +202,6 @@ COMMENT,"Deutsche Version"
 [STRINGTABLE 12]
 11280,1,"&Hilfe"
 11281,1,"Ü&ber..."
-11282,1,"&Inhalt\tF1"
-11283,1,"In&dex..."
-11284,1,"&Suchen..."
 
 [STRINGTABLE 13]
 11500,1,"Kopieren\tStrg+C"

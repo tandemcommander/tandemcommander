@@ -133,32 +133,6 @@ DWORD GetModuleFileNameU8(HMODULE module, char* buf, DWORD bufSize)
     return 0;
 }
 
-// universal callback for our MessageBox when the user clicks the HELP button
-// should be called, for example, like this:
-//    MSGBOXEX_PARAMS params;
-//    params.Flags = MSGBOXEX_OK | MSGBOXEX_HELP | MSGBOXEX_ICONEXCLAMATION;
-//    params.ContextHelpId = IDH_LICENSE;
-//    params.HelpCallback = MessageBoxHelpCallback;
-void CALLBACK MessageBoxHelpCallback(LPHELPINFO helpInfo)
-{
-    OpenHtmlHelp(NULL, MainWindow->HWindow, HHCDisplayContext, (UINT)helpInfo->dwContextId, FALSE); // MSGBOXEX_PARAMS::ContextHelpId
-}
-
-CSalamanderHelp SalamanderHelp;
-
-void CSalamanderHelp::OnHelp(HWND hWindow, UINT helpID, HELPINFO* helpInfo,
-                             BOOL ctrlPressed, BOOL shiftPressed)
-{
-    if (!ctrlPressed && !shiftPressed)
-    {
-        OpenHtmlHelp(NULL, hWindow, HHCDisplayContext, helpID, FALSE);
-    }
-}
-
-void CSalamanderHelp::OnContextMenu(HWND hWindow, WORD xPos, WORD yPos)
-{
-}
-
 typedef struct tagHH_LAST_ERROR
 {
     int cbStruct;
@@ -166,11 +140,9 @@ typedef struct tagHH_LAST_ERROR
     BSTR description;
 } HH_LAST_ERROR;
 
-BOOL OpenHtmlHelp(char* helpFileName, HWND parent, CHtmlHelpCommand command, DWORD_PTR dwData, BOOL quiet)
+// help way: a help file brought by a plug-in
+BOOL OpenPluginHelpFile(const char* helpFileName, HWND parent, CHtmlHelpCommand command, DWORD_PTR dwData, BOOL quiet)
 {
-    //  SalMessageBox(parent, "This beta version doesn't contain help.\nPlease wait for the next beta version.",
-    //                "Open Salamander Help", MB_OK | MB_ICONINFORMATION);
-
     HANDLES(EnterCriticalSection(&OpenHtmlHelpCS));
 
     char helpPath[MAX_PATH + 50];
@@ -186,17 +158,17 @@ BOOL OpenHtmlHelp(char* helpFileName, HWND parent, CHtmlHelpCommand command, DWO
         }
         if (helpSubdir[0] == 0)
         {
-            TRACE_E("OpenHtmlHelp(): unable to get (or empty) SLGHelpDir!");
+            TRACE_E("OpenPluginHelpFile(): unable to get (or empty) SLGHelpDir!");
             strcpy(helpSubdir, "english");
         }
         BOOL ok = FALSE;
         // feature 069 (F-P1-10): the ANSI GetModuleFileName returned the install
         // directory in the code page and DirExists below is the strict UTF-8
         // facade, so on an install path with a non-ASCII character (or a
-        // portable copy under such a path) F1 reported that help cannot be
+        // portable copy under such a path) the help of a plug-in was not
         // found although help\english\ sits right next to the executable.
         // The whole chain moves: this producer, the search below, and the
-        // HtmlHelp call at the end of the function.
+        // call of the help viewer at the end of the function.
         if (GetModuleFileNameU8(HInstance, CurrentHelpDir, MAX_PATH) != 0 &&
             CutDirectory(CurrentHelpDir) &&
             SalPathAppend(CurrentHelpDir, "help", MAX_PATH) &&
@@ -253,13 +225,7 @@ BOOL OpenHtmlHelp(char* helpFileName, HWND parent, CHtmlHelpCommand command, DWO
             CurrentHelpDir[0] = 0;
 
             HANDLES(LeaveCriticalSection(&OpenHtmlHelpCS));
-
-            if (!quiet)
-            {
-                SalMessageBox(parent, LoadStrU8(IDS_FAILED_TO_FIND_HELP),
-                              LoadStrU8(IDS_HELPERROR), MB_OK | MB_ICONEXCLAMATION);
-            }
-            return FALSE;
+            return FALSE; // feature 548: no box - a missing help is the normal state
         }
     }
 
@@ -314,27 +280,15 @@ BOOL OpenHtmlHelp(char* helpFileName, HWND parent, CHtmlHelpCommand command, DWO
 
     default:
     {
-        TRACE_E("OpenHtmlHelp(): unknown command = " << command);
+        TRACE_E("OpenPluginHelpFile(): unknown command = " << command);
         return FALSE;
     }
-    }
-
-    if (helpFileName != NULL) // plugin help: to open the window in the right position
-    {                         // with remembered Favorites, we must open "salamand.chm" first (then
-                              // the plugin help opens in this same window)
-        lstrcpyn(helpPath, CurrentHelpDir, MAX_PATH);
-        WCHAR mainHelpW[MAX_PATH + 50];
-        if (SalPathAppend(helpPath, "salamand.chm", MAX_PATH) &&
-            FileExists(helpPath) && SalU8ToW(helpPath, -1, mainHelpW, _countof(mainHelpW)) != 0)
-        {
-            HtmlHelpW(NULL, mainHelpW, HH_DISPLAY_TOC, 0); // ignore potential error; feature 520: wide (UTF-8 path)
-        }
     }
 
     BOOL ret = FALSE;
 
     lstrcpyn(helpPath, CurrentHelpDir, MAX_PATH);
-    if (SalPathAppend(helpPath, helpFileName == NULL ? "salamand.chm" : helpFileName, MAX_PATH) &&
+    if (SalPathAppend(helpPath, helpFileName, MAX_PATH) &&
         FileExists(helpPath))
     {
         // feature 069 (F-P1-10): helpPath is UTF-8 (see the note above) and the
@@ -348,17 +302,18 @@ BOOL OpenHtmlHelp(char* helpFileName, HWND parent, CHtmlHelpCommand command, DWO
                            SalU8ToW(helpPath, -1, helpPathW, _countof(helpPathW)) != 0;
         HWND helpWnd;
         if (useWideHelp)
-            helpWnd = HtmlHelpW(NULL, helpPathW, uCommand, dwData);
+            helpWnd = HtmlHelpW(NULL, helpPathW, uCommand, dwData); // help way: a help file brought by a plug-in
         else
         {
 #pragma warning(suppress : 4995) // code-page call: a plug-in's help topic or search text is code-page text only the A entry point reads (feature 069 limit); plugin-ansi-services-interface-decision
-            helpWnd = HtmlHelpA(NULL, helpPath, uCommand, dwData);
+            helpWnd = HtmlHelpA(NULL, helpPath, uCommand, dwData); // help way: a help file brought by a plug-in
         }
         if (helpWnd == NULL)
         {
             BOOL errorHandled = FALSE;
             HH_LAST_ERROR lasterror;
             lasterror.cbStruct = sizeof(lasterror);
+            // help way: a help file brought by a plug-in
             if (HtmlHelpW(NULL, NULL, HH_GET_LAST_ERROR, (DWORD_PTR)&lasterror) != NULL) // no path: the same struct for A and W
             {
                 // Only report an error if we found one:
@@ -392,15 +347,7 @@ BOOL OpenHtmlHelp(char* helpFileName, HWND parent, CHtmlHelpCommand command, DWO
             ret = TRUE;
         }
     }
-    else
-    {
-        if (!quiet)
-        {
-            SalMessageBox(parent, LoadStrU8(IDS_FAILED_TO_FIND_HELP),
-                          LoadStrU8(IDS_HELPERROR), MB_OK | MB_ICONEXCLAMATION);
-        }
-    }
-    return ret;
+    return ret; // feature 548: no box when the plug-in's file is not there
 }
 
 //****************************************************************************
@@ -3021,8 +2968,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
         if (readingUMIcons) // new icons are on their way to the user menu; show them after configuration is done (on OK reload icons again so newly added ones are read as well)
             UserMenuIconBkgndReader.BeginUserMenuIconsInUse();
         CConfigurationDlg dlg(HWindow, UserMenuItems, (int)wParam, (int)lParam);
-        int res = dlg.Execute(LoadStrU8(IDS_BUTTON_OK), LoadStrU8(IDS_BUTTON_CANCEL),
-                              LoadStrU8(IDS_BUTTON_HELP));
+        int res = dlg.Execute(LoadStrU8(IDS_BUTTON_OK), LoadStrU8(IDS_BUTTON_CANCEL));
         if (readingUMIcons)
             UserMenuIconBkgndReader.EndUserMenuIconsInUse();
 
@@ -3048,36 +2994,6 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
         // if MainWindow is not yet visible, disable entering the Window menu
         if (wParam == SC_KEYMENU && !IsWindowVisible(HWindow))
             return 0;
-
-        // set status bar as appropriate
-        UINT nItemID = wParam != CM_ALWAYSONTOP ? ((UINT)wParam & 0xFFF0) : (UINT)wParam;
-
-        // don't interfere with system commands if not in help mode
-        if (HelpMode)
-        {
-            switch (nItemID)
-            {
-            case SC_SIZE:
-            case SC_MOVE:
-            case SC_MINIMIZE:
-            case SC_MAXIMIZE:
-            case SC_NEXTWINDOW:
-            case SC_PREVWINDOW:
-            case SC_CLOSE:
-            case SC_RESTORE:
-            case SC_TASKLIST:
-            {
-                OpenHtmlHelp(NULL, HWindow, HHCDisplayContext, IDH_SYSMENUCMDS, FALSE);
-                return 0;
-            }
-
-            case CM_ALWAYSONTOP:
-            {
-                OpenHtmlHelp(NULL, HWindow, HHCDisplayContext, nItemID, FALSE);
-                return 0;
-            }
-            }
-        }
 
         if (wParam == CM_ALWAYSONTOP)
             WindowProc(WM_COMMAND, wParam, lParam); // pass it on
@@ -3124,62 +3040,6 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
 
     case WM_COMMAND:
     {
-        if (HelpMode && (HWND)lParam == NULL && LOWORD(wParam) != CM_HELP_CONTEXT)
-        {
-            DWORD id = LOWORD(wParam);
-
-            if (id >= CM_PLUGINCMD_MIN && id <= CM_PLUGINCMD_MAX)
-            { // command of a plugin (submenu of Plugins menu)
-                if (Plugins.HelpForMenuItem(HWindow, LOWORD(wParam)))
-                    return 0;
-                else
-                    id = CM_LAST_PLUGIN_CMD; // if the plugin has no help, show Salamander's help "Using Plugins"
-            }
-
-            // adjust ranges to their first value
-            if (id > CM_USERMENU_MIN && id <= CM_USERMENU_MAX)
-                id = CM_USERMENU_MIN;
-            if (id > CM_DRIVEBAR_MIN && id <= CM_DRIVEBAR_MAX)
-                id = CM_DRIVEBAR_MIN;
-            if (id > CM_DRIVEBAR2_MIN && id <= CM_DRIVEBAR2_MAX)
-                id = CM_DRIVEBAR2_MIN;
-            if (id > CM_PLUGINCFG_MIN && id <= CM_PLUGINCFG_MAX)
-                id = CM_PLUGINCFG_MIN;
-            if (id > CM_PLUGINABOUT_MIN && id <= CM_PLUGINABOUT_MAX)
-                id = CM_PLUGINABOUT_MIN;
-
-            if (id > CM_ACTIVEMODE_1 && id <= CM_ACTIVEMODE_10)
-                id = CM_ACTIVEMODE_1;
-            if (id > CM_LEFTMODE_1 && id <= CM_LEFTMODE_10)
-                id = CM_LEFTMODE_1;
-            if (id > CM_RIGHTMODE_1 && id <= CM_RIGHTMODE_10)
-                id = CM_RIGHTMODE_1;
-
-            if (id > CM_LEFTSORTBY_MIN && id <= CM_LEFTSORTBY_MAX)
-                id = CM_LEFTSORTBY_MIN;
-            if (id > CM_RIGHTSORTBY_MIN && id <= CM_RIGHTSORTBY_MAX)
-                id = CM_RIGHTSORTBY_MIN;
-
-            if (id > CM_LEFTHOTPATH_MIN && id <= CM_LEFTHOTPATH_MAX)
-                id = CM_LEFTHOTPATH_MIN;
-            if (id > CM_RIGHTHOTPATH_MIN && id <= CM_RIGHTHOTPATH_MAX)
-                id = CM_RIGHTHOTPATH_MIN;
-
-            if (id > CM_LEFTHISTORYPATH_MIN && id <= CM_LEFTHISTORYPATH_MAX)
-                id = CM_LEFTHISTORYPATH_MIN;
-            if (id > CM_RIGHTHISTORYPATH_MIN && id <= CM_RIGHTHISTORYPATH_MAX)
-                id = CM_RIGHTHISTORYPATH_MIN;
-
-            if (id > CM_CODING_MIN && id <= CM_CODING_MAX)
-                id = CM_CODING_MIN;
-
-            if (id > CM_NEWMENU_MIN && id <= CM_NEWMENU_MAX)
-                id = CM_NEWMENU_MIN;
-
-            OpenHtmlHelp(NULL, HWindow, HHCDisplayContext, id, FALSE);
-
-            return 0;
-        }
         CFilesWindow* activePanel = GetActivePanel();
         if (activePanel == NULL || LeftPanel == NULL || RightPanel == NULL)
         {
@@ -3675,64 +3535,9 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
 
         switch (LOWORD(wParam))
         {
-        case CM_HELP_CONTEXT:
-        {
-            OnContextHelp();
-            return 0;
-        }
-
-            /*
-        case CM_HELP_KEYBOARD:
-        {
-          ShellExecute(HWindow, "open", "https://www.altap.cz/salam_en/features/keyboard.html", NULL, NULL, SW_SHOWNORMAL);
-          return 0;
-        }
-*/
         case CM_FORUM:
         {
             ShellExecuteW(HWindow, L"open", L"https://github.com/tandemcommander/tandemcommander/issues", NULL, NULL, SW_SHOWNORMAL);
-            return 0;
-        }
-
-        case CM_HELP_CONTENTS:
-        case CM_HELP_SEARCH:
-        case CM_HELP_INDEX:
-        case CM_HELP_KEYBOARD:
-        {
-            CHtmlHelpCommand command;
-            DWORD_PTR dwData = 0;
-            switch (LOWORD(wParam))
-            {
-            case CM_HELP_CONTENTS:
-            {
-                OpenHtmlHelp(NULL, HWindow, HHCDisplayTOC, 0, TRUE); // we don't want two message boxes in a row
-                command = HHCDisplayContext;
-                dwData = IDH_INTRODUCTION;
-                break;
-            }
-
-            case CM_HELP_INDEX:
-            {
-                command = HHCDisplayIndex;
-                break;
-            }
-
-            case CM_HELP_SEARCH:
-            {
-                command = HHCDisplaySearch;
-                break;
-            }
-
-            case CM_HELP_KEYBOARD:
-            {
-                command = HHCDisplayContext;
-                dwData = CM_HELP_KEYBOARD;
-                break;
-            }
-            }
-
-            OpenHtmlHelp(NULL, HWindow, command, dwData, FALSE);
-
             return 0;
         }
 
@@ -5213,11 +5018,9 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
                 MSGBOXEX_PARAMS params;
                 memset(&params, 0, sizeof(params));
                 params.HParent = HWindow;
-                params.Flags = MSGBOXEX_OK | MSGBOXEX_HELP | MSGBOXEX_ICONEXCLAMATION;
+                params.Flags = MSGBOXEX_OK | MSGBOXEX_ICONEXCLAMATION;
                 params.Caption = LoadStrU8(IDS_POLICIESRESTRICTION_TITLE);
                 params.Text = LoadStrU8(IDS_POLICIESRESTRICTION);
-                params.ContextHelpId = IDH_GROUPPOLICY;
-                params.HelpCallback = MessageBoxHelpCallback;
                 SalMessageBoxEx(&params);
                 return 0;
             }
@@ -5241,11 +5044,9 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
                 MSGBOXEX_PARAMS params;
                 memset(&params, 0, sizeof(params));
                 params.HParent = HWindow;
-                params.Flags = MSGBOXEX_OK | MSGBOXEX_HELP | MSGBOXEX_ICONEXCLAMATION;
+                params.Flags = MSGBOXEX_OK | MSGBOXEX_ICONEXCLAMATION;
                 params.Caption = LoadStrU8(IDS_POLICIESRESTRICTION_TITLE);
                 params.Text = LoadStrU8(IDS_POLICIESRESTRICTION);
-                params.ContextHelpId = IDH_GROUPPOLICY;
-                params.HelpCallback = MessageBoxHelpCallback;
                 SalMessageBoxEx(&params);
                 return 0;
             }
@@ -6298,11 +6099,6 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
     {
         if (HasLockedUI())
             break;
-        if (HelpMode)
-        {
-            SetCursor(HHelpCursor);
-            return TRUE;
-        }
         POINT p, p2;
         GetCursorPos(&p);
         p2 = p;
@@ -6862,7 +6658,6 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
             CacheNextSetFocus = TRUE; // for a smooth switch to Salamander; otherwise focus would be drawn aggressively (like old versions)
         else
             SuppressToolTipOnCurrentMousePos(); // suppress an unwanted tooltip when switching to the window
-        ExitHelpMode();
 
         // ensure hiding/showing the Wait window if it exists
         ShowSafeWaitWindow(active != WA_INACTIVE);

@@ -3255,6 +3255,9 @@ public:
     // prikazu HTML helpu, viz HHCDisplayXXX
     // lze volat z libovolneho threadu
     // poznamka: zobrazeni helpu Salamandera viz OpenHtmlHelpForSalamander
+    // note (feature 548): Tandem Commander ships no manual. The call opens the file set by SetHelpFileName()
+    // when the plug-in brings it into the help folder; otherwise it returns FALSE and shows no box, whatever
+    // 'quiet' says. Do not offer a Help button, menu item or key unless your plug-in brings the file.
     virtual BOOL WINAPI OpenHtmlHelp(HWND parent, CHtmlHelpCommand command, DWORD_PTR dwData,
                                      BOOL quiet) = 0;
 
@@ -3486,6 +3489,7 @@ public:
     // 'dwData' je parametr prikazu HTML helpu, viz HHCDisplayXXX; pokud je command==HHCDisplayContext,
     // musi byt hodnota 'dwData' z rodiny konstant HTMLHELP_SALID_XXX
     // lze volat z libovolneho threadu
+    // note (feature 548): the program has no manual - always returns FALSE and shows nothing
     virtual BOOL WINAPI OpenHtmlHelpForSalamander(HWND parent, CHtmlHelpCommand command, DWORD_PTR dwData, BOOL quiet) = 0;
 
     //

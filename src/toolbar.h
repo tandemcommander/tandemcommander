@@ -95,7 +95,6 @@ protected:
     BOOL InserMarkAfter;
     BOOL MouseIsTracked;  // je mys sledovana pomoci TrackMouseEvent?
     DWORD DropDownUpTime; // cas v [ms], kdy byl odmackunt drop down, pro ochranu pred novym zamacknutim
-    BOOL HelpMode;        // Salamander je Shift+F1 (ctx help) rezimu a toolbar by mel vysvitit i disabled polozky pod kurzorem
 
 public:
     //

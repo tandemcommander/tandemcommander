@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\regedt\regedt.atp"
 TEXTVERSION,"1.14 (x64)"
-VERSION,"1,1,4,199"
+VERSION,"1,1,4,200"
 
 [TRANSLATION]
 LANGID,3082
@@ -56,7 +56,6 @@ COMMENT,"Versión en español"
 1,268,7,50,14,1,"B&uscar ahora"
 701,6,27,41,8,1,"&Mirar en:"
 137,61,25,202,132,1,""
-9,268,24,50,14,1,"&Ayuda"
 139,258,42,60,12,1,"Ver &opciones"
 140,61,42,86,12,1,"&Incluir subclaves"
 141,6,60,41,8,1,"Mirar en:"

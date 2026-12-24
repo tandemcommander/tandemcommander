@@ -129,11 +129,6 @@ int WINAPI SalamanderPluginGetReqVer()
     return LAST_VERSION_OF_SALAMANDER;
 }
 
-void WINAPI HTMLHelpCallback(HWND hWindow, UINT helpID)
-{
-    SalamanderGeneral->OpenHtmlHelp(hWindow, HHCDisplayContext, helpID, FALSE);
-}
-
 CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbstract* salamander)
 {
     // set SalamanderDebug for "dbg.h"
@@ -163,9 +158,6 @@ CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbs
     // obtain the interface that provides customized Windows controls used in Salamander
     SalamanderGUI = salamander->GetSalamanderGUI();
 
-    // set the help file name
-    SalamanderGeneral->SetHelpFileName("7zip.chm");
-
     SalamanderGeneral->GetConfigParameter(SALCFG_SORTBYEXTDIRSASFILES, &SortByExtDirsAsFiles,
                                           sizeof(SortByExtDirsAsFiles), NULL);
 
@@ -175,7 +167,6 @@ CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbs
     if (!InitializeWinLib("7zip", DLLInstance))
         return NULL;
     SetWinLibStrings("Invalid number!", LoadStrU8(IDS_PLUGINNAME));
-    SetupWinLibHelp(HTMLHelpCallback);
     SetupWinLibTheme(SalamanderGeneral); // feature 036: dark theme for WinLib dialogs
 
     // set the basic plugin information
@@ -1700,18 +1691,9 @@ BOOL CPluginInterfaceForMenuExt::ExecuteMenuItem(CSalamanderForOperationsAbstrac
     return FALSE;
 }
 
-BOOL CPluginInterfaceForMenuExt::HelpForMenuItem(HWND parent, int id)
+BOOL CPluginInterfaceForMenuExt::HelpForMenuItem(HWND /*parent*/, int /*id*/)
 {
-    int helpID = 0;
-    switch (id)
-    {
-    case IDM_TESTARCHIVE:
-        helpID = IDH_TESTARCHIVE;
-        break;
-    }
-    if (helpID != 0)
-        SalamanderGeneral->OpenHtmlHelp(parent, HHCDisplayContext, helpID, FALSE);
-    return helpID != 0;
+    return FALSE; // feature 548: no manual is shipped
 }
 
 // ****************************************************************************

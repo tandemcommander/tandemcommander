@@ -81,9 +81,8 @@ COMMENT,"Magyar változat"
 312,4,237,209,1,1,""
 136,11,242,202,12,1,"E&zek használata a jövőbeni összehasonlításokhoz"
 313,4,257,209,1,1,""
-1,48,266,50,14,0,"OK"
-2,104,266,50,14,1,"Mégse"
-9,160,266,50,14,1,"Súgó"
+1,104,266,50,14,0,"OK"
+2,160,266,50,14,1,"Mégse"
 
 [DIALOG 140]
 254,221,1,"Általános"
@@ -168,8 +167,6 @@ COMMENT,"Magyar változat"
 638,1,"Kijelölés &automatikus másolása vágólapra"
 619,1,"&Beállítás..."
 0,1,"&Súgó"
-629,1,"&Tartalomjegyzék\tF1"
-637,1,"Billentyűparancso&k"
 630,1,"&Névjegy"
 
 [MENU 601]

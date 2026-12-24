@@ -81,9 +81,8 @@ COMMENT,"Versiunea romana"
 312,4,237,209,1,1,""
 136,11,242,202,12,1,"&Foloseste aceste setari in compararile viitoare"
 313,4,257,209,1,1,""
-1,48,266,50,14,0,"OK"
-2,104,266,50,14,1,"Anuleaza"
-9,160,266,50,14,1,"Ajutor"
+1,104,266,50,14,0,"OK"
+2,160,266,50,14,1,"Anuleaza"
 
 [DIALOG 140]
 254,221,1,"General"
@@ -168,8 +167,6 @@ COMMENT,"Versiunea romana"
 638,1,"&Auto-Copiere Selectie in Clipboard"
 619,1,"&Configurare..."
 0,1,"A&jutor"
-629,1,"&Continut\tF1"
-637,1,"Scurtaturi pe &Tastatura"
 630,1,"&Despre"
 
 [MENU 601]

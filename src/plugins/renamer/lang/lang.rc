@@ -224,9 +224,8 @@ BEGIN
     CONTROL         "Closing the main window with &ESC key.",IDC_CONFIRMESCCLOSE,
                     "Button",BS_AUTOCHECKBOX | WS_GROUP | WS_TABSTOP,14,118,201,12
     CONTROL         "",IDC_STATIC_7,"Static",SS_ETCHEDHORZ | WS_GROUP,7,138,243,1
-    DEFPUSHBUTTON   "OK",IDOK,92,142,50,14,WS_GROUP
-    PUSHBUTTON      "Cancel",IDCANCEL,146,142,50,14
-    PUSHBUTTON      "Help",IDHELP,200,142,50,14
+    DEFPUSHBUTTON   "OK",IDOK,146,142,50,14,WS_GROUP
+    PUSHBUTTON      "Cancel",IDCANCEL,200,142,50,14
 END
 
 #endif    // Neutral resources

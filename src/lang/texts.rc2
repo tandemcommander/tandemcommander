@@ -157,11 +157,6 @@ STRINGTABLE
  IDS_MENU_RIGHT_CHANGEDRIVE, "&Change Drive\tAlt+F2"
 
  IDS_MENU_HELP,              "&Help"
- IDS_MENU_HELP_CONTENTS,     "&Contents\tF1"
- IDS_MENU_HELP_INDEX,        "&Index..."
- IDS_MENU_HELP_SEARCH,       "&Search..."
- IDS_MENU_HELP_KEYBOARD,     "&Keyboard Shortcuts"
- IDS_MENU_HELP_CONTEXT,      "&What is This?\tShift+F1"
 // IDS_MENU_HELP_TIP,          "&Tip of the Day"
  IDS_MENU_HELP_TASKLIST,     "Task &List..."
  IDS_MENU_HELP_FORUM,        "&Report Issue on GitHub"
@@ -221,7 +216,6 @@ STRINGTABLE
  IDS_FFMENU_OPT_MANAGE,     "&Manage...\tCtrl+M"
  IDS_FFMENU_OPT_IGNORE,     "&Ignore Directory List...\tCtrl+G"
 
- IDS_FFMENU_HELP,           "&Help"
 
 //
 // archiv context menu
@@ -674,7 +668,6 @@ STRINGTABLE
  IDS_REGEXP_ALPHABETIC_STRING,  "Alphabetic String"
  IDS_REGEXP_IDENTIFIER,         "Identifier"
 
- IDS_REGEXP_HELP,               "Regular Expressions Help..."
 
  IDS_VIEWWITH_EMPTY,            "Empty (Use Configuration to define viewers)"
  IDS_EDITWITH_EMPTY,            "Empty (Use Configuration to define editors)"
@@ -783,8 +776,6 @@ STRINGTABLE
  IDS_TBTT_CHANGEATTR,          "Change Attributes\tCtrl+F2"
  IDS_TBTT_COMPAREDIR,          "Compare Directories\tCtrl+F10"
  IDS_TBTT_DRIVEINFO,           "Drive Information\tCtrl+F1"
- IDS_TBTT_HELP,                "Help Contents"
- IDS_TBTT_CONTEXTHELP,         "What is This?\tShift+F1"
  IDS_TBTT_CHANGEDRIVE,         "Change Drive"
  IDS_TBTT_EDIT,                "Edit\tF4"
  IDS_TBTT_OPENINOTHER_A        "Focus Name in Other Panel"
@@ -857,7 +848,6 @@ STRINGTABLE
 
  IDS_HELPERROR,               "Help Error"
  IDS_FAILED_TO_LAUNCH_HELP,   "Unable to launch HtmlHelp."
- IDS_FAILED_TO_FIND_HELP,     "Unable to find help file."
 
 // choose color context menu items
  IDS_SETCOLOR_CUSTOM, "&Custom color..."
@@ -1606,7 +1596,7 @@ STRINGTABLE
  IDS_BROWSEUMCDIRTEXT, "Choose the directory you want to compare."
  IDS_UMCCONFIRMHOWTOREV, "You can change this option later on the Confirmations page in the Configuration."
 
- IDS_USRMNUTOOLONGCMDORARGS, "Unable to execute User Menu command. Command or its arguments are too long. Maximal length of command with arguments depends on Windows version and if executing command through shell or not. See help for limits overview."
+ IDS_USRMNUTOOLONGCMDORARGS, "Unable to execute User Menu command. Command or its arguments are too long. Maximal length of command with arguments depends on Windows version and if executing command through shell or not."
 
  IDS_QUESTION_VOLMOUNTPOINT, "volume mount point ""%s"""
  IDS_QUESTION_JUNCTION, "junction ""%s"""

@@ -2267,11 +2267,9 @@ BOOL CFilesWindow::OnSysKeyDown(UINT uMsg, WPARAM wParam, LPARAM lParam, LRESULT
                     MSGBOXEX_PARAMS params;
                     memset(&params, 0, sizeof(params));
                     params.HParent = HWindow;
-                    params.Flags = MSGBOXEX_OK | MSGBOXEX_HELP | MSGBOXEX_ICONEXCLAMATION;
+                    params.Flags = MSGBOXEX_OK | MSGBOXEX_ICONEXCLAMATION;
                     params.Caption = LoadStrU8(IDS_POLICIESRESTRICTION_TITLE);
                     params.Text = LoadStrU8(IDS_POLICIESRESTRICTION);
-                    params.ContextHelpId = IDH_GROUPPOLICY;
-                    params.HelpCallback = MessageBoxHelpCallback;
                     SalMessageBoxEx(&params);
                     return TRUE;
                 }

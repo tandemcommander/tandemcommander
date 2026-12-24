@@ -39,7 +39,7 @@ HWND LastDriveSelectErrDlgHWnd = NULL;            // "drive not ready" dialog wi
 
 DWORD WINAPI ThreadCheckPathF(void* param);
 
-CRITICAL_SECTION OpenHtmlHelpCS; // critical section for OpenHtmlHelp()
+CRITICAL_SECTION OpenHtmlHelpCS; // critical section of OpenPluginHelpFile()
 
 // non-blocking reading of the volume name of CD drives:
 CRITICAL_SECTION ReadCDVolNameCS;        // critical section for accessing the data

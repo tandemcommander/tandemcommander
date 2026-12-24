@@ -792,7 +792,7 @@ CConfigurationDlg::CConfigurationDlg(HWND parent, CUserMenuItems* userMenuItems,
                                                               : mode == 4   ? 13
                                                               : mode == 5   ? 1
                                                                             : 12 /* mode == 6 */,
-                      PSH_NOAPPLYNOW | PSH_HASHELP,
+                      PSH_NOAPPLYNOW,
                       &Configuration.LastFocusedPage,
                       &Configuration.ConfigurationHeight),
       PageView(mode == 4 ? param : -1), //-1 = active panel

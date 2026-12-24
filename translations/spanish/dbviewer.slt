@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\dbviewer\dbviewer.atp"
 TEXTVERSION,"1.24 (x64)"
-VERSION,"1,2,4,198"
+VERSION,"1,2,4,200"
 
 [TRANSLATION]
 LANGID,3082
@@ -24,18 +24,16 @@ COMMENT,"Versión en español"
 12223,14,58,82,12,1,"&Guardar al cerrar"
 12224,107,58,165,12,1,"&Como la ventana principal de Tandem Commander"
 12225,13,85,62,14,1,"Opciones CSV..."
-1,113,85,50,14,0,"OK"
-2,168,85,50,14,1,"Cancelar"
-9,223,85,50,14,1,"Ayuda"
+1,168,85,50,14,0,"OK"
+2,223,85,50,14,1,"Cancelar"
 
 [DIALOG 12240]
 282,178,1,"Campos"
 12241,6,6,270,142,1,""
 13000,4,153,274,1,1,""
 12242,6,159,78,14,1,"&Valores por omisión"
-1,115,159,50,14,0,"OK"
-2,170,159,50,14,1,"Cancelar"
-9,225,159,50,14,1,"Ayuda"
+1,170,159,50,14,0,"OK"
+2,225,159,50,14,1,"Cancelar"
 
 [DIALOG 12250]
 303,137,1,"Opciones CSV"
@@ -56,9 +54,8 @@ COMMENT,"Versión en español"
 12263,215,18,66,12,1,"Autoselección"
 12265,215,32,77,12,1,"Nombres de columna"
 12266,215,46,60,12,1,"Como datos"
-1,136,118,50,14,0,"OK"
-2,191,118,50,14,1,"Cancelar"
-9,246,118,50,14,1,"Ayuda"
+1,191,118,50,14,0,"OK"
+2,246,118,50,14,1,"Cancelar"
 12252,6,118,78,14,1,"&Valores por omisión"
 
 [DIALOG 12300]
@@ -74,9 +71,8 @@ COMMENT,"Versión en español"
 12305,113,65,81,12,1,"&Distinguir M/minúsculas"
 12306,113,77,82,12,1,"&Expresión regular"
 13004,8,102,194,1,1,""
-1,20,110,50,14,0,"OK"
-2,80,110,50,14,1,"Cancelar"
-9,140,110,50,14,1,"Ayuda"
+1,50,110,50,14,0,"OK"
+2,110,110,50,14,1,"Cancelar"
 
 [DIALOG 12400]
 123,54,1,"Ir a registro"
@@ -206,9 +202,6 @@ COMMENT,"Versión en español"
 [STRINGTABLE 12]
 11280,1,"&Ayuda"
 11281,1,"&Acerca de..."
-11282,1,"&Contenidos\tF1"
-11283,1,"&Indice..."
-11284,1,"&Buscar..."
 
 [STRINGTABLE 13]
 11500,1,"Copiar\tCtrl+C"

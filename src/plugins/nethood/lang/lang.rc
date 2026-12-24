@@ -75,9 +75,8 @@ BEGIN
     CONTROL         "&Scan network on start of Salamander",IDC_PRELOAD,
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,7,82,137,10
     CONTROL         "",IDC_STATIC_1,"Static",SS_ETCHEDHORZ | WS_GROUP,7,99,206,1
-    DEFPUSHBUTTON   "OK",IDOK,30,106,50,14,WS_GROUP
-    PUSHBUTTON      "Cancel",IDCANCEL,85,106,50,14
-    PUSHBUTTON      "Help",IDHELP,140,106,50,14
+    DEFPUSHBUTTON   "OK",IDOK,57,106,50,14,WS_GROUP
+    PUSHBUTTON      "Cancel",IDCANCEL,112,106,50,14
 END
 
 #endif    // Neutral resources

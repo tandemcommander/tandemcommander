@@ -348,16 +348,11 @@ CWaitForDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         case IDCANCEL:
             EndDialog(Dlg, IDCANCEL);
             return TRUE;
-
-        case IDHELP:
-            SalamanderGeneral->OpenHtmlHelp(Dlg, HHCDisplayContext, IDD_WAITFOR, FALSE);
-            return TRUE;
         }
         break;
 
     case WM_HELP:
-        SalamanderGeneral->OpenHtmlHelp(Dlg, HHCDisplayContext, IDD_WAITFOR, FALSE);
-        return TRUE;
+        return TRUE; // never let F1 reach the parent
     }
     return FALSE;
 }
@@ -462,15 +457,10 @@ CChangeTextsDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 *ChangeLangReaction = CLR_PRESERVE;
             EndDialog(Dlg, IDCANCEL);
             return TRUE;
-
-        case IDHELP:
-            SalamanderGeneral->OpenHtmlHelp(Dlg, HHCDisplayContext, IDD_CHANGELANG, FALSE);
-            return TRUE;
         }
         break;
     case WM_HELP:
-        SalamanderGeneral->OpenHtmlHelp(Dlg, HHCDisplayContext, IDD_CHANGELANG, FALSE);
-        return TRUE;
+        return TRUE; // never let F1 reach the parent
     }
     return FALSE;
 }

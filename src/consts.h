@@ -44,19 +44,20 @@ BOOL PostMouseWheelMessage(MSG* pMSG);
 // je mozne volat z libovolneho threadu
 BOOL SalamanderIsNotBusy(DWORD* lastIdleTime);
 
-// otevre HTML help Salamandera nebo pluginu, jazyk helpu (adresar s .chm soubory) vybira takto:
-// -adresar ziskany z aktualniho .slg souboru Salamandera (viz SLGHelpDir v shared\versinfo.rc)
+// opens the HTML help of a plug-in (CSalamanderGeneral::OpenHtmlHelp only; the program itself has no
+// manual, feature 548); the folder with the .chm files is chosen in this order:
+// -the folder named by the current language module (SLGHelpDir in shared\versinfo.rc)
 // -HELP\ENGLISH\*.chm
-// -prvni nalezeny podadresar v podadresari HELP
-// 'helpFileName' je jmeno .chm souboru, se kterym se ma pracovat (jmeno je bez cesty), je-li NULL,
-// jde o "salamand.chm"; 'parent' je parent messageboxu s chybou; 'command' je prikaz HTML helpu,
-// viz HHCDisplayXXX; 'dwData' je parametr prikazu HTML helpu, viz HHCDisplayXXX
-// je mozne volat z libovolneho threadu
-// Pokud je 'quiet' TRUE, nezobrazi se chybova hlaska.
-// Vraci TRUE, pokud se help podarilo otevrite, jinak vraci FALSE;
-BOOL OpenHtmlHelp(char* helpFileName, HWND parent, CHtmlHelpCommand command, DWORD_PTR dwData, BOOL quiet);
+// -the first sub-folder of the folder HELP
+// 'helpFileName' is the name of the .chm file (without a path); 'parent' is the parent of the box with
+// an error of the help viewer; 'command' and 'dwData' see HHCDisplayXXX
+// can be called from any thread
+// Returns TRUE when the help was opened. A file that is not there is no error: FALSE without a box.
+// 'quiet' TRUE = no box also when the help viewer fails.
+// help way: a help file brought by a plug-in
+BOOL OpenPluginHelpFile(const char* helpFileName, HWND parent, CHtmlHelpCommand command, DWORD_PTR dwData, BOOL quiet);
 
-extern CRITICAL_SECTION OpenHtmlHelpCS; // kriticka sekce pro OpenHtmlHelp()
+extern CRITICAL_SECTION OpenHtmlHelpCS; // critical section of OpenPluginHelpFile()
 
 /* jednoduche zajisteni behu v kriticke sekci, priklad pouziti:
   static CCriticalSection cs;
@@ -1349,9 +1350,6 @@ struct COpenViewerData
 #define WM_USER_QUERYCLOSEFIND WM_APP + 170  // [0, quiet] - zepta se v threadu find okna, jestli ho muzeme zavrit + na dotaz zastavi pripadne probihajici hledani
 #define WM_USER_COLORCHANGEFIND WM_APP + 171 // [0, 0] - informuje find okna o zmene barev
 
-#define WM_USER_HELPHITTEST WM_APP + 172  // lResult = dwContext, lParam = MAKELONG(x,y)
-#define WM_USER_EXITHELPMODE WM_APP + 173 // [0, 0]
-
 #define WM_USER_POSTCMDORUNLOADPLUGIN WM_APP + 180 // [plug-in iface, 0, 1 nebo salCmd+2 nebo menuCmd+502] - nastavi ShouldUnload nebo ShouldRebuildMenu nebo prida salCmd/menuCmd do dat plug-inu
 #define WM_USER_POSTMENUEXTCMD WM_APP + 181        // [plug-in iface, cmdID] - post menu-ext-cmd z plug-inu
 
@@ -1388,9 +1386,6 @@ struct COpenViewerData
 #define WM_USER_REFRESH_DIR_EX_DELAYED WM_APP + 402 // [FALSE, time] - lisi se od WM_USER_REFRESH_DIR tim, ze jde pravdepodobne o zbytecny refresh (duvod: aktivace okna, zadost o lock-volume (dela se obdoba "hands-off"), atp.) (zpozdena o 200ms nebo 5s, aby nedochazelo ke kolizi s WM_QUERYENDSESSION pri Shutdown / Log Off nebo aby si proces zadajici o lock-volume stihl volume zamknout)
 
 #define WM_USER_CLOSE_MAINWND WM_APP + 403 // [0, 0] - pouziva se misto WM_CLOSE pro zavreni hlavniho okna Salamandera (vyhoda: je mozne zjistit, jestli se nedistribuuje z jine nez hlavni message-loopy)
-
-#define WM_USER_HELP_MOUSEMOVE WM_APP + 405  // [0, mousePos] - zasilano behem Shift+F1 (ctx help) mode vsem child oknum; po obdrzeni jedne nebo vice WM_USER_MOUSEMOVE prijde WM_USER_MOUSELEAVE; slouzi k trackovani kurzoru mysi bez, aniz bychom nahazaovali capture
-#define WM_USER_HELP_MOUSELEAVE WM_APP + 406 // [0, 0] - prichazi po WM_USER_MOUSEMOVE, kdyz kurzor opousti childa
 
 //#define WM_USER_RENAME_NEXT_ITEM       WM_APP + 407 // [next, 0] - postne se po zmacknuti (Shift)Tab v inplace QuickRename pro prechod na (predchozi) dalsi polozku; inspired by Vista; 'next' je TRUE pro dalsi a FALSE pro predchozi
 
@@ -1460,11 +1455,6 @@ struct COpenViewerData
 // feature 544: the default mail app reported that it did not create the message; shown when the main
 // window is free (ShowMailFailures in mapi.cpp)
 #define WM_USER_MAILFAILED WM_APP + 432 // [0, 0]
-
-// states for Shift+F1 help mode
-#define HELP_INACTIVE 0 // not in Shift+F1 help mode (must be 0)
-#define HELP_ACTIVE 1   // in Shift+F1 help mode (non-zero)
-#define HELP_ENTERING 2 // entering Shift+F1 help mode (non-zero)
 
 #define STACK_CALLS_BUF_SIZE 5000       // kazdy thread bude mit 5KB prostor pro textovy call-stack
 #define STACK_CALLS_MAX_MESSAGE_LEN 500 // nejdelsi zpravu uvazujeme 500 znaku
@@ -1785,8 +1775,6 @@ extern HBITMAP HUpDownBitmap; // Sipky pro rolovani uvnitr kratkych popup menu.
 extern HBITMAP HZoomBitmap;   // Zoom panelu
 
 //extern HBITMAP HWorkerBitmap;
-
-extern HCURSOR HHelpCursor; // Context Help cursor - loadi se az kdyz je potreba
 
 #define THUMBNAIL_SIZE_DEFAULT 94 // podle XP
 #define THUMBNAIL_SIZE_MIN 48     // pokud budeme chtit podpori mensi nez 48, je potreba zobrazovat mensi ikony

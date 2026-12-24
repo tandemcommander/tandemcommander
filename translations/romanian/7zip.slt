@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\7zip\7zip.atp"
 TEXTVERSION,"1.31 (x64)"
-VERSION,"1,3,1,192"
+VERSION,"1,3,1,200"
 
 [TRANSLATION]
 LANGID,1048
@@ -29,9 +29,8 @@ COMMENT,"Versiunea romana"
 1208,88,137,86,104,1,""
 1209,10,155,95,12,1,"Creaza arhiva &solida"
 1308,3,175,214,1,1,""
-1,53,181,50,14,0,"OK"
-2,108,181,50,14,1,"Anuleaza"
-9,163,181,50,14,1,"Ajutor"
+1,108,181,50,14,0,"OK"
+2,163,181,50,14,1,"Anuleaza"
 
 [DIALOG 1201]
 290,224,1,"Creaza o Noua Arhiva"
@@ -57,9 +56,8 @@ COMMENT,"Versiunea romana"
 1308,8,181,274,1,1,""
 1214,16,187,270,12,1,"Nu a&rata acest dialog din nou (poti schimba apoi in dialogul de confirmare)"
 1217,10,204,58,14,1,"C&onfigurare..."
-1,120,204,50,14,0,"OK"
-2,175,204,50,14,1,"Anuleaza"
-9,230,204,50,14,1,"Ajutor"
+1,175,204,50,14,0,"OK"
+2,230,204,50,14,1,"Anuleaza"
 
 [DIALOG 1202]
 257,87,1,"Introdu parola pentru 7-Zip"

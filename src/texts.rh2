@@ -669,8 +669,6 @@
 #define IDS_TBTT_PROPERTIES          10456   // Properties
 #define IDS_TBTT_COMPAREDIR          10457   // Comapare Directories
 #define IDS_TBTT_DRIVEINFO           10458   // Drive Information
-#define IDS_TBTT_HELP                10460   // Help
-#define IDS_TBTT_CONTEXTHELP         10461   // Context Help
 #define IDS_TBTT_CHANGEDRIVE         10462   // Change Drive
 #define IDS_TBTT_EDIT                10463   // Edit
 
@@ -965,7 +963,6 @@
 #define IDS_REGEXP_ALPHABETIC_STRING  10803
 #define IDS_REGEXP_IDENTIFIER         10804
 
-#define IDS_REGEXP_HELP               10805
 
 // Restrictions
 #define IDS_POLICIESRESTRICTION_TITLE 10806
@@ -1294,7 +1291,6 @@
 
 #define IDS_HELPERROR                11209
 #define IDS_FAILED_TO_LAUNCH_HELP    11210
-#define IDS_FAILED_TO_FIND_HELP      11211
 
 #define IDS_BROWSE_BTN_TIP           11215
 
@@ -2142,12 +2138,7 @@
 #define IDS_MENU_RIGHT_CHANGEDRIVE   13171
 
 #define IDS_MENU_HELP                13190
-#define IDS_MENU_HELP_CONTENTS       13191
-#define IDS_MENU_HELP_SEARCH         13192
-#define IDS_MENU_HELP_CONTEXT        13193
-#define IDS_MENU_HELP_KEYBOARD       13194
 //#define IDS_MENU_HELP_TIP            13195
-#define IDS_MENU_HELP_INDEX          13196
 #define IDS_MENU_HELP_TASKLIST       13197
 #define IDS_MENU_HELP_ABOUTPLUGINS   13199
 #define IDS_MENU_HELP_ABOUT          13200
@@ -2200,7 +2191,6 @@
 #define IDS_FFMENU_OPT_IGNORE           13346
 #define IDS_FFMENU_OPT_FULLROWSEL       13347
 
-#define IDS_FFMENU_HELP                 13350
 
 #define IDS_FFMENU_FIND_NOW             13355
 #define IDS_FFMENU_FIND_INTERSECT       13356

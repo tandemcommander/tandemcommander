@@ -81,9 +81,8 @@ COMMENT,"Versión en español"
 312,4,237,209,1,1,""
 136,11,242,188,12,1,"&Usar estos ajustes en comparaciones futuras"
 313,4,257,209,1,1,""
-1,48,266,50,14,0,"OK"
-2,104,266,50,14,1,"Cancelar"
-9,160,266,50,14,1,"Ayuda"
+1,104,266,50,14,0,"OK"
+2,160,266,50,14,1,"Cancelar"
 
 [DIALOG 140]
 254,221,1,"General"
@@ -168,8 +167,6 @@ COMMENT,"Versión en español"
 638,1,"&Autocopiado de selección al portapapeles"
 619,1,"&Configuración..."
 0,1,"&Ayuda"
-629,1,"&Contenidots\tF1"
-637,1,"Atajos de &teclado"
 630,1,"&Acerca de"
 
 [MENU 601]

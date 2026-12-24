@@ -81,9 +81,8 @@ COMMENT,"Česká verze"
 312,4,237,209,1,1,""
 136,11,242,184,12,1,"&Použít toto nastavení pro příští porovnání"
 313,4,257,209,1,1,""
-1,48,266,50,14,0,"OK"
-2,104,266,50,14,1,"Storno"
-9,160,266,50,14,1,"Nápověda"
+1,104,266,50,14,0,"OK"
+2,160,266,50,14,1,"Storno"
 
 [DIALOG 140]
 254,221,1,"Hlavní"
@@ -168,8 +167,6 @@ COMMENT,"Česká verze"
 638,1,"&Auto-kopie výběru do schránky"
 619,1,"&Konfigurace..."
 0,1,"&Nápověda"
-629,1,"O&bsah\tF1"
-637,1,"&Klávesové zkratky"
 630,1,"&O pluginu"
 
 [MENU 601]

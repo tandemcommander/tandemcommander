@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\dbviewer\dbviewer.atp"
 TEXTVERSION,"1.24 (x64)"
-VERSION,"1,2,4,198"
+VERSION,"1,2,4,200"
 
 [TRANSLATION]
 LANGID,1029
@@ -24,18 +24,16 @@ COMMENT,"Česká verze"
 12223,14,58,74,12,1,"&Uložit a zavřít"
 12224,107,58,165,12,1,"&Nastavit pozici na hlavní okno Tandem Commanderu"
 12225,13,85,62,14,1,"Možnosti CSV..."
-1,113,85,50,14,0,"OK"
-2,168,85,50,14,1,"Storno"
-9,223,85,50,14,1,"Nápověda"
+1,168,85,50,14,0,"OK"
+2,223,85,50,14,1,"Storno"
 
 [DIALOG 12240]
 282,178,1,"Pole"
 12241,6,6,270,142,1,""
 13000,4,153,274,1,1,""
 12242,6,159,69,14,1,"&Obnovit výchozí"
-1,115,159,50,14,0,"OK"
-2,170,159,50,14,1,"Storno"
-9,225,159,50,14,1,"Nápověda"
+1,170,159,50,14,0,"OK"
+2,225,159,50,14,1,"Storno"
 
 [DIALOG 12250]
 303,137,1,"Možnosti CSV"
@@ -56,9 +54,8 @@ COMMENT,"Česká verze"
 12263,215,18,60,12,1,"Auto-Výběr"
 12265,215,32,77,12,1,"Jako název sloupce"
 12266,215,46,60,12,1,"Jako data"
-1,136,118,50,14,0,"OK"
-2,191,118,50,14,1,"Storno"
-9,246,118,50,14,1,"Nápověda"
+1,191,118,50,14,0,"OK"
+2,246,118,50,14,1,"Storno"
 12252,6,118,78,14,1,"&Uložit jako Výchozí"
 
 [DIALOG 12300]
@@ -74,9 +71,8 @@ COMMENT,"Česká verze"
 12305,113,65,81,12,1,"Rozlišovat &velikost písmen"
 12306,113,77,75,12,1,"&Regulární výraz"
 13004,8,102,194,1,1,""
-1,20,110,50,14,0,"OK"
-2,80,110,50,14,1,"Storno"
-9,140,110,50,14,1,"Nápověda"
+1,50,110,50,14,0,"OK"
+2,110,110,50,14,1,"Storno"
 
 [DIALOG 12400]
 123,54,1,"Přejít na záznam"
@@ -206,9 +202,6 @@ COMMENT,"Česká verze"
 [STRINGTABLE 12]
 11280,1,"&Nápověda"
 11281,1,"&O pluginu..."
-11282,1,"O&bsah\tF1"
-11283,1,"&Rejstřík..."
-11284,1,"&Hledání..."
 
 [STRINGTABLE 13]
 11500,1,"Kopírovat\tCtrl+C"

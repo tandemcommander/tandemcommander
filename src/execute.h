@@ -44,7 +44,6 @@ extern const char* EXECUTE_ENV; // Environment Variable
 
 extern const char* EXECUTE_SEPARATOR;    // to insert a separator into the menu
 extern const char* EXECUTE_BROWSE;       // to insert a Browse command into the menu
-extern const char* EXECUTE_HELP;         // to call help
 extern const char* EXECUTE_TERMINATOR;   // to end menu
 extern const char* EXECUTE_SUBMENUSTART; // start of a submenu (only one level supported)
 extern const char* EXECUTE_SUBMENUEND;   // end of a submenu (only one level supported)

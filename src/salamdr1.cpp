@@ -325,8 +325,6 @@ HBITMAP HZoomBitmap = NULL;
 
 //HBITMAP HWorkerBitmap = NULL;
 
-HCURSOR HHelpCursor = NULL;
-
 int SystemDPI = 0; // feature 536: the DPI of the main window (saldpi.h); read it with GetSystemDPI()
 int IconSizes[] = {16, 32, 48}; // of the main window (SystemDPI)
 int IconLRFlags = 0;
@@ -4606,7 +4604,6 @@ FIND_NEW_SLG_FILE:
         goto EXIT_4;
     }
     InitializeMenuWheelHook();
-    SetupWinLibHelp(&SalamanderHelp);
     if (!InitializeDiskCache())
     {
         SplashScreenCloseIfExist();

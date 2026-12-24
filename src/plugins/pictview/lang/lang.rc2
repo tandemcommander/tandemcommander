@@ -597,11 +597,6 @@ STRINGTABLE
   IDS_MENU_TOOLS_OPTIONS, "&Configuration..."
 
   IDS_MENU_HELP, "&Help"
-  IDS_MENU_HELP_CONTENTS, "&Contents\tF1"
-  IDS_MENU_HELP_INDEX, "&Index..."
-  IDS_MENU_HELP_SEARCH, "&Search..."
-//  IDS_MENU_HELP_KEYBOARD, "&Keyboard Shortcuts"
-//  IDS_MENU_HELP_MOUSE, "&Mouse Shortcuts"
   IDS_MENU_HELP_ABOUT, "&About PictView..."
 
   IDS_TT_OPEN, "Open\tCtrl+O"

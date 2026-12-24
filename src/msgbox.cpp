@@ -74,7 +74,7 @@ CMessageBox::CMessageBox(HWND parent, DWORD flags, const char* title, const char
         CheckText = NULL;
     Check = check;
     HOwnIcon = hOwnIcon;
-    if (Flags & MSGBOXEX_HELP)
+    if (Flags & MSGBOXEX_HELP) // help way: the box of an older plug-in may ask for Help
         SetHelpID(contextHelpId);
     HelpCallback = helpCallback;
     AliasBtnNames = DupStr(aliasBtnNames);
@@ -109,7 +109,7 @@ CMessageBox::CMessageBox(HWND parent, DWORD flags, const char* title, CTruncated
         CheckText = NULL;
     Check = check;
     HOwnIcon = hOwnIcon;
-    if (Flags & MSGBOXEX_HELP)
+    if (Flags & MSGBOXEX_HELP) // help way: the box of an older plug-in may ask for Help
         SetHelpID(contextHelpId);
     HelpCallback = helpCallback;
     AliasBtnNames = DupStr(aliasBtnNames);
@@ -828,7 +828,7 @@ CMessageBox::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             break;
         }
         }
-        if (flagsMisc & MSGBOXEX_HELP)
+        if (flagsMisc & MSGBOXEX_HELP) // help way: the box of an older plug-in may ask for Help
         {
             if (flagsType == MSGBOXEX_YESNOOKCANCEL)
             {
@@ -837,7 +837,7 @@ CMessageBox::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             else
             {
                 btnText[btnCount] = IDS_BUTTON_HELP;
-                btnID[btnCount++] = IDHELP;
+                btnID[btnCount++] = IDHELP; // help way: the box of an older plug-in may ask for Help
             }
         }
 
@@ -1131,8 +1131,8 @@ CMessageBox::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
     case WM_HELP:
     {
-        if (Flags & MSGBOXEX_HELP)
-            DialogProc(WM_COMMAND, IDHELP, 0);
+        if (Flags & MSGBOXEX_HELP) // help way: the box of an older plug-in may ask for Help
+            DialogProc(WM_COMMAND, IDHELP, 0); // help way: the box of an older plug-in may ask for Help
         return TRUE;
     }
 
@@ -1146,7 +1146,7 @@ CMessageBox::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     {
         switch (LOWORD(wParam))
         {
-        case IDHELP:
+        case IDHELP: // help way: the box of an older plug-in may ask for Help
         {
             HELPINFO hi;
             memset(&hi, 0, sizeof(hi));
@@ -1220,10 +1220,10 @@ int SalMessageBox(HWND hParent, LPCTSTR lpText, LPCTSTR lpCaption, UINT uType)
     CALL_STACK_MESSAGE5("SalMessageBox(0x%p, %s, %s, 0x%X)", hParent, lpText, lpCaption, uType);
 
     // limitations that SalMessageBox cannot handle
-    if (uType & MSGBOXEX_HELP)
+    if (uType & MSGBOXEX_HELP) // help way: the box of an older plug-in may ask for Help
     {
         TRACE_E("SalMessageBox: use SalMessageBoxEx with MSGBOXEX_HELP flag");
-        uType &= ~MSGBOXEX_HELP;
+        uType &= ~MSGBOXEX_HELP; // help way: the box of an older plug-in may ask for Help
     }
 
     // forward the call to SalMessageBoxEx

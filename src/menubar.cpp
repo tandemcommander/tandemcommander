@@ -32,7 +32,6 @@ CMenuBar::CMenuBar(CMenuPopup* menu, HWND hNotifyWindow, CObjectOrigin origin)
     OpenWithSelect = FALSE;
     OpenByMouse = FALSE;
     ExitMenuLoop = FALSE;
-    HelpMode2 = FALSE;
     DispatchDelayedMsg = FALSE;
     HotIndexIsTracked = FALSE;
     HandlingVK_MENU = FALSE;
@@ -898,15 +897,11 @@ CMenuBar::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         break;
     }
 
-    case WM_USER_HELP_MOUSELEAVE:
-    {
-        HelpMode2 = FALSE;
-    }
     case WM_MOUSELEAVE:
     case WM_CANCELMODE:
     {
         MouseIsTracked = FALSE;
-        if (!HelpMode2 && !MenuLoop && HotIndex != -1)
+        if (!MenuLoop && HotIndex != -1)
         {
             int oldHotIndex = HotIndex;
             HotIndex = -1;
@@ -915,10 +910,6 @@ CMenuBar::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         break;
     }
 
-    case WM_USER_HELP_MOUSEMOVE:
-    {
-        HelpMode2 = TRUE;
-    }
     case WM_MOUSEMOVE:
     {
         int xPos = (short)LOWORD(lParam);
@@ -938,7 +929,7 @@ CMenuBar::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             int newHotIndex = HotIndex;
             if (hitItem)
             {
-                if (!HelpMode2 && !MenuLoop && !MouseIsTracked) // capture is needed only in the track mode
+                if (!MenuLoop && !MouseIsTracked) // capture is needed only in the track mode
                 {
                     TRACKMOUSEEVENT tme;
                     tme.cbSize = sizeof(tme);

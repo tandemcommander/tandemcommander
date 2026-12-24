@@ -729,9 +729,6 @@ CLogsDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         case CM_SHOWLOGFORPANEL:
             Config.AlwaysShowLogForActPan = !Config.AlwaysShowLogForActPan;
             break;
-        case CM_HELPFORLOGSWND:
-            SalamanderGeneral->OpenHtmlHelp(HWindow, HHCDisplayContext, IDH_FTPLOGSWINDOW, FALSE);
-            break;
         }
 
         break;
@@ -778,15 +775,7 @@ CLogsDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     }
 
     case WM_HELP:
-    {
-        if ((GetKeyState(VK_CONTROL) & 0x8000) == 0 &&
-            (GetKeyState(VK_SHIFT) & 0x8000) == 0)
-        {
-            SalamanderGeneral->OpenHtmlHelp(HWindow, HHCDisplayContext, IDH_FTPLOGSWINDOW, FALSE);
-            break;
-        }
         return TRUE; // do not let F1 fall through to the parent
-    }
 
     case WM_GETMINMAXINFO:
     {

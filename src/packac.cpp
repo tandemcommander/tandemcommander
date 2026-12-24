@@ -249,7 +249,7 @@ CPackACDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             break;
         Dpi = LOWORD(wParam);
         SalDpiScaleDialog(HWindow, from, Dpi, &DpiFonts);
-        SalDpiScaleLengths(from, Dpi, {&MinDlgW, &MinDlgH, &HMargin, &VMargin, &ButtonW1, &ButtonW2, &ButtonW3, &ButtonW4, &ButtonW5, &ButtonMargin, &ButtonH, &StatusHeight, &CheckH, &ListY});
+        SalDpiScaleLengths(from, Dpi, {&MinDlgW, &MinDlgH, &HMargin, &VMargin, &ButtonW1, &ButtonW2, &ButtonW3, &ButtonW4, &ButtonMargin, &ButtonH, &StatusHeight, &CheckH, &ListY});
         const RECT* s = (const RECT*)lParam;
         SetWindowPos(HWindow, NULL, s->left, s->top, s->right - s->left, s->bottom - s->top, SWP_NOZORDER | SWP_NOACTIVATE);
         LayoutControls();
@@ -373,11 +373,9 @@ void CPackACDialog::GetLayoutParams()
     GetWindowRect(GetDlgItem(HWindow, IDOK), &br);
     ButtonW3 = br.right - br.left;
     ButtonH = br.bottom - br.top;
+    ButtonMargin = br.right;
     GetWindowRect(GetDlgItem(HWindow, IDCANCEL), &br);
     ButtonW4 = br.right - br.left;
-    ButtonMargin = br.right;
-    GetWindowRect(GetDlgItem(HWindow, IDHELP), &br);
-    ButtonW5 = br.right - br.left;
     ButtonMargin = br.left - ButtonMargin;
 
     // status bar height
@@ -403,7 +401,7 @@ void CPackACDialog::LayoutControls()
     clientRect.bottom -= StatusHeight;
 
     // then perform all changes in one block
-    HDWP hdwp = HANDLES(BeginDeferWindowPos(8));
+    HDWP hdwp = HANDLES(BeginDeferWindowPos(7));
     if (hdwp != NULL)
     {
         // position the status bar
@@ -411,33 +409,27 @@ void CPackACDialog::LayoutControls()
                                       0, clientRect.bottom, clientRect.right, StatusHeight,
                                       SWP_NOZORDER));
 
-        // position the Help button
-        hdwp = HANDLES(DeferWindowPos(hdwp, GetDlgItem(HWindow, IDHELP), NULL,
-                                      clientRect.right - ButtonW5 - HMargin,
-                                      clientRect.bottom - ButtonH - VMargin,
-                                      0, 0, SWP_NOSIZE | SWP_NOZORDER));
-
         // position the Cancel button
         hdwp = HANDLES(DeferWindowPos(hdwp, GetDlgItem(HWindow, IDCANCEL), NULL,
-                                      clientRect.right - (ButtonW4 + ButtonW5) - HMargin - ButtonMargin,
+                                      clientRect.right - ButtonW4 - HMargin,
                                       clientRect.bottom - ButtonH - VMargin,
                                       0, 0, SWP_NOSIZE | SWP_NOZORDER));
 
         // position the OK button
         hdwp = HANDLES(DeferWindowPos(hdwp, GetDlgItem(HWindow, IDOK), NULL,
-                                      clientRect.right - (ButtonW3 + ButtonW4 + ButtonW5) - HMargin - ButtonMargin * 2,
+                                      clientRect.right - (ButtonW3 + ButtonW4) - HMargin - ButtonMargin,
                                       clientRect.bottom - ButtonH - VMargin,
                                       0, 0, SWP_NOSIZE | SWP_NOZORDER));
 
         // position the Stop/Rescan button
         hdwp = HANDLES(DeferWindowPos(hdwp, GetDlgItem(HWindow, IDB_ACSTOP), NULL,
-                                      clientRect.right - (ButtonW2 + ButtonW3 + ButtonW4 + ButtonW5) - HMargin - ButtonMargin * 3,
+                                      clientRect.right - (ButtonW2 + ButtonW3 + ButtonW4) - HMargin - ButtonMargin * 2,
                                       clientRect.bottom - ButtonH - VMargin,
                                       0, 0, SWP_NOSIZE | SWP_NOZORDER));
 
         // position the Drives button
         hdwp = HANDLES(DeferWindowPos(hdwp, GetDlgItem(HWindow, IDB_ACDRIVES), NULL,
-                                      clientRect.right - (ButtonW1 + ButtonW2 + ButtonW3 + ButtonW4 + ButtonW5) - HMargin - ButtonMargin * 4,
+                                      clientRect.right - (ButtonW1 + ButtonW2 + ButtonW3 + ButtonW4) - HMargin - ButtonMargin * 3,
                                       clientRect.bottom - ButtonH - VMargin,
                                       0, 0, SWP_NOSIZE | SWP_NOZORDER));
 

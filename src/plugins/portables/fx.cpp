@@ -343,13 +343,8 @@ namespace Fx
                 return false;
             }
 
-            SetupWinLibHelp(&CFxPluginInterface::WinLibHtmlHelpCallback);
             SetupWinLibTheme(SalamanderGeneral); // feature 036: dark theme for WinLib dialogs
         }
-
-        // Setup help file name.
-        GetPluginHelpFileName(s);
-        SalamanderGeneral->SetHelpFileName(s);
 
         // Setup plugin home page.
         GetPluginHomePageUrl(s);
@@ -415,12 +410,6 @@ namespace Fx
         key = nameU8;
     }
 
-    void WINAPI CFxPluginInterface::GetPluginHelpFileName(CFxString& fileName) const
-    {
-        GetPluginConfigKey(fileName);
-        fileName.Append(TEXT(".chm"));
-    }
-
     void WINAPI CFxPluginInterface::GetPluginHomePageUrl(CFxString& url) const
     {
         url = TEXT("www.tandemcommander.org");
@@ -430,11 +419,6 @@ namespace Fx
     {
         // Initialize the WinLib, plugin can opt-out.
         return true;
-    }
-
-    void WINAPI CFxPluginInterface::WinLibHtmlHelpCallback(HWND hWindow, UINT helpID)
-    {
-        SalamanderGeneral->OpenHtmlHelp(hWindow, HHCDisplayContext, helpID, FALSE);
     }
 
     CFxPluginInterfaceForFS* WINAPI CFxPluginInterface::CreateInterfaceForFS()

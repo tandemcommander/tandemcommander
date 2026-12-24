@@ -241,8 +241,7 @@ public:
     }
 
     virtual int Execute(const TCHAR* buttonOK,
-                        const TCHAR* buttonCancel,
-                        const TCHAR* buttonHelp);
+                        const TCHAR* buttonCancel);
     virtual int GetCurSel();
     int Add(CPropSheetPage* page, CPropSheetPage* parent = NULL, BOOL* expanded = NULL);
 

@@ -466,9 +466,6 @@ CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbs
     // obtain the interface providing customized Windows controls used in Salamander
     SalamanderGUI = salamander->GetSalamanderGUI();
 
-    // configure the help file name
-    SalamanderGeneral->SetHelpFileName("demoplug.chm");
-
     //  BYTE c = SalamanderGeneral->GetUserDefaultCharset();
 
     if (!InitViewer())

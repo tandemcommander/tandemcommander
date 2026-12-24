@@ -296,7 +296,7 @@ CImgPropDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 //
 
 CConfigPageAppearance::CConfigPageAppearance()
-    : CCommonPropSheetPage(NULL, HLanguage, DLG_CFGPAGE_APPEARANCE, DLG_CFGPAGE_APPEARANCE, PSP_HASHELP, NULL)
+    : CCommonPropSheetPage(NULL, HLanguage, DLG_CFGPAGE_APPEARANCE, DLG_CFGPAGE_APPEARANCE, 0, NULL)
 {
 }
 
@@ -320,7 +320,7 @@ void CConfigPageAppearance::Transfer(CTransferInfo& ti)
 //
 
 CConfigPageColors::CConfigPageColors()
-    : CCommonPropSheetPage(NULL, HLanguage, DLG_CFGPAGE_COLORS, DLG_CFGPAGE_COLORS, PSP_HASHELP, NULL)
+    : CCommonPropSheetPage(NULL, HLanguage, DLG_CFGPAGE_COLORS, DLG_CFGPAGE_COLORS, 0, NULL)
 {
     ButtonBackground = NULL;
     ButtonTransparent = NULL;
@@ -480,7 +480,7 @@ MENU_TEMPLATE_ITEM ConfigPageColorsMenu[] =
 //
 
 CConfigPageKeyboard::CConfigPageKeyboard()
-    : CCommonPropSheetPage(NULL, HLanguage, DLG_CFGPAGE_KEYBOARD, DLG_CFGPAGE_KEYBOARD, PSP_HASHELP, NULL)
+    : CCommonPropSheetPage(NULL, HLanguage, DLG_CFGPAGE_KEYBOARD, DLG_CFGPAGE_KEYBOARD, 0, NULL)
 {
 }
 
@@ -496,7 +496,7 @@ void CConfigPageKeyboard::Transfer(CTransferInfo& ti)
 //
 
 CConfigPageTools::CConfigPageTools()
-    : CCommonPropSheetPage(NULL, HLanguage, DLG_CFGPAGE_TOOLS, DLG_CFGPAGE_TOOLS, PSP_HASHELP, NULL)
+    : CCommonPropSheetPage(NULL, HLanguage, DLG_CFGPAGE_TOOLS, DLG_CFGPAGE_TOOLS, 0, NULL)
 {
 }
 
@@ -623,7 +623,7 @@ INT_PTR CConfigPageTools::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 //
 
 CConfigPageAdvanced::CConfigPageAdvanced()
-    : CCommonPropSheetPage(NULL, HLanguage, DLG_CFGPAGE_ADVANCED, DLG_CFGPAGE_ADVANCED, PSP_HASHELP, NULL)
+    : CCommonPropSheetPage(NULL, HLanguage, DLG_CFGPAGE_ADVANCED, DLG_CFGPAGE_ADVANCED, 0, NULL)
 {
 }
 
@@ -696,7 +696,7 @@ int CALLBACK CenterCallback(HWND HWindow, UINT uMsg, LPARAM lParam)
 
 CConfigDialog::CConfigDialog(HWND parent)
     : CPropertyDialog(parent, HLanguage, LoadStrU8(IDS_CONFIGURATION_TITLE),
-                      G.LastCfgPage, PSH_USECALLBACK | PSH_NOAPPLYNOW | PSH_HASHELP,
+                      G.LastCfgPage, PSH_USECALLBACK | PSH_NOAPPLYNOW,
                       NULL, &G.LastCfgPage, CenterCallback)
 {
     Add(&PageAppearance);
@@ -1555,7 +1555,7 @@ INT_PTR
 CExifDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
     CALL_STACK_MESSAGE4("CImgPropDialog::DialogProc(0x%X, 0x%IX, 0x%IX)", uMsg, wParam, lParam);
-    static int ids[] = {IDC_IMGEXIF_HIGHLIGHT, IDC_IMGEXIF_COPY, IDOK, IDCANCEL, IDHELP, IDC_IMGEXIF_GROUP};
+    static int ids[] = {IDC_IMGEXIF_HIGHLIGHT, IDC_IMGEXIF_COPY, IDOK, IDCANCEL, IDC_IMGEXIF_GROUP};
     static unsigned char exifHdr[] = {'E', 'x', 'i', 'f', 0, 0};
 
     switch (uMsg)
@@ -1579,7 +1579,7 @@ CExifDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
         InitListView();
 
-        InitLayout(ids, 6, 5);
+        InitLayout(ids, 5, 4);
         if (G.ExifDlgWidth < MinX)
             G.ExifDlgWidth = MinX;
         if (G.ExifDlgHeight < MinY)
@@ -1661,7 +1661,7 @@ CExifDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
     case WM_SIZE:
     {
-        RecalcLayout(LOWORD(lParam), HIWORD(lParam), ids, 6, 5);
+        RecalcLayout(LOWORD(lParam), HIWORD(lParam), ids, 5, 4);
         break;
     }
 

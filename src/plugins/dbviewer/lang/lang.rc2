@@ -137,9 +137,6 @@ STRINGTABLE
 
  // Help
  IDS_MENU_HELP, "&Help"
- IDS_MENU_HELP_CONTENTS, "&Contents\tF1"
- IDS_MENU_HELP_INDEX, "&Index..."
- IDS_MENU_HELP_SEARCH, "&Search..."
  IDS_MENU_HELP_ABOUT, "&About..."
 
  // Toolbar Tooltips

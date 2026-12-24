@@ -362,7 +362,7 @@ CAdvancedOptionsDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 //
 
 CPropPageDefaultOptions::CPropPageDefaultOptions(CCompareOptions* options, DWORD* changeFlag)
-    : CCommonPropSheetPage(NULL, HLanguage, IDD_CFGDEFOPTIONS, IDD_CFGDEFOPTIONS, PSP_HASHELP, NULL)
+    : CCommonPropSheetPage(NULL, HLanguage, IDD_CFGDEFOPTIONS, IDD_CFGDEFOPTIONS, 0, NULL)
 {
     CALL_STACK_MESSAGE_NONE
     InOutOptions = options;

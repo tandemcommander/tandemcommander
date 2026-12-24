@@ -432,7 +432,6 @@ CMainWindow::CMainWindow() : ChangeNotifArray(3, 5)
     SetActivePanel(NULL);
     EditWindow = NULL;
     EditMode = FALSE;
-    HelpMode = HELP_INACTIVE;
     EditPermanentVisible = FALSE;
     TopToolBar = NULL;
     PluginsBar = NULL;
@@ -2863,7 +2862,6 @@ static DWORD CheckerRightViewMode = 0xFFFFFFFF;
 static DWORD CheckerSortType = 0xFFFFFFFF;
 static DWORD CheckerLeftSortType = 0xFFFFFFFF;
 static DWORD CheckerRightSortType = 0xFFFFFFFF;
-static BOOL CheckerHelpMode = 0xFFFFFFFF;
 static BOOL CheckerSmartMode = 0xFFFFFFFF;
 static BOOL CheckerLeftSmartMode = 0xFFFFFFFF;
 static BOOL CheckerRightSmartMode = 0xFFFFFFFF;
@@ -3180,14 +3178,6 @@ void CMainWindow_RefreshCommandStates(CMainWindow* obj)
 
     CToolBar* topToolbar = obj->TopToolBar;
     CToolBar* midToolbar = obj->MiddleToolBar;
-    if (obj->HelpMode != CheckerHelpMode || IdleForceRefresh)
-    {
-        CheckerHelpMode = obj->HelpMode;
-        if (topToolbar != NULL && topToolbar->HWindow != NULL)
-            topToolbar->CheckItem(CM_HELP_CONTEXT, FALSE, obj->HelpMode == HELP_ACTIVE);
-        if (midToolbar != NULL && midToolbar->HWindow != NULL)
-            midToolbar->CheckItem(CM_HELP_CONTEXT, FALSE, obj->HelpMode == HELP_ACTIVE);
-    }
     if (viewMode != CheckerViewMode || IdleForceRefresh)
     {
         CheckerViewMode = viewMode;

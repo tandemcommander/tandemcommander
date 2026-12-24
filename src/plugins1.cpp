@@ -3729,25 +3729,6 @@ BOOL CPluginData::ExecuteMenuItem2(CFilesWindow* panel, HWND parent, int index, 
     return FALSE;
 }
 
-BOOL CPluginData::HelpForMenuItem(HWND parent, int index, int suid, BOOL& helpDisplayed)
-{
-    CALL_STACK_MESSAGE5("CPluginData::HelpForMenuItem(, %d, %d, ) (%s v. %s)", index, suid, DLLName, Version);
-    helpDisplayed = FALSE;
-    int id;
-    int i;
-    for (i = 0; i < MenuItems.Count; i++)
-    {
-        if (MenuItems[i]->SUID == suid) // comparing the menu item's SUID with the executed command
-        {
-            id = MenuItems[i]->ID;
-            if (InitDLL(parent) && PluginIfaceForMenuExt.NotEmpty())
-                helpDisplayed = PluginIfaceForMenuExt.HelpForMenuItem(parent, id);
-            return TRUE;
-        }
-    }
-    return FALSE;
-}
-
 BOOL CPluginData::BuildMenu(HWND parent, BOOL force)
 {
     CALL_STACK_MESSAGE3("CPluginData::BuildMenu() (%s v. %s)", DLLName, Version);

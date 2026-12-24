@@ -1603,14 +1603,13 @@ void CCompareDirsDialog::DisplayMore(BOOL more)
 
     int yOffset = more ? SpacerHeight : -SpacerHeight;
 
-    HDWP hdwp = HANDLES(BeginDeferWindowPos(5));
+    HDWP hdwp = HANDLES(BeginDeferWindowPos(4));
     if (hdwp != NULL)
     {
         hdwp = OffsetControl(hdwp, IDC_COMPARE_BUTTONS_SEP, yOffset);
         hdwp = OffsetControl(hdwp, IDOK, yOffset);
         hdwp = OffsetControl(hdwp, IDCANCEL, yOffset);
         hdwp = OffsetControl(hdwp, IDC_MORE, yOffset);
-        hdwp = OffsetControl(hdwp, IDHELP, yOffset);
         HANDLES(EndDeferWindowPos(hdwp));
     }
     CheckDlgButton(HWindow, IDC_MORE, more ? BST_CHECKED : BST_UNCHECKED);

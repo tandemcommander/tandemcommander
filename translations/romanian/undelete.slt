@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\undelete\undelete.atp"
 TEXTVERSION,"1.11 (x64)"
-VERSION,"1,1,1,199"
+VERSION,"1,1,1,200"
 
 [TRANSLATION]
 LANGID,1048
@@ -29,9 +29,8 @@ COMMENT,"Versiunea romana"
 1107,7,244,184,10,1,"Ara&ta directoarele goale"
 1108,7,256,184,10,1,"Arata &metafișiere"
 1109,7,268,184,10,1,"Estimeaza stricarea &fisierelor"
-1,278,264,50,14,0,"OK"
-2,332,264,50,14,1,"Anuleaza"
-9,386,264,50,14,1,"Ajutor"
+1,332,264,50,14,0,"OK"
+2,386,264,50,14,1,"Anuleaza"
 
 [DIALOG 1200]
 353,102,1,"Recupereaza ce ai sters"
@@ -61,9 +60,8 @@ COMMENT,"Versiunea romana"
 1403,7,39,246,10,1,"Tot timpul &refoloseste informatii din scanari anterioare cluster pe FAT"
 1404,7,50,228,10,1,"Nu atentiona cand recuperezi de pe acela&si disc logic"
 1405,7,61,246,10,1,"Nu atentiona inainte de recuperare fisiere criptat&e pe FAT sau exFAT"
-1,91,80,50,14,0,"OK"
-2,146,80,50,14,1,"Anuleaza"
-9,201,80,50,14,1,"Ajutor"
+1,146,80,50,14,0,"OK"
+2,201,80,50,14,1,"Anuleaza"
 
 [DIALOG 1500]
 276,95,1,"Restaureaza Fisiere Criptate din Backup"
@@ -71,9 +69,8 @@ COMMENT,"Versiunea romana"
 1201,7,41,262,8,1,"&Restaureaza %s in:"
 1501,7,51,244,14,1,""
 1402,255,51,14,14,0,"..."
-1,57,74,50,14,0,"OK"
-2,113,74,50,14,1,"Anuleaza"
-9,169,74,50,14,1,"Ajutor"
+1,85,74,50,14,0,"OK"
+2,141,74,50,14,1,"Anuleaza"
 
 [STRINGTABLE 0]
 1,1,"Recuperare"

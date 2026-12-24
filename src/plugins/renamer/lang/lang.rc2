@@ -34,7 +34,6 @@ STRINGTABLE
   IDS_MENU_FILE, "&Commands"
   IDS_MENU_VIEW, "&View"
   IDS_MENU_OPTIONS, "&Options"
-  IDS_MENU_HELP, "&Help"
   IDS_MENU_RENAME, "&Rename\tAlt+R"
   IDS_MENU_VALIDATE, "&Validate\tCtrl+I"
   IDS_MENU_EXIT, "E&xit\tAlt+F4"
@@ -49,7 +48,6 @@ STRINGTABLE
   IDS_MENU_FONT, "&Manual Mode Font..."
   IDS_MENU_LAST, "&Last Used\tCtrl+L"
   IDS_MENU_RESET, "Re&set\tCtrl+D"
-  IDS_MENU_REGEXP, "&Regular Expressions"
   IDS_MENU_CUSTOMFONT, "Use &Custom Font..."
   IDS_MENU_AUTOFONT, "Use &Default Font"
   IDS_MENU_REMOVESOURCEPATH, "Remove &Emptied Directories"
@@ -63,7 +61,6 @@ STRINGTABLE
   IDS_MENU_RENAMED, "Successfully &Renamed Files\tF7"
   IDS_MENU_NOTRENAMED, "&Not Renamed Files\tF8"
   IDS_MENU_ADVANCED, "&Advanced..."
-  IDS_MENU_BATCHRENDLG, "&Batch Rename Dialog\tF1"
 
   IDS_VAR_ORIGNAME, "$(OriginalName)"
   IDS_CASE_DONTCHANGE, "Don't change"

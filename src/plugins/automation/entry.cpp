@@ -61,12 +61,6 @@ BOOL WINAPI DllMain(
     return TRUE;
 }
 
-/// HTML help callback, needed by WinLib.
-static void WINAPI HTMLHelpCallback(HWND hWindow, UINT helpID)
-{
-    SalamanderGeneral->OpenHtmlHelp(hWindow, HHCDisplayContext, helpID, FALSE);
-}
-
 /// Returns the object representing the plugin.
 /// \param salamander Pointer to the CSalamanderPluginEntryAbstract interface.
 /// \return If the function succeeds, the return value is a pointer to the
@@ -107,10 +101,6 @@ CPluginInterfaceAbstract*
     {
         return NULL;
     }
-    SetupWinLibHelp(HTMLHelpCallback);
-
-    // setup help file name
-    SalamanderGeneral->SetHelpFileName("automation.chm");
 
     // set the basic information about the plugin
     salamander->SetBasicPluginData(

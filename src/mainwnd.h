@@ -29,7 +29,6 @@ BOOL CheckOnlyOneInstance(const CCommandLineParams* cmdLineParams, const CComman
 void BroadcastConfigChanged();
 
 // universal callback for message boxes
-void CALLBACK MessageBoxHelpCallback(LPHELPINFO helpInfo);
 
 // feature 080: declares the program restartable by an installer that closed it (Restart Manager,
 // update case only); call when start-up is complete and when the forced title prefix / icon change
@@ -477,7 +476,6 @@ class CMainWindow : public CMainWindowAncestor
 public:
     BOOL EditMode;             // the edit window is active, the rest just simulates
     BOOL EditPermanentVisible; // the edit window is always visible
-    BOOL HelpMode;             // if TRUE, then Shift+F1 help mode is active
 
     CFilesWindow *LeftPanel,
         *RightPanel;
@@ -828,15 +826,6 @@ public:
     {
         PluginsStatesChanged = TRUE;
     }
-
-    // Context Help (Shift+F1) support
-    BOOL CanEnterHelpMode();
-    void OnContextHelp();
-    HWND SetHelpCapture(POINT point, BOOL* pbDescendant);
-    BOOL ProcessHelpMsg(MSG& msg, DWORD* pContext, HWND* hDirtyWindow); // hDirtyWindow: returns the window to which we sent WM_USER_HELP_MOUSEMOVE and that needs to receive WM_USER_HELP_MOUSELEAVE
-    void ExitHelpMode();
-    DWORD MapClientArea(POINT point);
-    DWORD MapNonClientArea(int iHit);
 
     CMainWindowsHitTestEnum HitTest(int xPos, int yPos); // screen coordinates
 

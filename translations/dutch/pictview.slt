@@ -85,8 +85,7 @@ COMMENT,"Nederlandse versie"
 
 [DIALOG 2100]
 173,200,1,"Afbeeldingseigenschappen"
-1,62,182,50,14,1,"Sluiten"
-9,118,182,50,14,1,"Help"
+1,118,182,50,14,1,"Sluiten"
 2102,7,10,49,8,1,"&Pagina:"
 2103,65,8,100,12,1,""
 3000,7,24,49,8,1,"&Breedte:"
@@ -115,10 +114,9 @@ COMMENT,"Nederlandse versie"
 2124,5,89,381,38,1,""
 2125,5,133,103,12,1,"&Gemark. items groeperen"
 2123,110,132,50,14,1,"&Markeren"
-2122,166,132,50,14,1,"&Kopiëren"
-1,222,132,50,14,0,"OK"
-2,278,132,50,14,1,"Annuleren"
-9,334,132,50,14,1,"Help"
+2122,222,132,50,14,1,"&Kopiëren"
+1,278,132,50,14,0,"OK"
+2,334,132,50,14,1,"Annuleren"
 
 [DIALOG 2130]
 121,58,1,"Zoomen naar"
@@ -151,9 +149,8 @@ COMMENT,"Nederlandse versie"
 3002,83,123,34,8,1,"seconden"
 2152,8,147,95,12,1,"&Inclusief muiscursor"
 3003,2,167,176,1,1,""
-1,8,172,50,14,1,"Vast&leggen"
-2,64,172,50,14,1,"Annuleren"
-9,120,172,50,14,1,"Help"
+1,36,172,50,14,1,"Vast&leggen"
+2,92,172,50,14,1,"Annuleren"
 
 [DIALOG 2170]
 227,65,1,"Bestand heroemen"
@@ -220,9 +217,8 @@ COMMENT,"Nederlandse versie"
 2414,256,60,50,14,1,"Bla&deren..."
 2410,29,78,221,12,1,""
 2415,256,77,50,14,1,"Blade&ren..."
-1,142,100,50,14,0,"OK"
-2,199,100,50,14,1,"Annuleren"
-9,256,100,50,14,1,"Help"
+1,199,100,50,14,0,"OK"
+2,256,100,50,14,1,"Annuleren"
 
 [DIALOG 2500]
 419,227,1,"Afdrukken"
@@ -252,9 +248,8 @@ COMMENT,"Nederlandse versie"
 2509,313,156,66,75,1,""
 2512,262,173,111,12,1,"&Begrenzingsvak weergeven"
 2513,262,185,131,12,1,"Geselecteerd gebied &afdrukken"
-1,252,208,50,14,0,"OK"
-2,307,208,50,14,1,"Annuleren"
-9,362,208,50,14,1,"Help"
+1,307,208,50,14,0,"OK"
+2,362,208,50,14,1,"Annuleren"
 
 [DIALOG 2530]
 214,63,1,"Afbeelding scannen"
@@ -335,11 +330,8 @@ COMMENT,"Nederlandse versie"
 584,1,"&Kleur kiezen\tP"
 585,1,"&Configuratie..."
 590,1,"&Help"
-591,1,"&Inhoud\tF1"
 
 [STRINGTABLE 6]
-592,1,"I&ndex..."
-593,1,"&Zoeken..."
 596,1,"&Over PictView..."
 
 [STRINGTABLE 7]

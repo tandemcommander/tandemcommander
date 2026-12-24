@@ -35,8 +35,9 @@
 # translator.exe is NOT built by a normal build: in salamand.sln its project has
 # an ActiveCfg for Debug|x64 and Release|x64 but no .Build.0 entry -- it only
 # builds under the "Utils (Release)" solution configuration. This script
-# therefore builds it on demand from the .vcxproj (Release|Win32) the first time
-# it is needed, rather than requiring a solution change.
+# therefore builds it from the .vcxproj (Release|Win32) itself - every time, MSBuild
+# does nothing when it is up to date (feature 548) - rather than requiring a
+# solution change.
 #
 # Exit code 0 = success; 1 = any failure. See
 # specs/038-translations-build-integration/contracts/translator-cli.md
@@ -86,23 +87,30 @@ $atpRoot = Join-Path $BuildDir 'tandemcommander\translator\projects'
 
 function Resolve-Translator {
     $exe = Join-Path $BuildDir 'translator\Release\translator.exe'
-    if (Test-Path -LiteralPath $exe -PathType Leaf) { return $exe }
-
-    Write-Host '  translator.exe not found -- building it (Release|Win32, once)'
+    $have = Test-Path -LiteralPath $exe -PathType Leaf
     $proj = Join-Path $scriptDir 'translator\translator.vcxproj'
     if (-not (Test-Path -LiteralPath $proj -PathType Leaf)) {
         Write-Host ("ERROR: translator project not found at '{0}'" -f $proj)
         return $null
     }
     if (-not $MSBuild -or -not (Test-Path -LiteralPath $MSBuild -PathType Leaf)) {
+        if ($have) {
+            Write-Host '  NOTE: MSBuild was not located - using translator.exe as it is, it may be older than its sources'
+            return $exe
+        }
         Write-Host 'ERROR: translator.exe is missing and MSBuild was not located, so it'
         Write-Host '       cannot be built. Build src\vcxproj\translator\translator.vcxproj'
         Write-Host '       once with Configuration=Release Platform=Win32.'
         return $null
     }
-    & $MSBuild $proj /t:Build /p:Configuration=Release /p:Platform=Win32 /v:minimal /nologo | Out-Null
+    # Feature 548: MSBuild runs every time, not only when translator.exe is missing (half a second when nothing
+    # changed). It was built once and kept: feature 546 broke its sources and every local full build stayed green
+    # with the executable of an earlier day, while the build server, which starts from nothing, was red.
+    if (-not $have) { Write-Host '  translator.exe not found -- building it (Release|Win32)' }
+    $log = & $MSBuild $proj /t:Build /p:Configuration=Release /p:Platform=Win32 /v:minimal /nologo 2>&1
     if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $exe -PathType Leaf)) {
-        Write-Host 'ERROR: failed to build translator.exe.'
+        $log | Where-Object { "$_" -match 'error' } | Select-Object -First 10 | ForEach-Object { Write-Host "  $_" }
+        Write-Host 'ERROR: failed to build translator.exe from the sources in the tree.'
         return $null
     }
     return $exe
@@ -339,11 +347,12 @@ foreach ($m in $modules) {
         $sltDir = Split-Path -Parent $slt
 
         # Incremental: nothing to do when the existing module is newer than both
-        # of its inputs. Skips ~220 process launches on an unchanged rebuild.
+        # of its inputs and than the tool that makes it (feature 548). Skips ~220 process launches on an unchanged rebuild.
         if (-not $Force -and (Test-Path -LiteralPath $targetSlg -PathType Leaf)) {
             $out = (Get-Item -LiteralPath $targetSlg).LastWriteTimeUtc
             if ($out -gt (Get-Item -LiteralPath $slt).LastWriteTimeUtc -and
-                $out -gt (Get-Item -LiteralPath $englishSlg).LastWriteTimeUtc) {
+                $out -gt (Get-Item -LiteralPath $englishSlg).LastWriteTimeUtc -and
+                $out -gt (Get-Item -LiteralPath $translator).LastWriteTimeUtc) {
                 $upToDate++
                 continue
             }

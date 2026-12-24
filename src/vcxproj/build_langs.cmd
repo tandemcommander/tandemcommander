@@ -17,7 +17,7 @@ setlocal enabledelayedexpansion
 :: Requires english.slg to exist, i.e. run build.cmd first.
 ::
 :: The work is done by build_langs.ps1 -- this file only resolves paths and
-:: locates MSBuild (needed once, to build translator.exe, which a normal
+:: locates MSBuild (needed to build translator.exe when it is not up to date, which a normal
 :: solution build does not produce). See
 :: specs/038-translations-build-integration/quickstart.md
 
@@ -81,7 +81,7 @@ if not exist "%OUT_DIR%" (
     exit /b 1
 )
 
-:: Locate MSBuild so build_langs.ps1 can build translator.exe on first use.
+:: Locate MSBuild so build_langs.ps1 can build translator.exe when it is not up to date.
 :: translator has no .Build.0 entry for Debug^|x64 or Release^|x64 in
 :: salamand.sln -- it only builds under the "Utils (Release)" configuration --
 :: so a normal build.cmd run never produces it.

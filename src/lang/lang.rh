@@ -417,7 +417,6 @@
 #define IDS_CHDPLUGINS_HINT             1091
 #define IDD_CFGPAGE_PANELS              1105
 #define IDD_CFGPAGE_KEYBOARD            1110
-#define IDC_KEYBOARD_SHORTCUTS          1111
 #define IDD_CANNOTSETATTRSINFO          1120
 #define IDS_NEEDEDATTRS                 1121
 #define IDS_CURRENTATTRS                1122

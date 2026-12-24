@@ -3541,8 +3541,7 @@ CFindDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
     case WM_HELP:
     {
-        // [019] Program help is not built; F1 does nothing in the Find window.
-        return TRUE;
+        return TRUE; // features 019, 548: the program has no manual, F1 does nothing here
     }
 
     case WM_COMMAND:
@@ -3693,12 +3692,7 @@ CFindDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             if (item != NULL)
             {
                 BOOL regular = (IsDlgButtonChecked(HWindow, IDC_FIND_REGULAR) == BST_CHECKED);
-                if (item->Keyword == EXECUTE_HELP)
-                {
-                    // open the help page dedicated to regular expressions
-                    OpenHtmlHelp(NULL, HWindow, HHCDisplayContext, IDH_REGEXP, FALSE);
-                }
-                if (item->Keyword != EXECUTE_HELP && !regular)
+                if (!regular)
                 {
                     // the user chose a pattern -> check the checkbox for regular search
                     CheckDlgButton(HWindow, IDC_FIND_REGULAR, BST_CHECKED);
@@ -4105,40 +4099,6 @@ MENU_TEMPLATE_ITEM FindLookInBrowseMenu[] =
                 TBHeader->StopFlashIcon();
             OnShowLog();
             return TRUE;
-        }
-
-        case CM_HELP_CONTENTS:
-        case CM_HELP_INDEX:
-        case CM_HELP_SEARCH:
-        {
-            CHtmlHelpCommand command;
-            DWORD_PTR dwData = 0;
-            switch (LOWORD(wParam))
-            {
-            case CM_HELP_INDEX:
-            {
-                command = HHCDisplayIndex;
-                break;
-            }
-
-            case CM_HELP_SEARCH:
-            {
-                command = HHCDisplaySearch;
-                break;
-            }
-
-            case CM_HELP_CONTENTS:
-            {
-                OpenHtmlHelp(NULL, HWindow, HHCDisplayTOC, 0, TRUE); // avoid two message boxes in a row
-                command = HHCDisplayContext;
-                dwData = IDD_FIND;
-                break;
-            }
-            }
-
-            OpenHtmlHelp(NULL, HWindow, command, dwData, FALSE);
-
-            return 0;
         }
         }
         break;

@@ -81,9 +81,8 @@ COMMENT,"Nederlandse versie"
 312,4,237,209,1,1,""
 136,11,242,202,12,1,"Gebr&uik deze instellingen in volgende vergelijkingen"
 313,4,257,209,1,1,""
-1,48,266,50,14,0,"OK"
-2,104,266,50,14,1,"Annuleren"
-9,160,266,50,14,1,"Help"
+1,104,266,50,14,0,"OK"
+2,160,266,50,14,1,"Annuleren"
 
 [DIALOG 140]
 254,221,1,"Algemeen"
@@ -168,8 +167,6 @@ COMMENT,"Nederlandse versie"
 638,1,"Selectie &automatisch naar klembord kopiëren"
 619,1,"&Configuratie..."
 0,1,"&Help"
-629,1,"&Inhoud\tF1"
-637,1,"&Toetsenbord sneltoetsen"
 630,1,"&Over"
 
 [MENU 601]

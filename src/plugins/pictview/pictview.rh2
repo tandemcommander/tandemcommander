@@ -66,11 +66,6 @@
 #define CMD_ZOOMWINDOW        138
 #define CMD_SELECTALL         139
 #define CMD_DESELECT          140
-#define CMD_HELP_CONTENTS     141
-#define CMD_HELP_INDEX        142
-#define CMD_HELP_SEARCH       143
-//#define CMD_HELP_KEYBOARD     144
-//#define CMD_HELP_MOUSE        145
 #define CMD_FILE_PREV         146
 #define CMD_FILE_NEXT         147
 #define CMD_CAPTURE           148
@@ -222,11 +217,6 @@
 #define IDS_MENU_TOOLS_OPTIONS   585
 
 #define IDS_MENU_HELP            590
-#define IDS_MENU_HELP_CONTENTS   591
-#define IDS_MENU_HELP_INDEX      592
-#define IDS_MENU_HELP_SEARCH     593
-#define IDS_MENU_HELP_KEYBOARD   594
-#define IDS_MENU_HELP_MOUSE      595
 #define IDS_MENU_HELP_ABOUT      596
 
 #define IDS_MENU_MULTIPAGE       610

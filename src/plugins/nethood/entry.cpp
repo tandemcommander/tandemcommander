@@ -102,11 +102,6 @@ DllMain(
     return TRUE;
 }
 
-void WINAPI HTMLHelpCallback(HWND hWindow, UINT helpID)
-{
-    SalamanderGeneral->OpenHtmlHelp(hWindow, HHCDisplayContext, helpID, FALSE);
-}
-
 /// Returns the object representing the plugin.
 /// \param salamander Pointer to the CSalamanderPluginEntryAbstract interface.
 /// \return If the function succeeds, the return value is pointer to the
@@ -140,9 +135,6 @@ SalamanderPluginEntry(
     SalamanderGeneral = salamander->GetSalamanderGeneral();
     SalamanderGUI = salamander->GetSalamanderGUI();
 
-    // setup help file name
-    SalamanderGeneral->SetHelpFileName("nethood.chm");
-
 #if 0
 	// DBG: Fake OS version
 	_winmajor = 5;
@@ -164,7 +156,6 @@ SalamanderPluginEntry(
     {
         return NULL;
     }
-    SetupWinLibHelp(HTMLHelpCallback);
 
     LoadString(hLangInst, IDS_DESCRIPTION, szDescription, COUNTOF(szDescription));
 

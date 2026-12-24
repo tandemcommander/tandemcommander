@@ -214,11 +214,6 @@ BOOL WINAPI DllMain(HINSTANCE hinstDLL, DWORD fdwReason, LPVOID lpvReserved)
     return TRUE; // DLL can be loaded
 }
 
-void WINAPI HTMLHelpCallback(HWND hWindow, UINT helpID)
-{
-    SalamanderGeneral->OpenHtmlHelp(hWindow, HHCDisplayContext, helpID, FALSE);
-}
-
 CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbstract* salamander)
 {
     // set SalamanderDebug for "dbg.h"
@@ -245,9 +240,6 @@ CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbs
     SalamanderSafeFile = salamander->GetSalamanderSafeFile();
     SalamanderGUI = salamander->GetSalamanderGUI();
 
-    // set help file name
-    SalamanderGeneral->SetHelpFileName("undelete.chm");
-
     // init
     if (!OS<char>::OS_InitLibraryData())
         return NULL;
@@ -257,7 +249,6 @@ CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbs
         return NULL;
     }
     InitializeWinLib("Undelete" /* DO NOT TRANSLATE! */, DLLInstance);
-    SetupWinLibHelp(HTMLHelpCallback);
     SetupWinLibTheme(SalamanderGeneral); // feature 036: dark theme for WinLib dialogs
 
     InitIconOverlays();
@@ -418,21 +409,9 @@ BOOL CPluginInterfaceForMenuExt::ExecuteMenuItem(CSalamanderForOperationsAbstrac
     return FALSE;
 }
 
-BOOL CPluginInterfaceForMenuExt::HelpForMenuItem(HWND parent, int id)
+BOOL CPluginInterfaceForMenuExt::HelpForMenuItem(HWND /*parent*/, int /*id*/)
 {
-    int helpID = 0;
-    switch (id)
-    {
-    case 1:
-        helpID = IDH_UNDELETE;
-        break;
-    case 2:
-        helpID = IDH_RESTOREENCRFILES;
-        break;
-    }
-    if (helpID != 0)
-        SalamanderGeneral->OpenHtmlHelp(parent, HHCDisplayContext, helpID, FALSE);
-    return helpID != 0;
+    return FALSE; // feature 548: no manual is shipped
 }
 
 // ****************************************************************************

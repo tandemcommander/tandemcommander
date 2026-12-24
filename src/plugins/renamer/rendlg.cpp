@@ -88,12 +88,6 @@ MENU_TEMPLATE_ITEM MenuTemplate[] =
         {MNTT_IT, IDS_MENU_ADVANCED, MNTS_ALL, CMD_ADVANCED, -1, 0, NULL},
         {MNTT_PE},
 
-        // Help
-        {MNTT_PB, IDS_MENU_HELP, MNTS_ALL, 0, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_BATCHRENDLG, MNTS_ALL, IDHELP, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_REGEXP, MNTS_ALL, CMD_HELPREGEXP, -1, 0, NULL},
-        {MNTT_PE},
-
         {MNTT_PE}};
 
 MENU_TEMPLATE_ITEM RenameButtonMenuTemplate[] =
@@ -2292,12 +2286,6 @@ CRenamerDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         case CMD_ADVANCED:
         {
             OnConfiguration(HWindow);
-            break;
-        }
-
-        case CMD_HELPREGEXP:
-        {
-            SG->OpenHtmlHelp(HWindow, HHCDisplayContext, IDH_REGEXP, FALSE);
             break;
         }
 

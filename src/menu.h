@@ -528,7 +528,7 @@ protected:
     BOOL Closing;        // bylo zavolano WM_USER_CLOSEMENU hned jak bude mozne, koncime
     HANDLE HCloseEvent;  // slouzi pro rozbehnuti message queue
     BOOL MouseIsTracked; // je mys sledovana pomoci TrackMouseEvent?
-    BOOL HelpMode;       // jsme v rezimu Context Help (Shift+F1)?
+    BOOL HelpMode;       // set only by a plug-in through SetHelpMode() (feature 548: the program has no Shift+F1 mode)
 
     // tyto dve promenne slouzi pro kooperaci MenuBar a MenuPopup
     // jsou nastavovany v CMenuPopup::TrackInternal a urcuji dalsi chovani
@@ -538,7 +538,6 @@ protected:
     BOOL OpenWithSelect; // ma se v otevrenem menu vybrat prvni polozka?
     BOOL OpenByMouse;    // otevirano pomoci mysi nebo klavesnice?
     BOOL ExitMenuLoop;   // Pokud je TRUE, ukoncime MenuLoop
-    BOOL HelpMode2;      // obdrzeli jmse WM_USER_HELP_MOUSEMOVE a cekame na WM_USER_HELP_MOUSELEAVE? (musime vysvecovat polozku pod kurzorem)
     WORD UIState;        // zobrazovani akceleratoru
     BOOL ForceAccelVisible;
 

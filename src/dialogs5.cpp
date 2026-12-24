@@ -4042,34 +4042,3 @@ CCfgPageKeyboard::CCfgPageKeyboard()
     : CCommonPropSheetPage(NULL, HLanguage, IDD_CFGPAGE_KEYBOARD, IDD_CFGPAGE_KEYBOARD, PSP_USETITLE, NULL)
 {
 }
-
-INT_PTR
-CCfgPageKeyboard::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
-{
-    CALL_STACK_MESSAGE4("CTaskListDialog::DialogProc(0x%X, 0x%IX, 0x%IX)", uMsg, wParam, lParam);
-    switch (uMsg)
-    {
-    case WM_INITDIALOG:
-    {
-        int staticsArr[] = {IDC_STATIC_2, IDC_KEYBOARD_SHORTCUTS, 0};
-        CondenseStaticTexts(HWindow, staticsArr);
-
-        CHyperLink* hl = new CHyperLink(HWindow, IDC_KEYBOARD_SHORTCUTS);
-        if (hl != NULL)
-            hl->SetActionPostCommand(CM_HELP_KEYBOARD);
-        //        hl->SetActionOpen("https://www.altap.cz/salam_en/features/keyboard.html"); // beware, one more occurrence
-        break;
-    }
-
-    case WM_COMMAND:
-    {
-        if (LOWORD(wParam) == CM_HELP_KEYBOARD)
-        {
-            OpenHtmlHelp(NULL, HWindow, HHCDisplayContext, CM_HELP_KEYBOARD, FALSE);
-            return 0;
-        }
-        break;
-    }
-    }
-    return CCommonPropSheetPage::DialogProc(uMsg, wParam, lParam);
-}

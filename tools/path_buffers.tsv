@@ -331,11 +331,10 @@ src/mainwnd2.cpp	CMainWindow::LoadConfig	sysDefDir	[SAL_MAX_PATH_UTF8]	1	path	st
 src/mainwnd3.cpp	CMainWindow::WindowProc	buff	[MAX_PATH]	1	path	WinFile interface FM_GETFILESEL, not compiled since _MSC_VER 1700
 src/mainwnd3.cpp	CMainWindow::WindowProc	defDirU8	[SAL_MODULE_PATH_U8]	1	system	the program's own folder
 src/mainwnd3.cpp	GetModuleFileNameU8	pathW	[MAX_PATH]	1	system	the program's own module file
-src/mainwnd3.cpp	OpenHtmlHelp	helpNameU8	[SAL_FIND_NAME_U8]	1	name	one listed name of a help folder
-src/mainwnd3.cpp	OpenHtmlHelp	helpPath	[MAX_PATH+50]	1	system	the program's help folder
-src/mainwnd3.cpp	OpenHtmlHelp	helpPathW	[MAX_PATH+50]	1	system	the program's help folder
-src/mainwnd3.cpp	OpenHtmlHelp	helpSubdir	[MAX_PATH]	1	name	language subfolder of the program's help
-src/mainwnd3.cpp	OpenHtmlHelp	mainHelpW	[MAX_PATH+50]	1	system	the program's help file
+src/mainwnd3.cpp	OpenPluginHelpFile	helpNameU8	[SAL_FIND_NAME_U8]	1	name	one listed name of a help folder
+src/mainwnd3.cpp	OpenPluginHelpFile	helpPath	[MAX_PATH+50]	1	system	the program's help folder
+src/mainwnd3.cpp	OpenPluginHelpFile	helpPathW	[MAX_PATH+50]	1	system	the program's help folder
+src/mainwnd3.cpp	OpenPluginHelpFile	helpSubdir	[MAX_PATH]	1	name	language subfolder of the program's help
 src/mainwnd3.cpp	UpdateSilentProbeLog	logName	[MAX_PATH]	1	system	probe log of Debug builds, a longer name is refused
 src/mainwnd4.cpp	CMainWindow::MakeFileList	errorText	[200+2*MAX_PATH]	1	text	message of an error, only shown
 src/mainwnd4.cpp	CMainWindow::PostFocusNameInPanel	nameBackup	[SAL_FIND_NAME_U8]	1	name	one name of at most 255 units

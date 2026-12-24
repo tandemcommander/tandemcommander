@@ -765,10 +765,10 @@ BOOL IsSalHotKey(WORD hotKey)
     {
         switch (mods)
         {
-        case NONE:    // help
+        case NONE:    // reserved (was the manual, feature 548)
         case CONTROL: // drive information
         case ALT:     // left change drive
-        case SHIFT:   // context help
+        case SHIFT:   // reserved (was the context help, feature 548)
             found = TRUE;
         }
         break;

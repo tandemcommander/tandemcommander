@@ -388,11 +388,7 @@
 #define CM_NEWMENU_MIN          1200     // interval vyhrazeny pro prikazy menu New
 #define CM_NEWMENU_MAX          2200
 
-#define CM_HELP_CONTENTS       2210
-#define CM_HELP_INDEX          2211
-#define CM_HELP_SEARCH         2212
-#define CM_HELP_KEYBOARD       2213
-#define CM_HELP_CONTEXT        2214
+// 2210 - 2214 were the commands of the manual (feature 548), do not use them again
 //#define CM_HELP_TIP            2215
 #define CM_HELP_ABOUT          2216
 #define CM_HELP_CHECKVERSION    2217 // feature 123
@@ -668,7 +664,6 @@
 #define CM_FASTLEFT           6072
 #define CM_FASTRIGHT          6073
 #define CM_VIEWER_CONFIG      6074
-#define CM_VIEWERHLP_KEYBOARD 6078
 #define CM_RECOGNIZE_CODEPAGE 6079
 #define CM_SETDEFAULT_CODING  6080
 #define CM_VIEW_AUTOSEL       6081
@@ -681,7 +676,6 @@
 #define CM_NEXTSELFILE        6088
 #define CM_FIRSTFILE          6089
 #define CM_LASTFILE           6090
-#define CM_VIEWERHLP_INTRO    6091
 #define CM_GOTOOFFSET         6092
 #define CM_EXTSEL_LEFT        6093
 #define CM_EXTSEL_RIGHT       6094

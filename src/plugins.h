@@ -262,14 +262,6 @@ public:
         return r;
     }
 
-    BOOL HelpForMenuItem(HWND parent, int id)
-    {
-        EnterPlugin();
-        BOOL r = Interface->HelpForMenuItem(parent, id);
-        LeavePlugin();
-        return r;
-    }
-
     void BuildMenu(HWND parent, CSalamanderBuildMenuAbstract* salamander)
     {
         EnterPlugin();
@@ -2458,7 +2450,8 @@ public:
     virtual BOOL WINAPI SafeGetOpenFileName(LPOPENFILENAME lpofn);
     virtual BOOL WINAPI SafeGetSaveFileName(LPOPENFILENAME lpofn);
 
-    virtual void WINAPI SetHelpFileName(const char* chmName);
+    virtual void WINAPI SetHelpFileName(const char* chmName); // help way: the plug-in interface
+    // help way: the plug-in interface
     virtual BOOL WINAPI OpenHtmlHelp(HWND parent, CHtmlHelpCommand command, DWORD_PTR dwData, BOOL quiet);
 
     virtual BOOL WINAPI PathsAreOnTheSameVolume(const char* path1, const char* path2,
@@ -2508,6 +2501,7 @@ public:
 
     virtual CSalamanderPasswordManagerAbstract* WINAPI GetSalamanderPasswordManager();
 
+    // help way: the plug-in interface
     virtual BOOL WINAPI OpenHtmlHelpForSalamander(HWND parent, CHtmlHelpCommand command, DWORD_PTR dwData, BOOL quiet);
 
     virtual CSalamanderBZIP2Abstract* WINAPI GetSalamanderBZIP2();
@@ -2874,13 +2868,6 @@ public:
     BOOL ExecuteMenuItem(CFilesWindow* panel, HWND parent, int index, int suid, BOOL& unselect);
     // 'id' is the internal command ID; ExecuteMenuItem2 is used for Last Command
     BOOL ExecuteMenuItem2(CFilesWindow* panel, HWND parent, int index, int id, BOOL& unselect);
-
-    // plugin call: HelpForMenuItem
-    // shows help for the menu command with the identifier 'suid' (response to WM_COMMAND),
-    // 'parent' is the parent message box window, 'index' is this plugin index in Plugins,
-    // returns TRUE if 'suid' was found among this plugin's menu items,
-    // returns 'helpDisplayed' = the return value of the plugin HelpForMenuItem call
-    BOOL HelpForMenuItem(HWND parent, int index, int suid, BOOL& helpDisplayed);
 
     // plugin call: BuildMenu
     // let the plugin build a new menu; 'parent' is the parent message box window;
@@ -3328,10 +3315,6 @@ public:
     // runs the menu command with the identifier 'suid' (response to WM_COMMAND)
     // 'parent' is the parent window for message boxes; returns TRUE if panel selection should be cleared
     BOOL ExecuteMenuItem(CFilesWindow* panel, HWND parent, int suid);
-
-    // shows help for the menu command with the identifier 'suid' (WM_COMMAND in HelpMode)
-    // 'parent' is the parent window for message boxes; returns TRUE if the help was shown
-    BOOL HelpForMenuItem(HWND parent, int suid);
 
     // searches plugins and external archivers that support "panel archiver view/edit" for at least
     // one of the given extensions; 'exclude' is the plugin index to ignore (it will be cleared),

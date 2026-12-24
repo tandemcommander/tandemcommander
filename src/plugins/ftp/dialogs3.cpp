@@ -9,7 +9,7 @@
 // CConfigPageServers
 //
 
-CConfigPageServers::CConfigPageServers() : CCommonPropSheetPage(NULL, HLanguage, IDD_CFGSERVERTYPES, IDD_CFGSERVERTYPES, PSP_HASHELP, NULL)
+CConfigPageServers::CConfigPageServers() : CCommonPropSheetPage(NULL, HLanguage, IDD_CFGSERVERTYPES, IDD_CFGSERVERTYPES, 0, NULL)
 {
     TmpServerTypeList = NULL;
 }

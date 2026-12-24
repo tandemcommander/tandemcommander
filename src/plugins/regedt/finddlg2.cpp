@@ -30,7 +30,6 @@ CFindDialog::CFindDialog(LPWSTR lookInInit)
     OptionsW = 0;
     ResultsY = 0;
     StatusHeight = EnvFontHeight + 5;
-    AddY = 0;
     FoundItemsH = 0;
     StatusBar = NULL;
 
@@ -77,9 +76,6 @@ void CFindDialog::GetLayoutParams()
     FindNowW = br.right - br.left;
     FindNowY = br.top - wr.top - captionH;
     VMargin = br.top - wr.top - captionH;
-
-    GetWindowRect(GetDlgItem(HWindow, IDHELP), &br);
-    AddY = br.top - wr.top - captionH;
 
     GetWindowRect(GetDlgItem(HWindow, IDC_OPTIONS), &br);
     OptionsY = br.top - wr.top - captionH;
@@ -143,7 +139,7 @@ void CFindDialog::LayoutControls(BOOL showOrHideControls)
 
     int resultsY = ShowOptions ? ResultsY : (int)(OptionsY + OptionsH * 1.1);
 
-    HDWP hdwp = BeginDeferWindowPos(8);
+    HDWP hdwp = BeginDeferWindowPos(7);
     if (hdwp != NULL)
     {
         // place the status bar
@@ -165,11 +161,6 @@ void CFindDialog::LayoutControls(BOOL showOrHideControls)
         hdwp = DeferWindowPos(hdwp, GetDlgItem(HWindow, IDC_LOOKIN), NULL,
                               0, 0, clientRect.right - CombosX - HMargin - FindNowW - HMargin, CombosH,
                               SWP_NOZORDER | SWP_NOMOVE);
-
-        // place the Add button
-        hdwp = DeferWindowPos(hdwp, GetDlgItem(HWindow, IDHELP), NULL, //IDC_FIND_FINDNOW
-                              clientRect.right - HMargin - FindNowW, AddY, 0, 0,
-                              SWP_NOZORDER | SWP_NOSIZE);
 
         // place and stretch the list view
         hdwp = DeferWindowPos(hdwp, GetDlgItem(HWindow, IDC_RESULTS), NULL,

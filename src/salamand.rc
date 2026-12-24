@@ -144,7 +144,6 @@ END
 
 IDA_VIEWERACCELS ACCELERATORS 
 BEGIN
-    VK_F1,          CM_VIEWERHLP_INTRO,     VIRTKEY 
     VK_F2,          CM_WRAPED,              VIRTKEY 
     VK_F3,          CM_FINDNEXT,            VIRTKEY 
     VK_F3,          CM_FINDPREV,            VIRTKEY, SHIFT

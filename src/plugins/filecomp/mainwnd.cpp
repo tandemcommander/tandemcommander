@@ -771,8 +771,6 @@ void CMainWindow::UpdateToolbarButtons(DWORD flags)
         EnableMenuItem(menu, CM_MAXIMIZE, enable);
         EnableMenuItem(menu, CM_VIEW_HORIZONTAL, enable);
         EnableMenuItem(menu, CM_OPTIONS, enable);
-        EnableMenuItem(menu, CM_HELP, enable);
-        EnableMenuItem(menu, CM_HELPKEYBOARD, enable);
         EnableMenuItem(menu, CM_ABOUT, enable);
     }
 }
@@ -1716,19 +1714,6 @@ CMainWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             return 0;
         }
 
-        case CM_HELP:
-        {
-            SG->OpenHtmlHelp(HWindow, HHCDisplayContext, IDH_INTRODUCTION, TRUE);
-            SG->OpenHtmlHelp(HWindow, HHCDisplayTOC, 0, FALSE); // avoid showing two message boxes in a row
-            return 0;
-        }
-
-        case CM_HELPKEYBOARD:
-        {
-            SG->OpenHtmlHelp(HWindow, HHCDisplayContext, IDH_KEYBOARD, FALSE);
-            return 0;
-        }
-
         case CM_ABOUT:
         {
             PluginInterface.About(HWindow);
@@ -1926,11 +1911,7 @@ CMainWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     }
 
     case WM_HELP:
-    {
-        SG->OpenHtmlHelp(HWindow, HHCDisplayContext, IDH_INTRODUCTION, FALSE);
-        SG->OpenHtmlHelp(HWindow, HHCDisplayTOC, 0, TRUE); // avoid showing two message boxes in a row
-        return TRUE;
-    }
+        return TRUE; // F1 opens nothing (feature 548)
 
     case WM_NOTIFY:
     {

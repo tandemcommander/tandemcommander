@@ -90,17 +90,11 @@ CThreadQueue ThreadQueue("DemoView Viewers");       // list of all window thread
 
 HACCEL ViewerAccels = NULL; // accelerators for the viewer
 
-void WINAPI HTMLHelpCallback(HWND hWindow, UINT helpID)
-{
-    SalamanderGeneral->OpenHtmlHelp(hWindow, HHCDisplayContext, helpID, FALSE);
-}
-
 BOOL InitViewer()
 {
     if (!InitializeWinLib(PluginNameEN, DLLInstance))
         return FALSE;
     SetWinLibStrings(LoadStr(IDS_INVALID_NUM), LoadStr(IDS_PLUGINNAME));
-    SetupWinLibHelp(HTMLHelpCallback);
     ViewerAccels = LoadAccelerators(DLLInstance, MAKEINTRESOURCE(IDA_ACCELERATORS));
     return TRUE;
 }

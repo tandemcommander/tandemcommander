@@ -102,6 +102,7 @@ public:
     // najde v menu Plugins menu tohoto pluginu a vybere z nej prikaz), 'parent' je parent
     // messageboxu, vraci TRUE pokud byla zobrazena nejaka napoveda, jinak se zobrazi z helpu
     // Salamandera kapitola "Using Plugins"
+    // note (feature 548): the program has no Shift+F1 mode and does not call this method any more; return FALSE
     virtual BOOL WINAPI HelpForMenuItem(HWND parent, int id) = 0;
 
     // funkce pro "dynamic menu extension", vola se jen pokud zadate FUNCTION_DYNAMICMENUEXT do

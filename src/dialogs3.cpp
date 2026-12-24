@@ -945,13 +945,12 @@ void CCopyMoveMoreDialog::DisplayMore(BOOL more, BOOL fast)
 
     int yOffset = more ? SpacerHeight : -SpacerHeight;
 
-    HDWP hdwp = HANDLES(BeginDeferWindowPos(4));
+    HDWP hdwp = HANDLES(BeginDeferWindowPos(3));
     if (hdwp != NULL)
     {
         hdwp = OffsetControl(hdwp, IDOK, yOffset);
         hdwp = OffsetControl(hdwp, IDCANCEL, yOffset);
         hdwp = OffsetControl(hdwp, IDC_MORE, yOffset);
-        hdwp = OffsetControl(hdwp, IDHELP, yOffset);
         HANDLES(EndDeferWindowPos(hdwp));
     }
 
@@ -1301,7 +1300,7 @@ void CChangeDirDlg::RemoveSendDirectlyRow()
     if (up <= 0)
         return;
 
-    static const int buttons[] = {IDOK, IDCANCEL, IDHELP};
+    static const int buttons[] = {IDOK, IDCANCEL};
     for (int id : buttons)
     {
         HWND button = GetDlgItem(HWindow, id);
