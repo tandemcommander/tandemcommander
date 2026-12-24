@@ -95,3 +95,12 @@ Its earlier opinion on the dialog titles found no defect.
 Repeated after the fixes: both builds, `saltests` 777,684 / 0, all source checks 0 findings, all four probe groups on fresh trees: 0 rows with
 a lost letter, 0 FAIL. In that run UNISO and VIEW (beside the unit tests, slow machine) met their windows late and left rows NOT DRIVEN;
 repeated alone they passed. The new row: the build before `the information file FAIL not UTF-8, 347 bytes`, now `PASS UTF-8`.
+
+**Round 2** (independent, 84b65defb): 0 MUST, 1 SHOULD of severity 3, 3 NOTES of severity 1-2; the fixes of round 1 hold; its probe run 64 PASS / 0 FAIL,
+the build before 23 FAIL. A round with only severity 1-3 findings closes the run (a rule of the maintainer); its findings:
+
+- SHOULD, 3: PictView's Exif *Copy* reads a UTF-8 value in the code page while the list now shows it right -> Inbox
+  `pictview-exif-copy-puts-another-text-on-the-clipboard`.
+- NOTE, 2: `mkfix546.py data` makes no table for the DB Viewer case -> Inbox `window-probe-of-546-the-db-viewer-case-has-no-table`.
+- NOTE, 1: FTP and SFTP copy a few column names with `lstrcpyn` (bounded; a torn letter is dropped where it is shown) - left.
+- NOTE, 1: DB Viewer searches logical values by their code-page text - marked, left on purpose.

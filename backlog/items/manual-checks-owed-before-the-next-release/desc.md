@@ -7,7 +7,7 @@ area: build-release
 source: manual
 who: person
 created: 2026-11-06
-updated: 2026-12-23
+updated: 2026-12-24
 verified: -
 effort: M
 feature: -
@@ -334,6 +334,7 @@ still shows a few "too long path name" boxes (Inbox `registry-editor-shows-up-to
 - [ ] SFTP with a short keepalive interval (feature 541): in the SFTP configuration set the keepalive to 5 s and the operation time-out to 30 s; upload and download a file of at least 500 MB over a slow line (Wi-Fi or VPN), then disconnect the network during a transfer - expected: the transfers end well; after the disconnection an error comes in about 30 s and the processor stays idle meanwhile. Set the values back.
 - [ ] Names ending with a dot (feature 542): in a folder holding `twin` and `twin.` with different texts (make `twin.` with `cmd /c "echo dot> \\?\C:\path\twin."`), drag `twin.` from the panel with the real mouse into an Explorer window, then Ctrl+C in the panel and Ctrl+V in Explorer - the text of `twin.` arrives or nothing does, never the text of `twin`; Alt+Enter on `twin.` shows the message, readable and not clipped in each of your languages; F6 of `twin.` to a real SFTP server - its own text arrives and `twin` stays on the disk
 - [ ] Files > Email with the real mail apps (feature 544): in a folder on the disk select three files, one named `žluťoučký kůň.txt` and one `voilà.txt`. For each of **new Outlook** (first closed, then already running), **classic Outlook** (with a profile) and **Thunderbird**, set the app in Windows Settings > Apps > Default apps for the link type MAILTO and use the command: a new message of that app opens, never another mail program or a "create a profile" window, with all three files attached under their exact names; send it to yourself and open the attachments; save another one as a draft and find it again. If the new Outlook loses the files (reported on the web for versions of 2025), note its version
+- [ ] Letters of the program's language under another code page (feature 546): on a Windows (a virtual machine is enough) with the language for non-Unicode programs set to English (United States) and Tandem Commander in Czech, look at the places the probes could not reach - in PictView the question of *Delete*, *Copy To* and (with a picture of several pages) the choice of a page, in the Registry Editor *Edit value* and *Properties*, the *List of Working Directories* (Alt+F12) after visiting a few folders, and an FTP connection to a server that refuses it (close its windows with Esc) - expected: every Czech letter is there, no `?` and no letter without its accent.
 
 ## Log
 
@@ -459,3 +460,4 @@ still shows a few "too long path name" boxes (Inbox `registry-editor-shows-up-to
 - 2026-12-23 — feature 542: 1 check of names ending with a dot appended (drag and paste into Explorer, the message, SFTP move)
 - 2026-12-23 — added to Steps
 - 2026-12-23 — feature 544: 1 check of Files > Email with new Outlook, classic Outlook and Thunderbird appended
+- 2026-12-24 — feature 546: 1 check of the letters under another code page appended

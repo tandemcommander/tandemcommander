@@ -13,13 +13,12 @@ procedure: `RELEASE.md`.
 
 Last triaged: 2026-12-23
 
-Go to: [In progress](#in-progress) (1) · [Next](#next) (190) · [Decisions for the maintainer](#decisions-for-the-maintainer) (31) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (92) · [Parked](#parked) (50) · [Rejected](#rejected) (48) · [Legend](#legend)
+Go to: [In progress](#in-progress) (0) · [Next](#next) (190) · [Decisions for the maintainer](#decisions-for-the-maintainer) (31) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (94) · [Parked](#parked) (50) · [Rejected](#rejected) (48) · [Legend](#legend)
 
 ## In progress
 
 | # | Item | Type | Sev | Area | Feature |
 |---|---|---|---|---|---|
-| 1 | [Under a code page that cannot write the UI language, LoadStr texts lose their letters](items/under-a-code-page-that-cannot-write-the-ui-language-loadstr/desc.md) | bug | 3 | encoding | 546 |
 
 ## Next
 
@@ -456,6 +455,8 @@ Go to: [In progress](#in-progress) (1) · [Next](#next) (190) · [Decisions for 
 | [Small leftovers of the third review of feature 535 (release text, linear-bound check, pin check)](items/small-leftovers-of-review-535/desc.md) | tech-debt | 2 | build-release | review:535 | 2026-12-23 |
 | [Small leftovers of the third review of feature 536 (display scaling)](items/small-leftovers-of-review-536/desc.md) | tech-debt | 3 | panels-ui | review:536 | 2026-12-23 |
 | [PictView: 32-bit products left after feature 537, and no panel thumbnail probe](items/small-leftovers-of-review-537/desc.md) | tech-debt | 2 | pictview | review:537 | 2026-12-23 |
+| [PictView Exif Copy puts another text on the clipboard than the list shows](items/pictview-exif-copy-puts-another-text-on-the-clipboard/desc.md) | bug | 3 | pictview | review:546 | 2026-12-24 |
+| [Window probe of 546: the DB Viewer case has no table to open](items/window-probe-of-546-the-db-viewer-case-has-no-table/desc.md) | tech-debt | 2 | tooling | review:546 | 2026-12-24 |
 
 ## Parked
 

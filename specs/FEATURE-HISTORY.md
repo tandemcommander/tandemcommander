@@ -29,7 +29,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | Releases and pre-release reviews | 056, 068, 243, 343, 533 |
 | Translations (pipeline, policy, pins) | 038, 039, 055, 409, 462 (Git terminology, access-key clashes), 517 (popup and string identity, menu check); string additions in 084, 101, 106, 123, 420, 421 |
 | Rebrand, identity | 046 |
-| Encoding: UTF-8 / WTF-8 contracts, names, dialogs, titles | 052, 058, 066, 068, 069, 075, 092, 093, 100, 101, 121, 248, 256, 261, 264, 283, 289, 300, 379, 381, 397, 398, 445, 446, 453, 464, 465, 519, 520, 521, 522, 526, 527, 530 |
+| Encoding: UTF-8 / WTF-8 contracts, names, dialogs, titles | 052, 058, 066, 068, 069, 075, 092, 093, 100, 101, 121, 248, 256, 261, 264, 283, 289, 300, 379, 381, 397, 398, 445, 446, 453, 464, 465, 519, 520, 521, 522, 526, 527, 530, 546 |
 | Long paths, buffers | 088, 095, 097, 098, 121, 251, 259, 270, 274, 276, 280, 286, 291, 293, 295, 298, 299, 301, 304, 305, 311, 315, 380, 386, 389, 392, 468, 469, 498, 516, 518, 523 (whole-program regression suite), 524, 525, 528, 529, 542, 545 |
 | Data-loss guards (same file, links, safe replace, pack over source) | 098, 099, 103, 105, 106, 107, 119, 249, 253, 263, 268, 272, 281, 292, 294, 296, 297, 343, 390, 391, 406, 433, 539, 545 |
 | Archives in the core, disk cache, external archivers | 084, 095, 096, 097, 108, 109, 112, 144, 252, 260, 273, 275, 306, 308, 309, 310, 316, 317, 318, 319, 321, 325, 326, 327, 328, 329, 330, 331, 332, 333, 334, 335, 336, 337, 338, 339, 340, 349, 350, 351, 352, 353, 354, 355, 356, 357, 358, 359, 360, 361, 362, 363, 364, 365, 366, 367, 368, 369, 370, 377, 378, 382, 383, 393, 394, 395, 396, 400, 401, 402, 403, 471, 475, 478, 479, 484, 488, 492, 499, 500, 501, 502, 505, 509 |
@@ -10252,3 +10252,23 @@ a few early ones are out of sequence).
     the exact form of the whole path made `a.reg ` beside `a.reg` and skipped the overwrite question.
   - From backlog item `plug-ins-delete-or-copy-another-file-when-a-name-ends-with`. Probe `exact545_sbx.ps1` (Windows Sandbox): 23 of 37 rows fail before, none after;
     `guard545.py` (the guard against real Git) 88 rows, 0 wrong; six reviews.
+- 546-loadstr-ui-letters: on a Windows whose code page lacks letters of the program's language (Czech under 1252) the program
+  and every plug-in showed texts without them (`Zmenit atributy`, `?`) - now every text of the core and of the 21 shipped
+  plug-ins is UTF-8 from `LoadStrU8` to the place that shows it.
+  - The rule is one: load `LoadStrU8` / `LoadStrW`, join in UTF-8, show by `src/common/saltextu8.h` or a `W` function
+    (`contracts/text-contract.md`). `LoadStr` and the other old services of the interface keep code-page answers for older plug-ins;
+    texts older plug-ins give are recognised (not UTF-8 = the code page, for the whole text).
+  - Traps: a control subclassed by a code-page procedure paints and takes its text through the code page
+    (`AttachToWindowKeepKind` in both window libraries); Windows takes the title of a dialog made by `DialogBoxParamA` through the code
+    page although the template is UTF-16 (`SalDialogTitleFromTemplate`, `SalDialogBoxParamU8`), and `GetWindowTextW` on such a dialog of the
+    same process reads it back through the code page (`SalGetWindowTextU8` reads the stored title); a plain literal with the
+    copyright sign is code-page text and drags the whole composed text along (`SAL_U8_LITERAL`); a UTF-8 text cut in a letter is shown
+    without that letter, never whole through the code page.
+  - `salnocptexts.h` (C4995) and `tools/check_cp_texts.py` refuse new code-page texts; a real exception is marked
+    `// code-page text: <reason>`. The list of all 3,529 old places with a judgement is `text-places.tsv`.
+  - A text file with UTF-8 sentences needs every raw text beside them converted (`SplLegacyToU8`): one byte that is not UTF-8 and the viewer reads
+    the whole file in the code page (UnISO).
+  - A probe with changed string tables did not see the dialogs' titles; the Windows Sandbox run with the real language did - change the dialogs too
+    (`mkfix546.py dialogs`).
+  - From backlog item `under-a-code-page-that-cannot-write-the-ui-language-loadstr`. Probe `ui546_probe.ps1` / `sbx546.ps1`: 139 windows with a lost
+    letter under 1252 before, 0 after, the same texts as under 1250; two reviews, the second without a MUST.
