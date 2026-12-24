@@ -1,16 +1,16 @@
 ---
 title: Dark theme: calmer panel, bright corners of buttons, light FTP wait window
 type: bug
-status: open
+status: in-progress
 severity: 4
 area: panels-ui
 source: manual
 who: agent
 created: 2026-12-24
 updated: 2026-12-24
-verified: -
+verified: 2026-12-24 9a6349fea
 effort: L
-feature: -
+feature: 550
 related: []
 depends-on: []
 reason: -
@@ -171,3 +171,5 @@ entries to read first: 244, 404, 416, 454, 512 and `specs/028-*`, `specs/049-*`.
 - 2026-12-24 — added to Approach
 - 2026-12-24 — added to Decisions
 - 2026-12-24 — moved to Next position 1
+- 2026-12-24 — verified at 9a6349fea: corners: the theme part drawn into memory at 96-288 dpi, inner corner pixels 87/72 (rest) and D9/AF (default) lie outside the band; FTP window and panel palette confirmed in the code
+- 2026-12-24 — run started, feature 550
