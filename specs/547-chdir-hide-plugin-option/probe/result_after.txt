@@ -1,7 +1,8 @@
-chdir547_probe after; 2026-12-24 05:43
+chdir547_probe acc_after; 2026-12-24 05:56
 BEH        PLAIN  PASS        box clear: C:\Windows 
 BEH        SENT   PASS        box ticked: reg:\HKEY_CURRENT_USER\Software\TcProbe547\base\C:\Windows 
 BEH        AGAIN  PASS        dialog back True, ticked True; panel reg:\HKEY_CURRENT_USER\Software\TcProbe547\base; [#32770 'Registry Editor - Error'] [Static id=2477] Unable to open registry key "HKEY_CURRENT_USER\Software\TcProbe547\base\C:\Nothing". Syst\u00E9m nem\u016F\u017Ee nal\u00E9zt uveden\u00FD soubor.  | [Button id=1] OK 
+BEH        ACCESS PASS        Alt+S in the plug-in: ticked True, focus on the box True; on the disk: ticked False, focus unmoved True
 BEH        LEFTFS PASS        right disk active: active client 392x104; field..52; box 55..75 hidden; buttons 66..89, left command client 392x104; field..52; box 55..75 hidden; buttons 66..89; left active: right command client 392x127; field..52; box 55..75 enabled; buttons 89..112
 BEH        FOLDERS PASS        dpi 96; client 392x127; field..52; box 55..75 enabled; buttons 89..112; text needs 145 of 159 px
 BEH        END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
@@ -114,4 +115,4 @@ SPA-dark   TAB    PASS        disk 210,362,1,2,9; archive 210,362,1,2,9; plug-in
 SPA-dark   KEYS   PASS        disk C; plug-in CE
 SPA-dark   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
 Registry: restored; identical=True; SHA-256 before 48E1693DFB65A23A54D86869B6BAC715329FD10773F13D77B3F5D69BA1F37B2D / after 48E1693DFB65A23A54D86869B6BAC715329FD10773F13D77B3F5D69BA1F37B2D
-Rows: PASS 114, FAIL 0, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True
+Rows: PASS 115, FAIL 0, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True

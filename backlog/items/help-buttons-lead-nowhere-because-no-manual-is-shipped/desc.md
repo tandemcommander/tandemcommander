@@ -7,11 +7,11 @@ area: panels-ui
 source: manual
 who: agent
 created: 2026-12-23
-updated: 2026-12-23
+updated: 2026-12-24
 verified: -
 effort: L
 feature: -
-related: [change-directory-hides-the-plug-in-option-where-it-does, plug-in-property-sheets-show-cancel-and-help-in-the-system]
+related: [plug-in-property-sheets-show-cancel-and-help-in-the-system]
 depends-on: []
 reason: -
 ---
@@ -57,3 +57,4 @@ buttons, menu items, links).
 - 2026-12-23 — created (source manual)
 - 2026-12-23 — added to Decisions
 - 2026-12-23 — moved to Next position 4
+- 2026-12-24 — related item change-directory-hides-the-plug-in-option-where-it-does done in feature 547

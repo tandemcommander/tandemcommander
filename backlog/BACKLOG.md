@@ -13,13 +13,12 @@ procedure: `RELEASE.md`.
 
 Last triaged: 2026-12-23
 
-Go to: [In progress](#in-progress) (1) · [Next](#next) (189) · [Decisions for the maintainer](#decisions-for-the-maintainer) (31) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (94) · [Parked](#parked) (50) · [Rejected](#rejected) (48) · [Legend](#legend)
+Go to: [In progress](#in-progress) (0) · [Next](#next) (189) · [Decisions for the maintainer](#decisions-for-the-maintainer) (31) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (94) · [Parked](#parked) (50) · [Rejected](#rejected) (48) · [Legend](#legend)
 
 ## In progress
 
 | # | Item | Type | Sev | Area | Feature |
 |---|---|---|---|---|---|
-| 1 | [Change Directory: hide "Send path directly to plugin" where it does nothing](items/change-directory-hides-the-plug-in-option-where-it-does/desc.md) | improvement | 2 | panels-ui | 547 |
 
 ## Next
 

@@ -20,6 +20,8 @@
       SENT     the same with the box ticked: the panel goes to the subkey
       AGAIN    a path the plug-in refuses, sent: the dialog comes back with the box still ticked
       FOLDERS  the box is visible and enabled in that file system too (Undelete needs administrator rights)
+      ACCESS   Alt+S (posted as WM_SYSCHAR to the path field) ticks the box in the plug-in's panel and does
+               nothing on the disk: the box stays clear and the focus in the path field
       LEFTFS   the option belongs to the ACTIVE panel: left = plug-in, right (disk) active,
                Left > Change Directory: hidden; right > Change Directory with the left one active: shown
     -Sandbox (Windows Sandbox only, it changes a system policy):
@@ -71,6 +73,7 @@ public static class Dlg547
     [DllImport("user32.dll")] static extern bool ClientToScreen(IntPtr w, ref POINT p);
     [DllImport("user32.dll")] public static extern IntPtr GetNextDlgTabItem(IntPtr dlg, IntPtr ctl, bool previous);
     [DllImport("user32.dll")] public static extern IntPtr GetDlgItem(IntPtr dlg, int id);
+    [DllImport("user32.dll")] public static extern bool PostMessageW(IntPtr w, uint m, IntPtr wp, IntPtr lp);
     [DllImport("user32.dll")] public static extern uint GetDpiForWindow(IntPtr w);
     [DllImport("user32.dll")] public static extern IntPtr SetThreadDpiAwarenessContext(IntPtr c);
     [DllImport("gdi32.dll", CharSet = CharSet.Unicode)] static extern IntPtr CreateFontW(int h, int w, int e, int o, int weight, uint i, uint u, uint s, uint cs, uint op, uint cp, uint q, uint pf, string face);
@@ -79,6 +82,11 @@ public static class Dlg547
     [DllImport("gdi32.dll")] static extern IntPtr SelectObject(IntPtr dc, IntPtr o);
     [DllImport("gdi32.dll")] static extern bool DeleteObject(IntPtr o);
     [DllImport("gdi32.dll", CharSet = CharSet.Unicode)] static extern bool GetTextExtentPoint32W(IntPtr dc, string s, int n, out SIZE z);
+    [StructLayout(LayoutKind.Sequential)] struct GTI { public int cb, flags; public IntPtr active, focus, capture, menu, move, caret; public RECT rc; }
+    [DllImport("user32.dll")] static extern bool GetGUIThreadInfo(uint tid, ref GTI g);
+    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr w, IntPtr pid);
+    // the control with the focus in the thread of the window
+    public static IntPtr FocusOf(IntPtr w) { var g = new GTI(); g.cb = Marshal.SizeOf(typeof(GTI)); return GetGUIThreadInfo(GetWindowThreadProcessId(w, IntPtr.Zero), ref g) ? g.focus : IntPtr.Zero; }
     // the window in the client coordinates of the dialog
     public static RECT Rel(IntPtr dlg, IntPtr w)
     {
@@ -208,6 +216,14 @@ function Fail-Again([int]$Id, [IntPtr]$D, [string]$Text) {
     }
     throw 'the dialog did not come back'
 }
+# Alt+S in the path field: is the box ticked, which control has the focus
+function Press-AltS([int]$Id) {
+    $d = Open-Cd $Id; $e = [Dlg547]::FocusOf($d); $b = [Dlg547]::GetDlgItem($d, 456)
+    [void][Dlg547]::PostMessageW($e, 0x0106, [IntPtr]0x73, [IntPtr]0x20000001); Start-Sleep -Milliseconds 500
+    $r = [IntPtr]::Zero; [void][Drv098f]::SendMessageTimeoutW($b, 0x00F0, [IntPtr]::Zero, [IntPtr]::Zero, 0, 5000, [ref]$r)
+    $f = [Dlg547]::FocusOf($d); $o = [pscustomobject]@{ Ticked = [int]$r -eq 1; Same = $f -eq $e; OnBox = $f -eq $b; Start = $e -ne [IntPtr]::Zero -and $e -ne $b }
+    Close-Win $d; Start-Sleep -Milliseconds 400; return $o
+}
 function Run-Leaves([int]$Id) {
     Go $Id $RegBase
     $pol = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('Software\Microsoft\Windows\CurrentVersion\Policies\System')
@@ -234,6 +250,9 @@ function Run-Behaviour {
         Go $id $RegBase
         $o = Send-Path $id 'C:\Nothing' $true; $loc = Get-Loc $id
         Row 'BEH' 'AGAIN' (V ($o.Back -and $o.Ticked -and $o.Look.Ctl[456].Visible -and $o.Look.Ctl[456].Enabled -and $loc.TrimEnd('\') -ieq $RegBase)) ('dialog back {0}, ticked {1}; panel {2}; {3}' -f $o.Back, $o.Ticked, $loc, $o.Msg)
+        $k = Press-AltS $id; Go $id $StartDir; $n = Press-AltS $id
+        Row 'BEH' 'ACCESS' (V ($k.Start -and $k.Ticked -and $k.OnBox -and $n.Start -and -not $n.Ticked -and $n.Same)) ('Alt+S in the plug-in: ticked {0}, focus on the box {1}; on the disk: ticked {2}, focus unmoved {3}' -f $k.Ticked, $k.OnBox, $n.Ticked, $n.Same)
+        Go $id $RegBase
         # the left panel stays in the plug-in, the right one (disk) becomes active
         $reg = See $id 'x'
         Tab-Panel $id 0

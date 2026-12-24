@@ -47,7 +47,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | Crash reporting, antivirus findings | 077, 079 |
 | Cloud status icons | 058, 059 |
 | Panel Tree view (Alt+1: tree rows, root, empty-folder look, refresh pause, twins) | 454 |
-| User-facing features (Command Shell, panel tabs, new version check, quick search filter, settings import, network drive names, UNC share lists) | 071, 078, 123, 244, 245, 246, 284, 285, 312, 313, 346, 372, 373, 374, 375, 376, 404, 405, 407, 413, 416, 417, 418, 420, 421, 422, 423, 425, 431, 442, 444, 448, 454, 512, 534, 544 |
+| User-facing features (Command Shell, panel tabs, new version check, quick search filter, settings import, network drive names, UNC share lists) | 071, 078, 123, 244, 245, 246, 284, 285, 312, 313, 346, 372, 373, 374, 375, 376, 404, 405, 407, 413, 416, 417, 418, 420, 421, 422, 423, 425, 431, 442, 444, 448, 454, 512, 534, 544, 547 |
 
 ## Feature notes
 
@@ -10272,3 +10272,14 @@ a few early ones are out of sequence).
     (`mkfix546.py dialogs`).
   - From backlog item `under-a-code-page-that-cannot-write-the-ui-language-loadstr`. Probe `ui546_probe.ps1` / `sbx546.ps1`: 139 windows with a lost
     letter under 1252 before, 0 after, the same texts as under 1250; two reviews, the second without a MUST.
+- 547-chdir-hide-plugin-option: *Change Directory* (Shift+F7) showed a grey *Send path directly to plugin* on a disk and in an archive, where it does
+  nothing - now the check box is there only when the active panel shows a plug-in's file system; elsewhere its row is gone and the dialog is lower.
+  - `CChangeDirDlg::RemoveSendDirectlyRow` runs **after** `ChangeToIconButton`: that gives the browse button the height of the path field, and a row
+    measured before it is right at 100 % and 4 to 8 px off at 150 % and 200 %.
+  - The hidden box is disabled too: the access key of a control that is only hidden can still work.
+  - `ChangeDir` asks for the option at **every** opening of the dialog: a plug-in that refuses the new and the old path drops the panel to the
+    disk and the dialog comes back; the old tick then acted there and a disk path was refused.
+  - The layout of 150 % and 200 % was tested at 96 DPI with a larger dialog font in copies of the `.slg` files (`scale547.py`). A scaling changed
+    while the dialog is open is owed to a person.
+  - From backlog item `change-directory-hides-the-plug-in-option-where-it-does`. Probe `chdir547_probe.ps1` (9 languages, both themes) 55 rows FAIL
+    before, 115 PASS / 0 FAIL after; one review without a MUST.

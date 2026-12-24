@@ -53,4 +53,16 @@
 ## Not driven
 
 - The scaling changed (or the dialog moved to another monitor) while the dialog is open: needs a second monitor; Windows Sandbox refuses it. A line of the release checklist.
-- The access key of the hidden box with a real keyboard: the box is hidden and disabled, which is checked. A line of the release checklist.
+
+## Review
+
+1. Independent refute-first review (2026-12-24): **no MUST, no SHOULD, four NOTE**. It repeated the probe (114 PASS), the negative control on
+   the build before (English and Czech: 17 PASS, 13 FAIL) and the 150 % run (108 PASS), and enumerated the callers (one: `CFilesWindow::ChangeDir`).
+   - Scaling changed while the dialog is open is not proven: true, a line of the release checklist. The dialog leaves that to Windows
+     like the other dialogs that move controls at the start (`msgbox.cpp`).
+   - The access key can be driven by a posted `WM_SYSCHAR`, and row KEYS alone does not prove the hidden key dead: row **ACCESS** added. New
+     build: ticks the box in the plug-in's panel, does nothing on a disk. The build before: the same (the box was disabled there), so the
+     row guards against a regression, it does not show the defect. The person check of the key is dropped.
+   - The closing entries were not there yet: made at the closing.
+   After it only the probe changed: 9 languages, 2 themes, behaviour: **115 PASS, 0 FAIL** (`result_after.txt`, the 114 above plus ACCESS);
+   the build before, English: 12 PASS, 7 FAIL.
