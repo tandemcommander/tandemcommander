@@ -202,3 +202,34 @@ Found on the way and corrected: four Dutch texts with "??" in the middle ("besta
 Measured after: `layout549.py` 0 for 11 languages, English and Chinese in SimSun; `lists549.py` 0 of 693; relayout "does not fit" 0; `buffers549.py` 788 calls, 0 over;
 `dialogs549.py` as before (its ROW: dialog 410 and the line and two buttons of *Drive information*, which moved down on purpose); `test_translate_fit.py` 27 tests OK; `saltests` 777,698
 checks, 0 failed; `build.cmd full` and `build.cmd full release`: BUILD SUCCEEDED, 264 modules, menu check 0.
+
+### Round 4 (2026-12-24, at b87382b8d, reject: 1 MUST)
+
+| # | Finding | What was done |
+|---|---|---|
+| M1 MUST (4) | *Plugins manager*: the description of the selected plug-in was cut (it is a text of the plug-in's own language file, the table knew only texts of the same module) | `runtime_texts.tsv` takes `module:IDS_X`, the descriptions of all 21 plug-ins and the copyright line have rows. The field has two lines (the window is 8 units higher), the description of the Git client is shorter. A test asks for a row for every plug-in |
+| S1-S3 SHOULD (3-4) | Texts of the opposite or of another meaning in Hungarian, German, French, Dutch, Spanish; informal address in some new texts; controls marked "a value" that show a text | corrected; then the whole set was searched: pairs of opposite words in all eleven languages (about 40 texts), informal address in German, French, Dutch, Spanish and Romanian (about 190 texts), each `-` row of the table compared with what the code writes |
+| N1-N4 NOTE | Spaces around line ends, names of compressions, a value column that lost its alignment | corrected; `fit.py` moves the values of a column together |
+
+Found on the way and corrected (the item asks for *all* texts in the language of the user):
+
+- **Texts that were English in the code.** The Ukrainian walk showed "The image file is damaged or has an unknown structure." The sources of the shipped plug-ins and of the core
+  were searched for sentences. PictView's Windows engine (`WicGetErrorText`) gives strings of the language file now, *Image properties* says "Unknown" instead of "No error." as the
+  compression, and a printer that cannot be opened is said in the language of the user. The SFTP Client had its questions (overwrite, left temporary files), the reasons of its
+  errors and the names of the status codes in English: 69 texts are in its language file. One each in the Code Viewer (*System code page*) and Undelete (the two filters of the
+  file dialog). Translated by DeepL, read and corrected in all eleven languages (362 texts pinned): among others the reason in brackets stood in the middle of the
+  sentence in five languages. 73 new texts in all.
+- Russian *Undelete*: the check box "Always choose Yes" said "Always use cached data"; five more languages had it in the wrong form.
+- French SFTP: "Impossible de télécharger" stood for both download and upload.
+
+What stays English: the log of the SFTP and the FTP Client and what a server or a library says, the reports of PE Viewer and of an RPM file, the bug report, messages
+that come before a language is loaded, and errors of the program itself (never shown in normal use).
+
+Measured after: `layout549.py` 0 for 11 languages, English and Chinese in SimSun (356 run-time texts a language); `lists549.py` 0 of 693; relayout "does not fit" 0;
+`buffers549.py` 793 calls, 0 over; `dialogs549.py` nothing lost, outside, covered or out of order (its ROW: dialog 410, *Drive information* and the lower part of the
+*Plugins manager*, all moved on purpose); `test_translate_fit.py` 29 tests OK; the unit tests of the SFTP plug-in 280 passed; `saltests` 777,698 checks, 0 failed;
+`build.cmd full` and `build.cmd full release`: BUILD SUCCEEDED, 264 modules, menu check 0.
+
+All 15 walks repeated with this build (Release portable tree, all eleven languages, dark for the three new ones, Ukrainian at 150 %): exit 0; the findings are those of
+the walk before (test paths shown with "...", message boxes at 150 %, the late *broken picture* in 4 of 15). *Plugins manager*, *Image properties* and the message about
+a broken picture were looked at in the pictures.

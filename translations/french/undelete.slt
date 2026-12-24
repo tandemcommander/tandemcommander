@@ -174,4 +174,6 @@ COMMENT,"Version française"
 105,1,"Erreur de récupération du fichier %s"
 106,1,"Le nom de ce flux n’est pas valide sous Windows ; le flux ne peut donc pas être récupéré."
 107,1,"Ce nom n’est pas un nom de fichier ou de dossier valide sous Windows ; l’élément ne peut donc pas être récupéré."
+108,1,"Images disque"
+109,1,"Tous les fichiers"
 

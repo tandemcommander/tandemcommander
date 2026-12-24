@@ -240,7 +240,7 @@ COMMENT,"Magyar változat"
 1052,1,"{!}%s bájt{|1|} módosult a(z) %s ofszet értéknél"
 1053,1,"%d: Beszúrt %d.sor a jobb fájlban (%s) a bal fájl %d.sora után (%s)"
 1054,1,"%d: Beszúrt %d-%d.sorok a jobb fájlban (%s) a bal fájl %d.sora után (%s)"
-1055,1,"%d: Törölt  %d.sor a jobb fájlban (%s)"
+1055,1,"%d: Törölt %d. sor a bal fájlban (%s)"
 
 [STRINGTABLE 4]
 1056,1,"%d: Törölt %d-%d.sorok a bal fájlból (%s)"

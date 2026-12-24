@@ -125,12 +125,12 @@ static void TestPaths()
     CHECK(!LocalPathAppend("C:\\a", "bcd", tiny, sizeof(tiny)) && tiny[0] == 0);
     CHECK(!LocalPathAppend("C:\\a", "b", tiny, 0));
 
-    CHECK_STR(SftpStatusName(2), "No such file");
-    CHECK_STR(SftpStatusName(3), "Permission denied");
-    CHECK_STR(SftpStatusName(4), "Failure");
-    CHECK_STR(SftpStatusName(21), "Link loop");
-    CHECK_STR(SftpStatusName(22), "Unknown status");
-    CHECK_STR(SftpStatusName(0xFFFFFFFFUL), "Unknown status");
+    CHECK(SftpStatusIndex(2) == 2);
+    CHECK(SftpStatusIndex(3) == 3);
+    CHECK(SftpStatusIndex(4) == 4);
+    CHECK(SftpStatusIndex(21) == 21);
+    CHECK(SftpStatusIndex(22) == 22); // "Unknown status"
+    CHECK(SftpStatusIndex(0xFFFFFFFFUL) == 22);
 
     // feature 138: the source of a moved file is removed only on facts
     CHECK(SftpMoveMayRemove(TRUE, TRUE, 1234, TRUE, 1234));

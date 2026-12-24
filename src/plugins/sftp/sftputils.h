@@ -115,7 +115,7 @@ private:
 
 // feature 131: the English name of an SFTP status code (SSH_FX_*, what
 // libssh2_sftp_last_error returns) for the "SFTP error %d: %s" reason; ASCII, never NULL.
-const char* SftpStatusName(unsigned long code);
+int SftpStatusIndex(unsigned long code);
 
 // feature 133: what the result of one libssh2_sftp_readdir_ex call means for a listing.
 // Only "end" completes it: an error in the middle (a name that does not fit the buffer, a

@@ -28,7 +28,7 @@ COMMENT,"简体中文版"
 47,1,"关于插件"
 
 [STRINGTABLE 1]
-48,1,"一个拥有独立窗口的图形化 Git 客户端: 包含提交图的历史记录、暂存和提交、分支、远程仓库以及 Git LFS。使用 Windows 中安装的 Git。"
+48,1,"图形化 Git 客户端: 带提交图的历史记录、提交、分支、远程仓库以及 Git LFS。使用 Windows 中安装的 Git。"
 49,1,"www.tandemcommander.org"
 50,1,"Git Client 插件发生异常。请通知作者。"
 52,1,"用户数据文件夹不可用"

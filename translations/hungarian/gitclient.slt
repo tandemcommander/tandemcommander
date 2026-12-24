@@ -28,7 +28,7 @@ COMMENT,"Magyar változat"
 47,1,"A bővítményről"
 
 [STRINGTABLE 1]
-48,1,"Saját ablakban futó grafikus Git-kliens: előzmények a commit-gráffal, előkészítés (staging) és commit, ágak, távoli tárolók és Git LFS. A Windowsba telepített Gitet használja."
+48,1,"Grafikus Git-kliens: előzmények a commit-gráffal, commitok, ágak, távoli tárolók és Git LFS. A Windowsba telepített Gitet használja."
 49,1,"www.tandemcommander.org"
 50,1,"Kivétel történt a Git Client bővítményben. Kérjük, értesítse a fejlesztőket."
 52,1,"a felhasználói adatok mappája nem érhető el"

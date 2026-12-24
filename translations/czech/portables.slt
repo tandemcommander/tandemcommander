@@ -22,7 +22,7 @@ COMMENT,"Česká verze"
 
 [STRINGTABLE 3]
 10240,1,"Chyba při změně adresáře"
-10241,1,"Cesta: „%s“\r \n Chyba: %s"
+10241,1,"Cesta: „%s“\r\nChyba: %s"
 
 [STRINGTABLE 4]
 19457,1,"Zadaná cesta obsahuje cestu k souboru."

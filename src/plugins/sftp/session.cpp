@@ -359,7 +359,7 @@ void CSFTPSession::SetLastErrorFromSsh(const char* prefix)
     // feature 130: 'prefix' is UTF-8 (LoadStrU8) or ASCII; the library's text is made UTF-8
     _snprintf_s(LastErrorText, _TRUNCATE, "%s%s%s", prefix != NULL ? prefix : "",
                 (prefix != NULL && prefix[0]) ? ": " : "",
-                CSFTPMsgText((msg != NULL && msg[0] != 0) ? msg : "unknown error").Get()); // feature 133: also for an empty text
+                (msg != NULL && msg[0] != 0) ? CSFTPMsgText(msg).Get() : LoadStrU8(IDS_ERR_UNKNOWN)); // feature 133: also for an empty text
     SplU8TrimTornTail(LastErrorText);
     // feature 051 (U7): every failure funnels through here, so this is the one
     // place that reliably notices the transport died (Connect's own failures run
@@ -403,7 +403,8 @@ void CSFTPSession::SetLastErrorFromSftp(const char* prefix)
         SplU8CopyTrunc(reason, sizeof(reason), LoadStrU8(resID));
     else
     {
-        if (_snprintf_s(reason, _TRUNCATE, LoadStrU8(IDS_ERR_GENERIC), (int)code, SftpStatusName(code)) < 0)
+        if (_snprintf_s(reason, _TRUNCATE, LoadStrU8(IDS_ERR_GENERIC), (int)code,
+                        LoadStrU8(IDS_SFTPSTATUS + SftpStatusIndex(code))) < 0)
             SplU8TrimTornTail(reason);
     }
     if (_snprintf_s(LastErrorText, _TRUNCATE, "%s%s%s", prefix != NULL ? prefix : "",
@@ -811,7 +812,7 @@ BOOL CSFTPSession::EvaluateHostKey(CSFTPHostKeyList* trustStore, CSFTPConnectRes
     const char* keyBlob = libssh2_session_hostkey(Ssh, &keyLen, &keyType);
     if (keyBlob == NULL || keyLen == 0)
     {
-        lstrcpynA(LastErrorText, "Server did not present a host key.", sizeof(LastErrorText));
+        SplU8CopyTrunc(LastErrorText, sizeof(LastErrorText), LoadStrU8(IDS_ERR_NOHOSTKEY));
         if (result != NULL)
             *result = crHostKeyRejected;
         return FALSE;
@@ -877,9 +878,7 @@ BOOL CSFTPSession::EvaluateHostKey(CSFTPHostKeyList* trustStore, CSFTPConnectRes
         // no fingerprint, so this only blocks the interactive trust path.)
         if (!haveFingerprint)
         {
-            lstrcpynA(LastErrorText,
-                      "Cannot verify the server's host key: no fingerprint available.",
-                      sizeof(LastErrorText));
+            SplU8CopyTrunc(LastErrorText, sizeof(LastErrorText), LoadStrU8(IDS_ERR_NOFINGERPRINT));
             if (result != NULL)
                 *result = crHostKeyRejected;
             free(keyB64);
@@ -1311,7 +1310,7 @@ BOOL CSFTPSession::ConnectAttempt(CSFTPHostKeyList* trustStore, CSFTPConnectResu
     Ssh = libssh2_session_init_ex(WipingAlloc, WipingFree, WipingRealloc, this); // feature 531
     if (Ssh == NULL)
     {
-        lstrcpynA(LastErrorText, "Cannot create SSH session.", sizeof(LastErrorText));
+        SplU8CopyTrunc(LastErrorText, sizeof(LastErrorText), LoadStrU8(IDS_ERR_SSHSESSION));
         Disconnect();
         return FALSE;
     }
@@ -2102,7 +2101,7 @@ BOOL CSFTPSession::Chown(const char* path, unsigned long uid, unsigned long gid,
             return RequestFailed(rc, NULL);
         if ((attrs.flags & LIBSSH2_SFTP_ATTR_UIDGID) == 0)
         {
-            SplU8CopyTrunc(LastErrorText, sizeof(LastErrorText), "the server does not report the current owner and group.");
+            SplU8CopyTrunc(LastErrorText, sizeof(LastErrorText), LoadStrU8(IDS_WHY_OWNERNOTREPORTED));
             LastSftpStatus = 0;
             return FALSE;
         }

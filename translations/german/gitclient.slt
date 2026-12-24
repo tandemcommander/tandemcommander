@@ -28,7 +28,7 @@ COMMENT,"Deutsche Version"
 47,1,"Über das Plugin"
 
 [STRINGTABLE 1]
-48,1,"Ein grafischer Git-Client in einem eigenen Fenster: Historie mit dem Commit-Graph, Staging und Commits, Branches, Remotes und Git LFS. Verwendet das in Windows installierte Git."
+48,1,"Ein grafischer Git-Client: Historie mit dem Commit-Graph, Commits, Branches, Remotes und Git LFS. Verwendet das in Windows installierte Git."
 49,1,"www.tandemcommander.org"
 50,1,"Im Git-Client-Plugin ist eine Ausnahme aufgetreten. Bitte informieren Sie die Autoren."
 52,1,"der Ordner „user-data“ ist nicht verfügbar"

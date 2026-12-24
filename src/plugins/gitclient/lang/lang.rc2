@@ -19,7 +19,7 @@ STRINGTABLE
 {
  IDS_PLUGINNAME,          "Git Client"
  IDS_ABOUT,               "About Plugin"
- IDS_PLUGIN_DESCRIPTION,  "A graphical Git client in its own window: history with the commit graph, staging and committing, branches, remotes and Git LFS. Uses the Git installed in Windows."
+ IDS_PLUGIN_DESCRIPTION,  "A graphical Git client: history with the commit graph, commits, branches, remotes and Git LFS. Uses the Git installed in Windows."
  IDS_PLUGIN_HOME,         "www.tandemcommander.org"
  IDS_PLUGIN_BUGREP,       "An exception occurred in the Git Client plugin. Please inform the authors."
  IDS_PLUGIN_EMAIL,        ""

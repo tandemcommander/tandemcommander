@@ -66,6 +66,8 @@
 #define IDS_ERRORRECOVER            105
 #define IDS_BADSTREAMNAME           106 // feature 491
 #define IDS_BADITEMNAME             107 // feature 506
+#define IDS_FILTER_IMAGES           108 // feature 549
+#define IDS_FILTER_ALLFILES         109 // feature 549
 
 #define IDH_UNDELETE             2000
 #define IDH_RESTOREENCRFILES     2001

@@ -58,7 +58,7 @@ COMMENT,"Slovenská verzia"
 1036,1,"Nie je možné extrahovať súbor "%s".\n\nNezhoda medzi veľkosťou súboru a ICB bloky."
 1037,1,"Nie je možné otvoriť stopu #%d."
 1038,1,"Tento súbor sa zdá byť disketa alebo pevný disk alebo obraz oddielu pevného disku.\nSkúste premenovať súbor na .ima a spustite UnFAT plugin."
-1039,1,"Tento obraz disku obsahuje súborový systém APFS. \n Tento súborový systém zatiaľ nie je podporovaný."
+1039,1,"Tento obraz disku obsahuje súborový systém APFS.\nTento súborový systém zatiaľ nie je podporovaný."
 
 [STRINGTABLE 3]
 1050,1,"Nie je možné načítať hlavičku oddielu. Súbor je malý."

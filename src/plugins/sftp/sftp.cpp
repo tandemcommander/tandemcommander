@@ -31,7 +31,7 @@ int AssignedFSNameLen = 4;
 HICON SFTPIcon = NULL;
 HICON SFTPLogIcon = NULL;
 
-const char* LOW_MEMORY = "Out of memory.";
+const char* LOW_MEMORY = "Out of memory."; // feature 549: the text of the language file once it is loaded
 
 CPluginInterface PluginInterface;
 CPluginInterfaceForMenuExt InterfaceForMenuExt;
@@ -138,10 +138,11 @@ CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbs
 
     SalamanderGeneral = salamander->GetSalamanderGeneral();
     SalamanderGUI = salamander->GetSalamanderGUI();
+    LOW_MEMORY = LoadStrU8(IDS_ERR_LOWMEMORY); // loaded now: there may be no memory for it later
 
     if (!InitSSH())
     {
-        SalWinMessageBoxU8(salamander->GetParentWindow(), "Cannot initialize the SSH/Winsock subsystem.",
+        SalWinMessageBoxU8(salamander->GetParentWindow(), LoadStrU8(IDS_ERR_SSHINIT),
                    "SFTP Client", MB_OK | MB_ICONERROR);
         return NULL;
     }
@@ -814,7 +815,7 @@ BOOL WINAPI CPluginInterfaceForMenuExt::ExecuteMenuItem(CSalamanderForOperations
     {
         // handled contextually by the active FS
         SalamanderGeneral->SalMessageBox(parent,
-                                         "Select the SFTP panel and use the Create Symbolic Link command from there.",
+                                         LoadStrU8(IDS_SYMLINK_FROMPANEL),
                                          LoadStrU8(IDS_PLUGINNAME), MB_OK | MB_ICONINFORMATION);
         return FALSE;
     }

@@ -58,7 +58,7 @@ COMMENT,"Nederlandse versie"
 1036,1,"Bestand "%s" kan niet uitgepakt worden.\n\nInconsistentie tussen bestandsgrootte en ICB blocks."
 1037,1,"Kan track #%d niet openen."
 1038,1,"Dit bestand schijnt een floppy, een harde schijf of een hard disk partitie image te zijn.\nProbeer het bestand te hernoemen naar .ima om de UnFAT plugin te activeren."
-1039,1,"Deze schijfimage bevat het APFS-bestandssysteem. \n Dit bestandssysteem wordt nog niet ondersteund."
+1039,1,"Deze schijfimage bevat het APFS-bestandssysteem.\nDit bestandssysteem wordt nog niet ondersteund."
 
 [STRINGTABLE 3]
 1050,1,"Kan partitie header niet lezen. Bestand is te klein."

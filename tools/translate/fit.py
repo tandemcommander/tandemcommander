@@ -27,7 +27,8 @@ from functools import lru_cache
 from pathlib import Path
 
 from . import runtime_texts
-from .slt import Section
+from .config import TRANSLATIONS_DIR, Module
+from .slt import Section, load
 
 #: A Chinese Windows draws the dialog font with SimSun.
 #: DS_SHELLFONT turns "MS Shell Dlg" into "MS Shell Dlg 2" (Tahoma, wider than the Microsoft Sans Serif of the other name)
@@ -270,7 +271,7 @@ class _Dialog:
             texts = [row.text] if real and row.text.strip() and kind.name != "edit" else []
             wide = 0  # how far right a text may reach that the code gives more room than the control has
             for alternative, note in kinds.runtime.get(row.numbers[0], ()) if strings else ():
-                text = runtime_texts.make(alternative, lambda s: strings.get(kinds.names[s], ""), row.text)
+                text = runtime_texts.make(alternative, lambda s: strings.get(s if ":" in s else kinds.names[s], ""), row.text)
                 if note == "edge":
                     wide = max(wide, x + need_width(text, kind.name, faces))
                 else:
@@ -333,9 +334,17 @@ class _Dialog:
         """Moves the left edge of ``b`` right by ``d``: it shrinks as far as it may, the rest is a move of its right edge."""
         fields = ("edit", "combo", "value")
         name = lambda v: "value" if v.value else v.kind.name  # noqa: E731
-        column = [o for o in self.boxes if o is b or (name(o) == name(b) and name(b) in ("push", "check", "other") or
-                                                      name(o) in fields and name(b) in fields)
-                  and o.x == b.x and o.row not in seen and self.limit(o) == self.limit(b) and not self._between(o, b)]
+        column = [o for o in self.boxes if o is b or o.row not in seen and self.limit(o) == self.limit(b) and
+                  (name(o) == name(b) and name(b) in ("push", "check", "other") and o.x == b.x and not self._between(o, b) or
+                   name(o) in fields and name(b) in fields and abs(o.x - b.x) <= 2)]  # a field without a border starts 2 units off
+        if name(b) in fields:  # the fields that follow each other downwards, however long the column is
+            column.sort(key=lambda o: o.y)
+            first = last = column.index(b)
+            while first and not self._between(column[first - 1], column[first]):
+                first -= 1
+            while last + 1 < len(column) and not self._between(column[last], column[last + 1]):
+                last += 1
+            column = column[first:last + 1]
         for o in column:
             seen.add(o.row)
         for o in column:
@@ -492,6 +501,8 @@ def fit_dialog(section: Section, kinds: dict[int, Controls], language: str,
     k = kinds.get(section.number)
     if k is None or len(k) != len(section.rows) - 1 or any(len(r.numbers) != 6 for r in section.rows[1:]):
         return None
+    if strings:
+        strings = strings | strings_elsewhere(k, language)
     d = lay_out(section, k, FACES.get(language, SHELL_FACES), strings)
     return d.store(), [f"dialog {section.number} #{section.rows[b.row].numbers[0]}: needs {b.need} units, has {b.cx} | {' | '.join(b.texts)}"
                        for b in d.left]
@@ -499,6 +510,18 @@ def fit_dialog(section: Section, kinds: dict[int, Controls], language: str,
 
 def strings_of(sections: list[Section]) -> dict[int, str]:
     return {row.numbers[0]: row.text for s in sections if s.kind == "STRINGTABLE" for row in s.rows}
+
+
+def strings_elsewhere(kinds: Controls, language: str) -> dict[str, str]:
+    """``module:IDS_X`` -> its text, for the strings of other modules the dialog shows (a plug-in's description)."""
+    out, modules = {}, {}
+    for name in {n for alternatives in kinds.runtime.values() for parts, _ in alternatives for n in runtime_texts.names(parts) if ":" in n}:
+        module, symbol = name.split(":")
+        path = TRANSLATIONS_DIR / language / f"{module}.slt"
+        if module not in modules:
+            modules[module] = strings_of(load(path).sections) if path.is_file() else {}
+        out[name] = modules[module].get(runtime_texts.symbols(Module(module, False).rh_path.parent)[symbol], "")
+    return out
 
 
 def lay_out(section: Section, kinds: Controls, faces: tuple[str, ...], strings: dict[int, str] | None = None) -> _Dialog:

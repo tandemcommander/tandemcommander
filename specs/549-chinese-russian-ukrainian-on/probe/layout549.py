@@ -124,10 +124,18 @@ def written(module, path, dialog, ctl):
         return []
     m = k.LoadLibraryExW(path, None, 2)
 
+    others = {}
+
     def string(name):
-        buf = ctypes.create_unicode_buffer(4096)
-        if not u.LoadStringW(m, ids[name], buf, 4096):
-            raise SystemExit('no string %s in %s' % (name, path))
+        buf, h, i = ctypes.create_unicode_buffer(4096), m, ids.get(name)
+        if ':' in name:  # a string of another module (runtime_texts.py): its language file in the same tree
+            other, symbol = name.split(':')
+            tree = os.path.dirname(os.path.dirname(path)) if module == 'salamand' else os.path.join(os.path.dirname(path), *['..'] * 3)
+            if other not in others:
+                others[other] = k.LoadLibraryExW(os.path.join(tree, 'plugins', other, 'lang', os.path.basename(path)), None, 2)
+            h, i = others[other], rt.symbols(Path(REPO) / 'src/plugins' / other / 'lang')[symbol]
+        if not h or not u.LoadStringW(h, i, buf, 4096):
+            raise SystemExit('no string %s for %s' % (name, path))
         return buf.value
     out = []
     for n in range(max(len(v) for v in table.values())):
@@ -137,7 +145,8 @@ def written(module, path, dialog, ctl):
             row.append((*c[:7], '') if n >= len(v) else
                        (*c[:2], c[2] | 0x10000000, *c[3:5], 10000 if v[n][1] == 'edge' else c[5], c[6], rt.make(v[n][0], string, c[7])))
         out.append(row)
-    k.FreeLibrary(m)
+    for h in [m, *others.values()]:
+        k.FreeLibrary(h)
     return out
 
 

@@ -28,7 +28,7 @@ COMMENT,"Nederlandse versie"
 47,1,"Over de plug-in"
 
 [STRINGTABLE 1]
-48,1,"Een grafische Git-client in een eigen venster: geschiedenis met de commitgrafiek, staging en committen, branches, remotes en Git LFS. Maakt gebruik van de in Windows geïnstalleerde Git."
+48,1,"Een grafische Git-client: geschiedenis met de commitgrafiek, commits, branches, remotes en Git LFS. Gebruikt de in Windows geïnstalleerde Git."
 49,1,"www.tandemcommander.org"
 50,1,"Er is een uitzondering opgetreden in de Git Client-plug-in. Gelieve de auteurs hiervan op de hoogte te stellen."
 52,1,"de map met gebruikersgegevens is niet beschikbaar"

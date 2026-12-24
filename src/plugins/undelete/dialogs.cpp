@@ -636,7 +636,14 @@ void CConnectDialog::OnImageBrowse()
     memset(&openInfo, 0, sizeof(OPENFILENAME));
     openInfo.lStructSize = sizeof(OPENFILENAME);
     openInfo.hwndOwner = HWindow;
-    openInfo.lpstrFilter = "Image Files (*.img;*.ima)\0*.IMG;*.IMA\0AllFiles (*.*)\0*.*\0\0\0";
+    // feature 549: the names of the two filters come from the language file
+    char filter[600];
+    _snprintf_s(filter, _TRUNCATE, "%s (*.img;*.ima)|*.IMG;*.IMA|%s (*.*)|*.*|", String<char>::LoadStr(IDS_FILTER_IMAGES),
+                String<char>::LoadStr(IDS_FILTER_ALLFILES));
+    for (char* p = filter; *p != 0; p++)
+        if (*p == '|')
+            *p = 0;
+    openInfo.lpstrFilter = filter;
     openInfo.lpstrFile = Volume;
     // TODO: this still feels wrong; when the volume is e.g. C:\Work\Altap\, the initial dir becomes garbage because of lpstrFile
     openInfo.lpstrInitialDir = Volume;

@@ -334,6 +334,9 @@
 #define IDS_HIST_TIP_RGBSUM     1101
 #define IDS_HIST_TIP_OTHERCHANELS 1102
 
+#define IDS_ENGINE_FAILED       1103 // feature 549
+#define IDS_PRINT_NODC          1104 // feature 549
+
 #define IDS_DLL_NOTFOUND        1109
 #define IDS_DLL_WRONG_VERSION   1110
 #define IDS_SELECT_REGION       1111

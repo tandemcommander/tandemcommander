@@ -494,9 +494,7 @@ static BOOL ConfirmOverwrite(COperationCtx* ctx, const char* localPath)
     if (ctx->OverwriteMode == ovSkipAll)
         return FALSE;
     // feature 528: the whole local path, whatever its length
-    char* msg = SftpFormatMsgAlloc("The local file already exists:\n%s\n\nOverwrite it?\n"
-                                   "(Yes = this file, No = skip; hold nothing - use Cancel to skip the rest)",
-                                   localPath, NULL);
+    char* msg = SftpFormatMsgAlloc(LoadStrU8(IDS_ASK_OVERWRITELOCAL), localPath, NULL);
     if (msg == NULL)
         return FALSE; // the question cannot be asked: the file is not replaced
     // Yes = overwrite this; No = skip this; Cancel = skip all remaining
@@ -558,7 +556,7 @@ static CXferResult DownloadOneFileImpl(COperationCtx* ctx, const char* remotePat
     }
     if (kind == sdkSpecial)
     {
-        SFTPShowPathError(ctx->Parent, IDS_ERR_DOWNLOAD, remotePath, "not a regular file (a device, FIFO or socket).",
+        SFTPShowPathError(ctx->Parent, IDS_ERR_DOWNLOAD, remotePath, LoadStrU8(IDS_WHY_NOTREGULAR),
                           ctx->Session->GetLogUID());
         return xrFailed; // (a move keeps it on the server)
     }
@@ -585,7 +583,7 @@ static CXferResult DownloadOneFileImpl(COperationCtx* ctx, const char* remotePat
         if (ctx->WasWritten(wlocal))
         {
             SFTPShowPathError(ctx->Parent, IDS_ERR_DOWNLOAD, remotePath,
-                              "another item of this operation was already saved under the same local name; this one is skipped.",
+                              LoadStrU8(IDS_WHY_SAMELOCALNAME),
                               ctx->Session->GetLogUID());
             return xrFailed;
         }
@@ -612,7 +610,7 @@ static CXferResult DownloadOneFileImpl(COperationCtx* ctx, const char* remotePat
         if (fad.dwFileAttributes & FILE_ATTRIBUTE_READONLY)
         {
             SFTPShowPathError(ctx->Parent, IDS_ERR_DOWNLOAD, remotePath,
-                              "the local file of that name is read-only.", ctx->Session->GetLogUID());
+                              LoadStrU8(IDS_WHY_LOCALREADONLY), ctx->Session->GetLogUID());
             return xrFailed;
         }
     }
@@ -664,7 +662,7 @@ static CXferResult DownloadOneFileImpl(COperationCtx* ctx, const char* remotePat
         {
             CSFTPMsgText err(SalamanderGeneral->GetErrorText(shortNameErr));
             char why[600]; // no path in it: a path is never cut
-            _snprintf_s(why, _TRUNCATE, "the local name is the short name of another entry, which could not be moved aside: %s",
+            _snprintf_s(why, _TRUNCATE, LoadStrU8(IDS_WHY_SHORTNAME),
                         err.Get());
             SFTPShowPathError(ctx->Parent, IDS_ERR_DOWNLOAD, remotePath, why, ctx->Session->GetLogUID());
         }
@@ -766,8 +764,8 @@ static CXferResult DownloadOneFileImpl(COperationCtx* ctx, const char* remotePat
                 res = xrFailed;
                 char* tempU8 = SplWToU8Alloc(tempPath); // feature 528: both of any length
                 CSFTPMsgText repText(SalamanderGeneral->GetErrorText(repErr));
-                char* reason = SftpFormatMsgAlloc("%s The complete download was left as: %s", repText.Get(),
-                                                  tempU8 != NULL ? tempU8 : "a temporary file next to it");
+                char* reason = SftpFormatMsgAlloc(LoadStrU8(IDS_WHY_DOWNLOADLEFT), repText.Get(),
+                                                  tempU8 != NULL ? tempU8 : LoadStrU8(IDS_WHY_TEMPNEXTTOIT));
                 SFTPShowPathError(ctx->Parent, IDS_ERR_DOWNLOAD, remotePath, reason != NULL ? reason : repText.Get(),
                                   ctx->Session->GetLogUID());
                 free(reason);
@@ -848,9 +846,8 @@ static BOOL RemoveMovedFile(COperationCtx* ctx, const char* remotePath, const ch
     BOOL remoteKnown = ctx->Session->Stat(remotePath, TRUE, &attrs) && (attrs.flags & LIBSSH2_SFTP_ATTR_SIZE) != 0;
     if (!SftpMoveMayRemove(TRUE, localKnown, localSize, remoteKnown, remoteKnown ? attrs.filesize : 0))
     {
-        // (the reason is a fixed English text, like the server's own reasons)
         ReportNotRemoved(ctx, IDS_ERR_DELETE, remotePath,
-                         "the local copy could not be confirmed complete; the file stays on the server.");
+                         LoadStrU8(IDS_WHY_COPYNOTCONFIRMED));
         return FALSE;
     }
     if (!ctx->Session->Unlink(remotePath))
@@ -890,7 +887,7 @@ static CXferResult DownloadDir(COperationCtx* ctx, const char* remoteDir, const 
         {
             CSFTPMsgText err(SalamanderGeneral->GetErrorText(crErr));
             char why[600]; // no path in it: a path is never cut
-            _snprintf_s(why, _TRUNCATE, "the name is the short name of another local entry, which could not be moved aside: %s",
+            _snprintf_s(why, _TRUNCATE, LoadStrU8(IDS_WHY_SHORTNAME),
                         err.Get());
             SFTPShowPathError(ctx->Parent, IDS_ERR_MKDIR, localDir, why, ctx->Session->GetLogUID());
         }
@@ -1093,11 +1090,7 @@ static BOOL ConfirmOverwriteRemote(COperationCtx* ctx, const char* remotePath)
     // feature 258: what a replacement cannot keep is said where the user decides - the file is
     // normally replaced by a complete new copy (feature 139), and SFTP version 3 reports no link
     // count and no ACL
-    char* msg = SftpFormatMsgAlloc("The file already exists on the server:\n%s\n\nOverwrite it?\n"
-                                   "(Yes = this file, No = skip; Cancel = skip the rest)\n\n"
-                                   "It is replaced by a new copy where the server allows it: other hard links to it "
-                                   "keep the old content, and its ACL and extended attributes are not carried over.",
-                                   text.Get(), NULL);
+    char* msg = SftpFormatMsgAlloc(LoadStrU8(IDS_ASK_OVERWRITEREMOTE), text.Get(), NULL);
     if (msg == NULL)
         return FALSE; // the question cannot be asked: the file is not replaced
     int r = SalamanderGeneral->SalMessageBox(ctx->Parent, msg, LoadStrU8(IDS_SFTPERRORTITLE),
@@ -1198,10 +1191,7 @@ static void UploadOfferLeftTemps(HWND parent, CSFTPSession* session)
     for (int i = 0; i < n; i++)
         free(shown[i]);
     char* msg = list == NULL ? NULL
-                             : SftpFormatMsgAlloc("Earlier uploads lost the connection before they could remove their temporary "
-                                                  "files; these are left on the server:\n%s\nDelete them now?\n"
-                                                  "(They hold only copies: the files they were uploaded for were not changed by them.)",
-                                                  list, NULL);
+                             : SftpFormatMsgAlloc(LoadStrU8(IDS_ASK_DELETELEFTTEMPS), list, NULL);
     free(list);
     if (msg == NULL) // the question cannot be shown: nothing is decided, the files are offered next time
     {
@@ -1229,7 +1219,7 @@ static void UploadOfferLeftTemps(HWND parent, CSFTPSession* session)
                 Logs.AppendFmt(logUID, "The left temporary file %s was deleted.", CSFTPMsgText(paths[i]).Get());
             else
             {
-                const char* why = st == sxFound && !regular ? "the server does not show it as a regular file"
+                const char* why = st == sxFound && !regular ? LoadStrU8(IDS_WHY_NOTSHOWNREGULAR)
                                                             : session->GetLastErrorText();
                 Logs.AppendFmt(logUID, "The left temporary file %s was not deleted: %s", CSFTPMsgText(paths[i]).Get(), why);
                 if (failed == NULL)
@@ -1244,7 +1234,7 @@ static void UploadOfferLeftTemps(HWND parent, CSFTPSession* session)
     }
     if (failed != NULL)
     {
-        char* box = SftpFormatMsgAlloc("Not every left temporary file could be deleted; the first one:\n%s", failed, NULL);
+        char* box = SftpFormatMsgAlloc(LoadStrU8(IDS_ERR_LEFTTEMPS), failed, NULL);
         SalamanderGeneral->SalMessageBox(parent, box != NULL ? box : failed, LoadStrU8(IDS_SFTPERRORTITLE),
                                          MB_OK | MB_ICONEXCLAMATION);
         free(box);
@@ -1262,7 +1252,7 @@ static void UploadTellStrayTemp(COperationCtx* ctx, const char* temp, const char
     char why[700];
     SplU8CopyTrunc(why, sizeof(why), ctx->Session->GetLastErrorText());
     CSFTPMsgText target(PosixBaseName(remotePath));
-    char* reason = SftpFormatMsgAlloc("%s (a temporary file of the upload of %s; it can be deleted)", why, target.Get());
+    char* reason = SftpFormatMsgAlloc(LoadStrU8(IDS_WHY_TEMPOFUPLOAD), why, target.Get());
     if (ctx->SessionLost())
         ctx->ConnLostShown = TRUE; // this box says it: its reason is the session's text
     SFTPShowPathError(ctx->Parent, IDS_ERR_DELETE, temp, reason != NULL ? reason : why, ctx->Session->GetLogUID());
@@ -1279,7 +1269,7 @@ static void UploadShowFailure(COperationCtx* ctx, const char* remotePath, const 
         return;
     }
     CSFTPMsgText tempText(PosixBaseName(strayTemp));
-    char* reason = SftpFormatMsgAlloc("%s (the temporary file %s could not be removed)", why, tempText.Get());
+    char* reason = SftpFormatMsgAlloc(LoadStrU8(IDS_WHY_TEMPNOTREMOVED), why, tempText.Get());
     ShowRequestError(ctx, IDS_ERR_UPLOAD, remotePath, reason != NULL ? reason : why);
     free(reason);
 }
@@ -1382,7 +1372,7 @@ static CXferResult UploadSendAndConfirm(COperationCtx* ctx, HANDLE lf, LIBSSH2_S
         if (conf == ucNo)
         {
             res = xrFailed;
-            SplU8CopyTrunc(why, whySize, "the file on the server could not be confirmed complete.");
+            SplU8CopyTrunc(why, whySize, LoadStrU8(IDS_WHY_UPLOADNOTCONFIRMED));
         }
         else if (conf == ucByAcks)
             Logs.AppendFmt(session->GetLogUID(),
@@ -1435,7 +1425,7 @@ static CUploadTempFit UploadTempFitsOld(CSFTPSession* session, const char* temp,
                 SplU8CopyTrunc(why, whySize, session->GetLastErrorText());
                 return utfLost;
             }
-            SplU8CopyTrunc(why, whySize, "a new file cannot be given the owner and group of the replaced one");
+            SplU8CopyTrunc(why, whySize, LoadStrU8(IDS_WHY_OWNERNOTKEPT));
             return utfCannot;
         }
     }
@@ -1449,7 +1439,7 @@ static CUploadTempFit UploadTempFitsOld(CSFTPSession* session, const char* temp,
             SplU8CopyTrunc(why, whySize, session->GetLastErrorText());
             return utfLost;
         }
-        SplU8CopyTrunc(why, whySize, "a new file cannot be given the permissions of the replaced one");
+        SplU8CopyTrunc(why, whySize, LoadStrU8(IDS_WHY_PERMNOTKEPT));
         return utfCannot;
     }
     return utfOk;
@@ -1497,7 +1487,7 @@ static CUploadPlace UploadPlaceTemp(COperationCtx* ctx, const char* temp, const 
         // the old file is gone and the new one could not take its name: the temporary file
         // is the only copy - kept and named, never deleted
         *keepTemp = TRUE;
-        if (_snprintf_s(why, whySize, _TRUNCATE, "%s - the old file was removed; the complete new file is left as %s",
+        if (_snprintf_s(why, whySize, _TRUNCATE, LoadStrU8(IDS_WHY_OLDREMOVED),
                         session->GetLastErrorText(), CSFTPMsgText(PosixBaseName(temp)).Get()) < 0)
             SplU8TrimTornTail(why);
         return uplFailed;
@@ -1513,7 +1503,7 @@ static CUploadPlace UploadPlaceTemp(COperationCtx* ctx, const char* temp, const 
         return uplRetryInPlace;
     }
     *keepTemp = TRUE;
-    if (_snprintf_s(why, whySize, _TRUNCATE, "%s - the old file may be gone; the complete new file is left as %s",
+    if (_snprintf_s(why, whySize, _TRUNCATE, LoadStrU8(IDS_WHY_OLDMAYBEGONE),
                     unlinkWhy, CSFTPMsgText(PosixBaseName(temp)).Get()) < 0)
         SplU8TrimTornTail(why);
     return uplFailed;
@@ -1562,9 +1552,8 @@ static CXferResult UploadSecondPass(COperationCtx* ctx, HANDLE lf, const char* t
         }
     }
     CSFTPMsgText tempText(PosixBaseName(temp));
-    char* reason = SftpFormatMsgAlloc(truncated ? "%s - the old content of the file is gone; the complete new file is left as %s"
-                                                : "%s - the old content of the file may be gone; the complete new file is left as %s",
-                                      why[0] != 0 ? why : "the upload was stopped", tempText.Get());
+    char* reason = SftpFormatMsgAlloc(LoadStrU8(truncated ? IDS_WHY_CONTENTGONE : IDS_WHY_CONTENTMAYBEGONE),
+                                      why[0] != 0 ? why : LoadStrU8(IDS_WHY_UPLOADSTOPPED), tempText.Get());
     ShowRequestError(ctx, IDS_ERR_UPLOAD, remotePath, reason != NULL ? reason : tempText.Get());
     free(reason);
     return xrFailed;
@@ -1618,9 +1607,7 @@ static CXferResult UploadDropRoute(COperationCtx* ctx, HANDLE lf, const char* re
     {
         if (UploadNoteNoFolder(ctx, note, remotePath)) // feature 279: the folder says it, once
             return xrFailed;
-        char* reason = SftpFormatMsgAlloc("%s - the server does not show whether a file of that name is there; "
-                                          "nothing was replaced",
-                                          session->GetLastErrorText(), NULL);
+        char* reason = SftpFormatMsgAlloc(LoadStrU8(IDS_WHY_NAMENOTSHOWN), session->GetLastErrorText(), NULL);
         ShowRequestError(ctx, IDS_ERR_UPLOAD, remotePath, reason != NULL ? reason : session->GetLastErrorText());
         free(reason);
         return xrFailed;
@@ -1638,8 +1625,8 @@ static CXferResult UploadDropRoute(COperationCtx* ctx, HANDLE lf, const char* re
     }
     Logs.AppendFmt(session->GetLogUID(), "The partial file %s could not be removed: %s", CSFTPMsgText(remotePath).Get(),
                    session->GetLastErrorText());
-    char* reason = SftpFormatMsgAlloc("%s - a partial file may remain on the server under this name (%s)",
-                                      why[0] != 0 ? why : "the upload was stopped", session->GetLastErrorText());
+    char* reason = SftpFormatMsgAlloc(LoadStrU8(IDS_WHY_PARTIALREMAINS),
+                                      why[0] != 0 ? why : LoadStrU8(IDS_WHY_UPLOADSTOPPED), session->GetLastErrorText());
     ShowRequestError(ctx, IDS_ERR_UPLOAD, remotePath, reason != NULL ? reason : why);
     free(reason);
     return xrFailed;
@@ -1718,7 +1705,7 @@ static CXferResult UploadOneFileImpl(COperationCtx* ctx, const char* localPath, 
         if (oldHasMode && SFTP_S_ISDIR(oldAttrs.permissions))
         {
             CloseHandle(lf);
-            SFTPShowPathError(ctx->Parent, IDS_ERR_UPLOAD, remotePath, "a directory of that name exists on the server.", logUID);
+            SFTPShowPathError(ctx->Parent, IDS_ERR_UPLOAD, remotePath, LoadStrU8(IDS_WHY_DIREXISTS), logUID);
             return xrFailed;
         }
         if (!ConfirmOverwriteRemote(ctx, remotePath))
@@ -2082,7 +2069,7 @@ static CXferResult UploadDirLevel(COperationCtx* ctx, const char* localDir, cons
             }
             else
             {
-                WaitText("Uploading %s ...", lv->Name);
+                WaitText(LoadStrU8(IDS_UPLOADINGFILE), lv->Name);
                 r = UploadOneFile(ctx, lpath.Get(), rpath.Get(), move, itemNotePtr);
             }
             if (r == xrFailed)
@@ -2125,11 +2112,9 @@ static CXferResult UploadDirLevel(COperationCtx* ctx, const char* localDir, cons
         {
             char* reason =
                 verdict == udNotThere
-                    ? SftpFormatMsgAlloc("%s - a file or folder could not be created in it (%s): the folder is not there",
+                    ? SftpFormatMsgAlloc(LoadStrU8(IDS_WHY_FOLDERNOTTHERE),
                                          mkdirWhy, lv->NoFolderWhy)
-                    : SftpFormatMsgAlloc("%s - the server does not show whether the folder is there; nothing of it was "
-                                         "confirmed to arrive",
-                                         mkdirWhy, NULL);
+                    : SftpFormatMsgAlloc(LoadStrU8(IDS_WHY_FOLDERNOTSHOWN), mkdirWhy, NULL);
             ShowRequestError(ctx, IDS_ERR_MKDIR, remoteDir, reason != NULL ? reason : mkdirWhy);
             free(reason);
             return xrFailed;
@@ -2192,7 +2177,7 @@ BOOL SFTPUploadToFS(HWND parent, CSFTPSession* session, const char* sourcePath,
             r = UploadDirRecursive(&ctx, lpath.Get(), rpath.Get(), 0, move, FALSE, NULL);
         else
         {
-            WaitText("Uploading %s ...", name);
+            WaitText(LoadStrU8(IDS_UPLOADINGFILE), name);
             r = UploadOneFile(&ctx, lpath.Get(), rpath.Get(), move, NULL);
         }
         if (r == xrFailed)
@@ -2309,7 +2294,7 @@ BOOL SFTPDeleteFromPanel(HWND parent, CSFTPSession* session, int panel, const ch
             ok = FALSE;
             continue;
         }
-        WaitText("Deleting %s ...", e->Name);
+        WaitText(LoadStrU8(IDS_DELETINGFILE), e->Name);
         BOOL isLink = e->HasMode && SFTP_S_ISLNK(e->Mode);
         if (!DeleteRecursive(&ctx, rpath.Get(), e->Mode, isLink, 0))
             ok = FALSE;
@@ -2360,8 +2345,8 @@ static void ShowRefused(COperationCtx* ctx, int fmtID)
     char* withCount = NULL;
     if (ctx->RefusedCount > 1)
     {
-        char more[100];
-        _snprintf_s(more, _TRUNCATE, "(and %d more refused; see the log)", ctx->RefusedCount - 1);
+        char more[300];
+        _snprintf_s(more, _TRUNCATE, LoadStrU8(IDS_WHY_MOREREFUSED), ctx->RefusedCount - 1);
         withCount = SftpFormatMsgAlloc("%s %s", reason, more);
         if (withCount != NULL)
             reason = withCount;
@@ -2376,7 +2361,7 @@ static void ShowRefused(COperationCtx* ctx, int fmtID)
         ctx->LostText(lost, sizeof(lost));
         CSFTPMsgText text(path);
         char* refused = SftpFormatMsgAlloc(LoadStrU8(fmtID), text.Get(), reason);
-        char* both = refused != NULL ? SftpFormatMsgAlloc("%s\n\nBefore that: %s", lost, refused) : NULL;
+        char* both = refused != NULL ? SftpFormatMsgAlloc(LoadStrU8(IDS_BEFORETHAT), lost, refused) : NULL;
         ctx->ConnLostShown = TRUE;
         Logs.Append(ctx->Session->GetLogUID(), lost);
         SalamanderGeneral->SalMessageBox(ctx->Parent, both != NULL ? both : lost, LoadStrU8(IDS_SFTPERRORTITLE),
@@ -2394,7 +2379,7 @@ static void ChmodRecursive(COperationCtx* ctx, const char* remotePath, unsigned 
         return;
     if (depth > SFTP_MAX_RECURSION) // CF-5
     {
-        NoteAttrRefused(ctx, IDS_ERR_CHMOD, remotePath, NULL, "the directory tree is too deep; nothing below was changed.");
+        NoteAttrRefused(ctx, IDS_ERR_CHMOD, remotePath, NULL, LoadStrU8(IDS_WHY_TOODEEP));
         return;
     }
     if (!ctx->Session->Chmod(remotePath, mode))
@@ -2405,7 +2390,7 @@ static void ChmodRecursive(COperationCtx* ctx, const char* remotePath, unsigned 
         if (!ctx->Session->ListDir(remotePath, &entries, &ctx->Cancelled))
         {
             // feature 133: the subtree is skipped - said in the log; feature 140: and counted
-            NoteAttrRefused(ctx, IDS_ERR_CHMOD, remotePath, "its items were not changed, the directory cannot be listed",
+            NoteAttrRefused(ctx, IDS_ERR_CHMOD, remotePath, LoadStrU8(IDS_WHY_ITEMSNOTCHANGED),
                             ctx->Session->GetLastErrorText());
         }
         else
@@ -2469,7 +2454,7 @@ BOOL SFTPChangeAttrsFromPanel(HWND parent, CSFTPSession* session, int panel, con
         ChmodRecursive(&ctx, rpath.Get(), mode, itemIsDir, recurse, 0);
         // feature 140: a refused time was not even in the log
         if (setTime && !ctx.Cancelled && !ctx.SessionLost() && !session->SetMTime(rpath.Get(), mtime))
-            NoteAttrRefused(&ctx, IDS_ERR_CHMOD, rpath.Get(), "the time was not set", session->GetLastErrorText());
+            NoteAttrRefused(&ctx, IDS_ERR_CHMOD, rpath.Get(), LoadStrU8(IDS_WHY_TIMENOTSET), session->GetLastErrorText());
     }
 
     SalamanderGeneral->DestroySafeWaitWindow();
@@ -2487,7 +2472,7 @@ static void ChownRecursive(COperationCtx* ctx, const char* remotePath,
         return;
     if (depth > SFTP_MAX_RECURSION) // CF-5
     {
-        NoteAttrRefused(ctx, IDS_ERR_CHOWN, remotePath, NULL, "the directory tree is too deep; nothing below was changed.");
+        NoteAttrRefused(ctx, IDS_ERR_CHOWN, remotePath, NULL, LoadStrU8(IDS_WHY_TOODEEP));
         return;
     }
     if (!ctx->Session->Chown(remotePath, uid, gid, setUid, setGid))
@@ -2497,7 +2482,7 @@ static void ChownRecursive(COperationCtx* ctx, const char* remotePath,
         TIndirectArray<CSFTPDirEntry> entries(64, 64);
         if (!ctx->Session->ListDir(remotePath, &entries, &ctx->Cancelled))
         {
-            NoteAttrRefused(ctx, IDS_ERR_CHOWN, remotePath, "its items were not changed, the directory cannot be listed",
+            NoteAttrRefused(ctx, IDS_ERR_CHOWN, remotePath, LoadStrU8(IDS_WHY_ITEMSNOTCHANGED),
                             ctx->Session->GetLastErrorText());
         }
         else

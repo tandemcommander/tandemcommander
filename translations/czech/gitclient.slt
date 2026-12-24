@@ -28,7 +28,7 @@ COMMENT,"Česká verze"
 47,1,"O pluginu"
 
 [STRINGTABLE 1]
-48,1,"Grafický klient Git ve vlastním okně: historie s grafem commitů, příprava a commitování změn, větve, vzdálené repozitáře a Git LFS. Využívá Git nainstalovaný ve Windows."
+48,1,"Grafický klient Git: historie s grafem commitů, commity, větve, vzdálené repozitáře a Git LFS. Využívá Git nainstalovaný ve Windows."
 49,1,"www.tandemcommander.org"
 50,1,"V pluginu Git Client došlo k výjimce. Informujte prosím autory."
 52,1,"složka user-data není k dispozici"

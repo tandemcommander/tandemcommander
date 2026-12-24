@@ -22,7 +22,7 @@ COMMENT,"Nederlandse versie"
 
 [STRINGTABLE 3]
 10240,1,"Fout bij het wijzigen van de map"
-10241,1,"Pad: „%s“\r \n Fout: %s"
+10241,1,"Pad: „%s“\r\nFout: %s"
 
 [STRINGTABLE 4]
 19457,1,"Het opgegeven pad bevat het pad naar een bestand."

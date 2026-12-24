@@ -55,8 +55,8 @@ COMMENT,"Versión en español"
 [STRINGTABLE 1]
 48,1,"Muestra el código fuente y los archivos de configuración con resaltado de sintaxis al pulsar F3."
 49,1,"www.tandemcommander.org"
-50,1,"Se ha producido una excepción en el complemento Code Viewer. Por favor, avisa a los autores y, si puedes, adjunta el archivo que estabas viendo."
-53,1,"Hay algunas ventanas de Code Viewer abiertas. ¿Quieres cerrarlas?"
+50,1,"Se ha producido una excepción en el complemento Code Viewer. Por favor, avise a los autores y, si puede, adjunte el archivo que estaba viendo."
+53,1,"Hay algunas ventanas de Code Viewer abiertas. ¿Quiere cerrarlas?"
 55,1,"¡Número no válido!"
 
 [STRINGTABLE 2]
@@ -120,7 +120,7 @@ COMMENT,"Versión en español"
 2212,1,"Este archivo contiene %d secuencias de bytes que no son válidas en la codificación seleccionada; se muestran como caracteres de sustitución."
 2213,1,"Texto sin formato"
 2214,1,"Los tipos de archivo predeterminados de Code Viewer se restablecerán la próxima vez que se inicie la aplicación. Las entradas que hayas conservado se mantendrán tal y como están."
-2215,1,"¿Quieres abrirlo en el visor integrado?"
+2215,1,"¿Quiere abrirlo en el visor integrado?"
 
 [STRINGTABLE 8]
 2300,1,"%d líneas"
@@ -132,4 +132,5 @@ COMMENT,"Versión en español"
 2304,1,"CR"
 2305,1,"Mixed"
 2306,1,"Ninguno"
+2307,1,"Página de códigos del sistema"
 

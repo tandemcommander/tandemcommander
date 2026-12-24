@@ -58,7 +58,7 @@ COMMENT,"Versiunea romana"
 1036,1,"Fișierul "%s" nu poate fi extras.\n\nNepotrivire între mărimea fișierului și blocurile ICB."
 1037,1,"Nu pot deschide track #%d."
 1038,1,"Acest fișier pare să fie o unitate floppy sau un hard disk sau o imagine a partiției unui hard disk.\nÎncercați să redenumiți fișierul în  .ima pentru a activa plugin UnFAT."
-1039,1,"Această imagine de disc conține sistemul de fișiere APFS. \n Acest sistem de fișiere nu este încă acceptat."
+1039,1,"Această imagine de disc conține sistemul de fișiere APFS.\nAcest sistem de fișiere nu este încă acceptat."
 
 [STRINGTABLE 3]
 1050,1,"Nu pot citi începutul partiției. Fișier prea mic."

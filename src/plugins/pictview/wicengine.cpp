@@ -1133,41 +1133,34 @@ static PVCODE WINAPI WicCloseImage(LPPVHandle Img)
     return PVC_OK;
 }
 
+// feature 549: UTF-8 texts of the language file (they were English in every language); the texts of
+// the engine the plug-in had before say the same
 static const char* WINAPI WicGetErrorText(DWORD ErrorCode)
 {
+    int resID;
     switch ((PVCODE)ErrorCode)
     {
-    case PVC_OK:
-        return "No error.";
     case PVC_OOM:
     case PVC_OUT_OF_MEMORY:
-        return "Not enough memory to process the image.";
-    case PVC_CANCELED:
-        return "Operation was canceled.";
-    case PVC_INVALID_HANDLE:
-        return "Invalid image handle.";
-    case PVC_GDI_ERROR:
-        return "A graphics (GDI) operation failed.";
+        resID = IDS_DLL + PVC_OUT_OF_MEMORY;
+        break;
     case PVC_NO_MORE_IMAGES:
-        return "No more images in the file.";
+        resID = IDS_NO_MORE_IMAGES;
+        break;
     case PVC_CANNOT_OPEN_FILE:
-        return "The file cannot be opened.";
     case PVC_UNSUP_FILE_TYPE:
-        return "This image is in a format that is not supported by the built-in Windows imaging component.";
     case PVC_UNKNOWN_FILE_STRUCT:
-        return "The image file is damaged or has an unknown structure.";
     case PVC_READING_ERROR:
-        return "An error occurred while reading or decoding the image.";
-    case PVC_INVALID_DIMENSIONS:
-        return "The image has invalid dimensions.";
-    case PVC_INCORRECT_PARAMETER:
-        return "Incorrect parameter.";
-    case PVC_UNSUP_OUT_PARAMS:
-        return "This operation is not supported by the built-in image engine.";
     case PVC_WRITING_ERROR:
-        return "The image could not be written.";
+    case PVC_INVALID_DIMENSIONS:
+    case PVC_UNSUP_OUT_PARAMS:
+        resID = IDS_DLL + ErrorCode;
+        break;
+    default: // PVC_GDI_ERROR, PVC_EXCEPTION, PVC_INVALID_HANDLE, PVC_INCORRECT_PARAMETER, ...
+        resID = IDS_ENGINE_FAILED;
+        break;
     }
-    return "Unknown image engine error.";
+    return LoadStrU8(resID);
 }
 
 static DWORD WINAPI WicGetDLLVersion(void)

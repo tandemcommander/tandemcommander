@@ -28,7 +28,7 @@ COMMENT,"Versiunea romana"
 47,1,"Despre plugin"
 
 [STRINGTABLE 1]
-48,1,"Un client Git grafic într-o fereastră proprie: istoric cu graficul commiturilor, staging și commit, ramuri, depozite la distanță și Git LFS. Folosește Git-ul instalat în Windows."
+48,1,"Un client Git grafic: istoric cu graficul commiturilor, commituri, ramuri, depozite la distanță și Git LFS. Folosește Git-ul instalat în Windows."
 49,1,"www.tandemcommander.org"
 50,1,"A apărut o excepție în pluginul Git Client. Vă rugăm să informați autorii."
 52,1,"folderul user-data nu este disponibil"

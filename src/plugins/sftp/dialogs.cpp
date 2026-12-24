@@ -1407,11 +1407,21 @@ static void BrowseForKey(HWND hwnd)
     GetDlgItemTextU8(hwnd, IDE_KEYFILE, u8file, sizeof(u8file));
     if (SplU8ToW(u8file, file, MAX_PATH) == 0 || SalPathWin32AltersW(file)) // 545: 'dir.' would open 'dir'
         file[0] = 0;
+    // feature 549: the names of the two filters come from the language file
+    WCHAR allFiles[100], keys[100], filter[300];
+    if (SplU8ToW(LoadStrU8(IDS_FILTER_ALLFILES), allFiles, 100) == 0)
+        allFiles[0] = 0;
+    if (SplU8ToW(LoadStrU8(IDS_FILTER_PRIVATEKEYS), keys, 100) == 0)
+        keys[0] = 0;
+    _snwprintf_s(filter, _TRUNCATE, L"%s|*.*|%s|*.pem;*.ppk;*.key;id_*|", allFiles, keys);
+    for (WCHAR* p = filter; *p != 0; p++)
+        if (*p == L'|')
+            *p = 0;
     OPENFILENAMEW ofn;
     memset(&ofn, 0, sizeof(ofn));
     ofn.lStructSize = sizeof(ofn);
     ofn.hwndOwner = hwnd;
-    ofn.lpstrFilter = L"All files\0*.*\0Private keys\0*.pem;*.ppk;*.key;id_*\0";
+    ofn.lpstrFilter = filter;
     ofn.lpstrFile = file;
     ofn.nMaxFile = MAX_PATH;
     ofn.Flags = OFN_FILEMUSTEXIST | OFN_HIDEREADONLY;

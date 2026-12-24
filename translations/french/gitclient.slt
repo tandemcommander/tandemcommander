@@ -28,7 +28,7 @@ COMMENT,"Version française"
 47,1,"À propos du plugin"
 
 [STRINGTABLE 1]
-48,1,"Client Git graphique disposant de sa propre fenêtre : historique avec le graphe des commits, indexation et commits, branches, dépôts distants et Git LFS. Utilise la version de Git installée sous Windows."
+48,1,"Client Git graphique : historique avec le graphe des commits, commits, branches, dépôts distants et Git LFS. Utilise le Git installé sous Windows."
 49,1,"www.tandemcommander.org"
 50,1,"Une exception s’est produite dans le plugin Git Client. Veuillez en informer les auteurs."
 52,1,"le dossier « user-data » n’est pas disponible"

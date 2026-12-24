@@ -128,7 +128,7 @@ COMMENT,"Magyar változat"
 1051,1,"Hiba a fájl feldolgozásakor: '%s'.\nTalán rossz jelszó lett megadva.\n\nTörölni akarja vagy megtartja ezt a fájlt?"
 1052,1,"Fájl felülírása"
 1053,1,"Frissítés..."
-1054,1,"Az archívum írásvédett. Előbb szüntessem meg az írásvédettséget."
+1054,1,"Az archívum írásvédett. Előbb szüntesse meg az írásvédettséget."
 1055,1,"A mappa nem törölhető: '%s'"
 
 [STRINGTABLE 4]

@@ -28,7 +28,7 @@ COMMENT,"Slovenská verzia"
 47,1,"O doplnku"
 
 [STRINGTABLE 1]
-48,1,"Grafický klient Git vo vlastnom okne: história s grafom commitov, staging a commitovanie, vetvy, vzdialené repozitáre a Git LFS. Používa Git nainštalovaný v systéme Windows."
+48,1,"Grafický klient Git: história s grafom commitov, commity, vetvy, vzdialené repozitáre a Git LFS. Používa Git nainštalovaný v systéme Windows."
 49,1,"www.tandemcommander.org"
 50,1,"V doplnku Git Client došlo k výnimke. Informujte, prosím, autorov."
 52,1,"priečinok user-data nie je k dispozícii"

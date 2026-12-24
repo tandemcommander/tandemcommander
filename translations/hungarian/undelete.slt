@@ -174,4 +174,6 @@ COMMENT,"Magyar változat"
 105,1,"Fájl visszaállítási hiba: %s"
 106,1,"Ennek a fájlfolyamnak a neve Windows rendszeren nem érvényes, ezért a fájlfolyam nem állítható vissza."
 107,1,"Ez a név nem érvényes fájl- vagy mappanév Windows rendszeren, ezért az elem nem állítható vissza."
+108,1,"Lemezképek"
+109,1,"Minden fájl"
 

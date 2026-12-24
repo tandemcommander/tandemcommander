@@ -28,7 +28,7 @@ COMMENT,"Versión en español"
 47,1,"Acerca del complemento"
 
 [STRINGTABLE 1]
-48,1,"Un cliente gráfico de Git en su propia ventana: historial con el grafo de commits, preparación de cambios y commits, ramas, remotos y Git LFS. Utiliza el Git instalado en Windows."
+48,1,"Un cliente gráfico de Git: historial con el grafo de commits, commits, ramas, remotos y Git LFS. Utiliza el Git instalado en Windows."
 49,1,"www.tandemcommander.org"
 50,1,"Se ha producido una excepción en el complemento Cliente de Git. Por favor, informe a los autores."
 52,1,"la carpeta de datos de usuario no está disponible"

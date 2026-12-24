@@ -78,6 +78,7 @@
 #define IDS_STATUS_EOL_CR        2304
 #define IDS_STATUS_EOL_MIXED     2305
 #define IDS_STATUS_EOL_NONE      2306
+#define IDS_ENC_SYSTEM           2307 // feature 549
 
 #define IDB_PLUGINICO            1000
 

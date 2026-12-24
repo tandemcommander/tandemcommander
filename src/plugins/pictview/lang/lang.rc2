@@ -733,6 +733,8 @@ STRINGTABLE
   IDS_EXCEPT_INFO2,     "please try to reproduce the bug with this image and if an exception\noccurs again, send this image to us (we will reproduce and fix the bug).\nThanks for cooperation!"
 
   IDS_NO_MORE_IMAGES,   "No more images available"
+  IDS_ENGINE_FAILED,    "The image could not be processed."
+  IDS_PRINT_NODC,       "Cannot connect to the printer."
   IDS_UNSUPPORTED_IMAGE_TYPE, "This image is in a format that is not supported."
   IDS_MUSTBEPOSITIVE,   "Please enter a number greater than zero."
   IDS_SB_TIP_SELECT_SQUARE, "Tip: Use Tools Configuration to select fixed non-square rectangles."

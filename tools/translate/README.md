@@ -163,6 +163,8 @@ instead of the other) leave each other alone, a button with an arrow keeps room
 for it, notes grow downwards and a window of its own gets up to a quarter wider;
 a page of a property sheet keeps its size. A text the program writes into a
 control at run time is measured when it has its row in `runtime_texts.tsv`.
+(`module:IDS_X` there is a text of another module, such as the description of a
+plug-in in the *Plugins manager*.)
 `python tools/test_translate_fit.py` fails for a call that names the control
 (`SetDlgItemText*(dlg, IDC_X, …)`, `SetWindowText*(GetDlgItem(dlg, IDC_X), …)`,
 `WM_SETTEXT`, `CStaticText`) when the control has no row, or when the string the

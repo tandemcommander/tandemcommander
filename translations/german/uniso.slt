@@ -58,7 +58,7 @@ COMMENT,"Deutsche Version"
 1036,1,"Datei "%s" kann nicht entpackt werden.\n\nUnstimmigkeit zwischen Dateigröße und ICB-Blöcken."
 1037,1,"Kann den Track #%d nicht öffnen."
 1038,1,"Diese Datei scheint das Image einer Diskette, einer Festplatte oder einer Festplattenpartition zu sein.\nVersuchen Sie die Datei in .ima umzubenennen um das UnFAT-Plugin zu aktivieren."
-1039,1,"Dieses Disk-Image enthält das APFS-Dateisystem. \n Dieses Dateisystem wird noch nicht unterstützt."
+1039,1,"Dieses Disk-Image enthält das APFS-Dateisystem.\nDieses Dateisystem wird noch nicht unterstützt."
 
 [STRINGTABLE 3]
 1050,1,"Partitionskopf kann nicht gelesen werden. Datei ist zu klein."
@@ -108,7 +108,7 @@ COMMENT,"Deutsche Version"
 
 [STRINGTABLE 8]
 1152,1,"Anzahl der Sessions: %d"
-1153,1,"\n Sitzung %d \n"
+1153,1,"\nSitzung %d\n"
 1154,1,"  Spuranzahl: %d\n"
 1155,1,"  Spur: %d, %s, Größe: %d KBytes\n"
 1156,1,"  Spur: %d, %s, Größe: %d KBytes - "%s"\n"

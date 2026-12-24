@@ -53,10 +53,10 @@ COMMENT,"Version française"
 47,1,"À propos du plugin"
 
 [STRINGTABLE 1]
-48,1,"Affiche le code source et les fichiers de configuration avec mise en évidence de la syntaxe lorsque tu appuies sur F3."
+48,1,"Affiche le code source et les fichiers de configuration avec mise en évidence de la syntaxe lorsque vous appuyez sur F3."
 49,1,"www.tandemcommander.org"
-50,1,"Une exception s'est produite dans le plugin Code Viewer. Merci d'en informer les auteurs et, si possible, de joindre le fichier que tu consultais."
-53,1,"Certaines fenêtres du Code Viewer sont ouvertes. Tu veux les fermer ?"
+50,1,"Une exception s'est produite dans le plugin Code Viewer. Merci d'en informer les auteurs et, si possible, de joindre le fichier que vous consultiez."
+53,1,"Certaines fenêtres du Code Viewer sont ouvertes. Voulez-vous les fermer ?"
 55,1,"Nombre invalide !"
 
 [STRINGTABLE 2]
@@ -119,8 +119,8 @@ COMMENT,"Version française"
 2211,1,"Numéro de ligne (ou ligne:colonne) :"
 2212,1,"Ce fichier contient %d séquences d’octets non valides dans l’encodage sélectionné ; elles sont affichées sous forme de caractères de remplacement."
 2213,1,"Texte brut"
-2214,1,"Les types de fichiers par défaut de Code Viewer seront restaurés au prochain démarrage de l'application. Les entrées que tu as conservées resteront telles quelles."
-2215,1,"Tu veux l'ouvrir dans la visionneuse intégrée ?"
+2214,1,"Les types de fichiers par défaut de Code Viewer seront restaurés au prochain démarrage de l'application. Les entrées que vous avez conservées resteront telles quelles."
+2215,1,"Voulez-vous l'ouvrir dans la visionneuse intégrée ?"
 
 [STRINGTABLE 8]
 2300,1,"%d lignes"
@@ -132,4 +132,5 @@ COMMENT,"Version française"
 2304,1,"CR"
 2305,1,"Mixed"
 2306,1,"Aucun"
+2307,1,"Page de codes système"
 

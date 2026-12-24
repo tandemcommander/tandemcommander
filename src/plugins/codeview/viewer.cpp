@@ -608,7 +608,7 @@ void CViewerWindow::BuildMenu()
     // covers the real cases.
 
     HEncodingMenu = CreatePopupMenu();
-    static const char* encNames[] = {"UTF-8", "UTF-8 with BOM", "UTF-16 LE", "UTF-16 BE", "System code page"};
+    const char* encNames[] = {"UTF-8", "UTF-8 with BOM", "UTF-16 LE", "UTF-16 BE", LoadStrU8(IDS_ENC_SYSTEM)};
     for (int i = 0; i < SAL_CODETABLE_FIXED; i++)
         SalAppendMenuU8(HEncodingMenu, MF_STRING, CM_ENCODING_FIRST + i, encNames[i]);
     // feature 262: then the built-in viewer's conversion tables, in its order and

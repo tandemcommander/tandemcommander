@@ -268,7 +268,8 @@ CImgPropDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         SalSetDlgItemTextU8(HWindow, IDC_IMGPROP_DPI, s);
 
         SalSetDlgItemTextU8(HWindow, IDC_IMGPROP_FMT, PVII->Info1); //PVW32DLL.PVGetErrorText(PVII->Format));
-        SalSetDlgItemTextU8(HWindow, IDC_IMGPROP_COMPR, PVW32DLL.PVGetErrorText(PVII->Compression));
+        SalSetDlgItemTextU8(HWindow, IDC_IMGPROP_COMPR,
+                            LoadStrU8(IDS_UNKNOWN)); // feature 549: the Windows engine does not say it (it was "No error.")
         if (Comment)
         {
             LPSTR s2 = (char*)malloc(strlen(PVII->Info2) + 2 + strlen(Comment) + 1);

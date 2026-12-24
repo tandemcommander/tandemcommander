@@ -174,4 +174,6 @@ COMMENT,"Nederlandse versie"
 105,1,"Fout bij herstellen bestand %s"
 106,1,"De naam van deze stream is ongeldig in Windows, waardoor de stream niet kan worden hersteld."
 107,1,"Deze naam is geen geldige bestands- of mapnaam in Windows, dus het item kan niet worden hersteld."
+108,1,"Schijfimages"
+109,1,"Alle bestanden"
 

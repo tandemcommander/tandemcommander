@@ -1194,7 +1194,7 @@ BOOL WINAPI CPluginFSInterface::QuickRenameEx(const char* fsName, int mode, HWND
             if (!Session.ListDir(Path, &entries, &stopped) || stopped)
             {
                 SFTPShowPathError(parent, IDS_ERR_RENAME, file.Name,
-                                  stopped ? "the directory could not be read whole." : Session.GetLastErrorText());
+                                  stopped ? LoadStrU8(IDS_WHY_DIRNOTREAD) : Session.GetLastErrorText());
                 return FALSE;
             }
             // (second review) not only an entry spelled exactly like the new name: ANY entry
@@ -1217,7 +1217,7 @@ BOOL WINAPI CPluginFSInterface::QuickRenameEx(const char* fsName, int mode, HWND
         }
         if (!sameItem)
         {
-            SFTPShowPathError(parent, IDS_ERR_RENAME, file.Name, "a file or directory of that name already exists.");
+            SFTPShowPathError(parent, IDS_ERR_RENAME, file.Name, LoadStrU8(IDS_WHY_NAMEEXISTS));
             return FALSE;
         }
         replace = TRUE;
@@ -1308,7 +1308,7 @@ void WINAPI CPluginFSInterface::ViewFile(const char* fsName, HWND parent,
         }
         if (known && SftpDownloadKind((viewAttrs.flags & LIBSSH2_SFTP_ATTR_PERMISSIONS) != 0, viewAttrs.permissions) == sdkSpecial)
         {
-            SFTPShowPathError(parent, IDS_ERR_DOWNLOAD, file.Name, "not a regular file (a device, FIFO or socket).");
+            SFTPShowPathError(parent, IDS_ERR_DOWNLOAD, file.Name, LoadStrU8(IDS_WHY_NOTREGULAR));
             return;
         }
     }

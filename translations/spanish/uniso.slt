@@ -58,7 +58,7 @@ COMMENT,"Versión en español"
 1036,1,"El fichero "%s" no puede ser extraído.\n\nNo concuerdan tamaño de fichero y bloques ICB."
 1037,1,"Imposible abrir pista #%d."
 1038,1,"Este fichero parece ser una imagen de diskette o disco duro o partición de disco duro.\nPruebe a cambiarlo de nombre a .ima para activar el plugin UnFAT."
-1039,1,"Esta imagen de disco contiene el sistema de archivos APFS. \n Este sistema de archivos aún no es compatible."
+1039,1,"Esta imagen de disco contiene el sistema de archivos APFS.\nEste sistema de archivos aún no es compatible."
 
 [STRINGTABLE 3]
 1050,1,"No se pudo leer la cabecera de partición. Fichero demasiado pequeño."

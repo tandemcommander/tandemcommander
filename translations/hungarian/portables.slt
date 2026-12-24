@@ -22,7 +22,7 @@ COMMENT,"Magyar változat"
 
 [STRINGTABLE 3]
 10240,1,"Hiba a könyvtár megváltoztatásakor"
-10241,1,"Path: „%s”\r \n Error: %s"
+10241,1,"Path: „%s”\r\nError: %s"
 
 [STRINGTABLE 4]
 19457,1,"A megadott elérési út egy fájl elérési útját tartalmazza."

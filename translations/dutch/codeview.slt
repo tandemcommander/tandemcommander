@@ -53,10 +53,10 @@ COMMENT,"Nederlandse versie"
 47,1,"Over de plug-in"
 
 [STRINGTABLE 1]
-48,1,"Toont broncode en configuratiebestanden met syntaxisaccentuering wanneer je op F3 drukt."
+48,1,"Toont broncode en configuratiebestanden met syntaxisaccentuering wanneer u op F3 drukt."
 49,1,"www.tandemcommander.org"
-50,1,"Er is een fout opgetreden in de Code Viewer-plugin. Breng de makers op de hoogte en voeg, indien mogelijk, het bestand toe dat je aan het bekijken was."
-53,1,"Er zijn enkele Code Viewer-vensters open. Wil je ze sluiten?"
+50,1,"Er is een fout opgetreden in de Code Viewer-plugin. Breng de makers op de hoogte en voeg, indien mogelijk, het bestand toe dat u aan het bekijken was."
+53,1,"Er zijn enkele Code Viewer-vensters open. Wilt u ze sluiten?"
 55,1,"Ongeldig getal!"
 
 [STRINGTABLE 2]
@@ -119,8 +119,8 @@ COMMENT,"Nederlandse versie"
 2211,1,"Regelnummer (of regel:kolom):"
 2212,1,"Dit bestand bevat %d byte-reeksen die niet geldig zijn in de geselecteerde codering; ze worden weergegeven als vervangende tekens."
 2213,1,"Plain Text"
-2214,1,"De standaardbestandstypen van Code Viewer worden hersteld wanneer je de app de volgende keer start. De instellingen die je hebt behouden, blijven zoals ze zijn."
-2215,1,"Wil je het openen in de ingebouwde viewer?"
+2214,1,"De standaardbestandstypen van Code Viewer worden hersteld wanneer u de app de volgende keer start. De instellingen die u hebt behouden, blijven zoals ze zijn."
+2215,1,"Wilt u het openen in de ingebouwde viewer?"
 
 [STRINGTABLE 8]
 2300,1,"%d regels"
@@ -132,4 +132,5 @@ COMMENT,"Nederlandse versie"
 2304,1,"CR"
 2305,1,"Gemengd"
 2306,1,"Geen"
+2307,1,"Systeemcodepagina"
 

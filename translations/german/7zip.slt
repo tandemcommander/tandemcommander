@@ -92,7 +92,7 @@ COMMENT,"Deutsche Version"
 1019,1,"Teste 7-Zip Archiv"
 1020,1,"Falsches Passwort"
 1021,1,"Das Passwort ist falsch. Versuchen Sie es noch einmal und beachten Sie die korrekte\nGroß-/Kleinschreibung. Stellen Sie sicher das die Feststell-Taste nicht gedrückt ist."
-1022,1,"Das eingegebene Passwort ist falsch."
+1022,1,"Die eingegebenen Passwörter stimmen nicht überein."
 1023,1,"Das Passwort sollte mindestens ein Zeichen lang sein."
 
 [STRINGTABLE 2]
@@ -146,7 +146,7 @@ COMMENT,"Deutsche Version"
 1071,1,"PPMd"
 
 [STRINGTABLE 5]
-1072,1,"Beim Packen/Entpacken des Archivs ist ein Fehler aufgetreten."
+1072,1,"Beim Packen/Aktualisieren des Archivs ist ein Fehler aufgetreten."
 1073,1,"Beim Entpacken des Archivs ist ein Fehler aufgetreten."
 1074,1,"Beim Testen des Archivs ist ein Fehler aufgetreten."
 1075,1,"Nicht unterstützter oder unbekannter Archivtyp.\nDie Archivdatei könnte auch schwer beschädigt sein."

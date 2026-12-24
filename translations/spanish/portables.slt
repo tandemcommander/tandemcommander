@@ -22,7 +22,7 @@ COMMENT,"Versión en español"
 
 [STRINGTABLE 3]
 10240,1,"Error al cambiar de directorio"
-10241,1,"Ruta: «%s»\r \n Error: %s"
+10241,1,"Ruta: «%s»\r\nError: %s"
 
 [STRINGTABLE 4]
 19457,1,"La ruta especificada contiene la ruta a un archivo."

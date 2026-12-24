@@ -58,7 +58,7 @@ COMMENT,"Magyar változat"
 1036,1,"A(z) "%s" fájl nem bontható ki.\n\nEltérés van a fájlméret és az ICB blokkok között."
 1037,1,"A sáv nem nyitható meg: #%d."
 1038,1,"A fájl floppy lemez, merevlemez vagy merevlemez partíció képnek tűnik.\nPróbálja .ima kiterjesztésre átnevezni, hogy az UnFAT plugin bekapcsoljon."
-1039,1,"Ez a lemezkép az APFS fájlrendszert tartalmazza. \n Ez a fájlrendszer még nem támogatott."
+1039,1,"Ez a lemezkép az APFS fájlrendszert tartalmazza.\nEz a fájlrendszer még nem támogatott."
 
 [STRINGTABLE 3]
 1050,1,"Nem olvasható a partíciós fejléc. Túl kicsi a fájl."

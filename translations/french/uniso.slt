@@ -58,7 +58,7 @@ COMMENT,"Version française"
 1036,1,"Le fichier "%s" ne peut pas être extrait.\n\nIl y a un conflit entre la taille du fichier et les blocs ICB."
 1037,1,"Impossible d'ouvrir la piste n°%d."
 1038,1,"Ce fichier semble être une image de disquette, disque dur ou partition de disque dur.\nEssayez de renommer le fichier avec l'extension .ima pour l'ouvrir avec le module UnFAT."
-1039,1,"Cette image disque contient le système de fichiers APFS. \n Ce système de fichiers n’est pas encore pris en charge."
+1039,1,"Cette image disque contient le système de fichiers APFS.\nCe système de fichiers n’est pas encore pris en charge."
 
 [STRINGTABLE 3]
 1050,1,"Impossible de lire l'entête de la partition. Le fichier est trop petit."
@@ -108,7 +108,7 @@ COMMENT,"Version française"
 
 [STRINGTABLE 8]
 1152,1,"Nombre de sessions : %d"
-1153,1,"\n Session %d \n"
+1153,1,"\nSession %d\n"
 1154,1,"  Nombre de pistes : %d\n"
 1155,1,"  Piste : %d, %s, Taille : %d Ko\n"
 1156,1,"  Piste : %d, %s, Taille : %d Ko - "%s"\n"

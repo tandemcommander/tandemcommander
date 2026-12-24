@@ -8,6 +8,7 @@ reach. The texts are alternatives separated by `` | ``; an alternative is a sum 
     IDS_COPYTO(IDS_PLURAL_X_FILES("9999"))     a string of the table; %s, %d ... are filled in from the brackets
     @("FTP Client")                            the text of the control itself, filled in the same way
     "\\n"                                       a literal text
+    gitclient:IDS_PLUGIN_DESCRIPTION           a string of another module, in the same language
     IDS_ONE + " " + IDS_TWO                    joined
 
 Several dialogs or controls with the same texts stand in one row, separated by commas. ``-`` in the place of the texts:
@@ -29,7 +30,7 @@ from pathlib import Path
 
 TABLE = Path(__file__).with_name("runtime_texts.tsv")
 _DEFINE = re.compile(r"#define\s+(\w+)\s+(\d+)")
-_TOKEN = re.compile(r'\s*("(?:\\.|[^"\\])*"|\w+|[@(),+|])')
+_TOKEN = re.compile(r'\s*("(?:\\.|[^"\\])*"|[\w:]+|[@(),+|])')
 _FORMAT = re.compile(r"%(?:%|[-+0# ]*\d*(?:\.\d+)?(?:I64|ll|l|h)?[sduxXc])")
 _PLURAL = re.compile(r"\{([^{}]*)\}")
 
@@ -64,7 +65,7 @@ def _parse(source: str) -> tuple:
         name, args = tokens.pop(0), []
         if name[:1] == '"':
             return name[1:-1].replace("\\n", "\n").replace('\\"', '"')
-        if not re.fullmatch(r"@|IDS_\w+", name):
+        if not re.fullmatch(r"@|(\w+:)?IDS_\w+", name):
             raise ValueError(f"not a text: {name!r} in {source!r}")
         if tokens[0] == "(":
             while tokens.pop(0) in ("(", ","):
@@ -112,10 +113,20 @@ def make(alternative: tuple, strings, own: str) -> str:
     return out
 
 
+def names(parts) -> set[str]:
+    """The strings a part, an alternative or a row of alternatives is made of, without ``@``."""
+    out = set()
+    for p in parts:
+        if isinstance(p, tuple):
+            out |= ({p[0]} if p and isinstance(p[0], str) and re.match(r"(\w+:)?IDS_", p[0]) else set()) | names(p)
+    return out
+
+
 @lru_cache(None)
 def symbols(lang_dir: Path) -> dict[str, int]:
     out = {"IDOK": 1, "IDCANCEL": 2}
-    deeper = (p for p in lang_dir.parent.glob("*/*.rh*") if p.parent != lang_dir and p.parent.name not in _FOREIGN)
+    deeper = (p for p in lang_dir.parent.glob("*/**/*.rh*")
+              if p.parent != lang_dir and not {*_FOREIGN, "plugins"} & {*p.relative_to(lang_dir.parent).parts})
     for p in [*sorted(deeper), *sorted([*lang_dir.glob("*.rh*"), *lang_dir.parent.glob("*.rh*")])]:
         out.update((m[1], int(m[2])) for m in _DEFINE.finditer(p.read_text(encoding="utf-8-sig", errors="replace")))
     return out

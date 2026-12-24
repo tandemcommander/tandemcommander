@@ -644,8 +644,7 @@ BOOL CPrintDlg::MyGetDefaultPrinter()
             return TRUE;
         }
         LeaveCriticalSection(&G.CS);
-        // FIXME: Quick and dirty error reporting
-        SalamanderGeneral->SalMessageBox(Parent, "Could not create device context for the printer", LoadStrU8(IDS_ERRORTITLE),
+        SalamanderGeneral->SalMessageBox(Parent, LoadStrU8(IDS_PRINT_NODC), LoadStrU8(IDS_ERRORTITLE),
                                          MB_OK | MB_ICONEXCLAMATION);
         return FALSE;
     }

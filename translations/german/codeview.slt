@@ -53,10 +53,10 @@ COMMENT,"Deutsche Version"
 47,1,"Über das Plugin"
 
 [STRINGTABLE 1]
-48,1,"Zeigt Quellcode und Konfigurationsdateien mit Syntaxhervorhebung an, wenn du F3 drückst."
+48,1,"Zeigt Quellcode und Konfigurationsdateien mit Syntaxhervorhebung an, wenn Sie F3 drücken."
 49,1,"www.tandemcommander.org"
-50,1,"Im Code Viewer-Plugin ist eine Ausnahme aufgetreten. Bitte informiere die Autoren und füge, wenn möglich, die Datei bei, die du gerade angesehen hast."
-53,1,"Es sind einige Code-Viewer-Fenster geöffnet. Möchtest du sie schließen?"
+50,1,"Im Code Viewer-Plugin ist eine Ausnahme aufgetreten. Bitte informieren Sie die Autoren und fügen Sie, wenn möglich, die Datei bei, die Sie gerade angesehen haben."
+53,1,"Es sind einige Code-Viewer-Fenster geöffnet. Möchten Sie sie schließen?"
 55,1,"Ungültige Zahl!"
 
 [STRINGTABLE 2]
@@ -119,8 +119,8 @@ COMMENT,"Deutsche Version"
 2211,1,"Zeilennummer (oder Zeile:Spalte):"
 2212,1,"Diese Datei enthält %d Byte-Sequenzen, die in der ausgewählten Kodierung ungültig sind; sie werden als Ersatzzeichen angezeigt."
 2213,1,"Klartext"
-2214,1,"Die Standarddateitypen des Code Viewers werden beim nächsten Start der Anwendung wiederhergestellt. Einträge, die du beibehalten hast, bleiben unverändert."
-2215,1,"Möchtest du die Datei im integrierten Viewer öffnen?"
+2214,1,"Die Standarddateitypen des Code Viewers werden beim nächsten Start der Anwendung wiederhergestellt. Einträge, die Sie beibehalten haben, bleiben unverändert."
+2215,1,"Möchten Sie die Datei im integrierten Viewer öffnen?"
 
 [STRINGTABLE 8]
 2300,1,"%d Zeilen"
@@ -132,4 +132,5 @@ COMMENT,"Deutsche Version"
 2304,1,"CR"
 2305,1,"Gemischt"
 2306,1,"Keine"
+2307,1,"System-Codepage"
 

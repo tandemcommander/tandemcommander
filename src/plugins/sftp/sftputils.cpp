@@ -339,19 +339,11 @@ BOOL CSFTPPath::TempOf(const char* targetPath, unsigned long random)
     return buf != NULL;
 }
 
-const char* SftpStatusName(unsigned long code)
+int SftpStatusIndex(unsigned long code)
 {
-    // SSH_FX_* of the SFTP drafts (version 3 servers send 0 - 8 only)
-    static const char* const kNames[] = {
-        "OK", "End of file", "No such file", "Permission denied", "Failure",
-        "Bad message", "No connection", "Connection lost", "Operation not supported",
-        "Invalid handle", "No such path", "File already exists", "Write protected",
-        "No media", "No space on the file system", "Quota exceeded", "Unknown principal",
-        "Lock conflict", "Directory not empty", "Not a directory", "Invalid file name",
-        "Link loop"};
-    if (code < sizeof(kNames) / sizeof(kNames[0]))
-        return kNames[code];
-    return "Unknown status";
+    // SSH_FX_* of the SFTP drafts (version 3 servers send 0 - 8 only); the names are strings of
+    // the language file (feature 549): IDS_SFTPSTATUS + 0 ("OK") ... + 21 ("Link loop"), + 22 "Unknown status"
+    return code < 22 ? (int)code : 22;
 }
 
 const char* PosixBaseName(const char* path)

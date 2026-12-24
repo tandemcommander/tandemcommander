@@ -501,7 +501,7 @@ void CRendererWindow::ShowOpenError(LPCTSTR name, PVCODE code)
 {
     // the name may be longer than MAX_PATH -> build the message on the heap
     // feature 130: one UTF-8 text - the name is UTF-8 (the code-page "<Scan>" of a scanned
-    // bitmap is converted), the engine's text is ASCII, so the template is loaded as UTF-8
+    // bitmap is converted), the engine's text too (549), so the template is loaded as UTF-8
     LPCTSTR errFmt = LoadStrU8(IDS_ERROR_OPENING);
     LPCTSTR pvErr = PVW32DLL.PVGetErrorText(code);
     char* nameU8 = SplLegacyToU8Alloc(name);

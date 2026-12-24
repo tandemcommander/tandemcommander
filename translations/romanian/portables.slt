@@ -22,7 +22,7 @@ COMMENT,"Versiunea romana"
 
 [STRINGTABLE 3]
 10240,1,"Eroare la schimbarea directorului"
-10241,1,"Cale: „%s”\r \n Eroare: %s"
+10241,1,"Cale: „%s”\r\nEroare: %s"
 
 [STRINGTABLE 4]
 19457,1,"Calea specificată conține calea către un fișier."

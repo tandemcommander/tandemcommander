@@ -122,6 +122,80 @@
 #define IDS_MENU_CHOWN                  162
 #define IDS_OG_NEEDFIELD                163
 
+// feature 549: the questions and reasons that were English texts of the code
+#define IDS_ERR_LOWMEMORY               170
+#define IDS_ASK_OVERWRITELOCAL          171
+#define IDS_ASK_OVERWRITEREMOTE         172
+#define IDS_ASK_DELETELEFTTEMPS         173
+#define IDS_ERR_LEFTTEMPS               174
+#define IDS_UPLOADINGFILE               175
+#define IDS_DELETINGFILE                176
+#define IDS_SYMLINK_FROMPANEL           177
+#define IDS_ERR_SSHINIT                 178
+#define IDS_FILTER_ALLFILES             179
+#define IDS_FILTER_PRIVATEKEYS          180
+#define IDS_WHY_DIRNOTREAD              181
+#define IDS_WHY_NAMEEXISTS              182
+#define IDS_WHY_NOTREGULAR              183
+#define IDS_WHY_SAMELOCALNAME           184
+#define IDS_WHY_LOCALREADONLY           185
+#define IDS_WHY_SHORTNAME               186
+#define IDS_WHY_DOWNLOADLEFT            187
+#define IDS_WHY_TEMPNEXTTOIT            188
+#define IDS_WHY_COPYNOTCONFIRMED        189
+#define IDS_WHY_TEMPOFUPLOAD            190
+#define IDS_WHY_TEMPNOTREMOVED          191
+#define IDS_WHY_UPLOADNOTCONFIRMED      192
+#define IDS_WHY_OWNERNOTKEPT            193
+#define IDS_WHY_PERMNOTKEPT             194
+#define IDS_WHY_OLDREMOVED              195
+#define IDS_WHY_OLDMAYBEGONE            196
+#define IDS_WHY_CONTENTGONE             197
+#define IDS_WHY_CONTENTMAYBEGONE        198
+#define IDS_WHY_UPLOADSTOPPED           199
+#define IDS_WHY_NAMENOTSHOWN            200
+#define IDS_WHY_PARTIALREMAINS          201
+#define IDS_WHY_DIREXISTS               202
+#define IDS_WHY_FOLDERNOTTHERE          203
+#define IDS_WHY_FOLDERNOTSHOWN          204
+#define IDS_WHY_MOREREFUSED             205
+#define IDS_WHY_TOODEEP                 206
+#define IDS_WHY_ITEMSNOTCHANGED         207
+#define IDS_WHY_TIMENOTSET              208
+#define IDS_BEFORETHAT                  209
+#define IDS_ERR_UNKNOWN                 210
+#define IDS_ERR_NOHOSTKEY               211
+#define IDS_ERR_NOFINGERPRINT           212
+#define IDS_ERR_SSHSESSION              213
+#define IDS_WHY_OWNERNOTREPORTED        214
+#define IDS_WHY_NOTSHOWNREGULAR         215
+
+// feature 549: the names of the SFTP status codes, IDS_SFTPSTATUS + SftpStatusIndex(code)
+#define IDS_SFTPSTATUS                  230
+#define IDS_SFTPSTATUS_0                230
+#define IDS_SFTPSTATUS_1                231
+#define IDS_SFTPSTATUS_2                232
+#define IDS_SFTPSTATUS_3                233
+#define IDS_SFTPSTATUS_4                234
+#define IDS_SFTPSTATUS_5                235
+#define IDS_SFTPSTATUS_6                236
+#define IDS_SFTPSTATUS_7                237
+#define IDS_SFTPSTATUS_8                238
+#define IDS_SFTPSTATUS_9                239
+#define IDS_SFTPSTATUS_10               240
+#define IDS_SFTPSTATUS_11               241
+#define IDS_SFTPSTATUS_12               242
+#define IDS_SFTPSTATUS_13               243
+#define IDS_SFTPSTATUS_14               244
+#define IDS_SFTPSTATUS_15               245
+#define IDS_SFTPSTATUS_16               246
+#define IDS_SFTPSTATUS_17               247
+#define IDS_SFTPSTATUS_18               248
+#define IDS_SFTPSTATUS_19               249
+#define IDS_SFTPSTATUS_20               250
+#define IDS_SFTPSTATUS_21               251
+#define IDS_SFTPSTATUS_22               252
+
 // ---------------------------------------------------------------------------
 // Dialogs (500..599) and their controls (600..1999)
 // ---------------------------------------------------------------------------

@@ -22,7 +22,7 @@ COMMENT,"Version française"
 
 [STRINGTABLE 3]
 10240,1,"Erreur lors du changement de répertoire"
-10241,1,"Chemin : « %s »\r \n Erreur : %s"
+10241,1,"Chemin : « %s »\r\nErreur : %s"
 
 [STRINGTABLE 4]
 19457,1,"Le chemin indiqué contient le chemin d'accès à un fichier."

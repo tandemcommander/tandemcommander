@@ -22,7 +22,7 @@ COMMENT,"Deutsche Version"
 
 [STRINGTABLE 3]
 10240,1,"Fehler beim Wechseln des Verzeichnisses"
-10241,1,"Pfad: „%s“\r \n Fehler: %s"
+10241,1,"Pfad: „%s“\r\nFehler: %s"
 
 [STRINGTABLE 4]
 19457,1,"Der angegebene Pfad enthält den Pfad zu einer Datei."

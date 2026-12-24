@@ -106,7 +106,34 @@
       "IDS_CONNECTING": "Připojování k %s...",
       "IDS_DOWNLOADINGFILE": "Stahování %s...",
       "IDS_ERR_GENERIC": "Chyba SFTP %d: %s",
-      "IDS_ERR_LOGINREFUSED": "Přihlášení selhalo: server přihlášení nepřijal."
+      "IDS_ERR_LOGINREFUSED": "Přihlášení selhalo: server přihlášení nepřijal.",
+      "IDS_ASK_OVERWRITEREMOTE": "Soubor již na serveru existuje:\\n%s\\n\\nPřepsat?\\n(Ano = tento soubor, Ne = přeskočit, Storno = přeskočit zbytek)\\n\\nKde to server umožňuje, nahradí se novou kopií: ostatní pevné odkazy na něj si ponechají starý obsah a jeho ACL a rozšířené atributy se nepřenesou.",
+      "IDS_ASK_DELETELEFTTEMPS": "Při předchozích nahráváních se připojení ztratilo dříve, než se podařilo odstranit dočasné soubory; ty zůstaly na serveru:\\n%s\\nChcete je nyní odstranit?\\n(Jsou to pouze kopie: soubory, pro které byly nahrány, se kvůli nim nezměnily.)",
+      "IDS_ERR_LEFTTEMPS": "Některé zbylé dočasné soubory se nepodařilo odstranit; první z nich:\\n%s",
+      "IDS_SYMLINK_FROMPANEL": "Vyberte panel SFTP a použijte příkaz Vytvořit symbolický odkaz tam.",
+      "IDS_WHY_NOTREGULAR": "nejedná se o běžný soubor (je to zařízení, FIFO nebo soket).",
+      "IDS_WHY_SAMELOCALNAME": "jiná položka této operace již byla uložena pod stejným místním názvem; tato položka se přeskočí.",
+      "IDS_WHY_SHORTNAME": "místní název je krátkým názvem (8.3) jiné položky, kterou se nepodařilo odsunout stranou: %s",
+      "IDS_WHY_DOWNLOADLEFT": "%s Úplný stažený soubor zůstal uložen jako: %s",
+      "IDS_WHY_COPYNOTCONFIRMED": "nepodařilo se potvrdit, že je místní kopie úplná; soubor zůstává na serveru.",
+      "IDS_WHY_TEMPOFUPLOAD": "%s (dočasný soubor nahrávání %s; lze jej odstranit)",
+      "IDS_WHY_UPLOADNOTCONFIRMED": "nepodařilo se potvrdit, že je soubor na serveru úplný.",
+      "IDS_WHY_OLDREMOVED": "%s – starý soubor byl odstraněn; úplný nový soubor zůstal uložen jako %s",
+      "IDS_WHY_OLDMAYBEGONE": "%s – starý soubor už možná neexistuje; úplný nový soubor zůstal uložen jako %s",
+      "IDS_WHY_CONTENTGONE": "%s – starý obsah souboru je pryč; úplný nový soubor zůstal uložen jako %s",
+      "IDS_WHY_CONTENTMAYBEGONE": "%s – starý obsah souboru je možná pryč; úplný nový soubor zůstal uložen jako %s",
+      "IDS_WHY_NAMENOTSHOWN": "%s – server neuvádí, zda tam soubor s tímto názvem je; nic nebylo nahrazeno",
+      "IDS_WHY_PARTIALREMAINS": "%s – na serveru může pod tímto názvem zůstat neúplný soubor (%s)",
+      "IDS_WHY_FOLDERNOTTHERE": "%s – nepodařilo se v něm vytvořit soubor nebo adresář (%s): adresář tam není",
+      "IDS_WHY_FOLDERNOTSHOWN": "%s – server neuvádí, zda tam adresář je; nebylo potvrzeno, že z něj něco dorazilo",
+      "IDS_WHY_MOREREFUSED": "(a další odmítnuté: %d; viz protokol)",
+      "IDS_WHY_TOODEEP": "strom adresářů je příliš hluboký; hlouběji se nic nezměnilo.",
+      "IDS_WHY_ITEMSNOTCHANGED": "jeho položky se nezměnily, obsah adresáře nelze zobrazit",
+      "IDS_WHY_OWNERNOTREPORTED": "server neuvádí aktuálního vlastníka a skupinu.",
+      "IDS_SFTPSTATUS_2": "Soubor neexistuje",
+      "IDS_SFTPSTATUS_3": "Přístup odepřen",
+      "IDS_SFTPSTATUS_10": "Cesta neexistuje",
+      "IDS_ASK_OVERWRITELOCAL": "Místní soubor již existuje:\\n%s\\n\\nPřepsat?\\n(Ano = tento soubor, Ne = přeskočit, Storno = přeskočit zbytek)"
     },
     "slovak": {
       "IDS_ERR_GENERIC": "Chyba SFTP %d: %s",
@@ -117,45 +144,245 @@
       "IDS_ERR_RMDIR": "Nie je možné odstrániť adresár „%s“: %s",
       "IDS_ERR_DELETE": "Nie je možné odstrániť „%s“: %s",
       "IDS_ERR_RENAME": "Nie je možné premenovať „%s“: %s",
-      "IDS_ERR_DOWNLOAD": "Nie je možné stiahnuť „%s“: %s"
+      "IDS_ERR_DOWNLOAD": "Nie je možné stiahnuť „%s“: %s",
+      "IDS_ASK_OVERWRITEREMOTE": "Súbor už na serveri existuje:\\n%s\\n\\nPrepísať ho?\\n(Áno = tento súbor, Nie = preskočiť, Zrušiť = preskočiť zvyšok)\\n\\nKde to server umožňuje, nahradí sa novou kópiou: ostatné pevné odkazy naň si ponechajú starý obsah a jeho ACL a rozšírené atribúty sa neprenesú.",
+      "IDS_ASK_DELETELEFTTEMPS": "Pri predchádzajúcich nahrávaniach sa pripojenie stratilo skôr, ako sa podarilo odstrániť dočasné súbory; tie zostali na serveri:\\n%s\\nChcete ich teraz odstrániť?\\n(Sú to iba kópie: súbory, pre ktoré boli nahraté, sa kvôli nim nezmenili.)",
+      "IDS_ERR_LEFTTEMPS": "Niektoré zvyšné dočasné súbory sa nepodarilo odstrániť; prvý z nich:\\n%s",
+      "IDS_DELETINGFILE": "Odstraňovanie %s...",
+      "IDS_SYMLINK_FROMPANEL": "Vyberte panel SFTP a použite príkaz Vytvoriť symbolický odkaz tam.",
+      "IDS_WHY_DIRNOTREAD": "adresár sa nepodarilo prečítať celý.",
+      "IDS_WHY_NOTREGULAR": "nie je to bežný súbor (je to zariadenie, FIFO alebo soket).",
+      "IDS_WHY_SAMELOCALNAME": "iná položka tejto operácie už bola uložená pod rovnakým lokálnym názvom; táto položka sa preskočí.",
+      "IDS_WHY_SHORTNAME": "lokálny názov je krátkym názvom (8.3) inej položky, ktorú sa nepodarilo odsunúť nabok: %s",
+      "IDS_WHY_DOWNLOADLEFT": "%s Úplný stiahnutý súbor zostal uložený ako: %s",
+      "IDS_WHY_COPYNOTCONFIRMED": "nepodarilo sa potvrdiť, že je lokálna kópia úplná; súbor zostáva na serveri.",
+      "IDS_WHY_TEMPOFUPLOAD": "%s (dočasný súbor nahrávania %s; možno ho odstrániť)",
+      "IDS_WHY_UPLOADNOTCONFIRMED": "nepodarilo sa potvrdiť, že je súbor na serveri úplný.",
+      "IDS_WHY_OLDREMOVED": "%s – starý súbor bol odstránený; úplný nový súbor zostal uložený ako %s",
+      "IDS_WHY_OLDMAYBEGONE": "%s – starý súbor už možno neexistuje; úplný nový súbor zostal uložený ako %s",
+      "IDS_WHY_CONTENTGONE": "%s – starý obsah súboru je preč; úplný nový súbor zostal uložený ako %s",
+      "IDS_WHY_CONTENTMAYBEGONE": "%s – starý obsah súboru je možno preč; úplný nový súbor zostal uložený ako %s",
+      "IDS_WHY_NAMENOTSHOWN": "%s – server neuvádza, či tam súbor s týmto názvom je; nič nebolo nahradené",
+      "IDS_WHY_PARTIALREMAINS": "%s – na serveri môže pod týmto názvom zostať neúplný súbor (%s)",
+      "IDS_WHY_FOLDERNOTTHERE": "%s – nepodarilo sa v ňom vytvoriť súbor alebo adresár (%s): adresár tam nie je",
+      "IDS_WHY_FOLDERNOTSHOWN": "%s – server neuvádza, či tam adresár je; nebolo potvrdené, že z neho niečo dorazilo",
+      "IDS_WHY_MOREREFUSED": "(a ďalšie odmietnuté: %d; pozrite protokol)",
+      "IDS_WHY_TOODEEP": "strom adresárov je príliš hlboký; hlbšie sa nič nezmenilo.",
+      "IDS_WHY_ITEMSNOTCHANGED": "jeho položky sa nezmenili, obsah adresára nie je možné zobraziť",
+      "IDS_ERR_NOHOSTKEY": "Server nepredložil kľúč hostiteľa.",
+      "IDS_ERR_NOFINGERPRINT": "Nie je možné overiť kľúč hostiteľa servera: nie je k dispozícii odtlačok.",
+      "IDS_WHY_OWNERNOTREPORTED": "server neuvádza aktuálneho vlastníka a skupinu.",
+      "IDS_SFTPSTATUS_2": "Súbor neexistuje",
+      "IDS_SFTPSTATUS_3": "Prístup odmietnutý",
+      "IDS_SFTPSTATUS_10": "Cesta neexistuje",
+      "IDS_SFTPSTATUS_13": "Žiadne médium"
     },
     "french": {
       "IDS_ERR_GENERIC": "Erreur SFTP %d : %s",
       "IDS_KBD_SERVERASKS": "Le serveur %s demande des informations supplémentaires pour la connexion en tant que %s. Le texte ci-dessous a été envoyé par le serveur.",
       "IDS_ERR_LOGINREFUSED": "Échec de l'authentification : le serveur n'a pas accepté la connexion.",
-      "IDS_PASSWORD_NOTPROTECTED": "Windows ne peut pas protéger le mot de passe. Il sera utilisé maintenant, mais il ne sera pas enregistré."
+      "IDS_PASSWORD_NOTPROTECTED": "Windows ne peut pas protéger le mot de passe. Il sera utilisé maintenant, mais il ne sera pas enregistré.",
+      "IDS_ASK_DELETELEFTTEMPS": "Lors d’envois précédents, la connexion a été perdue avant que les fichiers temporaires aient pu être supprimés ; ils sont restés sur le serveur :\\n%s\\nSouhaitez-vous les supprimer maintenant ?\\n(Ce ne sont que des copies : les fichiers pour lesquels ils ont été envoyés n’ont pas été modifiés.)",
+      "IDS_ASK_OVERWRITEREMOTE": "Le fichier existe déjà sur le serveur :\\n%s\\n\\nSouhaitez-vous le remplacer ?\\n(Oui = ce fichier, Non = l'ignorer, Annuler = ignorer le reste)\\n\\nIl est remplacé par une nouvelle copie si le serveur l’autorise : les autres liens physiques vers ce fichier conservent l’ancien contenu, et sa liste de contrôle d’accès (ACL) ainsi que ses attributs étendus ne sont pas repris.",
+      "IDS_ERR_LEFTTEMPS": "Certains fichiers temporaires restants n’ont pas pu être supprimés ; le premier :\\n%s",
+      "IDS_ERR_UPLOAD": "Impossible d'envoyer « %s » sur le serveur : %s",
+      "IDS_UPLOADINGFILE": "Envoi de %s...",
+      "IDS_DELETINGFILE": "Suppression de %s...",
+      "IDS_SYMLINK_FROMPANEL": "Sélectionnez le panneau SFTP et utilisez-y la commande « Créer un lien symbolique ».",
+      "IDS_WHY_NOTREGULAR": "ce n’est pas un fichier ordinaire (mais un périphérique, un FIFO ou un socket).",
+      "IDS_WHY_SHORTNAME": "le nom local est le nom court (8.3) d’une autre entrée, qui n’a pas pu être écartée : %s",
+      "IDS_WHY_DOWNLOADLEFT": "%s Le fichier entièrement téléchargé a été conservé sous : %s",
+      "IDS_WHY_TEMPNEXTTOIT": "un fichier temporaire à côté",
+      "IDS_WHY_COPYNOTCONFIRMED": "il n’a pas été possible de confirmer que la copie locale est complète ; le fichier reste sur le serveur.",
+      "IDS_WHY_TEMPOFUPLOAD": "%s (fichier temporaire de l’envoi de %s ; il peut être supprimé)",
+      "IDS_WHY_UPLOADNOTCONFIRMED": "il n’a pas été possible de confirmer que le fichier sur le serveur est complet.",
+      "IDS_WHY_OWNERNOTKEPT": "un nouveau fichier ne peut pas recevoir le propriétaire et le groupe du fichier remplacé",
+      "IDS_WHY_PERMNOTKEPT": "un nouveau fichier ne peut pas recevoir les droits d’accès du fichier remplacé",
+      "IDS_WHY_UPLOADSTOPPED": "l’envoi a été interrompu",
+      "IDS_WHY_FOLDERNOTTHERE": "%s - un fichier ou un répertoire n’a pas pu y être créé (%s) : le répertoire n’existe pas",
+      "IDS_WHY_FOLDERNOTSHOWN": "%s - le serveur n’indique pas si le répertoire existe ; rien ne confirme que quoi que ce soit y soit arrivé",
+      "IDS_WHY_MOREREFUSED": "(et %d autres refus ; voir le journal)",
+      "IDS_WHY_ITEMSNOTCHANGED": "ses éléments n’ont pas été modifiés, le contenu du répertoire ne peut pas être listé",
+      "IDS_WHY_TIMENOTSET": "la date et l’heure n’ont pas été définies",
+      "IDS_SFTPSTATUS_2": "Fichier inexistant",
+      "IDS_SFTPSTATUS_10": "Chemin d'accès inexistant"
     },
     "romanian": {
       "IDS_ERR_GENERIC": "Eroare SFTP %d: %s",
       "IDS_KBD_SERVERASKS": "Serverul %s solicită informații suplimentare pentru autentificarea ca %s. Textul de mai jos a fost trimis de server.",
       "IDS_ERR_LOGINREFUSED": "Autentificarea a eșuat: serverul nu a acceptat autentificarea.",
-      "IDS_PASSWORD_NOTPROTECTED": "Windows nu poate proteja parola. Aceasta va fi folosită acum, dar nu va fi salvată."
+      "IDS_PASSWORD_NOTPROTECTED": "Windows nu poate proteja parola. Aceasta va fi folosită acum, dar nu va fi salvată.",
+      "IDS_ASK_OVERWRITELOCAL": "Fișierul local există deja:\\n%s\\n\\nDoriți să îl suprascrieți?\\n(Da = acest fișier, Nu = îl omiteți, Anulează = omiteți restul)",
+      "IDS_ASK_OVERWRITEREMOTE": "Fișierul există deja pe server:\\n%s\\n\\nDoriți să îl suprascrieți?\\n(Da = acest fișier, Nu = îl omiteți, Anulează = omiteți restul)\\n\\nAcesta este înlocuit cu o copie nouă acolo unde serverul permite: celelalte legături hard către el păstrează conținutul vechi, iar lista ACL și atributele sale extinse nu sunt preluate.",
+      "IDS_ASK_DELETELEFTTEMPS": "La încărcări anterioare, conexiunea s-a pierdut înainte ca fișierele temporare să poată fi șterse; acestea au rămas pe server:\\n%s\\nDoriți să le ștergeți acum?\\n(Sunt doar copii: fișierele pentru care au fost încărcate nu au fost modificate.)",
+      "IDS_DELETINGFILE": "Se șterge %s...",
+      "IDS_SYMLINK_FROMPANEL": "Selectați panoul SFTP și utilizați acolo comanda „Creați o legătură simbolică”.",
+      "IDS_WHY_DIRNOTREAD": "directorul nu a putut fi citit în întregime.",
+      "IDS_WHY_NOTREGULAR": "nu este un fișier obișnuit (ci un dispozitiv, FIFO sau socket).",
+      "IDS_WHY_SHORTNAME": "numele local este numele scurt (8.3) al altui element, care nu a putut fi mutat deoparte: %s",
+      "IDS_WHY_DOWNLOADLEFT": "%s Fișierul descărcat complet a fost păstrat ca: %s",
+      "IDS_WHY_COPYNOTCONFIRMED": "nu s-a putut confirma că este completă copia locală; fișierul rămâne pe server.",
+      "IDS_WHY_UPLOADNOTCONFIRMED": "nu s-a putut confirma că fișierul de pe server este complet.",
+      "IDS_WHY_OLDREMOVED": "%s – fișierul vechi a fost șters; fișierul nou complet a fost păstrat ca %s",
+      "IDS_WHY_OLDMAYBEGONE": "%s – este posibil ca fișierul vechi să fi dispărut; fișierul nou complet a fost păstrat ca %s",
+      "IDS_WHY_CONTENTGONE": "%s – conținutul vechi al fișierului a dispărut; fișierul nou complet a fost păstrat ca %s",
+      "IDS_WHY_CONTENTMAYBEGONE": "%s – este posibil ca vechiul conținut al fișierului să fi dispărut; fișierul nou complet a fost păstrat ca %s",
+      "IDS_WHY_NAMENOTSHOWN": "%s – serverul nu indică dacă există un fișier cu acel nume; nu s-a înlocuit nimic",
+      "IDS_WHY_PARTIALREMAINS": "%s – pe server poate rămâne sub acest nume un fișier incomplet (%s)",
+      "IDS_WHY_FOLDERNOTTHERE": "%s – nu s-a putut crea în el un fișier sau un director (%s): directorul nu există",
+      "IDS_WHY_FOLDERNOTSHOWN": "%s – serverul nu indică dacă directorul există; nu s-a confirmat sosirea niciunui element din acesta",
+      "IDS_WHY_MOREREFUSED": "(și încă %d refuzate; consultați jurnalul)",
+      "IDS_WHY_TOODEEP": "arborele de directoare este prea adânc; mai jos nu s-a modificat nimic.",
+      "IDS_WHY_ITEMSNOTCHANGED": "elementele sale nu au fost modificate, conținutul directorului nu poate fi afișat",
+      "IDS_BEFORETHAT": "%s\\n\\nÎnainte de aceasta: %s",
+      "IDS_ERR_NOHOSTKEY": "Serverul nu a prezentat o cheie gazdă.",
+      "IDS_ERR_NOFINGERPRINT": "Nu se poate verifica cheia gazdă a serverului: nu este disponibilă nicio amprentă digitală.",
+      "IDS_WHY_OWNERNOTREPORTED": "serverul nu comunică proprietarul și grupul curent.",
+      "IDS_WHY_NOTSHOWNREGULAR": "serverul nu îl indică drept fișier obișnuit",
+      "IDS_SFTPSTATUS_10": "Cale inexistentă"
     },
     "spanish": {
       "IDS_ERR_GENERIC": "Error de SFTP %d: %s",
       "IDS_KBD_SERVERASKS": "El servidor %s solicita más información para iniciar sesión como %s. El siguiente texto lo ha enviado el servidor.",
       "IDS_ERR_LOGINREFUSED": "Error de autenticación: el servidor no ha aceptado el inicio de sesión.",
       "IDS_PASSWORD_NOTPROTECTED": "Windows no puede proteger la contraseña. Se utilizará ahora, pero no se guardará.",
-      "IDS_ERR_DELETE": "No se puede eliminar «%s»: %s"
+      "IDS_ERR_DELETE": "No se puede eliminar «%s»: %s",
+      "IDS_ASK_DELETELEFTTEMPS": "En subidas anteriores se perdió la conexión antes de poder eliminar los archivos temporales; estos han quedado en el servidor:\\n%s\\n¿Desea eliminarlos ahora?\\n(Solo son copias: los archivos para los que se subieron no se han modificado.)",
+      "IDS_WHY_DIRNOTREAD": "no se ha podido leer el directorio completo.",
+      "IDS_WHY_NAMEEXISTS": "ya existe un archivo o directorio con ese nombre.",
+      "IDS_WHY_SAMELOCALNAME": "ya se había guardado otro elemento de esta operación con el mismo nombre local; este se omite.",
+      "IDS_WHY_SHORTNAME": "el nombre local es el nombre corto (8.3) de otra entrada, que no se ha podido apartar: %s",
+      "IDS_WHY_DOWNLOADLEFT": "%s El archivo descargado completo se ha conservado como: %s",
+      "IDS_WHY_PERMNOTKEPT": "no es posible asignar a un nuevo archivo los permisos del archivo sustituido",
+      "IDS_WHY_OLDREMOVED": "%s: se ha eliminado el archivo antiguo; el nuevo archivo completo se ha conservado como %s",
+      "IDS_WHY_OLDMAYBEGONE": "%s: es posible que el archivo antiguo haya desaparecido; el nuevo archivo completo se ha conservado como %s",
+      "IDS_WHY_CONTENTMAYBEGONE": "%s: es posible que el contenido anterior del archivo haya desaparecido; el nuevo archivo completo se ha conservado como %s",
+      "IDS_WHY_UPLOADSTOPPED": "la subida se ha detenido",
+      "IDS_WHY_PARTIALREMAINS": "%s: es posible que quede un archivo incompleto en el servidor con este nombre (%s)",
+      "IDS_WHY_FOLDERNOTTHERE": "%s: no se ha podido crear un archivo o directorio en él (%s): el directorio no existe",
+      "IDS_WHY_FOLDERNOTSHOWN": "%s: el servidor no indica si el directorio existe; no se ha confirmado la llegada de ninguno de sus elementos",
+      "IDS_WHY_ITEMSNOTCHANGED": "sus elementos no se han modificado, no se puede mostrar el contenido del directorio",
+      "IDS_WHY_TIMENOTSET": "no se ha establecido la hora",
+      "IDS_BEFORETHAT": "%s\\n\\nAntes: %s",
+      "IDS_SFTPSTATUS_2": "El archivo no existe",
+      "IDS_SFTPSTATUS_10": "La ruta no existe",
+      "IDS_SFTPSTATUS_15": "Cuota superada"
     },
     "german": {
       "IDS_ERR_GENERIC": "SFTP-Fehler %d: %s",
       "IDS_KBD_SERVERASKS": "Der Server %s benötigt weitere Angaben für die Anmeldung als %s. Der folgende Text wurde vom Server gesendet.",
       "IDS_ERR_LOGINREFUSED": "Die Authentifizierung ist fehlgeschlagen: Der Server hat die Anmeldung nicht akzeptiert.",
       "IDS_PASSWORD_NOTPROTECTED": "Windows kann das Passwort nicht schützen. Es wird jetzt verwendet, aber nicht gespeichert.",
-      "IDS_ERR_CHOWN": "Eigentümer/Gruppe von „%s“ kann nicht geändert werden: %s"
+      "IDS_ERR_CHOWN": "Eigentümer/Gruppe von „%s“ kann nicht geändert werden: %s",
+      "IDS_ERR_LOWMEMORY": "Nicht genügend Arbeitsspeicher.",
+      "IDS_ERR_LEFTTEMPS": "Nicht alle verbliebenen temporären Dateien konnten gelöscht werden; die erste:\\n%s",
+      "IDS_ASK_DELETELEFTTEMPS": "Bei früheren Uploads wurde die Verbindung unterbrochen, bevor die temporären Dateien entfernt werden konnten; diese sind noch auf dem Server:\\n%s\\nMöchten Sie sie jetzt löschen?\\n(Es sind lediglich Kopien: Die Dateien, für die sie hochgeladen wurden, wurden dadurch nicht verändert.)",
+      "IDS_SYMLINK_FROMPANEL": "Wählen Sie das SFTP-Fenster aus und verwenden Sie dort den Befehl „Symbolischen Link erstellen“.",
+      "IDS_WHY_NOTREGULAR": "Dies ist keine reguläre Datei (sondern ein Gerät, ein FIFO oder ein Socket).",
+      "IDS_WHY_SAMELOCALNAME": "Ein anderes Element dieses Vorgangs wurde bereits unter demselben lokalen Namen gespeichert; dieses wird übersprungen.",
+      "IDS_WHY_SHORTNAME": "Der lokale Name ist der Kurzname (8.3) eines anderen Eintrags, der nicht beiseite verschoben werden konnte: %s",
+      "IDS_WHY_DOWNLOADLEFT": "%s Die vollständig heruntergeladene Datei wurde aufbewahrt als: %s",
+      "IDS_WHY_COPYNOTCONFIRMED": "Es konnte nicht bestätigt werden, dass die lokale Kopie vollständig ist; die Datei bleibt auf dem Server.",
+      "IDS_WHY_UPLOADNOTCONFIRMED": "Es konnte nicht bestätigt werden, dass die Datei auf dem Server vollständig ist.",
+      "IDS_WHY_CONTENTGONE": "%s – der alte Inhalt der Datei ist nicht mehr vorhanden; die vollständige neue Datei bleibt als %s erhalten",
+      "IDS_WHY_UPLOADSTOPPED": "der Upload wurde abgebrochen",
+      "IDS_WHY_PARTIALREMAINS": "%s – auf dem Server könnte unter diesem Namen eine unvollständige Datei verbleiben (%s)",
+      "IDS_WHY_FOLDERNOTTHERE": "%s – darin konnte keine Datei und kein Verzeichnis erstellt werden (%s): Das Verzeichnis ist nicht vorhanden",
+      "IDS_WHY_FOLDERNOTSHOWN": "%s – der Server gibt nicht an, ob das Verzeichnis vorhanden ist; es wurde nicht bestätigt, dass etwas davon angekommen ist",
+      "IDS_WHY_MOREREFUSED": "(und %d weitere abgelehnt; siehe Protokoll)",
+      "IDS_WHY_TOODEEP": "Die Verzeichnisstruktur ist zu tief; weiter unten wurde nichts geändert.",
+      "IDS_WHY_ITEMSNOTCHANGED": "die enthaltenen Elemente wurden nicht geändert, das Verzeichnis kann nicht aufgelistet werden",
+      "IDS_WHY_TIMENOTSET": "die Zeit wurde nicht gesetzt",
+      "IDS_WHY_NOTSHOWNREGULAR": "der Server zeigt sie nicht als reguläre Datei an",
+      "IDS_ERR_UNKNOWN": "unbekannter Fehler",
+      "IDS_SFTPSTATUS_4": "Fehlgeschlagen",
+      "IDS_SFTPSTATUS_5": "Fehlerhafte Nachricht",
+      "IDS_SFTPSTATUS_7": "Verbindung verloren",
+      "IDS_SFTPSTATUS_10": "Pfad nicht vorhanden",
+      "IDS_SFTPSTATUS_21": "Linkschleife"
     },
     "dutch": {
       "IDS_ERR_GENERIC": "SFTP-fout %d: %s",
       "IDS_KBD_SERVERASKS": "De server %s vraagt om meer informatie voor het aanmelden als %s. De onderstaande tekst is door de server verzonden.",
       "IDS_ERR_LOGINREFUSED": "Authenticatie is mislukt: de server heeft de aanmelding niet geaccepteerd.",
-      "IDS_PASSWORD_NOTPROTECTED": "Windows kan het wachtwoord niet beveiligen. Het wordt nu gebruikt, maar niet opgeslagen."
+      "IDS_PASSWORD_NOTPROTECTED": "Windows kan het wachtwoord niet beveiligen. Het wordt nu gebruikt, maar niet opgeslagen.",
+      "IDS_ASK_DELETELEFTTEMPS": "Bij eerdere uploads werd de verbinding verbroken voordat de tijdelijke bestanden konden worden verwijderd; deze zijn achtergebleven op de server:\\n%s\\nWilt u ze nu verwijderen?\\n(Het zijn alleen kopieën: de bestanden waarvoor ze zijn geüpload, zijn hierdoor niet gewijzigd.)",
+      "IDS_ERR_LEFTTEMPS": "Niet alle achtergebleven tijdelijke bestanden konden worden verwijderd; het eerste:\\n%s",
+      "IDS_UPLOADINGFILE": "%s uploaden...",
+      "IDS_SYMLINK_FROMPANEL": "Selecteer het SFTP-paneel en gebruik daar de opdracht \"Symbolische koppeling maken\".",
+      "IDS_FILTER_PRIVATEKEYS": "Privésleutels",
+      "IDS_WHY_NAMEEXISTS": "er bestaat al een bestand of map met die naam.",
+      "IDS_WHY_SAMELOCALNAME": "een ander item van deze bewerking is al onder dezelfde lokale naam opgeslagen; dit item wordt overgeslagen.",
+      "IDS_WHY_SHORTNAME": "de lokale naam is de korte naam (8.3) van een ander item, dat niet opzij kon worden gezet: %s",
+      "IDS_WHY_DOWNLOADLEFT": "%s Het volledig gedownloade bestand is bewaard als: %s",
+      "IDS_WHY_COPYNOTCONFIRMED": "er kon niet worden bevestigd dat de lokale kopie volledig is; het bestand blijft op de server staan.",
+      "IDS_WHY_UPLOADNOTCONFIRMED": "er kon niet worden bevestigd dat het bestand op de server volledig is.",
+      "IDS_WHY_OWNERNOTKEPT": "de eigenaar en groep van het vervangen bestand kunnen niet aan een nieuw bestand worden toegewezen",
+      "IDS_WHY_PERMNOTKEPT": "de rechten van het vervangen bestand kunnen niet aan een nieuw bestand worden toegewezen",
+      "IDS_WHY_OLDREMOVED": "%s – het oude bestand is verwijderd; het volledige nieuwe bestand is bewaard als %s",
+      "IDS_WHY_OLDMAYBEGONE": "%s – het oude bestand is mogelijk verdwenen; het volledige nieuwe bestand is bewaard als %s",
+      "IDS_WHY_CONTENTGONE": "%s – de oude inhoud van het bestand is verdwenen; het volledige nieuwe bestand is bewaard als %s",
+      "IDS_WHY_CONTENTMAYBEGONE": "%s – de oude inhoud van het bestand is mogelijk verdwenen; het volledige nieuwe bestand is bewaard als %s",
+      "IDS_WHY_PARTIALREMAINS": "%s – er kan onder deze naam een onvolledig bestand op de server achterblijven (%s)",
+      "IDS_WHY_FOLDERNOTTHERE": "%s – er kon geen bestand of map in worden aangemaakt (%s): de map is niet aanwezig",
+      "IDS_WHY_MOREREFUSED": "(en nog %d geweigerd; zie het logboek)",
+      "IDS_WHY_TOODEEP": "de mappenstructuur is te diep; dieper is er niets gewijzigd.",
+      "IDS_WHY_ITEMSNOTCHANGED": "de items ervan zijn niet gewijzigd, de inhoud van de map kan niet worden weergegeven",
+      "IDS_WHY_TIMENOTSET": "de tijd is niet ingesteld",
+      "IDS_SFTPSTATUS_2": "Bestand bestaat niet",
+      "IDS_SFTPSTATUS_4": "Mislukt",
+      "IDS_SFTPSTATUS_10": "Pad bestaat niet",
+      "IDS_SFTPSTATUS_13": "Geen medium",
+      "IDS_SFTPSTATUS_21": "Lus van koppelingen"
     },
     "hungarian": {
       "IDS_KBD_SERVERASKS": "A(z) %s kiszolgáló további adatokat kér a következő felhasználó bejelentkezéséhez: %s. Az alábbi szöveget a kiszolgáló küldte.",
       "IDS_ERR_LOGINREFUSED": "A hitelesítés sikertelen: a kiszolgáló nem fogadta el a bejelentkezést.",
       "IDS_PASSWORD_NOTPROTECTED": "A Windows nem tudja védeni a jelszót. A program most használja, de nem menti.",
-      "IDS_ERR_DELETE": "A(z) „%s” nem törölhető: %s"
+      "IDS_ERR_DELETE": "A(z) „%s” nem törölhető: %s",
+      "IDS_ASK_OVERWRITELOCAL": "A helyi fájl már létezik:\\n%s\\n\\nFelülírja?\\n(Igen = ezt a fájlt, Nem = kihagyja, Mégse = a többit is kihagyja)",
+      "IDS_ASK_OVERWRITEREMOTE": "A fájl már létezik a kiszolgálón:\\n%s\\n\\nFelülírja?\\n(Igen = ezt a fájlt, Nem = kihagyja, Mégse = a többit is kihagyja)\\n\\nHa a kiszolgáló engedi, új másolat lép a helyébe: a fájlra mutató többi hard link megőrzi a régi tartalmat, a fájl ACL-je és kiterjesztett attribútumai pedig nem kerülnek át.",
+      "IDS_ASK_DELETELEFTTEMPS": "Korábbi feltöltések közben a kapcsolat megszakadt, mielőtt az ideiglenes fájlokat el lehetett volna távolítani; ezek a kiszolgálón maradtak:\\n%s\\nTörli most őket?\\n(Ezek csak másolatok: azok a fájlok, amelyekhez feltöltötték őket, nem változtak meg miattuk.)",
+      "IDS_SYMLINK_FROMPANEL": "Válassza ki az SFTP-panelt, és ott használja a Szimbolikus link létrehozása parancsot.",
+      "IDS_ERR_SSHINIT": "Az SSH/Winsock alrendszert nem lehet inicializálni.",
+      "IDS_FILTER_PRIVATEKEYS": "Titkos kulcsok",
+      "IDS_WHY_DIRNOTREAD": "a könyvtárat nem sikerült teljesen beolvasni.",
+      "IDS_WHY_NOTREGULAR": "nem szokásos fájl (hanem eszköz, FIFO vagy socket).",
+      "IDS_WHY_SAMELOCALNAME": "a művelet egy másik elemét már ugyanezen a helyi néven mentette a program; ez az elem kimarad.",
+      "IDS_WHY_LOCALREADONLY": "az ilyen nevű helyi fájl csak olvasható.",
+      "IDS_WHY_SHORTNAME": "a helyi név egy másik elem rövid (8.3) neve, amelyet nem sikerült félretenni: %s",
+      "IDS_WHY_DOWNLOADLEFT": "%s A teljesen letöltött fájl ezen a néven maradt meg: %s",
+      "IDS_WHY_TEMPNEXTTOIT": "mellette lévő ideiglenes fájl",
+      "IDS_WHY_COPYNOTCONFIRMED": "nem sikerült megerősíteni, hogy a helyi másolat teljes; a fájl a kiszolgálón marad.",
+      "IDS_WHY_TEMPNOTREMOVED": "%s (a(z) %s ideiglenes fájlt nem sikerült eltávolítani)",
+      "IDS_WHY_TEMPOFUPLOAD": "%s (a(z) %s feltöltésének ideiglenes fájlja; törölhető)",
+      "IDS_WHY_UPLOADNOTCONFIRMED": "nem sikerült megerősíteni, hogy a kiszolgálón lévő fájl teljes.",
+      "IDS_WHY_OWNERNOTKEPT": "az új fájl nem kaphatja meg a lecserélt fájl tulajdonosát és csoportját",
+      "IDS_WHY_PERMNOTKEPT": "az új fájl nem kaphatja meg a lecserélt fájl jogosultságait",
+      "IDS_WHY_OLDREMOVED": "%s – a régi fájl törlődött; a teljes új fájl %s néven maradt meg",
+      "IDS_WHY_OLDMAYBEGONE": "%s – a régi fájl talán már nincs meg; a teljes új fájl %s néven maradt meg",
+      "IDS_WHY_CONTENTGONE": "%s – a fájl régi tartalma elveszett; a teljes új fájl %s néven maradt meg",
+      "IDS_WHY_CONTENTMAYBEGONE": "%s – a fájl régi tartalma talán elveszett; a teljes új fájl %s néven maradt meg",
+      "IDS_WHY_UPLOADSTOPPED": "a feltöltés leállt",
+      "IDS_WHY_NAMENOTSHOWN": "%s – a kiszolgáló nem jelzi, hogy van-e ott ilyen nevű fájl; semmi sem lett lecserélve",
+      "IDS_WHY_PARTIALREMAINS": "%s – a kiszolgálón ezen a néven egy hiányos fájl maradhat (%s)",
+      "IDS_WHY_DIREXISTS": "a kiszolgálón létezik ilyen nevű könyvtár.",
+      "IDS_WHY_FOLDERNOTTHERE": "%s – nem lehetett benne fájlt vagy könyvtárat létrehozni (%s): a könyvtár nincs ott",
+      "IDS_WHY_FOLDERNOTSHOWN": "%s – a kiszolgáló nem jelzi, hogy ott van-e a könyvtár; semmi sem erősítette meg, hogy bármi megérkezett belőle",
+      "IDS_WHY_MOREREFUSED": "(és további %d elutasítva; lásd a naplót)",
+      "IDS_WHY_TOODEEP": "a könyvtárfa túl mély; mélyebben semmi sem változott.",
+      "IDS_WHY_ITEMSNOTCHANGED": "az elemei nem változtak, a könyvtár tartalmát nem lehet felsorolni",
+      "IDS_WHY_TIMENOTSET": "az idő nem lett beállítva",
+      "IDS_ERR_NOHOSTKEY": "A kiszolgáló nem adott gazdagépkulcsot.",
+      "IDS_ERR_NOFINGERPRINT": "Nem lehet ellenőrizni a kiszolgáló gazdagépkulcsát: nincs elérhető ujjlenyomat.",
+      "IDS_WHY_OWNERNOTREPORTED": "a kiszolgáló nem közli a jelenlegi tulajdonost és csoportot.",
+      "IDS_WHY_NOTSHOWNREGULAR": "a kiszolgáló nem szokásos fájlként mutatja",
+      "IDS_SFTPSTATUS_4": "Sikertelen",
+      "IDS_SFTPSTATUS_7": "A kapcsolat megszakadt",
+      "IDS_SFTPSTATUS_13": "Nincs adathordozó",
+      "IDS_SFTPSTATUS_15": "Kvóta túllépve",
+      "IDS_SFTPSTATUS_16": "Ismeretlen rendszerbiztonsági tag",
+      "IDS_SFTPSTATUS_21": "Körkörös linkek"
     },
     "_feature_531": [
       "The login question dialog. IDS_KBD_SERVERASKS, IDS_ERR_LOGINREFUSED and IDS_PASSWORD_NOTPROTECTED of all languages but Czech were written by the feature's run (the DeepL quota was exhausted), after the wording of the module's existing texts."
@@ -212,7 +439,42 @@
       "#Do you want to delete the selected items from the server?": "Хотите ли вы удалить выделенные элементы с сервера?",
       "#Enable and enter a numeric owner (UID) or group (GID) to change.": "Чтобы сменить владельца или группу, отметьте нужное поле и введите числовой идентификатор владельца (UID) или группы (GID).",
       "#Close": "Закрыть",
-      "IDC_SHOWOCTAL": "Показывать вось&меричный код прав доступа в информационной строке"
+      "IDC_SHOWOCTAL": "Показывать вось&меричный код прав доступа в информационной строке",
+      "IDS_ASK_OVERWRITEREMOTE": "Файл уже существует на сервере:\\n%s\\n\\nПерезаписать его?\\n(Да = этот файл, Нет = пропустить его, Отмена = пропустить остальные)\\n\\nГде это разрешает сервер, файл заменяется новой копией: другие жесткие ссылки на него сохраняют старое содержимое, а его ACL и расширенные атрибуты не переносятся.",
+      "IDS_ASK_DELETELEFTTEMPS": "При предыдущих отправках на сервер соединение прервалось до того, как удалось удалить временные файлы; они остались на сервере:\\n%s\\nУдалить их сейчас?\\n(Это только копии: файлы, для которых они были отправлены, из-за них не изменились.)",
+      "IDS_UPLOADINGFILE": "Отправка %s...",
+      "IDS_SYMLINK_FROMPANEL": "Выберите панель SFTP и воспользуйтесь в ней командой \"Создать символическую ссылку\".",
+      "IDS_WHY_DIRNOTREAD": "не удалось прочитать папку целиком.",
+      "IDS_WHY_NAMEEXISTS": "файл или папка с таким именем уже существует.",
+      "IDS_WHY_NOTREGULAR": "это не обычный файл (а устройство, FIFO или сокет).",
+      "IDS_WHY_SHORTNAME": "локальное имя совпадает с коротким именем (8.3) другого элемента, который не удалось временно переименовать: %s",
+      "IDS_WHY_DOWNLOADLEFT": "%s Полностью скачанный файл сохранен как: %s",
+      "IDS_WHY_TEMPNEXTTOIT": "временный файл рядом с ним",
+      "IDS_WHY_COPYNOTCONFIRMED": "не удалось подтвердить, что локальная копия полная; файл остается на сервере.",
+      "IDS_WHY_TEMPOFUPLOAD": "%s (временный файл отправки %s; его можно удалить)",
+      "IDS_WHY_UPLOADNOTCONFIRMED": "не удалось подтвердить, что файл на сервере полный.",
+      "IDS_WHY_PERMNOTKEPT": "новому файлу невозможно присвоить права доступа заменяемого файла",
+      "IDS_WHY_OLDREMOVED": "%s — старый файл удален; полный новый файл сохранен как %s",
+      "IDS_WHY_OLDMAYBEGONE": "%s — старого файла, возможно, уже нет; полный новый файл сохранен как %s",
+      "IDS_WHY_CONTENTGONE": "%s — прежнее содержимое файла утрачено; полный новый файл сохранен как %s",
+      "IDS_WHY_CONTENTMAYBEGONE": "%s — прежнее содержимое файла, возможно, утрачено; полный новый файл сохранен как %s",
+      "IDS_WHY_UPLOADSTOPPED": "отправка была остановлена",
+      "IDS_WHY_NAMENOTSHOWN": "%s — сервер не сообщает, есть ли там файл с таким именем; ничего не заменено",
+      "IDS_WHY_PARTIALREMAINS": "%s — на сервере под этим именем может остаться неполный файл (%s)",
+      "IDS_WHY_DIREXISTS": "на сервере существует папка с таким именем.",
+      "IDS_WHY_FOLDERNOTTHERE": "%s — в ней не удалось создать файл или папку (%s): папки нет",
+      "IDS_WHY_FOLDERNOTSHOWN": "%s — сервер не сообщает, существует ли папка; не подтверждено, что из нее что-либо доставлено",
+      "IDS_WHY_MOREREFUSED": "(и еще отклонено: %d; см. журнал)",
+      "IDS_WHY_TOODEEP": "дерево папок слишком глубокое; ниже ничего не изменено.",
+      "IDS_WHY_ITEMSNOTCHANGED": "ее элементы не изменены, содержимое папки получить не удается",
+      "IDS_WHY_TIMENOTSET": "время не установлено",
+      "IDS_WHY_NOTSHOWNREGULAR": "сервер не показывает его как обычный файл",
+      "IDS_SFTPSTATUS_2": "Файл не существует",
+      "IDS_SFTPSTATUS_10": "Путь не существует",
+      "IDS_SFTPSTATUS_12": "Защищено от записи",
+      "IDS_SFTPSTATUS_18": "Папка не пуста",
+      "IDS_SFTPSTATUS_19": "Не является папкой",
+      "IDS_SFTPSTATUS_22": "Неизвестное состояние"
     },
     "_feature_549": [
       "The machine texts of Chinese, Russian and Ukrainian were read against the English by codex with a glossary of the terms the human translators use; its corrections are the texts here (549, review549.py).",
@@ -242,7 +504,34 @@
       "#Permission denied.": "权限不足。",
       "#The target file \"%s\" already exists and is smaller than the source. Resume the transfer?": "目标文件“%s”已存在且比源文件小。是否从中断处继续传输？",
       "#Resume Transfer": "断点续传",
-      "#Enable and enter a numeric owner (UID) or group (GID) to change.": "请勾选要更改的所有者或组，并输入相应的数字 ID（UID 或 GID）。"
+      "#Enable and enter a numeric owner (UID) or group (GID) to change.": "请勾选要更改的所有者或组，并输入相应的数字 ID（UID 或 GID）。",
+      "IDS_ASK_OVERWRITEREMOTE": "该文件在服务器上已存在:\\n%s\\n\\n要覆盖它吗？\\n(是 = 此文件，否 = 跳过，取消 = 跳过其余文件)\\n\\n在服务器允许的情况下，该文件将被新副本替换: 指向该文件的其他硬链接将保留旧内容，且其访问控制列表(ACL)和扩展属性不会保留。",
+      "IDS_ASK_DELETELEFTTEMPS": "之前的上传在清除临时文件前断开了连接；这些文件仍保留在服务器上:\\n%s\\n现在删除它们吗？\\n(它们只是副本: 上传所针对的文件并未因此被修改。)",
+      "IDS_ERR_LEFTTEMPS": "有剩余的临时文件无法删除；第一个是:\\n%s",
+      "IDS_DELETINGFILE": "正在删除 %s...",
+      "IDS_SYMLINK_FROMPANEL": "请选择 SFTP 面板，并在该面板中使用\"创建符号链接\"命令。",
+      "IDS_WHY_SHORTNAME": "本地名称是另一个项目的短名称(8.3)，该项目无法被移开: %s",
+      "IDS_WHY_TEMPNEXTTOIT": "它旁边的临时文件",
+      "IDS_WHY_COPYNOTCONFIRMED": "无法确认本地副本是否完整；该文件仍保留在服务器上。",
+      "IDS_WHY_TEMPOFUPLOAD": "%s(上传 %s 时的临时文件；可以删除)",
+      "IDS_WHY_PERMNOTKEPT": "无法将被替换文件的权限赋予新文件",
+      "IDS_WHY_NAMENOTSHOWN": "%s - 服务器未显示是否存在该名称的文件；未进行任何替换",
+      "IDS_WHY_PARTIALREMAINS": "%s - 服务器上可能仍保留一个使用此名称的不完整文件(%s)",
+      "IDS_WHY_FOLDERNOTTHERE": "%s - 无法在其中创建文件或目录(%s): 该目录不存在",
+      "IDS_WHY_FOLDERNOTSHOWN": "%s - 服务器未显示该目录是否存在；未确认其中有任何内容已送达",
+      "IDS_WHY_MOREREFUSED": "(另有 %d 项被拒绝；请参阅日志)",
+      "IDS_WHY_TOODEEP": "目录树过深；更深层的内容未更改。",
+      "IDS_WHY_ITEMSNOTCHANGED": "其中的项目未更改，无法列出该目录",
+      "IDS_WHY_TIMENOTSET": "未能设置时间",
+      "IDS_ERR_SSHSESSION": "无法创建 SSH 会话。",
+      "IDS_ERR_NOFINGERPRINT": "无法验证服务器的主机密钥: 没有可用的指纹。",
+      "IDS_SFTPSTATUS_2": "文件不存在",
+      "IDS_SFTPSTATUS_5": "消息格式错误",
+      "IDS_SFTPSTATUS_8": "不支持该操作",
+      "IDS_SFTPSTATUS_12": "已写保护",
+      "IDS_SFTPSTATUS_13": "无介质",
+      "IDS_SFTPSTATUS_15": "超出配额",
+      "IDS_SFTPSTATUS_20": "无效的文件名"
     },
     "ukrainian": {
       "IDS_ABOUT": "SFTP Client %s\\n\\nПередавання файлів і керування ними на віддалених серверах через SFTP (SSH).\\nСтворено на основі libssh2.\\n\\n%s",
@@ -285,7 +574,46 @@
       "#The path is not a directory.": "Шлях не є папкою.",
       "#Skipped directory symbolic link \"%s\" (not followed during recursive transfer).": "Пропущено символічне посилання на папку «%s» (під час рекурсивного передавання перехід за посиланням не здійснюється).",
       "#File group": "Група-власник файлу",
-      "#Enable and enter a numeric owner (UID) or group (GID) to change.": "Увімкніть поле власника (UID) або групи (GID) і введіть числовий ідентифікатор для зміни."
+      "#Enable and enter a numeric owner (UID) or group (GID) to change.": "Увімкніть поле власника (UID) або групи (GID) і введіть числовий ідентифікатор для зміни.",
+      "IDS_ASK_OVERWRITEREMOTE": "Файл уже існує на сервері:\\n%s\\n\\nПерезаписати його?\\n(Так = цей файл, Ні = пропустити його, Скасувати = пропустити решту)\\n\\nДе це дозволяє сервер, файл замінюється новою копією: інші жорсткі посилання на нього зберігають старий вміст, а його ACL та розширені атрибути не переносяться.",
+      "IDS_ASK_DELETELEFTTEMPS": "Під час попередніх надсилань на сервер з'єднання було втрачено до того, як вдалося видалити тимчасові файли; вони залишилися на сервері:\\n%s\\nВидалити їх зараз?\\n(Це лише копії: файли, для яких їх надіслано, через них не змінилися.)",
+      "IDS_UPLOADINGFILE": "Надсилання %s...",
+      "IDS_SYMLINK_FROMPANEL": "Виберіть панель SFTP і скористайтеся в ній командою «Створити символічне посилання».",
+      "IDS_WHY_DIRNOTREAD": "не вдалося прочитати папку повністю.",
+      "IDS_WHY_NAMEEXISTS": "файл або папка з таким іменем уже існує.",
+      "IDS_WHY_NOTREGULAR": "це не звичайний файл (а пристрій, FIFO або сокет).",
+      "IDS_WHY_LOCALREADONLY": "локальний файл із таким іменем доступний лише для читання.",
+      "IDS_WHY_SHORTNAME": "локальне ім'я збігається з коротким іменем (8.3) іншого елемента, який не вдалося тимчасово перейменувати: %s",
+      "IDS_WHY_DOWNLOADLEFT": "%s Повністю завантажений файл збережено як: %s",
+      "IDS_WHY_COPYNOTCONFIRMED": "не вдалося підтвердити, що локальна копія повна; файл залишається на сервері.",
+      "IDS_WHY_TEMPOFUPLOAD": "%s (тимчасовий файл надсилання %s; його можна видалити)",
+      "IDS_WHY_UPLOADNOTCONFIRMED": "не вдалося підтвердити, що файл на сервері повний.",
+      "IDS_WHY_OLDREMOVED": "%s — старий файл видалено; повний новий файл збережено як %s",
+      "IDS_WHY_OLDMAYBEGONE": "%s — старого файлу, можливо, уже немає; повний новий файл збережено як %s",
+      "IDS_WHY_CONTENTGONE": "%s — старий вміст файлу втрачено; повний новий файл збережено як %s",
+      "IDS_WHY_CONTENTMAYBEGONE": "%s — старий вміст файлу, можливо, втрачено; повний новий файл збережено як %s",
+      "IDS_WHY_UPLOADSTOPPED": "надсилання було зупинено",
+      "IDS_WHY_NAMENOTSHOWN": "%s — сервер не повідомляє, чи є там файл із таким іменем; нічого не замінено",
+      "IDS_WHY_PARTIALREMAINS": "%s — на сервері під цим іменем може залишитися неповний файл (%s)",
+      "IDS_WHY_DIREXISTS": "на сервері існує папка з таким іменем.",
+      "IDS_WHY_FOLDERNOTTHERE": "%s — у ній не вдалося створити файл або папку (%s): папки немає",
+      "IDS_WHY_FOLDERNOTSHOWN": "%s — сервер не повідомляє, чи існує папка; не підтверджено, що з неї щось надійшло",
+      "IDS_WHY_MOREREFUSED": "(і ще відхилено: %d; див. журнал)",
+      "IDS_WHY_TOODEEP": "дерево папок занадто глибоке; нижче нічого не змінено.",
+      "IDS_WHY_ITEMSNOTCHANGED": "її елементи не змінено, вміст папки отримати не вдається",
+      "IDS_WHY_TIMENOTSET": "час не встановлено",
+      "IDS_WHY_OWNERNOTREPORTED": "сервер не повідомляє поточних власника та групу.",
+      "IDS_WHY_NOTSHOWNREGULAR": "сервер не показує його як звичайний файл",
+      "IDS_SFTPSTATUS_2": "Файл не існує",
+      "IDS_SFTPSTATUS_3": "Доступ заборонено",
+      "IDS_SFTPSTATUS_4": "Збій",
+      "IDS_SFTPSTATUS_9": "Неприпустимий дескриптор",
+      "IDS_SFTPSTATUS_10": "Шлях не існує",
+      "IDS_SFTPSTATUS_12": "Захищено від запису",
+      "IDS_SFTPSTATUS_18": "Папка не порожня",
+      "IDS_SFTPSTATUS_19": "Не є папкою",
+      "IDS_SFTPSTATUS_21": "Цикл посилань",
+      "IDS_SFTPSTATUS_22": "Невідомий стан"
     }
   },
   "mdview": {
@@ -1437,12 +1765,12 @@
       "# Set smart mode (narrow Name column to reduce scrolling) for selected view in: ": " Mod inteligent (coloana Nume îngustă, mai puțină derulare) în vizualizarea selectată: ",
       "#&Left panel (only for non-fixed width of Name column; use Ctrl+N in left panel)": "Panoul &stâng (doar cu lățime nefixată a coloanei Nume; Ctrl+N în panoul stâng)",
       "#&Right panel (only for non-fixed width of Name column; use Ctrl+N in right panel)": "Panoul &drept (doar cu lățime nefixată a coloanei Nume; Ctrl+N în panoul drept)",
-      "#Note 1: it is ignored when Recycle Bin is used for all items (see Recycle Bin page).": "Notă 1: este ignorat când Recycle Bin se folosește pentru toate (vezi Recycle Bin).",
+      "#Note 1: it is ignored when Recycle Bin is used for all items (see Recycle Bin page).": "Notă 1: este ignorat când Recycle Bin se folosește pentru toate (vedeți Recycle Bin).",
       "#Redirect t&yping from panel to Command line (hold ALT for Quick Search)": "Redirecționează ta&starea din panou în linia de comandă (ALT = Căutare Rapidă)",
       "#&Use Shift+number for go to Hot Path (it conflicts with national keyboard layouts)": "&Folosește Shift+număr pentru Cale Rapidă (în conflict cu tastaturile naționale)",
       "#&Right-click to open shortcut menu (hold CTRL to select/unselect)": "&Click dreapta deschide meniul contextual (cu CTRL selectează/deselectează)",
       "#Treat dire&ctories as if have extensions (also show extensions in Ext column)": "Tratea&ză directoarele ca și cum ar avea extensii (și în coloana Ext)",
-      "#Choose a language for Tandem Commander. The setting affects the language for text that appears in dialog boxes, menus and toolbars.": "Alege o limbă pentru Tandem Commander. Setarea afectează limba textelor din dialoguri, meniuri și bare de instrumente.",
+      "#Choose a language for Tandem Commander. The setting affects the language for text that appears in dialog boxes, menus and toolbars.": "Alegeți o limbă pentru Tandem Commander. Setarea afectează limba textelor din dialoguri, meniuri și bare de instrumente.",
       "#When name agrees to mask, check attributes:": "Dacă numele se potrivește, verifică atributele:",
       "IDS_COLORITEM_THUMBNAILFRAME": "Chenarul miniaturii în panou",
       "IDS_FILELISTLINE_HINT": "Puteți seta mărimea unei valori variabile la un număr de caractere sau la 'max' (să se potrivească cu cea mai mare valoare).\\nDe exemplu: $(FileName:20) sau $(FileName:max).",
@@ -1466,7 +1794,7 @@
       "IDS_NOTDEFFULLPATHINACTIVE": "Această comandă Meniu Utilizator folosește variabila FullPathInactive (calea întreagă în panoul inactiv) care nu e definită în acest context (folosită din fereastra Găsește sau din panou inactiv conține cale arhivă sau plugin fișier sistem).",
       "#&Custom text prefix in main window title:": "Prefix &personalizat în titlul ferestrei principale:",
       "IDS_NEWHOTPATH": "(Cale Rapidă Nouă)\\tCtrl+Shift+=",
-      "IDS_EMPTYHOTPATHS": "Gol (Folosește combinația Ctrl+Shift+number pentru a asigna Calea Rapidă)",
+      "IDS_EMPTYHOTPATHS": "Gol (Folosiți combinația Ctrl+Shift+number pentru a asigna Calea Rapidă)",
       "#You can use Ctrl+Shift+number to assign Hot Path from panel.": "Puteți folosi Ctrl+Shift+număr pentru a desemna o Cale Rapidă din panou."
     },
     "russian": {
@@ -4101,7 +4429,8 @@
       "#Cannot move a directory to itself.": "Неможливо перемістити папку саму в себе.",
       "IDS_HEX_LOWER": "Шістнадцяткова (abcdef)",
       "IDS_HEX_UPPER": "Шістнадцяткова (ABCDEF)",
-      "IDS_DECIMAL": "Десяткова"
+      "IDS_DECIMAL": "Десяткова",
+      "IDS_DESCRIPTION": "Пакетне перейменування з попереднім переглядом у реальному часі."
     }
   },
   "portables": {
@@ -5535,7 +5864,7 @@
       "IDS_M_MOVETABLEFT": "Přesunout kartu do&leva\\tCtrl+Shift+PgUp",
       "IDS_M_MOVETABRIGHT": "Přesunout kartu dopr&ava\\tCtrl+Shift+PgDn",
       "IDS_SI_F_SSHPASS": "Váš SSH klíč vyžaduje heslo a Git se na něj nemohl zeptat.",
-      "IDS_PLUGIN_DESCRIPTION": "Grafický klient Git ve vlastním okně: historie s grafem commitů, příprava a commitování změn, větve, vzdálené repozitáře a Git LFS. Využívá Git nainstalovaný ve Windows.",
+      "IDS_PLUGIN_DESCRIPTION": "Grafický klient Git: historie s grafem commitů, commity, větve, vzdálené repozitáře a Git LFS. Využívá Git nainstalovaný ve Windows.",
       "IDS_GC_BTN_WAIT": "&Počkat",
       "IDS_M_EDIT": "Úprav&y",
       "IDS_M_INIT": "&Inicializovat repozitář...",
@@ -6048,7 +6377,7 @@
       "IDS_L_MIXED": "&Mixed – Änderungen im Arbeitsverzeichnis behalten",
       "IDS_L_KEEP": "&Keep – lokale Änderungen behalten, bei Konflikten ablehnen",
       "IDS_L_HARD": "&Hard – alle Änderungen verwerfen (ein Snapshot wird aufbewahrt)",
-      "IDS_PLUGIN_DESCRIPTION": "Ein grafischer Git-Client in einem eigenen Fenster: Historie mit dem Commit-Graph, Staging und Commits, Branches, Remotes und Git LFS. Verwendet das in Windows installierte Git.",
+      "IDS_PLUGIN_DESCRIPTION": "Ein grafischer Git-Client: Historie mit dem Commit-Graph, Commits, Branches, Remotes und Git LFS. Verwendet das in Windows installierte Git.",
       "IDS_H_GRAPH": "Graph",
       "IDS_M_FIRSTPARENT": "&Nur erster Eltern-Commit",
       "IDS_H_FIRSTPARENT": "Nur erster Eltern-Commit",
@@ -6326,7 +6655,7 @@
       "IDS_D_COMMITTER": "Committer :",
       "IDS_D_NOSELECTION": "Sélectionnez un commit pour en afficher les détails.",
       "IDS_D_WORKTREE": "Modifications non validées dans l’arbre de travail",
-      "IDS_PLUGIN_DESCRIPTION": "Client Git graphique disposant de sa propre fenêtre : historique avec le graphe des commits, indexation et commits, branches, dépôts distants et Git LFS. Utilise la version de Git installée sous Windows.",
+      "IDS_PLUGIN_DESCRIPTION": "Client Git graphique : historique avec le graphe des commits, commits, branches, dépôts distants et Git LFS. Utilise le Git installé sous Windows.",
       "IDS_SI_SCOPE_WORKTREE": "la configuration du worktree",
       "IDS_GC_BTN_WAIT": "&Patienter",
       "IDS_SI_E_NOASKPASS": "Git n’a pas été lancé : la commande SSH choisie dans votre configuration Git (core.sshCommand, GIT_SSH ou GIT_SSH_COMMAND) peut vous demander un mot de passe, et le programme de connexion du client Git, tcgitaskpass.exe, est absent du dossier du plugin — SSH enverrait alors des mots de passe vides au serveur. Réinstallez Tandem Commander.",
@@ -6864,7 +7193,8 @@
       "IDS_E_PUSHTAGSTOOMANY": "Deze branch heeft %d tags – te veel voor één push. Er is niets gepusht. Push zonder de tag-optie en push daarna de benodigde tags met ‘Push van tag’.",
       "IDS_E_ALTEREDNAME": "Windows en andere programma’s, waaronder Git, lezen de naam van dit item als een andere naam, waardoor deze opdracht een ander item zou kunnen gebruiken:\\n\\n%s\\n\\nEr is niets uitgevoerd. Wijzig eerst de naam van het item.",
       "IDS_E_ALTEREDTRACKED": "De repository bevat een naam die Windows en andere programma’s, waaronder Git, als een andere naam lezen, waardoor deze opdracht een ander item zou kunnen gebruiken of wijzigen:\\n\\n%s\\n\\nEr is niets uitgevoerd. Wijzig de naam van het item in de map dat deze naam zonder de punt of spatie aan het einde heeft, of stop met het volgen van deze naam.",
-      "IDS_E_NOTFULLPATH": "Voer het volledige pad van de map in, bijvoorbeeld C:\\\\Projects\\\\Name."
+      "IDS_E_NOTFULLPATH": "Voer het volledige pad van de map in, bijvoorbeeld C:\\\\Projects\\\\Name.",
+      "IDS_PLUGIN_DESCRIPTION": "Een grafische Git-client: geschiedenis met de commitgrafiek, commits, branches, remotes en Git LFS. Gebruikt de in Windows geïnstalleerde Git."
     },
     "hungarian": {
       "IDS_SI_F_SSHCHANGED": "Megváltozott az SSH-gazdagép kulcsa ehhez: %s. Ez azt jelentheti, hogy valaki lehallgatja a kapcsolatot.",
@@ -7297,7 +7627,7 @@
       "IDS_OP_OPTIMIZE": "Előzmények betöltésének optimalizálása",
       "IDS_OP_RESOLVE": "Ütközések megoldása",
       "IDS_OP_UNSTAGE": "Előkészítés visszavonása",
-      "IDS_PLUGIN_DESCRIPTION": "Saját ablakban futó grafikus Git-kliens: előzmények a commit-gráffal, előkészítés (staging) és commit, ágak, távoli tárolók és Git LFS. A Windowsba telepített Gitet használja.",
+      "IDS_PLUGIN_DESCRIPTION": "Grafikus Git-kliens: előzmények a commit-gráffal, commitok, ágak, távoli tárolók és Git LFS. A Windowsba telepített Gitet használja.",
       "IDS_PM_INIT": "Tároló &inicializálása...",
       "IDS_PM_OPENREPO": "&Tároló megnyitása...",
       "IDS_PW_KEPT_OPTION": "Ez az ablak nyitva marad, mert a Git-kliens beállításaiban ki van kapcsolva a bezárás sikeres művelet után.",
@@ -7581,7 +7911,7 @@
       "IDS_M_MOVETABLEFT": "Mută fila la &stânga\\tCtrl+Shift+PgUp",
       "IDS_M_MOVETABRIGHT": "Mută fila la &dreapta\\tCtrl+Shift+PgDn",
       "IDS_B_BGSIGNIN": "Fetch în fundal: %s",
-      "IDS_PLUGIN_DESCRIPTION": "Un client Git grafic într-o fereastră proprie: istoric cu graficul commiturilor, staging și commit, ramuri, depozite la distanță și Git LFS. Folosește Git-ul instalat în Windows.",
+      "IDS_PLUGIN_DESCRIPTION": "Un client Git grafic: istoric cu graficul commiturilor, commituri, ramuri, depozite la distanță și Git LFS. Folosește Git-ul instalat în Windows.",
       "IDS_SI_CANASK": "Un ajutor pentru acreditări solicită parolele într-o fereastră proprie: %s",
       "IDS_SI_E_NOASKPASS": "Git nu a fost pornit: comanda ssh aleasă în configurarea Git (core.sshCommand, GIT_SSH sau GIT_SSH_COMMAND) poate solicita o parolă, iar programul de conectare al clientului Git, tcgitaskpass.exe, lipsește din folderul pluginului — ssh ar trimite parole goale către server. Reinstalați Tandem Commander.",
       "IDS_M_REPO": "De&pozit",
@@ -8213,7 +8543,8 @@
       "IDS_PW_PH_LFSCHECKOUT": "Checkout súborov Git LFS",
       "IDS_E_ALTEREDNAME": "Systém Windows a iné programy, medzi nimi Git, čítajú názov tejto položky ako iný názov, takže by tento príkaz mohol použiť inú položku:\\n\\n%s\\n\\nNič nebolo vykonané. Najprv položku premenujte.",
       "IDS_E_ALTEREDTRACKED": "Úložisko obsahuje názov, ktorý systém Windows a iné programy, medzi nimi Git, čítajú ako iný názov, takže by tento príkaz mohol použiť alebo zmeniť inú položku:\\n\\n%s\\n\\nNič nebolo vykonané. Premenujte položku v priečinku, ktorá má tento názov bez bodky alebo medzery na konci, alebo ukončite sledovanie tohto názvu.",
-      "IDS_E_NOTFULLPATH": "Zadajte úplnú cestu k priečinku, napríklad C:\\\\Projects\\\\Name."
+      "IDS_E_NOTFULLPATH": "Zadajte úplnú cestu k priečinku, napríklad C:\\\\Projects\\\\Name.",
+      "IDS_PLUGIN_DESCRIPTION": "Grafický klient Git: história s grafom commitov, commity, vetvy, vzdialené repozitáre a Git LFS. Používa Git nainštalovaný v systéme Windows."
     },
     "spanish": {
       "IDS_SI_D_TITLE_NOHOST": "Inicie sesión",
@@ -8398,7 +8729,7 @@
       "IDS_G_REMOTES_LIST": "Repositorios remotos (remotes) de este repositorio:",
       "IDS_G_REMOTES_QREMOVE": "¿Desea eliminar el repositorio remoto %s? Sus ramas remotas desaparecerán de este repositorio; no se producirá ningún cambio en el servidor.",
       "IDS_PLUGINNAME": "Cliente de Git",
-      "IDS_PLUGIN_DESCRIPTION": "Un cliente gráfico de Git en su propia ventana: historial con el grafo de commits, preparación de cambios y commits, ramas, remotos y Git LFS. Utiliza el Git instalado en Windows.",
+      "IDS_PLUGIN_DESCRIPTION": "Un cliente gráfico de Git: historial con el grafo de commits, commits, ramas, remotos y Git LFS. Utiliza el Git instalado en Windows.",
       "IDS_PLUGIN_BUGREP": "Se ha producido una excepción en el complemento Cliente de Git. Por favor, informe a los autores.",
       "IDS_GC_BTN_WAIT": "&Esperar",
       "IDS_SI_CANASK": "Un asistente de credenciales solicita contraseñas en su propia ventana: %s",
@@ -8885,7 +9216,8 @@
       "#The remote or a hook sent a message. It is shown below.": "远程仓库或钩子发送了下面这条消息。",
       "#Stash local changes": "贮藏本地更改",
       "#Apply the stashed changes again": "重新应用已贮藏的更改",
-      "IDS_L_TAB_NEW_OPEN": "新标签页已打开"
+      "IDS_L_TAB_NEW_OPEN": "新标签页已打开",
+      "IDS_PLUGIN_DESCRIPTION": "图形化 Git 客户端: 带提交图的历史记录、提交、分支、远程仓库以及 Git LFS。使用 Windows 中安装的 Git。"
     },
     "russian": {
       "IDS_D_FILES": "{!}%d файл{ов|0||1|а|4|ов}",
@@ -8913,7 +9245,6 @@
       "#the Git Client's store": "хранилище Git Client",
       "#the program %s": "программа %s",
       "#About Plugin": "О модуле",
-      "#A graphical Git client in its own window: history with the commit graph, staging and committing, branches, remotes and Git LFS. Uses the Git installed in Windows.": "Графический клиент Git в отдельном окне: история с графиком коммитов, индексирование изменений и создание коммитов, ветки, внешние репозитории и Git LFS. Использует Git, установленный в Windows.",
       "#An exception occurred in the Git Client plugin. Please inform the authors.": "В модуле Git Client произошло исключение. Сообщите об этом авторам.",
       "#the user-data folder is not available": "папка пользовательских данных недоступна",
       "#A Git operation is running in the Git Client window. Closing does not stop it.\\n\\nWait for it to finish, then close?": "В окне Git Client выполняется операция Git. Закрытие окна не остановит её.\\n\\nДождаться завершения и закрыть окно?",
@@ -9261,7 +9592,8 @@
       "#skipped": "пропущено",
       "#Stash local changes": "Отложить локальные изменения в stash",
       "#Apply the stashed changes again": "Снова применить отложенные изменения",
-      "IDS_DF_SIDEBYSIDE": "Бок о бок"
+      "IDS_DF_SIDEBYSIDE": "Бок о бок",
+      "IDS_PLUGIN_DESCRIPTION": "Графический клиент Git: история с графом коммитов, коммиты, ветки, внешние репозитории и Git LFS. Использует Git, установленный в Windows."
     },
     "ukrainian": {
       "IDS_D_FILES": "{!}%d файл{ів|0||1|и|4|ів}",
@@ -9310,7 +9642,6 @@
       "#Git's memory cache": "кеш Git в оперативній пам'яті",
       "#the Git Client's store": "сховище Git Client",
       "#the program %s": "програма %s",
-      "#A graphical Git client in its own window: history with the commit graph, staging and committing, branches, remotes and Git LFS. Uses the Git installed in Windows.": "Графічний клієнт Git у власному вікні: журнал із графом комітів, індексування та створення комітів, гілки, віддалені сховища й Git LFS. Використовує Git, встановлений у Windows.",
       "#the user-data folder is not available": "папка даних користувача недоступна",
       "#A Git operation is running in the Git Client window. Closing does not stop it.\\n\\nWait for it to finish, then close?": "У вікні Git Client виконується операція Git. Закриття вікна не зупинить її.\\n\\nЗачекати, поки вона завершиться, а потім закрити?",
       "#&Wait for It": "&Зачекати",
@@ -9719,7 +10050,8 @@
       "IDS_B_REBASE": "Триває перебазування (крок %d із %d). Розв'яжіть конфлікти, а потім продовжте, пропустіть крок або перервіть перебазування.",
       "IDS_B_CHERRYPICK": "Триває cherry-pick. Розв'яжіть конфлікти, а потім продовжте або перервіть операцію.",
       "IDS_B_REVERT": "Триває скасування змін коміту. Розв'яжіть конфлікти, а потім продовжте або перервіть операцію.",
-      "#Binary file: the contents are not shown.": "Двійковий файл: вміст не відображається."
+      "#Binary file: the contents are not shown.": "Двійковий файл: вміст не відображається.",
+      "IDS_PLUGIN_DESCRIPTION": "Графічний клієнт Git: журнал із графом комітів, коміти, гілки, віддалені сховища й Git LFS. Використовує Git, встановлений у Windows."
     },
     "_feature_549": [
       "Plural texts of the three languages written by hand (contracts/plural-rule.md): Russian and Ukrainian need three forms (21 is one, 22 is few, 25 is many), Chinese one form and its measure word.",
@@ -9816,19 +10148,24 @@
   "undelete": {
     "german": {
       "IDS_BADSTREAMNAME": "Der Name dieses Stroms ist unter Windows ungültig, daher kann der Strom nicht wiederhergestellt werden.",
-      "#The first letter of the following filename could not be recovered. Please enter the original character.": "Der erste Buchstabe des Dateinamens konnte nicht wiederhergestellt werden. Bitte geben Sie ihn ein."
+      "#The first letter of the following filename could not be recovered. Please enter the original character.": "Der erste Buchstabe des Dateinamens konnte nicht wiederhergestellt werden. Bitte geben Sie ihn ein.",
+      "IDS_FILTER_IMAGES": "Festplattenimages"
     },
     "hungarian": {
-      "IDS_BADSTREAMNAME": "Ennek a fájlfolyamnak a neve Windows rendszeren nem érvényes, ezért a fájlfolyam nem állítható vissza."
+      "IDS_BADSTREAMNAME": "Ennek a fájlfolyamnak a neve Windows rendszeren nem érvényes, ezért a fájlfolyam nem állítható vissza.",
+      "IDS_FILTER_IMAGES": "Lemezképek"
     },
     "romanian": {
-      "IDS_BADSTREAMNAME": "Numele acestui curs nu este valid pe Windows, așa că acest curs nu poate fi recuperat."
+      "IDS_BADSTREAMNAME": "Numele acestui curs nu este valid pe Windows, așa că acest curs nu poate fi recuperat.",
+      "IDS_FILTER_IMAGES": "Imagini de disc"
     },
     "slovak": {
-      "IDS_BADSTREAMNAME": "Názov tohto streamu nie je v systéme Windows platný, preto nie je možné stream obnoviť."
+      "IDS_BADSTREAMNAME": "Názov tohto streamu nie je v systéme Windows platný, preto nie je možné stream obnoviť.",
+      "IDS_FILTER_IMAGES": "Obrazy diskov"
     },
     "spanish": {
-      "IDS_BADSTREAMNAME": "El nombre de esta corriente no es válido en Windows, por lo que no es posible recuperarla."
+      "IDS_BADSTREAMNAME": "El nombre de esta corriente no es válido en Windows, por lo que no es posible recuperarla.",
+      "IDS_FILTER_IMAGES": "Imágenes de disco"
     },
     "_feature_491": [
       "IDS_BADSTREAMNAME (the box of a stream whose name cannot be used): the machine text named the stream",
@@ -9879,14 +10216,16 @@
       "#Condition": "Стан",
       "#Good": "Добре",
       "#\\tUndelete": "\\tВідновлення видалених файлів",
-      "#Choose the same answer next time": "Наступного разу вибрати ту саму відповідь"
+      "#Choose the same answer next time": "Наступного разу вибрати ту саму відповідь",
+      "IDS_FILTER_IMAGES": "Образи дисків"
     },
     "_feature_549": [
       "Plural texts of the three languages written by hand (contracts/plural-rule.md): Russian and Ukrainian need three forms (21 is one, 22 is few, 25 is many), Chinese one form and its measure word.",
       "Shorter texts that fit their place in the dialog.",
       "Written by hand (Claude): texts DeepL left in English or translated wrongly.",
       "Corrected after an independent review (codex): the inherited text was wrong or unclear.",
-      "Corrected after an independent review (codex): the machine text was wrong or used another term."
+      "Corrected after an independent review (codex): the machine text was wrong or used another term.",
+      "Shorter texts that fit the closed lists and their windows."
     ],
     "russian": {
       "#Do not warn before undeleting &encrypted files to FAT or exFAT": "Не предупреждать о восстановлении &зашифрованных файлов на FAT или exFAT",
@@ -9905,10 +10244,12 @@
       "#The target volume does not support Encrypting File System (EFS).": "Том назначения не поддерживает шифрование файлов (EFS).",
       "#Mount Point": "Точка подключения тома",
       "#Failed to locate $Bitmap on this volume. File damage estimation aborted.": "Файл \"$Bitmap\" не обнаружен на данном томе. Оценка повреждений удаленных файлов невозможна.",
-      "#Not enough memory to load cluster bitmap file. File damage estimation will be aborted.": "Недостаточно памяти для загрузки файла битовой карты кластеров. Оценка повреждений файлов будет прервана."
+      "#Not enough memory to load cluster bitmap file. File damage estimation will be aborted.": "Недостаточно памяти для загрузки файла битовой карты кластеров. Оценка повреждений файлов будет прервана.",
+      "IDS_FILTER_IMAGES": "Образы дисков"
     },
     "dutch": {
-      "#Do not warn before undeleting &encrypted files to FAT or exFAT": "&Geen waarschuwing bij herstel van versleutelde bestanden naar FAT of exFAT"
+      "#Do not warn before undeleting &encrypted files to FAT or exFAT": "&Geen waarschuwing bij herstel van versleutelde bestanden naar FAT of exFAT",
+      "IDS_FILTER_IMAGES": "Schijfimages"
     },
     "chinesesimplified": {
       "#Scan &vacant clusters on FAT partitions": "扫描 FAT 分区上的空闲簇(&V)",
@@ -9929,7 +10270,14 @@
       "#Could not undelete encrypted file: ": "无法恢复已删除的加密文件: ",
       "#{Metafiles}": "{元数据文件}",
       "#$Bitmap has zero size. File damage estimation aborted.": "$Bitmap 的大小为零。已中止文件损坏评估。",
-      "#Condition": "状态"
+      "#Condition": "状态",
+      "IDS_FILTER_IMAGES": "磁盘映像"
+    },
+    "czech": {
+      "IDS_FILTER_IMAGES": "Obrazy disků"
+    },
+    "french": {
+      "IDS_FILTER_IMAGES": "Images disque"
     }
   },
   "diskmap": {
@@ -10381,7 +10729,8 @@
   "pictview": {
     "czech": {
       "IDS_COPYTO_ITSELF": "Soubor nelze zkopírovat na sebe sama.",
-      "#Remember &path when saving screenshots, scans, clipboard pastes": "&Pamatovat cestu pro snímky obrazovky, skeny a obrázky ze schránky"
+      "#Remember &path when saving screenshots, scans, clipboard pastes": "&Pamatovat cestu pro snímky obrazovky, skeny a obrázky ze schránky",
+      "IDS_ENGINE_FAILED": "Obrázek se nepodařilo zpracovat."
     },
     "slovak": {
       "IDS_COPYTO_ITSELF": "Súbor nie je možné skopírovať na seba samého.",
@@ -10552,7 +10901,11 @@
       "#Unsupported combination of output format, compression, and bit-depth.": "Неподдерживаемая комбинация выходного формата, метода сжатия и глубины цвета.",
       "#&Make strips": "П&олосы",
       "IDC_COPYTO_BR_5": "Обзор&...",
-      "IDS_N_OF_N_FILES_PROCESSED": "{!}Обработано файлов: %d из %d. Остальные файлы не изменены."
+      "IDS_N_OF_N_FILES_PROCESSED": "{!}Обработано файлов: %d из %d. Остальные файлы не изменены.",
+      "IDS_PVW32Cnv_4067": "JPEG без потерь",
+      "IDS_PVW32Cnv_4123": "С потерями + код Хаффмана",
+      "IDS_PVW32Cnv_4124": "С потерями + арифметическое",
+      "IDS_PVW32Cnv_4236": "Deflate"
     },
     "ukrainian": {
       "IDS_NCOLORS": "{!}%d кол{ір|1|ьори|4|ьорів}",
@@ -10650,7 +11003,10 @@
       "#The file does not contain a preview!": "Файл не містить зображення для попереднього перегляду!",
       "#PageUp && PageDown keys, mouse wheel": "Клавіші Page Up і Page Down, коліщатко миші",
       "IDS_CLRS_TC24": "24-біт TrueColor",
-      "IDS_CLRS_TC32": "32-біт TrueColor"
+      "IDS_CLRS_TC32": "32-біт TrueColor",
+      "IDS_PVW32Cnv_4123": "З втратами + код Хаффмана",
+      "IDS_PVW32Cnv_4124": "З втратами + арифметичне",
+      "IDS_PVW32Cnv_4236": "Deflate"
     },
     "_feature_549": [
       "Plural texts of the three languages written by hand (contracts/plural-rule.md): Russian and Ukrainian need three forms (21 is one, 22 is few, 25 is many), Chinese one form and its measure word.",
@@ -10665,6 +11021,9 @@
     ],
     "romanian": {
       "IDS_READ_ONLY_REWRITE": "Fișierul %s este doar în citire. Îl suprascrieți oricum?"
+    },
+    "hungarian": {
+      "IDS_ENGINE_FAILED": "A képet nem sikerült feldolgozni."
     }
   },
   "peviewer": {

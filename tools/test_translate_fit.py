@@ -1,4 +1,5 @@
 """Tests of translate.fit (feature 549): run  python tools/test_translate_fit.py"""
+import re
 import sys
 import tempfile
 import unittest
@@ -225,7 +226,9 @@ class RuntimeTexts(unittest.TestCase):
                     self.assertTrue(e.dialog == "*" or e.dialog in known, e.dialog)
                     self.assertIn(e.control, known)
                     self.assertTrue(e.texts or e.note, "left out without a reason")
-                    self.assertLessEqual(names(e.texts), known.keys())
+                    for text in runtime_texts.names(e.texts):
+                        module, _, symbol = text.rpartition(":")
+                        self.assertIn(symbol, runtime_texts.symbols(modules[module or name].rh_path.parent), text)
 
     def test_every_written_text_is_in_the_table(self):
         """SetDlgItemText(dlg, IDC_X, LoadStr(IDS_Y)): somebody has to look whether IDS_Y has its room."""
@@ -234,7 +237,7 @@ class RuntimeTexts(unittest.TestCase):
             lang = m.rh_path.parent
             table = {}
             for e in runtime_texts.entries(m.name):
-                table.setdefault(e.control, set()).update(names(e.texts) if e.texts else {"*"})
+                table.setdefault(e.control, set()).update(runtime_texts.names(e.texts) if e.texts else {"*"})
             for control, text in sorted(runtime_texts.written(lang.parent, m.name != "salamand")):
                 if not table.get(control, set()) & {text, "*"}:
                     missing.append(f"{m.name}: {control} <- {text}")
@@ -248,6 +251,26 @@ class RuntimeTexts(unittest.TestCase):
             named = runtime_texts.controls(lang.parent, m.name != "salamand") & runtime_texts.symbols(lang).keys()
             missing += [f"{m.name}: {c}" for c in sorted(named - {e.control for e in runtime_texts.entries(m.name)})]
         self.assertEqual(missing, [], "add a row to tools/translate/runtime_texts.tsv: the texts, or - and what it is")
+
+    def test_every_plugin_description_is_in_the_table(self):
+        """Plugins Manager shows the description a plug-in gives to SetBasicPluginData: its room is in the core's dialog."""
+        rows = [e for e in runtime_texts.entries("salamand") if e.control == "IDC_PLUGINDESCRIPTION"]
+        table = set().union(*(runtime_texts.names(e.texts) for e in rows))
+        given = {}
+        for m in load_enabled_modules():
+            for text in runtime_texts._sources(m.rh_path.parent.parent, True) if m.name != "salamand" else ():
+                for call in re.finditer(r"\bSetBasicPluginData\(", text):
+                    argument = runtime_texts._arguments(text, call.end() - 1)[4]
+                    given[m.name] = re.findall(r"\bIDS_\w+", argument) or [f"IDS_FX_PLUGIN_DESCRIPTION ({argument})"]
+        self.assertEqual(given.keys(), {m.name for m in load_enabled_modules()} - {"salamand"})
+        self.assertEqual({f"{m}:{s.split()[0]}" for m, names in given.items() for s in names}, table)
+
+    def test_a_string_of_another_module(self):
+        kinds = fit.Controls([K("text", True)])
+        kinds.runtime = {7: [(runtime_texts._parse("checksum:IDS_PLUGIN_DESCRIPTION")[0], "")]}
+        self.assertIn("SHA-512", fit.strings_elsewhere(kinds, "czech")["checksum:IDS_PLUGIN_DESCRIPTION"])
+        section = Section("DIALOG", 1, [Row([100, 16, 1], "Title"), Row([7, 5, 5, 60, 8, 1], "")])
+        self.assertTrue(fit.fit_dialog(section, {1: kinds}, "czech", {1: "x"})[1], "the text of the plug-in is longer than the window")
 
     def test_a_control_written_by_a_variable_is_found(self):
         with tempfile.TemporaryDirectory() as t:
@@ -263,15 +286,6 @@ class RuntimeTexts(unittest.TestCase):
                                            'SetWindowTextU8(GetDlgItem(HWindow, IDC_C),\n  on ? LoadStrU8(IDS_C) : LoadStrU8(IDS_D));\n'
                                            'SetDlgItemTextU8(HWindow, IDC_E, name);\n', encoding="utf-8")
             self.assertEqual(runtime_texts.written(Path(t), True), {("IDC_A", "IDS_A"), ("IDC_C", "IDS_C"), ("IDC_C", "IDS_D")})
-
-
-def names(parts):
-    """The strings of the alternatives of a row, without @."""
-    out = set()
-    for p in parts:
-        if isinstance(p, tuple):
-            out |= ({p[0]} - {"@"} if p and isinstance(p[0], str) and p[0].startswith(("IDS_", "@")) else set()) | names(p)
-    return out
 
 
 if __name__ == "__main__":

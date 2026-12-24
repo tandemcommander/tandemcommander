@@ -1106,7 +1106,7 @@ BOOL CRendererWindow::OnFileSaveAs(LPCTSTR pInitDir)
             if (saveErr != 0)
                 SalamanderGeneral->GetErrorText(saveErr, errText, SizeOf(errText)); // UTF-8
             else
-                lstrcpyn(errText, PVW32DLL.PVGetErrorText(ret), SizeOf(errText)); // ASCII
+                lstrcpyn(errText, PVW32DLL.PVGetErrorText(ret), SizeOf(errText)); // UTF-8 (549)
             size_t detailSize = strlen(errText) + (leftAt != NULL ? strlen(leftAt) : 0) + 4;
             char* detail = (char*)malloc(detailSize);
             if (detail != NULL)

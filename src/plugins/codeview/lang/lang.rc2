@@ -87,6 +87,7 @@ STRINGTABLE
  IDS_STATUS_EOL_CR,       "CR"
  IDS_STATUS_EOL_MIXED,    "Mixed"
  IDS_STATUS_EOL_NONE,     "None"
+ IDS_ENC_SYSTEM,          "System code page"
 }
 
 IDD_FIND DIALOGEX 0, 0, 240, 76
