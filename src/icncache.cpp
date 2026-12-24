@@ -1335,6 +1335,11 @@ void CAssociations::ReadAssociations(BOOL showWaitWnd)
 
                             if (GetIconFromAssocAux(TRUE, HKEY_CLASSES_ROOT, extType, (LONG)strlen(extType) + 1, data, iconLocation, type))
                             {
+                                // the program of the user's choice is a Store app: its icon is a resource of the package ("@{...}"), which
+                                // is not read as an icon; files that carry their own icon (.ico, .cur) keep it - before, all of them
+                                // showed the icon of the first one (feature 550)
+                                if (found && iconLocation[0] == '@' && At(index).GetIndex(ICONSIZE_16) == -2)
+                                    data.SetIndexAll(-2);
                                 InsertData("UserChoice: ", index, found, e, s, data, size, iconLocation, type); // found==TRUE znamena prepis jiz nalezene asociace tou z UserChoice
                                 found = TRUE;
                             }
