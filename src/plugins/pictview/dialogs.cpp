@@ -754,7 +754,7 @@ void CZoomDialog::Transfer(CTransferInfo& ti)
         {
             TCHAR buff[10];
             BOOL whole; // feature 465: whole and terminated, else ignored like an empty input
-            SalGetWindowTextCp(hWnd, buff, SizeOf(buff), &whole);
+            SalGetWindowTextCp(hWnd, buff, SizeOf(buff), &whole); // code-page text: the digits of a number
             if (*buff && whole)
             {
                 // ignore empty input
@@ -768,7 +768,7 @@ void CleanNonNumericChars(HWND hWnd, BOOL bComboBox, BOOL bKeepSeparator, BOOL b
 {
     // feature 465: the whole text in the heap (an A read into 16 bytes was left unterminated under
     // the UTF-8 code page and the loop below ran past the buffer)
-    TCHAR* buffer = SalGetWindowTextCpAlloc(hWnd);
+    TCHAR* buffer = SalGetWindowTextCpAlloc(hWnd); // code-page text: the digits of a number
     if (buffer == NULL)
         return;
     TCHAR* s = buffer;
@@ -877,7 +877,7 @@ void CPageDialog::Transfer(CTransferInfo& ti)
         {
             TCHAR buff[10];
             BOOL whole; // feature 465: whole and terminated, else not a page number
-            SalGetWindowTextCp(hWnd, buff, SizeOf(buff), &whole);
+            SalGetWindowTextCp(hWnd, buff, SizeOf(buff), &whole); // code-page text: the digits of a number
             if (!whole)
                 buff[0] = 0;
             int page = _ttoi(buff) - 1;

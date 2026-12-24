@@ -853,7 +853,7 @@ BOOL QuadWordEditLineTransfer(CTransferInfo* ti, int ctrlID, CQuadWord& value)
             // feature 465: the whole text, terminated - 21 units take at most 63 bytes (an A read of
             // 22 bytes was left unterminated under the UTF-8 code page and strlen read on)
             char text[3 * 21 + 1];
-            SalGetWindowTextCp(HWindow, text, _countof(text));
+            SalGetWindowTextCp(HWindow, text, _countof(text)); // code-page text: the digits of a number
             value.Value = StrToUInt64(text, (int)strlen(text));
             break;
         }
@@ -915,6 +915,7 @@ void CFilterCriteriaDialog::FillUnits(int editID, int comboID, int* units, BOOL 
 
     // extract the control value from the edit line
     char buff[300];
+    // code-page text: the digits of a number
     SalGetWindowTextCp(hEdit, buff, _countof(buff)); // feature 465: whole (21 units, at most 63 bytes)
     CQuadWord editValue;
     editValue.Value = StrToUInt64(buff, (int)strlen(buff));

@@ -197,8 +197,10 @@ void CEditSrvTypeColumnDlg::Transfer(CTransferInfo& ti)
             // under the UTF-8 code page when the text's code-page form did not fit)
             BOOL wholeName = TRUE, wholeDescr = TRUE;
             if (LastUsedIndexForName == -1)
+                // code-page text: a typed column name, stored in the code page
                 SalGetWindowTextCp(comboName, bufName, STC_NAME_MAX_SIZE, &wholeName);
             if (LastUsedIndexForDescr == -1)
+                // code-page text: a typed column name, stored in the code page
                 SalGetWindowTextCp(comboDescr, bufDescr, STC_DESCR_MAX_SIZE, &wholeDescr);
             if (!wholeName || !wholeDescr)
             {
@@ -585,6 +587,7 @@ void CSrvTypeTestParserDlg::Transfer(CTransferInfo& ti)
     {
         SendDlgItemMessage(HWindow, IDE_PARSER_RAWLIST, EM_LIMITTEXT, 0, 0);
         if (*RawListing != NULL)
+            // code-page text: the raw listing, its offsets are bytes
             SalSendDlgItemTextCp(HWindow, IDE_PARSER_RAWLIST, WM_SETTEXT, 0, *RawListing); // the listing in the code page: Offsets are its bytes
     }
     else
@@ -593,7 +596,7 @@ void CSrvTypeTestParserDlg::Transfer(CTransferInfo& ti)
         // length counted fewer bytes than the UTF-8 code page needs and the A read was unterminated
         HWND edit = GetDlgItem(HWindow, IDE_PARSER_RAWLIST);
         int bytes = 0;
-        char* text = SalGetWindowTextCpAlloc(edit, &bytes);
+        char* text = SalGetWindowTextCpAlloc(edit, &bytes); // code-page text: the raw listing, its offsets are bytes
         if (text == NULL)
             TRACE_E(LOW_MEMORY);
         if (*RawListing != NULL)
@@ -966,6 +969,7 @@ void CSrvTypeTestParserDlg::LoadTextFromFile()
                 if (ReadFile(file, *RawListing, len, &read, NULL) && read == (DWORD)len)
                 {
                     (*RawListing)[len] = 0;
+                    // code-page text: the raw listing, its offsets are bytes
                     SalSendDlgItemTextCp(HWindow, IDE_PARSER_RAWLIST, WM_SETTEXT, 0, *RawListing); // the listing in the code page: Offsets are its bytes
                 }
                 else
@@ -1191,7 +1195,7 @@ CSrvTypeTestParserDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             HWND edit = GetDlgItem(HWindow, IDE_PARSER_RAWLIST);
             // feature 465: the whole listing read wide into the heap (see Transfer)
             int bytes = 0;
-            char* text = SalGetWindowTextCpAlloc(edit, &bytes);
+            char* text = SalGetWindowTextCpAlloc(edit, &bytes); // code-page text: the raw listing, its offsets are bytes
             if (text == NULL)
                 TRACE_E(LOW_MEMORY);
             if (*RawListing != NULL)

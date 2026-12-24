@@ -396,7 +396,7 @@ void CSizeResultsDlg::UpdateEstimate()
     // under the UTF-8 code page and atoi read on); a text that does not fit is not a number
     char buf[100];
     BOOL whole;
-    SalGetDlgItemTextCp(HWindow, IDC_EST_CLUSTER, buf, _countof(buf), &whole);
+    SalGetDlgItemTextCp(HWindow, IDC_EST_CLUSTER, buf, _countof(buf), &whole); // code-page text: the digits of a number
     int bytesPerCluster = whole ? atoi(buf) : 0;
 
     if (Sizes != NULL && Sizes->IsGood() && bytesPerCluster > 0)

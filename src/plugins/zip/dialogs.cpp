@@ -2201,6 +2201,7 @@ BOOL CCreateSFXDialog::OnAdvanced(WORD wNotifyCode, WORD wID, HWND hwndCtl)
 BOOL ZipGetDlgFieldCp(HWND dlg, int ctrlID, char* buf, int bufSize)
 {
     BOOL whole;
+    // code-page text: the settings of the self-extractor, kept in the code page
     SalGetDlgItemTextCp(dlg, ctrlID, buf, bufSize, &whole);
     if (!whole)
     {

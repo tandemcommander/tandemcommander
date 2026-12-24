@@ -34877,6 +34877,7 @@ static void TestDarkControls512()
 #include "exact542_tests.inc"      // feature 542: names ending with a dot or a space
 #include "mail544_tests.inc"       // feature 544: Files > Email
 #include "exact545_tests.inc"      // feature 545: exact names in the plug-ins
+#include "texts546_tests.inc"      // feature 546: texts of the user interface
 
 // feature 535: the tests build their folders below the temporary folder and compare paths with the ones
 // the system resolves. Where TEMP is an 8.3 path (GitHub's runners: C:\Users\RUNNER~1\...) both differ,
@@ -34899,6 +34900,12 @@ int main(int argc, char** argv)
     // feature 126: "saltests --package-path <family>" prints what the program's real package
     // lookup finds on this machine (for specs/126-package-api-late-bind/probe/package_live.ps1,
     // which compares it with what Windows reports); exit code 0 = found
+    if (argc == 2 && strcmp(argv[1], "--texts546") == 0) // only the texts of the user interface (Windows Sandbox, other code pages)
+    {
+        TestTexts546();
+        printf("saltests: %d checks, %d failed\n", g_checks, g_failures);
+        return g_failures == 0 ? 0 : 1;
+    }
     if (argc == 3 && strcmp(argv[1], "--package-path") == 0)
     {
         char folder[2048];
@@ -35245,6 +35252,7 @@ int main(int argc, char** argv)
     RunTests540();
     RunTests542();
     TestExactWide545();
+    TestTexts546();
     TestGitNames545();
     RunTests544();
     TestImageBuf537();

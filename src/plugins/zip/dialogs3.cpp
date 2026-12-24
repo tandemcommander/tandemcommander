@@ -182,6 +182,7 @@ BOOL CCommentDialog::OnInit(WPARAM wParam, LPARAM lParam)
 
     OrigEditControlProc = (WNDPROC)SetWindowLongPtr(CommentHWnd, GWLP_WNDPROC, (LONG_PTR)EditControlProc);
 
+    // code-page text: the comment of the archive, kept in the code page
     SalSendDlgItemTextCp(Dlg, IDC_COMMENT, WM_SETTEXT, 0, PackObject->Comment); // read back in the code page
     SendDlgItemMessage(Dlg, IDC_COMMENT, EM_SETLIMITTEXT, MAX_ZIPCOMMENT - 1, 0);
 

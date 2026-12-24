@@ -9,7 +9,7 @@
 static int RegEdtReadNumberText(HWND edit, char* buffer)
 {
     BOOL whole;
-    int len = SalGetWindowTextCp(edit, buffer, 21, &whole);
+    int len = SalGetWindowTextCp(edit, buffer, 21, &whole); // code-page text: the digits of a number
     if (!whole)
     {
         buffer[0] = 0;

@@ -770,6 +770,7 @@ void CCopyMoveMoreDialog::TransferCriteriaControls(CTransferInfo& ti)
             int sel = (int)SendDlgItemMessage(HWindow, IDC_CM_SPEEDLIMITUNITS, CB_GETCURSEL, 0, 0);
             char speedLimitText[20];
             BOOL speedLimitWhole; // feature 465: whole and terminated, else not a valid limit
+            // code-page text: the digits of a number
             SalGetDlgItemTextCp(HWindow, IDE_CM_SPEEDLIMIT, speedLimitText, 20, &speedLimitWhole);
             if (!speedLimitWhole)
                 speedLimitText[0] = 0;
@@ -852,6 +853,7 @@ void CCopyMoveMoreDialog::Validate(CTransferInfo& ti)
         int sel = (int)SendDlgItemMessage(HWindow, IDC_CM_SPEEDLIMITUNITS, CB_GETCURSEL, 0, 0);
         char speedLimitText[20];
         BOOL speedLimitWhole; // feature 465: whole and terminated, else not a valid limit
+        // code-page text: the digits of a number
         SalGetDlgItemTextCp(HWindow, IDE_CM_SPEEDLIMIT, speedLimitText, 20, &speedLimitWhole);
         if (!speedLimitWhole)
             speedLimitText[0] = 0;

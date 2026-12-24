@@ -1083,7 +1083,7 @@ void CTransferInfo::EditLine(int ctrlID, TCHAR* buffer, DWORD bufferSizeInChars,
             SalSendTextU8(HWindow, WM_SETTEXT, 0, buffer);
 #else  // INSIDE_SALAMANDER && !_UNICODE
             SendMessage(HWindow, EM_LIMITTEXT, bufferSizeInChars - 1, 0);
-            SendMessage(HWindow, WM_SETTEXT, 0, (LPARAM)buffer);
+            SendMessage(HWindow, WM_SETTEXT, 0, (LPARAM)buffer); // code-page text: the Translator, a code-page program
 #endif // INSIDE_SALAMANDER && !_UNICODE
             if (select)
                 SendMessage(HWindow, EM_SETSEL, 0, -1);
@@ -1129,6 +1129,7 @@ void CTransferInfo::EditLine(int ctrlID, TCHAR* buffer, DWORD bufferSizeInChars,
                 ErrorOn(ctrlID);
             break;
 #else  // INSIDE_SALAMANDER && !_UNICODE
+            // code-page text: the Translator, a code-page program
             SendMessage(HWindow, WM_GETTEXT, bufferSizeInChars, (LPARAM)buffer);
             if (bufferSizeInChars > 0)
                 buffer[bufferSizeInChars - 1] = 0; // feature 465: terminated whatever the code page
@@ -1342,7 +1343,7 @@ static void WinLibReadNumberText(HWND hWnd, TCHAR* buff, int buffChars)
         GetWindowTextW(hWnd, buff, buffChars);
 #else
     BOOL whole;
-    SalGetWindowTextCp(hWnd, buff, buffChars, &whole);
+    SalGetWindowTextCp(hWnd, buff, buffChars, &whole); // code-page text: the digits of a number
     if (!whole)
         lstrcpyn(buff, "?", buffChars);
 #endif

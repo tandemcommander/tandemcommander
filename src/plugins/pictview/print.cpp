@@ -976,7 +976,7 @@ double CPrintDlg::GetNumber(HWND hEdit)
     double val = 0;
 
     BOOL whole; // feature 465: whole and terminated, else not a number
-    SalGetWindowTextCp(hEdit, text, SizeOf(text), &whole);
+    SalGetWindowTextCp(hEdit, text, SizeOf(text), &whole); // code-page text: the digits of a number
     if (!whole)
         text[0] = 0;
     _stscanf(text, _T("%lf"), &val);
@@ -1097,7 +1097,7 @@ INT_PTR CPrintDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 TCHAR text[32];
 
                 BOOL whole; // feature 465: whole and terminated, else not a number
-                SalGetWindowTextCp((HWND)lParam, text, SizeOf(text), &whole);
+                SalGetWindowTextCp((HWND)lParam, text, SizeOf(text), &whole); // code-page text: the digits of a number
                 if (!whole)
                     text[0] = 0;
                 _stscanf(text, _T("%lf"), &Params.Scale);

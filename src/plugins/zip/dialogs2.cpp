@@ -297,6 +297,7 @@ void CAdvancedSEDialog::ResetValueControls()
         }
     }
     SendDlgItemMessage(Dlg, IDC_TARGETDIR, EM_SETLIMITTEXT, 2 * MAX_PATH - 1, 0);
+    // code-page text: the settings of the self-extractor, kept in the code page
     SalSendDlgItemTextCp(Dlg, IDC_TARGETDIR, WM_SETTEXT, 0, TmpSfxSettings.TargetDir);
     if (lstrcmpi(TmpSfxSettings.TargetDir, SFX_TDTEMP))
         EnableWindow(GetDlgItem(Dlg, IDC_REMOVE), FALSE);
@@ -345,6 +346,7 @@ void CAdvancedSEDialog::ResetValueControls()
     else
         SendDlgItemMessage(Dlg, IDC_REQSADMIN, BM_SETCHECK, (WPARAM)BST_UNCHECKED, 0);
     SendDlgItemMessage(Dlg, IDC_EXECUTE, EM_SETLIMITTEXT, SE_MAX_COMMANDLINE - 1, 0);
+    // code-page text: the settings of the self-extractor, kept in the code page
     SalSendDlgItemTextCp(Dlg, IDC_EXECUTE, WM_SETTEXT, 0, TmpSfxSettings.Command);
 }
 
@@ -386,6 +388,7 @@ BOOL CAdvancedSEDialog::OnTargetDir(WORD wNotifyCode, WORD wID, HWND hwndCtl)
     if (wNotifyCode == EN_UPDATE)
     {
         char buffer[2 * MAX_PATH];
+        // code-page text: the settings of the self-extractor, kept in the code page
         SalGetDlgItemTextCp(Dlg, IDC_TARGETDIR, buffer, 2 * MAX_PATH); // feature 465: terminated
         // trim trailing spaces
         char* sour = buffer + lstrlen(buffer);
@@ -456,6 +459,7 @@ BOOL CAdvancedSEDialog::OnSpecDirMenu(WORD itemID)
         string = SFX_TDREGVAL;
         break;
     }
+    // code-page text: the settings of the self-extractor, kept in the code page
     SalSendDlgItemTextCp(Dlg, IDC_TARGETDIR, EM_REPLACESEL, TRUE, string);
     if (itemID == CM_ENVVAR || itemID == CM_REGENTRY)
     {
@@ -1914,16 +1918,23 @@ void CSfxTextsDialog::ResetControls(UINT mboxStyle, const char* mboxTitle, const
     }
     SendDlgItemMessage(Dlg, IDC_MBOXICON, CB_SETCURSEL, i, 0);
     SendDlgItemMessage(Dlg, IDC_MBOXTEXT, EM_SETLIMITTEXT, SE_MAX_MBOXTEXT, 0);
+    // code-page text: the settings of the self-extractor, kept in the code page
     SalSendDlgItemTextCp(Dlg, IDC_MBOXTEXT, WM_SETTEXT, 0, mboxText);
     SendDlgItemMessage(Dlg, IDC_MBOXTITLE, EM_SETLIMITTEXT, SE_MAX_TITLE - 1, 0);
+    // code-page text: the settings of the self-extractor, kept in the code page
     SalSendDlgItemTextCp(Dlg, IDC_MBOXTITLE, WM_SETTEXT, 0, mboxTitle);
     SendDlgItemMessage(Dlg, IDC_TEXT, EM_SETLIMITTEXT, SE_MAX_TEXT - 1, 0);
+    // code-page text: the settings of the self-extractor, kept in the code page
     SalSendDlgItemTextCp(Dlg, IDC_TEXT, WM_SETTEXT, 0, text);
     SendDlgItemMessage(Dlg, IDC_TITLE, EM_SETLIMITTEXT, SE_MAX_TITLE - 1, 0);
+    // code-page text: the settings of the self-extractor, kept in the code page
     SalSendDlgItemTextCp(Dlg, IDC_TITLE, WM_SETTEXT, 0, title);
     SendDlgItemMessage(Dlg, IDC_BUTTONTEXT, EM_SETLIMITTEXT, SE_MAX_EXTRBTN - 1, 0);
+    // code-page text: the settings of the self-extractor, kept in the code page
     SalSendDlgItemTextCp(Dlg, IDC_BUTTONTEXT, WM_SETTEXT, 0, button);
+    // code-page text: the settings of the self-extractor, kept in the code page
     SalSendDlgItemTextCp(Dlg, IDE_VENDOR, WM_SETTEXT, 0, vendor);
+    // code-page text: the settings of the self-extractor, kept in the code page
     SalSendDlgItemTextCp(Dlg, IDE_WWW, WM_SETTEXT, 0, www);
 }
 
@@ -1980,6 +1991,7 @@ BOOL CSfxTextsDialog::OnOK(WORD wNotifyCode, WORD wID, HWND hwndCtl)
 
     // feature 465: the message text whole into the heap (the A length counted fewer bytes than the
     // UTF-8 code page needs), the other fields whole or refused
+    // code-page text: the settings of the self-extractor, kept in the code page
     char* mboxText = SalGetWindowTextCpAlloc(GetDlgItem(Dlg, IDC_MBOXTEXT));
     if (mboxText == NULL)
     {

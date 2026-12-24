@@ -400,6 +400,7 @@ CCodeTable::CCodeTable(HWND hWindow, const char* dirName)
     }
     else // if convert\\xxx\\convert.cfg is missing, "load" the default configuration
     {
+        // code-page text: for the old services of the interface
         lstrcpyn(WinCodePage, LoadStrCodePage(IDS_VIEWERANSICODEPAGE), 101); // "ANSI" code page
         CopyTextOrRefuse(WinCodePageU8, _countof(WinCodePageU8), LoadStrU8(IDS_VIEWERANSICODEPAGE));
         int i;
@@ -415,6 +416,7 @@ CCodeTable::CCodeTable(HWND hWindow, const char* dirName)
                 {
                 case 0:
                 {
+                    // code-page text: for the old services of the interface
                     code->Name = DupStr(LoadStrCodePage(IDS_VIEWEROEM2ANSICODING));
                     code->NameU8 = DupStr(LoadStrU8(IDS_VIEWEROEM2ANSICODING)); // feature 527: not from the code page (its '?')
                     OemToCharBuff(code->Table, code->Table, 256);
@@ -423,6 +425,7 @@ CCodeTable::CCodeTable(HWND hWindow, const char* dirName)
 
                 case 1:
                 {
+                    // code-page text: for the old services of the interface
                     code->Name = DupStr(LoadStrCodePage(IDS_VIEWERANSI2OEMCODING));
                     code->NameU8 = DupStr(LoadStrU8(IDS_VIEWERANSI2OEMCODING)); // feature 527: not from the code page (its '?')
                     CharToOemBuff(code->Table, code->Table, 256);

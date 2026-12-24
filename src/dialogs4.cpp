@@ -3377,7 +3377,7 @@ CCfgPageHotPath::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         HWND hIconCombo = GetDlgItem(HWindow, IDC_HOTPATH_ICON);
         int i;
         for (i = 0; i < HOT_PATH_ICON_COUNT; i++)
-            SendMessage(hIconCombo, CB_ADDSTRING, 0, (LPARAM)i);
+            SendMessage(hIconCombo, CB_ADDSTRING, 0, (LPARAM)i); // code-page text: the item data of an owner-drawn list
         SendMessage(hIconCombo, CB_SETITEMHEIGHT, (WPARAM)-1, iconSize + 4); // selection field
         SendMessage(hIconCombo, CB_SETITEMHEIGHT, 0, iconSize + 4);          // list items
 

@@ -624,6 +624,7 @@ void CConnectAdvancedDlg::Transfer(CTransferInfo& ti)
             // under the UTF-8 code page when the command's code-page form did not fit)
             char listCmd[FTPCOMMAND_MAX_SIZE];
             BOOL whole;
+            // code-page text: a command of the server, stored in the code page
             SalGetWindowTextCp(combo, listCmd, FTPCOMMAND_MAX_SIZE, &whole);
             if (!whole)
             {
@@ -2017,6 +2018,7 @@ CProxyScriptControlWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     {
                         const char* str = strArr[strID];
                         char buf2[PROXYSCRIPT_MAX_SIZE];
+                        // code-page text: only the borders of lines are looked for
                         SalGetWindowTextCp(HWindow, buf2, PROXYSCRIPT_MAX_SIZE); // feature 465: terminated
                         DWORD pos = min(start, end);
                         if (pos <= strlen(buf2) &&

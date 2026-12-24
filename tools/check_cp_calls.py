@@ -1166,6 +1166,20 @@ UINT TcNegativeControl520(const char* root)
     return ::GetDriveTypeA(root);
 }
 """
+NEG_SOURCE_TEXT = """#include "precomp.h"
+// feature 546 negative control: a text shown through the code page
+void TcNegativeControl546(HWND hWnd, const char* text)
+{
+    SetWindowText(hWnd, text);
+}
+"""
+NEG_SOURCE_TEXT_MSG = """#include "precomp.h"
+// feature 546 negative control: a text message of a common control in its code-page variant
+void TcNegativeControl546(HWND list, LVITEMA* item)
+{
+    ListView_InsertItem(list, item);
+}
+"""
 POS_SOURCE = """#include "precomp.h"
 // feature 520 positive control: the same call, marked, compiles
 void TcNegativeControl520(const char* path)
@@ -1334,6 +1348,8 @@ def negative_control_one(root, config, portable, build_dir, what, tlog_parts, so
         print("  %s:" % what)
         for name, text, must_fail in (("added CreateFile", NEG_SOURCE, True),
                                       ("added ::GetDriveTypeA", NEG_SOURCE_DIRECT, True),
+                                      ("added SetWindowText", NEG_SOURCE_TEXT, True),
+                                      ("added LVM_INSERTITEM", NEG_SOURCE_TEXT_MSG, True),
                                       ("marked CreateFile", POS_SOURCE, False)):
             code, out = compile_scratch(project_dir, options, text, scratch, host)
             if code is None:

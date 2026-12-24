@@ -189,7 +189,7 @@ inline void FTPTextToU8(const char* text, char* buf, int bufSize)
 inline BOOL FTPGetNumAttrText(HWND dlg, int ctrlID, char* text)
 {
     BOOL whole;
-    return SalGetDlgItemTextCp(dlg, ctrlID, text, 5, &whole) == 3 && whole;
+    return SalGetDlgItemTextCp(dlg, ctrlID, text, 5, &whole) == 3 && whole; // code-page text: the digits of a number
 }
 
 // feature 134: a text that was cut by a byte limit and may be UTF-8 or code page: when it is

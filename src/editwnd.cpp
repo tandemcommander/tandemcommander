@@ -243,6 +243,7 @@ BSHandlerSubclassProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam)
                 int len = GetWindowTextLength(hwnd);
                 if (len >= 10000 - 1)
                     break;
+                // code-page text: only the borders of words, the old common controls
                 SendMessage(hwnd, WM_GETTEXT, 10000, (LPARAM)buff);
 
                 // delete the word

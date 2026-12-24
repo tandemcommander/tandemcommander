@@ -183,6 +183,20 @@ inline UINT SalSetTextWMessage()
     return msg;
 }
 
+// the UTF-16 procedure of a control of Windows whose code-page procedure is 'proc' (what SetWindowLongPtrA gives
+// for a control of user32: UTF-16 text given to it would end after its first letter); else 'proc' itself
+inline WNDPROC SalWideProcOfControl(HWND hWnd, WNDPROC proc)
+{
+    WCHAR name[256];
+    char nameA[256];
+    WNDCLASSA a;
+    WNDCLASSW w;
+    if (GetClassNameW(hWnd, name, _countof(name)) > 0 && GetClassNameA(hWnd, nameA, _countof(nameA)) > 0 &&
+        GetClassInfoA(NULL, nameA, &a) && a.lpfnWndProc == proc && GetClassInfoW(NULL, name, &w) && w.lpfnWndProc != NULL)
+        return w.lpfnWndProc;
+    return proc;
+}
+
 // for the procedure of such a window: 'defWndProc' is the procedure it subclasses. Passes the text on to a
 // further subclass below it, else to the control itself
 inline LRESULT SalOnSetTextW(WNDPROC defWndProc, HWND hWnd, WPARAM wParam, LPARAM lParam)
@@ -191,8 +205,12 @@ inline LRESULT SalOnSetTextW(WNDPROC defWndProc, HWND hWnd, WPARAM wParam, LPARA
         return 0;
     if (defWndProc == NULL || defWndProc == DefWindowProcA || defWndProc == DefWindowProcW)
         DefWindowProcW(hWnd, WM_SETTEXT, 0, lParam);
-    else if (CallWindowProcW(defWndProc, hWnd, SalSetTextWMessage(), wParam, lParam) != SAL_SETTEXTW_DONE)
-        CallWindowProcW(defWndProc, hWnd, WM_SETTEXT, 0, lParam);
+    else
+    {
+        defWndProc = SalWideProcOfControl(hWnd, defWndProc);
+        if (CallWindowProcW(defWndProc, hWnd, SalSetTextWMessage(), wParam, lParam) != SAL_SETTEXTW_DONE)
+            CallWindowProcW(defWndProc, hWnd, WM_SETTEXT, 0, lParam);
+    }
     return SAL_SETTEXTW_DONE;
 }
 

@@ -345,6 +345,16 @@ if errorlevel 1 (
     exit /b 1
 )
 
+:: Feature 546: the texts of the program travel as UTF-8 and are shown with the wide functions. The compiler
+:: refuses the code-page functions (src\common\salnocptexts.h); this check refuses what it cannot see: SendMessage
+:: with WM_SETTEXT, CB_ADDSTRING, ..., LoadStr, a code-page read without its reason "// code-page text: <reason>".
+python "%~dp0tools\check_cp_texts.py"
+if errorlevel 1 (
+    echo.
+    echo Code-page text check FAILED - see the lines above ^(feature 546^).
+    exit /b 1
+)
+
 :: Feature 525: a user's path lives on the heap - the number of fixed path-sized buffers of the core
 :: (tools\path_buffers.tsv) can only fall, and none of the long-path size is on the stack.
 python "%~dp0tools\check_path_buffers.py"

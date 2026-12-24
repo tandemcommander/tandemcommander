@@ -450,6 +450,7 @@ protected:
     // 127 could split a letter of a multi-byte code page)
     void GetPassword(char* buf, int size)
     {
+        // code-page text: a password as the old program read it
         SalGetDlgItemTextCp(HWindow, IDE_CFGIMP_PWD, buf, min(size, SAL_AES_MAX_PWD_LENGTH));
     }
 

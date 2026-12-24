@@ -2224,6 +2224,7 @@ void CSetSpeedLimDialog::Validate(CTransferInfo& ti)
         int sel = (int)SendDlgItemMessage(HWindow, IDC_SETSPLIMUNITS, CB_GETCURSEL, 0, 0);
         char speedLimitText[20];
         BOOL speedLimitWhole; // feature 465: whole and terminated, else not a valid limit
+        // code-page text: the digits of a number
         SalGetDlgItemTextCp(HWindow, IDE_SETSPLIMNUMBER, speedLimitText, 20, &speedLimitWhole);
         if (!speedLimitWhole)
             speedLimitText[0] = 0;
@@ -2290,6 +2291,7 @@ void CSetSpeedLimDialog::Transfer(CTransferInfo& ti)
             int sel = (int)SendDlgItemMessage(HWindow, IDC_SETSPLIMUNITS, CB_GETCURSEL, 0, 0);
             char speedLimitText[20];
             BOOL speedLimitWhole; // feature 465: whole and terminated, else not a valid limit
+            // code-page text: the digits of a number
             SalGetDlgItemTextCp(HWindow, IDE_SETSPLIMNUMBER, speedLimitText, 20, &speedLimitWhole);
             if (!speedLimitWhole)
                 speedLimitText[0] = 0;

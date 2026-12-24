@@ -169,7 +169,7 @@ BOOL UnscramblePassword(char* password)
 static BOOL ReadMasterPasswordField(HWND dlg, int ctrlID, char* buf)
 {
     BOOL whole = FALSE;
-    SalGetDlgItemTextCp(dlg, ctrlID, buf, SAL_AES_MAX_PWD_LENGTH, &whole);
+    SalGetDlgItemTextCp(dlg, ctrlID, buf, SAL_AES_MAX_PWD_LENGTH, &whole); // code-page text: a password as every version reads it
     return whole;
 }
 

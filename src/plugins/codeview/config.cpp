@@ -192,7 +192,7 @@ static int GetDlgInt(HWND hDlg, int id, int def)
     // feature 465: whole and terminated; a text that does not fit is not a number (the default)
     char b[24] = {0};
     BOOL whole;
-    if (SalGetDlgItemTextCp(hDlg, id, b, sizeof(b), &whole) == 0 || !whole)
+    if (SalGetDlgItemTextCp(hDlg, id, b, sizeof(b), &whole) == 0 || !whole) // code-page text: the digits of a number
         return def;
     return atoi(b);
 }

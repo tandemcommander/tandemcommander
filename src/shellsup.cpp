@@ -1377,7 +1377,7 @@ void RemoveUselessSeparatorsFromMenu(HMENU h)
     {
         memset(&mi, 0, sizeof(mi));
         mi.cbSize = sizeof(mi);
-        mi.fMask = MIIM_TYPE;
+        mi.fMask = MIIM_FTYPE;
         if (GetMenuItemInfo(h, i, TRUE, &mi) && (mi.fType & MFT_SEPARATOR))
         {
             if (lastSep != -1 && lastSep == i + 1) // two separators in a row, remove one because it is redundant
@@ -2574,7 +2574,7 @@ MENU_TEMPLATE_ITEM PanelBkgndMenu[] =
                             MENUITEMINFO mi2;
                             memset(&mi2, 0, sizeof(mi2));
                             mi2.cbSize = sizeof(mi);
-                            mi2.fMask = MIIM_TYPE;
+                            mi2.fMask = MIIM_FTYPE;
                             if (!GetMenuItemInfo(bckgndMenu, bckgndMenuInsert, TRUE, &mi2) ||
                                 (mi2.fType & MFT_SEPARATOR) == 0)
                             {

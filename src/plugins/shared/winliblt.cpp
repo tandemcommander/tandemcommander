@@ -1369,7 +1369,7 @@ void CTransferInfo::EditLine(int ctrlID, double& value, char* format, BOOL selec
             // feature 465: read whole and terminated (the A read left the buffer unterminated under the
             // UTF-8 code page); a text that does not fit is no number - the check below reports it
             BOOL whole;
-            SalGetWindowTextCp(HWindow, buff, (int)sizeof(buff), &whole);
+            SalGetWindowTextCp(HWindow, buff, (int)sizeof(buff), &whole); // code-page text: the digits of a number
             if (!whole)
                 lstrcpyA(buff, "?");
             char* s = buff;
@@ -1436,7 +1436,7 @@ void CTransferInfo::EditLine(int ctrlID, int& value, BOOL select)
         {
             // feature 465: read whole and terminated; a text that does not fit is no number
             BOOL whole;
-            SalGetWindowTextCp(HWindow, buff, (int)sizeof(buff), &whole);
+            SalGetWindowTextCp(HWindow, buff, (int)sizeof(buff), &whole); // code-page text: the digits of a number
             if (!whole)
                 lstrcpyA(buff, "?");
 

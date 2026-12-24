@@ -329,7 +329,7 @@ const char* RegExpErrorText(CRegExpErrors err)
 {
     LastRegExpError = err;
     int id = RegExpErrorTextID(err);
-    return id != -1 ? LoadStrCodePage(id) : "";
+    return id != -1 ? LoadStrCodePage(id) : ""; // code-page text: for the old services of the interface
 }
 
 const char* RegExpErrorTextU8(CRegExpErrors err)

@@ -922,9 +922,9 @@ BOOL InitPreloadedStrings()
     CommonFileTypeNameLen = lstrlen(CommonFileTypeName);
     CommonFileTypeName2 = DupStr(LoadStrU8(IDS_COMMONFILETYPE2));
 
-    ProgDlgHoursStr = DupStr(LoadStrCodePage(IDS_PROGDLGHOURS));
-    ProgDlgMinutesStr = DupStr(LoadStrCodePage(IDS_PROGDLGMINUTES));
-    ProgDlgSecsStr = DupStr(LoadStrCodePage(IDS_PROGDLGSECS));
+    ProgDlgHoursStr = DupStr(LoadStrCodePage(IDS_PROGDLGHOURS)); // code-page text: for the old services of the interface
+    ProgDlgMinutesStr = DupStr(LoadStrCodePage(IDS_PROGDLGMINUTES)); // code-page text: for the old services of the interface
+    ProgDlgSecsStr = DupStr(LoadStrCodePage(IDS_PROGDLGSECS)); // code-page text: for the old services of the interface
 
     return TRUE;
 }

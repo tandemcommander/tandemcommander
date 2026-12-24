@@ -1674,7 +1674,7 @@ char* CSalamanderGeneral::GetGFNErrorText(int GFN, char* buf, int bufSize)
 {
     int id = GetGFNErrorTextID(GFN);
     if (id != 0)
-        lstrcpyn(buf, LoadStrCodePage(id), bufSize);
+        lstrcpyn(buf, LoadStrCodePage(id), bufSize); // code-page text: for the old services of the interface
     else
         buf[0] = 0;
     return buf;
@@ -1735,7 +1735,7 @@ char* CSalamanderGeneral::LoadStr(HINSTANCE module, int resID)
         static char buffEmpty[] = "ERROR LOADING STRING";
         return buffEmpty;
     }
-    return LoadStrCodePage(resID, module);
+    return LoadStrCodePage(resID, module); // code-page text: for the old services of the interface
 }
 
 WCHAR*
@@ -3783,6 +3783,7 @@ BOOL CSalamanderGeneral::GetSalamanderCommand(int salCmd, char* nameBuf, int nam
 
             if (nameBuf != NULL && nameBufSize > 0)
             {
+                // code-page text: for the old services of the interface
                 lstrcpyn(nameBuf, LoadStrCodePage(SalCommandsArray[index].TextID), nameBufSize);
             }
             if (SalCommandsArray[index].Enabled != NULL)
@@ -3825,6 +3826,7 @@ BOOL CSalamanderGeneral::EnumSalamanderCommands(int* index, int* salCmd, char* n
             *salCmd = SalCommandsArray[*index].SalCmd;
         if (nameBuf != NULL && nameBufSize > 0)
         {
+            // code-page text: for the old services of the interface
             lstrcpyn(nameBuf, LoadStrCodePage(SalCommandsArray[*index].TextID), nameBufSize);
         }
         if (SalCommandsArray[*index].Enabled != NULL)

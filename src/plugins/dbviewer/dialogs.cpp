@@ -190,7 +190,7 @@ void CGoToDialog::Transfer(CTransferInfo& ti)
         else
         {
             BOOL whole; // feature 465: whole and terminated, else not a record number
-            SalGetWindowTextCp(hWnd, buff, SizeOf(buff), &whole);
+            SalGetWindowTextCp(hWnd, buff, SizeOf(buff), &whole); // code-page text: the digits of a number
             if (!whole)
                 buff[0] = 0;
             int val = _ttoi(buff) - 1;
@@ -288,7 +288,7 @@ void CCSVOptionsDialog::MyTransfer(CTransferInfo& ti, CCSVConfig* cfg)
             // feature 465: one code-page byte, whole - a letter of two or more bytes (UTF-8 code
             // page) is refused instead of keeping its first byte
             BOOL whole;
-            SalGetWindowTextCp(sepEdit, buff, 2, &whole);
+            SalGetWindowTextCp(sepEdit, buff, 2, &whole); // code-page text: one byte of the file's code page
             if (!whole)
             {
                 if (cfg->ValueSeparator == 5) // "Other" is chosen: the separator it names is refused

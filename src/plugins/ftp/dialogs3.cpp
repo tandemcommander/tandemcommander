@@ -1289,6 +1289,7 @@ CEditRulesControlWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                         {
                             spaceBefore = TRUE;
                             char buf2[PARSER_MAX_SIZE];
+                            // code-page text: only the borders of words are looked for
                             SalGetWindowTextCp(HWindow, buf2, PARSER_MAX_SIZE); // feature 465: terminated
                             DWORD pos = min(start, end);
                             if (pos <= strlen(buf2))

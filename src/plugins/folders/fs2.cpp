@@ -486,7 +486,7 @@ void RemoveUselessSeparatorsFromMenu(HMENU h)
     {
         memset(&mi, 0, sizeof(mi));
         mi.cbSize = sizeof(mi);
-        mi.fMask = MIIM_TYPE;
+        mi.fMask = MIIM_FTYPE;
         if (GetMenuItemInfo(h, i, TRUE, &mi) && (mi.fType & MFT_SEPARATOR))
         {
             if (lastSep != -1 && lastSep == i + 1) // two separators in a row, delete one because it is redundant

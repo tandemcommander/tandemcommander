@@ -874,7 +874,7 @@ BOOL CZipPack::ExportLongString(CFile* outFile, const char* string)
 static void AppendSFXComment(char* buf, int size, int resID)
 {
     int used = (int)strlen(buf);
-    LoadStrCpBuf(resID, buf + used, size - used);
+    LoadStrCpBuf(resID, buf + used, size - used); // code-page text: the settings of the self-extractor, kept in the code page
 }
 
 BOOL CZipPack::WriteSFXComment(CFile* outFile, CSfxSettingsComments comment)

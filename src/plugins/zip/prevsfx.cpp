@@ -132,6 +132,7 @@ INT_PTR WINAPI SfxPreviewDlgProc(HWND dlg, UINT uMsg, WPARAM wParam, LPARAM lPar
             SendMessage(dlg, WM_SETICON, ICON_BIG, (LPARAM)data->SmallIcon);
         if (data->LargeIcon)
             SendMessage(GetDlgItem(dlg, IDC_ANIMATION), STM_SETICON, (WPARAM)data->LargeIcon, 0);
+        // code-page text: the settings of the self-extractor, kept in the code page
         SalSetWindowTextCp(dlg, data->Settings->Title); // the settings are kept in the code page
         // feature 521: the current folder as UTF-16 (only shown, never used as a name); empty when
         // it cannot be read or does not fit (never cut)
@@ -140,13 +141,17 @@ INT_PTR WINAPI SfxPreviewDlgProc(HWND dlg, UINT uMsg, WPARAM wParam, LPARAM lPar
         if (pathLen == 0 || pathLen >= MAX_PATH)
             path[0] = 0;
         SetDlgItemTextW(dlg, IDC_PATH, path);
+        // code-page text: the settings of the self-extractor, kept in the code page
         SalSendDlgItemTextCp(dlg, IDOK, WM_SETTEXT, 0, data->Settings->ExtractBtnText);
         SalSetDlgItemTextU8(dlg, IDC_ABOUT, data->AboutButton1);
+        // code-page text: the settings of the self-extractor, kept in the code page
         SalSendDlgItemTextCp(dlg, IDC_VENDOR, WM_SETTEXT, 0, data->Settings->Vendor);
+        // code-page text: the settings of the self-extractor, kept in the code page
         SalSendDlgItemTextCp(dlg, IDC_WEBLINK, WM_SETTEXT, 0, data->Settings->WWW);
         ShowWindow(GetDlgItem(dlg, IDC_FILE), SW_HIDE);
         ShowWindow(GetDlgItem(dlg, IDC_PROGRESS), SW_HIDE);
         ShowWindow(GetDlgItem(dlg, IDC_FILENAME), SW_HIDE);
+        // code-page text: the settings of the self-extractor, kept in the code page
         SalSendDlgItemTextCp(dlg, IDC_TEXT, WM_SETTEXT, 0, data->Settings->Text);
         LONG style = GetWindowLong(GetDlgItem(dlg, IDC_WEBLINK), GWL_STYLE);
         if (style)
@@ -154,6 +159,7 @@ INT_PTR WINAPI SfxPreviewDlgProc(HWND dlg, UINT uMsg, WPARAM wParam, LPARAM lPar
             style = style | SS_NOTIFY;
             SetWindowLong(GetDlgItem(dlg, IDC_WEBLINK), GWL_STYLE, style);
         }
+        // code-page text: the settings of the self-extractor, kept in the code page
         SalSendDlgItemTextCp(dlg, IDC_ABOUTTEXT, WM_SETTEXT, 0, data->About);
         SalamanderGeneral->MultiMonCenterWindow(dlg, NULL, FALSE); // center it relative to the desktop
         SetFocus(GetDlgItem(dlg, IDOK));

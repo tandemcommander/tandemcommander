@@ -621,6 +621,7 @@ static INT_PTR CALLBACK ChmodProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPa
             if (HIWORD(wParam) == EN_CHANGE)
             {
                 char txt[16];
+                // code-page text: the digits of a number
                 SalGetDlgItemTextCp(hwnd, IDE_OCTAL, txt, sizeof(txt)); // feature 465: terminated
                 unsigned long m;
                 if (ParseOctalMode(txt, &m))
@@ -634,7 +635,7 @@ static INT_PTR CALLBACK ChmodProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPa
         {
             char txt[16];
             BOOL octalWhole; // feature 465: terminated; a text that does not fit is not a mode
-            SalGetDlgItemTextCp(hwnd, IDE_OCTAL, txt, sizeof(txt), &octalWhole);
+            SalGetDlgItemTextCp(hwnd, IDE_OCTAL, txt, sizeof(txt), &octalWhole); // code-page text: the digits of a number
             unsigned long m;
             if (octalWhole && ParseOctalMode(txt, &m))
                 d->Mode = m;
@@ -645,6 +646,7 @@ static INT_PTR CALLBACK ChmodProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPa
             if (d->SetTime)
             {
                 char mt[64];
+                // code-page text: the digits of a number
                 SalGetDlgItemTextCp(hwnd, IDE_MTIME, mt, sizeof(mt)); // feature 465: terminated
                 // accept a Unix epoch seconds value; empty -> now
                 if (mt[0] != 0)

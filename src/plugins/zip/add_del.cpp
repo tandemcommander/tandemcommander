@@ -387,9 +387,12 @@ BOOL CZipPack::LoadDefaults()
             _snprintf_s(err, _TRUNCATE, LoadStrU8(IDS_UNABLEREADSFX2), file); // feature 130: 'file' is UTF-8
             SplU8TrimTornTail(err);
             SalamanderGeneral->ShowMessageBox(err, LoadStrU8(IDS_ERROR), MSGBOX_ERROR);
+            // code-page text: the settings of the self-extractor, kept in the code page
             LoadStrCpBuf(IDS_DEFAULTTEXT, Options.SfxSettings.Text, _countof(Options.SfxSettings.Text));
+            // code-page text: the settings of the self-extractor, kept in the code page
             LoadStrCpBuf(IDS_DEFSFXTITLE, Options.SfxSettings.Title, _countof(Options.SfxSettings.Title));
             lstrcpy(Options.About, "Version 1.40");
+            // code-page text: the settings of the self-extractor, kept in the code page
             LoadStrCpBuf(IDS_DEFEXTRBUTTON, Options.SfxSettings.ExtractBtnText, _countof(Options.SfxSettings.ExtractBtnText));
             lstrcpy(Options.SfxSettings.Vendor, "Self-Extractor © 2000-2026 Open Salamander Authors, © 2026 " VERSINFO_HOLDER_TANDEM);
             lstrcpy(Options.SfxSettings.WWW, "https://tandemcommander.org");
