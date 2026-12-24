@@ -1,7 +1,7 @@
 ---
 title: Chinese, Russian and Ukrainian are complete, tested and switched on again
 type: improvement
-status: open
+status: in-progress
 severity: 4
 area: translations
 source: manual
@@ -10,7 +10,7 @@ created: 2026-12-24
 updated: 2026-12-24
 verified: 2026-12-24 91f0775c1
 effort: L
-feature: -
+feature: 549
 related: []
 depends-on: []
 reason: -
@@ -69,3 +69,4 @@ because their letters were shown wrong in the menus. The cause is gone, but the 
 - 2026-12-24 — added to Decisions
 - 2026-12-24 — moved to Next position 1
 - 2026-12-24 — verified at 91f0775c1: measured at 91f0775c1: the three are enabled = off; 1,369 / 1,369 / 1,394 texts missing (57,214 / 57,214 / 57,597 characters)
+- 2026-12-24 — run started, feature 549
