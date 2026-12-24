@@ -34892,6 +34892,7 @@ static void TestDarkControls512()
 #include "mail544_tests.inc"       // feature 544: Files > Email
 #include "exact545_tests.inc"      // feature 545: exact names in the plug-ins
 #include "texts546_tests.inc"      // feature 546: texts of the user interface
+#include "plural549_tests.inc"     // feature 549: plural forms of Russian and Ukrainian
 
 // feature 535: the tests build their folders below the temporary folder and compare paths with the ones
 // the system resolves. Where TEMP is an 8.3 path (GitHub's runners: C:\Users\RUNNER~1\...) both differ,
@@ -35267,6 +35268,7 @@ int main(int argc, char** argv)
     RunTests542();
     TestExactWide545();
     TestTexts546();
+    TestPlural549();
     TestGitNames545();
     RunTests544();
     TestImageBuf537();

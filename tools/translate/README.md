@@ -60,6 +60,9 @@ Only stage 3 runs on every build.
 | `translate.py` | Anthropic Batches API driver (`claude-opus-5`) |
 | `match.py` | Entry identity: which template entry a legacy translation belongs to (see *Entry identity* below) |
 | `merge.py` | Orchestrates: template + legacy + machine → committed `.slt` |
+| `style.py` | The writing habits of the people who translated a language (colon, quotes, brackets, `ё`, apostrophe), applied to every translated row of a merge (feature 549) |
+| `fit.py` | Lays the dialogs of `FIT_LANGUAGES` out after the measured width of their texts (feature 549, see *Room for the texts*) |
+| `relayout.py` | Refreshes only the geometry of committed files from the templates (`--module <name> --language <folder>`) |
 | `menucheck.py` | Fails when a translated menu gives two popups one caption whose English differs (feature 517) |
 
 ---
@@ -84,8 +87,8 @@ Naming a disabled language *is* the opt-in — there is no extra flag — and it
 is never silent:
 
 ```bat
-python -m translate.merge --all                    :: 8 enabled languages
-python -m translate.merge --language ukrainian     :: prints a "disabled" notice, then processes it
+python -m translate.merge --all                    :: every enabled language
+python -m translate.merge --language ukrainian     :: one language (a disabled one: prints a notice, then processes it)
 ```
 
 In code, `load_languages(include_disabled=True)` returns the whole registry.
@@ -129,6 +132,37 @@ python -m translate.merge --all --redo-machine --exclude-module sftp
 :: language modules, with templates it exports itself.
 python -m translate.menucheck --templates <templates dir>
 ```
+
+---
+
+## Chinese access keys, journal, pins (feature 549)
+
+- **Chinese access keys** stand in brackets behind the text, before a colon or
+  dots: `文件(&F)`, `名称(&N):`. DeepL gets the text without the key, the tools put
+  it back and part keys that stand twice in a dialog
+  (`specs/549-chinese-russian-ukrainian-on/contracts/chinese-access-keys.md`).
+  A key before a Chinese letter cannot be typed.
+- **`--journal FILE`** keeps every answer of DeepL as a JSON line. A run that
+  breaks (HTTP 429, a lost connection) is repeated with the same file and pays
+  only for the rest.
+- **A pin** in `translations/ui-overrides.json` is keyed by the symbol or by
+  `#<English text>`; the symbol wins. A pin of a text (`IDS_...`) is not used for a
+  dialog control that happens to carry the same number and another text.
+- **Plural texts** (`{!}...`) are always pins: DeepL cannot write their syntax.
+  Russian and Ukrainian need three forms, `{один|1|два|4|пять}`
+  (`specs/549-chinese-russian-ukrainian-on/contracts/plural-rule.md`).
+
+## Room for the texts
+
+The merge starts from the English geometry. For the languages of
+`FIT_LANGUAGES` (`fit.py`: Russian, Ukrainian, Chinese) each text is measured
+with GDI in the fonts and at the scalings Windows uses (Chinese also in SimSun,
+the font of a Chinese Windows); then labels grow, the fields behind them move as
+one column, notes grow downwards and a window of its own gets up to a quarter
+wider; a page of a property sheet keeps its size. What still does not fit needs a
+shorter text (a pin). `specs/549-chinese-russian-ukrainian-on/probe/layout549.py`
+measures the built modules. The other languages use the older widening
+(`layout.py`), which estimates the width from the number of letters.
 
 ---
 

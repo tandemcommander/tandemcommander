@@ -295,7 +295,7 @@ void WINAPI EXIFInitTranslations(LPCTSTR fname)
                 {
                     // multiline translated text
                     _ASSERTE(BUF_SIZE - strlen(transl) > strlen(s));
-                    strncat(transl, s, BUF_SIZE - strlen(transl));
+                    strncat(transl, s, BUF_SIZE - 1 - strlen(transl)); // the count is without the ending zero (feature 549)
                 }
             }
             break;
@@ -316,7 +316,7 @@ void WINAPI EXIFInitTranslations(LPCTSTR fname)
                 {
                     // multiline original text
                     _ASSERTE(BUF_SIZE - strlen(orig) > strlen(s));
-                    strncat(orig, s, BUF_SIZE - strlen(orig));
+                    strncat(orig, s, BUF_SIZE - 1 - strlen(orig));
                 }
             }
             break;

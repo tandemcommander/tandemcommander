@@ -53,6 +53,9 @@
 "STRINGTABLE:4:1058": "machine",
 "STRINGTABLE:4:1059": "machine",
 "STRINGTABLE:4:1060": "machine",
+"STRINGTABLE:4:1061": "machine",
+"STRINGTABLE:4:1062": "machine",
+"STRINGTABLE:4:1063": "machine",
 "STRINGTABLE:4:1070": "machine",
 "STRINGTABLE:4:1071": "machine",
 "STRINGTABLE:5:1072": "machine",
@@ -64,6 +67,7 @@
 "STRINGTABLE:5:1078": "machine",
 "STRINGTABLE:5:1079": "machine",
 "STRINGTABLE:5:1080": "machine",
+"STRINGTABLE:5:1081": "machine",
 "STRINGTABLE:5:1085": "machine",
 "STRINGTABLE:5:1086": "machine",
 "STRINGTABLE:5:1087": "machine",
@@ -78,5 +82,6 @@
 "STRINGTABLE:8:1153": "machine",
 "STRINGTABLE:8:1154": "machine",
 "STRINGTABLE:8:1155": "machine",
-"STRINGTABLE:8:1156": "machine"
+"STRINGTABLE:8:1156": "machine",
+"STRINGTABLE:8:1157": "machine"
 }

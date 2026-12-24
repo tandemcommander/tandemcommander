@@ -65,7 +65,16 @@ Name: "french"; MessagesFile: "compiler:Languages\French.isl"
 Name: "german"; MessagesFile: "compiler:Languages\German.isl"
 Name: "hungarian"; MessagesFile: "compiler:Languages\Hungarian.isl"
 Name: "slovak"; MessagesFile: "compiler:Languages\Slovak.isl"
+Name: "russian"; MessagesFile: "compiler:Languages\Russian.isl"
 Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"
+Name: "ukrainian"; MessagesFile: "compiler:Languages\Ukrainian.isl"
+; Feature 549: only Inno Setup 7 brings the Chinese texts; with version 6 the
+; installer is made without them (the program has its Chinese either way).
+#define ChineseIsl AddBackslash(CompilerPath) + "Languages\ChineseSimplified.isl"
+#if FileExists(ChineseIsl)
+#define HAVE_CHINESE
+Name: "chinesesimplified"; MessagesFile: "compiler:Languages\ChineseSimplified.isl"
+#endif
 
 [CustomMessages]
 ; Feature 534: %1 = the installed version, %2 = the version of this installer
@@ -77,6 +86,11 @@ german.NewerVersionInstalled=Eine neuere Version von {#MyAppName} (%1) ist berei
 hungarian.NewerVersionInstalled=A(z) {#MyAppName} újabb verziója (%1) már telepítve van.%n%nA(z) %2 verzió nem telepíthető fölé. Ha vissza szeretne térni a régebbi verzióhoz, először távolítsa el a(z) {#MyAppName} programot, majd futtassa újra ezt a telepítőt.
 slovak.NewerVersionInstalled=Už je nainštalovaná novšia verzia programu {#MyAppName} (%1).%n%nVerziu %2 cez ňu nemožno nainštalovať. Ak sa chcete vrátiť k staršej verzii, program {#MyAppName} najprv odinštalujte a potom tento inštalátor spustite znova.
 spanish.NewerVersionInstalled=Ya está instalada una versión más reciente de {#MyAppName} (%1).%n%nLa versión %2 no se puede instalar encima. Si desea volver a la versión anterior, desinstale primero {#MyAppName} y, a continuación, ejecute de nuevo este instalador.
+russian.NewerVersionInstalled=Уже установлена более новая версия программы {#MyAppName} (%1).%n%nВерсию %2 нельзя установить поверх нее. Чтобы вернуться к старой версии, сначала удалите программу {#MyAppName}, а затем снова запустите этот установщик.
+ukrainian.NewerVersionInstalled=Уже встановлено новішу версію програми {#MyAppName} (%1).%n%nВерсію %2 не можна встановити поверх неї. Щоб повернутися до старішої версії, спочатку видаліть програму {#MyAppName}, а потім знову запустіть цей інсталятор.
+#ifdef HAVE_CHINESE
+chinesesimplified.NewerVersionInstalled=已安装更新版本的 {#MyAppName} (%1)。%n%n无法用版本 %2 覆盖安装。若要恢复到旧版本，请先卸载 {#MyAppName}，然后重新运行此安装程序。
+#endif
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked

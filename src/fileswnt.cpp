@@ -2454,7 +2454,7 @@ void CFilesWindow::TreeExpandRecursive(int item)
     }
     if (limitHit)
     {
-        char text[300];
+        char text[700];
         _snprintf_s(text, _TRUNCATE, LoadStrU8(IDS_TREE_LIMITREACHED), total); // the rows added (review 12: a folder is read whole)
         SalMessageBox(HWindow, text, LoadStrU8(IDS_INFOTITLE), MB_OK | MB_ICONINFORMATION);
     }

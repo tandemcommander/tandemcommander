@@ -146,7 +146,7 @@ Arguments can be combined in any order, with these exceptions, each refused befo
 What is built and shipped is decided by two committed policy files, both validated on every run:
 
 - [`plugins.cfg`](plugins.cfg) in the repository root — one `name=on|off` line per plugin (currently 21 of 32 on).
-- [`translations/languages.cfg`](translations/languages.cfg) — an `enabled = on|off` field per language (currently 8 of 11 on; Chinese, Russian and Ukrainian are off; English is built in).
+- [`translations/languages.cfg`](translations/languages.cfg) — an `enabled = on|off` field per language (currently all 11 on; English is built in).
 
 Unit tests of the shared rules live in the `saltests` project, which a Debug build compiles to `<build dir>\tandemcommander\Debug_x64\saltests\saltests.exe`; run it after a change in `src/common/`. Feature-level GUI checks are kept as probes in a feature's `specs/NNN-*/probe/` directory, where it has one.
 

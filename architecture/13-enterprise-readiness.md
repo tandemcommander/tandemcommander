@@ -331,7 +331,7 @@ only GPL files is aggregation. Avoid WiX-extension custom-action DLLs in v1.
   every ADML has the en-US string set; XSD validation through .NET
   `XmlSchemaSet` (schema text from MS-GPREG Appendix B).
 - **ADML languages**: Intune accepts only en-US; GPMC users benefit from the
-  8 enabled languages, generated complete in one run with English fallback
+  11 enabled languages, generated complete in one run with English fallback
   (a mismatched ADML in the central store produces GPMC errors). Reuse the
   machine-translation stage of `tools/translate` on
   `policies/translations/<lang>.json`; pin the formal register.
@@ -659,7 +659,7 @@ releases apart.
 | Risk | Finding | Evidence |
 |---|---|---|
 | High | Updates on shared hosts (§8); Restart Manager cannot close another session's copy → exit 5 and rollback for a deployment that does not drain the host | `setup/tandemcommander.iss:127-135`, `RmShutdown` docs |
-| High | A UI language without a shipped `.slg` (Polish, Italian, Swedish, Japanese, Russian, Ukrainian…) shows a modal language selector before the main window; Cancel exits. On mandatory / non-persistent profiles: at every logon. The language is read before `config.reg`, so an admin cannot preset it. The 245 import offer appears once per fresh profile where an old Salamander configuration exists. | `salamdr1.cpp:4299-4353`, `dialogs2.cpp:1011-1057`, :4954-4957 |
+| High | A UI language without a shipped `.slg` (Polish, Italian, Swedish, Japanese…) shows a modal language selector before the main window; Cancel exits. On mandatory / non-persistent profiles: at every logon. The language is read before `config.reg`, so an admin cannot preset it. The 245 import offer appears once per fresh profile where an old Salamander configuration exists. | `salamdr1.cpp:4299-4353`, `dialogs2.cpp:1011-1057`, :4954-4957 |
 | Medium | `Global\TandemCommanderLoadSaveRegistry_<SID>` with an Everyone descriptor: another user on the same host can create it first; `Enter()` waits forever → the program hangs at start. Same pattern: `FirstInstance` (TEMP cleanup skipped), `LegacyCfgSession`. *Done by feature 473: the three objects live in a private namespace bounded by the user's SID; the lock's wait asks Retry / Cancel after 20 s.* | `dialogs4.cpp:197-219,243`, `tasklist.cpp:381`, `mainwnd2.cpp:1072` |
 | Medium | `config.reg` re-imported at every start (§5.2) | `salamdr1.cpp:3824-3833` |
 | Medium | System-DPI-aware only (no PerMonitorV2): blurry on mixed-DPI RDS and reconnects | `src/manifest.xml`; only WebView2 hosts switch (`webhost.cpp:43-72`). *Done by feature 536: the main window, Find, the internal viewer, the dialogs and progress windows are per-monitor v2 and follow a change; windows a plug-in opens on its own thread (File Comparator, PictView, FTP logs, …) stay system aware - the right size, but blurry on a monitor whose scaling differs from the one at sign-in.* |

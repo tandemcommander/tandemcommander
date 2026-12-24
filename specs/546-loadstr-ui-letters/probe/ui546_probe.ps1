@@ -32,7 +32,10 @@ param(
     [string[]]$Only,
     [string]$Shots,
     [int]$Port = 21546,
-    [string]$Python = 'python'
+    [string]$Python = 'python',
+    [switch]$Dark,       # feature 549: the Dark theme
+    [switch]$Clip,       # feature 549: a CLIP line for every text that does not fit its control (never a FAIL)
+    [int]$ClipPoints = 8 # the font size of the dialogs in the tree (12 = the layout of 150 %)
 )
 $ErrorActionPreference = 'Stop'
 $Specs = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..\..')).Path
@@ -42,6 +45,7 @@ $Exe = Join-Path $Tree 'tandemcommander.exe'
 if ($Only) { $Only = @($Only | ForEach-Object { $_ -split ',' }) }
 . (Join-Path $Specs '098-long-path-overruns\probe\fix_probe_lib.ps1')
 . (Join-Path $PSScriptRoot '..\..\..\tools\probe_capture.ps1')
+if ($Clip) { . (Join-Path $Specs '549-chinese-russian-ukrainian-on\probe\clip549.ps1') }
 $src = [IO.File]::ReadAllText((Join-Path $Specs '522-plugin-encoding-strict\probe\enc522_probe.ps1'))
 Add-Type -TypeDefinition ([regex]::Match($src, "(?s)-TypeDefinition @'\r?\n(.*?)\r?\n'@").Groups[1].Value)
 Add-Type -TypeDefinition @'
@@ -182,7 +186,8 @@ function Set-Settings([string]$Extra) {
     [void][IO.Directory]::CreateDirectory($dir)
     if ($script:Master) { [IO.File]::WriteAllText($Reg, $script:Master + $Extra, $UU); return }
     $k = 'HKEY_CURRENT_USER\Software\Tandem Commander\Settings'
-    [IO.File]::WriteAllText($Reg, ("Windows Registry Editor Version 5.00`r`n`r`n[$k]`r`n`r`n[$k\Configuration]`r`n`"Language`"=`"$Language`"`r`n`r`n[$k\Configuration\Confirmation]`r`n`"Close Salamander`"=dword:00000000`r`n`r`n[$k\Version]`r`n`"Configuration`"=dword:0000006a`r`n`r`n"), $UU)
+    $theme = if ($Dark) { '"Theme Mode"=dword:00000001' + "`r`n" } else { '' }
+    [IO.File]::WriteAllText($Reg, ("Windows Registry Editor Version 5.00`r`n`r`n[$k]`r`n`r`n[$k\Configuration]`r`n`"Language`"=`"$Language`"`r`n$theme`r`n[$k\Configuration\Confirmation]`r`n`"Close Salamander`"=dword:00000000`r`n`r`n[$k\Version]`r`n`"Configuration`"=dword:0000006a`r`n`r`n"), $UU)
 }
 # Ctrl+Shift+<letter> for menu items of the plug-ins, stored as the user's own choice
 $Keys = @('checksum 1 D', 'diskmap 1 E', '7zip 1 J', 'ftp 7 H', 'ftp 5 I', 'gitclient 3 K', 'regedt 1 M', 'regedt 2 N', 'regedt 3 O', 'regedt 4 P', 'sftp 2 Q', 'sftp 3 X', 'sftp 4 7', 'zip 1 Y', 'zip 3 Z', 'zip 4 A')
@@ -251,6 +256,13 @@ function Picture([IntPtr]$H, [string]$Label) {
 }
 function Look([string]$Case, [string]$What, [IntPtr]$H, [string[]]$Rx) {
     $pic = Picture $H ($Case + '_' + $What)
+    if ($Clip) {
+        foreach ($c in [Drv098f]::Kids($H)) {
+            if (-not [Drv098f]::IsWindowVisible($c)) { continue }
+            $t = [Drv098f]::GetText($c, 3000); $q = [Clip549]::Check($c, [Drv098f]::Cls($c), $t, $ClipPoints)
+            if ($q) { Out ('      CLIP ' + $Case + ' ' + $What + ' #' + [Drv098f]::GetDlgCtrlID($c) + ' ' + $q + ' | ' + (Esc $t)) }
+        }
+    }
     Judge $Case $What (Texts $H) $Rx $pic
 }
 function New-Tops([int]$Id, $Known, [double]$Seconds) {

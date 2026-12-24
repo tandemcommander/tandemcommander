@@ -264,7 +264,7 @@ src/fileswnb.cpp	CFilesWindow::PickServerShare	buf	[MAX_PATH+100]	1	text	wait wi
 src/fileswnb.cpp	CFilesWindow::PickServerShare	server	[MAX_PATH]	1	root	server name, a longer one is refused
 src/fileswnb.cpp	CFilesWindow::PickServerShare	target	[MAX_PATH+16]	1	root	sign-in target of a server, a longer one is refused
 src/fileswnb.cpp	CFilesWindow::PickServerShare	text	[3*MAX_PATH]	1	name	menu text of one share name, a longer one is left out
-src/fileswnb.cpp	CFilesWindow::WindowProc	buf	[SAL_FIND_NAME_U8+300]	1	name	one listed name with a short text
+src/fileswnb.cpp	CFilesWindow::WindowProc	buf	[SAL_FIND_NAME_U8+1200]	1	name	one listed name with a short text
 src/fileswnb.cpp	CFilesWindow::WindowProc	buf	[SAL_FIND_NAME_U8+4]	1	name	lower-case extension of one listed name
 src/fileswnd.h	struct:CFilesWindow	DropPath	[SAL_MAX_PATH_UTF8]	1	path	full-size drop target, the panel is on the heap
 src/fileswnd.h	struct:CFilesWindow	NextFocusName	[SAL_FIND_NAME_U8]	1	name	one listed name of at most 255 units

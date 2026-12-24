@@ -169,9 +169,9 @@ languages are built and shipped — each `[folder]` section carries
 `build.cmd` run validates the registry and reconciles the output tree
 (any `.slg` not belonging to an enabled language is deleted from `lang\`
 and `plugins\*\lang\`); language modules are *produced* only on a full
-build. Currently 8 of 11 enabled — Simplified Chinese, Russian and
-Ukrainian are off pending a menu rendering defect; their translation
-source is retained, so re-enabling is one line. Authoring tools skip
+build. Currently all 11 are enabled (Simplified Chinese, Russian and
+Ukrainian again since feature 549). A language switched off keeps its
+translation source, so re-enabling is one line. Authoring tools skip
 disabled languages by default (`translate.merge --language <folder>` is
 the opt-in). See `specs/039-language-build-policy/`.
 

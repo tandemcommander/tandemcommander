@@ -22,7 +22,7 @@
 "DIALOG:103:302": "machine",
 "DIALOG:106:#caption": "machine",
 "DIALOG:106:1": "skip",
-"DIALOG:106:107": "machine",
+"DIALOG:106:107": "human",
 "DIALOG:106:116": "machine",
 "DIALOG:106:2": "machine",
 "DIALOG:106:300": "machine",
@@ -66,5 +66,6 @@
 "STRINGTABLE:3:1040": "machine",
 "STRINGTABLE:3:1041": "machine",
 "STRINGTABLE:3:1042": "machine",
-"STRINGTABLE:3:1043": "machine"
+"STRINGTABLE:3:1043": "machine",
+"STRINGTABLE:3:1044": "machine"
 }

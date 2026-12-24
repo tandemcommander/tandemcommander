@@ -665,10 +665,10 @@ void CfgImpRunWizard(HWND parent, BOOL fromOffer)
             selected = dlg.Selected;
             if (selected != run.Chosen || run.Snapshot == NULL)
             {
-                char err[500];
+                char err[2000];
                 if (!run.OpenSource(selected, err, (int)sizeof(err)))
                 {
-                    char text[1000];
+                    char text[3000];
                     _snprintf_s(text, _TRUNCATE, LoadStrU8(IDS_CFGIMP_READERR),
                                 (selected >= 0 && selected < run.Sources.Count) ? run.Sources[selected].ProductName : "?", err);
                     CfgImpMessage(parent, text, MB_OK | MB_ICONEXCLAMATION);
@@ -724,7 +724,7 @@ void CfgImpRunWizard(HWND parent, BOOL fromOffer)
             }
             if (res != IDOK)
                 return;
-            char err[500];
+            char err[2000];
             old = SetCursor(LoadCursor(NULL, IDC_WAIT));
             BOOL applied = run.Apply(parent, err, (int)sizeof(err));
             SetCursor(old);
@@ -948,11 +948,11 @@ void CfgImpRunAutomation(HWND parent)
     }
     if (src < 0 && buf[0] >= '0' && buf[0] <= '9')
         src = atoi(buf);
-    char err[500] = "";
+    char err[2000] = "";
     if (src < 0 || !run.OpenSource(src, err, (int)sizeof(err)))
     {
         swprintf_s(out, L"%s.error.txt", script);
-        char text[1000];
+        char text[3000];
         _snprintf_s(text, _TRUNCATE, "source not opened (%d sources): %s\r\n", run.Sources.Count, err);
         for (i = 0; i < run.Sources.Count; i++)
         {

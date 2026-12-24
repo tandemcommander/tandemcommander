@@ -31,7 +31,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import REPO_ROOT
-from .validate import reinsert_accel, split_accel
+from .validate import bracket_accel, reinsert_accel, split_accel
 
 #: Our language folder -> DeepL target code.
 TARGET_CODES = {
@@ -50,6 +50,9 @@ TARGET_CODES = {
 
 #: DeepL accepts up to 50 texts per request.
 BATCH_SIZE = 50
+
+#: Longest wait between two attempts, in seconds.
+MAX_DELAY = 45.0
 
 #: Everything that must survive translation untouched. Order matters: the
 #: escape for a literal backslash is matched before the shorter sequences, and
@@ -133,7 +136,12 @@ class Usage:
 class Client:
     key: str
     timeout: int = 60
-    max_retries: int = 4
+    #: "Too many requests" comes in long waves on the free tier (549: a run of 1,700
+    #: texts died on the fourth attempt); the waits double up to MAX_DELAY.
+    max_retries: int = 9
+    #: Answers are kept here as they arrive, so a run that stops half-way does not pay
+    #: for the same characters twice (549). None = no journal.
+    journal: Path | None = None
     #: Characters actually sent this run (what DeepL bills).
     sent_chars: int = 0
     sent_texts: int = 0
@@ -174,13 +182,13 @@ class Client:
                 if e.code in (429, 500, 502, 503, 529):
                     last = e
                     time.sleep(delay)
-                    delay *= 2
+                    delay = min(delay * 2, MAX_DELAY)
                     continue
                 raise DeepLError(f"DeepL HTTP {e.code}: {body}") from None
             except (urllib.error.URLError, TimeoutError) as e:
                 last = e
                 time.sleep(delay)
-                delay *= 2
+                delay = min(delay * 2, MAX_DELAY)
         raise DeepLError(f"DeepL unreachable after {self.max_retries} attempts: {last}")
 
     def usage(self) -> Usage:
@@ -244,10 +252,32 @@ class Client:
         got = [t["text"] for t in out.get("translations", [])]
         if len(got) != len(texts):
             raise DeepLError(f"DeepL returned {len(got)} results for {len(texts)} texts")
+        # Feature 549: a Chinese text gets its key in brackets, "(&C)".
+        mark = bracket_accel if target.startswith("ZH") else reinsert_accel
         return [
-            reinsert_accel(_unprotect(g), letter) + tail
+            mark(_unprotect(g), letter) + tail
             for g, (_, letter), (_, tail) in zip(got, stripped, split)
         ]
+
+    def _read_journal(self, target: str) -> dict[tuple[str, str], str]:
+        if self.journal is None or not self.journal.is_file():
+            return {}
+        out: dict[tuple[str, str], str] = {}
+        for line in self.journal.read_text(encoding="utf-8").splitlines():
+            try:
+                lang, formality, context, src, dst = json.loads(line)
+            except ValueError:
+                continue  # the last line of a run that was killed
+            if lang == target and formality == self.formality:
+                out[(context, src)] = dst
+        return out
+
+    def _write_journal(self, target: str, context: str, src: str, dst: str) -> None:
+        if self.journal is None:
+            return
+        self.journal.parent.mkdir(parents=True, exist_ok=True)
+        with self.journal.open("a", encoding="utf-8", newline="\n") as f:
+            f.write(json.dumps([target, self.formality, context, src, dst], ensure_ascii=False) + "\n")
 
     def translate_all(
         self,
@@ -271,11 +301,17 @@ class Client:
 
         result: dict[tuple[str, str], str] = {}
         done = 0
+        kept = self._read_journal(target)
         for context, texts in by_context.items():
+            for src in texts:
+                if (context, src) in kept:
+                    result[(context, src)] = kept[(context, src)]
+            texts = [t for t in texts if (context, t) not in kept]
             for i in range(0, len(texts), BATCH_SIZE):
                 chunk = texts[i : i + BATCH_SIZE]
                 for src, dst in zip(chunk, self.translate(chunk, target, context)):
                     result[(context, src)] = dst
+                    self._write_journal(target, context, src, dst)
                 done += len(chunk)
                 if progress:
                     progress(done, len(items))

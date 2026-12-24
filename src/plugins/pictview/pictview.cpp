@@ -603,9 +603,11 @@ CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbs
     // If we crash inside pictview.spl, this message box will be displayed
     // and the happy recipient of the images will be Honza Patera.
     // Honza appears on the web in the plural (authors, we fixed, ....)
-    TCHAR exceptInfo[512];
-    lstrcpyn(exceptInfo, LoadStrU8(IDS_EXCEPT_INFO1), SizeOf(exceptInfo));
-    _tcsncat(exceptInfo, LoadStrU8(IDS_EXCEPT_INFO2), SizeOf(exceptInfo) - _tcslen(exceptInfo));
+    // Feature 549: both texts together are over 512 bytes in Russian and Ukrainian; the append counted
+    // without the ending zero, so the program ended while it loaded the plug-in.
+    char exceptInfo[3000];
+    if (_snprintf_s(exceptInfo, _TRUNCATE, "%s%s", LoadStrU8(IDS_EXCEPT_INFO1), LoadStrU8(IDS_EXCEPT_INFO2)) < 0)
+        TRACE_E("SalamanderPluginEntry: the text for a bug report is too long.");
     SalamanderGeneral->SetPluginBugReportInfo(exceptInfo, "support@pictview.com");
     return &PluginInterface;
 }

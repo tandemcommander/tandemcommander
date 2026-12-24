@@ -1,7 +1,7 @@
 {
 "DIALOG:1200:#caption": "machine",
 "DIALOG:1200:1": "skip",
-"DIALOG:1200:1201": "machine",
+"DIALOG:1200:1201": "human",
 "DIALOG:1200:1202": "machine",
 "DIALOG:1200:1203": "machine",
 "DIALOG:1200:1204": "machine",
@@ -20,7 +20,6 @@
 "DIALOG:1200:1307": "machine",
 "DIALOG:1200:1308": "skip",
 "DIALOG:1200:2": "machine",
-"DIALOG:1200:9": "machine",
 "DIALOG:1201:#caption": "machine",
 "DIALOG:1201:1": "skip",
 "DIALOG:1201:1205": "skip",
@@ -32,7 +31,7 @@
 "DIALOG:1201:1211": "machine",
 "DIALOG:1201:1212": "skip",
 "DIALOG:1201:1213": "skip",
-"DIALOG:1201:1214": "machine",
+"DIALOG:1201:1214": "human",
 "DIALOG:1201:1215": "machine",
 "DIALOG:1201:1216": "machine",
 "DIALOG:1201:1217": "machine",
@@ -46,7 +45,6 @@
 "DIALOG:1201:1307": "machine",
 "DIALOG:1201:1308": "skip",
 "DIALOG:1201:2": "machine",
-"DIALOG:1201:9": "machine",
 "DIALOG:1202:#caption": "machine",
 "DIALOG:1202:1": "skip",
 "DIALOG:1202:1220": "skip",
@@ -111,7 +109,7 @@
 "STRINGTABLE:3:1055": "machine",
 "STRINGTABLE:4:1056": "machine",
 "STRINGTABLE:4:1057": "machine",
-"STRINGTABLE:4:1058": "machine",
+"STRINGTABLE:4:1058": "human",
 "STRINGTABLE:4:1060": "machine",
 "STRINGTABLE:4:1061": "machine",
 "STRINGTABLE:4:1062": "machine",
@@ -138,5 +136,6 @@
 "STRINGTABLE:6:1095": "machine",
 "STRINGTABLE:6:1096": "machine",
 "STRINGTABLE:6:1097": "machine",
-"STRINGTABLE:6:1098": "machine"
+"STRINGTABLE:6:1098": "machine",
+"STRINGTABLE:6:1099": "machine"
 }

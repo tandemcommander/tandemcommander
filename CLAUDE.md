@@ -73,8 +73,8 @@ build.cmd dist            :: the whole signed release: installer + portable ZIP 
 - Output: `OPENSAL_BUILD_DIR` (default `.\build\`). Python is required (the
   build fails without it — encoding guard `tools/check_encoding.py`).
 - `plugins.cfg` (`name=on|off`, 21 on / 11 off) decides which plugins are
-  built and shipped; `translations/languages.cfg` (`enabled = on|off`, 8 of
-  11 on — zh-CN, ru, uk off) which languages. Both are validated and the
+  built and shipped; `translations/languages.cfg` (`enabled = on|off`, all
+  11 on since 549) which languages. Both are validated and the
   output tree reconciled on every run.
 - Solution: `src/vcxproj/salamand.sln`, 82 projects. Plugin project:
   `src/plugins/<name>/vcxproj/<name>.vcxproj` (+ `lang_<name>.vcxproj`),

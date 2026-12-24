@@ -10,6 +10,7 @@
 #include "mainwnd.h"
 #include "salinflt.h"
 #include "salmsgwrap.h" // feature 121: SalMenuLabelToTitle
+#include "salplural.h"  // feature 549: SalPluralValue
 
 //****************************************************************************
 //
@@ -419,6 +420,7 @@ int ExpandPluralString(char* lpOut, int nOutMax, const char* lpFmt, int nParCoun
     char* output = lpOut;
     char* outputNullTerm = lpOut + nOutMax - 1;
     int actParIndex = 0;
+    BOOL byLastDigits = SalPluralByLastDigits(LanguageID, lpFmt); // feature 549: 21 in Russian and Ukrainian
 
     struct CAuxParUsed
     {
@@ -498,6 +500,8 @@ int ExpandPluralString(char* lpOut, int nOutMax, const char* lpFmt, int nParCoun
                             return (int)(output - lpOut);
                         }
                     }
+
+                    arg = SalPluralValue(arg, byLastDigits);
 
                     while (*input != '}' && *input != 0)
                     {

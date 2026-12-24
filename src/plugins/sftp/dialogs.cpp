@@ -1108,6 +1108,32 @@ static BOOL ConnectReadFields(HWND hwnd, CSFTPServer* s, const CSFTPServer* sele
 //   QC_ITEM (-1) = the "Quick Connect" pseudo-row; >= 0 = index into Config.Bookmarks.
 #define QC_ITEM (-1)
 
+// feature 549: the text of a menu command as a window title: "&Organize Bookmarks..." -> "Organize Bookmarks",
+// also with the access key in brackets behind the text, as Chinese has it. UTF-8, cut at a whole character.
+static void MenuTextToTitle(const char* menu, char* title, int titleSize)
+{
+    int n = 0;
+    for (const char* s = menu; *s != 0 && n < titleSize - 1; s++)
+    {
+        if (s[0] == '(' && s[1] == '&' && s[2] > ' ' && s[3] == ')')
+            s += 3;
+        else if (*s != '&')
+            title[n++] = *s;
+        else if (s[1] == '&') // "&&" is a written ampersand
+            title[n++] = *s++;
+    }
+    title[n] = 0;
+    if (n == titleSize - 1)
+    {
+        while (n > 0 && (title[n - 1] & 0xC0) == 0x80)
+            n--;
+        title[n > 0 ? n - 1 : 0] = 0;
+    }
+    n = (int)strlen(title);
+    while (n > 0 && (title[n - 1] == '.' || title[n - 1] == ' '))
+        title[--n] = 0;
+}
+
 static void ConnectFillBookmarkList(HWND hwnd)
 {
     HWND lb = GetDlgItem(hwnd, IDL_BOOKMARKS);
@@ -1418,8 +1444,12 @@ static INT_PTR CALLBACK ConnectProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
         ConnectFillBookmarkList(hwnd);
         if (d->OrganizeMode)
         {
-            SalSetWindowTextU8(hwnd, LoadStrU8(IDS_MENU_ORGANIZEBOOKMARKS));
-            SalSetDlgItemTextU8(hwnd, IDB_CONNECT, "Close");
+            // feature 549: the title is the menu command without its access key and dots; the button that
+            // keeps the changes is OK as in every other dialog (it was an English "Close" in all languages)
+            char title[300];
+            MenuTextToTitle(LoadStrU8(IDS_MENU_ORGANIZEBOOKMARKS), title, _countof(title));
+            SalSetWindowTextU8(hwnd, title);
+            SalSetDlgItemTextU8(hwnd, IDB_CONNECT, "OK");
         }
         // feature 017 (U3): seed from the last-used entry and select its row.
         // Quick Connect is item 0; a saved bookmark selects its own row.

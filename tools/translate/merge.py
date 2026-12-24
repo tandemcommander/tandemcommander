@@ -35,14 +35,16 @@ from .config import (
     load_enabled_modules,
     load_languages,
 )
-from .layout import dedupe_accelerators, load_control_classes, widen
+from .fit import fit_dialog, load_kinds
+from .layout import dedupe_accelerators, dedupe_bracket_accelerators, load_control_classes, widen
 from .deepl import TARGET_CODES, Client, DeepLError, load_key
 from .match import match, origin_key, section_keys
 from .menucheck import repeated_popup_captions, safe_output
 from .rebrand import find_residue, rebrand
 from .slt import Section, SltFile, load
 from .uicontext import build_contexts, load_symbols
-from .validate import check, duplicate_accelerators, repair
+from .style import house_style
+from .validate import check, duplicate_accelerators, normalize_bracket_accel, repair
 
 DEFAULT_TEMPLATES = "build/tandemcommander/translator/templates"
 
@@ -204,8 +206,10 @@ def build_slt(
     # allowance + dropdowns no longer wall off the free-space scan
     classes = (load_control_classes(module.rh_path.with_name("lang.rc"), module.rh_path)
                if module is not None else None)
+    kinds = load_kinds(module.rh_path.parent) if module is not None else {}
 
     origin: dict[str, str] = {}
+    bracket_keys = TARGET_CODES.get(language.folder, "").startswith("ZH")
 
     out = SltFile(
         exportinfo=list(template.exportinfo),
@@ -232,6 +236,10 @@ def build_slt(
     # .origin sidecars and reported by the coverage table, so nothing is lost
     # for a reviewer -- only the startup interruption for the user.
     out.set_translation_value("SLGINCOMPLETE", "")
+
+    # Feature 549: a control may carry the number of a text (sftp: the Close button and
+    # IDS_PLUGINNAME are both 1); a pin of that text is not meant for the control.
+    string_texts = {row.entry_id: row.text for s in template.sections if s.kind == "STRINGTABLE" for row in s.rows}
 
     for tpl_section in template.sections:
         section = Section(kind=tpl_section.kind, number=tpl_section.number)
@@ -284,6 +292,9 @@ def build_slt(
             # the engine cannot get right from context alone.
             if overrides:
                 symbol = symbols.get(tpl_row.entry_id) if tpl_row.entry_id is not None else None
+                if (symbol is not None and symbol.startswith("IDS_") and tpl_section.kind != "STRINGTABLE"
+                        and string_texts.get(tpl_row.entry_id, tpl_row.text) != tpl_row.text):
+                    symbol = None
                 forced = None
                 if symbol is not None and symbol in overrides:
                     forced = overrides[symbol]
@@ -313,6 +324,12 @@ def build_slt(
                 cov.rebranded += 1
                 text = rebranded
 
+            if kind != SKIP:
+                text = house_style(language.folder, text)
+            # Feature 549: a key in front of a Chinese letter cannot be typed.
+            if bracket_keys and kind != SKIP:
+                text = normalize_bracket_accel(tpl_row.text, text)
+
             section.rows.append(type(tpl_row)(numbers=numbers, text=text))
             if kind in (HUMAN, SKIP):
                 # A human translation is untouchable in full, accelerator
@@ -323,7 +340,8 @@ def build_slt(
 
         # Grow controls the translation outgrew, before the accelerator check.
         if section.kind == "DIALOG":
-            cov.widened += len(widen(section, classes))
+            changed = fit_dialog(section, kinds, language.folder)  # feature 549, only for its languages
+            cov.widened += len(widen(section, classes)) if changed is None else changed
 
         # Windows cycles between controls that share an accelerator instead of
         # activating one, so a duplicate within a dialog or menu is a real
@@ -333,7 +351,12 @@ def build_slt(
         # changes no wording, so it is done automatically; whatever cannot be
         # resolved that way is still reported for a human to reword.
         if section.kind in ("DIALOG", "MENU", "STRINGTABLE"):
-            cov.reaccel += len(dedupe_accelerators(section, frozen_rows))
+            if bracket_keys:
+                if section.kind == "DIALOG":
+                    cov.reaccel += len(dedupe_bracket_accelerators(
+                        section, [r.text for r in tpl_section.rows], frozen_rows))
+            else:
+                cov.reaccel += len(dedupe_accelerators(section, frozen_rows))
             dups = duplicate_accelerators([r.text for r in section.rows])
             if dups:
                 cov.dup_accel.append(
@@ -397,6 +420,7 @@ def run(
     retranslate: bool = False,
     redo_machine: bool = False,
     formality: str = "prefer_less",
+    journal: Path | None = None,
 ) -> int:
     missing = [m.name for m in modules if not (templates_dir / f"{m.name}.slt").is_file()]
     if missing:
@@ -422,7 +446,7 @@ def run(
     def translation_client():
         nonlocal client
         if client is None:
-            client = Client(key=load_key(key_file), formality=formality)
+            client = Client(key=load_key(key_file), formality=formality, journal=journal)
             usage = client.usage()
             print(f"DeepL quota: {usage.remaining:,} of {usage.limit:,} characters remaining")
         return client
@@ -581,6 +605,11 @@ def main(argv: list[str] | None = None) -> int:
              "formal, so new strings are best translated with prefer_more (245)",
     )
     ap.add_argument(
+        "--journal", type=Path, default=None, metavar="FILE",
+        help="keep every answer of DeepL in FILE as it arrives and take it from there: a "
+             "large run that stops half-way then goes on without paying twice (549)",
+    )
+    ap.add_argument(
         "--retranslate",
         action="store_true",
         help="ignore existing translations and translate the selected modules "
@@ -662,7 +691,7 @@ def main(argv: list[str] | None = None) -> int:
     return run(
         languages, modules, templates_dir, args.dry_run, args.key_file,
         args.budget, args.redo_accelerators, args.retranslate,
-        args.redo_machine, args.formality,
+        args.redo_machine, args.formality, args.journal,
     )
 
 

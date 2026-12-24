@@ -979,7 +979,7 @@ CFilesWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         // differently stored names; inform the user once (after the listing is done)
         if (GetEquivalentPairNoticeName()[0] != 0)
         {
-            char buf[SAL_FIND_NAME_U8 + 300];
+            char buf[SAL_FIND_NAME_U8 + 1200]; // the sentences take 600 bytes in Russian (feature 549)
             // feature 042: LoadStrU8, not LoadStr. The name is UTF-8; a template
             // in the machine's legacy codepage would make the composed string
             // invalid UTF-8, and CMessageBox accepts its wide drawing path only

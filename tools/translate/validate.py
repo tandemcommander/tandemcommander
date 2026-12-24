@@ -91,6 +91,24 @@ def split_accel(text: str) -> tuple[str, str | None]:
     return text, None
 
 
+#: Parts of a text whose letters are never an access key: a placeholder, an escape,
+#: a variable and the forms of a plural text. ``%&s`` is a broken format (feature 549).
+_NO_KEY = re.compile(_PLACEHOLDER.pattern + r"|%\d+|\\[nrt\\]|\$[(\[][^)\]]*[)\]]|\{[^}]*\}")
+_CYRILLIC = re.compile("[\u0400-\u04ff]")
+
+
+def key_spots(text: str) -> list[int]:
+    """Positions of ``text`` that may carry an access key, in text order.
+
+    In a text with Cyrillic letters only those count: the Russian and Ukrainian
+    menus have Cyrillic keys, a Latin letter there is a name (``Git``, ``FTP``).
+    """
+    barred = {i for m in _NO_KEY.finditer(text) for i in range(*m.span())}
+    spots = [i for i, ch in enumerate(text) if ch.isalnum() and i not in barred]
+    own = [i for i in spots if _CYRILLIC.match(text[i])]
+    return own or spots
+
+
 def reinsert_accel(text: str, letter: str | None) -> str:
     """Re-apply the accelerator to translated text.
 
@@ -102,14 +120,44 @@ def reinsert_accel(text: str, letter: str | None) -> str:
     """
     if not letter:
         return text
-    lowered = text.lower()
-    for m in re.finditer(re.escape(letter.lower()), lowered):
-        if m.start() > 0 and text[m.start() - 1] == "&":
+    spots = key_spots(text)
+    for pos in spots:
+        if text[pos].lower() != letter.lower():
+            continue
+        if pos > 0 and text[pos - 1] == "&":
             continue  # already part of a literal '&&'
-        return text[: m.start()] + "&" + text[m.start() :]
-    m = re.search(r"[^\W_]", text, re.UNICODE)
-    pos = m.start() if m else 0
+        return text[:pos] + "&" + text[pos:]
+    pos = spots[0] if spots else 0
     return text[:pos] + "&" + text[pos:]
+
+
+#: Where the bracket form goes: before closing dots, colons and spaces.
+_BRACKET_TAIL = re.compile(r"(?:\.{3}|\u2026|[:\uff1a]|\s|\\[nr])*$")
+
+
+def bracket_accel(text: str, letter: str | None) -> str:
+    """Chinese access keys (feature 549): ``\u590d\u5236(&C)...``, as Windows writes them.
+
+    A Chinese letter cannot be typed as an access key, so the Latin letter of the
+    English text stands in brackets behind the text - before trailing dots or a
+    colon, and before the shortcut label. ``text`` has no marker yet.
+    """
+    if not letter or not (letter.isascii() and letter.isalnum()):
+        return text
+    body, tail = split_shortcut(text)
+    at = _BRACKET_TAIL.search(body).start()
+    return f"{body[:at]}(&{letter.upper()}){body[at:]}{tail}"
+
+
+def normalize_bracket_accel(english: str, translated: str) -> str:
+    """Turn a marker in front of a non-ASCII letter into the bracket form."""
+    clean, marked = split_accel(split_shortcut(translated)[0])
+    if marked is None or marked.isascii():
+        return translated
+    letter = split_accel(split_shortcut(english)[0])[1]
+    if letter is None or not (letter.isascii() and letter.isalnum()):
+        return translated
+    return bracket_accel(clean + split_shortcut(translated)[1], letter)
 
 
 def repair(english: str, translated: str) -> str:

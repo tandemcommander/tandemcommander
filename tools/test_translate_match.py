@@ -19,6 +19,7 @@ import os
 import sys
 import tempfile
 import unittest
+from types import SimpleNamespace
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -211,6 +212,21 @@ class PopupIdentity(unittest.TestCase):
         plan, _ = M.match(slt('[MENU 3]\n10,0,"Open"\n'),
                           slt('[MENU 3]\n10,0,"Open"\n10,1,"Otevřít"\n'), {})
         self.assertEqual(plan[("MENU", 3, 10)], ("human", "Otevřít"))
+
+
+class PinOfAText(unittest.TestCase):
+    def test_pin_of_a_text_leaves_a_control_with_its_number(self):  # feature 549, sftp
+        en = ['[DIALOG 5]\n100,50,0,"Error"\n1,5,5,50,14,0,"Close"\n2,5,25,50,14,0,"SFTP"\n',
+              '[STRINGTABLE 1]\n1,0,"SFTP"\n2,0,"SFTP"\n']
+        cs = [t.replace(',0,"', ',1,"').replace("Close", "Zavřít") for t in en]
+        with tempfile.TemporaryDirectory() as tmp:
+            t = Path(tmp) / "m" / "lang"
+            t.mkdir(parents=True)
+            (t / "lang.rh").write_text("#define IDS_NAME 1\n#define IDS_OTHER 2\n", encoding="utf-8")
+            (t / "lang.rc").write_text("", encoding="utf-8")
+            out, _, _ = build(slt(*en), slt(*cs), module=SimpleNamespace(name="m", rh_path=t / "lang.rh"),
+                              overrides={"IDS_NAME": "Klient", "IDS_OTHER": "Jiný"})
+        self.assertEqual([[r.text for r in s.rows] for s in out.sections], [["Error", "Zavřít", "Jiný"], ["Klient", "Jiný"]])
 
 
 EN_STR = """[STRINGTABLE 1]

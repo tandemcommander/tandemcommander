@@ -41,7 +41,7 @@
 
 ## Phase 6: User Story 4 - the papers (P3)
 
-- [ ] T017 [P] [US4] `README.md`, `CLAUDE.md`, `architecture/12-project-reference.md`, `translations/languages.cfg`, `translations/readme.txt`, `tools/translate/README.md`
+- [ ] T017 [P] [US4] What the program shows about the origin of a translation stays true (`translations/languages.cfg`, FR-012); `README.md`, `CLAUDE.md`, `architecture/12-project-reference.md`, `translations/languages.cfg`, `translations/readme.txt`, `tools/translate/README.md`
 - [ ] T018 [P] [US4] `setup/tandemcommander.iss`: Russian, Ukrainian, Chinese; its own message in them
 
 ## Phase 7: Polish

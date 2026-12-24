@@ -1255,7 +1255,7 @@ enum CUploadType
     utOnlyTestFileSize,      // tests whether the file is fully uploaded (based on matching file size)
 };
 
-#define FTPWORKER_ERRDESCR_BUFSIZE 200             // buffer size of CFTPWorker::ErrorDescr
+#define FTPWORKER_ERRDESCR_BUFSIZE 600             // (200 cut a sentence in Cyrillic letters, feature 549) buffer size of CFTPWorker::ErrorDescr
 #define FTPWORKER_BYTESTOWRITEONSOCKETPREALLOC 512 // how many bytes to preallocate for writing (so that another write does not allocate unnecessarily due to a 1-byte overflow)
 #define FTPWORKER_BYTESTOREADONSOCKET 1024         // minimum number of bytes to read from the socket at once (also allocate the buffer for read data)
 #define FTPWORKER_BYTESTOREADONSOCKETPREALLOC 512  // how many bytes to preallocate for reading (so that another read does not immediately allocate again)

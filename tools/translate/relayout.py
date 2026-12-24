@@ -32,6 +32,7 @@ from pathlib import Path
 
 from . import REPO_ROOT
 from .config import ConfigError, load_enabled_modules, load_languages
+from .fit import Controls, fit_dialog, load_kinds
 from .layout import ControlClasses, load_control_classes, widen
 from .slt import load
 
@@ -42,7 +43,8 @@ def default_templates_dir() -> Path:
 
 
 def relayout_file(template_path: Path, target_path: Path, write: bool,
-                  classes: ControlClasses | None = None) -> tuple[int, int, list[str]]:
+                  classes: ControlClasses | None = None,
+                  kinds: dict[int, Controls] | None = None) -> tuple[int, int, list[str]]:
     """Copy dialog geometry from the template into the target ``.slt``.
 
     Returns ``(rows_changed, controls_widened, problems)``. Text is never read
@@ -81,7 +83,8 @@ def relayout_file(template_path: Path, target_path: Path, write: bool,
             if new_numbers != row.numbers:
                 row.numbers = new_numbers
                 changed += 1
-        widened += len(widen(section, classes))
+        fitted = fit_dialog(section, kinds or {}, target_path.parent.name)
+        widened += len(widen(section, classes)) if fitted is None else fitted
 
     if problems:
         return 0, 0, problems
@@ -124,6 +127,7 @@ def main(argv: list[str] | None = None) -> int:
     # glyph allowance, dropdowns stop walling off the free-space scan (063)
     rh_path = modules[args.module].rh_path
     classes = load_control_classes(rh_path.with_name("lang.rc"), rh_path)
+    kinds = load_kinds(rh_path.parent)
     if args.languages:
         wanted = set(args.languages)
         languages = [l for l in languages if l.folder in wanted]
@@ -144,7 +148,7 @@ def main(argv: list[str] | None = None) -> int:
         if not target.is_file():
             print(f"  {language.folder:20s} (no {args.module}.slt)")
             continue
-        changed, widened, problems = relayout_file(template_path, target, not args.dry_run, classes)
+        changed, widened, problems = relayout_file(template_path, target, not args.dry_run, classes, kinds)
         if problems:
             failures.extend(problems)
             print(f"  {language.folder:20s} REFUSED")

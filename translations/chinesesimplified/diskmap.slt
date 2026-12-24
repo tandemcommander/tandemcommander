@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\diskmap\diskmap.atp"
 TEXTVERSION,"1.12 (x64)"
-VERSION,"1,1,2,184"
+VERSION,"1,1,2,200"
 
 [TRANSLATION]
 LANGID,2052
@@ -39,6 +39,7 @@ COMMENT,"简体中文版"
 35,1,"显示磁盘映像(&D)"
 40,1,"你要关闭磁盘映像吗？"
 41,1,"不要再次显示此消息并关闭磁盘映像不再询问"
+47,1,"内存不足，无法显示磁盘占用图..."
 
 [STRINGTABLE 1]
 48,1,"磁盘映像"
@@ -75,4 +76,8 @@ COMMENT,"简体中文版"
 77,1,"字节"
 78,1,"字节"
 79,1,"字节"
+
+[STRINGTABLE 3]
+80,1,"无法对此名称使用 Windows 命令"
+81,1,"Windows 和其他程序将此项目的名称识别为另一个名称，因此可能会打开另一个项目:\n\n%s\n\n未执行任何操作。请先重命名该项目。"
 

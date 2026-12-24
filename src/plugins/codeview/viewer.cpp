@@ -909,7 +909,7 @@ void CViewerWindow::SelectEncoding(int encoding, int table, BOOL remember)
     RefreshChecks();
     if (Intake.InvalidBytes > 0)
     {
-        char msg[256];
+        char msg[600];
         _snprintf_s(msg, _TRUNCATE, LoadStrU8(IDS_ENCODING_INVALID), Intake.InvalidBytes);
         SalamanderGeneral->SalMessageBox(HWindow, msg, LoadStrU8(IDS_PLUGINNAME), MB_OK | MB_ICONINFORMATION);
     }

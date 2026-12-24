@@ -26,7 +26,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from .slt import Row, Section
-from .validate import split_shortcut
+from .validate import key_spots, split_shortcut
 
 #: Right-hand margin kept clear inside the dialog, in dialog units.
 MARGIN = 4
@@ -256,6 +256,7 @@ def _candidates(body: str, taken: set[str]) -> list[int]:
     cannot type on their own keyboard layout is not much of an accelerator.
     """
     plain = body.replace("&", "")
+    usable = set(key_spots(plain))  # not a letter of %s, \\n, $(Name), {form|...} (feature 549)
     word_start: list[int] = []
     inner: list[int] = []
     prev_sep = True
@@ -263,7 +264,7 @@ def _candidates(body: str, taken: set[str]) -> list[int]:
         if not ch.isalnum():
             prev_sep = True
             continue
-        if ch.lower() not in taken:
+        if i in usable and ch.lower() not in taken:
             (word_start if prev_sep else inner).append(i)
         prev_sep = False
 
@@ -272,6 +273,52 @@ def _candidates(body: str, taken: set[str]) -> list[int]:
         return (0 if ch.isascii() else 1, i)
 
     return sorted(word_start, key=rank) + sorted(inner, key=rank)
+
+
+#: The bracket form of a Chinese access key, ``(&C)`` (feature 549).
+_BRACKET = re.compile(r"\(&([A-Za-z0-9])\)")
+
+
+def dedupe_bracket_accelerators(
+    section: Section, english: list[str], frozen_rows: set[int] | None = None
+) -> list[str]:
+    """Distinct letters for the bracketed keys ``(&C)`` of one dialog.
+
+    The letter is not a letter of the Chinese text, so it can be any: the English
+    one is kept unless a row translated by people already uses it, then another
+    letter of the English text, then any free letter or digit. For dialogs only: a
+    menu or string section holds many menus, whose English letters are distinct
+    where they have to be.
+    """
+    frozen_rows = frozen_rows or set()
+
+    def key_of(text: str) -> str | None:
+        body, _ = split_shortcut(text)
+        at = _accel_index(body)
+        return body[at].lower() if at is not None else None
+
+    taken = {key_of(r.text) for i, r in enumerate(section.rows) if i in frozen_rows}
+    changed: list[str] = []
+    pending: list[int] = []
+    movable = [i for i, r in enumerate(section.rows)
+               if i not in frozen_rows and _BRACKET.search(r.text)]
+    for i in movable:
+        key = key_of(section.rows[i].text)
+        if key in taken:
+            pending.append(i)
+        else:
+            taken.add(key)
+    for i in pending:
+        row = section.rows[i]
+        source = [c.lower() for c in split_shortcut(english[i])[0] if c.isascii() and c.isalnum()]
+        free = next((c for c in source + list("abcdefghijklmnopqrstuvwxyz0123456789") if c not in taken), None)
+        if free is None:
+            continue
+        taken.add(free)
+        new_text = _BRACKET.sub(f"(&{free.upper()})", row.text, count=1)
+        changed.append(f"{row.entry_id}: {row.text!r} -> {new_text!r}")
+        row.text = new_text
+    return changed
 
 
 def dedupe_accelerators(section: Section, frozen_rows: set[int] | None = None) -> list[str]:
@@ -336,8 +383,9 @@ def dedupe_accelerators(section: Section, frozen_rows: set[int] | None = None) -
         # hand-curated choice survives), then other spellings of the same
         # letter, then any free letter.
         current = plain[at_plain].lower() if at_plain < len(plain) else ""
-        order = [at_plain] if at_plain < len(plain) else []
-        order += [p for p in range(len(plain))
+        usable = key_spots(plain)
+        order = [at_plain] if at_plain in usable else []
+        order += [p for p in usable
                   if p != at_plain and plain[p].lower() == current]
         order += [p for p in spots if p not in order]
         for pos in order:
