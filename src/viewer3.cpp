@@ -120,7 +120,7 @@ void CViewerWindow::SetViewerCaption()
         free(captionW);
     }
     else // not valid UTF-8 (transitional): keep the legacy path
-        SetWindowText(HWindow, caption);
+        SalSetWindowTextU8(HWindow, caption);
 }
 
 //
@@ -792,7 +792,7 @@ CViewerWindow::WindowProcBody(UINT uMsg, WPARAM wParam, LPARAM lParam)
         if (FileName != NULL)
             SetViewerCaption();
 
-        HToolTip = CreateWindowEx(0, TOOLTIPS_CLASS, NULL, TTS_NOPREFIX,
+        HToolTip = SalCreateWindowExU8(0, TOOLTIPS_CLASS, NULL, TTS_NOPREFIX,
                                   CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT,
                                   NULL, NULL, HInstance, NULL);
 
@@ -833,7 +833,7 @@ CViewerWindow::WindowProcBody(UINT uMsg, WPARAM wParam, LPARAM lParam)
         UINT lenW = drag > 0 ? DragQueryFileW((HDROP)wParam, 0, NULL, 0) : 0;
         if (lenW >= SAL_MAX_PATH_W)
         {
-            SalMessageBoxViewerPaintBlocked(HWindow, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_ERRORTITLE),
+            SalMessageBoxViewerPaintBlocked(HWindow, LoadStrU8(IDS_TOOLONGPATH), LoadStrU8(IDS_ERRORTITLE),
                                             MB_OK | MB_ICONEXCLAMATION);
         }
         else if (lenW > 0)
@@ -1189,7 +1189,7 @@ CViewerWindow::WindowProcBody(UINT uMsg, WPARAM wParam, LPARAM lParam)
             if (fileW.Get() == NULL || file.Get() == NULL)
             {
                 TRACE_E(LOW_MEMORY);
-                SalMessageBox(HWindow, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                SalMessageBox(HWindow, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
                 return 0;
             }
             // the viewed file's folder, when the dialog takes it (a classic path of 259 units, was 259 bytes)
@@ -1241,7 +1241,7 @@ CViewerWindow::WindowProcBody(UINT uMsg, WPARAM wParam, LPARAM lParam)
             if (fileName.Get() == NULL)
             {
                 TRACE_E(LOW_MEMORY);
-                SalMessageBox(HWindow, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                SalMessageBox(HWindow, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
                 return 0;
             }
             int enumFileNamesLastFileIndex = EnumFileNamesLastFileIndex;
@@ -1382,7 +1382,7 @@ CViewerWindow::WindowProcBody(UINT uMsg, WPARAM wParam, LPARAM lParam)
             if (setWait)
                 oldCur = SetCursor(LoadCursor(NULL, IDC_WAIT));
 
-            CreateSafeWaitWindow(LoadStr(IDS_SEARCHINGTEXTESC), LoadStr(IDS_VIEWERTITLE), 1000, TRUE, HWindow);
+            CreateSafeWaitWindow(LoadStrU8(IDS_SEARCHINGTEXTESC), LoadStrU8(IDS_VIEWERTITLE), 1000, TRUE, HWindow);
             GetAsyncKeyState(VK_ESCAPE); // init GetAsyncKeyState - see help
 
             // let Prepare() open the file just once and close it ourselves at the end
@@ -1502,8 +1502,8 @@ CViewerWindow::WindowProcBody(UINT uMsg, WPARAM wParam, LPARAM lParam)
                                             {
                                                 if (foundLen == 0)
                                                 {
-                                                    SalMessageBox(HWindow, LoadStr(IDS_EMPTYMATCH),
-                                                                  LoadStr(IDS_FINDTITLE),
+                                                    SalMessageBox(HWindow, LoadStrU8(IDS_EMPTYMATCH),
+                                                                  LoadStrU8(IDS_FINDTITLE),
                                                                   MB_OK | MB_ICONINFORMATION);
                                                     noNotFound = TRUE;
                                                     break;
@@ -1516,7 +1516,7 @@ CViewerWindow::WindowProcBody(UINT uMsg, WPARAM wParam, LPARAM lParam)
                                         }
                                         else // error - low memory
                                         {
-                                            SalMessageBox(HWindow, RegExp.GetLastErrorText(), LoadStr(IDS_FINDTITLE),
+                                            SalMessageBox(HWindow, RegExp.GetLastErrorText(), LoadStrU8(IDS_FINDTITLE),
                                                           MB_OK | MB_ICONEXCLAMATION);
                                             noNotFound = TRUE;
                                             break;
@@ -1625,8 +1625,8 @@ CViewerWindow::WindowProcBody(UINT uMsg, WPARAM wParam, LPARAM lParam)
                                             {
                                                 if (foundLen == 0)
                                                 {
-                                                    SalMessageBox(HWindow, LoadStr(IDS_EMPTYMATCH),
-                                                                  LoadStr(IDS_FINDTITLE),
+                                                    SalMessageBox(HWindow, LoadStrU8(IDS_EMPTYMATCH),
+                                                                  LoadStrU8(IDS_FINDTITLE),
                                                                   MB_OK | MB_ICONINFORMATION);
                                                     noNotFound = TRUE;
                                                     break;
@@ -1639,7 +1639,7 @@ CViewerWindow::WindowProcBody(UINT uMsg, WPARAM wParam, LPARAM lParam)
                                         }
                                         else // error - low memory
                                         {
-                                            SalMessageBox(HWindow, RegExp.GetLastErrorText(), LoadStr(IDS_FINDTITLE),
+                                            SalMessageBox(HWindow, RegExp.GetLastErrorText(), LoadStrU8(IDS_FINDTITLE),
                                                           MB_OK | MB_ICONEXCLAMATION);
                                             noNotFound = TRUE;
                                             break;
@@ -1680,7 +1680,7 @@ CViewerWindow::WindowProcBody(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     }
                     else
                         strcpy(buf, RegExp.GetLastErrorText());
-                    SalMessageBox(HWindow, buf, LoadStr(IDS_FINDTITLE), MB_OK | MB_ICONEXCLAMATION);
+                    SalMessageBox(HWindow, buf, LoadStrU8(IDS_FINDTITLE), MB_OK | MB_ICONEXCLAMATION);
                     noNotFound = TRUE;
                 }
             }
@@ -1914,8 +1914,8 @@ CViewerWindow::WindowProcBody(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 MSG msg; // discard the buffered ESC
                 while (PeekMessage(&msg, NULL, WM_KEYFIRST, WM_KEYLAST, PM_REMOVE))
                     ;
-                SalMessageBox(HWindow, LoadStr(IDS_FINDTERMINATEDBYUSER),
-                              LoadStr(IDS_INFOTITLE), MB_OK | MB_ICONINFORMATION | MSGBOXEX_SILENT);
+                SalMessageBox(HWindow, LoadStrU8(IDS_FINDTERMINATEDBYUSER),
+                              LoadStrU8(IDS_INFOTITLE), MB_OK | MB_ICONINFORMATION | MSGBOXEX_SILENT);
                 found = -1;
                 noNotFound = TRUE;
             }
@@ -1934,7 +1934,7 @@ CViewerWindow::WindowProcBody(UINT uMsg, WPARAM wParam, LPARAM lParam)
                         msgId = IDS_VIEWERFIND_NOTINCP;
                     _snprintf_s(buff, _TRUNCATE, LoadStrU8(msgId), FindDialog.Text);
                     SalU8TrimIncompleteTail(buff);
-                    SalMessageBox(HWindow, buff, LoadStr(IDS_FINDTITLE), MB_OK | MB_ICONINFORMATION | MSGBOXEX_SILENT);
+                    SalMessageBox(HWindow, buff, LoadStrU8(IDS_FINDTITLE), MB_OK | MB_ICONINFORMATION | MSGBOXEX_SILENT);
                 }
             }
             else
@@ -2047,7 +2047,7 @@ CViewerWindow::WindowProcBody(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 if (fileNameW.Get() == NULL || fileName.Get() == NULL || tmpFile.Get() == NULL || path.Get() == NULL)
                 {
                     TRACE_E(LOW_MEMORY);
-                    SalMessageBox(HWindow, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                    SalMessageBox(HWindow, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
                     return 0;
                 }
 
@@ -2081,7 +2081,7 @@ CViewerWindow::WindowProcBody(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     int errTextID;
                     if (!SalGetFullName(fileName, &errTextID, NULL, NULL, NULL, fileName.Size()))
                     {
-                        SalMessageBox(HWindow, LoadStr(errTextID), LoadStr(IDS_ERRORTITLE),
+                        SalMessageBox(HWindow, LoadStrU8(errTextID), LoadStrU8(IDS_ERRORTITLE),
                                       MB_OK | MB_ICONEXCLAMATION);
                         goto ENTER_AGAIN;
                     }
@@ -2091,15 +2091,15 @@ CViewerWindow::WindowProcBody(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
                     if (attr != 0xFFFFFFFF && (attr & FILE_ATTRIBUTE_DIRECTORY))
                     {
-                        SalMessageBox(HWindow, LoadStr(IDS_NAMEALREADYUSEDFORDIR),
-                                      LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                        SalMessageBox(HWindow, LoadStrU8(IDS_NAMEALREADYUSEDFORDIR),
+                                      LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
                         goto ENTER_AGAIN;
                     }
                     if (attr != 0xFFFFFFFF)
                     {
                         CSalHeapString text; // feature 172: the whole UTF-8 name (MAX_PATH + 300 could cut it)
                         text.Printf(LoadStrU8(IDS_FILEALREADYEXIST), fileName.Get());
-                        int res = SalMessageBox(HWindow, text.Size() > 0 ? text.Get() : fileName.Get(), LoadStr(IDS_VIEWERTITLE),
+                        int res = SalMessageBox(HWindow, text.Size() > 0 ? text.Get() : fileName.Get(), LoadStrU8(IDS_VIEWERTITLE),
                                                 MB_YESNOCANCEL | MB_ICONQUESTION | MB_DEFBUTTON2);
                         if (res == IDNO)
                             goto ENTER_AGAIN;
@@ -2140,7 +2140,7 @@ CViewerWindow::WindowProcBody(UINT uMsg, WPARAM wParam, LPARAM lParam)
                                         DWORD err = GetLastError();
                                         SetCursor(oldCur);
                                         SalMessageBox(HWindow, GetErrorText(err),
-                                                      LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                                                      LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
                                         off = -1; // not complete
                                     }
                                 }
@@ -2157,7 +2157,7 @@ CViewerWindow::WindowProcBody(UINT uMsg, WPARAM wParam, LPARAM lParam)
                                         DWORD err = GetLastError();
                                         SetCursor(oldCur);
                                         SalMessageBox(HWindow, GetErrorText(err),
-                                                      LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                                                      LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
                                         break;
                                     }
                                     off += len;
@@ -2171,7 +2171,7 @@ CViewerWindow::WindowProcBody(UINT uMsg, WPARAM wParam, LPARAM lParam)
                                     DWORD err = GetLastError();
                                     SetCursor(oldCur);
                                     SalMessageBox(HWindow, GetErrorText(err),
-                                                  LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                                                  LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
                                     complete = FALSE;
                                 }
                                 if (!HANDLES(CloseHandle(file)) && complete && attr != 0xFFFFFFFF)
@@ -2179,7 +2179,7 @@ CViewerWindow::WindowProcBody(UINT uMsg, WPARAM wParam, LPARAM lParam)
                                     DWORD err = GetLastError();
                                     SetCursor(oldCur);
                                     SalMessageBox(HWindow, GetErrorText(err),
-                                                  LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                                                  LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
                                     complete = FALSE;
                                 }
                                 if (!complete)
@@ -2208,14 +2208,14 @@ CViewerWindow::WindowProcBody(UINT uMsg, WPARAM wParam, LPARAM lParam)
                                                 CSalHeapString text;
                                                 text.Printf(LoadStrU8(IDS_VIEWERCOPYKEPTTEMP), fileName.Get(), GetErrorText(err), tmpFile.Get());
                                                 SalMessageBox(HWindow, text.Size() > 0 ? text.Get() : tmpFile.Get(),
-                                                              LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                                                              LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
                                             }
                                             else
                                             {
                                                 if (rr == srrFailedKept)
                                                     SalDeleteFile(tmpFile); // the target is as it was; the temporary file is useless
                                                 SalMessageBox(HWindow, GetErrorText(err),
-                                                              LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                                                              LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
                                             }
                                         }
                                     }
@@ -2237,7 +2237,7 @@ CViewerWindow::WindowProcBody(UINT uMsg, WPARAM wParam, LPARAM lParam)
                                     SalDeleteFile(tmpFile);
                                 SetCursor(oldCur);
                                 SalMessageBox(HWindow, GetErrorText(err),
-                                              LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                                              LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
                             }
                             SetCursor(oldCur);
                         }
@@ -2246,7 +2246,7 @@ CViewerWindow::WindowProcBody(UINT uMsg, WPARAM wParam, LPARAM lParam)
                             DWORD err = GetLastError();
                             SetCursor(oldCur);
                             SalMessageBox(HWindow, GetErrorText(err),
-                                          LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                                          LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
                         }
                     }
                 }
@@ -3827,7 +3827,7 @@ CViewerWindow::WindowProcBody(UINT uMsg, WPARAM wParam, LPARAM lParam)
                         miU.fType = MFT_STRING;
                         miU.wID = unicodeCodings[i].ID;
                         miU.dwTypeData = (char*)unicodeCodings[i].Name;
-                        InsertMenuItem(subMenu, i, TRUE, &miU);
+                        SalInsertMenuItemInfoU8(subMenu, i, TRUE, &miU);
                         count++;
                     }
 
@@ -3848,33 +3848,33 @@ MENU_TEMPLATE_ITEM ViewerCodingMenu[] =
                     mi.fMask = MIIM_TYPE | MIIM_ID;
                     mi.fType = MFT_STRING;
                     mi.wID = CM_RECOGNIZE_CODEPAGE;
-                    mi.dwTypeData = LoadStr(IDS_VIEWERAUTOCODING);
-                    InsertMenuItem(subMenu, 0, TRUE, &mi);
+                    mi.dwTypeData = LoadStrU8(IDS_VIEWERAUTOCODING);
+                    SalInsertMenuItemInfoU8(subMenu, 0, TRUE, &mi);
                     count++;
 
                     mi.fMask = MIIM_TYPE;
                     mi.fType = MFT_SEPARATOR;
-                    InsertMenuItem(subMenu, 1, TRUE, &mi);
+                    SalInsertMenuItemInfoU8(subMenu, 1, TRUE, &mi);
                     count++;
 
                     // append another separator at the end of the submenu
-                    InsertMenuItem(subMenu, count++, TRUE, &mi);
+                    SalInsertMenuItemInfoU8(subMenu, count++, TRUE, &mi);
 
                     // now append the rest of the commands
                     mi.fMask = MIIM_TYPE | MIIM_ID;
                     mi.fType = MFT_STRING;
 
                     mi.wID = CM_SETDEFAULT_CODING;
-                    mi.dwTypeData = LoadStr(IDS_VIEWERSETDEFAULTCODING);
-                    InsertMenuItem(subMenu, count++, TRUE, &mi);
+                    mi.dwTypeData = LoadStrU8(IDS_VIEWERSETDEFAULTCODING);
+                    SalInsertMenuItemInfoU8(subMenu, count++, TRUE, &mi);
 
                     mi.wID = CM_NEXTCODING;
-                    mi.dwTypeData = LoadStr(IDS_VIEWERNEXTCODING);
-                    InsertMenuItem(subMenu, count++, TRUE, &mi);
+                    mi.dwTypeData = LoadStrU8(IDS_VIEWERNEXTCODING);
+                    SalInsertMenuItemInfoU8(subMenu, count++, TRUE, &mi);
 
                     mi.wID = CM_PREVCODING;
-                    mi.dwTypeData = LoadStr(IDS_VIEWERPREVIOUSCODING);
-                    InsertMenuItem(subMenu, count++, TRUE, &mi);
+                    mi.dwTypeData = LoadStrU8(IDS_VIEWERPREVIOUSCODING);
+                    SalInsertMenuItemInfoU8(subMenu, count++, TRUE, &mi);
                 }
 
                 CheckMenuItem(subMenu, CM_RECOGNIZE_CODEPAGE, MF_BYCOMMAND | (CodePageAutoSelect ? MF_CHECKED : MF_UNCHECKED));

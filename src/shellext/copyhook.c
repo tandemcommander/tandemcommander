@@ -512,7 +512,12 @@ CH_CopyCallback(THIS_ HWND hwnd, UINT wFunc, UINT wFlags,
 
             if (samePIDAndTIDMsg || salBusyMsg)
             {
-                MessageBox(hwnd, text, "Open Salamander", MB_OK | MB_ICONEXCLAMATION);
+                // feature 546: the text is UTF-8 when the code page cannot hold it, else code page
+                WCHAR textW[300];
+                if (MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, text, -1, textW, 300) == 0 &&
+                    MultiByteToWideChar(CP_ACP, 0, text, -1, textW, 300) == 0)
+                    textW[0] = 0;
+                MessageBoxW(hwnd, textW, L"Tandem Commander", MB_OK | MB_ICONEXCLAMATION);
             }
         }
     }

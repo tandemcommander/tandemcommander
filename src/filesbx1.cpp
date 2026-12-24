@@ -409,12 +409,12 @@ void CFilesBox::PaintAllItems(HRGN hUpdateRgn, DWORD drawFlags)
     // highlight the fact that the panel is empty
     if (ItemsCount == 0 && (drawFlags & DRAWFLAG_ICON_ONLY) == 0)
     {
-        char textBuf[300];
+        char textBuf[600];
         textBuf[0] = 0;
         if (!Parent->Is(ptPluginFS) || !Parent->GetPluginFS()->NotEmpty() ||
             !Parent->GetPluginFS()->GetNoItemsInPanelText(textBuf, 300))
         {
-            lstrcpyn(textBuf, LoadStr(IDS_NOITEMSINPANEL), 300);
+            lstrcpyn(textBuf, LoadStrU8(IDS_NOITEMSINPANEL), _countof(textBuf));
         }
         RECT textR = FilesRect;
         textR.bottom = textR.top + FontCharHeight + 4;
@@ -434,7 +434,7 @@ void CFilesBox::PaintAllItems(HRGN hUpdateRgn, DWORD drawFlags)
         int oldTextColor = SetTextColor(HPrivateDC, newColor);
         HFONT hOldFont = (HFONT)SelectObject(HPrivateDC, Font);
         // if it flickers we can measure the text and use ExtTextOut
-        SalDrawTextAcp(HPrivateDC, textBuf, -1,
+        SalDrawTextU8(HPrivateDC, textBuf, -1,
                  &textR, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
         SelectObject(HPrivateDC, hOldFont);
         SetTextColor(HPrivateDC, oldTextColor);
@@ -2005,7 +2005,7 @@ int CFilesBox::GetIndex(int x, int y, BOOL nearest, RECT* labelRect)
                     free(w);
                 }
                 else
-                    SalGetTextExtentPoint32Acp(dc, s, len, &sz); // empty text, or low memory
+                    SalGetTextExtentPoint32U8(dc, s, len, &sz); // empty text, or low memory
             }
             width += 2 + sz.cx + 3;
 
@@ -2250,7 +2250,7 @@ BOOL CFilesBox::ShowHideChilds()
                          NULL, //HMenu
                          HInstance,
                          &BottomBar);
-        HHScrollBar = CreateWindow("scrollbar", "", WS_CHILD | SBS_HORZ | WS_VISIBLE | WS_CLIPSIBLINGS | SBS_HORZ,
+        HHScrollBar = CreateWindowW(L"scrollbar", L"", WS_CHILD | SBS_HORZ | WS_VISIBLE | WS_CLIPSIBLINGS | SBS_HORZ,
                                    0, 0, 0, 0,
                                    BottomBar.HWindow,
                                    NULL, //HMenu
@@ -2268,7 +2268,7 @@ BOOL CFilesBox::ShowHideChilds()
     {
         if (HVScrollBar == NULL)
         {
-            HVScrollBar = CreateWindow("scrollbar", "", WS_CHILD | SBS_VERT | WS_VISIBLE | WS_CLIPSIBLINGS | SBS_VERT,
+            HVScrollBar = CreateWindowW(L"scrollbar", L"", WS_CHILD | SBS_VERT | WS_VISIBLE | WS_CLIPSIBLINGS | SBS_VERT,
                                        0, 0, 0, 0,
                                        HWindow,
                                        NULL, //HMenu

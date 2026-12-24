@@ -1174,7 +1174,7 @@ void GetDirInfo(char* buffer, const char* dir)
             sprintf(buffer, "%s, %s", date, time);
         }
         else
-            sprintf(buffer, "%s, %s", LoadStr(IDS_INVALID_DATEORTIME), LoadStr(IDS_INVALID_DATEORTIME));
+            sprintf(buffer, "%s, %s", LoadStrU8(IDS_INVALID_DATEORTIME), LoadStrU8(IDS_INVALID_DATEORTIME));
     }
     else
         buffer[0] = 0;
@@ -1756,9 +1756,9 @@ DWORD MyEncryptFile(HWND hProgressDlg, char* fileName, DWORD attrs, DWORD finalA
             int ret = IDCANCEL;
             char* data[4];
             data[0] = (char*)&ret;
-            data[1] = LoadStr(IDS_CONFIRMSFILEENCRYPT);
+            data[1] = LoadStrU8(IDS_CONFIRMSFILEENCRYPT);
             data[2] = fileName;
-            data[3] = LoadStr(IDS_ENCRYPTSFILE);
+            data[3] = LoadStrU8(IDS_ENCRYPTSFILE);
             SendMessage(hProgressDlg, WM_USER_DIALOG, 2, (LPARAM)data);
             switch (ret)
             {
@@ -2805,7 +2805,7 @@ COPY_ADS_AGAIN:
                                         ret = IDCANCEL;
                                         char* data[4];
                                         data[0] = (char*)&ret;
-                                        data[1] = LoadStr(IDS_ERRORWRITINGADS);
+                                        data[1] = LoadStrU8(IDS_ERRORWRITINGADS);
                                         if (!SalWToU8(tgtName, -1, nameBuf, nameBuf.Size()))
                                             nameBuf[0] = 0;
                                         CutADSNameSuffix(nameBuf);
@@ -2921,7 +2921,7 @@ COPY_ADS_AGAIN:
                                     int ret = IDCANCEL;
                                     char* data[4];
                                     data[0] = (char*)&ret;
-                                    data[1] = LoadStr(IDS_ERRORREADINGADS);
+                                    data[1] = LoadStrU8(IDS_ERRORREADINGADS);
                                     if (!SalWToU8(srcName, -1, nameBuf, nameBuf.Size()))
                                         nameBuf[0] = 0;
                                     CutADSNameSuffix(nameBuf);
@@ -3045,7 +3045,7 @@ COPY_ADS_AGAIN:
                             ret = IDCANCEL;
                             char* data[4];
                             data[0] = (char*)&ret;
-                            data[1] = LoadStr(IDS_ERROROPENINGADS);
+                            data[1] = LoadStrU8(IDS_ERROROPENINGADS);
                             if (!SalWToU8(tgtName, -1, nameBuf, nameBuf.Size()))
                                 nameBuf[0] = 0;
                             CutADSNameSuffix(nameBuf);
@@ -3118,7 +3118,7 @@ COPY_ADS_AGAIN:
                     ret = IDCANCEL;
                     char* data[4];
                     data[0] = (char*)&ret;
-                    data[1] = LoadStr(IDS_ERROROPENINGADS);
+                    data[1] = LoadStrU8(IDS_ERROROPENINGADS);
                     if (!SalWToU8(srcName, -1, nameBuf, nameBuf.Size()))
                         nameBuf[0] = 0;
                     CutADSNameSuffix(nameBuf);
@@ -3573,7 +3573,7 @@ void DoCopyFileLoopOrig(HANDLE& in, HANDLE& out, void* buffer, int& limitBufferS
                 ret = IDCANCEL;
                 char* data[4];
                 data[0] = (char*)&ret;
-                data[1] = LoadStr(IDS_ERRORWRITINGFILE);
+                data[1] = LoadStrU8(IDS_ERRORWRITINGFILE);
                 data[2] = op->TargetName;
                 if (err == NO_ERROR && read != written)
                     err = ERROR_DISK_FULL;
@@ -3682,7 +3682,7 @@ void DoCopyFileLoopOrig(HANDLE& in, HANDLE& out, void* buffer, int& limitBufferS
             ret = IDCANCEL;
             char* data[4];
             data[0] = (char*)&ret;
-            data[1] = LoadStr(IDS_ERRORREADINGFILE);
+            data[1] = LoadStrU8(IDS_ERRORREADINGFILE);
             data[2] = op->SourceName;
             data[3] = GetErrorText(err);
             SendMessage(hProgressDlg, WM_USER_DIALOG, 0, (LPARAM)data);
@@ -4262,7 +4262,7 @@ BOOL CCopy_Context::HandleReadingErr(int blkIndex, DWORD err, BOOL* copyError, B
         {
             char* data[4];
             data[0] = (char*)&ret;
-            data[1] = LoadStr(IDS_ERRORREADINGFILE);
+            data[1] = LoadStrU8(IDS_ERRORREADINGFILE);
             data[2] = Op->SourceName;
             data[3] = GetErrorText(err);
             SendMessage(HProgressDlg, WM_USER_DIALOG, 0, (LPARAM)data);
@@ -4388,7 +4388,7 @@ BOOL CCopy_Context::HandleWritingErr(int blkIndex, DWORD err, BOOL* copyError, B
         int ret = IDCANCEL;
         char* data[4];
         data[0] = (char*)&ret;
-        data[1] = LoadStr(IDS_ERRORWRITINGFILE);
+        data[1] = LoadStrU8(IDS_ERRORWRITINGFILE);
         data[2] = Op->TargetName;
         data[3] = GetErrorText(err);
         SendMessage(HProgressDlg, WM_USER_DIALOG, 0, (LPARAM)data);
@@ -4787,7 +4787,7 @@ static void ReportMovedAsideLeftWorker(HWND hProgressDlg, CMovedAsideLeft* left)
     DWORD err = GetLastError();
     CSalHeapString text; // the path may be long - never cut
     char* data[2];
-    data[0] = LoadStr(IDS_ERRORRENAMINGFILE);
+    data[0] = LoadStrU8(IDS_ERRORRENAMINGFILE);
     data[1] = FormatMovedAsideLeft(text, left) ? text.Get() : left->Path;
     TRACE_I("ReportMovedAsideLeftWorker(): the entry stays under " << left->Path);
     SendMessage(hProgressDlg, WM_USER_DIALOG, 13, (LPARAM)data);
@@ -5211,7 +5211,7 @@ COPY_AGAIN:
                             int ret = IDCANCEL;
                             char* data[4];
                             data[0] = (char*)&ret;
-                            data[1] = LoadStr(IDS_ERRORWRITINGFILE);
+                            data[1] = LoadStrU8(IDS_ERRORWRITINGFILE);
                             data[2] = op->TargetName;
                             data[3] = GetErrorText(ERROR_DISK_FULL);
                             SendMessage(hProgressDlg, WM_USER_DIALOG, 0, (LPARAM)data);
@@ -5260,7 +5260,7 @@ COPY_AGAIN:
                         ret = IDCANCEL;
                         char* data[4];
                         data[0] = (char*)&ret;
-                        data[1] = LoadStr(IDS_ERRORGETTINGFILETIME);
+                        data[1] = LoadStrU8(IDS_ERRORGETTINGFILETIME);
                         data[2] = op->SourceName;
                         data[3] = GetErrorText(err);
                         SendMessage(hProgressDlg, WM_USER_DIALOG, 8, (LPARAM)data);
@@ -5346,7 +5346,7 @@ COPY_AGAIN:
                                 ret = IDCANCEL;
                                 char* data[4];
                                 data[0] = (char*)&ret;
-                                data[1] = LoadStr(IDS_ERRORSETTINGFILETIME);
+                                data[1] = LoadStrU8(IDS_ERRORSETTINGFILETIME);
                                 data[2] = op->TargetName;
                                 data[3] = GetErrorText(err);
                                 SendMessage(hProgressDlg, WM_USER_DIALOG, 8, (LPARAM)data);
@@ -5389,7 +5389,7 @@ COPY_AGAIN:
                             int ret = IDCANCEL;
                             char* data[4];
                             data[0] = (char*)&ret;
-                            data[1] = LoadStr(IDS_ERRORWRITINGFILE);
+                            data[1] = LoadStrU8(IDS_ERRORWRITINGFILE);
                             data[2] = op->TargetName;
                             data[3] = GetErrorText(err);
                             SendMessage(hProgressDlg, WM_USER_DIALOG, 0, (LPARAM)data);
@@ -5592,7 +5592,7 @@ COPY_AGAIN:
                                     ret = IDCANCEL;
                                     char* data[4];
                                     data[0] = (char*)&ret;
-                                    data[1] = LoadStr(isMove ? IDS_ERRORMOVE : IDS_ERRORCOPY);
+                                    data[1] = LoadStrU8(isMove ? IDS_ERRORMOVE : IDS_ERRORCOPY);
                                     data[2] = op->TargetName;
                                     data[3] = LoadStrU8(isMove ? IDS_CANNOTMOVEFILETOITSELF : IDS_CANNOTCOPYFILETOITSELF); // the dialog shows UTF-8 here
                                     SendMessage(hProgressDlg, WM_USER_DIALOG, 0, (LPARAM)data);
@@ -5614,7 +5614,7 @@ COPY_AGAIN:
 
                             if (!dlgData.OverwriteAll && (dlgData.CnfrmFileOver || script->OverwriteOlder))
                             {
-                                char sAttr[101], tAttr[101];
+                                char sAttr[300], tAttr[300];
                                 BOOL getTimeFailed;
                                 getTimeFailed = FALSE;
                                 FILETIME sFileTime, tFileTime;
@@ -5631,7 +5631,7 @@ COPY_AGAIN:
                                 else
                                 {
                                     getTimeFailed = TRUE;
-                                    strcpy(tAttr, LoadStr(IDS_ERR_FILEOPEN));
+                                    strcpy(tAttr, LoadStrU8(IDS_ERR_FILEOPEN));
                                 }
                                 out = NULL;
 
@@ -5724,9 +5724,9 @@ COPY_AGAIN:
                                     int ret = IDCANCEL;
                                     char* data[4];
                                     data[0] = (char*)&ret;
-                                    data[1] = LoadStr(IDS_CONFIRMFILEOVERWRITING);
+                                    data[1] = LoadStrU8(IDS_CONFIRMFILEOVERWRITING);
                                     data[2] = op->TargetName;
-                                    data[3] = LoadStr(IDS_WANTOVERWRITESHFILE);
+                                    data[3] = LoadStrU8(IDS_WANTOVERWRITESHFILE);
                                     SendMessage(hProgressDlg, WM_USER_DIALOG, 2, (LPARAM)data);
                                     switch (ret)
                                     {
@@ -5938,7 +5938,7 @@ COPY_AGAIN:
                             ret = IDCANCEL;
                             char* data[4];
                             data[0] = (char*)&ret;
-                            data[1] = LoadStr(errDeletingFile ? IDS_ERRORDELETINGFILE : IDS_ERROROPENINGFILE);
+                            data[1] = LoadStrU8(errDeletingFile ? IDS_ERRORDELETINGFILE : IDS_ERROROPENINGFILE);
                             data[2] = op->TargetName;
                             data[3] = GetErrorText(err);
                             SendMessage(hProgressDlg, WM_USER_DIALOG, 0, (LPARAM)data);
@@ -5980,7 +5980,7 @@ COPY_AGAIN:
             ret = IDCANCEL;
             char* data[4];
             data[0] = (char*)&ret;
-            data[1] = LoadStr(IDS_ERROROPENINGFILE);
+            data[1] = LoadStrU8(IDS_ERROROPENINGFILE);
             data[2] = op->SourceName;
             data[3] = GetErrorText(err);
             SendMessage(hProgressDlg, WM_USER_DIALOG, 0, (LPARAM)data);
@@ -6259,7 +6259,7 @@ BOOL DoMoveFile(COperation* op, HWND hProgressDlg, void* buffer,
                             ret = IDCANCEL;
                             char* data[4];
                             data[0] = (char*)&ret;
-                            data[1] = LoadStr(IDS_ERRORMOVE);
+                            data[1] = LoadStrU8(IDS_ERRORMOVE);
                             data[2] = op->SourceName;
                             data[3] = LoadStrU8(dir ? IDS_CANNOTMOVEDIRTOITSELF : IDS_CANNOTMOVEFILETOITSELF); // the dialog shows UTF-8 here
                             SendMessage(hProgressDlg, WM_USER_DIALOG, 0, (LPARAM)data);
@@ -6500,7 +6500,7 @@ BOOL DoMoveFile(COperation* op, HWND hProgressDlg, void* buffer,
 
                     if (!dlgData.OverwriteAll && (dlgData.CnfrmFileOver || script->OverwriteOlder))
                     {
-                        char sAttr[101], tAttr[101];
+                        char sAttr[300], tAttr[300];
                         BOOL getTimeFailed;
                         getTimeFailed = FALSE;
                         FILETIME sFileTime, tFileTime;
@@ -6595,9 +6595,9 @@ BOOL DoMoveFile(COperation* op, HWND hProgressDlg, void* buffer,
                             int ret = IDCANCEL;
                             char* data[4];
                             data[0] = (char*)&ret;
-                            data[1] = LoadStr(IDS_CONFIRMFILEOVERWRITING);
+                            data[1] = LoadStrU8(IDS_CONFIRMFILEOVERWRITING);
                             data[2] = op->TargetName;
-                            data[3] = LoadStr(IDS_WANTOVERWRITESHFILE);
+                            data[3] = LoadStrU8(IDS_WANTOVERWRITESHFILE);
                             SendMessage(hProgressDlg, WM_USER_DIALOG, 2, (LPARAM)data);
                             switch (ret)
                             {
@@ -6643,7 +6643,7 @@ BOOL DoMoveFile(COperation* op, HWND hProgressDlg, void* buffer,
                             ret = IDCANCEL;
                             char* data[4];
                             data[0] = (char*)&ret;
-                            data[1] = LoadStr(IDS_ERROROVERWRITINGFILE);
+                            data[1] = LoadStrU8(IDS_ERROROVERWRITINGFILE);
                             data[2] = op->TargetName;
                             data[3] = GetErrorText(err2);
                             SendMessage(hProgressDlg, WM_USER_DIALOG, 0, (LPARAM)data);
@@ -6753,7 +6753,7 @@ BOOL DoMoveFile(COperation* op, HWND hProgressDlg, void* buffer,
                     int ret = IDCANCEL;
                     char* data[4];
                     data[0] = (char*)&ret;
-                    data[1] = LoadStr(IDS_ERRORDELETINGFILE);
+                    data[1] = LoadStrU8(IDS_ERRORDELETINGFILE);
                     data[2] = op->SourceName;
                     data[3] = GetErrorText(err);
                     SendMessage(hProgressDlg, WM_USER_DIALOG, 0, (LPARAM)data);
@@ -6844,9 +6844,9 @@ BOOL DoDeleteFile(HWND hProgressDlg, char* name, const CQuadWord& size, COperati
                     int ret = IDCANCEL;
                     char* data[4];
                     data[0] = (char*)&ret;
-                    data[1] = LoadStr(IDS_CONFIRMSHFILEDELETE);
+                    data[1] = LoadStrU8(IDS_CONFIRMSHFILEDELETE);
                     data[2] = name;
-                    data[3] = LoadStr(IDS_DELETESHFILE);
+                    data[3] = LoadStrU8(IDS_DELETESHFILE);
                     SendMessage(hProgressDlg, WM_USER_DIALOG, 2, (LPARAM)data);
                     switch (ret)
                     {
@@ -6949,7 +6949,7 @@ BOOL DoDeleteFile(HWND hProgressDlg, char* name, const CQuadWord& size, COperati
             ret = IDCANCEL;
             char* data[4];
             data[0] = (char*)&ret;
-            data[1] = LoadStr(IDS_ERRORDELETINGFILE);
+            data[1] = LoadStrU8(IDS_ERRORDELETINGFILE);
             data[2] = name;
             data[3] = errText != NULL ? (char*)errText : GetErrorText(err);
             SendMessage(hProgressDlg, WM_USER_DIALOG, 0, (LPARAM)data);
@@ -7452,7 +7452,7 @@ BOOL DoCreateDir(HWND hProgressDlg, char* name, DWORD attr,
                             int ret = IDCANCEL;
                             char* data[4];
                             data[0] = (char*)&ret;
-                            data[1] = LoadStr(script->IsCopyOperation ? IDS_ERRORCOPY : IDS_ERRORMOVE);
+                            data[1] = LoadStrU8(script->IsCopyOperation ? IDS_ERRORCOPY : IDS_ERRORMOVE);
                             data[2] = name;
                             data[3] = LoadStrU8(script->IsCopyOperation ? IDS_CANNOTCOPYDIRTOITSELF : IDS_CANNOTMOVEDIRTOITSELF); // the dialog shows UTF-8 here (feature 155: a folder's text for the copy)
                             SendMessage(hProgressDlg, WM_USER_DIALOG, 0, (LPARAM)data);
@@ -7474,7 +7474,7 @@ BOOL DoCreateDir(HWND hProgressDlg, char* name, DWORD attr,
 
                     if (dlgData.CnfrmDirOver && !dlgData.DirOverwriteAll) // should we ask the user about overwriting the directory?
                     {
-                        char sAttr[101], tAttr[101];
+                        char sAttr[300], tAttr[300];
                         GetDirInfo(sAttr, sourceDir);
                         GetDirInfo(tAttr, name);
 
@@ -7539,7 +7539,7 @@ BOOL DoCreateDir(HWND hProgressDlg, char* name, DWORD attr,
                 int ret = IDCANCEL;
                 char* data[4];
                 data[0] = (char*)&ret;
-                data[1] = LoadStr(IDS_ERRORCREATINGDIR);
+                data[1] = LoadStrU8(IDS_ERRORCREATINGDIR);
                 data[2] = name;
                 data[3] = LoadStrU8(IDS_NAMEALREADYUSED); // feature 121: the dialog shows UTF-8 here (exact in any code page)
                 SendMessage(hProgressDlg, WM_USER_DIALOG, 0, (LPARAM)data);
@@ -7570,7 +7570,7 @@ BOOL DoCreateDir(HWND hProgressDlg, char* name, DWORD attr,
             ret = IDCANCEL;
             char* data[4];
             data[0] = (char*)&ret;
-            data[1] = LoadStr(IDS_ERRORCREATINGDIR);
+            data[1] = LoadStrU8(IDS_ERRORCREATINGDIR);
             data[2] = name;
             data[3] = GetErrorText(err);
             SendMessage(hProgressDlg, WM_USER_DIALOG, 0, (LPARAM)data);
@@ -7666,7 +7666,7 @@ BOOL DoDeleteDir(HWND hProgressDlg, char* name, const CQuadWord& size, COperatio
                 ret = IDCANCEL;
                 char* data[4];
                 data[0] = (char*)&ret;
-                data[1] = LoadStr(IDS_ERRORDELETINGDIR);
+                data[1] = LoadStrU8(IDS_ERRORDELETINGDIR);
                 data[2] = (char*)nameRmDir;
                 data[3] = errText != NULL ? (char*)errText : GetErrorText(err);
                 SendMessage(hProgressDlg, WM_USER_DIALOG, 0, (LPARAM)data);
@@ -7882,7 +7882,7 @@ BOOL DoDeleteDirLink(HWND hProgressDlg, char* name, const CQuadWord& size, COper
             ret = IDCANCEL;
             char* data[4];
             data[0] = (char*)&ret;
-            data[1] = LoadStr(IDS_ERRORDELETINGDIRLINK);
+            data[1] = LoadStrU8(IDS_ERRORDELETINGDIRLINK);
             data[2] = (char*)nameDelLink;
             data[3] = GetErrorText(err);
             SendMessage(hProgressDlg, WM_USER_DIALOG, 0, (LPARAM)data);
@@ -8126,7 +8126,7 @@ CONVERT_AGAIN:
                                     ret = IDCANCEL;
                                     char* data[4];
                                     data[0] = (char*)&ret;
-                                    data[1] = LoadStr(IDS_ERRORWRITINGFILE);
+                                    data[1] = LoadStrU8(IDS_ERRORWRITINGFILE);
                                     data[2] = tmpFileName;
                                     if (hTarget != NULL && err == NO_ERROR && targetIterator - targetBuffer != (int)written)
                                         err = ERROR_DISK_FULL;
@@ -8189,7 +8189,7 @@ CONVERT_AGAIN:
                                 int ret = IDCANCEL;
                                 char* data[4];
                                 data[0] = (char*)&ret;
-                                data[1] = LoadStr(IDS_ERRORREADINGFILE);
+                                data[1] = LoadStrU8(IDS_ERRORREADINGFILE);
                                 data[2] = name;
                                 data[3] = GetErrorText(err);
                                 SendMessage(hProgressDlg, WM_USER_DIALOG, 0, (LPARAM)data);
@@ -8308,7 +8308,7 @@ CONVERT_AGAIN:
                                 ret = IDCANCEL;
                                 char* data[4];
                                 data[0] = (char*)&ret;
-                                data[1] = LoadStr(IDS_ERROROVERWRITINGFILE);
+                                data[1] = LoadStrU8(IDS_ERROROVERWRITINGFILE);
                                 data[2] = name;
                                 data[3] = GetErrorText(err);
                                 SendMessage(hProgressDlg, WM_USER_DIALOG, 0, (LPARAM)data);
@@ -8371,7 +8371,7 @@ CONVERT_AGAIN:
                     ret = IDCANCEL;
                     char* data[4];
                     data[0] = (char*)&ret;
-                    data[1] = LoadStr(IDS_ERRORCREATINGTMPFILE);
+                    data[1] = LoadStrU8(IDS_ERRORCREATINGTMPFILE);
                     data[2] = (char*)fakeName.Text();
                     data[3] = GetErrorText(err);
                     SendMessage(hProgressDlg, WM_USER_DIALOG, 0, (LPARAM)data);
@@ -8419,7 +8419,7 @@ CONVERT_AGAIN:
             ret = IDCANCEL;
             char* data[4];
             data[0] = (char*)&ret;
-            data[1] = LoadStr(IDS_ERROROPENINGFILE);
+            data[1] = LoadStrU8(IDS_ERROROPENINGFILE);
             data[2] = name;
             data[3] = GetErrorText(err);
             SendMessage(hProgressDlg, WM_USER_DIALOG, 0, (LPARAM)data);
@@ -8482,7 +8482,7 @@ BOOL DoChangeAttrs(HWND hProgressDlg, char* name, const CQuadWord& size, DWORD a
             error = UncompressFile(name, fileAttr, isLink);
             if (error != ERROR_SUCCESS)
             {
-                errTitle = LoadStr(IDS_ERRORCOMPRESSING);
+                errTitle = LoadStrU8(IDS_ERRORCOMPRESSING);
                 if (error == ERROR_INVALID_FUNCTION)
                     showCompressErr = TRUE; // not supported
             }
@@ -8495,7 +8495,7 @@ BOOL DoChangeAttrs(HWND hProgressDlg, char* name, const CQuadWord& size, DWORD a
                 error = MyDecryptFile(name, fileAttr, TRUE);
             if (error != ERROR_SUCCESS)
             {
-                errTitle = LoadStr(IDS_ERRORENCRYPTING);
+                errTitle = LoadStrU8(IDS_ERRORENCRYPTING);
                 if (error == ERROR_INVALID_FUNCTION)
                     showEncryptErr = TRUE; // not supported
             }
@@ -8505,7 +8505,7 @@ BOOL DoChangeAttrs(HWND hProgressDlg, char* name, const CQuadWord& size, DWORD a
             error = CompressFile(name, fileAttr, isLink);
             if (error != ERROR_SUCCESS)
             {
-                errTitle = LoadStr(IDS_ERRORCOMPRESSING);
+                errTitle = LoadStrU8(IDS_ERRORCOMPRESSING);
                 if (error == ERROR_INVALID_FUNCTION)
                     showCompressErr = TRUE; // not supported
             }
@@ -8521,7 +8521,7 @@ BOOL DoChangeAttrs(HWND hProgressDlg, char* name, const CQuadWord& size, DWORD a
                 return FALSE;
             if (error != ERROR_SUCCESS)
             {
-                errTitle = LoadStr(IDS_ERRORENCRYPTING);
+                errTitle = LoadStrU8(IDS_ERRORENCRYPTING);
                 if (error == ERROR_INVALID_FUNCTION)
                     showEncryptErr = TRUE; // not supported
             }
@@ -8537,7 +8537,7 @@ BOOL DoChangeAttrs(HWND hProgressDlg, char* name, const CQuadWord& size, DWORD a
             if (showEncryptErr)
                 changeEncryption = FALSE;
             char* data[3];
-            data[0] = LoadStr((showCompressErr && (attrs & FILE_ATTRIBUTE_COMPRESSED) || !showEncryptErr) ? IDS_ERRORCOMPRESSING : IDS_ERRORENCRYPTING);
+            data[0] = LoadStrU8((showCompressErr && (attrs & FILE_ATTRIBUTE_COMPRESSED) || !showEncryptErr) ? IDS_ERRORCOMPRESSING : IDS_ERRORENCRYPTING);
             data[1] = name;
             data[2] = LoadStrU8((showCompressErr && (attrs & FILE_ATTRIBUTE_COMPRESSED) || !showEncryptErr) ? IDS_COMPRNOTSUPPORTED : IDS_ENCRYPNOTSUPPORTED); // feature 121: UTF-8 field
             SendMessage(hProgressDlg, WM_USER_DIALOG, 5, (LPARAM)data);
@@ -8588,7 +8588,7 @@ BOOL DoChangeAttrs(HWND hProgressDlg, char* name, const CQuadWord& size, DWORD a
             if (error == ERROR_SUCCESS)
                 error = GetLastError();
             if (errTitle == NULL)
-                errTitle = LoadStr(IDS_ERRORCHANGINGATTRS);
+                errTitle = LoadStrU8(IDS_ERRORCHANGINGATTRS);
 
             WaitForSingleObject(dlgData.WorkerNotSuspended, INFINITE); // if we should be in suspend mode, wait ...
             if (*dlgData.CancelWorker)
@@ -8715,22 +8715,22 @@ unsigned ThreadWorkerBody(void* parameter)
     if (buffer != NULL)
     {
         // prefetch strings so we do not load them for every operation individually (fills the LoadStr buffer quickly + throttles)
-        char opStrCopying[50];
-        lstrcpyn(opStrCopying, LoadStr(IDS_COPYING), 50);
-        char opStrCopyingPrep[50];
-        lstrcpyn(opStrCopyingPrep, LoadStr(IDS_COPYINGPREP), 50);
-        char opStrMoving[50];
-        lstrcpyn(opStrMoving, LoadStr(IDS_MOVING), 50);
-        char opStrMovingPrep[50];
-        lstrcpyn(opStrMovingPrep, LoadStr(IDS_MOVINGPREP), 50);
-        char opStrCreatingDir[50];
-        lstrcpyn(opStrCreatingDir, LoadStr(IDS_CREATINGDIR), 50);
-        char opStrDeleting[50];
-        lstrcpyn(opStrDeleting, LoadStr(IDS_DELETING), 50);
-        char opStrConverting[50];
-        lstrcpyn(opStrConverting, LoadStr(IDS_CONVERTING), 50);
-        char opChangAttrs[50];
-        lstrcpyn(opChangAttrs, LoadStr(IDS_CHANGINGATTRS), 50);
+        char opStrCopying[200];
+        lstrcpyn(opStrCopying, LoadStrU8(IDS_COPYING), _countof(opStrCopying));
+        char opStrCopyingPrep[200];
+        lstrcpyn(opStrCopyingPrep, LoadStrU8(IDS_COPYINGPREP), _countof(opStrCopyingPrep));
+        char opStrMoving[200];
+        lstrcpyn(opStrMoving, LoadStrU8(IDS_MOVING), _countof(opStrMoving));
+        char opStrMovingPrep[200];
+        lstrcpyn(opStrMovingPrep, LoadStrU8(IDS_MOVINGPREP), _countof(opStrMovingPrep));
+        char opStrCreatingDir[200];
+        lstrcpyn(opStrCreatingDir, LoadStrU8(IDS_CREATINGDIR), _countof(opStrCreatingDir));
+        char opStrDeleting[200];
+        lstrcpyn(opStrDeleting, LoadStrU8(IDS_DELETING), _countof(opStrDeleting));
+        char opStrConverting[200];
+        lstrcpyn(opStrConverting, LoadStrU8(IDS_CONVERTING), _countof(opStrConverting));
+        char opChangAttrs[200];
+        lstrcpyn(opChangAttrs, LoadStrU8(IDS_CHANGINGATTRS), _countof(opChangAttrs));
 
         int i;
         for (i = 0; !*dlgData.CancelWorker && i < script->Count; i++)

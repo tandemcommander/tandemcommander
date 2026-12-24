@@ -442,7 +442,7 @@ static char* PrintDiskSizeAux(char* buf, const CQuadWord& size2, int mode, BOOL 
 
     // feature 067: with 'u8' the localized texts load as UTF-8, so they compose
     // with the UTF-8 number (feature 041 separator) into one valid UTF-8 string
-    char* (*loadStr)(int, HINSTANCE) = u8 ? LoadStrU8 : LoadStr;
+    char* (*loadStr)(int, HINSTANCE) = u8 ? LoadStrU8 : LoadStrCodePage;
 
     buf[0] = 0;
     if (mode == 1 || mode == 2)
@@ -1596,12 +1596,12 @@ CShellExecuteWnd::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             params.HParent = HWindow;
             params.Flags = MSGBOXEX_OK | MSGBOXEX_ICONINFORMATION;
             params.Caption = SALAMANDER_TEXT_VERSION;
-            params.Text = LoadStr(IDS_SHELLEXTBREAK2);
+            params.Text = LoadStrU8(IDS_SHELLEXTBREAK2);
             SalMessageBoxEx(&params);
 
             // trigger a breakpoint
             char text[200];
-            SalGetWindowTextCp(HWindow, text, 200); // feature 465: terminated
+            SalGetWindowTextU8(HWindow, text, 200);
             sprintf(BugReportReasonBreak, "Some faulty shell extension has destroyed our window.\r\n%s", text);
             TaskList.FireEvent(TASKLIST_TODO_BREAK, GetCurrentProcessId());
 
@@ -1645,7 +1645,7 @@ BOOL CALLBACK EnumChildProc(HWND hwnd, LPARAM lParam)
                 data->Iterator += 2;
                 // feature 465: at most Remains - 1 bytes and terminated (the A read returned more
                 // than Remains under the UTF-8 code page and the iterator ran past the buffer)
-                int chars = SalGetWindowTextCp(hwnd, data->Iterator, data->Remains);
+                int chars = SalGetWindowTextU8(hwnd, data->Iterator, data->Remains);
                 if (chars > 0)
                 {
                     data->Iterator += chars;

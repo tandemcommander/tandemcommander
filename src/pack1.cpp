@@ -247,8 +247,8 @@ static BOOL PackMakeExtractTmpDir(HWND parent, const char* targetDir, int archiv
     if (!SalExternalArchiverTakesLongPaths(archiverUID) && !SalPathFitsU8(buf, SAL_PATHFIT_CLASSIC))
     {
         SalRemoveDirectory(buf);
-        SalMessageBox(parent != NULL ? parent : MainWindow->HWindow, LoadStr(IDS_TOOLONGPATH),
-                      LoadStr(IDS_PACKERR_TITLE), MB_OK | MB_ICONEXCLAMATION);
+        SalMessageBox(parent != NULL ? parent : MainWindow->HWindow, LoadStrU8(IDS_TOOLONGPATH),
+                      LoadStrU8(IDS_PACKERR_TITLE), MB_OK | MB_ICONEXCLAMATION);
         return FALSE;
     }
     return TRUE;
@@ -600,7 +600,7 @@ BOOL PackUniversalUncompress(HWND parent, const char* command, TPackErrorTable* 
     // if an error occurred and the user chose to cancel the operation, end the it +
     // also test for enough free disk space
     if (errorOccured == SALENUM_CANCEL ||
-        !TestFreeSpace(parent, tmpDirNameBuf, totalSize, LoadStr(IDS_PACKERR_TITLE)))
+        !TestFreeSpace(parent, tmpDirNameBuf, totalSize, LoadStrU8(IDS_PACKERR_TITLE)))
     {
         SalDeleteFile(tmpListNameBuf);
         SalRemoveDirectory(tmpDirNameBuf);

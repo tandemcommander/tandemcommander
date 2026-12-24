@@ -564,7 +564,7 @@ WinMain(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/, LPSTR cmdLine, int cmd
 
     // configure localized messages for the ALLOCHAN module (used to report out-of-memory issues
     // to the user, offer Retry, and fall back to Cancel if termination is required)
-    SetAllocHandlerMessage(NULL, FRAMEWINDOW_NAME, NULL, NULL);
+    SetAllocHandlerMessage(NULL, L"Translator", NULL, NULL);
 
     SetWinLibStrings("Invalid number!", FRAMEWINDOW_NAME);
 

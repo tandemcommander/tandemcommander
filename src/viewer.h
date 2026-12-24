@@ -36,7 +36,6 @@
 #define WM_USER_VIEWERREFRESH WM_APP + 201 // [0, 0] - perform a refresh
 
 #ifndef INSIDE_SALAMANDER
-char* LoadStr(int resID);
 char* GetErrorText(DWORD error);
 #endif // INSIDE_SALAMANDER
 

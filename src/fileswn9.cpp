@@ -153,7 +153,7 @@ BOOL CFilesWindow::ClipboardPaste(BOOL onlyLinks, BOOL onlyTest, const char* pas
         if (!TreeTargetFolder(treePastePath.Get(), treePastePath.Size()))
         {
             if (!onlyTest)
-                SalMessageBox(MainWindow->HWindow, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_ERRORTITLE),
+                SalMessageBox(MainWindow->HWindow, LoadStrU8(IDS_TOOLONGPATH), LoadStrU8(IDS_ERRORTITLE),
                               MB_OK | MB_ICONEXCLAMATION);
             return FALSE;
         }
@@ -721,7 +721,7 @@ BOOL CFilesWindow::PostProcessPathFromUser(HWND parent, char* buff, int buffSize
         free(pathU8);
         if (!fits)
         {
-            SalMessageBox(parent, LoadStr(IDS_THEPATHISINVALID), LoadStr(IDS_ERRORCHANGINGDIR),
+            SalMessageBox(parent, LoadStrU8(IDS_THEPATHISINVALID), LoadStrU8(IDS_ERRORCHANGINGDIR),
                           MB_OK | MB_ICONEXCLAMATION);
             return FALSE;
         }
@@ -867,7 +867,7 @@ void CFilesWindow::ClipboardPastePath()
         TRACE_E("OpenClipboard() has failed!");
     if (tooLong)
     {
-        SalMessageBox(HWindow, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_ERRORCHANGINGDIR), MB_OK | MB_ICONEXCLAMATION);
+        SalMessageBox(HWindow, LoadStrU8(IDS_TOOLONGPATH), LoadStrU8(IDS_ERRORCHANGINGDIR), MB_OK | MB_ICONEXCLAMATION);
         return;
     }
     if (changePath && PostProcessPathFromUser(HWindow, buff, buff.Size()))
@@ -1344,7 +1344,7 @@ void CFilesWindow::OfferArchiveUpdateIfNeededAux(HWND parent, int textID, BOOL* 
         // show info about the need to update the archive that contains edited files
         CSalHeapString text; // feature 095: the archive name may be far longer than MAX_PATH
         text.Printf(LoadStrU8(textID), GetZIPArchive());
-        SalMessageBox(parent, text.Text(), LoadStr(IDS_INFOTITLE),
+        SalMessageBox(parent, text.Text(), LoadStrU8(IDS_INFOTITLE),
                       MSGBOXEX_OK | MSGBOXEX_ICONINFORMATION | MSGBOXEX_SILENT);
         // package the changed files, prepare them for further use
         BOOL someFilesChanged;
@@ -1868,7 +1868,7 @@ CFilesWindow::CreateDragImage(int cursorX, int cursorY, int& dxHotspot, int& dyH
     if (buffW != NULL)
         GetTextExtentPoint32W(hDC, buffW, buffWLen, &sz);
     else
-        SalGetTextExtentPoint32Acp(hDC, buff, buffLen, &sz);
+        SalGetTextExtentPoint32U8(hDC, buff, buffLen, &sz);
     width = iconWidth + sz.cx;
     if (GetViewMode() == vmDetailed && trimWidth)
         width = Columns[0].Width; // if the column is shortened, we do not want other columns to bleed into the dragged image
@@ -1918,7 +1918,7 @@ CFilesWindow::CreateDragImage(int cursorX, int cursorY, int& dxHotspot, int& dyH
         if (buffW != NULL)
             DrawTextW(hDC, buffW, buffWLen, &r, DT_LEFT | DT_SINGLELINE | DT_TOP | DT_NOPREFIX);
         else
-            SalDrawTextAcp(hDC, buff, buffLen, &r, DT_LEFT | DT_SINGLELINE | DT_TOP | DT_NOPREFIX);
+            SalDrawTextU8(hDC, buff, buffLen, &r, DT_LEFT | DT_SINGLELINE | DT_TOP | DT_NOPREFIX);
         SetTextColor(hDC, oldTextColor);
         SelectObject(hDC, hOldFont);
         hOldFont = (HFONT)SelectObject(hMaskDC, Font);
@@ -1927,7 +1927,7 @@ CFilesWindow::CreateDragImage(int cursorX, int cursorY, int& dxHotspot, int& dyH
         if (buffW != NULL)
             DrawTextW(hMaskDC, buffW, buffWLen, &r, DT_LEFT | DT_SINGLELINE | DT_TOP | DT_NOPREFIX);
         else
-            SalDrawTextAcp(hMaskDC, buff, buffLen, &r, DT_LEFT | DT_SINGLELINE | DT_TOP | DT_NOPREFIX);
+            SalDrawTextU8(hMaskDC, buff, buffLen, &r, DT_LEFT | DT_SINGLELINE | DT_TOP | DT_NOPREFIX);
         SelectObject(hMaskDC, hOldFont);
         SetTextColor(hDC, oldTextColor);
         SetBkColor(hDC, oldBkColor);
@@ -2084,7 +2084,7 @@ static BOOL CopyUNCPathToClipboardAux(const char* path, const char* name, BOOL i
         *tooLong = TRUE;
         if (nestingLevel == 1) // feature 101: say so (on the top level, like the message below)
             // encoding-check: allow missed-twin - a standalone message, nothing is composed with it
-            SalMessageBox(hMessageParent, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+            SalMessageBox(hMessageParent, LoadStrU8(IDS_TOOLONGPATH), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
         return FALSE;
     }
 
@@ -2184,7 +2184,7 @@ static BOOL CopyUNCPathToClipboardAux(const char* path, const char* name, BOOL i
         {
             // feature 101: the path would convert, but its UNC name is too long
             // encoding-check: allow missed-twin - a standalone message, nothing is composed with it
-            SalMessageBox(hMessageParent, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+            SalMessageBox(hMessageParent, LoadStrU8(IDS_TOOLONGPATH), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
             return FALSE;
         }
 
@@ -2295,7 +2295,7 @@ BOOL CFilesWindow::CopyFocusedNameToClipboard(CCopyFocusedNameModeEnum mode)
                                                                                      GetPluginFS()->GetPluginFSNameIndex(),
                                                                                      full + l, full.Size() - l))
                 {
-                    SalMessageBox(HWindow, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                    SalMessageBox(HWindow, LoadStrU8(IDS_TOOLONGPATH), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
                     return FALSE;
                 }
                 return CopyTextToClipboardU8Report(MainWindow->HWindow, full); // UTF-8 (feature 063, contract C2); feature 121
@@ -2357,9 +2357,9 @@ BOOL CFilesWindow::BuildColumnsTemplate()
         // so that tests like CFilesWindow::IsExtensionInSeparateColumn work correctly
         CColumn column;
         column.CustomData = 0;
-        lstrcpy(column.Name, LoadStr(IDS_COLUMN_NAME_NAME));
+        lstrcpy(column.Name, LoadStrU8(IDS_COLUMN_NAME_NAME));
         column.Name[strlen(column.Name) + 1] = 0; // two nulls at the end (the text "Ext" is after the name, avoid trouble if searched there)
-        lstrcpy(column.Description, LoadStr(IDS_COLUMN_DESC_NAME));
+        lstrcpy(column.Description, LoadStrU8(IDS_COLUMN_DESC_NAME));
         column.Description[strlen(column.Description) + 1] = 0; // two nulls at the end (the description "Ext" is after the name, avoid trouble if searched there)
         column.GetText = NULL;
         column.SupportSorting = 1;
@@ -2395,14 +2395,14 @@ BOOL CFilesWindow::BuildColumnsTemplate()
         // the Name column (i==0) is always visible
         if (i == 0 || ViewTemplate->Flags & item->Flag)
         {
-            lstrcpy(column.Name, LoadStr(item->NameResID));
-            lstrcpy(column.Description, LoadStr(item->DescResID));
+            lstrcpy(column.Name, LoadStrU8(item->NameResID));
+            lstrcpy(column.Description, LoadStrU8(item->DescResID));
             if (i == 0) // column "Name"
             {
                 if ((ViewTemplate->Flags & VIEW_SHOW_EXTENSION) == 0) // "Ext" is part of the "Name" column, the name and description of the "Ext" column are after the terminating null of the name and description
                 {
                     AddStrToStr(column.Name, COLUMN_NAME_MAX, ColExtStr);
-                    AddStrToStr(column.Description, COLUMN_DESCRIPTION_MAX, LoadStr(IDS_COLUMN_DESC_EXT));
+                    AddStrToStr(column.Description, COLUMN_DESCRIPTION_MAX, LoadStrU8(IDS_COLUMN_DESC_EXT));
                 }
                 else // to be safe, create double-null-terminated strings
                 {

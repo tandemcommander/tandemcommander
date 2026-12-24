@@ -476,7 +476,7 @@ CTBCustomizeDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
         const char* text;
         if (separator)
-            text = LoadStr(IDS_SEPARATOR);
+            text = LoadStrU8(IDS_SEPARATOR);
         else
             text = AllItems[index].Name;
 
@@ -504,7 +504,7 @@ CTBCustomizeDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             free(textW);
         }
         else
-            SalDrawTextAcp(hDC, text, -1, &r, DT_SINGLELINE | DT_LEFT | DT_VCENTER);
+            SalDrawTextU8(hDC, text, -1, &r, DT_SINGLELINE | DT_LEFT | DT_VCENTER);
         r.left -= imageWidth;
         if (selected && !focused)
         {

@@ -102,7 +102,7 @@ struct CSearchForData
         case 1:
             return Dir != NULL ? Dir : "";
         default:
-            return IncludeSubDirs ? LoadStr(IDS_INCLUDESUBDIRSYES) : LoadStr(IDS_INCLUDESUBDIRSNO);
+            return IncludeSubDirs ? LoadStrU8(IDS_INCLUDESUBDIRSYES) : LoadStrU8(IDS_INCLUDESUBDIRSNO);
         }
     }
 };
@@ -775,7 +775,7 @@ protected:
 
     BOOL FlashIconsOnActivation; // flash the status icons when we get activated
 
-    char FindNowText[100];
+    char FindNowText[300];
 
 public:
     CStateOfFindCloseQueryEnum StateOfFindCloseQuery; // main thread asks the Find thread whether the window can close; unsynchronized, used only during shutdown, more than enough...

@@ -240,7 +240,8 @@ UTF8_IDENT = re.compile(
 SINK_LISTVIEW = re.compile(r'\bListView_SetItemText\s*\(')
 SINK_WNDTEXT = re.compile(r'(?<!Sal)\b(?:SetWindowText|SetDlgItemText)\s*\(')
 SINK_STATUS = re.compile(r'\bSB_SETTEXT\b(?!W)')
-SINK_COMBO = re.compile(r'\bCB_ADDSTRING\b(?!W)')
+# feature 546: the message sent by SalSendTextU8 / SalSendDlgItemTextU8 (saltextu8.h) carries UTF-16
+SINK_COMBO = re.compile(r'^(?!.*\bSalSend(?:DlgItem)?TextU8\s*\().*\bCB_ADDSTRING\b(?!W)')
 # the ANSI clipboard entry point keeps CP_ACP semantics for the plugin ABI;
 # core code holding UTF-8 must use CopyTextToClipboardU8/W (feature 063,
 # specs/063-fix-filelist-encoding/contracts/filelist-text-encoding.md C2)

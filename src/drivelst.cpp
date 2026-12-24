@@ -83,7 +83,7 @@ void GetNetworkDrivesBody(DWORD& netDrives, char (*netRemotePath)[MAX_PATH], cha
     else
     {
         if (err != ERROR_NO_NETWORK && showErrors)
-            SalMessageBox(MainWindow->HWindow, GetErrorText(err), LoadStr(IDS_NETWORKERROR),
+            SalMessageBox(MainWindow->HWindow, GetErrorText(err), LoadStrU8(IDS_NETWORKERROR),
                           MB_OK | MB_ICONEXCLAMATION);
     }
 }
@@ -490,11 +490,11 @@ static void ShowExtendedNetErrorW(HWND parent, const WCHAR* providerName, DWORD 
     char* bufU8 = SalWToU8Alloc(buf);
     if (bufU8 != NULL)
     {
-        SalMessageBox(parent, bufU8, LoadStr(IDS_NETWORKERROR), MB_OK | MB_ICONEXCLAMATION);
+        SalMessageBox(parent, bufU8, LoadStrU8(IDS_NETWORKERROR), MB_OK | MB_ICONEXCLAMATION);
         free(bufU8);
     }
     else
-        SalMessageBox(parent, GetErrorText(ERROR_EXTENDED_ERROR), LoadStr(IDS_NETWORKERROR), MB_OK | MB_ICONEXCLAMATION);
+        SalMessageBox(parent, GetErrorText(ERROR_EXTENDED_ERROR), LoadStrU8(IDS_NETWORKERROR), MB_OK | MB_ICONEXCLAMATION);
 }
 
 BOOL RestoreNetworkDriveW(HWND parent, char drive, const WCHAR* remote)
@@ -546,7 +546,7 @@ BOOL RestoreNetworkDriveW(HWND parent, char drive, const WCHAR* remote)
         else
         {
             HCURSOR oldCur = SetCursor(LoadCursor(NULL, IDC_WAIT));
-            CreateSafeWaitWindow(LoadStr(IDS_TRYINGRECONNECTESC), NULL, 3000, TRUE, NULL);
+            CreateSafeWaitWindow(LoadStrU8(IDS_TRYINGRECONNECTESC), NULL, 3000, TRUE, NULL);
             BOOL brk = !NonBlockingWNetAddConnection3W(err, &ns, userName, CONNECT_UPDATE_PROFILE, // we will remember the non-anonymous
                                                        &errProviderCode, errBuf, errProviderName);
             DestroySafeWaitWindow();
@@ -561,7 +561,7 @@ BOOL RestoreNetworkDriveW(HWND parent, char drive, const WCHAR* remote)
 
         if (err == ERROR_SESSION_CREDENTIAL_CONFLICT)
         {
-            SalMessageBox(parent, LoadStr(IDS_CREDENTIALCONFLICT), LoadStr(IDS_NETWORKERROR),
+            SalMessageBox(parent, LoadStrU8(IDS_CREDENTIALCONFLICT), LoadStrU8(IDS_NETWORKERROR),
                           MB_OK | MB_ICONEXCLAMATION);
             ret = FALSE;
             break;
@@ -583,7 +583,7 @@ BOOL RestoreNetworkDriveW(HWND parent, char drive, const WCHAR* remote)
             else
             {
                 if (!IsBadUserNameOrPasswdErr(err))
-                    SalMessageBox(parent, GetErrorText(err), LoadStr(IDS_NETWORKERROR), MB_OK | MB_ICONEXCLAMATION);
+                    SalMessageBox(parent, GetErrorText(err), LoadStrU8(IDS_NETWORKERROR), MB_OK | MB_ICONEXCLAMATION);
             }
             if (!connectInteractive) // try interactive mode only if it has not been used already (to prevent an infinite loop)
             {
@@ -596,7 +596,7 @@ BOOL RestoreNetworkDriveW(HWND parent, char drive, const WCHAR* remote)
 
         if (err != ERROR_SUCCESS && err != ERROR_DEVICE_ALREADY_REMEMBERED)
         {
-            SalMessageBox(parent, GetErrorText(err), LoadStr(IDS_NETWORKERROR), MB_OK | MB_ICONEXCLAMATION);
+            SalMessageBox(parent, GetErrorText(err), LoadStrU8(IDS_NETWORKERROR), MB_OK | MB_ICONEXCLAMATION);
             ret = FALSE;
             break;
         }
@@ -668,7 +668,7 @@ int SignInToUncServerW(HWND parent, const WCHAR* target)
         return SIGNIN_CONNECTED;
     if (err == ERROR_SESSION_CREDENTIAL_CONFLICT)
     {
-        SalMessageBox(parent, LoadStrU8(IDS_CREDENTIALCONFLICT), LoadStr(IDS_NETWORKERROR),
+        SalMessageBox(parent, LoadStrU8(IDS_CREDENTIALCONFLICT), LoadStrU8(IDS_NETWORKERROR),
                       MB_OK | MB_ICONEXCLAMATION);
         return SIGNIN_ERRORSHOWN;
     }
@@ -686,7 +686,7 @@ int SignInToUncServerW(HWND parent, const WCHAR* target)
             return SIGNIN_ERRORSHOWN;
         }
     }
-    SalMessageBox(parent, GetErrorText(err), LoadStr(IDS_NETWORKERROR), MB_OK | MB_ICONEXCLAMATION);
+    SalMessageBox(parent, GetErrorText(err), LoadStrU8(IDS_NETWORKERROR), MB_OK | MB_ICONEXCLAMATION);
     return SIGNIN_ERRORSHOWN;
 }
 
@@ -816,7 +816,7 @@ static BOOL ConnectUncRootW(HWND parent, const WCHAR* root)
     }
     if (err == ERROR_SESSION_CREDENTIAL_CONFLICT)
     {
-        SalMessageBox(parent, LoadStrU8(IDS_CREDENTIALCONFLICT), LoadStr(IDS_NETWORKERROR),
+        SalMessageBox(parent, LoadStrU8(IDS_CREDENTIALCONFLICT), LoadStrU8(IDS_NETWORKERROR),
                       MB_OK | MB_ICONEXCLAMATION);
         return FALSE;
     }
@@ -833,12 +833,12 @@ static BOOL ConnectUncRootW(HWND parent, const WCHAR* root)
         if (err == ERROR_EXTENDED_ERROR && errBuf[0] != 0)
             ShowExtendedNetErrorW(parent, errProviderName, errProviderCode, errBuf);
         else
-            SalMessageBox(parent, GetErrorText(err), LoadStr(IDS_NETWORKERROR), MB_OK | MB_ICONEXCLAMATION);
+            SalMessageBox(parent, GetErrorText(err), LoadStrU8(IDS_NETWORKERROR), MB_OK | MB_ICONEXCLAMATION);
         return FALSE; // Windows' dialog was used already - nothing else to try
     }
     if (err != ERROR_SUCCESS && err != ERROR_DEVICE_ALREADY_REMEMBERED)
     {
-        SalMessageBox(parent, GetErrorText(err), LoadStr(IDS_NETWORKERROR), MB_OK | MB_ICONEXCLAMATION);
+        SalMessageBox(parent, GetErrorText(err), LoadStrU8(IDS_NETWORKERROR), MB_OK | MB_ICONEXCLAMATION);
         return FALSE;
     }
     // At Tomas Jelinek, after connecting to a non-accessible UNC drive, no notification was sent and
@@ -3619,7 +3619,7 @@ BOOL CDrivesList::OnContextMenu(BOOL posByMouse, int itemIndex, int panel, const
             int type;
             BOOL isDir;
             char* secondPart;
-            if (!SalParsePath(MainWindow->HWindow, path, type, isDir, secondPart, LoadStr(IDS_ERRORTITLE),
+            if (!SalParsePath(MainWindow->HWindow, path, type, isDir, secondPart, LoadStrU8(IDS_ERRORTITLE),
                               NULL, FALSE, NULL, NULL, NULL, pathBuf.Size()) ||
                 type != PATH_TYPE_WINDOWS || // not a windows path
                 !isDir || *secondPart != 0)  // the path to a file (not a directory) or a part of the path does not exist

@@ -214,7 +214,7 @@ BOOL RenderSVGImage(NSVGrasterizer* rast, HDC hDC, int x, int y, const char* svg
     r.right = x + iconSize;
     r.bottom = y + iconSize;
     SetBkColor(hDC, bkColor);
-    ExtTextOut(hDC, 0, 0, ETO_OPAQUE, &r, "", 0, NULL);
+    ExtTextOutW(hDC, 0, 0, ETO_OPAQUE, &r, NULL, 0, NULL);
 
     if (!enabled)
     {

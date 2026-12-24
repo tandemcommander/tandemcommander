@@ -183,9 +183,9 @@ void CHotPathItems::FillHotPathsMenu(CMenuPopup* menu, int minCommand, BOOL empt
             {
                 int key = (i == 9 ? 0 : i + 1);
                 if (emptyItems)
-                    rootOK = root.Printf("%s\t%s+%s+%d", name.Text(), LoadStr(IDS_CTRL), LoadStr(IDS_SHIFT), key);
+                    rootOK = root.Printf("%s\t%s+%s+%d", name.Text(), LoadStrU8(IDS_CTRL), LoadStrU8(IDS_SHIFT), key);
                 else
-                    rootOK = root.Printf("%s\t%s+%d", name.Text(), LoadStr(IDS_CTRL), key);
+                    rootOK = root.Printf("%s\t%s+%d", name.Text(), LoadStrU8(IDS_CTRL), key);
             }
             else
                 rootOK = root.Copy(name.Text());
@@ -981,12 +981,12 @@ void CMainWindow::StoreBandsPos()
 {
     CALL_STACK_MESSAGE1("CMainWindow::StoreBandsPos()");
     // save the layout in the rebar
-    REBARBANDINFO rbbi;
+    REBARBANDINFOW rbbi;
 
     rbbi.cbSize = sizeof(rbbi);
     rbbi.fMask = RBBIM_STYLE | RBBIM_SIZE;
     Configuration.MenuIndex = (int)SendMessage(HTopRebar, RB_IDTOINDEX, BANDID_MENU, 0);
-    SendMessage(HTopRebar, RB_GETBANDINFO,
+    SendMessage(HTopRebar, RB_GETBANDINFOW,
                 Configuration.MenuIndex, (LPARAM)&rbbi);
     Configuration.MenuBreak = (rbbi.fStyle & RBBS_BREAK) != 0;
     Configuration.MenuWidth = rbbi.cx;
@@ -996,7 +996,7 @@ void CMainWindow::StoreBandsPos()
         rbbi.cbSize = sizeof(rbbi);
         rbbi.fMask = RBBIM_STYLE | RBBIM_SIZE;
         Configuration.TopToolbarIndex = (int)SendMessage(HTopRebar, RB_IDTOINDEX, BANDID_TOPTOOLBAR, 0);
-        SendMessage(HTopRebar, RB_GETBANDINFO,
+        SendMessage(HTopRebar, RB_GETBANDINFOW,
                     Configuration.TopToolbarIndex, (LPARAM)&rbbi);
         Configuration.TopToolbarBreak = (rbbi.fStyle & RBBS_BREAK) != 0;
         Configuration.TopToolbarWidth = rbbi.cx;
@@ -1006,7 +1006,7 @@ void CMainWindow::StoreBandsPos()
         rbbi.cbSize = sizeof(rbbi);
         rbbi.fMask = RBBIM_STYLE | RBBIM_SIZE;
         Configuration.PluginsBarIndex = (int)SendMessage(HTopRebar, RB_IDTOINDEX, BANDID_PLUGINSBAR, 0);
-        SendMessage(HTopRebar, RB_GETBANDINFO,
+        SendMessage(HTopRebar, RB_GETBANDINFOW,
                     Configuration.PluginsBarIndex, (LPARAM)&rbbi);
         Configuration.PluginsBarBreak = (rbbi.fStyle & RBBS_BREAK) != 0;
         Configuration.PluginsBarWidth = rbbi.cx;
@@ -1016,7 +1016,7 @@ void CMainWindow::StoreBandsPos()
         rbbi.cbSize = sizeof(rbbi);
         rbbi.fMask = RBBIM_STYLE | RBBIM_SIZE;
         Configuration.UserMenuToolbarIndex = (int)SendMessage(HTopRebar, RB_IDTOINDEX, BANDID_UMTOOLBAR, 0);
-        SendMessage(HTopRebar, RB_GETBANDINFO,
+        SendMessage(HTopRebar, RB_GETBANDINFOW,
                     Configuration.UserMenuToolbarIndex, (LPARAM)&rbbi);
         Configuration.UserMenuToolbarBreak = (rbbi.fStyle & RBBS_BREAK) != 0;
         Configuration.UserMenuToolbarWidth = rbbi.cx;
@@ -1026,7 +1026,7 @@ void CMainWindow::StoreBandsPos()
         rbbi.cbSize = sizeof(rbbi);
         rbbi.fMask = RBBIM_STYLE | RBBIM_SIZE;
         Configuration.HotPathsBarIndex = (int)SendMessage(HTopRebar, RB_IDTOINDEX, BANDID_HPTOOLBAR, 0);
-        SendMessage(HTopRebar, RB_GETBANDINFO,
+        SendMessage(HTopRebar, RB_GETBANDINFOW,
                     Configuration.HotPathsBarIndex, (LPARAM)&rbbi);
         Configuration.HotPathsBarBreak = (rbbi.fStyle & RBBS_BREAK) != 0;
         Configuration.HotPathsBarWidth = rbbi.cx;
@@ -1036,7 +1036,7 @@ void CMainWindow::StoreBandsPos()
         rbbi.cbSize = sizeof(rbbi);
         rbbi.fMask = RBBIM_STYLE | RBBIM_SIZE;
         Configuration.DriveBarIndex = (int)SendMessage(HTopRebar, RB_IDTOINDEX, BANDID_DRIVEBAR, 0);
-        SendMessage(HTopRebar, RB_GETBANDINFO,
+        SendMessage(HTopRebar, RB_GETBANDINFOW,
                     Configuration.DriveBarIndex, (LPARAM)&rbbi);
         Configuration.DriveBarBreak = (rbbi.fStyle & RBBS_BREAK) != 0;
         Configuration.DriveBarWidth = rbbi.cx;
@@ -1047,10 +1047,10 @@ BOOL CMainWindow::InsertMenuBand()
 {
     CALL_STACK_MESSAGE1("CMainWindow::InsertMenuBand()");
 
-    REBARBANDINFO rbbi;
+    REBARBANDINFOW rbbi;
     ZeroMemory(&rbbi, sizeof(rbbi));
 
-    rbbi.cbSize = sizeof(REBARBANDINFO);
+    rbbi.cbSize = sizeof(REBARBANDINFOW);
     rbbi.fMask = RBBIM_SIZE | RBBIM_CHILD | RBBIM_CHILDSIZE | RBBIM_STYLE |
                  RBBIM_ID;
     rbbi.cxMinChild = 10;
@@ -1076,7 +1076,7 @@ BOOL CMainWindow::InsertMenuBand()
     if (Configuration.MenuIndex > count)
         Configuration.MenuIndex = count;
 
-    SendMessage(HTopRebar, RB_INSERTBAND,
+    SendMessage(HTopRebar, RB_INSERTBANDW,
                 (WPARAM)Configuration.MenuIndex, (LPARAM)&rbbi);
 
     return TRUE;
@@ -1087,10 +1087,10 @@ BOOL CMainWindow::CreateAndInsertWorkerBand()
     /*
   CALL_STACK_MESSAGE1("CMainWindow::CreateAndInsertWorkerBand()");
 
-  REBARBANDINFO  rbbi;
+  REBARBANDINFOW  rbbi;
   ZeroMemory(&rbbi, sizeof(rbbi));
 
-  rbbi.cbSize       = sizeof(REBARBANDINFO);
+  rbbi.cbSize       = sizeof(REBARBANDINFOW);
   rbbi.fMask        = RBBIM_CHILD | RBBIM_CHILDSIZE | RBBIM_STYLE | RBBIM_ID;
   SIZE sz;
   AnimateBar->GetFrameSize(&sz);
@@ -1109,7 +1109,7 @@ BOOL CMainWindow::CreateAndInsertWorkerBand()
   rbbi.hwndChild    = AnimateBar->HWindow;
   rbbi.wID          = BANDID_WORKER;
 
-//  SendMessage(HTopRebar, RB_INSERTBAND, (WPARAM)1, (LPARAM)&rbbi);
+//  SendMessage(HTopRebar, RB_INSERTBANDW, (WPARAM)1, (LPARAM)&rbbi);
 */
     return TRUE;
 }
@@ -1117,10 +1117,10 @@ BOOL CMainWindow::CreateAndInsertWorkerBand()
 BOOL CMainWindow::InsertTopToolbarBand()
 {
     CALL_STACK_MESSAGE1("CMainWindow::InsertTopToolbarBand()");
-    REBARBANDINFO rbbi;
+    REBARBANDINFOW rbbi;
     ZeroMemory(&rbbi, sizeof(rbbi));
 
-    rbbi.cbSize = sizeof(REBARBANDINFO);
+    rbbi.cbSize = sizeof(REBARBANDINFOW);
     rbbi.fMask = RBBIM_SIZE | RBBIM_CHILD | RBBIM_CHILDSIZE | RBBIM_STYLE |
                  RBBIM_ID;
     rbbi.cxMinChild = 10;
@@ -1145,7 +1145,7 @@ BOOL CMainWindow::InsertTopToolbarBand()
         count -= 2;
     if (Configuration.TopToolbarIndex > count)
         Configuration.TopToolbarIndex = count;
-    SendMessage(HTopRebar, RB_INSERTBAND,
+    SendMessage(HTopRebar, RB_INSERTBANDW,
                 (WPARAM)Configuration.TopToolbarIndex, (LPARAM)&rbbi);
     return TRUE;
 }
@@ -1153,10 +1153,10 @@ BOOL CMainWindow::InsertTopToolbarBand()
 BOOL CMainWindow::InsertPluginsBarBand()
 {
     CALL_STACK_MESSAGE1("CMainWindow::InsertPluginsBarBand()");
-    REBARBANDINFO rbbi;
+    REBARBANDINFOW rbbi;
     ZeroMemory(&rbbi, sizeof(rbbi));
 
-    rbbi.cbSize = sizeof(REBARBANDINFO);
+    rbbi.cbSize = sizeof(REBARBANDINFOW);
     rbbi.fMask = RBBIM_SIZE | RBBIM_CHILD | RBBIM_CHILDSIZE | RBBIM_STYLE |
                  RBBIM_ID;
     rbbi.cxMinChild = 10;
@@ -1181,7 +1181,7 @@ BOOL CMainWindow::InsertPluginsBarBand()
         count -= 2;
     if (Configuration.PluginsBarIndex > count)
         Configuration.PluginsBarIndex = count;
-    SendMessage(HTopRebar, RB_INSERTBAND,
+    SendMessage(HTopRebar, RB_INSERTBANDW,
                 (WPARAM)Configuration.PluginsBarIndex, (LPARAM)&rbbi);
     return TRUE;
 }
@@ -1189,10 +1189,10 @@ BOOL CMainWindow::InsertPluginsBarBand()
 BOOL CMainWindow::InsertUMToolbarBand()
 {
     CALL_STACK_MESSAGE1("CMainWindow::InsertUMToolbarBand()");
-    REBARBANDINFO rbbi;
+    REBARBANDINFOW rbbi;
     ZeroMemory(&rbbi, sizeof(rbbi));
 
-    rbbi.cbSize = sizeof(REBARBANDINFO);
+    rbbi.cbSize = sizeof(REBARBANDINFOW);
     rbbi.fMask = RBBIM_SIZE | RBBIM_CHILD | RBBIM_CHILDSIZE | RBBIM_STYLE |
                  RBBIM_ID;
     rbbi.cxMinChild = 10;
@@ -1218,7 +1218,7 @@ BOOL CMainWindow::InsertUMToolbarBand()
     if (Configuration.UserMenuToolbarIndex > count)
         Configuration.UserMenuToolbarIndex = count;
 
-    SendMessage(HTopRebar, RB_INSERTBAND,
+    SendMessage(HTopRebar, RB_INSERTBANDW,
                 (WPARAM)Configuration.UserMenuToolbarIndex, (LPARAM)&rbbi);
     return TRUE;
 }
@@ -1226,10 +1226,10 @@ BOOL CMainWindow::InsertUMToolbarBand()
 BOOL CMainWindow::InsertHPToolbarBand()
 {
     CALL_STACK_MESSAGE1("CMainWindow::InsertHPToolbarBand()");
-    REBARBANDINFO rbbi;
+    REBARBANDINFOW rbbi;
     ZeroMemory(&rbbi, sizeof(rbbi));
 
-    rbbi.cbSize = sizeof(REBARBANDINFO);
+    rbbi.cbSize = sizeof(REBARBANDINFOW);
     rbbi.fMask = RBBIM_SIZE | RBBIM_CHILD | RBBIM_CHILDSIZE | RBBIM_STYLE |
                  RBBIM_ID;
     rbbi.cxMinChild = 10;
@@ -1255,7 +1255,7 @@ BOOL CMainWindow::InsertHPToolbarBand()
     if (Configuration.HotPathsBarIndex > count)
         Configuration.HotPathsBarIndex = count;
 
-    SendMessage(HTopRebar, RB_INSERTBAND,
+    SendMessage(HTopRebar, RB_INSERTBANDW,
                 (WPARAM)Configuration.HotPathsBarIndex, (LPARAM)&rbbi);
     return TRUE;
 }
@@ -1263,10 +1263,10 @@ BOOL CMainWindow::InsertHPToolbarBand()
 BOOL CMainWindow::InsertDriveBarBand(BOOL twoDriveBars)
 {
     CALL_STACK_MESSAGE2("CMainWindow::InsertDriveBarBand(%d)", twoDriveBars);
-    REBARBANDINFO rbbi;
+    REBARBANDINFOW rbbi;
     ZeroMemory(&rbbi, sizeof(rbbi));
 
-    rbbi.cbSize = sizeof(REBARBANDINFO);
+    rbbi.cbSize = sizeof(REBARBANDINFOW);
     rbbi.fMask = RBBIM_SIZE | RBBIM_CHILD | RBBIM_CHILDSIZE | RBBIM_STYLE |
                  RBBIM_ID;
     rbbi.cyMinChild = DriveBar->GetNeededHeight();
@@ -1295,17 +1295,17 @@ BOOL CMainWindow::InsertDriveBarBand(BOOL twoDriveBars)
 
     if (twoDriveBars)
     {
-        SendMessage(HTopRebar, RB_INSERTBAND, (WPARAM)count, (LPARAM)&rbbi);
+        SendMessage(HTopRebar, RB_INSERTBANDW, (WPARAM)count, (LPARAM)&rbbi);
         rbbi.wID = BANDID_DRIVEBAR2;
         rbbi.fStyle = RBBS_NOGRIPPER;
         rbbi.hwndChild = DriveBar2->HWindow;
-        SendMessage(HTopRebar, RB_INSERTBAND, (WPARAM)count + 1, (LPARAM)&rbbi);
+        SendMessage(HTopRebar, RB_INSERTBANDW, (WPARAM)count + 1, (LPARAM)&rbbi);
     }
     else
     {
         if (Configuration.DriveBarIndex > count)
             Configuration.DriveBarIndex = count;
-        SendMessage(HTopRebar, RB_INSERTBAND,
+        SendMessage(HTopRebar, RB_INSERTBANDW,
                     (WPARAM)Configuration.DriveBarIndex, (LPARAM)&rbbi);
     }
     return TRUE;
@@ -1405,7 +1405,7 @@ BOOL CMainWindow::SetUnescapedHotPath(int index, const char* path)
     // folder of 174 CJK letters)
     if (strlen(path) >= SAL_MAX_PATH_UTF8)
     {
-        SalMessageBox(HWindow, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+        SalMessageBox(HWindow, LoadStrU8(IDS_TOOLONGPATH), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
         return FALSE;
     }
     if (Configuration.HotPathAutoConfig)
@@ -1591,15 +1591,15 @@ void CMainWindow::SetEnvFont(BOOL dpiOnly)
 
     if (HTopRebar != NULL)
     {
-        REBARBANDINFO rbbi;
-        rbbi.cbSize = sizeof(REBARBANDINFO);
+        REBARBANDINFOW rbbi;
+        rbbi.cbSize = sizeof(REBARBANDINFOW);
         rbbi.fMask = RBBIM_CHILDSIZE;
         rbbi.cxMinChild = 10;
         rbbi.cxMinChild = 10;
         if (MenuBar != NULL)
         {
             rbbi.cyMinChild = MenuBar->GetNeededHeight();
-            SendMessage(HTopRebar, RB_SETBANDINFO, (WPARAM)Configuration.MenuIndex, (LPARAM)&rbbi);
+            SendMessage(HTopRebar, RB_SETBANDINFOW, (WPARAM)Configuration.MenuIndex, (LPARAM)&rbbi);
         }
         if (DriveBar != NULL && DriveBar->HWindow != NULL)
         {
@@ -1609,23 +1609,23 @@ void CMainWindow::SetEnvFont(BOOL dpiOnly)
                 index = (int)SendMessage(HTopRebar, RB_GETBANDCOUNT, 0, 0) - 2;
             else
                 index = Configuration.DriveBarIndex;
-            SendMessage(HTopRebar, RB_SETBANDINFO, (WPARAM)index, (LPARAM)&rbbi);
+            SendMessage(HTopRebar, RB_SETBANDINFOW, (WPARAM)index, (LPARAM)&rbbi);
         }
         if (DriveBar2 != NULL && DriveBar2->HWindow != NULL)
         {
             rbbi.cyMinChild = DriveBar2->GetNeededHeight();
             int index = (int)SendMessage(HTopRebar, RB_GETBANDCOUNT, 0, 0) - 1;
-            SendMessage(HTopRebar, RB_SETBANDINFO, (WPARAM)index, (LPARAM)&rbbi);
+            SendMessage(HTopRebar, RB_SETBANDINFOW, (WPARAM)index, (LPARAM)&rbbi);
         }
         if (UMToolBar != NULL && UMToolBar->HWindow != NULL)
         {
             rbbi.cyMinChild = UMToolBar->GetNeededHeight();
-            SendMessage(HTopRebar, RB_SETBANDINFO, (WPARAM)Configuration.UserMenuToolbarIndex, (LPARAM)&rbbi);
+            SendMessage(HTopRebar, RB_SETBANDINFOW, (WPARAM)Configuration.UserMenuToolbarIndex, (LPARAM)&rbbi);
         }
         if (HPToolBar != NULL && HPToolBar->HWindow != NULL)
         {
             rbbi.cyMinChild = HPToolBar->GetNeededHeight();
-            SendMessage(HTopRebar, RB_SETBANDINFO, (WPARAM)Configuration.HotPathsBarIndex, (LPARAM)&rbbi);
+            SendMessage(HTopRebar, RB_SETBANDINFOW, (WPARAM)Configuration.HotPathsBarIndex, (LPARAM)&rbbi);
         }
     }
 
@@ -2059,7 +2059,7 @@ void CMainWindow::SetWindowTitle(const char* text)
 #endif
 
         if (RunningAsAdmin)
-            sprintf(stdWndName + lstrlen(stdWndName), " (%s)", LoadStr(IDS_AS_ADMIN_TITLE));
+            sprintf(stdWndName + lstrlen(stdWndName), " (%s)", LoadStrU8(IDS_AS_ADMIN_TITLE));
 
 #ifdef X64_STRESS_TEST
         lstrcat(stdWndName, " ST");
@@ -2090,7 +2090,7 @@ void CMainWindow::SetWindowTitle(const char* text)
     }
     else // not valid UTF-8 (transitional): keep the legacy path
     {
-        ::SetWindowText(HWindow, text);
+        SalSetWindowTextU8(HWindow, text);
         if (Configuration.StatusArea)
             SetTrayIconText(text);
     }
@@ -2176,10 +2176,10 @@ CMainWindow::HitTest(int xPos, int yPos) // screen coordinates
         }
         else
         {
-            REBARBANDINFO rbi;
+            REBARBANDINFOW rbi;
             rbi.cbSize = sizeof(rbi);
             rbi.fMask = RBBIM_ID;
-            SendMessage(HTopRebar, RB_GETBANDINFO, hti.iBand, (LPARAM)&rbi);
+            SendMessage(HTopRebar, RB_GETBANDINFOW, hti.iBand, (LPARAM)&rbi);
             switch (rbi.wID)
             {
             case BANDID_MENU:

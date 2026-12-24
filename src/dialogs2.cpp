@@ -434,8 +434,8 @@ void CSizeResultsDlg::UpdateEstimate()
     {
         EnableWindow(GetDlgItem(HWindow, IDC_EST_SIZE), FALSE);
         EnableWindow(GetDlgItem(HWindow, IDC_EST_UTIL), FALSE);
-        SetWindowText(GetDlgItem(HWindow, IDC_EST_SIZE), UnknownText);
-        SetWindowText(GetDlgItem(HWindow, IDC_EST_UTIL), UnknownText);
+        SalSetWindowTextU8(GetDlgItem(HWindow, IDC_EST_SIZE), UnknownText);
+        SalSetWindowTextU8(GetDlgItem(HWindow, IDC_EST_UTIL), UnknownText);
     }
 }
 
@@ -447,7 +447,7 @@ CSizeResultsDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     {
     case WM_INITDIALOG:
     {
-        SalGetDlgItemTextCp(HWindow, IDS_OCCUPIED, UnknownText, _countof(UnknownText)); // obtain the "unknown" string for later use (feature 465: terminated)
+        SalGetDlgItemTextU8(HWindow, IDS_OCCUPIED, UnknownText, _countof(UnknownText)); // obtain the "unknown" string for later use (feature 465: terminated)
 
         char buf[100];
 
@@ -525,7 +525,7 @@ CSizeResultsDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         for (i = 0; arr[i] != -1; i++)
         {
             itoa(arr[i], buf, 10);
-            SendMessage(hCombo, CB_ADDSTRING, 0, (LPARAM)buf);
+            SalSendTextU8(hCombo, CB_ADDSTRING, 0, buf);
             if (clusterSize == arr[i])
                 selIndex = i;
         }
@@ -535,7 +535,7 @@ CSizeResultsDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         else
         {
             itoa(clusterSize, buf, 10);
-            SendMessage(hCombo, WM_SETTEXT, 0, (LPARAM)buf);
+            SalSendTextU8(hCombo, WM_SETTEXT, 0, buf);
         }
 
         if (Sizes == NULL || !Sizes->IsGood())
@@ -586,7 +586,7 @@ void CSelectDialog::Validate(CTransferInfo& ti)
             int errorPos;
             if (!mask.PrepareMasks(errorPos))
             {
-                SalMessageBox(HWindow, LoadStr(IDS_INCORRECTSYNTAX), LoadStr(IDS_ERRORTITLE),
+                SalMessageBox(HWindow, LoadStrU8(IDS_INCORRECTSYNTAX), LoadStrU8(IDS_ERRORTITLE),
                               MB_OK | MB_ICONEXCLAMATION);
                 SetFocus(hWnd);
                 SendMessage(hWnd, CB_SETEDITSEL, 0, MAKELPARAM(errorPos, errorPos + 1));
@@ -662,12 +662,12 @@ void CImportConfigDialog::Transfer(CTransferInfo& ti)
         char buff2[5000];
 
         // CAPTION: Welcome to %s
-        SalGetWindowTextCp(HWindow, buff, 5000); // feature 465: terminated
+        SalGetWindowTextU8(HWindow, buff, 5000); // feature 465: terminated
         _snprintf_s(buff2, _TRUNCATE, buff, SALAMANDER_TEXT_VERSION);
-        SetWindowText(HWindow, buff2);
+        SalSetWindowTextU8(HWindow, buff2);
 
         // COMBOBOX Import Configuration
-        SendDlgItemMessage(HWindow, IDC_IMPORTCONFIG, CB_ADDSTRING, 0, (LPARAM)LoadStr(IDS_IMPORTCFG_DEFCFG));
+        SalSendDlgItemTextU8(HWindow, IDC_IMPORTCONFIG, CB_ADDSTRING, 0, LoadStrU8(IDS_IMPORTCFG_DEFCFG));
         int selIndex = 0; // use the default item if nothing better is found
         int i;
         for (i = 0; i < SALCFG_ROOTS_COUNT; i++)
@@ -681,7 +681,7 @@ void CImportConfigDialog::Transfer(CTransferInfo& ti)
                                    : openSalamander ? "Open Salamander %s"
                                                     : "Salamander %s";
                 sprintf(buff, name, SalamanderConfigurationVersions[i]);
-                SendDlgItemMessage(HWindow, IDC_IMPORTCONFIG, CB_ADDSTRING, 0, (LPARAM)buff);
+                SalSendDlgItemTextU8(HWindow, IDC_IMPORTCONFIG, CB_ADDSTRING, 0, buff);
                 if (selIndex == 0)
                     selIndex = 1; // the last configuration becomes default
             }
@@ -714,7 +714,7 @@ void CImportConfigDialog::Transfer(CTransferInfo& ti)
                                                     : "Salamander %s";
                 sprintf(buff, name, SalamanderConfigurationVersions[i]);
                 lvi.pszText = buff;
-                ListView_InsertItem(hListView, &lvi);
+                SalListViewInsertItemU8(hListView, &lvi);
                 index++;
                 if (selIndex == -1)
                 {
@@ -791,7 +791,7 @@ CImportConfigDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         lvc.pszText = buff;
         lvc.fmt = LVCFMT_LEFT;
         lvc.iSubItem = 0;
-        ListView_InsertColumn(hListView, 0, &lvc);
+        SalListViewInsertColumnU8(hListView, 0, &lvc);
         ListView_SetColumnWidth(hListView, 0, LVSCW_AUTOSIZE);
 
         return ret;
@@ -843,7 +843,9 @@ int CLanguageSelectorDialog::Execute()
         if (hTmpLanguage != NULL)
             Modul = hTmpLanguage;
     }
-    if (!LoadString(Modul, IDS_SELLANGEXITBUTTON, ExitButtonLabel, 100))
+    WCHAR exitLabel[100];
+    if (LoadStringW(Modul, IDS_SELLANGEXITBUTTON, exitLabel, _countof(exitLabel)) == 0 ||
+        SalWToU8(exitLabel, -1, ExitButtonLabel, _countof(ExitButtonLabel)) == 0)
         strcpy(ExitButtonLabel, "Exit");
     int ret = (int)CCommonDialog::Execute();
     if (hTmpLanguage != NULL)
@@ -880,7 +882,7 @@ void CLanguageSelectorDialog::FillControls()
     if (index != -1)
     {
         SetDlgItemTextW(HWindow, IDC_SLG_AUTHOR, Items[index].AuthorW);
-        SetDlgItemText(HWindow, IDC_SLG_WEB, Items[index].Web);
+        SalSetDlgItemTextU8(HWindow, IDC_SLG_WEB, Items[index].Web);
         SetDlgItemTextW(HWindow, IDC_SLG_COMMENT, Items[index].CommentW);
         if (PluginName == NULL)
             SalSetDlgItemTextU8(HWindow, IDC_SLG_HELPDIR, Items[index].HelpDir); // path is UTF-8 (feature 005)
@@ -903,7 +905,7 @@ void CLanguageSelectorDialog::LoadListView()
         lvi.mask = 0;
         lvi.iItem = i;
         lvi.iSubItem = 0;
-        ListView_InsertItem(HListView, &lvi);
+        SalListViewInsertItemU8(HListView, &lvi);
 
         // feature 043: GetLanguageName() returns UTF-8 (it reads the locale
         // display name through SalGetLocaleInfoU8, feature 041). The ANSI
@@ -916,7 +918,7 @@ void CLanguageSelectorDialog::LoadListView()
         sprintf(buff, "lang\\%s", Items[i].FileName);
         // encoding-check: allow utf8-to-legacy-sink - the .slg file name comes from the ANSI
         //   FindFirstFile, so it is legacy text and must not be treated as UTF-8 (feature 043)
-        ListView_SetItemText(HListView, i, 1, buff);
+        SalListViewSetItemTextU8(HListView, i, 1, buff);
     }
 
     int preferredIndex = GetPreferredLanguageIndex(SLGName);
@@ -1065,23 +1067,21 @@ CLanguageSelectorDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         if (!OpenedFromConfiguration && !OpenedForPlugin)
         {
             // put the program name in the title since this is the first window the user sees
-            SetWindowText(HWindow, MAINWINDOW_NAME);
+            SalSetWindowTextU8(HWindow, MAINWINDOW_NAME);
         }
         else
         {
             if (PluginName != NULL)
             {
                 // put the plug-in name in the title so the user knows which plug-in the language is for
-                char buf[200];
-                _snprintf_s(buf, _TRUNCATE, "%s: ", PluginName);
-                buf[99] = 0; // use only 100 characters for the plug-in name so some space remains for the original title dialog
-                int len = (int)strlen(buf);
-                if (SalGetWindowTextCp(HWindow, buf + len, 200 - len)) // feature 465: terminated, whole letters
-                    SetWindowText(HWindow, buf);
+                char title[300];
+                CSalHeapString buf;
+                if (SalGetWindowTextU8(HWindow, title, _countof(title)) && buf.Printf("%s: %s", PluginName, title))
+                    SalSetWindowTextU8(HWindow, buf.Text());
             }
         }
         if (!OpenedFromConfiguration && PluginName == NULL) // turn the Cancel button into Exit
-            SetDlgItemText(HWindow, IDCANCEL, ExitButtonLabel);
+            SalSetDlgItemTextU8(HWindow, IDCANCEL, ExitButtonLabel);
         if (PluginName != NULL) // disable closing
             EnableMenuItem(GetSystemMenu(HWindow, FALSE), SC_CLOSE, MF_BYCOMMAND | MF_GRAYED);
 
@@ -1094,19 +1094,19 @@ CLanguageSelectorDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         ListView_SetExtendedListViewStyle(HListView, origFlags | exFlags); // 4.71
 
         // add the Language and Path columns to the listview
-        char buff[100];
+        char buff[300];
         LVCOLUMN lvc;
         lvc.mask = LVCF_TEXT | LVCF_SUBITEM;
         lvc.pszText = buff;
         lvc.iSubItem = 0;
-        SalGetDlgItemTextCp(HWindow, IDC_SLG_DESCR, buff, 100); // feature 465: terminated
+        SalGetDlgItemTextU8(HWindow, IDC_SLG_DESCR, buff, _countof(buff)); // feature 465: terminated
         DestroyWindow(GetDlgItem(HWindow, IDC_SLG_DESCR));
-        ListView_InsertColumn(HListView, 0, &lvc);
+        SalListViewInsertColumnU8(HListView, 0, &lvc);
 
         lvc.iSubItem = 1;
-        SalGetDlgItemTextCp(HWindow, IDC_SLG_PATH, buff, 100); // feature 465: terminated
+        SalGetDlgItemTextU8(HWindow, IDC_SLG_PATH, buff, _countof(buff)); // feature 465: terminated
         DestroyWindow(GetDlgItem(HWindow, IDC_SLG_PATH));
-        ListView_InsertColumn(HListView, 1, &lvc);
+        SalListViewInsertColumnU8(HListView, 1, &lvc);
 
         // under W2K when launched via a shortcut set to MAXIMIZED
         // the dialog appeared maximized; SC_RESTORE fixes it
@@ -1131,7 +1131,7 @@ CLanguageSelectorDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             Initialize();
             if (GetLanguagesCount() == 0) // should not happen because this dialog is loaded from the .slg module (that .slg cannot be deleted)
             {
-                MessageBox(HWindow, "Unable to find any language file (.SLG) in subdirectory LANG.\n"
+                SalWinMessageBoxU8(HWindow, "Unable to find any language file (.SLG) in subdirectory LANG.\n"
                                     "Please reinstall Tandem Commander.",
                            SALAMANDER_TEXT_VERSION, MB_OK | MB_ICONERROR);
                 TRACE_E("CLanguageSelectorDialog: unexpected situation (no language file): calling ExitProcess(667).");
@@ -1230,14 +1230,14 @@ void CCompareArgsDlg::Validate(CTransferInfo& ti)
         return;
     if (GetWindowTextLengthW(GetDlgItem(HWindow, IDE_UMC_NAME1)) == 0)
     {
-        SalMessageBox(HWindow, LoadStr(IDS_FF_EMPTYSTRING), LoadStr(IDS_ERRORTITLE),
+        SalMessageBox(HWindow, LoadStrU8(IDS_FF_EMPTYSTRING), LoadStrU8(IDS_ERRORTITLE),
                       MB_OK | MB_ICONEXCLAMATION);
         ti.ErrorOn(IDE_UMC_NAME1);
         return;
     }
     if (GetWindowTextLengthW(GetDlgItem(HWindow, IDE_UMC_NAME2)) == 0)
     {
-        SalMessageBox(HWindow, LoadStr(IDS_FF_EMPTYSTRING), LoadStr(IDS_ERRORTITLE),
+        SalMessageBox(HWindow, LoadStrU8(IDS_FF_EMPTYSTRING), LoadStrU8(IDS_ERRORTITLE),
                       MB_OK | MB_ICONEXCLAMATION);
         ti.ErrorOn(IDE_UMC_NAME2);
         return;
@@ -1268,9 +1268,9 @@ CCompareArgsDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     {
         if (!ComparingFiles)
         {
-            SetWindowText(HWindow, LoadStr(IDS_USERMENUCOMPAREARGSTITLE));
-            SetDlgItemText(HWindow, IDT_UMC_NAME1, LoadStr(IDS_USERMENUCOMPAREARG1));
-            SetDlgItemText(HWindow, IDT_UMC_NAME2, LoadStr(IDS_USERMENUCOMPAREARG2));
+            SalSetWindowTextU8(HWindow, LoadStrU8(IDS_USERMENUCOMPAREARGSTITLE));
+            SalSetDlgItemTextU8(HWindow, IDT_UMC_NAME1, LoadStrU8(IDS_USERMENUCOMPAREARG1));
+            SalSetDlgItemTextU8(HWindow, IDT_UMC_NAME2, LoadStrU8(IDS_USERMENUCOMPAREARG2));
         }
         CHyperLink* hl = new CHyperLink(HWindow, IDT_UMC_HOWTOREVERT, STF_DOTUNDERLINE);
         if (hl != NULL)

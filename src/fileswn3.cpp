@@ -437,7 +437,7 @@ BOOL CFilesWindow::ReadDirectory(HWND parent, BOOL isRefresh)
                     showErr = FALSE;
                 }
                 if (showErr)
-                    SalMessageBox(parent, GetErrorText(err), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                    SalMessageBox(parent, GetErrorText(err), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
                 //        TRACE_I("ReadDirectory: end");
                 return FALSE;
             }
@@ -465,7 +465,7 @@ BOOL CFilesWindow::ReadDirectory(HWND parent, BOOL isRefresh)
                         SetCurrentDirectoryToSystem();
                         RefreshListBox(0, -1, -1, FALSE, FALSE);
 
-                        int resBut = SalMessageBox(parent, LoadStr(IDS_READDIRTERMINATED), LoadStr(IDS_QUESTION),
+                        int resBut = SalMessageBox(parent, LoadStrU8(IDS_READDIRTERMINATED), LoadStrU8(IDS_QUESTION),
                                                    MB_YESNOCANCEL | MB_ICONQUESTION);
                         UpdateWindow(MainWindow->HWindow);
 
@@ -929,7 +929,7 @@ BOOL CFilesWindow::ReadDirectory(HWND parent, BOOL isRefresh)
 
                 CSalHeapString errText; // feature 525: the path whole, so the reason after it is never cut off
                 errText.Printf(LoadStrU8(IDS_CANNOTREADDIR), GetPath(), GetErrorText(err));
-                SalMessageBox(parent, errText.Size() > 0 ? errText.Get() : GetErrorText(err), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                SalMessageBox(parent, errText.Size() > 0 ? errText.Get() : GetErrorText(err), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
             }
         }
 
@@ -2033,7 +2033,7 @@ BOOL CFilesWindow::ChangeDir(const char* newDir, int suggestedTopIndex, const ch
     BOOL tooLongRefusal = FALSE;
     if (newDir != NULL && strlen(newDir) >= SAL_MAX_PATH_UTF8)
     { // e.g. a tab location "archive\path in the archive" near the limit: never cut it below
-        SalMessageBox(HWindow, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_ERRORCHANGINGDIR), MB_OK | MB_ICONEXCLAMATION);
+        SalMessageBox(HWindow, LoadStrU8(IDS_TOOLONGPATH), LoadStrU8(IDS_ERRORCHANGINGDIR), MB_OK | MB_ICONEXCLAMATION);
         if (failReason != NULL)
             *failReason = CHPPFR_INVALIDPATH;
         if (refusedTooLong != NULL)
@@ -2111,7 +2111,7 @@ CHANGE_AGAIN:
 
                 strcpy(path, copy);
                 errBuf.Printf(LoadStrU8(IDS_PATHERRORFORMAT), path, LoadStrU8(IDS_TOOLONGPATH));
-                SalMessageBox(HWindow, errBuf.Text(), LoadStr(IDS_ERRORCHANGINGDIR),
+                SalMessageBox(HWindow, errBuf.Text(), LoadStrU8(IDS_ERRORCHANGINGDIR),
                               MB_OK | MB_ICONEXCLAMATION);
                 if (newDir != NULL)
                 {
@@ -2211,7 +2211,7 @@ CHANGE_AGAIN:
             else
             {
                 errBuf.Printf(LoadStrU8(IDS_PATHERRORFORMAT), path, LoadStrU8(IDS_NOTPLUGINFS));
-                SalMessageBox(HWindow, errBuf.Text(), LoadStr(IDS_ERRORCHANGINGDIR),
+                SalMessageBox(HWindow, errBuf.Text(), LoadStrU8(IDS_ERRORCHANGINGDIR),
                               MB_OK | MB_ICONEXCLAMATION);
                 if (newDir != NULL)
                 {
@@ -2553,7 +2553,7 @@ CHANGE_AGAIN:
                                         if (!ret && localFailReason == CHPPFR_SHORTERPATH)
                                         {
                                             errBuf.Printf(LoadStrU8(IDS_PATHINARCHIVENOTFOUND), end); // UTF-8 template: the composed text is UTF-8 (feature 127)
-                                            SalMessageBox(HWindow, errBuf.Text(), LoadStr(IDS_ERRORCHANGINGDIR),
+                                            SalMessageBox(HWindow, errBuf.Text(), LoadStrU8(IDS_ERRORCHANGINGDIR),
                                                           MB_OK | MB_ICONEXCLAMATION);
                                         }
                                         if (failReason != NULL)
@@ -2665,7 +2665,7 @@ CHANGE_AGAIN:
                 if (showErr)
                 {
                     errBuf.Printf(LoadStrU8(IDS_PATHERRORFORMAT), showNewDirPathInErrBoxes && newDir != NULL ? newDir : path, text);
-                    SalMessageBox(HWindow, errBuf.Text(), LoadStr(IDS_ERRORCHANGINGDIR),
+                    SalMessageBox(HWindow, errBuf.Text(), LoadStrU8(IDS_ERRORCHANGINGDIR),
                                   MB_OK | MB_ICONEXCLAMATION);
                 }
                 if (newDir != NULL)
@@ -2723,7 +2723,7 @@ BOOL CFilesWindow::ChangePathToWslDistro(HWND parent, const char* name)
     if (!SalWslDistroPathU8(name, path, path.Size()))
     {
         TRACE_E("CFilesWindow::ChangePathToWslDistro(): the path does not fit");
-        SalMessageBox(parent, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_ERRORCHANGINGDIR), MB_OK | MB_ICONEXCLAMATION);
+        SalMessageBox(parent, LoadStrU8(IDS_TOOLONGPATH), LoadStrU8(IDS_ERRORCHANGINGDIR), MB_OK | MB_ICONEXCLAMATION);
         return FALSE;
     }
     return ChangePathToDisk(parent, path);
@@ -2745,13 +2745,13 @@ BOOL CFilesWindow::ChangePathToDesktop(HWND parent)
     int res = GetDesktopPathU8(path, path.Size());
     if (res == SAL_DOCS_TOO_LONG)
     {
-        SalMessageBox(parent, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_ERRORCHANGINGDIR), MB_OK | MB_ICONEXCLAMATION);
+        SalMessageBox(parent, LoadStrU8(IDS_TOOLONGPATH), LoadStrU8(IDS_ERRORCHANGINGDIR), MB_OK | MB_ICONEXCLAMATION);
         return FALSE;
     }
     if (res != SAL_DOCS_OK)
     {
         TRACE_E("CFilesWindow::ChangePathToDesktop(): the shell reports no Desktop path");
-        SalMessageBox(parent, LoadStrU8(IDS_DESKTOPNOTFOUND), LoadStr(IDS_ERRORCHANGINGDIR), MB_OK | MB_ICONEXCLAMATION);
+        SalMessageBox(parent, LoadStrU8(IDS_DESKTOPNOTFOUND), LoadStrU8(IDS_ERRORCHANGINGDIR), MB_OK | MB_ICONEXCLAMATION);
         return FALSE;
     }
     // review 1 (SHOULD 2): the program's own check of a path first - it reconnects a remembered network
@@ -2770,7 +2770,7 @@ BOOL CFilesWindow::ChangePathToDesktop(HWND parent)
         if (text != NULL && reason != NULL)
             _snprintf_s(text, size, _TRUNCATE, format, path.Get(), reason);
         SalMessageBox(parent, text != NULL && reason != NULL ? text : LoadStrU8(IDS_DESKTOPNOTFOUND),
-                      LoadStr(IDS_ERRORCHANGINGDIR), MB_OK | MB_ICONEXCLAMATION);
+                      LoadStrU8(IDS_ERRORCHANGINGDIR), MB_OK | MB_ICONEXCLAMATION);
         free(text);
         free(reason);
         return FALSE;

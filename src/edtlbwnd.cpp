@@ -649,8 +649,8 @@ void CEditListBox::OnEditTooLong()
     // under the message
     ReleaseCapture();
     ShowingRefusal = TRUE;
-    SalMessageBox(HDlg, LoadStr((Flags & ELB_PATHITEMS) ? IDS_TOOLONGPATH : IDS_TEXTTOOLONG),
-                  LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+    SalMessageBox(HDlg, LoadStrU8((Flags & ELB_PATHITEMS) ? IDS_TOOLONGPATH : IDS_TEXTTOOLONG),
+                  LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
     ShowingRefusal = FALSE;
     // a hidden page's edit waits for the user; the focus only within the active dialog (spec)
     if (EditLine != NULL && IsWindowVisible(EditLine->HWindow) && GetActiveWindow() == GetAncestor(HWindow, GA_ROOT))

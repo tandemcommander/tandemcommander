@@ -1128,7 +1128,7 @@ public:
         {
             if (strlen(path) >= MAX_PATH)
             {
-                SalMessageBox(parent, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_ERRORCHANGINGDIR), MB_OK | MB_ICONEXCLAMATION);
+                SalMessageBox(parent, LoadStrU8(IDS_TOOLONGPATH), LoadStrU8(IDS_ERRORCHANGINGDIR), MB_OK | MB_ICONEXCLAMATION);
                 success = FALSE;
                 return TRUE;
             }
@@ -1455,7 +1455,7 @@ public:
         {
             if (!TargetPathFits(targetPath, mode == 3 || mode == 5))
             {
-                SalMessageBox(parent, LoadStr(IDS_TOOLONGPATH), LoadStr(copy ? IDS_ERRORCOPY : IDS_ERRORMOVE),
+                SalMessageBox(parent, LoadStrU8(IDS_TOOLONGPATH), LoadStrU8(copy ? IDS_ERRORCOPY : IDS_ERRORMOVE),
                               MB_OK | MB_ICONEXCLAMATION);
                 cancelOrHandlePath = TRUE;
                 return TRUE; // cancel
@@ -1499,7 +1499,7 @@ public:
             {
                 if (mode != 1)
                 {
-                    SalMessageBox(parent, LoadStr(IDS_TOOLONGPATH), LoadStr(copy ? IDS_ERRORCOPY : IDS_ERRORMOVE),
+                    SalMessageBox(parent, LoadStrU8(IDS_TOOLONGPATH), LoadStrU8(copy ? IDS_ERRORCOPY : IDS_ERRORMOVE),
                                   MB_OK | MB_ICONEXCLAMATION);
                     if (invalidPathOrCancel != NULL)
                         *invalidPathOrCancel = TRUE;
@@ -1528,8 +1528,8 @@ public:
                 return FALSE;
             else
             {
-                SalMessageBox(parent, LoadStr(IDS_FSCOPYMOVE_TOFS_NOTSUP),
-                              LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                SalMessageBox(parent, LoadStrU8(IDS_FSCOPYMOVE_TOFS_NOTSUP),
+                              LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
                 if (invalidPathOrCancel != NULL)
                     *invalidPathOrCancel = TRUE;
                 return FALSE; // let the user fix the target path (copy/move to this path is not supported)
@@ -1729,6 +1729,9 @@ class CSalamanderView : public CSalamanderViewAbstract
 {
 protected:
     CFilesWindow* Panel;
+    TDirectArray<CColumn> OldColumns; // feature 546: what GetColumn shows to a plug-in built before interface 113
+
+    BOOL OldPlugin(); // TRUE = the plug-in of the panel expects the names of the standard columns in the code page
 
 public:
     CSalamanderView(CFilesWindow* panel);
@@ -1984,7 +1987,8 @@ public:
 class CSalamanderGUI : public CSalamanderGUIAbstract
 {
 public:
-    CSalamanderGUI() {}
+    CSalamanderGUI() { Plugin = NULL; }
+    void SetPlugin(CPluginData* plugin) { Plugin = plugin; }
 
     // Implementation of CSalamanderGUIAbstract methods:
     virtual CGUIProgressBarAbstract* WINAPI AttachProgressBar(HWND hParent, int ctrlID);
@@ -2017,6 +2021,11 @@ protected:
     // helper function: checks whether 'control' was successfully allocated and attached;
     // if not, it calls the pointer's delete function and returns FALSE
     BOOL CheckControlAndDeleteOnError(CWindow* control);
+
+    // feature 546: TRUE = the plug-in was built before interface 113 - its controls stay code-page windows
+    BOOL IsOldPlugin();
+
+    CPluginData* Plugin; // the plug-in this object belongs to; set when the plug-in asks for the object
 };
 
 class CSalamanderPasswordManager : public CSalamanderPasswordManagerAbstract
@@ -3560,7 +3569,11 @@ public:
     virtual HINSTANCE WINAPI LoadLanguageModule(HWND parent, const char* pluginName);
     virtual WORD WINAPI GetCurrentSalamanderLanguageID() { return (WORD)LanguageID; }
 
-    virtual CSalamanderGUIAbstract* WINAPI GetSalamanderGUI() { return &Plugin->SalamanderGUI; }
+    virtual CSalamanderGUIAbstract* WINAPI GetSalamanderGUI()
+    {
+        Plugin->SalamanderGUI.SetPlugin(Plugin);
+        return &Plugin->SalamanderGUI;
+    }
     virtual CSalamanderSafeFileAbstract* WINAPI GetSalamanderSafeFile() { return &SalSafeFile; }
 
     virtual void WINAPI SetPluginHomePageURL(const char* url);

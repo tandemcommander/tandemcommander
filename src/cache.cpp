@@ -1635,17 +1635,17 @@ void CDiskCache::ClearTEMPIfNeeded(HWND parent, HWND hActivePanel)
                 char buf[300];
                 char buf2[300];
                 CQuadWord qwSize(tmpDirs.Count, 0);
-                ExpandPluralString(buf2, 300, LoadStr(IDS_DELETETMPSALDIRS),
+                ExpandPluralString(buf2, 300, LoadStrU8(IDS_DELETETMPSALDIRS),
                                    1, &qwSize);
                 _snprintf_s(buf, _TRUNCATE, buf2, tmpDirs.Count);
                 char alias[200];
                 sprintf(alias, "%d\t%s\t%d\t%s\t%d\t%s",
-                        DIALOG_ABORT, LoadStr(IDS_DELETETMPSALDIRS_YES),
-                        DIALOG_RETRY, LoadStr(IDS_DELETETMPSALDIRS_NO),
-                        DIALOG_IGNORE, LoadStr(IDS_DELETETMPSALDIRS_FOCUS));
+                        DIALOG_ABORT, LoadStrU8(IDS_DELETETMPSALDIRS_YES),
+                        DIALOG_RETRY, LoadStrU8(IDS_DELETETMPSALDIRS_NO),
+                        DIALOG_IGNORE, LoadStrU8(IDS_DELETETMPSALDIRS_FOCUS));
                 int ret = CMessageBox(parent,
                                       MSGBOXEX_ABORTRETRYIGNORE | MSGBOXEX_ICONQUESTION | MSGBOXEX_DEFBUTTON3,
-                                      LoadStr(IDS_QUESTION), buf, NULL, NULL, NULL,
+                                      LoadStrU8(IDS_QUESTION), buf, NULL, NULL, NULL,
                                       0, NULL, alias, NULL, NULL)
                               .Execute();
                 if (ret == IDABORT)

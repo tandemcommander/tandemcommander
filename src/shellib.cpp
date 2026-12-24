@@ -1414,7 +1414,7 @@ STDMETHODIMP CImpDropTarget::Drop(IDataObject* pDataObject, DWORD grfKeyState,
                 }
                 if (tooLongTarget)
                 {
-                    SalMessageBox(OwnerWindow, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_ERRORTITLE),
+                    SalMessageBox(OwnerWindow, LoadStrU8(IDS_TOOLONGPATH), LoadStrU8(IDS_ERRORTITLE),
                                   MB_OK | MB_ICONEXCLAMATION);
                     if (CurDirDropTarget != NULL)
                     {
@@ -1514,7 +1514,7 @@ STDMETHODIMP CImpDropTarget::Drop(IDataObject* pDataObject, DWORD grfKeyState,
                             ReleaseMutex(SalShExtSharedMemMutex);
                         if (fsTargetTooLong)
                         {
-                            SalMessageBox(OwnerWindow, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_ERRORTITLE),
+                            SalMessageBox(OwnerWindow, LoadStrU8(IDS_TOOLONGPATH), LoadStrU8(IDS_ERRORTITLE),
                                           MB_OK | MB_ICONEXCLAMATION);
                             *pdwEffect = DROPEFFECT_NONE;
                         }
@@ -2287,7 +2287,7 @@ void ShowShellNameRefused(HWND hParent, const char* path)
     if (text.Printf(LoadStrU8(IDS_SHELLNAME_REFUSED), shown.c_str()))
         SalMessageBox(hParent, text.Get(), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
     else
-        SalMessageBox(hParent, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+        SalMessageBox(hParent, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
 }
 
 BOOL ShellNamesRefused(HWND hParent, const char* rootDir, int files, CEnumFileNamesFunction nextFile, void* param)
@@ -2298,7 +2298,7 @@ BOOL ShellNamesRefused(HWND hParent, const char* rootDir, int files, CEnumFileNa
     if (!paths.Collect(rootDir, files, nextFile, param))
     {
         // not checked = not handed over (salopen.exe would get the plain path)
-        SalMessageBox(hParent, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+        SalMessageBox(hParent, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
         return TRUE;
     }
     const char* altered = paths.FirstAltered();
@@ -2861,7 +2861,7 @@ BOOL GetTargetDirectory(HWND parent, HWND hCenterWindow,
     // feature 286: a folder (or a folder shortcut's target) longer than 'path' is refused - never
     // cut and never its code-page form
     if (tooLong)
-        SalMessageBox(parent, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+        SalMessageBox(parent, LoadStrU8(IDS_TOOLONGPATH), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
     if (ret)
         strcpy(path, picked);
     return ret;

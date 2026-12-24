@@ -178,6 +178,7 @@ struct C__MessageBoxData
 int CALLBACK __MessagesMessageBoxThreadF(C__MessageBoxData* data)
 { // nesmi cekat na odezvu volajiciho threadu, protoze ten nebude reagovat
     // proto je parent==NULL -> zadne disablovani oken atd.
+#pragma warning(suppress : 4995) // code-page call: a developer message in English
     data->Return = MessageBoxA(NULL, data->Text, data->Caption, data->Type | MB_SETFOREGROUND);
     return 0;
 }
@@ -227,6 +228,7 @@ int C__Messages::MessageBoxT(const char* lpCaption, UINT uType)
     return data.Return;
 }
 
+#pragma warning(suppress : 4995) // code-page call: the method of the same name takes the macro's name
 int C__Messages::MessageBox(HWND hWnd, const char* lpCaption, UINT uType)
 {
     int ret;
@@ -235,6 +237,7 @@ int C__Messages::MessageBox(HWND hWnd, const char* lpCaption, UINT uType)
 #ifndef MULTITHREADED_MESSAGES_ENABLE
     if (!IsWindow(hWnd))
         hWnd = NULL;
+#pragma warning(suppress : 4995) // code-page call: a developer message in English
     ret = ::MessageBoxA(hWnd, MessagesStringBuf.c_str(), lpCaption, uType);
     MessagesStringBuf.erase(); // priprava pro dalsi message
 #else                          // MULTITHREADED_MESSAGES_ENABLE
@@ -251,6 +254,7 @@ int C__Messages::MessageBox(HWND hWnd, const char* lpCaption, UINT uType)
 
     if (!IsWindow(hWnd))
         hWnd = NULL;
+#pragma warning(suppress : 4995) // code-page call: a developer message in English
     ret = ::MessageBoxA(hWnd, txt, lpCaption, uType);
 
     if (message != NULL)
@@ -347,6 +351,7 @@ int C__MessagesW::MessageBoxT(const WCHAR* lpCaption, UINT uType)
     return data.Return;
 }
 
+#pragma warning(suppress : 4995) // code-page call: the method of the same name takes the macro's name
 int C__MessagesW::MessageBox(HWND hWnd, const WCHAR* lpCaption, UINT uType)
 {
     int ret;
@@ -392,6 +397,7 @@ const char* rsc(int resID)
         __MessagesOwnerThreadID == GetCurrentThreadId())
     {
 #endif // MULTITHREADED_MESSAGES_ENABLE
+#pragma warning(suppress : 4995) // code-page call: a developer message in English
         if (LoadStringA(HInstance, resID, __ResourceStringBuffer,
                         __RESOURCE_STRING_BUFFER_SIZE) == 0)
         {
@@ -557,6 +563,7 @@ const char* err(DWORD error)
 #endif // MULTITHREADED_MESSAGES_ENABLE
         wsprintfA(__ErrorBuffer, "(%d) ", error);
         int len = (int)strlen(__ErrorBuffer);
+#pragma warning(suppress : 4995) // code-page call: a developer message in English
         FormatMessageA(SAL_FM_SYSTEM_FLAGS, // feature 180: texts with inserts too
                        NULL,
                        error,

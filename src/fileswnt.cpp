@@ -2455,8 +2455,8 @@ void CFilesWindow::TreeExpandRecursive(int item)
     if (limitHit)
     {
         char text[300];
-        _snprintf_s(text, _TRUNCATE, LoadStr(IDS_TREE_LIMITREACHED), total); // the rows added (review 12: a folder is read whole)
-        SalMessageBox(HWindow, text, LoadStr(IDS_INFOTITLE), MB_OK | MB_ICONINFORMATION);
+        _snprintf_s(text, _TRUNCATE, LoadStrU8(IDS_TREE_LIMITREACHED), total); // the rows added (review 12: a folder is read whole)
+        SalMessageBox(HWindow, text, LoadStrU8(IDS_INFOTITLE), MB_OK | MB_ICONINFORMATION);
     }
     IdleRefreshStates = TRUE;
 }
@@ -3149,7 +3149,7 @@ BOOL CFilesWindow::TreeItemsFolder(HWND parent, int selCount, const int* selecti
             if (f == NULL || TreeNameSkip(f) != TreeNameSkip(first) ||
                 (TreeNameSkip(f) > 0 && !SalTreeSameFolder(f->Name, f->NameLen, first->Name, first->NameLen)))
             {
-                SalMessageBox(parent, LoadStr(IDS_TREE_MOREFOLDERS), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                SalMessageBox(parent, LoadStrU8(IDS_TREE_MOREFOLDERS), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
                 return FALSE; // FR-030: never guessed
             }
         }
@@ -3157,7 +3157,7 @@ BOOL CFilesWindow::TreeItemsFolder(HWND parent, int selCount, const int* selecti
     *skip = TreeNameSkip(first);
     if (!TreeItemFolder(first, path, pathSize))
     {
-        SalMessageBox(parent, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+        SalMessageBox(parent, LoadStrU8(IDS_TOOLONGPATH), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
         return FALSE;
     }
     return TRUE;
@@ -3395,7 +3395,7 @@ BOOL CFilesWindow::TreeSetRootAt(int item)
     }
     if (!TreeFullPath(GetPath(), f->Name, f->NameLen, path, path.Size()))
     {
-        SalMessageBox(HWindow, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_ERRORCHANGINGDIR), MB_OK | MB_ICONEXCLAMATION);
+        SalMessageBox(HWindow, LoadStrU8(IDS_TOOLONGPATH), LoadStrU8(IDS_ERRORCHANGINGDIR), MB_OK | MB_ICONEXCLAMATION);
         return FALSE;
     }
     // the new root keeps what was expanded inside it (the names lose the folder's prefix)
@@ -3783,7 +3783,7 @@ BOOL CFilesWindow::TreeRevealMissing(HWND parent, const char* path, BOOL showErr
     {
         CSalHeapString errBuf; // feature 525: names the whole path
         errBuf.Printf(LoadStrU8(IDS_PATHERRORFORMAT), path, GetErrorText(err));
-        SalMessageBox(parent, SalBuiltMsgText(errBuf), LoadStr(IDS_ERRORCHANGINGDIR), MB_OK | MB_ICONEXCLAMATION);
+        SalMessageBox(parent, SalBuiltMsgText(errBuf), LoadStrU8(IDS_ERRORCHANGINGDIR), MB_OK | MB_ICONEXCLAMATION);
     }
     return TRUE;
 }

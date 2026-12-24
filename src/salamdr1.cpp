@@ -89,7 +89,7 @@ void X64StressTestAlloc()
     // kontrola uspechu
     void* testNew = new char; // new jede pres alloc, ale radeji take overime
     if (testNew <= (LPVOID)(UINT_PTR)0x00000000ffffffff)
-        MessageBox(NULL, "new address <= 0x00000000ffffffff!\nPlease report this information at github.com/tandemcommander/tandemcommander/issues.", "X64_STRESS_TEST", MB_OK | MB_ICONEXCLAMATION);
+        SalWinMessageBoxU8(NULL, "new address <= 0x00000000ffffffff!\nPlease report this information at github.com/tandemcommander/tandemcommander/issues.", "X64_STRESS_TEST", MB_OK | MB_ICONEXCLAMATION);
     delete testNew;
 }
 
@@ -909,22 +909,22 @@ BOOL SalamanderIsNotBusy(DWORD* lastIdleTime)
 
 BOOL InitPreloadedStrings()
 {
-    DirColumnStr = DupStr(LoadStr(IDS_DIRCOLUMN));
+    DirColumnStr = DupStr(LoadStrU8(IDS_DIRCOLUMN));
     DirColumnStrLen = lstrlen(DirColumnStr);
 
-    ColExtStr = DupStr(LoadStr(IDS_COLUMN_NAME_EXT));
+    ColExtStr = DupStr(LoadStrU8(IDS_COLUMN_NAME_EXT));
     ColExtStrLen = lstrlen(ColExtStr);
 
     UpDirTypeName = DupStr(LoadStrU8(IDS_UPDIRTYPENAME)); // UTF-8: the panel draws it as UTF-8 (feature 289)
     UpDirTypeNameLen = lstrlen(UpDirTypeName);
 
-    CommonFileTypeName = DupStr(LoadStr(IDS_COMMONFILETYPE));
+    CommonFileTypeName = DupStr(LoadStrU8(IDS_COMMONFILETYPE));
     CommonFileTypeNameLen = lstrlen(CommonFileTypeName);
-    CommonFileTypeName2 = DupStr(LoadStr(IDS_COMMONFILETYPE2));
+    CommonFileTypeName2 = DupStr(LoadStrU8(IDS_COMMONFILETYPE2));
 
-    ProgDlgHoursStr = DupStr(LoadStr(IDS_PROGDLGHOURS));
-    ProgDlgMinutesStr = DupStr(LoadStr(IDS_PROGDLGMINUTES));
-    ProgDlgSecsStr = DupStr(LoadStr(IDS_PROGDLGSECS));
+    ProgDlgHoursStr = DupStr(LoadStrCodePage(IDS_PROGDLGHOURS));
+    ProgDlgMinutesStr = DupStr(LoadStrCodePage(IDS_PROGDLGMINUTES));
+    ProgDlgSecsStr = DupStr(LoadStrCodePage(IDS_PROGDLGSECS));
 
     return TRUE;
 }
@@ -1235,7 +1235,7 @@ char* BuildName(char* path, char* name, char* dosName, BOOL* skip, BOOL* skipAll
                 memset(&params, 0, sizeof(params));
                 params.HParent = MainWindow->HWindow;
                 params.Flags = MSGBOXEX_YESNOOKCANCEL | MB_ICONEXCLAMATION | MSGBOXEX_DEFBUTTON3 | MSGBOXEX_SILENT;
-                params.Caption = LoadStr(IDS_ERRORTITLE);
+                params.Caption = LoadStrU8(IDS_ERRORTITLE);
                 params.Text = text;
                 char aliasBtnNames[200];
                 /* slouzi pro skript export_mnu.py, ktery generuje salmenu.mnu pro Translator
@@ -1250,9 +1250,9 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
 };
 */
                 sprintf(aliasBtnNames, "%d\t%s\t%d\t%s\t%d\t%s",
-                        DIALOG_YES, LoadStr(IDS_MSGBOXBTN_SKIP),
-                        DIALOG_NO, LoadStr(IDS_MSGBOXBTN_SKIPALL),
-                        DIALOG_OK, LoadStr(IDS_MSGBOXBTN_FOCUS));
+                        DIALOG_YES, LoadStrU8(IDS_MSGBOXBTN_SKIP),
+                        DIALOG_NO, LoadStrU8(IDS_MSGBOXBTN_SKIPALL),
+                        DIALOG_OK, LoadStrU8(IDS_MSGBOXBTN_FOCUS));
                 params.AliasBtnNames = aliasBtnNames;
                 int msgRes = SalMessageBoxEx(&params);
                 if (msgRes == DIALOG_YES /* Skip */ || msgRes == DIALOG_NO /* Skip All */)
@@ -1267,7 +1267,7 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
         }
         else
         {
-            SalMessageBox(MainWindow->HWindow, text, LoadStr(IDS_ERRORTITLE),
+            SalMessageBox(MainWindow->HWindow, text, LoadStrU8(IDS_ERRORTITLE),
                           MB_OK | MB_ICONEXCLAMATION);
         }
         return NULL;
@@ -3228,9 +3228,9 @@ BOOL PackErrorHandler(HWND parent, const WORD err, ...)
     if (buff != NULL)
     {
         if (err < IDS_PACKQRY_PREFIX)
-            SalMessageBox(parent, buff, LoadStr(IDS_PACKERR_TITLE), MB_OK | MB_ICONEXCLAMATION);
+            SalMessageBox(parent, buff, LoadStrU8(IDS_PACKERR_TITLE), MB_OK | MB_ICONEXCLAMATION);
         else
-            ret = SalMessageBox(parent, buff, LoadStr(IDS_PACKERR_TITLE), MB_OKCANCEL | MB_ICONQUESTION) == IDOK;
+            ret = SalMessageBox(parent, buff, LoadStrU8(IDS_PACKERR_TITLE), MB_OKCANCEL | MB_ICONQUESTION) == IDOK;
         free(buff);
     }
     else
@@ -3538,8 +3538,8 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
 };
 */
         sprintf(aliasBtnNames, "%d\t%s\t%d\t%s",
-                DIALOG_OK, LoadStr(IDS_STARTWITHOUTMISSINGPLUGINS),
-                DIALOG_CANCEL, LoadStr(IDS_SELLANGEXITBUTTON));
+                DIALOG_OK, LoadStrU8(IDS_STARTWITHOUTMISSINGPLUGINS),
+                DIALOG_CANCEL, LoadStrU8(IDS_SELLANGEXITBUTTON));
         params.AliasBtnNames = aliasBtnNames;
         return SalMessageBoxEx(&params) == IDCANCEL;
     }
@@ -3737,7 +3737,7 @@ void GetCommandLineParamExpandEnvVars(const char* argv, char* target, DWORD targ
         // the cut path could name another existing folder or archive: the parameter is not
         // applied (an empty path = "do not set") and the user is told why
         target[0] = 0;
-        SalMessageBox(NULL, LoadStr(IDS_TOOLONGPATH), SALAMANDER_TEXT_VERSION, MB_OK | MB_ICONEXCLAMATION);
+        SalMessageBox(NULL, LoadStrU8(IDS_TOOLONGPATH), SALAMANDER_TEXT_VERSION, MB_OK | MB_ICONEXCLAMATION);
     }
 }
 
@@ -3930,7 +3930,7 @@ BOOL ParseCommandLineParameters(LPSTR cmdLine, CCommandLineParams* cmdLineParams
                         // feature 524: refused, never cut (it was cut to MAX_PATH bytes)
                         if (!SetConfigurationNameWhole(argv[i + 1]))
                         {
-                            SalMessageBox(NULL, LoadStr(IDS_TOOLONGPATH), SALAMANDER_TEXT_VERSION, MB_OK | MB_ICONEXCLAMATION);
+                            SalMessageBox(NULL, LoadStrU8(IDS_TOOLONGPATH), SALAMANDER_TEXT_VERSION, MB_OK | MB_ICONEXCLAMATION);
                             CmdLineRefusalShown = TRUE;
                             return FALSE;
                         }
@@ -3970,7 +3970,7 @@ BOOL ParseCommandLineParameters(LPSTR cmdLine, CCommandLineParams* cmdLineParams
                         }
                         if (tooLong)
                         {
-                            SalMessageBox(NULL, LoadStr(IDS_TOOLONGPATH), SALAMANDER_TEXT_VERSION, MB_OK | MB_ICONEXCLAMATION);
+                            SalMessageBox(NULL, LoadStrU8(IDS_TOOLONGPATH), SALAMANDER_TEXT_VERSION, MB_OK | MB_ICONEXCLAMATION);
                             CmdLineRefusalShown = TRUE;
                             return FALSE;
                         }
@@ -4127,7 +4127,7 @@ int WinMainBody(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/, LPSTR cmdLine,
     int testChar = testCharValue;
     if (testChar != 129) // pokud bude testChar zaporne, mame problem: LowerCase[testCharValue] saha mimo pole...
     {
-        MessageBox(NULL, "Default type 'char' is not 'unsigned char', but 'signed char'. See '/J' compiler switch in MSVC.",
+        SalWinMessageBoxU8(NULL, "Default type 'char' is not 'unsigned char', but 'signed char'. See '/J' compiler switch in MSVC.",
                    "Compilation Error", MB_OK | MB_ICONSTOP);
     }
 
@@ -4169,10 +4169,10 @@ int WinMainBody(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/, LPSTR cmdLine,
     // detekce defaultniho userova charsetu pro fonty
     CHARSETINFO ci;
     memset(&ci, 0, sizeof(ci));
-    char bufANSI[10];
-    if (GetLocaleInfo(LOCALE_USER_DEFAULT, LOCALE_IDEFAULTANSICODEPAGE, bufANSI, 10))
+    WCHAR bufANSI[10];
+    if (GetLocaleInfoW(LOCALE_USER_DEFAULT, LOCALE_IDEFAULTANSICODEPAGE, bufANSI, 10))
     {
-        if (TranslateCharsetInfo((DWORD*)(DWORD_PTR)MAKELONG(atoi(bufANSI), 0), &ci, TCI_SRCCODEPAGE))
+        if (TranslateCharsetInfo((DWORD*)(DWORD_PTR)MAKELONG(_wtoi(bufANSI), 0), &ci, TCI_SRCCODEPAGE))
         {
             UserCharset = ci.ciCharset;
         }
@@ -4200,7 +4200,7 @@ int WinMainBody(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/, LPSTR cmdLine,
         // sem se to pravdepodobne nedostane, na starsich systemech budou chybet exporty staticky linkovanych
         // knihoven a uzivatele serve nejaka nepochopitelna hlaska na urovni PE loaderu ve Windows
         // nevolat SalMessageBox
-        MessageBox(NULL, "You need at least Windows 7 to run this program.",
+        SalWinMessageBoxU8(NULL, "You need at least Windows 7 to run this program.",
                    SALAMANDER_TEXT_VERSION, MB_OK | MB_ICONEXCLAMATION);
     EXIT_1:
         if (User32DLL != NULL)
@@ -4346,7 +4346,7 @@ FIND_NEW_SLG_FILE:
         slgDialog.Initialize();
         if (slgDialog.GetLanguagesCount() == 0)
         {
-            MessageBox(NULL, "Unable to find any language file (.SLG) in subdirectory LANG.\n"
+            SalWinMessageBoxU8(NULL, "Unable to find any language file (.SLG) in subdirectory LANG.\n"
                              "Please reinstall Tandem Commander.",
                        SALAMANDER_TEXT_VERSION, MB_OK | MB_ICONERROR);
             goto EXIT_1a;
@@ -4418,15 +4418,15 @@ FIND_NEW_SLG_FILE:
     strcpy(Configuration.LoadedSLGName, Configuration.SLGName);
 
     // nastavime lokalizovane hlasky do modulu ALLOCHAN (zajistuje pri nedostatku pameti hlaseni uzivateli + Retry button + kdyz vse selze tak i Cancel pro terminate softu)
-    SetAllocHandlerMessage(LoadStr(IDS_ALLOCHANDLER_MSG), SALAMANDER_TEXT_VERSION,
-                           LoadStr(IDS_ALLOCHANDLER_WRNIGNORE), LoadStr(IDS_ALLOCHANDLER_WRNABORT));
+    SetAllocHandlerMessage(LoadStrW(IDS_ALLOCHANDLER_MSG), CSalShownText(SALAMANDER_TEXT_VERSION).Text,
+                           LoadStrW(IDS_ALLOCHANDLER_WRNIGNORE), LoadStrW(IDS_ALLOCHANDLER_WRNABORT));
 
     CCommandLineParams cmdLineParams;
     CCommandLinePanelPaths cmdLinePaths; // feature 524: the -L/-R/-A paths whole
     if (!ParseCommandLineParameters(cmdLine, &cmdLineParams, &cmdLinePaths))
     {
         if (!CmdLineRefusalShown) // feature 524: a refused -c path was explained already
-            SalMessageBox(NULL, LoadStr(IDS_INVALIDCMDLINE), SALAMANDER_TEXT_VERSION, MB_OK | MB_ICONERROR);
+            SalMessageBox(NULL, LoadStrU8(IDS_INVALIDCMDLINE), SALAMANDER_TEXT_VERSION, MB_OK | MB_ICONERROR);
 
     EXIT_2:
         if (HLanguage != NULL)
@@ -4499,8 +4499,8 @@ FIND_NEW_SLG_FILE:
         goto EXIT_2;
     }
 
-    SetWinLibStrings(LoadStr(IDS_INVALIDNUMBER), MAINWINDOW_NAME, // j.r. - posunout na spravne misto
-                     LoadStr(IDS_TEXTTOOLONG));                   // feature 468: EditLine refuses, never cuts
+    SetWinLibStrings(LoadStrU8(IDS_INVALIDNUMBER), MAINWINDOW_NAME, // j.r. - posunout na spravne misto
+                     LoadStrU8(IDS_TEXTTOOLONG));                   // feature 468: EditLine refuses, never cuts
 
     // inicializace pakovacu; drive provadeno v konstruktorech; ted presunuto sem,
     // kdy uz je rozhodnuto o jazykovem DLL
@@ -4585,7 +4585,7 @@ FIND_NEW_SLG_FILE:
 
     //--- inicializacni cast
     CALL_STACK_MESSAGE1("WinMainBody::inicialization");
-    IfExistSetSplashScreenText(LoadStr(IDS_STARTUP_DATA));
+    IfExistSetSplashScreenText(LoadStrU8(IDS_STARTUP_DATA));
 
     InitDefaultDir();
     PackSetErrorHandler(PackErrorHandler);
@@ -4663,7 +4663,7 @@ FIND_NEW_SLG_FILE:
     InitFileNamesEnumForViewers();
 
     // nacteme seznam sharovanych adresaru
-    IfExistSetSplashScreenText(LoadStr(IDS_STARTUP_SHARES));
+    IfExistSetSplashScreenText(LoadStrU8(IDS_STARTUP_SHARES));
     Shares.Refresh();
 
     CMainWindow::RegisterUniversalClass(CS_DBLCLKS | CS_SAVEBITS,
@@ -4775,7 +4775,7 @@ FIND_NEW_SLG_FILE:
                 }
 
                 // vytahneme z registry Group Policy
-                IfExistSetSplashScreenText(LoadStr(IDS_STARTUP_POLICY));
+                IfExistSetSplashScreenText(LoadStrU8(IDS_STARTUP_POLICY));
                 SystemPolicies.LoadFromRegistry();
 
                 CALL_STACK_MESSAGE1("WinMainBody::load_config");
@@ -4924,7 +4924,7 @@ FIND_NEW_SLG_FILE:
                             params.HParent = MainWindow->HWindow;
                             params.Flags = MB_OK | MB_ICONINFORMATION;
                             params.Caption = SALAMANDER_TEXT_VERSION;
-                            params.Text = LoadStr(IDS_IMPORTCFGFROMFILESKIPPED);
+                            params.Text = LoadStrU8(IDS_IMPORTCFGFROMFILESKIPPED);
                             char aliasBtnNames[200];
                             /* slouzi pro skript export_mnu.py, ktery generuje salmenu.mnu pro Translator
    nechame pro tlacitka msgboxu resit kolize hotkeys tim, ze simulujeme, ze jde o menu
@@ -4935,7 +4935,7 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
   {MNTT_PE, 0
 };
 */
-                            sprintf(aliasBtnNames, "%d\t%s", DIALOG_OK, LoadStr(IDS_SELLANGEXITBUTTON));
+                            sprintf(aliasBtnNames, "%d\t%s", DIALOG_OK, LoadStrU8(IDS_SELLANGEXITBUTTON));
                             params.AliasBtnNames = aliasBtnNames;
                             SalMessageBoxEx(&params);
                             PostMessage(MainWindow->HWindow, WM_USER_FORCECLOSE_MAINWND, 0, 0);
@@ -5081,7 +5081,7 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                                         HWND hParent = NULL;
                                         if (MainWindow != NULL)
                                             hParent = MainWindow->HWindow;
-                                        MessageBox(hParent, "_CrtCheckMemory failed. Look to the Trace Server for details.", "Tandem Commander", MB_OK | MB_ICONERROR);
+                                        SalWinMessageBoxU8(hParent, "_CrtCheckMemory failed. Look to the Trace Server for details.", "Tandem Commander", MB_OK | MB_ICONERROR);
                                     }
                                     LastCrtCheckMemoryTime = GetTickCount();
                                 }

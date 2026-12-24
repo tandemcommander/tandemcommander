@@ -509,7 +509,7 @@ BOOL CFilesWindow::MakeFileList(HANDLE hFile)
     if (line == NULL)
     {
         TRACE_E(LOW_MEMORY);
-        SalMessageBox(HWindow, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+        SalMessageBox(HWindow, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
         return FALSE;
     }
 
@@ -585,7 +585,7 @@ BOOL CFilesWindow::MakeFileList(HANDLE hFile)
                         {
                             DWORD err = GetLastError();
                             SalMessageBox(HWindow, GetErrorText(err),
-                                          LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                                          LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
                             ret = FALSE;
                             goto exitus;
                         }
@@ -728,7 +728,7 @@ BOOL CFilesWindow::MoveFiles(const char* source, const char* target, const char*
         {
             sourceDir[len] = 0;
 
-            CreateSafeWaitWindow(LoadStr(IDS_ANALYSINGDIRTREEESC), NULL, 1000, TRUE, MainWindow->HWindow);
+            CreateSafeWaitWindow(LoadStrU8(IDS_ANALYSINGDIRTREEESC), NULL, 1000, TRUE, MainWindow->HWindow);
             HCURSOR oldCur = SetCursor(LoadCursor(NULL, IDC_WAIT));
 
             GetAsyncKeyState(VK_ESCAPE); // initialize GetAsyncKeyState - see help
@@ -800,7 +800,7 @@ BOOL CFilesWindow::MoveFiles(const char* source, const char* target, const char*
             // script built, let it execute
             if (script->Count != 0)
             {
-                CProgressDialog dlg(HWindow, script, LoadStr(IDS_UNPACKTMPMOVE), NULL, NULL, FALSE, NULL);
+                CProgressDialog dlg(HWindow, script, LoadStrU8(IDS_UNPACKTMPMOVE), NULL, NULL, FALSE, NULL);
                 int res = 0;
                 if (!scriptOK || (res = (int)dlg.Execute()) == IDABORT || res == 0 || res == -1)
                 {
@@ -1349,7 +1349,7 @@ BOOL CFilesWindow::BuildScriptMain2(COperations* script, BOOL copy, char* target
                         CSalHeapString message;
                         message.Printf(LoadStrU8(IDS_FILEERRORFORMAT), fileName, GetErrorText(err));
                         SetCurrentDirectoryToSystem();
-                        SalMessageBox(HWindow, SalBuiltMsgText(message), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                        SalMessageBox(HWindow, SalBuiltMsgText(message), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
                         if (usedNames != NULL)
                             delete usedNames;
                         return FALSE;
@@ -1362,7 +1362,7 @@ BOOL CFilesWindow::BuildScriptMain2(COperations* script, BOOL copy, char* target
                 message.Printf(LoadStrU8(IDS_FILEERRORFORMAT), fileName,
                                GetErrorText(ERROR_INVALID_DATA));
                 SetCurrentDirectoryToSystem();
-                SalMessageBox(HWindow, SalBuiltMsgText(message), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                SalMessageBox(HWindow, SalBuiltMsgText(message), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
                 if (usedNames != NULL)
                     delete usedNames;
                 return FALSE;
@@ -1374,7 +1374,7 @@ BOOL CFilesWindow::BuildScriptMain2(COperations* script, BOOL copy, char* target
             CSalHeapString message;
             message.Printf(LoadStrU8(IDS_FILEERRORFORMAT), fileName, GetErrorText(err));
             //      SetCurrentDirectoryToSystem();
-            SalMessageBox(HWindow, SalBuiltMsgText(message), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+            SalMessageBox(HWindow, SalBuiltMsgText(message), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
             //      if (usedNames != NULL) delete usedNames;
             //      return FALSE;
         }
@@ -1419,14 +1419,14 @@ void CFilesWindow::DropCopyMove(BOOL copy, char* targetPath, CCopyMoveData* data
             script->IsCopyOperation = copy;
             script->IsCopyOrMoveOperation = TRUE;
 
-            char caption[50]; // otherwise the LoadStr buffer gets overwritten before being copied to the dialog's local buffer
+            char caption[200]; // otherwise the LoadStr buffer gets overwritten before being copied to the dialog's local buffer
             if (copy)
-                lstrcpyn(caption, LoadStr(IDS_COPY), 50);
+                lstrcpyn(caption, LoadStrU8(IDS_COPY), _countof(caption));
             else
-                lstrcpyn(caption, LoadStr(IDS_MOVE), 50);
+                lstrcpyn(caption, LoadStrU8(IDS_MOVE), _countof(caption));
 
             HWND hFocusedWnd = GetFocus();
-            CreateSafeWaitWindow(LoadStr(IDS_ANALYSINGDIRTREEESC), NULL, 1000, TRUE, MainWindow->HWindow);
+            CreateSafeWaitWindow(LoadStrU8(IDS_ANALYSINGDIRTREEESC), NULL, 1000, TRUE, MainWindow->HWindow);
             EnableWindow(MainWindow->HWindow, FALSE);
 
             HCURSOR oldCur = SetCursor(LoadCursor(NULL, IDC_WAIT));
@@ -1461,7 +1461,7 @@ void CFilesWindow::DropCopyMove(BOOL copy, char* targetPath, CCopyMoveData* data
                 {
                     char buf1[50];
                     char buf2[50];
-                    char buf3[200];
+                    char buf3[800];
                     sprintf(buf3, LoadStrU8(IDS_NOTENOUGHSPACE),
                             NumberToStr(buf1, occupiedSpTooBig ? script->OccupiedSpace : script->TotalFileSize),
                             NumberToStr(buf2, script->FreeSpace));
@@ -1631,7 +1631,7 @@ BOOL CFilesWindow::BuildScriptMain(COperations* script, CActionType type,
     {
         if (strlen(mask) >= sizeof(nameMask))
         {
-            SalMessageBox(HWindow, LoadStr(IDS_TOOLONGNAME), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+            SalMessageBox(HWindow, LoadStrU8(IDS_TOOLONGNAME), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
             return FALSE;
         }
         strcpy(nameMask, mask);
@@ -1677,7 +1677,7 @@ BOOL CFilesWindow::BuildScriptMain(COperations* script, CActionType type,
                 if (MyGetVolumeInformation(targetPath, NULL, NULL, NULL, NULL, 0, NULL, &dummy1, &flags, dummy2, MAX_PATH) &&
                     (flags & FS_PERSISTENT_ACLS) == 0)
                 { // wants to copy permissions, but the target path doesn't support them, so we inform the user (the API function for setting security doesn't report any errors — which is poor design)
-                    int res = SalMessageBox(HWindow, LoadStr(IDS_ACLNOTSUPPORTEDONTGTPATH), LoadStr(IDS_QUESTION),
+                    int res = SalMessageBox(HWindow, LoadStrU8(IDS_ACLNOTSUPPORTEDONTGTPATH), LoadStrU8(IDS_QUESTION),
                                             MB_YESNO | MB_ICONQUESTION | MSGBOXEX_ESCAPEENABLED);
                     UpdateWindow(MainWindow->HWindow);
                     if (res == IDNO || res == IDCANCEL) // user chose CANCEL or NO -> abort
@@ -1946,7 +1946,7 @@ BOOL CFilesWindow::BuildScriptDir(COperations* script, CActionType type, char* s
             memset(&params, 0, sizeof(params));
             params.HParent = HWindow;
             params.Flags = MSGBOXEX_YESNOOKCANCEL | MB_ICONEXCLAMATION | MSGBOXEX_DEFBUTTON3 | MSGBOXEX_SILENT;
-            params.Caption = LoadStr(IDS_ERRORBUILDINGSCRIPT);
+            params.Caption = LoadStrU8(IDS_ERRORBUILDINGSCRIPT);
             params.Text = SalBuiltMsgText(text);
             char aliasBtnNames[200];
             /* used by export_mnu.py script that generates salmenu.mnu for the Translator
@@ -1961,9 +1961,9 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
 };
 */
             sprintf(aliasBtnNames, "%d\t%s\t%d\t%s\t%d\t%s",
-                    DIALOG_YES, LoadStr(IDS_MSGBOXBTN_SKIP),
-                    DIALOG_NO, LoadStr(IDS_MSGBOXBTN_SKIPALL),
-                    DIALOG_OK, LoadStr(IDS_MSGBOXBTN_FOCUS));
+                    DIALOG_YES, LoadStrU8(IDS_MSGBOXBTN_SKIP),
+                    DIALOG_NO, LoadStrU8(IDS_MSGBOXBTN_SKIPALL),
+                    DIALOG_OK, LoadStrU8(IDS_MSGBOXBTN_FOCUS));
             params.AliasBtnNames = aliasBtnNames;
             int msgRes = SalMessageBoxEx(&params);
             if (msgRes != DIALOG_YES /* Skip */ && msgRes != DIALOG_NO /* Skip All */)
@@ -2025,7 +2025,7 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                 memset(&params, 0, sizeof(params));
                 params.HParent = HWindow;
                 params.Flags = MSGBOXEX_YESNOOKCANCEL | MB_ICONEXCLAMATION | MSGBOXEX_DEFBUTTON3 | MSGBOXEX_SILENT;
-                params.Caption = LoadStr(IDS_ERRORBUILDINGSCRIPT);
+                params.Caption = LoadStrU8(IDS_ERRORBUILDINGSCRIPT);
                 params.Text = SalBuiltMsgText(text);
                 char aliasBtnNames[200];
                 /* used by export_mnu.py script that generates salmenu.mnu for the Translator
@@ -2040,9 +2040,9 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
 };
 */
                 sprintf(aliasBtnNames, "%d\t%s\t%d\t%s\t%d\t%s",
-                        DIALOG_YES, LoadStr(IDS_MSGBOXBTN_SKIP),
-                        DIALOG_NO, LoadStr(IDS_MSGBOXBTN_SKIPALL),
-                        DIALOG_OK, LoadStr(IDS_MSGBOXBTN_FOCUS));
+                        DIALOG_YES, LoadStrU8(IDS_MSGBOXBTN_SKIP),
+                        DIALOG_NO, LoadStrU8(IDS_MSGBOXBTN_SKIPALL),
+                        DIALOG_OK, LoadStrU8(IDS_MSGBOXBTN_FOCUS));
                 params.AliasBtnNames = aliasBtnNames;
                 int msgRes = SalMessageBoxEx(&params);
                 if (msgRes != DIALOG_YES /* Skip */ && msgRes != DIALOG_NO /* Skip All */)
@@ -2097,7 +2097,7 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
         int res = IDCANCEL; // low memory: nothing is deleted without the question
         if (text.Printf(LoadStrU8(IDS_DELETESHDIR), sourcePath))
         {
-            res = SalMessageBox(MainWindow->HWindow, text.Get(), LoadStr(IDS_QUESTION),
+            res = SalMessageBox(MainWindow->HWindow, text.Get(), LoadStrU8(IDS_QUESTION),
                                 MB_YESNOCANCEL | MB_ICONQUESTION);
             UpdateWindow(MainWindow->HWindow);
         }
@@ -2157,8 +2157,8 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
         {
             *sourceEnd = 0; // restoring sourcePath
             *targetEnd = 0; // restoring targetPath
-            SalMessageBox(MainWindow->HWindow, LoadStr(IDS_CANNOTMOVEDIRTOITSELF),
-                          LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+            SalMessageBox(MainWindow->HWindow, LoadStrU8(IDS_CANNOTMOVEDIRTOITSELF),
+                          LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
             return FALSE;
         }
         BOOL sameDisk;
@@ -2365,7 +2365,7 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                                             memset(&params, 0, sizeof(params));
                                             params.HParent = MainWindow->HWindow;
                                             params.Flags = MB_YESNOCANCEL | MB_ICONEXCLAMATION | MSGBOXEX_DEFBUTTON3 | MSGBOXEX_SILENT;
-                                            params.Caption = LoadStr(IDS_ERRORTITLE);
+                                            params.Caption = LoadStrU8(IDS_ERRORTITLE);
                                             params.Text = SalBuiltMsgText(text);
                                             char aliasBtnNames[200];
                                             /* used by export_mnu.py script that generates salmenu.mnu for the Translator
@@ -2379,8 +2379,8 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
 };
 */
                                             sprintf(aliasBtnNames, "%d\t%s\t%d\t%s",
-                                                    DIALOG_YES, LoadStr(IDS_MSGBOXBTN_SKIP),
-                                                    DIALOG_NO, LoadStr(IDS_MSGBOXBTN_SKIPALL));
+                                                    DIALOG_YES, LoadStrU8(IDS_MSGBOXBTN_SKIP),
+                                                    DIALOG_NO, LoadStrU8(IDS_MSGBOXBTN_SKIPALL));
                                             params.AliasBtnNames = aliasBtnNames;
                                             int msgRes = SalMessageBoxEx(&params);
                                             if (msgRes != DIALOG_YES /* Skip */ && msgRes != DIALOG_NO /* Skip All */)
@@ -2508,7 +2508,7 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                     GetReparsePointDestination(sourcePath, junctionOrSymlinkTgt, junctionOrSymlinkTgt.Size(), &repPointType, FALSE))
                 {
                     if (repPointType == 1 /* MOUNT POINT */)
-                        details.Copy(LoadStr(IDS_VOLMOUNTPOINT));
+                        details.Copy(LoadStrU8(IDS_VOLMOUNTPOINT));
                     else if (details.Printf(LoadStrU8(repPointType == 2 /* JUNCTION POINT */ ? IDS_INFODLGTYPE9 : IDS_INFODLGTYPE10),
                                             junctionOrSymlinkTgt.Get()))
                     {
@@ -2521,7 +2521,7 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                     }
                 }
                 else
-                    details.Copy(LoadStr(IDS_UNABLETORESOLVELINK));
+                    details.Copy(LoadStrU8(IDS_UNABLETORESOLVELINK));
 
                 res = (int)CConfirmLinkTgtCopyDlg(HWindow, sourcePath, SalBuiltMsgText(details)).Execute();
             }
@@ -2593,7 +2593,7 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                     memset(&params, 0, sizeof(params));
                     params.HParent = MainWindow->HWindow;
                     params.Flags = MB_YESNOCANCEL | MB_ICONEXCLAMATION | MSGBOXEX_DEFBUTTON3 | MSGBOXEX_SILENT;
-                    params.Caption = LoadStr(IDS_ERRORTITLE);
+                    params.Caption = LoadStrU8(IDS_ERRORTITLE);
                     params.Text = SalBuiltMsgText(text);
                     char aliasBtnNames[200];
                     /* used by export_mnu.py script that generates salmenu.mnu for the Translator
@@ -2607,8 +2607,8 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
 };
 */
                     sprintf(aliasBtnNames, "%d\t%s\t%d\t%s",
-                            DIALOG_YES, LoadStr(IDS_MSGBOXBTN_SKIP),
-                            DIALOG_NO, LoadStr(IDS_MSGBOXBTN_SKIPALL));
+                            DIALOG_YES, LoadStrU8(IDS_MSGBOXBTN_SKIP),
+                            DIALOG_NO, LoadStrU8(IDS_MSGBOXBTN_SKIPALL));
                     params.AliasBtnNames = aliasBtnNames;
                     int msgRes = SalMessageBoxEx(&params);
                     if (msgRes != DIALOG_YES /* Skip */ && msgRes != DIALOG_NO /* Skip All */)
@@ -2651,7 +2651,7 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                     int res = IDCANCEL; // low memory: nothing is deleted without the question
                     if (text.Printf(LoadStrU8(IDS_NONEMPTYDIRDELCONFIRM), sourcePath))
                     {
-                        res = SalMessageBox(MainWindow->HWindow, text.Get(), LoadStr(IDS_QUESTION),
+                        res = SalMessageBox(MainWindow->HWindow, text.Get(), LoadStrU8(IDS_QUESTION),
                                             MB_YESNOCANCEL | MB_ICONQUESTION);
                         UpdateWindow(MainWindow->HWindow);
                     }
@@ -2677,8 +2677,8 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                         int topIndex = ListBox->GetTopIndex();
                         int focusIndex = GetCaretIndex();
                         RefreshListBox(-1, topIndex, focusIndex, FALSE, FALSE);
-                        int res = SalMessageBox(HWindow, LoadStr(IDS_CANCELOPERATION),
-                                                LoadStr(IDS_QUESTION), MB_YESNO | MB_ICONQUESTION);
+                        int res = SalMessageBox(HWindow, LoadStrU8(IDS_CANCELOPERATION),
+                                                LoadStrU8(IDS_QUESTION), MB_YESNO | MB_ICONQUESTION);
                         UpdateWindow(MainWindow->HWindow);
                         if (res == IDYES)
                             goto BUILD_ERROR;
@@ -2752,7 +2752,7 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                     memset(&params, 0, sizeof(params));
                     params.HParent = MainWindow->HWindow;
                     params.Flags = MB_YESNOCANCEL | MB_ICONEXCLAMATION | MSGBOXEX_DEFBUTTON3 | MSGBOXEX_SILENT;
-                    params.Caption = LoadStr(IDS_ERRORTITLE);
+                    params.Caption = LoadStrU8(IDS_ERRORTITLE);
                     params.Text = SalBuiltMsgText(text);
                     char aliasBtnNames[200];
                     /* used by export_mnu.py script that generates salmenu.mnu for the Translator
@@ -2766,8 +2766,8 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
 };
 */
                     sprintf(aliasBtnNames, "%d\t%s\t%d\t%s",
-                            DIALOG_YES, LoadStr(IDS_MSGBOXBTN_SKIP),
-                            DIALOG_NO, LoadStr(IDS_MSGBOXBTN_SKIPALL));
+                            DIALOG_YES, LoadStrU8(IDS_MSGBOXBTN_SKIP),
+                            DIALOG_NO, LoadStrU8(IDS_MSGBOXBTN_SKIPALL));
                     params.AliasBtnNames = aliasBtnNames;
                     int msgRes = SalMessageBoxEx(&params);
                     if (msgRes != DIALOG_YES /* Skip */ && msgRes != DIALOG_NO /* Skip All */)
@@ -2945,7 +2945,7 @@ READLINKTGTSIZE_AGAIN:
         else
         {
             res = (int)CErrorReadingADSDlg(parent, fileName, GetErrorText(err),
-                                           LoadStr(IDS_ERRORGETTINGLINKTGTSIZE))
+                                           LoadStrU8(IDS_ERRORGETTINGLINKTGTSIZE))
                       .Execute();
         }
         switch (res)
@@ -3028,7 +3028,7 @@ BOOL CFilesWindow::BuildScriptFile(COperations* script, CActionType type, char* 
                 memset(&params, 0, sizeof(params));
                 params.HParent = MainWindow->HWindow;
                 params.Flags = MB_YESNOCANCEL | MB_ICONEXCLAMATION | MSGBOXEX_SILENT;
-                params.Caption = LoadStr(IDS_ERRORTITLE);
+                params.Caption = LoadStrU8(IDS_ERRORTITLE);
                 params.Text = SalBuiltMsgText(message);
                 char aliasBtnNames[200];
                 /* used by export_mnu.py script that generates salmenu.mnu for the Translator
@@ -3042,8 +3042,8 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
 };
 */
                 sprintf(aliasBtnNames, "%d\t%s\t%d\t%s",
-                        DIALOG_YES, LoadStr(IDS_MSGBOXBTN_SKIP),
-                        DIALOG_NO, LoadStr(IDS_MSGBOXBTN_SKIPALL));
+                        DIALOG_YES, LoadStrU8(IDS_MSGBOXBTN_SKIP),
+                        DIALOG_NO, LoadStrU8(IDS_MSGBOXBTN_SKIPALL));
                 params.AliasBtnNames = aliasBtnNames;
                 msgRes = SalMessageBoxEx(&params);
                 if (msgRes == DIALOG_NO /* Skip All */)
@@ -3104,13 +3104,13 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
             free(op.TargetName);
             if (type == atMove) // moving where it already is ...
             {
-                SalMessageBox(MainWindow->HWindow, LoadStr(IDS_CANNOTMOVEFILETOITSELF),
-                              LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                SalMessageBox(MainWindow->HWindow, LoadStrU8(IDS_CANNOTMOVEFILETOITSELF),
+                              LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
             }
             else
             {
-                SalMessageBox(MainWindow->HWindow, LoadStr(IDS_CANNOTCOPYFILETOITSELF),
-                              LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                SalMessageBox(MainWindow->HWindow, LoadStrU8(IDS_CANNOTCOPYFILETOITSELF),
+                              LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
             }
             return FALSE;
         }
@@ -3326,7 +3326,7 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                                 res = IDB_SKIP;
                             else
                             {
-                                res = (int)CFileErrorDlg(HWindow, LoadStr(IDS_ERROROPENINGFILE), op.SourceName,
+                                res = (int)CFileErrorDlg(HWindow, LoadStrU8(IDS_ERROROPENINGFILE), op.SourceName,
                                                          GetErrorText(err))
                                           .Execute();
                             }
@@ -3447,7 +3447,7 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
             if (!script->SkipAllCountSizeErrors)
             {
                 message.Printf(LoadStrU8(IDS_GETCOMPRFILESIZEERROR), name.Get() != NULL ? name.Get() : fileName, GetErrorText(err));
-                script->SkipAllCountSizeErrors = SalMessageBox(HWindow, SalBuiltMsgText(message), LoadStr(IDS_ERRORTITLE),
+                script->SkipAllCountSizeErrors = SalMessageBox(HWindow, SalBuiltMsgText(message), LoadStrU8(IDS_ERRORTITLE),
                                                                MB_YESNO | MB_ICONEXCLAMATION) == IDYES;
                 UpdateWindow(MainWindow->HWindow);
             }
@@ -3648,8 +3648,8 @@ void CFilesWindow::ExecuteFromArchive(int index, BOOL edit, HWND editWithMenuPar
         {
             if (!PackerFormatConfig.CanPack(format - 1)) // no Edit? (feature 084: or its packer program is missing)
             {
-                if (SalMessageBox(HWindow, LoadStr(IDS_EDITPACKNOTSUPPORTED),
-                                  LoadStr(IDS_QUESTION), MB_YESNO | MB_DEFBUTTON2 | MB_ICONQUESTION) != IDYES)
+                if (SalMessageBox(HWindow, LoadStrU8(IDS_EDITPACKNOTSUPPORTED),
+                                  LoadStrU8(IDS_QUESTION), MB_YESNO | MB_DEFBUTTON2 | MB_ICONQUESTION) != IDYES)
                 {
                     return; // action aborted (user does not want to edit if the archive cannot be updated)
                 }
@@ -3672,8 +3672,8 @@ void CFilesWindow::ExecuteFromArchive(int index, BOOL edit, HWND editWithMenuPar
 
     if (!SalIsValidFileNameComponent(f->Name))
     {
-        SalMessageBox(HWindow, LoadStr(IDS_UNABLETOEDITINVFILES),
-                      LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+        SalMessageBox(HWindow, LoadStrU8(IDS_UNABLETOEDITINVFILES),
+                      LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
         return;
     }
 
@@ -3688,8 +3688,8 @@ void CFilesWindow::ExecuteFromArchive(int index, BOOL edit, HWND editWithMenuPar
             // byte-length guard in front of it - equal names need not have equal UTF-8 lengths
             if (SalNameEqualOrdinalCI(f->Name, f->NameLen, f2->Name, f2->NameLen))
             {
-                SalMessageBox(HWindow, LoadStr(IDS_UNABLETOEDITDUPFILES),
-                              LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                SalMessageBox(HWindow, LoadStrU8(IDS_UNABLETOEDITDUPFILES),
+                              LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
                 return;
             }
         }
@@ -3762,8 +3762,8 @@ void CFilesWindow::ExecuteFromArchive(int index, BOOL edit, HWND editWithMenuPar
     {
         if (errorCode == DCGNE_TOOLONGNAME)
         {
-            SalMessageBox(HWindow, LoadStr(IDS_UNPACKTOOLONGNAME),
-                          LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+            SalMessageBox(HWindow, LoadStrU8(IDS_UNPACKTOOLONGNAME),
+                          LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
         }
         return;
     }
@@ -3775,7 +3775,7 @@ void CFilesWindow::ExecuteFromArchive(int index, BOOL edit, HWND editWithMenuPar
     {
         TRACE_E(LOW_MEMORY);
         DiskCache.ReleaseName(dcFileName, FALSE);
-        SalMessageBox(HWindow, LoadStr(IDS_PACKERR_NOMEM), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+        SalMessageBox(HWindow, LoadStrU8(IDS_PACKERR_NOMEM), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
         return;
     }
     char* buf = bufStr.Get();
@@ -3825,8 +3825,8 @@ void CFilesWindow::ExecuteFromArchive(int index, BOOL edit, HWND editWithMenuPar
             EndStopRefresh();                         // the snooperresumes now
             if (!folderOK)
             {
-                SalMessageBox(HWindow, LoadStr(IDS_UNPACKTOOLONGNAME),
-                              LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                SalMessageBox(HWindow, LoadStrU8(IDS_UNPACKTOOLONGNAME),
+                              LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
             }
             return;
         }
@@ -3867,7 +3867,7 @@ void CFilesWindow::ExecuteFromArchive(int index, BOOL edit, HWND editWithMenuPar
         TRACE_E(LOW_MEMORY);
         DiskCache.ReleaseName(dcFileName, FALSE);
         EndStopRefresh();
-        SalMessageBox(HWindow, LoadStr(IDS_PACKERR_NOMEM), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+        SalMessageBox(HWindow, LoadStrU8(IDS_PACKERR_NOMEM), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
         return;
     }
     char* launchS = s != NULL ? launchName.Get() + (s - name) : NULL;
@@ -3886,7 +3886,7 @@ void CFilesWindow::ExecuteFromArchive(int index, BOOL edit, HWND editWithMenuPar
             UnpackedAssocFiles.RemoveLastAdded();
             DiskCache.FlushOneFile(dcFileName);
             EndStopRefresh();
-            SalMessageBox(HWindow, LoadStr(IDS_PACKERR_NOMEM), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+            SalMessageBox(HWindow, LoadStrU8(IDS_PACKERR_NOMEM), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
             return;
         }
     }
@@ -3903,7 +3903,7 @@ void CFilesWindow::ExecuteFromArchive(int index, BOOL edit, HWND editWithMenuPar
         if (tracked == ftsarFailed)
         {
             EndStopRefresh();
-            SalMessageBox(HWindow, LoadStr(IDS_PACKERR_NOMEM), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+            SalMessageBox(HWindow, LoadStrU8(IDS_PACKERR_NOMEM), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
             return;
         }
     }

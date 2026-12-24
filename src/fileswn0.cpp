@@ -993,14 +993,14 @@ void CFilesWindow::FocusShortcutTarget(CFilesWindow* panel)
     CSalMaxPathBuffer fullName; // long-path capable (feature 004), on the heap (feature 525)
     if (fullName.Get() == NULL)
     {
-        SalMessageBox(HWindow, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStr(IDS_ERRORTITLE),
+        SalMessageBox(HWindow, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStrU8(IDS_ERRORTITLE),
                       MB_OK | MB_ICONEXCLAMATION);
         return;
     }
     strcpy(fullName, GetPath());
     if (!SalPathAppend(fullName, file->Name, fullName.Size()))
     {
-        SalMessageBox(HWindow, LoadStr(IDS_TOOLONGNAME), LoadStr(IDS_ERRORTITLE),
+        SalMessageBox(HWindow, LoadStrU8(IDS_TOOLONGNAME), LoadStrU8(IDS_ERRORTITLE),
                       MB_OK | MB_ICONEXCLAMATION);
         return;
     }
@@ -1128,12 +1128,12 @@ void CFilesWindow::FocusShortcutTarget(CFilesWindow* panel)
         errBuf.Printf(LoadStrU8(mountPoint ? IDS_DIRLINK_MOUNT_POINT : IDS_SHORTCUT_INVALID),
                       mountPoint ? junctionOrSymlinkTgt : shortName);
         SalMessageBox(HWindow, errBuf.Size() > 0 ? errBuf.Get() : (mountPoint ? junctionOrSymlinkTgt : shortName),
-                      LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                      LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
     }
     if (wrongPath)
     {
-        SalMessageBox(HWindow, LoadStr(isDir ? IDS_DIRLINK_WRONG_PATH : IDS_SHORTCUT_WRONG_PATH),
-                      LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+        SalMessageBox(HWindow, LoadStrU8(isDir ? IDS_DIRLINK_WRONG_PATH : IDS_SHORTCUT_WRONG_PATH),
+                      LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
     }
 }
 
@@ -2268,8 +2268,8 @@ BOOL CFilesWindow::OnSysKeyDown(UINT uMsg, WPARAM wParam, LPARAM lParam, LRESULT
                     memset(&params, 0, sizeof(params));
                     params.HParent = HWindow;
                     params.Flags = MSGBOXEX_OK | MSGBOXEX_HELP | MSGBOXEX_ICONEXCLAMATION;
-                    params.Caption = LoadStr(IDS_POLICIESRESTRICTION_TITLE);
-                    params.Text = LoadStr(IDS_POLICIESRESTRICTION);
+                    params.Caption = LoadStrU8(IDS_POLICIESRESTRICTION_TITLE);
+                    params.Text = LoadStrU8(IDS_POLICIESRESTRICTION);
                     params.ContextHelpId = IDH_GROUPPOLICY;
                     params.HelpCallback = MessageBoxHelpCallback;
                     SalMessageBoxEx(&params);
@@ -4483,7 +4483,7 @@ void CFilesWindow::SetQuickSearchCaretPos()
     if (wlen >= 0)
         GetTextExtentPoint32W(hDC, wbuf, wlen, &s);
     else // invalid UTF-8 (should not happen): keep the byte-wise call
-        SalGetTextExtentPoint32Acp(hDC, ss, qsLen, &s);
+        SalGetTextExtentPoint32U8(hDC, ss, qsLen, &s);
 
     RECT r;
     if (ListBox->GetItemRect(FocusedIndex, &r))

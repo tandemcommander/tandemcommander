@@ -142,7 +142,7 @@ void CFilesWindow::PluginFSFilesAction(CPluginFSActionType type)
                 if (!cancelOrHandlePath) // standard dialog
                 {
                     if (CCopyMoveDialog(HWindow, targetPath, targetSize,
-                                        LoadStr(copy ? IDS_COPY : IDS_MOVE), &str,
+                                        LoadStrU8(copy ? IDS_COPY : IDS_MOVE), &str,
                                         copy ? IDD_COPYDIALOG : IDD_MOVEDIALOG,
                                         Configuration.CopyHistory, COPY_HISTORY_SIZE,
                                         TRUE)
@@ -178,7 +178,7 @@ void CFilesWindow::PluginFSFilesAction(CPluginFSActionType type)
                     }
 
                     char errTitle[200];
-                    lstrcpyn(errTitle, LoadStr(copy ? IDS_ERRORCOPY : IDS_ERRORMOVE), 200);
+                    lstrcpyn(errTitle, LoadStrU8(copy ? IDS_ERRORCOPY : IDS_ERRORMOVE), 200);
                     BOOL pathError = FALSE;
 
                     int len = (int)strlen(targetPath);
@@ -198,7 +198,7 @@ void CFilesWindow::PluginFSFilesAction(CPluginFSActionType type)
                         if (pathType == PATH_TYPE_WINDOWS) // Windows path (disk + UNC)
                         {
                             char* mask;
-                            if (SalSplitWindowsPath(HWindow, LoadStr(copy ? IDS_COPY : IDS_MOVE),
+                            if (SalSplitWindowsPath(HWindow, LoadStrU8(copy ? IDS_COPY : IDS_MOVE),
                                                     errTitle, count, targetPath, secondPart, pathIsDir,
                                                     backslashAtEnd || mustBePath, NULL, NULL, mask))
                             {
@@ -215,7 +215,7 @@ void CFilesWindow::PluginFSFilesAction(CPluginFSActionType type)
                                     if (e != mask)
                                         memmove(e, mask, strlen(mask) + 1); // move the mask if necessary
 
-                                    SalMessageBox(HWindow, LoadStr(IDS_FSCOPYMOVE_OPMASKSNOTSUP),
+                                    SalMessageBox(HWindow, LoadStrU8(IDS_FSCOPYMOVE_OPMASKSNOTSUP),
                                                   errTitle, MB_OK | MB_ICONEXCLAMATION);
                                     pathError = TRUE; // path error -> mode==4
                                 }
@@ -226,7 +226,7 @@ void CFilesWindow::PluginFSFilesAction(CPluginFSActionType type)
                         else
                         {
                             SalMessageBox(HWindow,
-                                          LoadStr(pathType == PATH_TYPE_ARCHIVE ? IDS_FSCOPYMOVE_ONLYDISK_A : IDS_FSCOPYMOVE_ONLYDISK_FS),
+                                          LoadStrU8(pathType == PATH_TYPE_ARCHIVE ? IDS_FSCOPYMOVE_ONLYDISK_A : IDS_FSCOPYMOVE_ONLYDISK_FS),
                                           errTitle, MB_OK | MB_ICONEXCLAMATION);
                             if (pathType == PATH_TYPE_ARCHIVE && (backslashAtEnd || mustBePath))
                             {
@@ -239,7 +239,7 @@ void CFilesWindow::PluginFSFilesAction(CPluginFSActionType type)
                     {
                         if (error == SPP_INCOMLETEPATH) // additionally report an error for a relative path on FS
                         {
-                            SalMessageBox(HWindow, LoadStr(IDS_FSCOPYMOVE_INCOMPLETEPATH), errTitle,
+                            SalMessageBox(HWindow, LoadStrU8(IDS_FSCOPYMOVE_INCOMPLETEPATH), errTitle,
                                           MB_OK | MB_ICONEXCLAMATION);
                         }
                         pathError = TRUE; // path error -> mode==4
@@ -293,7 +293,7 @@ void CFilesWindow::PluginFSFilesAction(CPluginFSActionType type)
                         HICON hIcon = (HICON)HANDLES(LoadImageW(Shell32DLL, MAKEINTRESOURCEW(WindowsVistaAndLater ? 16777 : 161), // delete icon
                                                                IMAGE_ICON, 32, 32, IconLRFlags));
                         int myRes = CMessageBox(HWindow, MSGBOXEX_YESNO | MSGBOXEX_ESCAPEENABLED | MSGBOXEX_SILENT,
-                                                LoadStr(IDS_CONFIRM_DELETE_TITLE), &str, NULL,
+                                                LoadStrU8(IDS_CONFIRM_DELETE_TITLE), &str, NULL,
                                                 NULL, hIcon, 0, NULL, NULL, NULL, NULL)
                                         .Execute();
                         HANDLES(DestroyIcon(hIcon));
@@ -466,14 +466,14 @@ void CFilesWindow::DragDropToArcOrFS(CTmpDragDropOperData* data)
         return; // nothing to do
     if (data->Data->SrcPathTooLong) // feature 259: it was told as a Unicode problem
     {
-        SalMessageBox(HWindow, LoadStr(IDS_TOOLONGPATH),
-                      data->Copy ? LoadStr(IDS_ERRORCOPY) : LoadStr(IDS_ERRORMOVE), MB_OK | MB_ICONEXCLAMATION);
+        SalMessageBox(HWindow, LoadStrU8(IDS_TOOLONGPATH),
+                      data->Copy ? LoadStrU8(IDS_ERRORCOPY) : LoadStrU8(IDS_ERRORMOVE), MB_OK | MB_ICONEXCLAMATION);
         return;
     }
     if (data->Data->SrcPath[0] == 0)
     {
-        SalMessageBox(HWindow, LoadStr(IDS_SRCPATHUNICODEONLY),
-                      LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+        SalMessageBox(HWindow, LoadStrU8(IDS_SRCPATHUNICODEONLY),
+                      LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
         return;
     }
     if (data->Data->Names.Count > 1) // sort file and directory names for faster array searching
@@ -514,8 +514,8 @@ void CFilesWindow::DragDropToArcOrFS(CTmpDragDropOperData* data)
     char* end = path + strlen(path);
     if (!SalPathAppend(path, "*", path.Size()))
     {
-        SalMessageBox(HWindow, LoadStr(IDS_TOOLONGPATH),
-                      data->Copy ? LoadStr(IDS_ERRORCOPY) : LoadStr(IDS_ERRORMOVE), MB_OK | MB_ICONEXCLAMATION);
+        SalMessageBox(HWindow, LoadStrU8(IDS_TOOLONGPATH),
+                      data->Copy ? LoadStrU8(IDS_ERRORCOPY) : LoadStrU8(IDS_ERRORMOVE), MB_OK | MB_ICONEXCLAMATION);
         free(nameFound);
         delete baseDir;
         return;
@@ -530,7 +530,7 @@ void CFilesWindow::DragDropToArcOrFS(CTmpDragDropOperData* data)
         if (err != ERROR_FILE_NOT_FOUND && err != ERROR_NO_MORE_FILES)
         {
             text.Printf(LoadStrU8(IDS_CANNOTREADDIR), path.Get(), GetErrorText(err));
-            SalMessageBox(HWindow, text.Size() > 0 ? text.Get() : path.Get(), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+            SalMessageBox(HWindow, text.Size() > 0 ? text.Get() : path.Get(), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
             if (nameFound != NULL)
                 free(nameFound);
             delete baseDir;
@@ -623,7 +623,7 @@ void CFilesWindow::DragDropToArcOrFS(CTmpDragDropOperData* data)
         if (testFindNextErr && err != ERROR_NO_MORE_FILES)
         {
             text.Printf(LoadStrU8(IDS_CANNOTREADDIR), path.Get(), GetErrorText(err));
-            SalMessageBox(HWindow, text.Size() > 0 ? text.Get() : path.Get(), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+            SalMessageBox(HWindow, text.Size() > 0 ? text.Get() : path.Get(), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
             if (nameFound != NULL)
                 free(nameFound);
             delete baseDir;
@@ -634,8 +634,8 @@ void CFilesWindow::DragDropToArcOrFS(CTmpDragDropOperData* data)
         {
             if (nameTooLong) // feature 240: the drop ended without a word (a folder of 86+ CJK letters)
             {
-                SalMessageBox(HWindow, LoadStr(IDS_TOOLONGNAME),
-                              data->Copy ? LoadStr(IDS_ERRORCOPY) : LoadStr(IDS_ERRORMOVE), MB_OK | MB_ICONEXCLAMATION);
+                SalMessageBox(HWindow, LoadStrU8(IDS_TOOLONGNAME),
+                              data->Copy ? LoadStrU8(IDS_ERRORCOPY) : LoadStrU8(IDS_ERRORMOVE), MB_OK | MB_ICONEXCLAMATION);
             }
             if (nameFound != NULL)
                 free(nameFound);
@@ -651,7 +651,7 @@ void CFilesWindow::DragDropToArcOrFS(CTmpDragDropOperData* data)
     {
         if (nameFound[i] == FALSE)
         {
-            if (SalMessageBox(HWindow, LoadStr(IDS_SRCFILESNOTFOUND), LoadStr(IDS_QUESTION),
+            if (SalMessageBox(HWindow, LoadStrU8(IDS_SRCFILESNOTFOUND), LoadStrU8(IDS_QUESTION),
                               MB_YESNO | MSGBOXEX_ESCAPEENABLED | MB_ICONQUESTION) == IDNO)
             {
                 cancel = TRUE;
@@ -689,7 +689,7 @@ void CFilesWindow::DragDropToArcOrFS(CTmpDragDropOperData* data)
             // link to a directory - this route had no link check; the warning says the move is not
             // possible: nothing is packed or deleted
             if (data->ToArchive && !data->Copy &&
-                ScanMoveSelectionForDirLinks(HWindow, &dataEnum, data->Data->SrcPath, LoadStr(IDS_ERRORMOVE)) != 0)
+                ScanMoveSelectionForDirLinks(HWindow, &dataEnum, data->Data->SrcPath, LoadStrU8(IDS_ERRORMOVE)) != 0)
             {
                 // cancelled: the warning was shown (or the user stopped the scan); the selection stays as it is
             }
@@ -700,7 +700,7 @@ void CFilesWindow::DragDropToArcOrFS(CTmpDragDropOperData* data)
                 // the folders) - refused before anything is packed, deleted or (a zero-size archive)
                 // removed; the box names the archive
                 ShowPackIntoItselfRefusal(HWindow, data->ArchiveOrFSName, !data->Copy,
-                                          LoadStr(data->Copy ? IDS_ERRORCOPY : IDS_ERRORMOVE));
+                                          LoadStrU8(data->Copy ? IDS_ERRORCOPY : IDS_ERRORMOVE));
             }
             else if (data->ToArchive && RefuseOperationIfArchiveMoved(HWindow, data->ArchiveOrFSName))
             {
@@ -811,7 +811,7 @@ void CFilesWindow::DragDropToArcOrFS(CTmpDragDropOperData* data)
                     CSalHeapString msg; // feature 160: the name of any length (text[] holds 620 bytes)
                     msg.Printf(LoadStrU8(IDS_FILEERRORFORMAT), data->ArchiveOrFSName, GetErrorText(err));
                     SalMessageBox(HWindow, msg.Text(),
-                                  data->Copy ? LoadStr(IDS_ERRORCOPY) : LoadStr(IDS_ERRORMOVE),
+                                  data->Copy ? LoadStrU8(IDS_ERRORCOPY) : LoadStrU8(IDS_ERRORMOVE),
                                   MB_OK | MB_ICONEXCLAMATION);
                 }
             }
@@ -829,8 +829,8 @@ void CFilesWindow::DragDropToArcOrFS(CTmpDragDropOperData* data)
                 if (targetPath == NULL ||
                     strlen(data->ArchiveOrFSName) + 1 + strlen(data->ArchivePathOrUserPart) >= SAL_MAX_PATH_UTF8)
                 { // never cut (the panel gives no such path)
-                    SalMessageBox(HWindow, targetPath == NULL ? GetErrorText(ERROR_NOT_ENOUGH_MEMORY) : LoadStr(IDS_TOOLONGPATH),
-                                  LoadStr(data->Copy ? IDS_ERRORCOPY : IDS_ERRORMOVE), MB_OK | MB_ICONEXCLAMATION);
+                    SalMessageBox(HWindow, targetPath == NULL ? GetErrorText(ERROR_NOT_ENOUGH_MEMORY) : LoadStrU8(IDS_TOOLONGPATH),
+                                  LoadStrU8(data->Copy ? IDS_ERRORCOPY : IDS_ERRORMOVE), MB_OK | MB_ICONEXCLAMATION);
                     done = TRUE;
                 }
                 CPluginFSInterfaceEncapsulation* fs = NULL;

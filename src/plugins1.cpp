@@ -284,7 +284,7 @@ BOOL CPluginInterfaceForFSEncapsulation::DisconnectFS(HWND parent, BOOL isInPane
 
 void ShowFSPathTooLong()
 {
-    SalMessageBox(MainWindow->HWindow, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_ERRORCHANGINGDIR), MB_OK | MB_ICONEXCLAMATION);
+    SalMessageBox(MainWindow->HWindow, LoadStrU8(IDS_TOOLONGPATH), LoadStrU8(IDS_ERRORCHANGINGDIR), MB_OK | MB_ICONEXCLAMATION);
 }
 
 BOOL CPluginInterfaceForFSEncapsulation::MayGetPath(const char* path)
@@ -1709,7 +1709,7 @@ BOOL CSalamanderPluginEntry::SetBasicPluginData(const char* pluginName, DWORD fu
         // the heap (an absolute DLLName of a plug-in added from anywhere overran MAX_PATH + 200)
         CSalHeapString bufText;
         bufText.Printf(LoadStrU8(IDS_REINSTALLPLUGIN), Plugin->Name, Plugin->DLLName);
-        SalMessageBox(Parent, bufText.Size() > 0 ? bufText.Get() : Plugin->DLLName, LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONERROR);
+        SalMessageBox(Parent, bufText.Size() > 0 ? bufText.Get() : Plugin->DLLName, LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONERROR);
         Error = TRUE;
         return FALSE;
     }
@@ -1848,7 +1848,7 @@ CSalamanderPluginEntry::LoadLanguageModule(HWND parent, const char* pluginName)
     // gave '?' there), loaded wide; a path that does not fit is refused, never cut (the
     // unbounded strcat could overrun the buffer)
     char path[SAL_MODULE_PATH_U8];
-    char errorText[SAL_MODULE_PATH_U8 + 300];
+    char errorText[SAL_MODULE_PATH_U8 + 1500];
 
     // obtain the path to the plugin's LANG directory
     char* s = Plugin->DLLName;
@@ -1896,7 +1896,7 @@ CSalamanderPluginEntry::LoadLanguageModule(HWND parent, const char* pluginName)
                 params.Caption = pluginName;
                 _snprintf_s(errorText, _TRUNCATE, LoadStrU8(IDS_CANTLOADPLUGINSLG1), path);
                 params.Text = errorText;
-                params.CheckBoxText = LoadStr(IDS_DONOTSHOWCANTLOADPLUGINSLG);
+                params.CheckBoxText = LoadStrU8(IDS_DONOTSHOWCANTLOADPLUGINSLG);
                 params.CheckBoxValue = &Configuration.DoNotDispCantLoadPluginSLG;
                 SalMessageBoxEx(&params);
             }
@@ -1919,7 +1919,7 @@ CSalamanderPluginEntry::LoadLanguageModule(HWND parent, const char* pluginName)
                     params.Caption = pluginName;
                     _snprintf_s(errorText, _TRUNCATE, LoadStrU8(IDS_CANTLOADPLUGINSLG2), path);
                     params.Text = errorText;
-                    params.CheckBoxText = LoadStr(IDS_DONOTSHOWCANTLOADPLUGINSLG);
+                    params.CheckBoxText = LoadStrU8(IDS_DONOTSHOWCANTLOADPLUGINSLG);
                     params.CheckBoxValue = &Configuration.DoNotDispCantLoadPluginSLG2;
                     SalMessageBoxEx(&params);
                 }
@@ -1933,7 +1933,7 @@ CSalamanderPluginEntry::LoadLanguageModule(HWND parent, const char* pluginName)
             lstrcpyn(slgName, "*.slg", slgNameBufSize);
             slgDialog.Initialize(path, Plugin->GetPluginDLL());
             if (slgDialog.GetLanguagesCount() == 0)
-                SalMessageBox(parent, LoadStr(IDS_PLUGINSLGNOTFOUND), pluginName, MB_OK | MB_ICONERROR);
+                SalMessageBox(parent, LoadStrU8(IDS_PLUGINSLGNOTFOUND), pluginName, MB_OK | MB_ICONERROR);
             else
             {
                 if (slgDialog.GetLanguagesCount() == 1)
@@ -2296,7 +2296,7 @@ BOOL CPluginData::InitDLL(HWND parent, BOOL quiet, BOOL waitCursor, BOOL release
                         parent, quiet, waitCursor,
                         releaseDynMenuIcons, DLLName, Version);
 
-    char bufText[SAL_MODULE_PATH_U8 + 400];
+    char bufText[SAL_MODULE_PATH_U8 + 2500];
 
     if (DLL == NULL && IsGood())
     {
@@ -2338,7 +2338,7 @@ BOOL CPluginData::InitDLL(HWND parent, BOOL quiet, BOOL waitCursor, BOOL release
             // plugin metadata is UTF-8 (feature 052) - compose with the UTF-8 template
             _snprintf_s(bufText, _TRUNCATE, LoadStrU8(IDS_UNABLETOLOADPLUGIN), Name, s, GetErrorText(err));
             if (!quiet)
-                SalMessageBox(parent, bufText, LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONERROR);
+                SalMessageBox(parent, bufText, LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONERROR);
         }
         else // connect to the DLL
         {
@@ -2458,7 +2458,7 @@ BOOL CPluginData::InitDLL(HWND parent, BOOL quiet, BOOL waitCursor, BOOL release
                             // plugin metadata is UTF-8 (feature 052) - compose with the UTF-8 template
                             _snprintf_s(bufText, _TRUNCATE, LoadStrU8(IDS_OLDPLUGINVERSION), Name, s);
                         if (!quiet)
-                            SalMessageBox(parent, bufText, LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONERROR);
+                            SalMessageBox(parent, bufText, LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONERROR);
                     }
 
                     PluginIfaceForArchiver.Init(NULL, 0);
@@ -2621,12 +2621,12 @@ BOOL CPluginData::InitDLL(HWND parent, BOOL quiet, BOOL waitCursor, BOOL release
                     if (!oldVer && salamander.ShowError())
                     { // the plugin is the correct version and did not call SetBasicPluginData successfully or unsuccessfully
                         if (Name == NULL || Name[0] == 0)
-                            sprintf(bufText, LoadStr(IDS_PLUGININVALID2), s);
+                            sprintf(bufText, LoadStrU8(IDS_PLUGININVALID2), s);
                         else
                             // plugin metadata is UTF-8 (feature 052) - compose with the UTF-8 template
                             sprintf(bufText, LoadStrU8(IDS_PLUGININVALID), Name, s);
                         if (!quiet)
-                            SalMessageBox(parent, bufText, LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONERROR);
+                            SalMessageBox(parent, bufText, LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONERROR);
                     }
                 }
             }
@@ -2635,9 +2635,9 @@ BOOL CPluginData::InitDLL(HWND parent, BOOL quiet, BOOL waitCursor, BOOL release
                 HANDLES(FreeLibrary(DLL));
                 DLL = NULL;
 
-                sprintf(bufText, LoadStr(IDS_UNABLETOFINDPLUGINENTRY), s);
+                sprintf(bufText, LoadStrU8(IDS_UNABLETOFINDPLUGINENTRY), s);
                 if (!quiet)
-                    SalMessageBox(parent, bufText, LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONERROR);
+                    SalMessageBox(parent, bufText, LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONERROR);
             }
         }
         // inform the main window about the plugin load
@@ -2681,7 +2681,7 @@ BOOL CPluginData::InitDLL(HWND parent, BOOL quiet, BOOL waitCursor, BOOL release
 
 void CPluginData::GetDisplayName(char* buf, int bufSize)
 {
-    const char* add = LoadStr(IDS_PLUGINSUFFIX);
+    const char* add = LoadStrU8(IDS_PLUGINSUFFIX);
     int l = (int)strlen(add);
     if (l + 1 < bufSize)
     {
@@ -2749,9 +2749,14 @@ BOOL CPluginData::GetMenuItemHotKey(int id, WORD* hotKey, char* hotKeyText, int 
                 *hotKey = HOTKEY_GET(item->HotKey);
             if (hotKeyText != NULL)
             {
-                char buff[200];
-                GetHotKeyText(HOTKEY_GET(item->HotKey), buff);
-                lstrcpyn(hotKeyText, buff, hotKeyTextSize);
+                // the old service answers in the code page (feature 546)
+                char buff[800];
+                GetHotKeyTextU8(HOTKEY_GET(item->HotKey), buff, _countof(buff));
+                char codePage[400];
+                codePage[0] = 0;
+                WideCharToMultiByte(CP_ACP, 0, CSalShownText(buff).Text, -1, codePage, _countof(codePage), NULL, NULL);
+                codePage[_countof(codePage) - 1] = 0;
+                lstrcpyn(hotKeyText, codePage, hotKeyTextSize);
             }
             return TRUE;
         }
@@ -2808,7 +2813,7 @@ BOOL CPluginData::Remove(HWND parent, int index, BOOL canDelPluginRegKey)
                 CSalHeapString buf; // feature 525: any length of the translated text
                 // plugin metadata is UTF-8 (feature 052) - compose with the UTF-8 template
                 buf.Printf(LoadStrU8(IDS_PLUGINFORCEUNLOAD), Name);
-                if (SalMessageBox(parent, buf.Size() > 0 ? buf.Get() : Name, LoadStr(IDS_QUESTION), MB_YESNO | MB_ICONQUESTION) == IDYES)
+                if (SalMessageBox(parent, buf.Size() > 0 ? buf.Get() : Name, LoadStrU8(IDS_QUESTION), MB_YESNO | MB_ICONQUESTION) == IDYES)
                 {
                     PluginIface.Release(parent, TRUE);
                     unloaded = TRUE; // will be unloaded and can be removed
@@ -3233,7 +3238,7 @@ BOOL CPluginData::Unload(HWND parent, BOOL ask)
             { // ask if the user wants to save configuration when "save on exit" is on
                 // plugin metadata is UTF-8 (feature 052) - compose with the UTF-8 template
                 buf.Printf(LoadStrU8(IDS_PLUGINSAVECONFIG), Name);
-                if (!ask || SalMessageBox(parent, buf.Size() > 0 ? buf.Get() : Name, LoadStr(IDS_QUESTION), MB_YESNO | MB_ICONQUESTION) == IDYES)
+                if (!ask || SalMessageBox(parent, buf.Size() > 0 ? buf.Get() : Name, LoadStrU8(IDS_QUESTION), MB_YESNO | MB_ICONQUESTION) == IDYES)
                 {
                     LoadSaveToRegistryMutex.Enter();
                     BOOL salKeyDoesNotExist = FALSE;
@@ -3294,7 +3299,7 @@ BOOL CPluginData::Unload(HWND parent, BOOL ask)
                     {
                         // plugin metadata is UTF-8 (feature 052) - compose with the UTF-8 template
                         buf.Printf(LoadStrU8(IDS_PLUGINSAVEFAILED), Name);
-                        skipUnload = SalMessageBox(parent, buf.Size() > 0 ? buf.Get() : Name, LoadStr(IDS_QUESTION),
+                        skipUnload = SalMessageBox(parent, buf.Size() > 0 ? buf.Get() : Name, LoadStrU8(IDS_QUESTION),
                                                    MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2) == IDNO;
                     }
                 }
@@ -3318,7 +3323,7 @@ BOOL CPluginData::Unload(HWND parent, BOOL ask)
                 {
                     // plugin metadata is UTF-8 (feature 052) - compose with the UTF-8 template
                     buf.Printf(LoadStrU8(IDS_PLUGINFORCEUNLOAD), Name);
-                    if (SalMessageBox(parent, buf.Size() > 0 ? buf.Get() : Name, LoadStr(IDS_QUESTION), MB_YESNO | MB_ICONQUESTION) == IDYES)
+                    if (SalMessageBox(parent, buf.Size() > 0 ? buf.Get() : Name, LoadStrU8(IDS_QUESTION), MB_YESNO | MB_ICONQUESTION) == IDYES)
                     {
                         PluginIface.Release(parent, TRUE);
                         ret = TRUE;
@@ -3400,7 +3405,7 @@ BOOL CPluginData::GetMenuItemStateType(int pluginIndex, int menuItemIndex, MENU_
 void CPluginData::AddMenuItemsToSubmenuAux(CMenuPopup* menu, int& i, int count, DWORD mask)
 {
     CALL_STACK_MESSAGE4("CPluginData::AddMenuItemsToSubmenuAux(, %d, %d, 0x%X)", i, count, mask);
-    char buff[500];
+    char buff[1700];
     for (; i < MenuItems.Count; i++)
     {
         CPluginMenuItem* item = MenuItems[i];
@@ -3438,7 +3443,11 @@ void CPluginData::AddMenuItemsToSubmenuAux(CMenuPopup* menu, int& i, int count, 
                           MENU_MASK_STRING | MENU_MASK_SKILLLEVEL | MENU_MASK_IMAGEINDEX |
                           (item->Type == pmitStartSubmenu ? MENU_MASK_SUBMENU : 0);
                 mi.Type = MENU_TYPE_STRING;
-                lstrcpyn(buff, item->Name, 400);
+                // UTF-8 whatever the plug-in gave: the name of the hot key below is UTF-8 (feature 546)
+                char* nameU8 = SalLegacyToU8Alloc(item->Name);
+                lstrcpyn(buff, nameU8 != NULL ? nameU8 : item->Name, 1000);
+                SalU8TrimIncompleteTail(buff);
+                free(nameU8);
                 mi.String = buff;
 
                 if (HOTKEY_GET(item->HotKey) != 0)
@@ -3459,7 +3468,8 @@ void CPluginData::AddMenuItemsToSubmenuAux(CMenuPopup* menu, int& i, int count, 
                     }
 
                     strcat(buff, "\t");
-                    GetHotKeyText(LOWORD(item->HotKey), buff + strlen(buff));
+                    size_t nameLen = strlen(buff);
+                    GetHotKeyTextU8(LOWORD(item->HotKey), buff + nameLen, (int)(_countof(buff) - nameLen));
                 }
                 mi.ImageIndex = item->IconIndex;
                 mi.SkillLevel = 0;
@@ -3800,8 +3810,8 @@ static BOOL PluginTakesUnpackTarget(const char* targetDir, BOOL temporary)
 {
     if (strlen(targetDir) < MAX_PATH)
         return TRUE;
-    SalMessageBox(MainWindow->HWindow, LoadStr(temporary ? IDS_UNPACKTOOLONGNAME : IDS_TOOLONGPATH),
-                  LoadStr(temporary ? IDS_ERRORTITLE : IDS_ERRORUNPACK), MB_OK | MB_ICONEXCLAMATION);
+    SalMessageBox(MainWindow->HWindow, LoadStrU8(temporary ? IDS_UNPACKTOOLONGNAME : IDS_TOOLONGPATH),
+                  LoadStrU8(temporary ? IDS_ERRORTITLE : IDS_ERRORUNPACK), MB_OK | MB_ICONEXCLAMATION);
     return FALSE;
 }
 
@@ -3819,7 +3829,7 @@ BOOL CPluginData::TakesArchivePath(const char* pathInArchive)
     int limit = PluginIfaceForArchiver.GetPathLimit();
     if (pathInArchive == NULL || SalPathInArchiveFitsU8(pathInArchive, limit))
         return TRUE;
-    SalMessageBox(MainWindow->HWindow, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_PACKERR_TITLE), MB_OK | MB_ICONEXCLAMATION);
+    SalMessageBox(MainWindow->HWindow, LoadStrU8(IDS_TOOLONGPATH), LoadStrU8(IDS_PACKERR_TITLE), MB_OK | MB_ICONEXCLAMATION);
     return FALSE;
 }
 
@@ -3865,7 +3875,7 @@ BOOL CPluginData::UnpackOneFile(CFilesWindow* panel, const char* archiveFileName
         if (!TakesArchivePath(nameInArchive))
             return FALSE;
         CSalamanderForOperations sc(panel);
-        CreateSafeWaitWindow(LoadStr(IDS_UNPACKINGFILEFROMARC), NULL, 2000, FALSE, MainWindow->HWindow);
+        CreateSafeWaitWindow(LoadStrU8(IDS_UNPACKINGFILEFROMARC), NULL, 2000, FALSE, MainWindow->HWindow);
         ret = PluginIfaceForArchiver.UnpackOneFile(&sc, archiveFileName, pluginData, nameInArchive,
                                                    fileData, targetDir, newFileName, renamingNotSupported);
         DestroySafeWaitWindow();

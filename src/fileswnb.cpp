@@ -992,7 +992,7 @@ CFilesWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             // cleanly. Only localized builds show the defect.
             _snprintf_s(buf, _TRUNCATE, LoadStrU8(IDS_EQUIVNAMESPAIR), GetEquivalentPairNoticeName());
             SetEquivalentPairNoticeName(NULL);
-            SalMessageBox(HWindow, buf, LoadStr(IDS_INFOTITLE), MB_OK | MB_ICONINFORMATION);
+            SalMessageBox(HWindow, buf, LoadStrU8(IDS_INFOTITLE), MB_OK | MB_ICONINFORMATION);
         }
         return 0;
     }
@@ -1004,7 +1004,7 @@ CFilesWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         //  so a SAL_MAX_PATH_UTF8-sized stack buffer is not an option)
         if (lParam == 0) // feature 097: the dropped path did not fit and was refused (stswnd.cpp)
         {
-            SalMessageBox(HWindow, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_ERRORCHANGINGDIR),
+            SalMessageBox(HWindow, LoadStrU8(IDS_TOOLONGPATH), LoadStrU8(IDS_ERRORCHANGINGDIR),
                           MB_OK | MB_ICONEXCLAMATION);
             return 0;
         }
@@ -1774,7 +1774,7 @@ int CFilesWindow::PickServerShare(const char* serverPath, char* sharePath, int s
         {
             CSalHeapString errBuf; // feature 525: whole
             errBuf.Printf(LoadStrU8(IDS_PATHERRORFORMAT), serverPath, GetErrorText(job->Error));
-            SalMessageBox(HWindow, SalBuiltMsgText(errBuf), LoadStr(IDS_ERRORCHANGINGDIR), MB_OK | MB_ICONEXCLAMATION);
+            SalMessageBox(HWindow, SalBuiltMsgText(errBuf), LoadStrU8(IDS_ERRORCHANGINGDIR), MB_OK | MB_ICONEXCLAMATION);
             ret = PSS_ERRORSHOWN;
         }
     }
@@ -1833,7 +1833,7 @@ int CFilesWindow::PickServerShare(const char* serverPath, char* sharePath, int s
             { // refused, never cut
                 CSalHeapString errBuf; // feature 525: whole
                 errBuf.Printf(LoadStrU8(IDS_PATHERRORFORMAT), serverPath, LoadStrU8(IDS_TOOLONGPATH));
-                SalMessageBox(HWindow, SalBuiltMsgText(errBuf), LoadStr(IDS_ERRORCHANGINGDIR), MB_OK | MB_ICONEXCLAMATION);
+                SalMessageBox(HWindow, SalBuiltMsgText(errBuf), LoadStrU8(IDS_ERRORCHANGINGDIR), MB_OK | MB_ICONEXCLAMATION);
                 ret = PSS_ERRORSHOWN;
             }
         }

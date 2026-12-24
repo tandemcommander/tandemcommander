@@ -163,7 +163,7 @@ ENUM_NEXT:
                         *errorOccured = SALENUM_ERROR;
                     errText.Printf(LoadStrU8(IDS_NAMEISTOOLONG), f->Name, curZIPPath);
                     if (parent != NULL &&
-                        SalMessageBox(parent, errText.Text(), LoadStr(IDS_ERRORTITLE),
+                        SalMessageBox(parent, errText.Text(), LoadStrU8(IDS_ERRORTITLE),
                                       MB_OKCANCEL | MB_ICONEXCLAMATION) == IDCANCEL)
                     {
                         if (errorOccured != NULL)
@@ -244,7 +244,7 @@ ENUM_NEXT:
                                     (tooLong1 || f->DosName == NULL ? f->Name : f->DosName),
                                     (tooLong1 ? data->EnumLastPath.Get() : data->EnumLastDosPath.Get()));
                         if (parent != NULL &&
-                            SalMessageBox(parent, errText.Text(), LoadStr(IDS_ERRORTITLE),
+                            SalMessageBox(parent, errText.Text(), LoadStrU8(IDS_ERRORTITLE),
                                           MB_OKCANCEL | MB_ICONEXCLAMATION) == IDCANCEL)
                         {
                             if (errorOccured != NULL)
@@ -286,7 +286,7 @@ ENUM_NEXT:
                                         (tooLong1 || f->DosName == NULL ? f->Name : f->DosName),
                                         (tooLong1 ? data->EnumLastPath + zipPathLen + (zipPathLen > 0 ? 1 : 0) : data->EnumLastDosPath));
                             if (parent != NULL &&
-                                SalMessageBox(parent, errText.Text(), LoadStr(IDS_ERRORTITLE),
+                                SalMessageBox(parent, errText.Text(), LoadStrU8(IDS_ERRORTITLE),
                                               MB_OKCANCEL | MB_ICONEXCLAMATION) == IDCANCEL)
                             {
                                 if (errorOccured != NULL)
@@ -430,9 +430,9 @@ void CFilesWindow::UnpackZIPArchive(CFilesWindow* target, BOOL deleteOp, const c
     BeginStopRefresh(); // the snooper takes a break
 
     //---  obtain the files and directories to work with
-    char subject[MAX_PATH + 100];      // text for the Unpack dialog (which is being unpacked)
+    char subject[3 * MAX_PATH + 800];      // text for the Unpack dialog (which is being unpacked)
     char path[SAL_FIND_NAME_U8 + 200]; // AlterFileName copies a full name unbounded (feature 027; was MAX_PATH+200)
-    char expanded[200];
+    char expanded[600];
     CPanelTmpEnumData data;
     BOOL subDir;
     if (Dirs->Count > 0)
@@ -544,7 +544,7 @@ void CFilesWindow::UnpackZIPArchive(CFilesWindow* target, BOOL deleteOp, const c
         else
             path[0] = 0;
 
-        CCopyMoveDialog dlg(HWindow, path, pathSize, LoadStr(IDS_UNPACKCOPY), &str, IDD_COPYDIALOG,
+        CCopyMoveDialog dlg(HWindow, path, pathSize, LoadStrU8(IDS_UNPACKCOPY), &str, IDD_COPYDIALOG,
                             Configuration.CopyHistory, COPY_HISTORY_SIZE, TRUE);
 
     _DLG_AGAIN:
@@ -557,7 +557,7 @@ void CFilesWindow::UnpackZIPArchive(CFilesWindow* target, BOOL deleteOp, const c
                 // (another folder); feature 524: a long one only for an external archiver (below)
                 if (strlen(tgtPath) >= (size_t)pathSize)
                 {
-                    SalMessageBox(HWindow, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_ERRORCOPY), MB_OK | MB_ICONEXCLAMATION);
+                    SalMessageBox(HWindow, LoadStrU8(IDS_TOOLONGPATH), LoadStrU8(IDS_ERRORCOPY), MB_OK | MB_ICONEXCLAMATION);
                     UpdateWindow(MainWindow->HWindow);
                     delete[] (data.Indexes);
                     EndStopRefresh();
@@ -589,7 +589,7 @@ void CFilesWindow::UnpackZIPArchive(CFilesWindow* target, BOOL deleteOp, const c
             // plug-in keeps the limit its interface has always had for the target
             if (strlen(path) >= MAX_PATH && !PackUnpackerTakesLongTarget(GetZIPArchive()))
             {
-                SalMessageBox(HWindow, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_ERRORCOPY), MB_OK | MB_ICONEXCLAMATION);
+                SalMessageBox(HWindow, LoadStrU8(IDS_TOOLONGPATH), LoadStrU8(IDS_ERRORCOPY), MB_OK | MB_ICONEXCLAMATION);
                 if (tgtPath != NULL)
                 {
                     UpdateWindow(MainWindow->HWindow);
@@ -602,7 +602,7 @@ void CFilesWindow::UnpackZIPArchive(CFilesWindow* target, BOOL deleteOp, const c
             CSalHeapString textBuf; // feature 524: the message with the path whole
             // feature 524: a relative target is made full here - for a plug-in it must still fit the
             // MAX_PATH bytes of its interface after that (ParsePath refuses it with a message)
-            if (ParsePath(path, pathType, pathIsDir, secondPart, LoadStr(IDS_ERRORCOPY), NULL, NULL,
+            if (ParsePath(path, pathType, pathIsDir, secondPart, LoadStrU8(IDS_ERRORCOPY), NULL, NULL,
                           PackUnpackerTakesLongTarget(GetZIPArchive()) ? pathSize : MAX_PATH))
             {
                 // instead of a 'switch', use 'if' so that 'break' and 'continue' work correctly
@@ -617,7 +617,7 @@ void CFilesWindow::UnpackZIPArchive(CFilesWindow* target, BOOL deleteOp, const c
                         {
                             if (!backslashAtEnd && !mustBePath) // the new path must end with a backslash; otherwise it is an operation mask (unsupported)
                             {
-                                SalMessageBox(HWindow, LoadStr(IDS_UNPACK_OPMASKSNOTSUP), LoadStr(IDS_ERRORCOPY),
+                                SalMessageBox(HWindow, LoadStrU8(IDS_UNPACK_OPMASKSNOTSUP), LoadStrU8(IDS_ERRORCOPY),
                                               MB_OK | MB_ICONEXCLAMATION);
                                 if (tgtPath != NULL)
                                 {
@@ -641,9 +641,9 @@ void CFilesWindow::UnpackZIPArchive(CFilesWindow* target, BOOL deleteOp, const c
                                 memset(&params, 0, sizeof(params));
                                 params.HParent = HWindow;
                                 params.Flags = MSGBOXEX_YESNO | MSGBOXEX_ICONQUESTION | MSGBOXEX_SILENT | MSGBOXEX_ESCAPEENABLED | MSGBOXEX_HINT;
-                                params.Caption = LoadStr(IDS_UNPACKCOPY);
+                                params.Caption = LoadStrU8(IDS_UNPACKCOPY);
                                 params.Text = textBuf.Text();
-                                params.CheckBoxText = LoadStr(IDS_MOVECOPY_CREATEPATH_CNFRM);
+                                params.CheckBoxText = LoadStrU8(IDS_MOVECOPY_CREATEPATH_CNFRM);
                                 params.CheckBoxValue = &dontShow;
                                 BOOL cont = (SalMessageBoxEx(&params) != IDYES);
                                 Configuration.CnfrmCreatePath = !dontShow;
@@ -688,7 +688,7 @@ void CFilesWindow::UnpackZIPArchive(CFilesWindow* target, BOOL deleteOp, const c
                                 if (invalidPath || !SalCreateDirectory(newDirs, NULL))
                                 {
                                     textBuf.Printf(LoadStrU8(IDS_CREATEDIRFAILED), newDirs);
-                                    SalMessageBox(HWindow, textBuf.Text(), LoadStr(IDS_ERRORCOPY), MB_OK | MB_ICONEXCLAMATION);
+                                    SalMessageBox(HWindow, textBuf.Text(), LoadStrU8(IDS_ERRORCOPY), MB_OK | MB_ICONEXCLAMATION);
                                     ok = FALSE;
                                     break;
                                 }
@@ -726,7 +726,7 @@ void CFilesWindow::UnpackZIPArchive(CFilesWindow* target, BOOL deleteOp, const c
                     }
                     else // overwrite file - 'secondPart' points to the filename in 'path'
                     {
-                        SalMessageBox(HWindow, LoadStr(IDS_UNPACK_OPMASKSNOTSUP), LoadStr(IDS_ERRORCOPY),
+                        SalMessageBox(HWindow, LoadStrU8(IDS_UNPACK_OPMASKSNOTSUP), LoadStrU8(IDS_ERRORCOPY),
                                       MB_OK | MB_ICONEXCLAMATION);
                         if (backslashAtEnd || mustBePath)
                             SalPathAddBackslash(path, pathSize);
@@ -770,7 +770,7 @@ void CFilesWindow::UnpackZIPArchive(CFilesWindow* target, BOOL deleteOp, const c
                 }
                 else
                 {
-                    SalMessageBox(HWindow, LoadStr(IDS_UNPACK_ONLYDISK), LoadStr(IDS_ERRORCOPY),
+                    SalMessageBox(HWindow, LoadStrU8(IDS_UNPACK_ONLYDISK), LoadStrU8(IDS_ERRORCOPY),
                                   MB_OK | MB_ICONEXCLAMATION);
                     if (pathType == PATH_TYPE_ARCHIVE && (backslashAtEnd || mustBePath))
                     {
@@ -813,7 +813,7 @@ void CFilesWindow::UnpackZIPArchive(CFilesWindow* target, BOOL deleteOp, const c
                                                IMAGE_ICON, 32, 32, IconLRFlags));
         if (!Configuration.CnfrmFileDirDel ||
             CMessageBox(HWindow, MSGBOXEX_YESNO | MSGBOXEX_ESCAPEENABLED | MSGBOXEX_SILENT,
-                        LoadStr(IDS_CONFIRM_DELETE_TITLE), &str, NULL,
+                        LoadStrU8(IDS_CONFIRM_DELETE_TITLE), &str, NULL,
                         NULL, hIcon, 0, NULL, NULL, NULL, NULL)
                     .Execute() == IDYES)
         {
@@ -843,7 +843,7 @@ void CFilesWindow::UnpackZIPArchive(CFilesWindow* target, BOOL deleteOp, const c
 
                             CSalHeapString text;
                             text.Printf(LoadStrU8(IDS_NONEMPTYDIRDELCONFIRM), name.Get());
-                            int res = SalMessageBox(HWindow, text.Text(), LoadStr(IDS_QUESTION),
+                            int res = SalMessageBox(HWindow, text.Text(), LoadStrU8(IDS_QUESTION),
                                                     MB_YESNOCANCEL | MB_ICONQUESTION);
                             if (res == IDCANCEL)
                             {
@@ -985,7 +985,7 @@ static BOOL ReportReadDirTreeTooLong(HWND parent, const char* path, const char* 
         TRACE_E(LOW_MEMORY);
         return FALSE;
     }
-    if (SalMessageBox(parent, text.Text(), LoadStr(IDS_ERRORTITLE), MB_OKCANCEL | MB_ICONEXCLAMATION) == IDCANCEL)
+    if (SalMessageBox(parent, text.Text(), LoadStrU8(IDS_ERRORTITLE), MB_OKCANCEL | MB_ICONEXCLAMATION) == IDCANCEL)
     {
         if (errorOccured != NULL)
             *errorOccured = SALENUM_CANCEL;
@@ -1001,7 +1001,7 @@ static BOOL ReportReadDirTreeTooLong(HWND parent, const char* path, const char* 
 static void ReportTreeNameTooLong(HWND parent, int* errorOccured)
 {
     if (parent != NULL)
-        SalMessageBox(parent, LoadStr(IDS_TOOLONGNAME), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+        SalMessageBox(parent, LoadStrU8(IDS_TOOLONGNAME), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
     if (errorOccured != NULL)
         *errorOccured = SALENUM_CANCEL;
 }
@@ -1068,7 +1068,7 @@ BOOL _ReadDirectoryTree(HWND parent, char* path, int pathSize, char* name, CSala
             text.Printf(LoadStrU8(IDS_CANNOTREADDIR), path, GetErrorText(err));
             *end = 0; // restore the path
             if (parent != NULL &&
-                SalMessageBox(parent, text.Text(), LoadStr(IDS_ERRORTITLE),
+                SalMessageBox(parent, text.Text(), LoadStrU8(IDS_ERRORTITLE),
                               MB_OKCANCEL | MB_ICONEXCLAMATION) == IDCANCEL)
             {
                 if (errorOccured != NULL)
@@ -1266,7 +1266,7 @@ BOOL _ReadDirectoryTree(HWND parent, char* path, int pathSize, char* name, CSala
             text.Printf(LoadStrU8(IDS_CANNOTREADDIR), path, GetErrorText(err));
             *end = 0; // restore the path
             if (parent != NULL &&
-                SalMessageBox(parent, text.Text(), LoadStr(IDS_ERRORTITLE),
+                SalMessageBox(parent, text.Text(), LoadStrU8(IDS_ERRORTITLE),
                               MB_OKCANCEL | MB_ICONEXCLAMATION) == IDCANCEL)
             {
                 if (errorOccured != NULL)
@@ -1464,7 +1464,7 @@ int ScanMoveSelectionForDirLinks(HWND parent, CPanelTmpEnumData* data, const cha
     SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_NORMAL);
 
     GetAsyncKeyState(VK_ESCAPE); // initialize GetAsyncKeyState - see help
-    CreateSafeWaitWindow(LoadStr(IDS_ANALYSINGDIRTREEESC), NULL, 3000, TRUE, NULL);
+    CreateSafeWaitWindow(LoadStrU8(IDS_ANALYSINGDIRTREEESC), NULL, 3000, TRUE, NULL);
 
     // try to find the first directory link; if found, simulate an error to stop the search
     char linkName[MAX_PATH];
@@ -1734,7 +1734,7 @@ BOOL CTreeCommandProjection::Project(HWND parent, CFilesWindow* panel, CPanelTmp
             CFileData* f = i < panel->Dirs->Count ? &panel->Dirs->At(i) : &panel->Files->At(i - panel->Dirs->Count);
             if (panel->TreeNameSkip(f) != 0)
             {
-                SalMessageBox(parent, LoadStr(IDS_TREE_MOREFOLDERS), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                SalMessageBox(parent, LoadStrU8(IDS_TREE_MOREFOLDERS), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
                 return FALSE; // never guessed
             }
         }
@@ -1790,7 +1790,7 @@ BOOL CTreeCommandProjection::Project(HWND parent, CFilesWindow* panel, CPanelTmp
     {
         delete[] indexes;
         if (!lowMem)
-            SalMessageBox(parent, LoadStr(IDS_TREE_MOREFOLDERS), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+            SalMessageBox(parent, LoadStrU8(IDS_TREE_MOREFOLDERS), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
         return FALSE;
     }
     for (int k = 0; k < data->IndexesCount; k++)
@@ -1847,7 +1847,7 @@ void CFilesWindow::Pack(CFilesWindow* target, int pluginIndex, const char* plugi
     BeginStopRefresh(); // the snooper takes a break
 
     //---  obtain the files and directories to work with
-    char subject[MAX_PATH + 100]; // text for the Unpack dialog (that is being unpacked)
+    char subject[3 * MAX_PATH + 800]; // text for the Unpack dialog (that is being unpacked)
     char path[SAL_FIND_NAME_U8];  // AlterFileName copies a full name unbounded (feature 027; was MAX_PATH)
     BOOL nameByItem;
     CPanelTmpEnumData data;
@@ -1857,7 +1857,7 @@ void CFilesWindow::Pack(CFilesWindow* target, int pluginIndex, const char* plugi
     else
         subDir = FALSE;
     data.IndexesCount = GetSelCount();
-    char expanded[MAX_PATH + 100];
+    char expanded[MAX_PATH + 600];
     int files = 0;             // number of selected files
     if (data.IndexesCount > 1) // valid selection
     {
@@ -2003,7 +2003,7 @@ void CFilesWindow::Pack(CFilesWindow* target, int pluginIndex, const char* plugi
             fileBuf[end - dir + 1] = 0;
         }
         else
-            strcpy(fileBuf, LoadStr(IDS_NEW_ARCHIVE));
+            strcpy(fileBuf, LoadStrU8(IDS_NEW_ARCHIVE));
     }
 
     if (pluginIndex != -1)
@@ -2021,7 +2021,7 @@ void CFilesWindow::Pack(CFilesWindow* target, int pluginIndex, const char* plugi
         {
             // plugin metadata is UTF-8 (feature 052) - compose with the UTF-8 template
             sprintf(subject, LoadStrU8(IDS_PLUGINPACKERNOTFOUND), pluginName);
-            SalMessageBox(HWindow, subject, LoadStr(IDS_PACKTITLE), MB_OK | MB_ICONEXCLAMATION);
+            SalMessageBox(HWindow, subject, LoadStrU8(IDS_PACKTITLE), MB_OK | MB_ICONEXCLAMATION);
             delete[] (data.Indexes);
             EndStopRefresh(); // the snooper resumes now
             return;
@@ -2137,7 +2137,7 @@ _PACK_AGAIN:
             // dialog comes back - leave the archive out of the selection
             if (PackArchiveIsSelectedSource(fileBuf, srcPath, &data))
             {
-                ShowPackIntoItselfRefusal(HWindow, fileBuf, PackerConfig.Move, LoadStr(IDS_PACKTITLE));
+                ShowPackIntoItselfRefusal(HWindow, fileBuf, PackerConfig.Move, LoadStrU8(IDS_PACKTITLE));
                 goto _PACK_AGAIN;
             }
 
@@ -2146,7 +2146,7 @@ _PACK_AGAIN:
             if (PackerConfig.Move)
             {
                 // feature 099: the scan is shared with F6 and drag & drop into an archive
-                int scan = ScanMoveSelectionForDirLinks(HWindow, &data, srcPath, LoadStr(IDS_PACKTITLE));
+                int scan = ScanMoveSelectionForDirLinks(HWindow, &data, srcPath, LoadStrU8(IDS_PACKTITLE));
                 if (scan == 1) // a link, or not everything checked: the message was shown
                 {
                     PackerConfig.Move = FALSE;
@@ -2178,12 +2178,12 @@ _PACK_AGAIN:
                 char alias[200];
                 sprintf(alias, "%d\t%s\t%d\t%s",
                         DIALOG_YES, LoadStrU8(IDS_CONFIRM_ADDTOARCHIVE_ADD),
-                        DIALOG_NO, LoadStr(IDS_CONFIRM_ADDTOARCHIVE_OVER));
+                        DIALOG_NO, LoadStrU8(IDS_CONFIRM_ADDTOARCHIVE_OVER));
                 CMessageBox msgBox(HWindow,
                                    MSGBOXEX_YESNOCANCEL | MSGBOXEX_ESCAPEENABLED | MSGBOXEX_ICONQUESTION | MSGBOXEX_SILENT | MSGBOXEX_HINT,
-                                   LoadStr(IDS_QUESTION),
+                                   LoadStrU8(IDS_QUESTION),
                                    &str2,
-                                   LoadStr(IDS_CONFIRM_ADDTOARCHIVE_NOASK),
+                                   LoadStrU8(IDS_CONFIRM_ADDTOARCHIVE_NOASK),
                                    &dontShow,
                                    NULL, 0, NULL, alias, NULL, NULL);
                 int msgBoxRed = msgBox.Execute();
@@ -2196,7 +2196,7 @@ _PACK_AGAIN:
                     // 119 refuses this before the question - kept for a selection that changed meanwhile)
                     if (PackArchiveIsSelectedSource(fileBuf, srcPath, &data))
                     {
-                        ShowPackIntoItselfRefusal(HWindow, fileBuf, PackerConfig.Move, LoadStr(IDS_ERROROVERWRITINGFILE));
+                        ShowPackIntoItselfRefusal(HWindow, fileBuf, PackerConfig.Move, LoadStrU8(IDS_ERROROVERWRITINGFILE));
                         overwriteNotDone = TRUE;
                         // fall through to _PACK_AGAIN
                     }
@@ -2223,7 +2223,7 @@ _PACK_AGAIN:
                             DWORD err;
                             err = GetLastError();
                             overwriteAside[0] = 0;
-                            SalMessageBox(HWindow, GetErrorText(err), LoadStr(IDS_ERROROVERWRITINGFILE), MB_OK | MB_ICONEXCLAMATION);
+                            SalMessageBox(HWindow, GetErrorText(err), LoadStrU8(IDS_ERROROVERWRITINGFILE), MB_OK | MB_ICONEXCLAMATION);
                             overwriteNotDone = TRUE;
                             // fall through to _PACK_AGAIN
                         }
@@ -2299,7 +2299,7 @@ _PACK_AGAIN:
         }
         else
         {
-            SalMessageBox(HWindow, LoadStr(errTextID), LoadStr(IDS_PACKTITLE), MB_OK | MB_ICONEXCLAMATION);
+            SalMessageBox(HWindow, LoadStrU8(errTextID), LoadStrU8(IDS_PACKTITLE), MB_OK | MB_ICONEXCLAMATION);
             goto _PACK_AGAIN;
         }
     }
@@ -2340,7 +2340,7 @@ void CFilesWindow::Unpack(CFilesWindow* target, int pluginIndex, const char* plu
             return;
         }
         char mask[MAX_PATH];
-        char subject[MAX_PATH + 100];
+        char subject[3 * MAX_PATH + 800];
         path[0] = 0;
         pathAlt[0] = 0;
         char* ownName = file->Name + TreeNameSkip(file);
@@ -2361,7 +2361,7 @@ void CFilesWindow::Unpack(CFilesWindow* target, int pluginIndex, const char* plu
             {
                 // plugin metadata is UTF-8 (feature 052) - compose with the UTF-8 template
                 sprintf(subject, LoadStrU8(IDS_PLUGINUNPACKERNOTFOUND), pluginName);
-                SalMessageBox(HWindow, subject, LoadStr(IDS_ERRORUNPACK), MB_OK | MB_ICONEXCLAMATION);
+                SalMessageBox(HWindow, subject, LoadStrU8(IDS_ERRORUNPACK), MB_OK | MB_ICONEXCLAMATION);
                 EndStopRefresh(); // the snooper resumes now
                 return;
             }
@@ -2432,7 +2432,7 @@ void CFilesWindow::Unpack(CFilesWindow* target, int pluginIndex, const char* plu
                 free(folderBuf);
             if (!folderOk)
             {
-                SalMessageBox(HWindow, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_ERRORUNPACK), MB_OK | MB_ICONEXCLAMATION);
+                SalMessageBox(HWindow, LoadStrU8(IDS_TOOLONGPATH), LoadStrU8(IDS_ERRORUNPACK), MB_OK | MB_ICONEXCLAMATION);
                 EndStopRefresh();
                 return;
             }
@@ -2499,10 +2499,10 @@ void CFilesWindow::Unpack(CFilesWindow* target, int pluginIndex, const char* plu
                     // fit the target is refused (it was cut: unpacked into another folder), so is a
                     // subfolder name that does not fit even alone (unpacked without it)
                     if (!SalUnpackEmptyTarget(arcFolder.Get(), subdirNameLen, path, pathLimit))
-                        text = LoadStr(IDS_TOOLONGPATH);
+                        text = LoadStrU8(IDS_TOOLONGPATH);
                 }
                 else
-                    text = LoadStr(errTextID);
+                    text = LoadStrU8(errTextID);
             }
             if (text == NULL)
             {
@@ -2546,7 +2546,7 @@ void CFilesWindow::Unpack(CFilesWindow* target, int pluginIndex, const char* plu
                                             DWORD err = GetLastError();
                                             if (err == ERROR_FILE_NOT_FOUND)
                                                 break; // if the user already managed to delete the file, all is OK
-                                            int res = (int)CFileErrorDlg(MainWindow->HWindow, LoadStr(IDS_ERRORDELETINGFILE), name, GetErrorText(err)).Execute();
+                                            int res = (int)CFileErrorDlg(MainWindow->HWindow, LoadStrU8(IDS_ERRORDELETINGFILE), name, GetErrorText(err)).Execute();
                                             if (res == IDB_SKIPALL)
                                                 skipAll = TRUE;
                                             if (res == IDB_SKIPALL || res == IDB_SKIP)
@@ -2610,7 +2610,7 @@ void CFilesWindow::Unpack(CFilesWindow* target, int pluginIndex, const char* plu
             }
             else
             {
-                SalMessageBox(HWindow, text, LoadStr(IDS_ERRORUNPACK), MB_OK | MB_ICONEXCLAMATION);
+                SalMessageBox(HWindow, text, LoadStrU8(IDS_ERRORUNPACK), MB_OK | MB_ICONEXCLAMATION);
                 goto DO_AGAIN;
             }
         }

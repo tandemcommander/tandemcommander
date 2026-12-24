@@ -187,7 +187,7 @@ void CFilesWindow::Execute(int index)
                 // of 130 Czech letters as "too long")
                 if (!SalPathAppend(fullName, fileName, SAL_MAX_PATH_UTF8))
                 {
-                    SalMessageBox(HWindow, LoadStr(IDS_TOOLONGNAME), LoadStr(IDS_ERRORCHANGINGDIR),
+                    SalMessageBox(HWindow, LoadStrU8(IDS_TOOLONGNAME), LoadStrU8(IDS_ERRORCHANGINGDIR),
                                   MB_OK | MB_ICONEXCLAMATION);
                     UpdateWindow(HWindow);
                     EndStopRefresh();
@@ -322,7 +322,7 @@ void CFilesWindow::Execute(int index)
                     strcpy(fullName, GetPath());
                     if (!SalPathAppend(fullName, fileName, SAL_MAX_PATH_UTF8)) // long-path capable (feature 010)
                     {
-                        SalMessageBox(HWindow, LoadStr(IDS_TOOLONGNAME), LoadStr(IDS_ERRORCHANGINGDIR),
+                        SalMessageBox(HWindow, LoadStrU8(IDS_TOOLONGNAME), LoadStrU8(IDS_ERRORCHANGINGDIR),
                                       MB_OK | MB_ICONEXCLAMATION);
                         UpdateWindow(HWindow);
                         EndStopRefresh();
@@ -365,7 +365,7 @@ void CFilesWindow::Execute(int index)
             {
                 if (!TreeItemFolder(file, path, SAL_MAX_PATH_UTF8))
                 {
-                    SalMessageBox(HWindow, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                    SalMessageBox(HWindow, LoadStrU8(IDS_TOOLONGPATH), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
                     EndStopRefresh();
                     return;
                 }
@@ -447,7 +447,7 @@ void CFilesWindow::Execute(int index)
                 strcpy(fullName, path);
                 if (!SalPathAppend(fullName, dir->Name, SAL_MAX_PATH_UTF8)) // long-path capable (feature 010)
                 {
-                    SalMessageBox(HWindow, LoadStr(IDS_TOOLONGNAME), LoadStr(IDS_ERRORCHANGINGDIR),
+                    SalMessageBox(HWindow, LoadStrU8(IDS_TOOLONGNAME), LoadStrU8(IDS_ERRORCHANGINGDIR),
                                   MB_OK | MB_ICONEXCLAMATION);
                     EndStopRefresh();
                     return;
@@ -598,7 +598,7 @@ void CFilesWindow::Execute(int index)
                     strcpy(fullName, GetZIPPath());
                     if (!SalPathAppend(fullName, dir->Name, SAL_MAX_PATH_UTF8))
                     {
-                        SalMessageBox(HWindow, LoadStr(IDS_TOOLONGNAME), LoadStr(IDS_ERRORCHANGINGDIR),
+                        SalMessageBox(HWindow, LoadStrU8(IDS_TOOLONGNAME), LoadStrU8(IDS_ERRORCHANGINGDIR),
                                       MB_OK | MB_ICONEXCLAMATION);
                     }
                     else
@@ -812,7 +812,7 @@ BOOL CFilesWindow::ChangeToRescuePathOrFixedDrive(HWND parent, BOOL* noChange, B
     {
         if (!CriticalShutdown && !UnattendedClose) // feature 080: nothing is shown during an unattended close
         {
-            SalMessageBox(parent, LoadStr(IDS_INVALIDESCAPEPATH), LoadStr(IDS_ERRORCHANGINGDIR),
+            SalMessageBox(parent, LoadStrU8(IDS_INVALIDESCAPEPATH), LoadStrU8(IDS_ERRORCHANGINGDIR),
                           MB_OK | MB_ICONEXCLAMATION);
             OpenCfgToChangeIfPathIsInaccessibleGoTo = TRUE;
         }
@@ -877,8 +877,8 @@ void CFilesWindow::ConnectNet(BOOL readOnlyUNC, const char* netRootPath, BOOL ch
         memset(&params, 0, sizeof(params));
         params.HParent = HWindow;
         params.Flags = MSGBOXEX_OK | MSGBOXEX_HELP | MSGBOXEX_ICONEXCLAMATION;
-        params.Caption = LoadStr(IDS_POLICIESRESTRICTION_TITLE);
-        params.Text = LoadStr(IDS_POLICIESRESTRICTION);
+        params.Caption = LoadStrU8(IDS_POLICIESRESTRICTION_TITLE);
+        params.Text = LoadStrU8(IDS_POLICIESRESTRICTION);
         params.ContextHelpId = IDH_GROUPPOLICY;
         params.HelpCallback = MessageBoxHelpCallback;
         SalMessageBoxEx(&params);
@@ -956,8 +956,8 @@ void CFilesWindow::DisconnectNet()
         memset(&params, 0, sizeof(params));
         params.HParent = HWindow;
         params.Flags = MSGBOXEX_OK | MSGBOXEX_HELP | MSGBOXEX_ICONEXCLAMATION;
-        params.Caption = LoadStr(IDS_POLICIESRESTRICTION_TITLE);
-        params.Text = LoadStr(IDS_POLICIESRESTRICTION);
+        params.Caption = LoadStrU8(IDS_POLICIESRESTRICTION_TITLE);
+        params.Text = LoadStrU8(IDS_POLICIESRESTRICTION);
         params.ContextHelpId = IDH_GROUPPOLICY;
         params.HelpCallback = MessageBoxHelpCallback;
         SalMessageBoxEx(&params);
@@ -987,8 +987,8 @@ void CFilesWindow::DisconnectNet()
     if (dlg.Execute() == IDCANCEL && dlg.NoConnection())
     {
         // dialog didn't appear because it contained zero resources -- show info
-        SalMessageBox(HWindow, LoadStr(IDS_DISCONNECT_NODRIVES),
-                      LoadStr(IDS_INFOTITLE), MB_OK | MB_ICONINFORMATION);
+        SalMessageBox(HWindow, LoadStrU8(IDS_DISCONNECT_NODRIVES),
+                      LoadStrU8(IDS_INFOTITLE), MB_OK | MB_ICONINFORMATION);
     }
 
     if (releaseLeft)
@@ -1455,12 +1455,12 @@ BOOL CFilesWindow::PrepareCloseCurrentPath(HWND parent, BOOL canForce, BOOL canD
                 // if the user didn't suppress it, we show info about closing an archive that contains edited files
                 if (Configuration.CnfrmCloseArchive && !CriticalShutdown)
                 {
-                    char title[100];
+                    char title[300];
                     CSalHeapString text; // feature 095: the archive name may be far longer than MAX_PATH
-                    char checkText[200];
-                    sprintf(title, LoadStr(IDS_INFOTITLE));
+                    char checkText[800];
+                    sprintf(title, LoadStrU8(IDS_INFOTITLE));
                     text.Printf(LoadStrU8(IDS_ARCHIVECLOSEEDIT), GetZIPArchive());
-                    sprintf(checkText, LoadStr(IDS_DONTSHOWAGAIN));
+                    sprintf(checkText, LoadStrU8(IDS_DONTSHOWAGAIN));
                     BOOL dontShow = !Configuration.CnfrmCloseArchive;
 
                     MSGBOXEX_PARAMS params;
@@ -1566,7 +1566,7 @@ BOOL CFilesWindow::PrepareCloseCurrentPath(HWND parent, BOOL canForce, BOOL canD
                                 CSalHeapString question; // feature 095
                                 question.Printf(LoadStrU8(IDS_ARCHIVEFORCECLOSE), GetZIPArchive());
                                 userAsked = TRUE;
-                                if (SalMessageBox(parent, question.Text(), LoadStr(IDS_QUESTION),
+                                if (SalMessageBox(parent, question.Text(), LoadStrU8(IDS_QUESTION),
                                                   MB_YESNO | MB_ICONQUESTION) == IDYES) // user chooses "Close"
                                 {
                                     userForce = TRUE;
@@ -1594,7 +1594,7 @@ BOOL CFilesWindow::PrepareCloseCurrentPath(HWND parent, BOOL canForce, BOOL canD
                                     {
                                         CSalHeapString question; // feature 095
                                         question.Printf(LoadStrU8(IDS_ARCHIVEFORCECLOSE), GetZIPArchive());
-                                        if (SalMessageBox(parent, question.Text(), LoadStr(IDS_QUESTION),
+                                        if (SalMessageBox(parent, question.Text(), LoadStrU8(IDS_QUESTION),
                                                           MB_YESNO | MB_ICONQUESTION) == IDYES) // user chooses "Close"
                                         {
                                             plugin->CanCloseArchive(this, GetZIPArchive(), TRUE);
@@ -1638,7 +1638,7 @@ BOOL CFilesWindow::PrepareCloseCurrentPath(HWND parent, BOOL canForce, BOOL canD
                             path = pathBuf;
                         CSalHeapString forceText; // feature 183: on the heap (a translated template left a thin margin in char[2 * MAX_PATH + 100])
                         forceText.Printf(LoadStrU8(IDS_FSFORCECLOSE), path);
-                        if (SalMessageBox(parent, forceText.Size() > 0 ? forceText.Get() : path, LoadStr(IDS_QUESTION),
+                        if (SalMessageBox(parent, forceText.Size() > 0 ? forceText.Get() : path, LoadStrU8(IDS_QUESTION),
                                           MB_YESNO | MB_ICONQUESTION) == IDYES) // user chooses "Close"
                         {
                             GetPluginFS()->TryCloseOrDetach(TRUE, FALSE, detachFS, tryCloseReason);
@@ -1951,7 +1951,7 @@ BOOL CFilesWindow::ChangePathToDisk(HWND parent, const char* path, int suggested
 
     if (strlen(path) >= SAL_MAX_PATH_UTF8 - 2) // long paths are supported since feature 004
     {
-        SalMessageBox(parent, LoadStr(IDS_TOOLONGNAME), LoadStr(IDS_ERRORCHANGINGDIR),
+        SalMessageBox(parent, LoadStrU8(IDS_TOOLONGNAME), LoadStrU8(IDS_ERRORCHANGINGDIR),
                       MB_OK | MB_ICONEXCLAMATION);
         if (failReason != NULL)
             *failReason = CHPPFR_INVALIDPATH;
@@ -1998,7 +1998,7 @@ BOOL CFilesWindow::ChangePathToDisk(HWND parent, const char* path, int suggested
     if (!SalGetFullName(backup, &errTextID, Is(ptDisk) ? GetPath() : NULL, NULL, NULL,
                         backup.Size())) // for the FTP plugin - relative path in "target panel path" during connect
     {
-        SalMessageBox(parent, LoadStr(errTextID), LoadStr(IDS_ERRORCHANGINGDIR),
+        SalMessageBox(parent, LoadStrU8(errTextID), LoadStrU8(IDS_ERRORCHANGINGDIR),
                       MB_OK | MB_ICONEXCLAMATION);
         if (failReason != NULL)
             *failReason = CHPPFR_INVALIDPATH;
@@ -2272,7 +2272,7 @@ BOOL CFilesWindow::ChangePathToDisk(HWND parent, const char* path, int suggested
                     const char* shownPath = openIfPathIsInaccessibleGoToCfg ? ifPathIsInaccessibleGoTo : path;
                     CSalHeapString errBuf;
                     errBuf.Printf(LoadStrU8(IDS_PATHERRORFORMAT), shownPath, GetErrorText(lastErr));
-                    SalMessageBox(parent, errBuf.Size() > 0 ? errBuf.Get() : shownPath, LoadStr(IDS_ERRORCHANGINGDIR),
+                    SalMessageBox(parent, errBuf.Size() > 0 ? errBuf.Get() : shownPath, LoadStrU8(IDS_ERRORCHANGINGDIR),
                                   MB_OK | MB_ICONEXCLAMATION);
                     if (openIfPathIsInaccessibleGoToCfg)
                         OpenCfgToChangeIfPathIsInaccessibleGoTo = TRUE;
@@ -2467,7 +2467,7 @@ BOOL CFilesWindow::ChangePathToArchive(const char* archive, const char* archiveP
             *noChange = TRUE;
         if (!isRefresh) // a refresh must not repeat the message
         {
-            SalMessageBox(HWindow, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_ERRORCHANGINGDIR),
+            SalMessageBox(HWindow, LoadStrU8(IDS_TOOLONGPATH), LoadStrU8(IDS_ERRORCHANGINGDIR),
                           MB_OK | MB_ICONEXCLAMATION);
         }
         if (failReason != NULL)
@@ -2528,7 +2528,7 @@ BOOL CFilesWindow::ChangePathToArchive(const char* archive, const char* archiveP
     if (!SalGetFullName(archiveBuf.Get(), &errTextID, Is(ptDisk) ? GetPath() : NULL, NULL, NULL,
                         SAL_MAX_PATH_UTF8)) // consistent with ChangePathToDisk()
     {
-        SalMessageBox(HWindow, LoadStr(errTextID), LoadStr(IDS_ERRORCHANGINGDIR),
+        SalMessageBox(HWindow, LoadStrU8(errTextID), LoadStrU8(IDS_ERRORCHANGINGDIR),
                       MB_OK | MB_ICONEXCLAMATION);
         if (failReason != NULL)
             *failReason = CHPPFR_INVALIDPATH;
@@ -2551,7 +2551,7 @@ BOOL CFilesWindow::ChangePathToArchive(const char* archive, const char* archiveP
         {
             if (!isRefresh)
             {
-                SalMessageBox(HWindow, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_ERRORCHANGINGDIR),
+                SalMessageBox(HWindow, LoadStrU8(IDS_TOOLONGPATH), LoadStrU8(IDS_ERRORCHANGINGDIR),
                               MB_OK | MB_ICONEXCLAMATION);
             }
             if (failReason != NULL)
@@ -2641,7 +2641,7 @@ BOOL CFilesWindow::ChangePathToArchive(const char* archive, const char* archiveP
                 if (!isRefresh)                                                         // during refresh path-shortening messages are not displayed
                 {
                     text.Printf(LoadStrU8(IDS_FILEERRORFORMAT), archive, GetErrorText(lastErr));
-                    SalMessageBox(HWindow, text.Text(), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                    SalMessageBox(HWindow, text.Text(), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
                 }
                 goto ERROR_1;
             }
@@ -2683,7 +2683,7 @@ BOOL CFilesWindow::ChangePathToArchive(const char* archive, const char* archiveP
                 if (err2 != NO_ERROR)
                 {
                     if (!isRefresh) // during refresh missing-path messages are not displayed
-                        DialogError(HWindow, BUTTONS_OK, archive, GetErrorText(err2), LoadStr(IDS_ERROROPENINGFILE));
+                        DialogError(HWindow, BUTTONS_OK, archive, GetErrorText(err2), LoadStrU8(IDS_ERROROPENINGFILE));
                     if (failReason != NULL)
                         *failReason = CHPPFR_INVALIDPATH;
                     goto ERROR_1; // error
@@ -2698,7 +2698,7 @@ BOOL CFilesWindow::ChangePathToArchive(const char* archive, const char* archiveP
                 CPluginDataInterfaceAbstract* pluginData = NULL;
                 CPluginData* plugin = NULL;
                 if (!nullFile)
-                    CreateSafeWaitWindow(LoadStr(IDS_LISTINGARCHIVE), NULL, 2000, FALSE, MainWindow->HWindow);
+                    CreateSafeWaitWindow(LoadStrU8(IDS_LISTINGARCHIVE), NULL, 2000, FALSE, MainWindow->HWindow);
                 if (nullFile || PackList(this, archive, *newArchiveDir, pluginData, plugin))
                 {
                     // free the cache so it does not linger in the object
@@ -2818,7 +2818,7 @@ BOOL CFilesWindow::ChangePathToArchive(const char* archive, const char* archiveP
                             // notify that there were changes and that editors should be closed
                             CSalHeapString buf; // feature 097: was char[MAX_PATH + 200]
                             buf.Printf(LoadStrU8(IDS_ARCHIVEREFRESHEDIT), GetZIPArchive());
-                            SalMessageBox(HWindow, buf.Text(), LoadStr(IDS_INFOTITLE), MB_OK | MB_ICONINFORMATION);
+                            SalMessageBox(HWindow, buf.Text(), LoadStrU8(IDS_INFOTITLE), MB_OK | MB_ICONINFORMATION);
                         }
                         forceUpdateInt = TRUE; // nowhere to return, path change required (possibly back to disk)
                         goto _REOPEN_ARCHIVE;
@@ -2830,7 +2830,7 @@ BOOL CFilesWindow::ChangePathToArchive(const char* archive, const char* archiveP
                     if (!isRefresh)       // during refresh missing-path messages are not displayed
                     {
                         text.Printf(LoadStrU8(IDS_FILEERRORFORMAT), archive, GetErrorText(err));
-                        SalMessageBox(HWindow, text.Text(), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                        SalMessageBox(HWindow, text.Text(), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
                     }
                 }
             }
@@ -3272,7 +3272,7 @@ BOOL CFilesWindow::ChangeAndListPathOnFS(const char* fsName, int fsNameIndex, co
         {
             CSalHeapString errText; // feature 525: a translated template left a thin margin
             errText.Printf(LoadStrU8(IDS_UNABLETOFOCUSFILEONFS), cutFileName);
-            SalMessageBox(HWindow, errText.Size() > 0 ? errText.Get() : cutFileName, LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+            SalMessageBox(HWindow, errText.Size() > 0 ? errText.Get() : cutFileName, LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
             *cutFileName = 0;
         }
     }
@@ -3310,7 +3310,7 @@ BOOL CFilesWindow::ChangePathToPluginFS(const char* fsName, const char* fsUserPa
     {
         if (failReason != NULL)
             *failReason = CHPPFR_INVALIDPATH;
-        SalMessageBox(HWindow, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION); // themed (feature 049)
+        SalMessageBox(HWindow, LoadStrU8(IDS_TOOLONGPATH), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION); // themed (feature 049)
         return FALSE;
     }
     // make backup copies
@@ -3358,7 +3358,7 @@ BOOL CFilesWindow::ChangePathToPluginFS(const char* fsName, const char* fsUserPa
             SetCursor(oldCur);
         if (failReason != NULL)
             *failReason = CHPPFR_INVALIDPATH;
-        SalMessageBox(HWindow, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+        SalMessageBox(HWindow, LoadStrU8(IDS_TOOLONGPATH), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
         return FALSE;
     }
     if (!fromActiveFS)
@@ -3390,7 +3390,7 @@ BOOL CFilesWindow::ChangePathToPluginFS(const char* fsName, const char* fsUserPa
                                          pluginFS.GetPluginInterfaceForFS()->ConvertPathToInternal(fsName, fsNameIndex, fsUserPart2,
                                                                                                    backup2.Size());
                         if (!converted) // feature 528: the new FS is closed below, the panel stays where it is
-                            SalMessageBox(HWindow, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                            SalMessageBox(HWindow, LoadStrU8(IDS_TOOLONGPATH), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
                         // create a new object for the contents of the current file system path
                         CSalamanderDirectory* newFSDir = new CSalamanderDirectory(TRUE);
                         SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_NORMAL);
@@ -3830,7 +3830,7 @@ BOOL CFilesWindow::ChangePathToDetachedFS(int fsIndex, int suggestedTopIndex,
     {
         if (failReason != NULL)
             *failReason = CHPPFR_INVALIDPATH;
-        SalMessageBox(HWindow, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+        SalMessageBox(HWindow, LoadStrU8(IDS_TOOLONGPATH), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
         return FALSE;
     }
 
@@ -4175,7 +4175,7 @@ void CFilesWindow::RefreshListBox(int suggestedXOffset,
             if (wlen >= 0)
                 GetTextExtentPoint32W(dc, wbuf, wlen, &act);
             else // should not happen for panel data: byte-wise fallback
-                SalGetTextExtentPoint32Acp(dc, formatedFileName, f->NameLen, &act);
+                SalGetTextExtentPoint32U8(dc, formatedFileName, f->NameLen, &act);
             if (max.cx < act.cx)
                 max.cx = act.cx;
         }
@@ -4188,7 +4188,7 @@ void CFilesWindow::RefreshListBox(int suggestedXOffset,
             if (wlen >= 0)
                 GetTextExtentPoint32W(dc, wbuf, wlen, &act);
             else // should not happen for panel data: byte-wise fallback
-                SalGetTextExtentPoint32Acp(dc, formatedFileName, f->NameLen, &act);
+                SalGetTextExtentPoint32U8(dc, formatedFileName, f->NameLen, &act);
             if (max.cx < act.cx)
                 max.cx = act.cx;
         }
@@ -4305,7 +4305,7 @@ void CFilesWindow::RefreshListBox(int suggestedXOffset,
             if (wlen >= 0)
                 GetTextExtentPoint32W(dc, wbuf, wlen, &act);
             else // invalid UTF-8 (unexpected): byte-wise fallback
-                SalGetTextExtentPoint32Acp(dc, DirColumnStr, DirColumnStrLen, &act);
+                SalGetTextExtentPoint32U8(dc, DirColumnStr, DirColumnStrLen, &act);
             act.cx += SPACE_WIDTH;
             if (columnWidthSize < act.cx)
                 columnWidthSize = act.cx;
@@ -4346,7 +4346,7 @@ void CFilesWindow::RefreshListBox(int suggestedXOffset,
                     if (wlen >= 0)
                         GetTextExtentPoint32W(dc, wbuf, wlen, &act);
                     else // invalid UTF-8 (unexpected): byte-wise fallback
-                        SalGetTextExtentPoint32Acp(dc, text, (int)strlen(text), &act);
+                        SalGetTextExtentPoint32U8(dc, text, (int)strlen(text), &act);
                     act.cx += SPACE_WIDTH;
                     if (columnWidthDate < act.cx)
                         columnWidthDate = act.cx;
@@ -4384,7 +4384,7 @@ void CFilesWindow::RefreshListBox(int suggestedXOffset,
                     if (wlen >= 0)
                         GetTextExtentPoint32W(dc, wbuf, wlen, &act);
                     else // should not happen for panel data: byte-wise fallback
-                        SalGetTextExtentPoint32Acp(dc, formatedFileName, nameLen, &act);
+                        SalGetTextExtentPoint32U8(dc, formatedFileName, nameLen, &act);
                     act.cx += treePrefix + 1 + IconSizes[ICONSIZE_16] + 1 + 2 + SPACE_WIDTH;
                     if (columnWidthName < act.cx)
                         columnWidthName = act.cx;
@@ -4400,7 +4400,7 @@ void CFilesWindow::RefreshListBox(int suggestedXOffset,
                 if (wlen >= 0)
                     GetTextExtentPoint32W(dc, wbuf, wlen, &act);
                 else // should not happen for panel data: byte-wise fallback
-                    SalGetTextExtentPoint32Acp(dc, formatedFileName + (int)(f->Ext - f->Name), (int)(f->NameLen - (f->Ext - f->Name)), &act);
+                    SalGetTextExtentPoint32U8(dc, formatedFileName + (int)(f->Ext - f->Name), (int)(f->NameLen - (f->Ext - f->Name)), &act);
                 act.cx += SPACE_WIDTH;
                 if (columnWidthExt < act.cx)
                     columnWidthExt = act.cx;
@@ -4412,7 +4412,7 @@ void CFilesWindow::RefreshListBox(int suggestedXOffset,
                 if (wlen >= 0)
                     GetTextExtentPoint32W(dc, wbuf, wlen, &act);
                 else // should not happen for panel data: byte-wise fallback
-                    SalGetTextExtentPoint32Acp(dc, f->DosName, (int)strlen(f->DosName), &act);
+                    SalGetTextExtentPoint32U8(dc, f->DosName, (int)strlen(f->DosName), &act);
                 act.cx += SPACE_WIDTH;
                 if (columnWidthDosName < act.cx)
                     columnWidthDosName = act.cx;
@@ -4433,7 +4433,7 @@ void CFilesWindow::RefreshListBox(int suggestedXOffset,
                 if (!FileTimeToLocalFileTime(&f->LastWrite, &ft) ||
                     !FileTimeToSystemTime(&ft, &st))
                 {
-                    len = sprintf(text, LoadStr(IDS_INVALID_DATEORTIME));
+                    len = sprintf(text, LoadStrU8(IDS_INVALID_DATEORTIME));
                 }
                 else
                 {
@@ -4445,7 +4445,7 @@ void CFilesWindow::RefreshListBox(int suggestedXOffset,
                 if (wlen >= 0)
                     GetTextExtentPoint32W(dc, wbuf, wlen, &act);
                 else // invalid UTF-8 (unexpected): byte-wise fallback
-                    SalGetTextExtentPoint32Acp(dc, text, len, &act);
+                    SalGetTextExtentPoint32U8(dc, text, len, &act);
                 act.cx += SPACE_WIDTH;
                 if (columnWidthDate < act.cx)
                     columnWidthDate = act.cx;
@@ -4470,7 +4470,7 @@ void CFilesWindow::RefreshListBox(int suggestedXOffset,
                         GetAttrsString(text, f->Attr);
                         // this combination has not been measured yet
                         // attribute letters are ASCII by construction: the byte-wise call is safe here
-                        SalGetTextExtentPoint32Acp(dc, text, (int)strlen(text), &act);
+                        SalGetTextExtentPoint32U8(dc, text, (int)strlen(text), &act);
                         act.cx += SPACE_WIDTH;
                         if (columnWidthAttr < act.cx)
                             columnWidthAttr = act.cx;
@@ -4511,7 +4511,7 @@ void CFilesWindow::RefreshListBox(int suggestedXOffset,
                                 if (wlen >= 0)
                                     GetTextExtentPoint32W(dc, wbuf, wlen, &act);
                                 else // invalid UTF-8 (unexpected): byte-wise fallback
-                                    SalGetTextExtentPoint32Acp(dc, src, (int)strlen(src), &act);
+                                    SalGetTextExtentPoint32U8(dc, src, (int)strlen(src), &act);
                                 act.cx += SPACE_WIDTH;
                                 if (columnWidthType < act.cx)
                                     columnWidthType = act.cx;
@@ -4526,7 +4526,7 @@ void CFilesWindow::RefreshListBox(int suggestedXOffset,
                         if (wlen >= 0)
                             GetTextExtentPoint32W(dc, wbuf, wlen, &act);
                         else // invalid UTF-8 (unexpected): byte-wise fallback
-                            SalGetTextExtentPoint32Acp(dc, buf, resLen, &act);
+                            SalGetTextExtentPoint32U8(dc, buf, resLen, &act);
                         act.cx += SPACE_WIDTH;
                         if (columnWidthType < act.cx)
                             columnWidthType = act.cx;
@@ -4542,7 +4542,7 @@ void CFilesWindow::RefreshListBox(int suggestedXOffset,
                             if (wlen >= 0)
                                 GetTextExtentPoint32W(dc, wbuf, wlen, &act);
                             else // invalid UTF-8 (unexpected): byte-wise fallback
-                                SalGetTextExtentPoint32Acp(dc, UpDirTypeName, UpDirTypeNameLen, &act);
+                                SalGetTextExtentPoint32U8(dc, UpDirTypeName, UpDirTypeNameLen, &act);
                         }
                         else
                         {
@@ -4551,7 +4551,7 @@ void CFilesWindow::RefreshListBox(int suggestedXOffset,
                             if (wlen >= 0)
                                 GetTextExtentPoint32W(dc, wbuf, wlen, &act);
                             else // invalid UTF-8 (unexpected): byte-wise fallback
-                                SalGetTextExtentPoint32Acp(dc, FolderTypeName, FolderTypeNameLen, &act);
+                                SalGetTextExtentPoint32U8(dc, FolderTypeName, FolderTypeNameLen, &act);
                         }
                         act.cx += SPACE_WIDTH;
                         if (columnWidthType < act.cx)
@@ -4591,7 +4591,7 @@ void CFilesWindow::RefreshListBox(int suggestedXOffset,
             if (wlen >= 0)
                 GetTextExtentPoint32W(dc, wbuf, wlen, &act);
             else // invalid UTF-8 (unexpected): byte-wise fallback
-                SalGetTextExtentPoint32Acp(dc, text, numLen, &act);
+                SalGetTextExtentPoint32U8(dc, text, numLen, &act);
             act.cx += SPACE_WIDTH;
             if (columnWidthSize < act.cx)
                 columnWidthSize = act.cx;
@@ -4614,7 +4614,7 @@ void CFilesWindow::RefreshListBox(int suggestedXOffset,
             if (wlen >= 0)
                 GetTextExtentPoint32W(dc, wbuf, wlen, &act);
             else // invalid UTF-8 (unexpected): byte-wise fallback
-                SalGetTextExtentPoint32Acp(dc, text, (int)strlen(text), &act);
+                SalGetTextExtentPoint32U8(dc, text, (int)strlen(text), &act);
             act.cx += SPACE_WIDTH;
             if (columnWidthTime < act.cx)
                 columnWidthTime = act.cx;
@@ -4625,7 +4625,7 @@ void CFilesWindow::RefreshListBox(int suggestedXOffset,
             if (wlen >= 0)
                 GetTextExtentPoint32W(dc, wbuf, wlen, &act);
             else // invalid UTF-8 (unexpected): byte-wise fallback
-                SalGetTextExtentPoint32Acp(dc, text, (int)strlen(text), &act);
+                SalGetTextExtentPoint32U8(dc, text, (int)strlen(text), &act);
             act.cx += SPACE_WIDTH;
             if (columnWidthTime < act.cx)
                 columnWidthTime = act.cx;
@@ -4712,7 +4712,7 @@ void CFilesWindow::RefreshListBox(int suggestedXOffset,
                             if (wlen >= 0)
                                 GetTextExtentPoint32W(dc, wbuf, wlen, &act);
                             else // invalid UTF-8 (unexpected): byte-wise fallback
-                                SalGetTextExtentPoint32Acp(dc, TransferBuffer, TransferLen, &act);
+                                SalGetTextExtentPoint32U8(dc, TransferBuffer, TransferLen, &act);
                             act.cx += SPACE_WIDTH;
                             if (act.cx > columnMaxWidth)
                                 columnMaxWidth = act.cx;

@@ -423,17 +423,17 @@ BOOL CFilterCriteria::Test(DWORD attributes, const CQuadWord* size, const FILETI
 
 BOOL CFilterCriteria::GetAdvancedDescription(char* buffer, int maxLen, BOOL& dirty)
 {
-    char buff[300];
+    char buff[1000];
 
     int count = 1;
 
     PrepareForTest();
 
-    lstrcpy(buff, LoadStr(IDS_FFA_OPTIONS));
+    lstrcpy(buff, LoadStrU8(IDS_FFA_OPTIONS));
 
     if (AttributesMask != 0)
     {
-        lstrcat(buff, LoadStr(IDS_FFA_ATTRIBUTES));
+        lstrcat(buff, LoadStrU8(IDS_FFA_ATTRIBUTES));
         lstrcat(buff, ": ");
         if (AttributesMask & FILE_ATTRIBUTE_ARCHIVE)
             lstrcat(buff, AttributesValue & FILE_ATTRIBUTE_ARCHIVE ? "+A" : "-A");
@@ -456,7 +456,7 @@ BOOL CFilterCriteria::GetAdvancedDescription(char* buffer, int maxLen, BOOL& dir
     {
         if (count > 1)
             lstrcat(buff, ", ");
-        lstrcat(buff, LoadStr(IDS_FFA_SIZE));
+        lstrcat(buff, LoadStrU8(IDS_FFA_SIZE));
         count++;
     }
 
@@ -465,9 +465,9 @@ BOOL CFilterCriteria::GetAdvancedDescription(char* buffer, int maxLen, BOOL& dir
         if (count > 1)
             lstrcat(buff, ", ");
         if (TimeMode == fctmFromTo || DuringTimeUnits >= fctuDays)
-            lstrcat(buff, LoadStr(IDS_FFA_DATE));
+            lstrcat(buff, LoadStrU8(IDS_FFA_DATE));
         else
-            lstrcat(buff, LoadStr(IDS_FFA_TIME));
+            lstrcat(buff, LoadStrU8(IDS_FFA_TIME));
         count++;
     }
 
@@ -476,12 +476,12 @@ BOOL CFilterCriteria::GetAdvancedDescription(char* buffer, int maxLen, BOOL& dir
     {
         if (count > 1)
             lstrcat(buff, ", ");
-        lstrcat(buff, LoadStr(IDS_FFA_TIME));
+        lstrcat(buff, LoadStrU8(IDS_FFA_TIME));
         count++;
     }
 
     if (count == 1)
-        lstrcpy(buff, LoadStr(IDS_FFA_NONE));
+        lstrcpy(buff, LoadStrU8(IDS_FFA_NONE));
 
     lstrcpyn(buffer, buff, maxLen);
     dirty = count > 1;
@@ -844,7 +844,7 @@ BOOL QuadWordEditLineTransfer(CTransferInfo* ti, int ctrlID, CQuadWord& value)
         case ttDataToWindow:
         {
             SendMessage(HWindow, EM_LIMITTEXT, 21, 0);
-            SendMessage(HWindow, WM_SETTEXT, 0, (LPARAM)_ui64toa(value.Value, buff, 10));
+            SalSendTextU8(HWindow, WM_SETTEXT, 0, _ui64toa(value.Value, buff, 10));
             break;
         }
 
@@ -914,8 +914,7 @@ void CFilterCriteriaDialog::FillUnits(int editID, int comboID, int* units, BOOL 
     HWND hCombo = GetDlgItem(HWindow, comboID);
 
     // extract the control value from the edit line
-    char buff[100];
-    char buff2[100];
+    char buff[300];
     SalGetWindowTextCp(hEdit, buff, _countof(buff)); // feature 465: whole (21 units, at most 63 bytes)
     CQuadWord editValue;
     editValue.Value = StrToUInt64(buff, (int)strlen(buff));
@@ -929,16 +928,19 @@ void CFilterCriteriaDialog::FillUnits(int editID, int comboID, int* units, BOOL 
     int i;
     for (i = 0; units[i] != -1; i++)
     {
-        ExpandPluralString(buff, 100, LoadStr(units[i]), 1, &editValue);
+        ExpandPluralString(buff, _countof(buff), LoadStrU8(units[i]), 1, &editValue);
 
         if (curSel >= 0 && !dirty && i == curSel)
         {
-            SendMessage(hCombo, CB_GETLBTEXT, i, (LPARAM)buff2);
-            if (strcmp(buff, buff2) != 0)
+            int shownLen = (int)SendMessageW(hCombo, CB_GETLBTEXTLEN, i, 0);
+            WCHAR* shown = shownLen >= 0 ? (WCHAR*)calloc(shownLen + 1, sizeof(WCHAR)) : NULL;
+            if (shown == NULL || SendMessageW(hCombo, CB_GETLBTEXT, i, (LPARAM)shown) == CB_ERR ||
+                wcscmp(CSalShownText(buff).Text, shown) != 0)
                 dirty = TRUE;
+            free(shown);
         }
 
-        SendMessage(hCombo, CB_ADDSTRING, 0, (LPARAM)buff);
+        SalSendTextU8(hCombo, CB_ADDSTRING, 0, buff);
     }
 
     for (i = 0; i < origCount; i++)
@@ -948,7 +950,7 @@ void CFilterCriteriaDialog::FillUnits(int editID, int comboID, int* units, BOOL 
     {
         int sizes[] = {IDS_SIZE_KB, IDS_SIZE_MB, IDS_SIZE_GB, IDS_SIZE_TB, IDS_SIZE_PB, IDS_SIZE_EB, 0};
         for (i = 0; sizes[i] != 0; i++)
-            SendMessage(hCombo, CB_ADDSTRING, 0, (LPARAM)LoadStr(sizes[i]));
+            SalSendTextU8(hCombo, CB_ADDSTRING, 0, LoadStrU8(sizes[i]));
     }
 
     SendMessage(hCombo, CB_SETCURSEL, curSel, 0);
@@ -1081,7 +1083,7 @@ void CFilterCriteriaDialog::Validate(CTransferInfo& ti)
         MaxSizeForUnits(&limit, Data->MinSizeUnits);
         if (Data->MinSize > limit)
         {
-            SalMessageBox(HWindow, LoadStr(IDS_SIZE_LIMIT_16EB), LoadStr(IDS_ERRORTITLE),
+            SalMessageBox(HWindow, LoadStrU8(IDS_SIZE_LIMIT_16EB), LoadStrU8(IDS_ERRORTITLE),
                           MB_ICONEXCLAMATION | MB_OK);
             ti.ErrorOn(IDC_FFA_SIZEMIN_VALUE);
         }
@@ -1094,7 +1096,7 @@ void CFilterCriteriaDialog::Validate(CTransferInfo& ti)
         MaxSizeForUnits(&limit, Data->MaxSizeUnits);
         if (Data->MaxSize > limit)
         {
-            SalMessageBox(HWindow, LoadStr(IDS_SIZE_LIMIT_16EB), LoadStr(IDS_ERRORTITLE),
+            SalMessageBox(HWindow, LoadStrU8(IDS_SIZE_LIMIT_16EB), LoadStrU8(IDS_ERRORTITLE),
                           MB_ICONEXCLAMATION | MB_OK);
             ti.ErrorOn(IDC_FFA_SIZEMAX_VALUE);
         }
@@ -1109,7 +1111,7 @@ void CFilterCriteriaDialog::Validate(CTransferInfo& ti)
         SizeToBytes(&maxSizeBytes, &Data->MaxSize, Data->MaxSizeUnits);
         if (maxSizeBytes < minSizeBytes)
         {
-            SalMessageBox(HWindow, LoadStr(IDS_SIZE_MAX_MIN), LoadStr(IDS_ERRORTITLE),
+            SalMessageBox(HWindow, LoadStrU8(IDS_SIZE_MAX_MIN), LoadStrU8(IDS_ERRORTITLE),
                           MB_ICONEXCLAMATION | MB_OK);
             ti.ErrorOn(IDC_FFA_SIZEMAX_VALUE);
         }
@@ -1120,7 +1122,7 @@ void CFilterCriteriaDialog::Validate(CTransferInfo& ti)
         // the value must be at least 1
         if (ti.IsGood() && Data->DuringTime.Value < 1)
         {
-            SalMessageBox(HWindow, LoadStr(IDS_TIME_MIN), LoadStr(IDS_ERRORTITLE),
+            SalMessageBox(HWindow, LoadStrU8(IDS_TIME_MIN), LoadStrU8(IDS_ERRORTITLE),
                           MB_ICONEXCLAMATION | MB_OK);
             ti.ErrorOn(IDC_FFA_TIMEDURING_VALUE);
         }
@@ -1132,7 +1134,7 @@ void CFilterCriteriaDialog::Validate(CTransferInfo& ti)
             MaxTimeForUnits(&limit, Data->DuringTimeUnits);
             if (Data->DuringTime.Value > limit)
             {
-                SalMessageBox(HWindow, LoadStr(IDS_TIME_MAX), LoadStr(IDS_ERRORTITLE),
+                SalMessageBox(HWindow, LoadStrU8(IDS_TIME_MAX), LoadStrU8(IDS_ERRORTITLE),
                               MB_ICONEXCLAMATION | MB_OK);
                 ti.ErrorOn(IDC_FFA_TIMEDURING_VALUE);
             }
@@ -1144,7 +1146,7 @@ void CFilterCriteriaDialog::Validate(CTransferInfo& ti)
             Data->PrepareForTest();
             if (!Data->UseMinTime)
             {
-                SalMessageBox(HWindow, LoadStr(IDS_INVALIDDATE), LoadStr(IDS_ERRORTITLE),
+                SalMessageBox(HWindow, LoadStrU8(IDS_INVALIDDATE), LoadStrU8(IDS_ERRORTITLE),
                               MB_ICONEXCLAMATION | MB_OK);
                 ti.ErrorOn(IDC_FFA_TIMEDURING_VALUE);
             }
@@ -1156,14 +1158,14 @@ void CFilterCriteriaDialog::Validate(CTransferInfo& ti)
         // FROM
         if (ti.IsGood() && !Data->UseFromDate && !Data->UseToDate)
         {
-            SalMessageBox(HWindow, LoadStr(IDS_SPECIFY_DATE), LoadStr(IDS_ERRORTITLE),
+            SalMessageBox(HWindow, LoadStrU8(IDS_SPECIFY_DATE), LoadStrU8(IDS_ERRORTITLE),
                           MB_ICONEXCLAMATION | MB_OK);
             ti.ErrorOn(IDC_FFA_FROM_DATE);
         }
 
         if (ti.IsGood() && Data->UseFromTime && Data->From == (unsigned __int64)0)
         {
-            SalMessageBox(HWindow, LoadStr(IDS_INVALIDDATE), LoadStr(IDS_ERRORTITLE),
+            SalMessageBox(HWindow, LoadStrU8(IDS_INVALIDDATE), LoadStrU8(IDS_ERRORTITLE),
                           MB_ICONEXCLAMATION | MB_OK);
             ti.ErrorOn(IDC_FFA_FROM_DATE);
         }
@@ -1171,7 +1173,7 @@ void CFilterCriteriaDialog::Validate(CTransferInfo& ti)
         // TO
         if (ti.IsGood() && Data->UseToTime && Data->To == (unsigned __int64)0)
         {
-            SalMessageBox(HWindow, LoadStr(IDS_INVALIDDATE), LoadStr(IDS_ERRORTITLE),
+            SalMessageBox(HWindow, LoadStrU8(IDS_INVALIDDATE), LoadStrU8(IDS_ERRORTITLE),
                           MB_ICONEXCLAMATION | MB_OK);
             ti.ErrorOn(IDC_FFA_TO_DATE);
         }
@@ -1181,7 +1183,7 @@ void CFilterCriteriaDialog::Validate(CTransferInfo& ti)
             Data->PrepareForTest();
             if (Data->MinTime > Data->MaxTime)
             {
-                SalMessageBox(HWindow, LoadStr(IDS_TIME_MAX_MIN), LoadStr(IDS_ERRORTITLE),
+                SalMessageBox(HWindow, LoadStrU8(IDS_TIME_MAX_MIN), LoadStrU8(IDS_ERRORTITLE),
                               MB_ICONEXCLAMATION | MB_OK);
                 ti.ErrorOn(IDC_FFA_TO_DATE);
             }

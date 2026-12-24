@@ -56,7 +56,7 @@ CMessageBox::CMessageBox(HWND parent, DWORD flags, const char* title, const char
 {
     Flags = flags;
     if (title == NULL)
-        Title = DupStr(LoadStr(IDS_ERRORTITLE));
+        Title = DupStr(LoadStrU8(IDS_ERRORTITLE));
     else
         Title = DupStr(title);
     Text.Set(text, NULL);
@@ -91,7 +91,7 @@ CMessageBox::CMessageBox(HWND parent, DWORD flags, const char* title, CTruncated
 {
     Flags = flags;
     if (title == NULL)
-        Title = DupStr(LoadStr(IDS_ERRORTITLE));
+        Title = DupStr(LoadStrU8(IDS_ERRORTITLE));
     else
         Title = DupStr(title);
     Text.CopyFrom(text);
@@ -496,14 +496,7 @@ CMessageBox::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     CHyperLink* hl = new CHyperLink(HWindow, IDS_MSGBOX_HINT, STF_DOTUNDERLINE);
                     if (hl != NULL)
                     {
-                        { // feature 464: shown as it is measured below (SalDrawTextAcp, display decoding)
-                            WCHAR* w = SalAcpToWDisplayAlloc(hintLabel);
-                            if (w != NULL)
-                            {
-                                SetDlgItemTextW(HWindow, IDS_MSGBOX_HINT, w);
-                                free(w);
-                            }
-                        }
+                        SalSetDlgItemTextU8(HWindow, IDS_MSGBOX_HINT, hintLabel); // shown as it is measured below (feature 464)
                         hl->SetActionShowHint(hintText);
                         hintVisible = TRUE;
                     }
@@ -524,14 +517,7 @@ CMessageBox::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 }
             }
 
-            { // feature 464: shown as it is measured below (SalDrawTextAcp, display decoding)
-                WCHAR* w = SalAcpToWDisplayAlloc(CheckText);
-                if (w != NULL)
-                {
-                    SetDlgItemTextW(HWindow, IDS_MSGBOX_CHECK, w);
-                    free(w);
-                }
-            }
+            SalSetDlgItemTextU8(HWindow, IDS_MSGBOX_CHECK, CheckText); // shown as it is measured below (feature 464)
         }
         else
         {
@@ -650,7 +636,7 @@ CMessageBox::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         // test the average character width of the font
         const char* FONT_TEST_TEXT = "ABCDEabcde12345";
         RECT fontR = {0};
-        DrawText(hDC, FONT_TEST_TEXT, -1, &fontR, DT_CALCRECT | DT_LEFT | DT_SINGLELINE | DT_NOPREFIX);
+        SalDrawTextU8(hDC, FONT_TEST_TEXT, -1, &fontR, DT_CALCRECT | DT_LEFT | DT_SINGLELINE | DT_NOPREFIX);
         int fontCharWidth = (fontR.right - fontR.left) / (int)strlen(FONT_TEST_TEXT);
         int fontCharHeight = fontR.bottom - fontR.top;
 
@@ -723,13 +709,13 @@ CMessageBox::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         BOOL multiline = tR.bottom > textR.bottom;
         if (CheckText != NULL)
         {
-            SalDrawTextAcp(hDC, CheckText, -1, &tRCheck, DT_SINGLELINE | DT_CALCRECT | DT_LEFT | DT_EXPANDTABS);
+            SalDrawTextU8(hDC, CheckText, -1, &tRCheck, DT_SINGLELINE | DT_CALCRECT | DT_LEFT | DT_EXPANDTABS);
             //tRCheck.right -= (3 * tRCheck.bottom) / 2;
         }
         else
             memset(&tRCheck, 0, sizeof(tRCheck));
         if (hintVisible)
-            SalDrawTextAcp(hDC, hintLabel, -1, &tRHint, DT_SINGLELINE | DT_CALCRECT | DT_LEFT);
+            SalDrawTextU8(hDC, hintLabel, -1, &tRHint, DT_SINGLELINE | DT_CALCRECT | DT_LEFT);
         else
             memset(&tRHint, 0, sizeof(tRHint));
         int hintWidth = tRHint.right - tRHint.left;
@@ -912,14 +898,7 @@ CMessageBox::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                             SIZE sz;
                             HDC hDC2 = HANDLES(GetDC(HWindow));
                             HFONT hOldFont2 = (HFONT)SelectObject(hDC2, hFont);
-                            WCHAR* btnText2W = SalU8ToWAlloc(btnText2);
-                            if (btnText2W != NULL)
-                            {
-                                GetTextExtentPoint32W(hDC2, btnText2W, (int)wcslen(btnText2W), &sz);
-                                free(btnText2W);
-                            }
-                            else
-                                SalGetTextExtentPoint32Acp(hDC2, btnText2, (int)strlen(btnText2), &sz);
+                            SalGetTextExtentPoint32U8(hDC2, btnText2, (int)strlen(btnText2), &sz);
                             SelectObject(hDC2, hOldFont2);
                             HANDLES(ReleaseDC(HWindow, hDC2));
 
@@ -937,7 +916,7 @@ CMessageBox::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     }
                 }
                 if (!btnTextWasSet)
-                    SalSetWindowTextU8(hButton, LoadStr(btnText[i])); // feature 005: localized label may be UTF-8
+                    SalSetWindowTextU8(hButton, LoadStrU8(btnText[i])); // feature 005: localized label may be UTF-8
 
                 // request to receive Ctrl+C in the form of WM_COPY
                 CKeyForwarderWindow* wnd = new CKeyForwarderWindow(HWindow, btnID[i]);

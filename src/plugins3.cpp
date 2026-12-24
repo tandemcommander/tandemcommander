@@ -20,6 +20,11 @@
 // Helper
 //
 
+BOOL CSalamanderGUI::IsOldPlugin()
+{
+    return Plugin == NULL || Plugin->BuiltForVersion < 113; // -1 = older than 2.5 beta 2
+}
+
 BOOL CSalamanderGUI::CheckControlAndDeleteOnError(CWindow* control)
 {
     if (control != NULL)
@@ -156,8 +161,8 @@ protected:
     CGUIStaticText PluginIface; // plugin interface
 
 public:
-    CStaticTextForPlugin(HWND hParent, int ctrlID, DWORD flags)
-        : CStaticText(hParent, ctrlID, flags) { PluginIface.SetControl(this); }
+    CStaticTextForPlugin(HWND hParent, int ctrlID, DWORD flags, BOOL unicode)
+        : CStaticText(hParent, ctrlID, flags, unicode) { PluginIface.SetControl(this); }
 
     CGUIStaticTextAbstract* GetIfaceForPlugin() { return &PluginIface; }
 };
@@ -169,7 +174,7 @@ public:
 CGUIStaticTextAbstract*
 CSalamanderGUI::AttachStaticText(HWND hParent, int ctrlID, DWORD flags)
 {
-    CStaticTextForPlugin* control = new CStaticTextForPlugin(hParent, ctrlID, flags);
+    CStaticTextForPlugin* control = new CStaticTextForPlugin(hParent, ctrlID, flags, !IsOldPlugin());
     return CheckControlAndDeleteOnError(control) ? control->GetIfaceForPlugin() : NULL;
 }
 
@@ -228,8 +233,8 @@ protected:
     CGUIHyperLink PluginIface; // plugin interface
 
 public:
-    CHyperLinkForPlugin(HWND hParent, int ctrlID, DWORD flags)
-        : CHyperLink(hParent, ctrlID, flags) { PluginIface.SetControl(this); }
+    CHyperLinkForPlugin(HWND hParent, int ctrlID, DWORD flags, BOOL unicode)
+        : CHyperLink(hParent, ctrlID, flags, unicode) { PluginIface.SetControl(this); }
 
     CGUIHyperLinkAbstract* GetIfaceForPlugin() { return &PluginIface; }
 };
@@ -241,7 +246,7 @@ public:
 CGUIHyperLinkAbstract*
 CSalamanderGUI::AttachHyperLink(HWND hParent, int ctrlID, DWORD flags)
 {
-    CHyperLinkForPlugin* control = new CHyperLinkForPlugin(hParent, ctrlID, flags);
+    CHyperLinkForPlugin* control = new CHyperLinkForPlugin(hParent, ctrlID, flags, !IsOldPlugin());
     return CheckControlAndDeleteOnError(control) ? control->GetIfaceForPlugin() : NULL;
 }
 
@@ -270,8 +275,8 @@ protected:
     CGUIButton PluginIface; // plugin interface
 
 public:
-    CButtonForPlugin(HWND hParent, int ctrlID, DWORD flags)
-        : CButton(hParent, ctrlID, flags) { PluginIface.SetControl(this); }
+    CButtonForPlugin(HWND hParent, int ctrlID, DWORD flags, BOOL unicode)
+        : CButton(hParent, ctrlID, flags, ooAllocated, unicode) { PluginIface.SetControl(this); }
 
     CGUIButtonAbstract* GetIfaceForPlugin() { return &PluginIface; }
 };
@@ -283,7 +288,7 @@ public:
 CGUIButtonAbstract*
 CSalamanderGUI::AttachButton(HWND hParent, int ctrlID, DWORD flags)
 {
-    CButtonForPlugin* control = new CButtonForPlugin(hParent, ctrlID, flags);
+    CButtonForPlugin* control = new CButtonForPlugin(hParent, ctrlID, flags, !IsOldPlugin());
     return CheckControlAndDeleteOnError(control) ? control->GetIfaceForPlugin() : NULL;
 }
 
@@ -333,8 +338,8 @@ protected:
     CGUIColorArrowButton PluginIface; // plugin interface
 
 public:
-    CColorArrowButtonForPlugin(HWND hParent, int ctrlID, BOOL showArrow)
-        : CColorArrowButton(hParent, ctrlID, showArrow) { PluginIface.SetControl(this); }
+    CColorArrowButtonForPlugin(HWND hParent, int ctrlID, BOOL showArrow, BOOL unicode)
+        : CColorArrowButton(hParent, ctrlID, showArrow, ooAllocated, unicode) { PluginIface.SetControl(this); }
 
     CGUIColorArrowButtonAbstract* GetIfaceForPlugin() { return &PluginIface; }
 };
@@ -346,7 +351,7 @@ public:
 CGUIColorArrowButtonAbstract*
 CSalamanderGUI::AttachColorArrowButton(HWND hParent, int ctrlID, BOOL showArrow)
 {
-    CColorArrowButtonForPlugin* control = new CColorArrowButtonForPlugin(hParent, ctrlID, showArrow);
+    CColorArrowButtonForPlugin* control = new CColorArrowButtonForPlugin(hParent, ctrlID, showArrow, !IsOldPlugin());
     return CheckControlAndDeleteOnError(control) ? control->GetIfaceForPlugin() : NULL;
 }
 
@@ -550,8 +555,11 @@ void CSalamanderGUI::SetSubjectTruncatedText(HWND subjectWnd, const char* subjec
         strcpy_s(tmpFileName, fileName);
     AlterFileName(formatedFileName, tmpFileName, -1, Configuration.FileNameFormat, 0, isDir);
 
+    // the format of an older plug-in may be in the code page, the name is UTF-8: one encoding (feature 546)
+    char* formatU8 = SalLegacyToU8Alloc(subjectFormatString);
     CTruncatedString subject;
-    subject.Set(subjectFormatString, formatedFileName);
+    subject.Set(formatU8 != NULL ? formatU8 : subjectFormatString, formatedFileName);
+    free(formatU8);
 
     if (subject.TruncateText(subjectWnd))
     {

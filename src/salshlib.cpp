@@ -760,7 +760,7 @@ void CSalShExtPastedData::DoPasteOperation(BOOL copy, const char* tgtPath)
                 CSalHeapString text;
                 if (!text.Printf(LoadStrU8(IDS_FILEERRORFORMAT), ArchiveFileName, GetErrorText(err)))
                     TRACE_E(LOW_MEMORY); // the box is shown without a text
-                SalMessageBox(MainWindow->HWindow, text.Text(), LoadStr(IDS_ERRORUNPACK), MB_OK | MB_ICONEXCLAMATION);
+                SalMessageBox(MainWindow->HWindow, text.Text(), LoadStrU8(IDS_ERRORUNPACK), MB_OK | MB_ICONEXCLAMATION);
             }
             else
             {
@@ -770,7 +770,7 @@ void CSalShExtPastedData::DoPasteOperation(BOOL copy, const char* tgtPath)
                 SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_NORMAL);
                 CPluginDataInterfaceAbstract* pluginDataAbs = NULL;
                 CPluginData* plugin = NULL;
-                CreateSafeWaitWindow(LoadStr(IDS_LISTINGARCHIVE), NULL, 2000, FALSE, MainWindow->HWindow);
+                CreateSafeWaitWindow(LoadStrU8(IDS_LISTINGARCHIVE), NULL, 2000, FALSE, MainWindow->HWindow);
                 BOOL haveList = PackList(MainWindow->GetActivePanel(), ArchiveFileName, *newArchiveDir, pluginDataAbs, plugin);
                 DestroySafeWaitWindow();
                 SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL);
@@ -861,16 +861,16 @@ void CSalShExtPastedData::DoPasteOperation(BOOL copy, const char* tgtPath)
             data.IndexesCount = actIndex;
             if (data.IndexesCount == 0) // our ZIP root vanished completely
             {
-                SalMessageBox(MainWindow->HWindow, LoadStr(IDS_ARCFILESNOTFOUND),
-                              LoadStr(IDS_ERRORUNPACK), MB_OK | MB_ICONEXCLAMATION);
+                SalMessageBox(MainWindow->HWindow, LoadStrU8(IDS_ARCFILESNOTFOUND),
+                              LoadStrU8(IDS_ERRORUNPACK), MB_OK | MB_ICONEXCLAMATION);
             }
             else
             {
                 BOOL unpack = TRUE;
                 if (data.IndexesCount != SelFilesAndDirs.GetCount()) // not all items selected on the clipboard were found (duplicate names or files deleted from the archive)
                 {
-                    unpack = SalMessageBox(MainWindow->HWindow, LoadStr(IDS_ARCFILESNOTFOUND2),
-                                           LoadStr(IDS_ERRORUNPACK),
+                    unpack = SalMessageBox(MainWindow->HWindow, LoadStrU8(IDS_ARCFILESNOTFOUND2),
+                                           LoadStrU8(IDS_ERRORUNPACK),
                                            MB_YESNO | MB_ICONQUESTION | MSGBOXEX_ESCAPEENABLED) == IDYES;
                 }
                 if (unpack)

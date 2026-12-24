@@ -62,14 +62,7 @@ void CComboboxEdit::ReplaceText(const char* text)
     // we must refresh the selection because the dumb combobox forgot it
     SendMessage(HWindow, EM_SETSEL, SelStart, SelEnd);
     // feature 093: 'text' is UTF-8 (a path or an ASCII keyword) - insert it wide
-    WCHAR* w = SalU8ToWAlloc(text);
-    if (w != NULL)
-    {
-        SendMessageW(HWindow, EM_REPLACESEL, TRUE, (LPARAM)w);
-        free(w);
-        return;
-    }
-    SendMessage(HWindow, EM_REPLACESEL, TRUE, (LPARAM)text); // not valid UTF-8: legacy path
+    SalSendTextU8(HWindow, EM_REPLACESEL, TRUE, text);
 }
 
 //******************************************************************************
@@ -603,7 +596,7 @@ static BOOL ExpandBufferAllocated(HWND msgParent, const char* dataBuffer, char* 
     if (buffer != NULL && bufferLen > 0)
         buffer[0] = 0;
     if (msgParent != NULL)
-        SalMessageBox(msgParent, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStr(IDS_ERRORTITLE),
+        SalMessageBox(msgParent, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStrU8(IDS_ERRORTITLE),
                       MB_OK | MB_ICONEXCLAMATION);
     return FALSE;
 }
@@ -1112,7 +1105,7 @@ const char* WINAPI FileDataExpFileDate(HWND msgParent, void* param)
             sprintf(data->Buffer, "%u.%u.%u", st.wDay, st.wMonth, st.wYear);
     }
     else
-        strcpy(data->Buffer, LoadStr(IDS_INVALID_DATEORTIME));
+        strcpy(data->Buffer, LoadStrU8(IDS_INVALID_DATEORTIME));
     return data->Buffer;
 }
 
@@ -1136,7 +1129,7 @@ const char* WINAPI FileDataExpFileDateOnlyForDisk(HWND msgParent, void* param)
             sprintf(data->Buffer, "%u.%u.%u", st.wDay, st.wMonth, st.wYear);
     }
     else
-        strcpy(data->Buffer, LoadStr(IDS_INVALID_DATEORTIME));
+        strcpy(data->Buffer, LoadStrU8(IDS_INVALID_DATEORTIME));
     return data->Buffer;
 }
 
@@ -1167,7 +1160,7 @@ const char* WINAPI FileDataExpFileTime(HWND msgParent, void* param)
             sprintf(data->Buffer, "%u:%02u:%02u", st.wHour, st.wMinute, st.wSecond);
     }
     else
-        strcpy(data->Buffer, LoadStr(IDS_INVALID_DATEORTIME));
+        strcpy(data->Buffer, LoadStrU8(IDS_INVALID_DATEORTIME));
     return data->Buffer;
 }
 
@@ -1191,7 +1184,7 @@ const char* WINAPI FileDataExpFileTimeOnlyForDisk(HWND msgParent, void* param)
             sprintf(data->Buffer, "%u:%02u:%02u", st.wHour, st.wMinute, st.wSecond);
     }
     else
-        strcpy(data->Buffer, LoadStr(IDS_INVALID_DATEORTIME));
+        strcpy(data->Buffer, LoadStrU8(IDS_INVALID_DATEORTIME));
     return data->Buffer;
 }
 
@@ -1788,7 +1781,7 @@ BOOL ValidateUserMenuArguments(HWND msgParent, const char* varText, int& errorPo
     CSalMaxPathBuffer dummyBuffer; // feature 524: USRMNUARGS_MAXLEN (98 KB) on the heap
     if (dummyBuffer.Get() == NULL)
     {
-        SalMessageBox(msgParent, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStr(IDS_ERRORTITLE),
+        SalMessageBox(msgParent, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStrU8(IDS_ERRORTITLE),
                       MB_OK | MB_ICONEXCLAMATION);
         return FALSE;
     }
@@ -1798,22 +1791,22 @@ BOOL ValidateUserMenuArguments(HWND msgParent, const char* varText, int& errorPo
     if (userMenuValidationData->MustHandleItemsAsGroup &&
         userMenuValidationData->MustHandleItemsOneByOne)
     { // incompatible work with selection
-        SalMessageBox(msgParent, LoadStr(IDS_INCOMPATIBLEARGS),
-                      LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+        SalMessageBox(msgParent, LoadStrU8(IDS_INCOMPATIBLEARGS),
+                      LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
         return FALSE;
     }
     if (userMenuValidationData->UsedCompareType == 5)
     { // collision of multiple Compare parameter types
-        SalMessageBox(msgParent, LoadStr(IDS_COMPAREARGSCOLISION),
-                      LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+        SalMessageBox(msgParent, LoadStrU8(IDS_COMPAREARGSCOLISION),
+                      LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
         return FALSE;
     }
     if (userMenuValidationData->UsedCompareType != 0 &&
         (!userMenuValidationData->UsedCompareLeftOrActive ||
          !userMenuValidationData->UsedCompareRightOrInactive))
     { // both Compare parameters are not used together -> nonsense
-        SalMessageBox(msgParent, LoadStr(IDS_COMPARENEEDSBOTHARGS),
-                      LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+        SalMessageBox(msgParent, LoadStrU8(IDS_COMPARENEEDSBOTHARGS),
+                      LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
         return FALSE;
     }
     return TRUE;
@@ -1893,7 +1886,7 @@ BOOL ValidateInitDir(HWND msgParent, const char* varText, int& errorPos1, int& e
     CALL_STACK_MESSAGE2("ValidateInitDir(, %s, ,)", varText);
     if (*varText == 0)
     {
-        SalMessageBox(msgParent, LoadStr(IDS_EXP_EMPTYSTR), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+        SalMessageBox(msgParent, LoadStrU8(IDS_EXP_EMPTYSTR), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
         errorPos1 = errorPos2 = 0;
         return FALSE;
     }
@@ -2094,22 +2087,22 @@ TrackExecuteMenu(HWND hParent, int buttonResID, int editlineResID,
             while (item[i].Keyword != EXECUTE_SUBMENUEND && item[i].Keyword != EXECUTE_TERMINATOR)
             {
                 if (item[i].Keyword == EXECUTE_SEPARATOR)
-                    InsertMenu(hSubMenu, 0xFFFFFFFF, MF_BYPOSITION | MF_SEPARATOR, 1, NULL);
+                    SalInsertMenuU8(hSubMenu, 0xFFFFFFFF, MF_BYPOSITION | MF_SEPARATOR, 1, NULL);
                 else
-                    InsertMenu(hSubMenu, 0xFFFFFFFF, MF_BYPOSITION | MF_STRING, (UINT_PTR)i + 1,
-                               LoadStr(item[i].NameResID));
+                    SalInsertMenuU8(hSubMenu, 0xFFFFFFFF, MF_BYPOSITION | MF_STRING, (UINT_PTR)i + 1,
+                               LoadStrU8(item[i].NameResID));
                 i++;
             }
-            InsertMenu(hMenu, 0xFFFFFFFF, MF_BYPOSITION | MF_POPUP, (UINT_PTR)hSubMenu,
-                       LoadStr(item[subMenuIndex].NameResID));
+            SalInsertMenuU8(hMenu, 0xFFFFFFFF, MF_BYPOSITION | MF_POPUP, (UINT_PTR)hSubMenu,
+                       LoadStrU8(item[subMenuIndex].NameResID));
         }
         else
         {
             if (item[i].Keyword == EXECUTE_SEPARATOR)
-                InsertMenu(hMenu, 0xFFFFFFFF, MF_BYPOSITION | MF_SEPARATOR, 1, NULL);
+                SalInsertMenuU8(hMenu, 0xFFFFFFFF, MF_BYPOSITION | MF_SEPARATOR, 1, NULL);
             else
-                InsertMenu(hMenu, 0xFFFFFFFF, MF_BYPOSITION | MF_STRING, (UINT_PTR)i + 1,
-                           LoadStr(item[i].NameResID));
+                SalInsertMenuU8(hMenu, 0xFFFFFFFF, MF_BYPOSITION | MF_STRING, (UINT_PTR)i + 1,
+                           LoadStrU8(item[i].NameResID));
         }
         i++;
     }
@@ -2145,7 +2138,7 @@ TrackExecuteMenu(HWND hParent, int buttonResID, int editlineResID,
 
         if (item->Flags & EIF_REPLACE_ALL)
         {
-            SendMessage(hEdit, WM_SETTEXT, 0, (LPARAM)buff);
+            SalSendTextU8(hEdit, WM_SETTEXT, 0, buff);
             SendMessage(hEdit, EM_SETSEL, lstrlen(buff), lstrlen(buff));
         }
         else
@@ -2153,7 +2146,7 @@ TrackExecuteMenu(HWND hParent, int buttonResID, int editlineResID,
             if (comboEdit != NULL)
                 comboEdit->ReplaceText(buff);
             else
-                SendMessage(hEdit, EM_REPLACESEL, TRUE, (LPARAM)buff);
+                SalSendTextU8(hEdit, EM_REPLACESEL, TRUE, buff);
         }
         if ((item->Flags & EIF_DONT_FOCUS) == 0)
         {
@@ -2218,7 +2211,7 @@ BOOL BrowseCommand(HWND hParent, int editlineResID, int filterResID)
     if (file.Get() == NULL || fileW.Get() == NULL)
     {
         TRACE_E(LOW_MEMORY);
-        SalMessageBox(hParent, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStr(IDS_ERRORTITLE),
+        SalMessageBox(hParent, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStrU8(IDS_ERRORTITLE),
                       MB_OK | MB_ICONEXCLAMATION);
         return FALSE;
     }
@@ -2254,7 +2247,7 @@ BOOL BrowseCommand(HWND hParent, int editlineResID, int filterResID)
                                   SendMessage(editLine, EM_GETLIMITTEXT, 0, 0) == SAL_MAX_PATH_W - 1;
             if (wholePathField ? !SalUMItemTextFits(file) : strlen(file) >= MAX_PATH)
             {
-                SalMessageBox(hParent, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                SalMessageBox(hParent, LoadStrU8(IDS_TOOLONGPATH), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
                 return FALSE;
             }
             CALL_STACK_MESSAGE2("BrowseCommand::SendMessage( , , ,%s)", file.Get());
@@ -2269,7 +2262,7 @@ BOOL BrowseCommand(HWND hParent, int editlineResID, int filterResID)
         {
             CSalHeapString buff; // the whole UTF-8 text of the field
             buff.Printf(LoadStrU8(IDS_COMDLG_INVALIDFILENAME), file.Get());
-            SalMessageBox(hParent, buff.Size() > 0 ? buff.Get() : file.Get(), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+            SalMessageBox(hParent, buff.Size() > 0 ? buff.Get() : file.Get(), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
         }
     }
     return FALSE;

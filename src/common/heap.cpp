@@ -116,6 +116,7 @@ public:
             MSG msg; // remove possibly buffered ESC key (not to close msgbox immediately)
             while (PeekMessage(&msg, NULL, WM_KEYFIRST, WM_KEYLAST, PM_REMOVE))
                 ;
+#pragma warning(suppress : 4995) // code-page call: a developer message in English
             MessageBoxA(NULL, "Detected memory leaks!", "Heap Message",
                         MB_OK | MB_ICONINFORMATION | MB_SYSTEMMODAL);
         }

@@ -391,7 +391,7 @@ void CMenuItem::DecodeSubTextLenghtsAndWidths(CMenuSharedResources* sharedRes, B
             free(columnW);
         }
         else
-            SalDrawTextAcp(sharedRes->HTempMemDC, ColumnL1, ColumnL1Len,
+            SalDrawTextU8(sharedRes->HTempMemDC, ColumnL1, ColumnL1Len,
                      &size, DT_NOCLIP | DT_LEFT | DT_SINGLELINE | DT_CALCRECT);
         ColumnL1Width = size.right;
     }
@@ -406,7 +406,7 @@ void CMenuItem::DecodeSubTextLenghtsAndWidths(CMenuSharedResources* sharedRes, B
             free(columnW);
         }
         else
-            SalDrawTextAcp(sharedRes->HTempMemDC, ColumnL2, ColumnL2Len,
+            SalDrawTextU8(sharedRes->HTempMemDC, ColumnL2, ColumnL2Len,
                      &size, DT_NOCLIP | DT_LEFT | DT_SINGLELINE | DT_CALCRECT);
         ColumnL2Width = size.right;
     }
@@ -421,7 +421,7 @@ void CMenuItem::DecodeSubTextLenghtsAndWidths(CMenuSharedResources* sharedRes, B
             free(columnW);
         }
         else
-            SalDrawTextAcp(sharedRes->HTempMemDC, ColumnR, ColumnRLen,
+            SalDrawTextU8(sharedRes->HTempMemDC, ColumnR, ColumnRLen,
                      &size, DT_NOCLIP | DT_LEFT | DT_SINGLELINE | DT_CALCRECT);
         ColumnRWidth = size.right;
     }

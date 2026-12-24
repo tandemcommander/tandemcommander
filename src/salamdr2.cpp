@@ -40,7 +40,9 @@ C__StrCriticalSection __StrCriticalSection2;
 
 // ****************************************************************************
 
-char* LoadStr(int resID, HINSTANCE hInstance)
+// the code-page text of a string: only for the services of plug-ins built for older versions, which
+// promise it (feature 546); everything the program shows itself is LoadStrU8 / LoadStrW
+char* LoadStrCodePage(int resID, HINSTANCE hInstance)
 {
     static char buffer[10000]; // buffer for many strings
     static char* act = buffer;
@@ -55,11 +57,12 @@ char* LoadStr(int resID, HINSTANCE hInstance)
 #ifdef _DEBUG
     // better make sure no one calls us before the resource handle is initialized
     if (hInstance == NULL)
-        TRACE_E("LoadStr: hInstance == NULL");
+        TRACE_E("LoadStrCodePage: hInstance == NULL");
 #endif // _DEBUG
 
 RELOAD:
-    int size = LoadString(hInstance, resID, act, 10000 - (int)(act - buffer));
+#pragma warning(suppress : 4995) // code-page call: the services of older plug-ins promise code-page text
+    int size = LoadStringA(hInstance, resID, act, 10000 - (int)(act - buffer));
     // size contains the number of copied characters without the terminator
     //  DWORD error = GetLastError();
     char* ret;
@@ -82,7 +85,7 @@ RELOAD:
     }
     else
     {
-        TRACE_E("Error in LoadStr(" << resID << ")." /*"): " << GetErrorText(error)*/);
+        TRACE_E("Error in LoadStrCodePage(" << resID << ")." /*"): " << GetErrorText(error)*/);
         static char bufferError[] = "ERROR LOADING STRING";
         ret = bufferError;
     }
@@ -98,12 +101,12 @@ RELOAD:
 // converted.
 char* LoadStrU8(int resID, HINSTANCE hInstance)
 {
-    static char buffer[10000]; // buffer for many strings
+    static char buffer[30000]; // buffer for many strings (feature 546: all the program's texts)
     static char* act = buffer;
 
     HANDLES(EnterCriticalSection(&__StrCriticalSection.cs));
 
-    if (10000 - (act - buffer) < 200)
+    if ((int)(_countof(buffer) - (act - buffer)) < 200)
         act = buffer;
 
     if (hInstance == NULL)
@@ -115,12 +118,12 @@ char* LoadStrU8(int resID, HINSTANCE hInstance)
     int size = 0;
     if (wideLen > 0)
     {
-        size = SalWToU8(wide, wideLen, act, 10000 - (int)(act - buffer));
+        size = SalWToU8(wide, wideLen, act, (int)(_countof(buffer) - (act - buffer)));
         if (size == 0 && act > buffer)
         { // feature 127: the text did not fit the rest of the rotating buffer (LoadStr()
             // reloads in that case, this function gave up): once more from the beginning
             act = buffer;
-            size = SalWToU8(wide, wideLen, act, 10000);
+            size = SalWToU8(wide, wideLen, act, _countof(buffer));
         }
         if (size > 0)
             size--; // SalWToU8 counts the terminator, LoadString does not
@@ -251,25 +254,12 @@ char* GetErrorText(DWORD error)
             haveU8 = TRUE;
         }
     }
-    if (!haveU8) // legacy path: ANSI system text (or the ASCII fallback below)
+    if (!haveU8)
     {
-        int fl;
-        if ((fl = FormatMessage(SAL_FM_SYSTEM_FLAGS,
-                                NULL,
-                                error,
-                                MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT),
-                                act + l,
-                                MAX_PATH + 20 - l,
-                                SalFmInsertsA())) == 0 ||
-            *(act + l) == 0)
-        {
-            if ((int)error < 0)
-                act += sprintf(act, "System error %08X, text description is not available.", error) + 1;
-            else
-                act += sprintf(act, "System error %u, text description is not available.", error) + 1;
-        }
+        if ((int)error < 0)
+            act += sprintf(act, "System error %08X, text description is not available.", error) + 1;
         else
-            act += l + fl + 1;
+            act += sprintf(act, "System error %u, text description is not available.", error) + 1;
     }
 
     HANDLES(LeaveCriticalSection(&__StrCriticalSection2.cs));
@@ -806,13 +796,13 @@ BOOL DoExpandVarString(HWND msgParent, const char* varText, BOOL validateOnly, i
                         s++;
                     if (*s == 0)
                     {
-                        const char* text = LoadStr(IDS_EXP_UNMATCHEDPAR);
+                        const char* text = LoadStrU8(IDS_EXP_UNMATCHEDPAR);
                         if (msgParent == NULL)
                             TRACE_I(text);
                         else
                         {
                             SalMessageBox(msgParent, text,
-                                          LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                                          LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
                         }
                         errorPos1 = (int)(var - varText - 2);
                         errorPos2 = (int)(s - varText);
@@ -852,13 +842,13 @@ BOOL DoExpandVarString(HWND msgParent, const char* varText, BOOL validateOnly, i
                                     }
                                     if (!validMax && !validNum)
                                     {
-                                        const char* text = LoadStr(IDS_EXP_INVALIDVARWIDTH);
+                                        const char* text = LoadStrU8(IDS_EXP_INVALIDVARWIDTH);
                                         if (msgParent == NULL)
                                             TRACE_I(text);
                                         else
                                         {
                                             SalMessageBox(msgParent, text,
-                                                          LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                                                          LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
                                         }
                                         errorPos1 = (int)(s2 - varText);
                                         errorPos2 = (int)(s - varText);
@@ -896,13 +886,13 @@ BOOL DoExpandVarString(HWND msgParent, const char* varText, BOOL validateOnly, i
                                     value = entry->Execute(msgParent, param);
                                     if (value == NULL)
                                     {
-                                        const char* text = LoadStr(IDS_EXP_INTERNALERR);
+                                        const char* text = LoadStrU8(IDS_EXP_INTERNALERR);
                                         if (msgParent == NULL)
                                             TRACE_I(text);
                                         else
                                         {
                                             SalMessageBox(msgParent, text,
-                                                          LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                                                          LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
                                         }
                                         errorPos1 = (int)(var - varText - 2);
                                         errorPos2 = (int)(s - varText + 1);
@@ -931,7 +921,7 @@ BOOL DoExpandVarString(HWND msgParent, const char* varText, BOOL validateOnly, i
                             else
                             {
                                 SalMessageBox(msgParent, text,
-                                              LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                                              LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
                             }
                             errorPos1 = (int)(var - varText - 2);
                             errorPos2 = (int)(s - varText + 1);
@@ -949,13 +939,13 @@ BOOL DoExpandVarString(HWND msgParent, const char* varText, BOOL validateOnly, i
                         s++;
                     if (*s == 0)
                     {
-                        const char* text = LoadStr(IDS_EXP_UNMATCHEDBRACKET);
+                        const char* text = LoadStrU8(IDS_EXP_UNMATCHEDBRACKET);
                         if (msgParent == NULL)
                             TRACE_I(text);
                         else
                         {
                             SalMessageBox(msgParent, text,
-                                          LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                                          LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
                         }
                         errorPos1 = (int)(var - varText - 2);
                         errorPos2 = (int)(s - varText);
@@ -1011,7 +1001,7 @@ BOOL DoExpandVarString(HWND msgParent, const char* varText, BOOL validateOnly, i
                                         memset(&params, 0, sizeof(params));
                                         params.HParent = msgParent;
                                         params.Flags = MSGBOXEX_OKCANCEL | MB_ICONEXCLAMATION | MSGBOXEX_SILENT;
-                                        params.Caption = LoadStr(IDS_ERRORTITLE);
+                                        params.Caption = LoadStrU8(IDS_ERRORTITLE);
                                         params.Text = text;
                                         char aliasBtnNames[100];
                                         /* serves the export_mnu.py script that generates salmenu.mnu for Translator
@@ -1023,7 +1013,7 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
   {MNTT_PE, 0
 };
 */
-                                        sprintf(aliasBtnNames, "%d\t%s", DIALOG_OK, LoadStr(IDS_BUTTON_IGNORE));
+                                        sprintf(aliasBtnNames, "%d\t%s", DIALOG_OK, LoadStrU8(IDS_BUTTON_IGNORE));
                                         params.AliasBtnNames = aliasBtnNames;
                                         if (SalMessageBoxEx(&params) == DIALOG_CANCEL)
                                         {
@@ -1044,13 +1034,13 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
 
                 default:
                 {
-                    const char* text = LoadStr(IDS_EXP_UNEXPECTEDCHAR);
+                    const char* text = LoadStrU8(IDS_EXP_UNEXPECTEDCHAR);
                     if (msgParent == NULL)
                         TRACE_I(text);
                     else
                     {
                         SalMessageBox(msgParent, text,
-                                      LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                                      LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
                     }
                     errorPos1 = (int)(s - varText);
                     errorPos2 = (int)(s - varText + 1);
@@ -1131,13 +1121,13 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                         }
                         else
                         {
-                            const char* text = LoadStr(IDS_EXP_SMALLBUFFER);
+                            const char* text = LoadStrU8(IDS_EXP_SMALLBUFFER);
                             if (msgParent == NULL)
                                 TRACE_I(text);
                             else
                             {
                                 SalMessageBox(msgParent, text,
-                                              LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                                              LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
                             }
                             errorPos1 = (int)(s - varText);
                             errorPos2 = (int)(s - varText);
@@ -1148,13 +1138,13 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
             }
             else
             {
-                const char* text = LoadStr(IDS_EXP_TRAILINGDOLLAR);
+                const char* text = LoadStrU8(IDS_EXP_TRAILINGDOLLAR);
                 if (msgParent == NULL)
                     TRACE_I(text);
                 else
                 {
                     SalMessageBox(msgParent, text,
-                                  LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                                  LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
                 }
                 errorPos1 = (int)(s - varText - 1);
                 errorPos2 = (int)(s - varText);
@@ -1169,13 +1159,13 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                     *out++ = *s; // it must still be possible to null-terminate it
                 else
                 {
-                    const char* text = LoadStr(IDS_EXP_SMALLBUFFER);
+                    const char* text = LoadStrU8(IDS_EXP_SMALLBUFFER);
                     if (msgParent == NULL)
                         TRACE_I(text);
                     else
                     {
                         SalMessageBox(msgParent, text,
-                                      LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                                      LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
                     }
                     errorPos1 = (int)(s - varText);
                     errorPos2 = (int)(s - varText + 1);
@@ -1191,13 +1181,13 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
             *out = 0;
         else
         {
-            const char* text = LoadStr(IDS_EXP_SMALLBUFFER);
+            const char* text = LoadStrU8(IDS_EXP_SMALLBUFFER);
             if (msgParent == NULL)
                 TRACE_I(text);
             else
             {
                 SalMessageBox(msgParent, text,
-                              LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                              LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
             }
             errorPos1 = (int)(s - varText);
             errorPos2 = (int)(s - varText);
@@ -2340,7 +2330,7 @@ BOOL CheckOnlyOneInstance(const CCommandLineParams* cmdLineParams, const CComman
             return TRUE;
         if (refused)
         {
-            SalMessageBox(NULL, LoadStr(IDS_TOOLONGPATH), SALAMANDER_TEXT_VERSION, MB_OK | MB_ICONEXCLAMATION);
+            SalMessageBox(NULL, LoadStrU8(IDS_TOOLONGPATH), SALAMANDER_TEXT_VERSION, MB_OK | MB_ICONEXCLAMATION);
             return TRUE;
         }
     }
@@ -3095,7 +3085,7 @@ void ShowFileError(HWND hParent, int errTextID, const char* fileName, DWORD err)
     // feature 172: the whole UTF-8 name on the heap (MAX_PATH + 300 bytes could cut it)
     CSalHeapString text;
     text.Printf(LoadStrU8(errTextID), fileName, GetErrorText(err));
-    SalMessageBox(hParent, text.Size() > 0 ? text.Get() : fileName, LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+    SalMessageBox(hParent, text.Size() > 0 ? text.Get() : fileName, LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
 }
 
 // feature 174: the exported file is written next to the target as a temporary file and takes its
@@ -3140,7 +3130,7 @@ static BOOL WriteExportedConfiguration(HWND hParent, const char* fileName, const
                 char* tempU8 = SalWToU8Alloc(temp);
                 CSalHeapString text;
                 text.Printf(LoadStrU8(IDS_VIEWERCOPYKEPTTEMP), fileName, GetErrorText(err), tempU8 != NULL ? tempU8 : "?");
-                SalMessageBox(hParent, text.Size() > 0 ? text.Get() : fileName, LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                SalMessageBox(hParent, text.Size() > 0 ? text.Get() : fileName, LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
                 free(tempU8);
                 free(temp);
                 free(target);
@@ -3236,7 +3226,7 @@ BOOL ImportConfiguration(HWND hParent, const char* fileName, BOOL ignoreIfNotExi
         return FALSE;
     }
 
-    IfExistSetSplashScreenText(LoadStr(IDS_STARTUP_IMPORT_CONFIG));
+    IfExistSetSplashScreenText(LoadStrU8(IDS_STARTUP_IMPORT_CONFIG));
 
     BOOL ret = FALSE;
     LPTSTR buf = NULL;

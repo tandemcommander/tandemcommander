@@ -26,6 +26,17 @@ extern "C"
 #include "saltreeview.h"  // feature 454
 //#include "drivelst.h"
 
+// a text the shell extension shows (feature 546): an extension left from an older version reads it in the
+// code page, the present one tries UTF-8 first - so the code page as long as it holds every letter, else UTF-8
+static void CopyTextForShellExt(char (&buf)[300], int resID)
+{
+    if (!SalWToACPLossless(LoadStrW(resID), -1, buf, _countof(buf)))
+    {
+        lstrcpyn(buf, LoadStrU8(resID), _countof(buf));
+        SalU8TrimIncompleteTail(buf);
+    }
+}
+
 //
 // ****************************************************************************
 // UseOwnRutine
@@ -70,21 +81,21 @@ MENU_TEMPLATE_ITEM MouseDropMenu2[] =
         DWORD cmd = 4;
         char *item1 = NULL, *item2 = NULL, *item3 = NULL, *item4 = NULL;
         if (effect & DROPEFFECT_MOVE)
-            item1 = LoadStr(IDS_DROPMOVE);
+            item1 = LoadStrU8(IDS_DROPMOVE);
         if (effect & DROPEFFECT_COPY)
-            item2 = LoadStr(IDS_DROPCOPY);
+            item2 = LoadStrU8(IDS_DROPCOPY);
         if (effect & DROPEFFECT_LINK)
-            item3 = LoadStr(IDS_DROPLINK);
+            item3 = LoadStrU8(IDS_DROPLINK);
         if (item1 == NULL && item2 == NULL && item3 == NULL)
-            item4 = LoadStr(IDS_DROPUNKNOWN);
+            item4 = LoadStrU8(IDS_DROPUNKNOWN);
 
-        if ((item1 == NULL || AppendMenu(menu, MF_ENABLED | MF_STRING, 1, item1)) &&
-            (item2 == NULL || AppendMenu(menu, MF_ENABLED | MF_STRING, 2, item2)) &&
-            (item3 == NULL || AppendMenu(menu, MF_ENABLED | MF_STRING, 3, item3)) &&
-            (item4 == NULL || AppendMenu(menu, MF_ENABLED | MF_STRING | MF_DEFAULT,
+        if ((item1 == NULL || SalAppendMenuU8(menu, MF_ENABLED | MF_STRING, 1, item1)) &&
+            (item2 == NULL || SalAppendMenuU8(menu, MF_ENABLED | MF_STRING, 2, item2)) &&
+            (item3 == NULL || SalAppendMenuU8(menu, MF_ENABLED | MF_STRING, 3, item3)) &&
+            (item4 == NULL || SalAppendMenuU8(menu, MF_ENABLED | MF_STRING | MF_DEFAULT,
                                          4, item4)) &&
-            AppendMenu(menu, MF_SEPARATOR, 0, NULL) &&
-            AppendMenu(menu, MF_ENABLED | MF_STRING | MF_DEFAULT, 5, LoadStr(IDS_DROPCANCEL)))
+            SalAppendMenuU8(menu, MF_SEPARATOR, 0, NULL) &&
+            SalAppendMenuU8(menu, MF_ENABLED | MF_STRING | MF_DEFAULT, 5, LoadStrU8(IDS_DROPCANCEL)))
         {
             int defItem = 0;
             if (item1 != NULL && (defEffect & DROPEFFECT_MOVE))
@@ -100,7 +111,7 @@ MENU_TEMPLATE_ITEM MouseDropMenu2[] =
                 item.cbSize = sizeof(item);
                 item.fMask = MIIM_STATE;
                 item.fState = MFS_DEFAULT | MFS_ENABLED;
-                SetMenuItemInfo(menu, defItem, FALSE, &item);
+                SalSetMenuItemInfoU8(menu, defItem, FALSE, &item);
             }
             POINT p;
             GetCursorPos(&p);
@@ -1293,8 +1304,8 @@ void DoDragFromArchiveOrFS(CFilesWindow* panel, BOOL& dropDone, CSalHeapString& 
                                     if (!dropDone &&                 // copy-hook does not respond or the user selected Cancel in the drop menu (shown for right-button drag&drop)
                                         dwEffect != DROPEFFECT_NONE) // Cancel detection: because the copy-hook did not kick in, the returned drop effect is valid, so compare it to Cancel
                                     {
-                                        SalMessageBox(MainWindow->HWindow, LoadStr(IDS_SHEXT_NOTLOADEDYET),
-                                                      LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                                        SalMessageBox(MainWindow->HWindow, LoadStrU8(IDS_SHEXT_NOTLOADEDYET),
+                                                      LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
                                     }
                                 }
                                 else
@@ -1614,8 +1625,8 @@ void ShellAction(CFilesWindow* panel, CShellAction action, BOOL useSelection,
                                      : ShellNewItemsFolder(panel, shellPath, SAL_MAX_PATH_UTF8);
         if (!folderOk)
         {
-            SalMessageBox(MainWindow->HWindow, LoadStr(moreFolders ? IDS_TREE_MOREFOLDERS : IDS_TOOLONGPATH),
-                          LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+            SalMessageBox(MainWindow->HWindow, LoadStrU8(moreFolders ? IDS_TREE_MOREFOLDERS : IDS_TOOLONGPATH),
+                          LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
             if (indexes != NULL)
                 delete[] (indexes);
             EndStopRefresh();
@@ -1787,8 +1798,8 @@ void ShellAction(CFilesWindow* panel, CShellAction action, BOOL useSelection,
                                                             SalShExtPastedData.SetDataID(SalShExtSharedMemView->PastedDataID);
                                                             clearSalShExtPastedData = FALSE;
                                                             SalShExtSharedMemView->PasteDone = FALSE;
-                                                            lstrcpyn(SalShExtSharedMemView->ArcUnableToPaste1, LoadStr(IDS_ARCUNABLETOPASTE1), 300);
-                                                            lstrcpyn(SalShExtSharedMemView->ArcUnableToPaste2, LoadStr(IDS_ARCUNABLETOPASTE2), 300);
+                                                            CopyTextForShellExt(SalShExtSharedMemView->ArcUnableToPaste1, IDS_ARCUNABLETOPASTE1);
+                                                            CopyTextForShellExt(SalShExtSharedMemView->ArcUnableToPaste2, IDS_ARCUNABLETOPASTE2);
 
                                                             delFakeDir = FALSE; // everything is OK, the fake directory is used
                                                             fakeDataObject->SetCutOrCopyDone();
@@ -2031,7 +2042,7 @@ void ShellAction(CFilesWindow* panel, CShellAction action, BOOL useSelection,
             if (ContainsWin64RedirectedDir(panel, (count == 0) ? &index : indexes, (count == 0) ? 1 : count, redirectedDir, TRUE))
             {
                 _snprintf_s(msg, _TRUNCATE, LoadStrU8(IDS_ERROPENPROPSELCONTW64ALIAS), redirectedDir);
-                SalMessageBox(MainWindow->HWindow, msg, LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                SalMessageBox(MainWindow->HWindow, msg, LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
             }
             else
             {
@@ -2085,7 +2096,7 @@ void ShellAction(CFilesWindow* panel, CShellAction action, BOOL useSelection,
                 ContainsWin64RedirectedDir(panel, (count == 0) ? &index : indexes, (count == 0) ? 1 : count, redirectedDir, FALSE))
             {
                 _snprintf_s(msg, _TRUNCATE, LoadStrU8(IDS_ERRCUTSELCONTW64ALIAS), redirectedDir);
-                SalMessageBox(MainWindow->HWindow, msg, LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                SalMessageBox(MainWindow->HWindow, msg, LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
             }
             else
             {
@@ -2346,8 +2357,8 @@ void ShellAction(CFilesWindow* panel, CShellAction action, BOOL useSelection,
 #ifndef _WIN64
                     if (IsWin64RedirectedDir(shellPath, NULL, TRUE))
                     {
-                        SalMessageBox(MainWindow->HWindow, LoadStr(IDS_ERROPENMENUFORW64ALIAS),
-                                      LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                        SalMessageBox(MainWindow->HWindow, LoadStrU8(IDS_ERROPENMENUFORW64ALIAS),
+                                      LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
                     }
                     else
                     {
@@ -2388,7 +2399,7 @@ void ShellAction(CFilesWindow* panel, CShellAction action, BOOL useSelection,
                         if (ContainsWin64RedirectedDir(panel, (count == 0) ? &index : indexes, (count == 0) ? 1 : count, redirectedDir, TRUE))
                         {
                             _snprintf_s(msg, _TRUNCATE, LoadStrU8(IDS_ERROPENMENUSELCONTW64ALIAS), redirectedDir);
-                            SalMessageBox(MainWindow->HWindow, msg, LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                            SalMessageBox(MainWindow->HWindow, msg, LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
                         }
                         else
                         {
@@ -2408,8 +2419,8 @@ void ShellAction(CFilesWindow* panel, CShellAction action, BOOL useSelection,
 #ifndef _WIN64
                         if (IsWin64RedirectedDir(shellPath, NULL, TRUE))
                         {
-                            SalMessageBox(MainWindow->HWindow, LoadStr(IDS_ERROPENMENUFORW64ALIAS),
-                                          LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                            SalMessageBox(MainWindow->HWindow, LoadStrU8(IDS_ERROPENMENUFORW64ALIAS),
+                                          LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
                         }
                         else
                         {
@@ -2514,7 +2525,7 @@ void ShellAction(CFilesWindow* panel, CShellAction action, BOOL useSelection,
                                 mi.fMask = MIIM_TYPE;
                                 mi.fType = MFT_SEPARATOR;
                                 mi.dwTypeData = NULL;
-                                InsertMenuItem(bckgndMenu, bckgndMenuInsert++, TRUE, &mi);
+                                SalInsertMenuItemInfoU8(bckgndMenu, bckgndMenuInsert++, TRUE, &mi);
                             }
 
                             /* used by the export_mnu.py script, which generates salmenu.mnu for Translator
@@ -2571,7 +2582,7 @@ MENU_TEMPLATE_ITEM PanelBkgndMenu[] =
                                 mi.fMask = MIIM_TYPE;
                                 mi.fType = MFT_SEPARATOR;
                                 mi.dwTypeData = NULL;
-                                InsertMenuItem(bckgndMenu, bckgndMenuInsert++, TRUE, &mi);
+                                SalInsertMenuItemInfoU8(bckgndMenu, bckgndMenuInsert++, TRUE, &mi);
                             }
 
                             DestroyMenu(h);
@@ -2592,7 +2603,7 @@ MENU_TEMPLATE_ITEM PanelBkgndMenu[] =
                             mi.fMask = MIIM_TYPE;
                             mi.fType = MFT_SEPARATOR;
                             mi.dwTypeData = NULL;
-                            InsertMenuItem(h, -1, TRUE, &mi);
+                            SalInsertMenuItemInfoU8(h, -1, TRUE, &mi);
 
                             // New submenu
                             mi.cbSize = sizeof(mi);
@@ -2650,7 +2661,7 @@ MENU_TEMPLATE_ITEM PanelBkgndMenu[] =
                                         cmd = 10000; // the command will be executed elsewhere
                                     else
                                     {
-                                        SalMessageBox(MainWindow->HWindow, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_ERRORTITLE),
+                                        SalMessageBox(MainWindow->HWindow, LoadStrU8(IDS_TOOLONGPATH), LoadStrU8(IDS_ERRORTITLE),
                                                       MB_OK | MB_ICONEXCLAMATION);
                                         pasteRefused = TRUE;
                                     }
@@ -3044,7 +3055,7 @@ void ExecuteAssociation(HWND hWindow, const char* path, const char* name)
     {
         // TRACE_E("Attempt to call ExecuteAssociation() recursively! (skipping this call...)");
         // ask whether Salamander should continue or generate a bug report
-        if (SalMessageBox(hWindow, LoadStr(IDS_SHELLEXTBREAK4), SALAMANDER_TEXT_VERSION,
+        if (SalMessageBox(hWindow, LoadStrU8(IDS_SHELLEXTBREAK4), SALAMANDER_TEXT_VERSION,
                           MSGBOXEX_CONTINUEABORT | MB_ICONINFORMATION | MSGBOXEX_SETFOREGROUND) == IDABORT)
         { // break into the debugger
             strcpy(BugReportReasonBreak, "Attempt to call ExecuteAssociation() recursively.");

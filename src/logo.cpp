@@ -62,8 +62,8 @@ static void TCDrawWordmark(HDC hDC, const RECT* r, COLORREF tandemClr, COLORREF 
         HFONT hPrev = (HFONT)SelectObject(hDC, hFont);
         if (hOldFont == NULL)
             hOldFont = hPrev;
-        GetTextExtentPoint32(hDC, part1, (int)strlen(part1), &s1);
-        GetTextExtentPoint32(hDC, part2, (int)strlen(part2), &s2);
+        SalGetTextExtentPoint32U8(hDC, part1, (int)strlen(part1), &s1);
+        SalGetTextExtentPoint32U8(hDC, part2, (int)strlen(part2), &s2);
         if (s1.cx + s2.cx <= rectW || height <= 10)
             break;
         SelectObject(hDC, hOldFont);
@@ -73,9 +73,9 @@ static void TCDrawWordmark(HDC hDC, const RECT* r, COLORREF tandemClr, COLORREF 
 
     int y = r->top + (rectH - s1.cy) / 2;
     COLORREF oldClr = SetTextColor(hDC, tandemClr);
-    TextOut(hDC, r->left, y, part1, (int)strlen(part1));
+    SalTextOutU8(hDC, r->left, y, part1, (int)strlen(part1));
     SetTextColor(hDC, commanderClr);
-    TextOut(hDC, r->left + s1.cx, y, part2, (int)strlen(part2));
+    SalTextOutU8(hDC, r->left + s1.cx, y, part2, (int)strlen(part2));
 
     SetTextColor(hDC, oldClr);
     SetBkMode(hDC, oldBkMode);
@@ -89,7 +89,7 @@ int TCPaintBrandHeader(HDC hDC, const RECT* band, const RECT* wordmarkR, const R
 {
     BOOL dark = IsDarkThemeActive();
     SetBkColor(hDC, dark ? TC_COLOR_NAVY : RGB(255, 255, 255));
-    ExtTextOut(hDC, 0, 0, ETO_OPAQUE, band, "", 0, NULL);
+    ExtTextOutW(hDC, 0, 0, ETO_OPAQUE, band, NULL, 0, NULL);
 
     CSVGSprite svgGrad;
     CPngImage pngLogo; // hand-swappable PNG artwork (feature 035, src/res/logo.png)
@@ -177,16 +177,12 @@ CSplashScreen::~CSplashScreen()
         HANDLES(DeleteObject(HBoldFont));
 }
 
-// feature 464: the splash's texts are drawn wide - the status texts (LoadStr) decoded for display,
+// feature 464: the splash's texts are drawn wide - the status texts (UTF-8, feature 546) as the other texts,
 // the copyright lines as wide literals (their narrow "(c)" sign is the build machine's code page)
 BOOL CSplashScreen::PaintText(const char* text, int x, int y, BOOL bold, COLORREF clr)
 {
-    WCHAR* textW = SalAcpToWDisplayAlloc(text);
-    if (textW == NULL)
-        return FALSE;
-    BOOL ret = PaintTextW(textW, x, y, bold, clr);
-    free(textW);
-    return ret;
+    CSalShownText textW(text);
+    return PaintTextW(textW.Text, x, y, bold, clr);
 }
 
 BOOL CSplashScreen::PaintTextW(const WCHAR* text, int x, int y, BOOL bold, COLORREF clr)
@@ -245,7 +241,7 @@ BOOL CSplashScreen::PrepareBitmap()
     // the splash always uses the brand dark look (theme configuration may not be
     // loaded yet this early during startup)
     SetBkColor(hDC, TC_COLOR_NAVY);
-    ExtTextOut(hDC, 0, 0, ETO_OPAQUE, &r, "", 0, NULL);
+    ExtTextOutW(hDC, 0, 0, ETO_OPAQUE, &r, NULL, 0, NULL);
 
     CSVGSprite svgGrad;
     CPngImage pngLogo; // hand-swappable PNG artwork (feature 035, src/res/logo.png)
@@ -672,7 +668,7 @@ AboutAndEvalDlgCreateBkgnd(HWND hWindow)
     // theme-aware background (feature 032: About follows the application theme)
     BOOL dark = IsDarkThemeActive();
     SetBkColor(hDC, dark ? TC_COLOR_NAVY : RGB(255, 255, 255));
-    ExtTextOut(hDC, 0, 0, ETO_OPAQUE, &r, "", 0, NULL);
+    ExtTextOutW(hDC, 0, 0, ETO_OPAQUE, &r, NULL, 0, NULL);
 
     CSVGSprite svgGrad;
     CPngImage pngLogo; // hand-swappable PNG artwork (feature 035, src/res/logo.png)
@@ -714,7 +710,7 @@ CAboutDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     {
         CHyperLink* hl;
 
-        SetDlgItemText(HWindow, IDS_ABOUT_SALAMANDER, SALAMANDER_TEXT_VERSION);
+        SalSetDlgItemTextU8(HWindow, IDS_ABOUT_SALAMANDER, SALAMANDER_TEXT_VERSION);
         new CStaticText(HWindow, IDS_ABOUT_SALAMANDER, STF_BOLD);
         //      new CStaticText(HWindow, IDS_ABOUT_FIRM, STF_BOLD);
 
@@ -722,7 +718,7 @@ CAboutDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         if (hl != NULL)
         {
             const char* url = "https://tandemcommander.org";
-            SetDlgItemText(HWindow, IDC_ABOUT_WWW, url + 8);
+            SalSetDlgItemTextU8(HWindow, IDC_ABOUT_WWW, url + 8);
             hl->SetActionOpen(url);
         }
 

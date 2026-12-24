@@ -197,8 +197,8 @@ void CFindDialog::DeletePendingPermanently(CShellDelete& del)
     SalReportShellDelete(HWindow, del); // the worker reports its own errors
     if (script != NULL)
     {
-        char caption[50];
-        lstrcpyn(caption, LoadStr(IDS_DELETE), _countof(caption));
+        char caption[200];
+        lstrcpyn(caption, LoadStrU8(IDS_DELETE), _countof(caption));
         INT_PTR res = CProgressDialog(HWindow, script, caption, NULL, NULL, TRUE, NULL).Execute();
         if (res == 0 || res == -1 || res == IDABORT) // neither the dialog nor the worker started
             FreeScript(script);
@@ -374,7 +374,7 @@ void CFindDialog::UpdateStatusText()
     }
     else
     {
-        SendMessage(HStatusBar, SB_SETTEXT, 1 | SBT_NOBORDERS, (LPARAM) "");
+        SalStatusSetTextU8(HStatusBar, 1 | SBT_NOBORDERS, "");
     }
 }
 
@@ -454,7 +454,7 @@ CFindTBHeader::CFindTBHeader(HWND hDlg, int ctrlID)
         tii.ImageIndex = idx[i];
         tii.Text = NULL;
         if (i == 0)
-            tii.Text = LoadStr(IDS_FINDTB_FOCUS);
+            tii.Text = LoadStrU8(IDS_FINDTB_FOCUS);
         tii.ID = ids[i];
         ToolBar->InsertItem2(i, TRUE, &tii);
         buttonsCount++;
@@ -548,8 +548,8 @@ void CFindTBHeader::SetFoundCount(int foundCount)
 {
     if (foundCount != FoundCount)
     {
-        char buff[200];
-        SalGetWindowTextCp(HWindow, buff, 200); // feature 465: terminated (drawn with SalDrawTextAcp)
+        char buff[600];
+        SalGetWindowTextU8(HWindow, buff, _countof(buff));
         _snprintf_s(Text, _TRUNCATE, buff, foundCount);
 
         RECT r;
@@ -659,7 +659,7 @@ CFindTBHeader::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         // one (passthrough in the Default theme, where it is black anyway)
         COLORREF oldTextColor = SetTextColor(hdc, ThemeSysColor(COLOR_BTNTEXT));
         FillRect(hdc, &r, ThemeSysColorBrush(COLOR_3DFACE));
-        SalDrawTextAcp(hdc, Text, -1, &tr, DT_SINGLELINE | DT_RIGHT | DT_VCENTER);
+        SalDrawTextU8(hdc, Text, -1, &tr, DT_SINGLELINE | DT_RIGHT | DT_VCENTER);
         SetTextColor(hdc, oldTextColor);
         SetBkMode(hdc, oldBkMode);
         SelectObject(hdc, hOldFont);
@@ -766,12 +766,12 @@ CFindTBHeader::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         if (tt->HToolBar == ToolBar->HWindow)
         {
             int tooltips[FINDTBHDR_BUTTONS] = {IDS_FINDTBTT_FOCUS, IDS_FINDTBTT_VIEW, IDS_FINDTBTT_EDIT, IDS_FINDTBTT_DELETE, IDS_FINDTBTT_USERMENU, IDS_FINDTBTT_PROPERTIES, IDS_FINDTBTT_CUT, IDS_FINDTBTT_COPY, IDS_FINDTBTT_STOP};
-            lstrcpy(tt->Buffer, LoadStr(tooltips[tt->Index]));
+            lstrcpy(tt->Buffer, LoadStrU8(tooltips[tt->Index]));
             PrepareToolTipText(tt->Buffer, FALSE);
         }
         else
         {
-            wsprintf(tt->Buffer, LoadStr(IDS_FINDTBTT_MESSAGES), ErrorsCount, InfosCount);
+            wsprintf(tt->Buffer, LoadStrU8(IDS_FINDTBTT_MESSAGES), ErrorsCount, InfosCount);
         }
         return TRUE;
     }
@@ -838,12 +838,12 @@ void CFindManageDialog::LoadControls()
         item = (CFindOptionsItem*)CurrenOptionsItem;
     SalSetDlgItemTextU8(HWindow, IDC_FFS_NAMED, item->NamedText);
     SalSetDlgItemTextU8(HWindow, IDC_FFS_LOOKIN, item->LookInText);
-    SetDlgItemText(HWindow, IDC_FFS_SUBDIRS, item->SubDirectories ? LoadStr(IDS_INFODLGYES) : LoadStr(IDS_INFODLGNO));
+    SalSetDlgItemTextU8(HWindow, IDC_FFS_SUBDIRS, item->SubDirectories ? LoadStrU8(IDS_INFODLGYES) : LoadStrU8(IDS_INFODLGNO));
     SalSetDlgItemTextU8(HWindow, IDC_FFS_CONTAINING, item->GrepText);
-    char buff[200];
+    char buff[1000];
     BOOL dirty;
-    item->Criteria.GetAdvancedDescription(buff, 200, dirty);
-    SetDlgItemText(HWindow, IDC_FFS_ADVANCED, buff);
+    item->Criteria.GetAdvancedDescription(buff, _countof(buff), dirty);
+    SalSetDlgItemTextU8(HWindow, IDC_FFS_ADVANCED, buff);
 
     EnableWindow(GetDlgItem(HWindow, IDC_FFS_AUTOLOAD), !empty);
     CheckDlgButton(HWindow, IDC_FFS_AUTOLOAD, item->AutoLoad);
@@ -1130,7 +1130,7 @@ void CFindIgnoreDialog::Validate(CTransferInfo& ti)
         CFindIgnoreItem* item = IgnoreList->At(i);
         if (item->Enabled && !IsIgnorePathValid(item->Path))
         {
-            SalMessageBox(HWindow, LoadStr(IDS_ACBADDRIVE), LoadStr(IDS_ERRORTITLE),
+            SalMessageBox(HWindow, LoadStrU8(IDS_ACBADDRIVE), LoadStrU8(IDS_ERRORTITLE),
                           MB_OK | MB_ICONEXCLAMATION);
             ti.ErrorOn(IDC_FFI_NAMES);
             EditLB->SetCurSel(i);
@@ -1199,7 +1199,7 @@ CFindIgnoreDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         {
         case IDC_FFI_RESET:
         {
-            if (SalMessageBox(HWindow, LoadStr(IDS_FINDIGNORE_RESET), LoadStr(IDS_QUESTION),
+            if (SalMessageBox(HWindow, LoadStrU8(IDS_FINDIGNORE_RESET), LoadStrU8(IDS_QUESTION),
                               MB_OKCANCEL | MB_ICONQUESTION) == IDOK)
             {
                 IgnoreList->Reset();
@@ -1537,13 +1537,13 @@ void CFindDialog::OnDrag(BOOL rightMouseButton)
     if (commonPrefixPath.Get() == NULL)
     {
         TRACE_E(LOW_MEMORY);
-        SalMessageBox(HWindow, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+        SalMessageBox(HWindow, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
         return;
     }
     int commonPrefixChars;
     if (!GetCommonPrefixPath(commonPrefixPath, commonPrefixPath.Size(), commonPrefixChars))
     {
-        SalMessageBox(HWindow, LoadStr(IDS_COMMONPREFIXNOTFOUND), LoadStr(IDS_ERRORTITLE),
+        SalMessageBox(HWindow, LoadStrU8(IDS_COMMONPREFIXNOTFOUND), LoadStrU8(IDS_ERRORTITLE),
                       MB_ICONEXCLAMATION | MB_OK);
         return;
     }
@@ -1588,7 +1588,7 @@ void CFindDialog::OnDrag(BOOL rightMouseButton)
     }
     if (dataObject == NULL)
     {
-        SalMessageBox(HWindow, LoadStr(IDS_FOUNDITEMNOTFOUND), LoadStr(IDS_ERRORTITLE),
+        SalMessageBox(HWindow, LoadStrU8(IDS_FOUNDITEMNOTFOUND), LoadStrU8(IDS_ERRORTITLE),
                       MB_ICONEXCLAMATION | MB_OK);
         dropSource->Release();
         return;
@@ -1634,13 +1634,13 @@ void CFindDialog::OnContextMenu(int x, int y)
     if (commonPrefixPath.Get() == NULL)
     {
         TRACE_E(LOW_MEMORY);
-        SalMessageBox(HWindow, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+        SalMessageBox(HWindow, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
         return;
     }
     int commonPrefixChars;
     if (!GetCommonPrefixPath(commonPrefixPath, commonPrefixPath.Size(), commonPrefixChars))
     {
-        SalMessageBox(HWindow, LoadStr(IDS_COMMONPREFIXNOTFOUND), LoadStr(IDS_ERRORTITLE),
+        SalMessageBox(HWindow, LoadStrU8(IDS_COMMONPREFIXNOTFOUND), LoadStrU8(IDS_ERRORTITLE),
                       MB_ICONEXCLAMATION | MB_OK);
         return;
     }
@@ -1710,7 +1710,7 @@ void CFindDialog::OnContextMenu(int x, int y)
         DestroyMenu(hMenu);
     }
     else
-        SalMessageBox(HWindow, LoadStr(IDS_FOUNDITEMNOTFOUND), LoadStr(IDS_ERRORTITLE),
+        SalMessageBox(HWindow, LoadStrU8(IDS_FOUNDITEMNOTFOUND), LoadStrU8(IDS_ERRORTITLE),
                       MB_ICONEXCLAMATION | MB_OK);
 }
 
@@ -1729,7 +1729,7 @@ BOOL CFindDialog::InvokeContextMenu(const char* lpVerb)
         if (commonPrefixPath.Get() == NULL)
         {
             TRACE_E(LOW_MEMORY);
-            SalMessageBox(HWindow, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStr(IDS_ERRORTITLE),
+            SalMessageBox(HWindow, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStrU8(IDS_ERRORTITLE),
                           MB_ICONEXCLAMATION | MB_OK);
         }
         else if (GetCommonPrefixPath(commonPrefixPath, commonPrefixPath.Size(), commonPrefixChars))
@@ -1752,7 +1752,7 @@ BOOL CFindDialog::InvokeContextMenu(const char* lpVerb)
                 DWORD err = paths.PlaceOnClipboard(HWindow);
                 SetCursor(hOldCursor);
                 if (err != ERROR_SUCCESS)
-                    SalMessageBox(HWindow, GetErrorText(err), LoadStr(IDS_ERRORTITLE), MB_ICONEXCLAMATION | MB_OK);
+                    SalMessageBox(HWindow, GetErrorText(err), LoadStrU8(IDS_ERRORTITLE), MB_ICONEXCLAMATION | MB_OK);
                 return err == ERROR_SUCCESS;
             }
             if (altered != NULL)
@@ -1782,11 +1782,11 @@ BOOL CFindDialog::InvokeContextMenu(const char* lpVerb)
                 ret = TRUE;
             }
             else
-                SalMessageBox(HWindow, LoadStr(IDS_FOUNDITEMNOTFOUND), LoadStr(IDS_ERRORTITLE),
+                SalMessageBox(HWindow, LoadStrU8(IDS_FOUNDITEMNOTFOUND), LoadStrU8(IDS_ERRORTITLE),
                               MB_ICONEXCLAMATION | MB_OK);
         }
         else
-            SalMessageBox(HWindow, LoadStr(IDS_COMMONPREFIXNOTFOUND), LoadStr(IDS_ERRORTITLE),
+            SalMessageBox(HWindow, LoadStrU8(IDS_COMMONPREFIXNOTFOUND), LoadStrU8(IDS_ERRORTITLE),
                           MB_ICONEXCLAMATION | MB_OK);
     }
     SetCursor(hOldCursor);
@@ -1868,7 +1868,7 @@ void CFindDuplicatesDialog::Validate(CTransferInfo& ti)
     BOOL sameSize = IsDlgButtonChecked(HWindow, IDC_FD_SAME_SIZE);
     if (!sameName && !sameSize)
     {
-        SalMessageBox(HWindow, LoadStr(IDS_FIND_DUPS_NO_OPTION), LoadStr(IDS_ERRORTITLE),
+        SalMessageBox(HWindow, LoadStrU8(IDS_FIND_DUPS_NO_OPTION), LoadStrU8(IDS_ERRORTITLE),
                       MB_OK | MB_ICONEXCLAMATION);
         ti.ErrorOn(IDC_FD_SAME_NAME);
     }
@@ -2044,9 +2044,9 @@ void CFindLogDialog::Transfer(CTransferInfo& ti)
         int i;
         for (i = 0; header[i] != -1; i++)
         {
-            lvc.pszText = LoadStr(header[i]);
+            lvc.pszText = LoadStrU8(header[i]);
             lvc.iSubItem = i;
-            ListView_InsertColumn(HListView, i, &lvc);
+            SalListViewInsertColumnU8(HListView, i, &lvc);
         }
 
         // add items
@@ -2062,8 +2062,8 @@ void CFindLogDialog::Transfer(CTransferInfo& ti)
             lvi.iItem = i;
             lvi.iSubItem = 0;
             lvi.iImage = (item->Flags & FLI_ERROR) != 0 ? 0 : 1;
-            ListView_InsertItem(HListView, &lvi);
-            ListView_SetItemText(HListView, i, 0, LoadStr((item->Flags & FLI_ERROR) != 0 ? IDS_FINDLOG_ERROR : IDS_FINDLOG_INFO));
+            SalListViewInsertItemU8(HListView, &lvi);
+            SalListViewSetItemTextU8(HListView, i, 0, LoadStrU8((item->Flags & FLI_ERROR) != 0 ? IDS_FINDLOG_ERROR : IDS_FINDLOG_INFO));
 
             // remove '\r' and '\n' characters from the text
             lstrcpyn(buff, item->Text, 4000);
@@ -2083,19 +2083,19 @@ void CFindLogDialog::Transfer(CTransferInfo& ti)
                 free(pathW);
             }
             else // not valid UTF-8 (transitional): keep the legacy path
-                ListView_SetItemText(HListView, i, 2, item->Path);
+                SalListViewSetItemTextU8(HListView, i, 2, item->Path);
         }
 
         if (Log->GetSkippedCount() > 0)
         {
-            wsprintf(buff, LoadStr(IDS_FINDERRORS_SKIPPING), Log->GetSkippedCount());
+            wsprintf(buff, LoadStrU8(IDS_FINDERRORS_SKIPPING), Log->GetSkippedCount());
 
             lvi.iItem = i;
             lvi.iSubItem = 0;
             lvi.iImage = 1; // question
-            ListView_InsertItem(HListView, &lvi);
-            ListView_SetItemText(HListView, i, 0, LoadStr(IDS_FINDLOG_INFO));
-            ListView_SetItemText(HListView, i, 1, buff);
+            SalListViewInsertItemU8(HListView, &lvi);
+            SalListViewSetItemTextU8(HListView, i, 0, LoadStrU8(IDS_FINDLOG_INFO));
+            SalListViewSetItemTextU8(HListView, i, 1, buff);
         }
 
         // select the first item
@@ -2122,8 +2122,8 @@ void CFindLogDialog::OnFocusFile()
                     // the menu message queue might still be processing
         if (SalamanderBusy)
         {
-            SalMessageBox(HWindow, LoadStr(IDS_SALAMANDBUSY2),
-                          LoadStr(IDS_INFOTITLE), MB_OK | MB_ICONINFORMATION);
+            SalMessageBox(HWindow, LoadStrU8(IDS_SALAMANDBUSY2),
+                          LoadStrU8(IDS_INFOTITLE), MB_OK | MB_ICONINFORMATION);
             return;
         }
     }

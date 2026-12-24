@@ -143,7 +143,7 @@ BOOL ValidatePathIsNotEmpty(HWND hParent, const char* path)
     // an empty string is not allowed
     if (empty)
     {
-        SalMessageBox(hParent, LoadStr(IDS_THEPATHISINVALID), LoadStr(IDS_ERRORTITLE),
+        SalMessageBox(hParent, LoadStrU8(IDS_THEPATHISINVALID), LoadStrU8(IDS_ERRORTITLE),
                       MB_OK | MB_ICONEXCLAMATION);
         return FALSE;
     }
@@ -785,7 +785,7 @@ int CConfiguration::GetMainWindowIconIndex()
 
 CConfigurationDlg::CConfigurationDlg(HWND parent, CUserMenuItems* userMenuItems,
                                      int mode, int param)
-    : CTreePropDialog(parent, HLanguage, LoadStr(IDS_CONFIGURATION),
+    : CTreePropDialog(parent, HLanguage, LoadStrU8(IDS_CONFIGURATION),
                       mode == 0 ? Configuration.LastFocusedPage : mode == 1 ? 16 /* feature 312: +1, Tabs precedes; 454: +1, Tree View */
                                                               : mode == 2   ? 15 /* feature 454: +1, Tree View precedes */
                                                               : mode == 3   ? 24 /* feature 071: +1, Command Shell precedes; 312: +1; 454: +1 */
@@ -904,7 +904,7 @@ void CCfgPageGeneral::Validate(CTransferInfo& ti)
         ti.EditLine(IDE_TIMERESOLUTION, timerRes);
         if (timerRes < 0 || timerRes > 3600)
         {
-            SalMessageBox(HWindow, LoadStr(IDS_BADTIMERESOLUTION), LoadStr(IDS_ERRORTITLE),
+            SalMessageBox(HWindow, LoadStrU8(IDS_BADTIMERESOLUTION), LoadStrU8(IDS_ERRORTITLE),
                           MB_OK | MB_ICONEXCLAMATION);
             ti.ErrorOn(IDE_TIMERESOLUTION);
         }
@@ -1064,7 +1064,7 @@ void CCfgPageRegional::Transfer(CTransferInfo& ti)
     {
         if (stricmp(Configuration.SLGName, SLGName) != 0)
         {
-            SalMessageBox(HWindow, LoadStr(IDS_LANGUAGE_CHANGE), LoadStr(IDS_INFOTITLE),
+            SalMessageBox(HWindow, LoadStrU8(IDS_LANGUAGE_CHANGE), LoadStrU8(IDS_INFOTITLE),
                           MB_OK | MB_ICONINFORMATION);
             lstrcpy(Configuration.SLGName, SLGName);
             Configuration.ShowSLGIncomplete = TRUE; // if the language is not complete, show a message at startup (recruit translators)
@@ -1075,7 +1075,7 @@ void CCfgPageRegional::Transfer(CTransferInfo& ti)
             lstrcpy(Configuration.ConversionTable, DirName);
             if (CodeTables.IsLoaded())
             {
-                SalMessageBox(HWindow, LoadStr(IDS_CONVERSION_CHANGE), LoadStr(IDS_INFOTITLE),
+                SalMessageBox(HWindow, LoadStrU8(IDS_CONVERSION_CHANGE), LoadStrU8(IDS_INFOTITLE),
                               MB_OK | MB_ICONINFORMATION);
             }
         }
@@ -1092,9 +1092,9 @@ CCfgPageRegional::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         if (IsSLGIncomplete[0] != 0)
         {
             new CStaticText(HWindow, IDC_CFGREG_INCOMPLETE_TITLE, STF_BOLD);
-            SetDlgItemText(HWindow, IDC_CFGREG_INCOMPLETE_TITLE, LoadStr(IDS_SLGINCOMPLETE_TITLE));
-            SetDlgItemText(HWindow, IDC_CFGREG_INCOMPLETE_TEXT, LoadStr(IDS_SLGINCOMPLETE_TEXT));
-            SetDlgItemText(HWindow, IDC_CFGREG_INCOMPLETE_URL, IsSLGIncomplete);
+            SalSetDlgItemTextU8(HWindow, IDC_CFGREG_INCOMPLETE_TITLE, LoadStrU8(IDS_SLGINCOMPLETE_TITLE));
+            SalSetDlgItemTextU8(HWindow, IDC_CFGREG_INCOMPLETE_TEXT, LoadStrU8(IDS_SLGINCOMPLETE_TEXT));
+            SalSetDlgItemTextU8(HWindow, IDC_CFGREG_INCOMPLETE_URL, IsSLGIncomplete);
             CHyperLink* hl = new CHyperLink(HWindow, IDC_CFGREG_INCOMPLETE_URL);
             hl->SetActionOpen(IsSLGIncomplete);
         }
@@ -1189,7 +1189,7 @@ void CCfgPageView::Transfer(CTransferInfo& ti)
         ConfigDpi = GetSystemDPI();
 
         DisableNotification = TRUE;
-        char buff[20];
+        char buff[200];
         int i;
         for (i = 0; i < VIEW_TEMPLATES_COUNT; i++)
         {
@@ -1198,34 +1198,34 @@ void CCfgPageView::Transfer(CTransferInfo& ti)
             lvi.iItem = i;
             lvi.iSubItem = 0;
             lvi.state = 0;
-            ListView_InsertItem(HListView, &lvi);
+            SalListViewInsertItemU8(HListView, &lvi);
             SalListViewSetItemTextU8(HListView, i, 0, Config.Items[i].Name); // name is UTF-8 (feature 005)
 
             switch (Config.Items[i].Mode)
             {
             case VIEW_MODE_TREE:
-                lstrcpy(buff, LoadStr(IDS_TREE_VIEW_NAME));
+                lstrcpy(buff, LoadStrU8(IDS_TREE_VIEW_NAME));
                 break;
             case VIEW_MODE_BRIEF:
-                lstrcpy(buff, LoadStr(IDS_BRIEF_VIEW_NAME));
+                lstrcpy(buff, LoadStrU8(IDS_BRIEF_VIEW_NAME));
                 break;
             case VIEW_MODE_DETAILED:
-                lstrcpy(buff, LoadStr(IDS_DETAILED_VIEW_NAME));
+                lstrcpy(buff, LoadStrU8(IDS_DETAILED_VIEW_NAME));
                 break;
             case VIEW_MODE_ICONS:
-                lstrcpy(buff, LoadStr(IDS_ICONS_VIEW_NAME));
+                lstrcpy(buff, LoadStrU8(IDS_ICONS_VIEW_NAME));
                 break;
             case VIEW_MODE_THUMBNAILS:
-                lstrcpy(buff, LoadStr(IDS_THUMBNAILS_VIEW_NAME));
+                lstrcpy(buff, LoadStrU8(IDS_THUMBNAILS_VIEW_NAME));
                 break;
             case VIEW_MODE_TILES:
-                lstrcpy(buff, LoadStr(IDS_TILES_VIEW_NAME));
+                lstrcpy(buff, LoadStrU8(IDS_TILES_VIEW_NAME));
                 break;
             }
-            ListView_SetItemText(HListView, i, 1, buff);
+            SalListViewSetItemTextU8(HListView, i, 1, buff);
 
             sprintf(buff, "Alt+%d", i < VIEW_TEMPLATES_COUNT - 1 ? i + 1 : 0);
-            ListView_SetItemText(HListView, i, 2, buff);
+            SalListViewSetItemTextU8(HListView, i, 2, buff);
         }
         // set column widths
         ListView_SetColumnWidth(HListView, 0, LVSCW_AUTOSIZE_USEHEADER);
@@ -1295,8 +1295,8 @@ void CCfgPageView::LoadControls()
             lvi.iItem = i;
             lvi.iSubItem = 0;
             lvi.state = 0;
-            lvi.pszText = LoadStr(CFGP2ResID[i]);
-            ListView_InsertItem(HListView2, &lvi);
+            lvi.pszText = LoadStrU8(CFGP2ResID[i]);
+            SalListViewInsertItemU8(HListView2, &lvi);
         }
         ListView_SetItemState(HListView2, 0, LVIS_FOCUSED | LVIS_SELECTED, LVIS_FOCUSED | LVIS_SELECTED);
         ListView_SetColumnWidth(HListView2, 0, LVSCW_AUTOSIZE_USEHEADER);
@@ -1452,7 +1452,7 @@ void CCfgPageView::OnDelete()
     {
         Config.Items[index].Name[0] = 0;
         char buff[] = "";
-        ListView_SetItemText(HListView, index, 0, buff);
+        SalListViewSetItemTextU8(HListView, index, 0, buff);
         LoadControls();
     }
     EnableHeader();
@@ -1527,31 +1527,31 @@ CCfgPageView::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         // fill the list view with Name, Mode and HotKey columns
         LVCOLUMN lvc;
         lvc.mask = LVCF_TEXT | LVCF_WIDTH | LVCF_FMT;
-        lvc.pszText = LoadStr(IDS_HOTPATH_NAME);
+        lvc.pszText = LoadStrU8(IDS_HOTPATH_NAME);
         lvc.cx = 1; // dummy
         lvc.fmt = LVCFMT_LEFT;
         lvc.iSubItem = 0;
-        ListView_InsertColumn(HListView, 0, &lvc);
+        SalListViewInsertColumnU8(HListView, 0, &lvc);
 
         lvc.mask |= LVCF_SUBITEM;
-        lvc.pszText = LoadStr(IDS_VIEW_MODE);
+        lvc.pszText = LoadStrU8(IDS_VIEW_MODE);
         lvc.iSubItem = 1;
-        ListView_InsertColumn(HListView, 1, &lvc);
+        SalListViewInsertColumnU8(HListView, 1, &lvc);
         ListView_SetColumnWidth(HListView, 1, LVSCW_AUTOSIZE_USEHEADER);
 
         lvc.mask |= LVCF_SUBITEM;
-        lvc.pszText = LoadStr(IDS_HOTPATH_HOTKEY);
+        lvc.pszText = LoadStrU8(IDS_HOTPATH_HOTKEY);
         lvc.iSubItem = 2;
-        ListView_InsertColumn(HListView, 2, &lvc);
+        SalListViewInsertColumnU8(HListView, 2, &lvc);
         ListView_SetColumnWidth(HListView, 2, LVSCW_AUTOSIZE_USEHEADER);
 
         // insert the Name column into the list view with columns
         GetClientRect(HListView2, &r);
         lvc.mask = LVCF_TEXT | LVCF_WIDTH | LVCF_FMT;
-        lvc.pszText = LoadStr(IDS_COLUMN_NAME);
+        lvc.pszText = LoadStrU8(IDS_COLUMN_NAME);
         lvc.fmt = LVCFMT_LEFT;
         lvc.iSubItem = 0;
-        ListView_InsertColumn(HListView2, 0, &lvc);
+        SalListViewInsertColumnU8(HListView2, 0, &lvc);
 
         // dialog elements should stretch with the dialog size, set split controls
         ElasticVerticalLayout(2, IDC_VIEW_LIST, IDC_VIEW_LIST2);
@@ -1735,7 +1735,7 @@ CCfgPageView::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     if ((int)strlen(name) >= VIEW_NAME_MAX)
                     {
                         free(nameAlloc);
-                        SalMessageBox(HWindow, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_ERRORTITLE),
+                        SalMessageBox(HWindow, LoadStrU8(IDS_TOOLONGPATH), LoadStrU8(IDS_ERRORTITLE),
                                       MB_OK | MB_ICONEXCLAMATION);
                         break; // nothing stored, the row keeps its name
                     }
@@ -1870,7 +1870,7 @@ void CCfgPageViewer::Validate(CTransferInfo& ti)
     ti.EditLine(IDC_TABSIZE, dummy);
     if (dummy <= 0 || dummy > 30)
     {
-        SalMessageBox(HWindow, LoadStr(IDS_BADTABSIZE), LoadStr(IDS_ERRORTITLE),
+        SalMessageBox(HWindow, LoadStrU8(IDS_BADTABSIZE), LoadStrU8(IDS_ERRORTITLE),
                       MB_OK | MB_ICONEXCLAMATION);
         ti.ErrorOn(IDC_TABSIZE);
     }
@@ -1887,7 +1887,7 @@ void CCfgPageViewer::Validate(CTransferInfo& ti)
         int errorPos;
         if (!Configuration.TextModeMasks.PrepareMasks(errorPos))
         {
-            SalMessageBox(HWindow, LoadStr(IDS_INCORRECTSYNTAX), LoadStr(IDS_ERRORTITLE),
+            SalMessageBox(HWindow, LoadStrU8(IDS_INCORRECTSYNTAX), LoadStrU8(IDS_ERRORTITLE),
                           MB_OK | MB_ICONEXCLAMATION);
             SetFocus(GetDlgItem(HWindow, IDC_VIEW_INTEXT));
             SendMessage(GetDlgItem(HWindow, IDC_VIEW_INTEXT), EM_SETSEL, errorPos, errorPos + 1);
@@ -1907,7 +1907,7 @@ void CCfgPageViewer::Validate(CTransferInfo& ti)
         int errorPos;
         if (!Configuration.HexModeMasks.PrepareMasks(errorPos))
         {
-            SalMessageBox(HWindow, LoadStr(IDS_INCORRECTSYNTAX), LoadStr(IDS_ERRORTITLE),
+            SalMessageBox(HWindow, LoadStrU8(IDS_INCORRECTSYNTAX), LoadStrU8(IDS_ERRORTITLE),
                           MB_OK | MB_ICONEXCLAMATION);
             SetFocus(GetDlgItem(HWindow, IDC_VIEW_INHEX));
             SendMessage(GetDlgItem(HWindow, IDC_VIEW_INHEX), EM_SETSEL, errorPos, errorPos + 1);
@@ -2000,11 +2000,11 @@ void CCfgPageViewer::LoadControls()
     HFont = HANDLES(CreateFontIndirect(&logFont));
     SendMessage(hEdit, WM_SETFONT, (WPARAM)HFont, MAKELPARAM(TRUE, 0));
     char buf[LF_FACESIZE + 200];
-    _snprintf_s(buf, _TRUNCATE, LoadStr(IDS_FONTDESCRIPTION),
+    _snprintf_s(buf, _TRUNCATE, LoadStrU8(IDS_FONTDESCRIPTION),
                 MulDiv(-origHeight, 72, fontDpi),
                 LocalViewerLogFont.lfFaceName,
-                LoadStr(LocalUseCustomViewerFont ? IDS_FONTDESCRIPTION_CST : IDS_FONTDESCRIPTION_DEF));
-    SetWindowText(hEdit, buf);
+                LoadStrU8(LocalUseCustomViewerFont ? IDS_FONTDESCRIPTION_CST : IDS_FONTDESCRIPTION_DEF));
+    SalSetWindowTextU8(hEdit, buf);
 }
 
 INT_PTR
@@ -2047,8 +2047,8 @@ MENU_TEMPLATE_ITEM CfgPageViewerMenu[] =
 */
                 HMENU hMenu = CreatePopupMenu();
                 BOOL cstFont = LocalUseCustomViewerFont;
-                InsertMenu(hMenu, 0xFFFFFFFF, cstFont ? 0 : MF_CHECKED | MF_BYCOMMAND | MF_STRING, 1, LoadStr(IDS_USEDEFAULTFONT));
-                InsertMenu(hMenu, 0xFFFFFFFF, cstFont ? MF_CHECKED : 0 | MF_BYCOMMAND | MF_STRING, 2, LoadStr(IDS_USECUSTOMFONT));
+                SalInsertMenuU8(hMenu, 0xFFFFFFFF, cstFont ? 0 : MF_CHECKED | MF_BYCOMMAND | MF_STRING, 1, LoadStrU8(IDS_USEDEFAULTFONT));
+                SalInsertMenuU8(hMenu, 0xFFFFFFFF, cstFont ? MF_CHECKED : 0 | MF_BYCOMMAND | MF_STRING, 2, LoadStrU8(IDS_USECUSTOMFONT));
 
                 TPMPARAMS tpmPar;
                 tpmPar.cbSize = sizeof(tpmPar);
@@ -2106,11 +2106,11 @@ MENU_TEMPLATE_ITEM CfgPageViewerMenu[] =
                     BOOL normal = button == NormalText;
                     BOOL checkedDefaultFg = GetFValue(TmpColors[normal ? VIEWER_FG_NORMAL : VIEWER_FG_SELECTED]) & SCF_DEFAULT;
                     BOOL checkedDefaultBk = GetFValue(TmpColors[normal ? VIEWER_BK_NORMAL : VIEWER_BK_SELECTED]) & SCF_DEFAULT;
-                    InsertMenu(hMenu, 0xFFFFFFFF, checkedDefaultFg ? 0 : MF_CHECKED | MF_BYCOMMAND | MF_STRING, 1, LoadStr(IDS_SETCOLOR_CUSTOM_FG));
-                    InsertMenu(hMenu, 0xFFFFFFFF, checkedDefaultFg ? MF_CHECKED : 0 | MF_BYCOMMAND | MF_STRING, 2, LoadStr(IDS_SETCOLOR_SYSTEM_FG));
-                    InsertMenu(hMenu, 0xFFFFFFFF, MF_BYCOMMAND | MF_SEPARATOR, 0, NULL);
-                    InsertMenu(hMenu, 0xFFFFFFFF, checkedDefaultBk ? 0 : MF_CHECKED | MF_BYCOMMAND | MF_STRING, 3, LoadStr(IDS_SETCOLOR_CUSTOM_BK));
-                    InsertMenu(hMenu, 0xFFFFFFFF, checkedDefaultBk ? MF_CHECKED : 0 | MF_BYCOMMAND | MF_STRING, 4, LoadStr(IDS_SETCOLOR_SYSTEM_BK));
+                    SalInsertMenuU8(hMenu, 0xFFFFFFFF, checkedDefaultFg ? 0 : MF_CHECKED | MF_BYCOMMAND | MF_STRING, 1, LoadStrU8(IDS_SETCOLOR_CUSTOM_FG));
+                    SalInsertMenuU8(hMenu, 0xFFFFFFFF, checkedDefaultFg ? MF_CHECKED : 0 | MF_BYCOMMAND | MF_STRING, 2, LoadStrU8(IDS_SETCOLOR_SYSTEM_FG));
+                    SalInsertMenuU8(hMenu, 0xFFFFFFFF, MF_BYCOMMAND | MF_SEPARATOR, 0, NULL);
+                    SalInsertMenuU8(hMenu, 0xFFFFFFFF, checkedDefaultBk ? 0 : MF_CHECKED | MF_BYCOMMAND | MF_STRING, 3, LoadStrU8(IDS_SETCOLOR_CUSTOM_BK));
+                    SalInsertMenuU8(hMenu, 0xFFFFFFFF, checkedDefaultBk ? MF_CHECKED : 0 | MF_BYCOMMAND | MF_STRING, 4, LoadStrU8(IDS_SETCOLOR_SYSTEM_BK));
 
                     //            int i;
                     //            for (i = 0; i < 4; i++)
@@ -2251,7 +2251,7 @@ void CCfgPageUserMenu::Validate(CTransferInfo& ti)
         if (tooLongID != 0)
         {
             EditLB->SetCurSel(i);
-            SalMessageBox(HWindow, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+            SalMessageBox(HWindow, LoadStrU8(IDS_TOOLONGPATH), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
             ti.ErrorOn(tooLongID);
             return;
         }
@@ -2305,7 +2305,7 @@ void CCfgPageUserMenu::Transfer(CTransferInfo& ti)
                                                                    UserMenuIconBkgndReader.HasSysColorsChanged())) // after a system color change copying icons is not enough, they must be reloaded (the dialog does not handle icon color changes, icons might appear "broken")
         {
             // feature 516 (review 4): the menu stays as it was - said, not silent
-            SalMessageBox(HWindow, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStr(IDS_ERRORTITLE),
+            SalMessageBox(HWindow, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStrU8(IDS_ERRORTITLE),
                           MB_OK | MB_ICONEXCLAMATION);
         }
     }
@@ -2329,7 +2329,7 @@ void EnableDlgWindow(HWND hDialog, int resID, BOOL enable, BOOL clear = FALSE)
         className[0] = 0;
         GetClassName(hChild, className, 30);
         if (StrICmp(className, "edit") == 0)
-            SetWindowText(hChild, "");
+            SalSetWindowTextU8(hChild, "");
         else if (StrICmp(className, "button") == 0)
             SendMessage(hChild, BM_SETCHECK, BST_UNCHECKED, 0);
     }
@@ -2531,7 +2531,7 @@ CCfgPageUserMenu::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     {
                         // user checked the Submenu checkbox; add a closing item
                         static char emptyBuffer[] = "";
-                        CUserMenuItem* item = new CUserMenuItem(LoadStr(IDS_ENDUSERSUBMENU), emptyBuffer, emptyBuffer, emptyBuffer, emptyBuffer,
+                        CUserMenuItem* item = new CUserMenuItem(LoadStrU8(IDS_ENDUSERSUBMENU), emptyBuffer, emptyBuffer, emptyBuffer, emptyBuffer,
                                                                 FALSE, FALSE, FALSE, FALSE, umitSubmenuEnd, NULL);
                         if (item == NULL)
                             return 0;
@@ -3003,7 +3003,7 @@ void CCfgPageHotPath::Validate(CTransferInfo& ti)
                 SetCursor(hOldCur);
                 ListView_SetItemState(HListView, i, LVIS_SELECTED, LVIS_SELECTED);
                 ListView_EnsureVisible(HListView, i, FALSE);
-                SalMessageBox(HWindow, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                SalMessageBox(HWindow, LoadStrU8(IDS_TOOLONGPATH), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
                 ti.ErrorOn(tooLongID);
                 return;
             }
@@ -3033,8 +3033,8 @@ void CCfgPageHotPath::Validate(CTransferInfo& ti)
             {
                 // feature 047: a name without a path is invalid
                 SetCursor(hOldCur);
-                SalMessageBox(HWindow, LoadStr(IDS_HOTPATH_NAMEWITHOUTPATH),
-                              LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                SalMessageBox(HWindow, LoadStrU8(IDS_HOTPATH_NAMEWITHOUTPATH),
+                              LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
                 ListView_SetItemState(HListView, i, LVIS_SELECTED, LVIS_SELECTED);
                 ListView_EnsureVisible(HListView, i, FALSE);
                 ti.ErrorOn(IDC_HOTPATH_PATH);
@@ -3064,7 +3064,7 @@ void CCfgPageHotPath::Transfer(CTransferInfo& ti)
 
         int index = 0;
         DisableNotification = TRUE;
-        char buff[20];
+        char buff[200];
         CSalHeapString name;
         int i;
         for (i = 0; i < HOT_PATHS_COUNT; i++)
@@ -3076,7 +3076,7 @@ void CCfgPageHotPath::Transfer(CTransferInfo& ti)
             lvi.state = 0;
             lvi.iImage = Config->GetIconIndex(i);
             Config->GetDisplayNameAlloc(i, name); // feature 047: name, else path (feature 525: whole)
-            ListView_InsertItem(HListView, &lvi);
+            SalListViewInsertItemU8(HListView, &lvi);
             SalListViewSetItemTextU8(HListView, i, 0, name.Text()); // hot-path name is UTF-8 (feature 005)
 
             UINT state = INDEXTOSTATEIMAGEMASK((Config->GetVisible(i) ? 2 : 1));
@@ -3084,8 +3084,8 @@ void CCfgPageHotPath::Transfer(CTransferInfo& ti)
 
             if (i < 10)
             {
-                sprintf(buff, "%s+%d", LoadStr(IDS_CTRL), i < 9 ? i + 1 : 0);
-                ListView_SetItemText(HListView, i, 1, buff);
+                sprintf(buff, "%s+%d", LoadStrU8(IDS_CTRL), i < 9 ? i + 1 : 0);
+                SalListViewSetItemTextU8(HListView, i, 1, buff);
             }
         }
 
@@ -3139,7 +3139,7 @@ void CCfgPageHotPath::LoadControls()
         free(nameW);
     }
     else // not valid UTF-8 (transitional): keep the legacy name
-        SetDlgItemText(HWindow, IDC_HOTPATH_NAME, name);
+        SalSetDlgItemTextU8(HWindow, IDC_HOTPATH_NAME, name);
 
     SendDlgItemMessage(HWindow, IDC_HOTPATH_PATH, EM_LIMITTEXT, HOTPATHITEM_MAXPATH - 1, 0);
     WCHAR* pathW = SalU8ToWAlloc(path); // the path is UTF-8 (feature 004)
@@ -3149,7 +3149,7 @@ void CCfgPageHotPath::LoadControls()
         free(pathW);
     }
     else // not valid UTF-8 (transitional): keep the legacy path
-        SetDlgItemText(HWindow, IDC_HOTPATH_PATH, path);
+        SalSetDlgItemTextU8(HWindow, IDC_HOTPATH_PATH, path);
 
     DisableNotification = FALSE;
     EnableControls();
@@ -3173,7 +3173,7 @@ void CCfgPageHotPath::SetItemIcon(int index, int iconIndex)
     lvi.iItem = index;
     lvi.iSubItem = 0;
     lvi.iImage = iconIndex;
-    ListView_SetItem(HListView, &lvi);
+    SalListViewSetItemU8(HListView, &lvi);
 }
 
 void CCfgPageHotPath::StoreControls()
@@ -3256,7 +3256,7 @@ void CCfgPageHotPath::OnDelete()
         Config->Set(index, "", "", TRUE);
         Config->SetIconIndex(index, 0);
         char buffEmpty[] = "";
-        ListView_SetItemText(HListView, index, 0, buffEmpty);
+        SalListViewSetItemTextU8(HListView, index, 0, buffEmpty);
         ListView_SetItemState(HListView, index, INDEXTOSTATEIMAGEMASK(2), LVIS_STATEIMAGEMASK);
         SetItemIcon(index, 0);
         LoadControls();
@@ -3345,16 +3345,16 @@ CCfgPageHotPath::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         // fill the list view with the Name and HotKey columns
         LVCOLUMN lvc;
         lvc.mask = LVCF_TEXT | LVCF_WIDTH | LVCF_FMT;
-        lvc.pszText = LoadStr(IDS_HOTPATH_NAME);
+        lvc.pszText = LoadStrU8(IDS_HOTPATH_NAME);
         lvc.cx = 1;
         lvc.fmt = LVCFMT_LEFT;
-        ListView_InsertColumn(HListView, 0, &lvc);
+        SalListViewInsertColumnU8(HListView, 0, &lvc);
 
         lvc.mask |= LVCF_SUBITEM;
-        lvc.pszText = LoadStr(IDS_HOTPATH_HOTKEY);
+        lvc.pszText = LoadStrU8(IDS_HOTPATH_HOTKEY);
         lvc.cx = 1;
         lvc.iSubItem = 1;
-        ListView_InsertColumn(HListView, 1, &lvc);
+        SalListViewInsertColumnU8(HListView, 1, &lvc);
 
         ChangeToArrowButton(HWindow, IDC_HOTPATH_BROWSE);
 
@@ -3660,7 +3660,7 @@ void CCfgPageSystem::Validate(CTransferInfo& ti)
         int errorPos;
         if (!Configuration.RecycleMasks.PrepareMasks(errorPos))
         {
-            SalMessageBox(HWindow, LoadStr(IDS_INCORRECTSYNTAX), LoadStr(IDS_ERRORTITLE),
+            SalMessageBox(HWindow, LoadStrU8(IDS_INCORRECTSYNTAX), LoadStrU8(IDS_ERRORTITLE),
                           MB_OK | MB_ICONEXCLAMATION);
             SetFocus(GetDlgItem(HWindow, IDE_RECYCLEMASKS));
             SendMessage(GetDlgItem(HWindow, IDE_RECYCLEMASKS), EM_SETSEL, errorPos, errorPos + 1);
@@ -3831,14 +3831,14 @@ void CCfgPageColors::Transfer(CTransferInfo& ti)
 
         int schemes[5] = {IDS_COLORSCHEME_SALAMANDER, IDS_COLORSCHEME_EXPLORER, IDS_COLORSCHEME_NORTON, IDS_COLORSCHEME_NAVIGATOR, IDS_COLORSCHEME_CUSTOM};
         for (i = 0; i < 5; i++)
-            SendMessage(HScheme, CB_ADDSTRING, 0, (LPARAM)LoadStr(schemes[i]));
+            SalSendTextU8(HScheme, CB_ADDSTRING, 0, LoadStrU8(schemes[i]));
 
         for (i = 0; i < PAGE7DATA_COUNT; i++)
-            SendMessage(HItem, CB_ADDSTRING, 0, (LPARAM)LoadStr(Page7Data[i].ItemLabel));
+            SalSendTextU8(HItem, CB_ADDSTRING, 0, LoadStrU8(Page7Data[i].ItemLabel));
 
         int labels[CFG_COLORS_BUTTONS] = {IDS_COLORLABEL_NORMAL, IDS_COLORLABEL_FOCUSED, IDS_COLORLABEL_SELECTED, IDS_COLORLABEL_FOCUSEDSELECTED, IDS_COLORLABEL_HIGHLIGHTED};
         for (i = 0; i < CFG_COLORS_BUTTONS; i++)
-            SetDlgItemText(HWindow, CConfigurationPage7Masks[i], LoadStr(labels[i]));
+            SalSetDlgItemTextU8(HWindow, CConfigurationPage7Masks[i], LoadStrU8(labels[i]));
 
         int index = 4; // custom
         if (SchemeColors == SalamanderColors)
@@ -3922,10 +3922,10 @@ void CCfgPageColors::LoadColors()
         CConfigurationPage7SubData* subData = &data->Items[i];
         const char* label;
         if (subData->Label != 0)
-            label = LoadStr(subData->Label);
+            label = LoadStrU8(subData->Label);
         else
             label = "";
-        SetDlgItemText(HWindow, CConfigurationPage7Items[i], label);
+        SalSetDlgItemTextU8(HWindow, CConfigurationPage7Items[i], label);
         if (subData->Label != 0)
         {
             if (subData->Flags & CFG7F_SINGLECOLOR)
@@ -4052,7 +4052,7 @@ void CCfgPageColors::Validate(CTransferInfo& ti)
             if (!masks.PrepareMasks(errorPos1))
             {
                 EditLB->SetCurSel(i);
-                SalMessageBox(HWindow, LoadStr(IDS_INCORRECTSYNTAX), LoadStr(IDS_ERRORTITLE),
+                SalMessageBox(HWindow, LoadStrU8(IDS_INCORRECTSYNTAX), LoadStrU8(IDS_ERRORTITLE),
                               MB_OK | MB_ICONEXCLAMATION);
                 ti.ErrorOn(IDC_C_LIST);
                 PostMessage(HWindow, WM_USER_EDIT, errorPos1, errorPos1 + 1);
@@ -4255,10 +4255,10 @@ MENU_TEMPLATE_ITEM CfgPageColorsMenu1[] =
   {MNTT_PE, 0
 };
 */
-                InsertMenu(hMenu, 0xFFFFFFFF, checkedDefaultFg ? 0 : MF_CHECKED | MF_BYCOMMAND | MF_STRING, 1, LoadStr(IDS_SETCOLOR_CUSTOM));
-                InsertMenu(hMenu, 0xFFFFFFFF, checkedDefaultFg ? MF_CHECKED : 0 | MF_BYCOMMAND | MF_STRING | enabledFg ? 0
+                SalInsertMenuU8(hMenu, 0xFFFFFFFF, checkedDefaultFg ? 0 : MF_CHECKED | MF_BYCOMMAND | MF_STRING, 1, LoadStrU8(IDS_SETCOLOR_CUSTOM));
+                SalInsertMenuU8(hMenu, 0xFFFFFFFF, checkedDefaultFg ? MF_CHECKED : 0 | MF_BYCOMMAND | MF_STRING | enabledFg ? 0
                                                                                                                        : MF_GRAYED,
-                           2, LoadStr(IDS_SETCOLOR_SYSTEM));
+                           2, LoadStrU8(IDS_SETCOLOR_SYSTEM));
                 maxCmd = 2;
             }
             else
@@ -4284,17 +4284,17 @@ MENU_TEMPLATE_ITEM CfgPageColorsMenu3[] =
   {MNTT_PE, 0
 };
 */
-                InsertMenu(hMenu, 0xFFFFFFFF, checkedDefaultFg ? 0 : MF_CHECKED | MF_BYCOMMAND | MF_STRING, 1, LoadStr(IDS_SETCOLOR_CUSTOM_FG));
+                SalInsertMenuU8(hMenu, 0xFFFFFFFF, checkedDefaultFg ? 0 : MF_CHECKED | MF_BYCOMMAND | MF_STRING, 1, LoadStrU8(IDS_SETCOLOR_CUSTOM_FG));
                 int textResID = (item || id == IDC_C_MASK5_C) ? IDS_SETCOLOR_SYSTEM_FG : IDS_SETCOLOR_DEFAULT_FG;
-                InsertMenu(hMenu, 0xFFFFFFFF, checkedDefaultFg ? MF_CHECKED : 0 | MF_BYCOMMAND | MF_STRING | enabledFg ? 0
+                SalInsertMenuU8(hMenu, 0xFFFFFFFF, checkedDefaultFg ? MF_CHECKED : 0 | MF_BYCOMMAND | MF_STRING | enabledFg ? 0
                                                                                                                        : MF_GRAYED,
-                           2, LoadStr(textResID));
-                InsertMenu(hMenu, 0xFFFFFFFF, MF_BYCOMMAND | MF_SEPARATOR, 0, NULL);
-                InsertMenu(hMenu, 0xFFFFFFFF, checkedDefaultBk ? 0 : MF_CHECKED | MF_BYCOMMAND | MF_STRING, 3, LoadStr(IDS_SETCOLOR_CUSTOM_BK));
+                           2, LoadStrU8(textResID));
+                SalInsertMenuU8(hMenu, 0xFFFFFFFF, MF_BYCOMMAND | MF_SEPARATOR, 0, NULL);
+                SalInsertMenuU8(hMenu, 0xFFFFFFFF, checkedDefaultBk ? 0 : MF_CHECKED | MF_BYCOMMAND | MF_STRING, 3, LoadStrU8(IDS_SETCOLOR_CUSTOM_BK));
                 textResID = (item || id == IDC_C_MASK5_C) ? IDS_SETCOLOR_SYSTEM_BK : IDS_SETCOLOR_DEFAULT_BK;
-                InsertMenu(hMenu, 0xFFFFFFFF, checkedDefaultBk ? MF_CHECKED : 0 | MF_BYCOMMAND | MF_STRING | enabledBk ? 0
+                SalInsertMenuU8(hMenu, 0xFFFFFFFF, checkedDefaultBk ? MF_CHECKED : 0 | MF_BYCOMMAND | MF_STRING | enabledBk ? 0
                                                                                                                        : MF_GRAYED,
-                           4, LoadStr(textResID));
+                           4, LoadStrU8(textResID));
                 maxCmd = 4;
             }
 
@@ -4606,11 +4606,11 @@ CCfgPageHistory::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         {
         case IDC_HISTORY_CLEARHISTORY:
         {
-            if (SalMessageBox(HWindow, LoadStr(IDS_CLEARHISTORY_CNFRM), LoadStr(IDS_QUESTION),
+            if (SalMessageBox(HWindow, LoadStrU8(IDS_CLEARHISTORY_CNFRM), LoadStrU8(IDS_QUESTION),
                               MB_YESNO | MB_ICONQUESTION) == IDYES)
             {
                 OnClearHistory();
-                SalMessageBox(HWindow, LoadStr(IDS_HISTORY_WAS_CLEARED), LoadStr(IDS_INFOTITLE),
+                SalMessageBox(HWindow, LoadStrU8(IDS_HISTORY_WAS_CLEARED), LoadStrU8(IDS_INFOTITLE),
                               MB_OK | MB_ICONINFORMATION);
             }
             return 0;
@@ -4671,11 +4671,11 @@ void CCfgPageCmdShell::FillPresetCombo()
     SendMessage(combo, CB_RESETCONTENT, 0, 0);
     for (int i = 0; i < sspCount; i++)
     {
-        char text[400];
-        lstrcpyn(text, LoadStr(GetCommandShellPresetNameResID(i)), 300);
+        char text[1000];
+        lstrcpyn(text, LoadStrU8(GetCommandShellPresetNameResID(i)), 600);
         if (i < sspCustom && !Found[i])
-            lstrcat(text, LoadStr(IDS_CMDSHELL_NOTFOUND)); // visibly marked, refused by Validate
-        SendMessage(combo, CB_ADDSTRING, 0, (LPARAM)text);
+            lstrcat(text, LoadStrU8(IDS_CMDSHELL_NOTFOUND)); // visibly marked, refused by Validate
+        SalSendTextU8(combo, CB_ADDSTRING, 0, text);
     }
 }
 
@@ -4809,7 +4809,7 @@ void CCfgPageCmdShell::Validate(CTransferInfo& ti)
     {
         if (!Found[sel]) // US3: a preset that is not installed cannot be confirmed
         {
-            SalMessageBox(HWindow, LoadStr(IDS_CMDSHELL_PRESETNOTFOUND), LoadStr(IDS_ERRORTITLE),
+            SalMessageBox(HWindow, LoadStrU8(IDS_CMDSHELL_PRESETNOTFOUND), LoadStrU8(IDS_ERRORTITLE),
                           MB_OK | MB_ICONEXCLAMATION);
             ti.ErrorOn(IDC_CMDSHELL_PRESET);
         }
@@ -4831,7 +4831,7 @@ void CCfgPageCmdShell::Validate(CTransferInfo& ti)
     BOOL ok;
     if (*s == 0)
     {
-        SalMessageBox(HWindow, LoadStr(IDS_CMDSHELL_PROGRAMREQUIRED), LoadStr(IDS_ERRORTITLE),
+        SalMessageBox(HWindow, LoadStrU8(IDS_CMDSHELL_PROGRAMREQUIRED), LoadStrU8(IDS_ERRORTITLE),
                       MB_OK | MB_ICONEXCLAMATION);
         ok = FALSE;
     }

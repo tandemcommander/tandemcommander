@@ -208,7 +208,7 @@ void CProgressBar::Paint(HDC hDC)
             r.right = 1;
         if (r.right > Width - 1)
             r.right = Width - 1;
-        ExtTextOut(hMemDC, 0, 0, ETO_OPAQUE, &r, "", 0, NULL);
+        ExtTextOutW(hMemDC, 0, 0, ETO_OPAQUE, &r, NULL, 0, NULL);
 
         SetBkColor(hMemDC, GetCOLORREF(CurrentColors[PROGRESS_BK_SELECTED]));
         r.left = 1 + mid - midW;
@@ -221,7 +221,7 @@ void CProgressBar::Paint(HDC hDC)
             r.right = 1;
         if (r.right > Width - 1)
             r.right = Width - 1;
-        ExtTextOut(hMemDC, 0, 0, ETO_OPAQUE, &r, "", 0, NULL);
+        ExtTextOutW(hMemDC, 0, 0, ETO_OPAQUE, &r, NULL, 0, NULL);
 
         SetBkColor(hMemDC, GetCOLORREF(CurrentColors[PROGRESS_BK_NORMAL]));
         r.left = 1 + mid + midW;
@@ -234,7 +234,7 @@ void CProgressBar::Paint(HDC hDC)
             r.right = 1;
         if (r.right > Width - 1)
             r.right = Width - 1;
-        ExtTextOut(hMemDC, 0, 0, ETO_OPAQUE, &r, "", 0, NULL);
+        ExtTextOutW(hMemDC, 0, 0, ETO_OPAQUE, &r, NULL, 0, NULL);
 
         SetBkColor(hMemDC, oldBkColor);
     }
@@ -265,7 +265,7 @@ void CProgressBar::Paint(HDC hDC)
         if (progressW != NULL)
             GetTextExtentPoint32W(hMemDC, progressW, progressWLen, &sz);
         else
-            SalGetTextExtentPoint32Acp(hMemDC, progress, progressLen, &sz);
+            SalGetTextExtentPoint32U8(hMemDC, progress, progressLen, &sz);
 
         // text position -- centered in both axes
         int x = (Width - sz.cx) / 2;
@@ -285,7 +285,7 @@ void CProgressBar::Paint(HDC hDC)
         if (progressW != NULL)
             ExtTextOutW(hMemDC, x, y, ETO_OPAQUE | ETO_CLIPPED, &r, progressW, progressWLen, NULL);
         else
-            SalExtTextOutAcp(hMemDC, x, y, ETO_OPAQUE | ETO_CLIPPED, &r, progress, progressLen);
+            SalExtTextOutU8(hMemDC, x, y, ETO_OPAQUE | ETO_CLIPPED, &r, progress, progressLen);
 
         // right part of the progress (NORMAL)
         r.left = r.right;
@@ -296,7 +296,7 @@ void CProgressBar::Paint(HDC hDC)
         if (progressW != NULL)
             ExtTextOutW(hMemDC, x, y, ETO_OPAQUE | ETO_CLIPPED, &r, progressW, progressWLen, NULL);
         else
-            SalExtTextOutAcp(hMemDC, x, y, ETO_OPAQUE | ETO_CLIPPED, &r, progress, progressLen);
+            SalExtTextOutU8(hMemDC, x, y, ETO_OPAQUE | ETO_CLIPPED, &r, progress, progressLen);
         SetTextColor(hMemDC, oldTextColor);
         SetBkColor(hMemDC, oldBkColor);
         free(progressW);
@@ -481,8 +481,8 @@ CProgressBar::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 // CStaticText
 //
 
-CStaticText::CStaticText(HWND hDlg, int ctrlID, DWORD flags)
-    : CWindow(hDlg, ctrlID, ooAllocated)
+CStaticText::CStaticText(HWND hDlg, int ctrlID, DWORD flags, BOOL unicode)
+    : CWindow(hDlg, ctrlID, ooAllocated, unicode)
 {
     if ((flags & STF_HANDLEPREFIX) && ((flags & STF_END_ELLIPSIS) || (flags & STF_PATH_ELLIPSIS)))
     {
@@ -551,11 +551,20 @@ CStaticText::CStaticText(HWND hDlg, int ctrlID, DWORD flags)
     TakeFont();
 
     // obtain the initial text of the static
-    char buff[4096];
-    CWindow::WindowProc(WM_GETTEXT, 4096, (LPARAM)buff);
-    buff[4095] = 0; // just to be sure...
-    if (buff[0] != 0)
-        SetText(buff);
+    // (feature 546: read wide - the code page lost the letters it cannot write)
+    CSalHeapArray<WCHAR, 4096> textW;
+    CSalHeapArray<char, 3 * 4096> text;
+    if (textW.Get() != NULL && text.Get() != NULL)
+    {
+        textW.Get()[0] = 0;
+        CallWindowProcW(DefWndProc, HWindow, WM_GETTEXT, 4096, (LPARAM)textW.Get());
+        textW.Get()[4095] = 0; // just to be sure...
+        // an older plug-in reads the text back (GetText): in the code page, as long as it holds every letter
+        if (textW.Get()[0] != 0 &&
+            (!unicode && SalWToACPLossless(textW.Get(), -1, text.Get(), 3 * 4096) ||
+             SalWToU8(textW.Get(), -1, text.Get(), 3 * 4096) != 0))
+            SetText(text.Get());
+    }
 }
 
 void CStaticText::TakeFont()
@@ -662,6 +671,21 @@ BOOL CStaticText::SetText(const char* text)
     InvalidateRect(HWindow, NULL, FALSE);
     UpdateWindow(HWindow);
     return TRUE;
+}
+
+BOOL CStaticText::SetTextW(const WCHAR* text)
+{
+    if (text == NULL)
+        text = L"";
+    char* u8 = SalWToU8Alloc(text);
+    if (u8 == NULL)
+    {
+        TRACE_E(LOW_MEMORY);
+        return FALSE;
+    }
+    BOOL ret = SetText(u8);
+    free(u8);
+    return ret;
 }
 
 BOOL CStaticText::SetTextToDblQuotesIfNeeded(const char* text)
@@ -1028,6 +1052,11 @@ LRESULT
 CStaticText::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
     SLOW_CALL_STACK_MESSAGE4("CStaticText::WindowProc(0x%X, 0x%IX, 0x%IX)", uMsg, wParam, lParam);
+    if (uMsg >= 0xC000 && uMsg == SalSetTextWMessage() && wParam == SAL_SETTEXTW_MAGIC) // feature 546: a whole text for a code-page window
+    {
+        SetTextW((const WCHAR*)lParam);
+        return SAL_SETTEXTW_DONE;
+    }
     switch (uMsg)
     {
     case WM_SETFONT: // feature 536: the dialog moved to another scaling
@@ -1127,13 +1156,33 @@ CStaticText::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
     case WM_SETTEXT:
     {
+        if (UnicodeWnd)
+            return SetTextW((const WCHAR*)lParam);
         return SetText((char*)lParam);
     }
+
+    case WM_GETTEXTLENGTH: // of our text, not of the one the control was created with (feature 546)
+        return Text == NULL ? 0 : UnicodeWnd ? TextLenW
+                                             : TextLen;
 
     case WM_GETTEXT:
     {
         if (Text == NULL || wParam < 2)
             return 0;
+
+        if (UnicodeWnd)
+        {
+            int lenW = TextLenW;
+            if (lenW > (int)wParam - 1)
+            {
+                lenW = (int)wParam - 1;
+                if (IS_HIGH_SURROGATE(TextW[lenW - 1])) // never half of a letter
+                    lenW--;
+            }
+            memcpy((WCHAR*)lParam, TextW, lenW * sizeof(WCHAR));
+            ((WCHAR*)lParam)[lenW] = 0;
+            return lenW;
+        }
 
         int len = (int)strlen(Text);
         if (len > (int)wParam - 1)
@@ -1344,8 +1393,8 @@ CStaticText::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 // CHyperLink
 //
 
-CHyperLink::CHyperLink(HWND hDlg, int ctrlID, DWORD flags)
-    : CStaticText(hDlg, ctrlID, flags)
+CHyperLink::CHyperLink(HWND hDlg, int ctrlID, DWORD flags, BOOL unicode)
+    : CStaticText(hDlg, ctrlID, flags, unicode)
 {
     Command = 0;
     HDialog = hDlg;
@@ -1397,7 +1446,7 @@ BOOL CHyperLink::ExecuteIt()
         if (err <= 32)
         {
             ret = FALSE;
-            SalMessageBox(HDialog, GetErrorText(err), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+            SalMessageBox(HDialog, GetErrorText(err), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
         }
     }
     if (Command != 0)
@@ -1419,7 +1468,7 @@ MENU_TEMPLATE_ITEM HyperLinkMenu[] =
 };
 */
     HMENU hMenu = CreatePopupMenu();
-    InsertMenu(hMenu, 0, MF_BYPOSITION, 1, LoadStr(IDS_COPYTOCLIPBOARD));
+    SalInsertMenuU8(hMenu, 0, MF_BYPOSITION, 1, LoadStrU8(IDS_COPYTOCLIPBOARD));
     DWORD cmd = TrackPopupMenuEx(hMenu, TPM_RETURNCMD | TPM_LEFTALIGN | TPM_RIGHTBUTTON,
                                  x, y, HWindow, NULL);
     DestroyMenu(hMenu);
@@ -1556,7 +1605,7 @@ void CColorRectangle::PaintFace(HDC hdc)
     GetClientRect(HWindow, &r);
 
     COLORREF oldBkColor = SetBkColor(hdc, Color);
-    ExtTextOut(hdc, 0, 0, ETO_OPAQUE, &r, NULL, 0, NULL);
+    ExtTextOutW(hdc, 0, 0, ETO_OPAQUE, &r, NULL, 0, NULL);
     SetBkColor(hdc, oldBkColor);
 }
 
@@ -1757,8 +1806,8 @@ CColorGraph::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 // CButton
 //
 
-CButton::CButton(HWND hDlg, int ctrlID, DWORD flags, CObjectOrigin origin)
-    : CWindow(hDlg, ctrlID, origin)
+CButton::CButton(HWND hDlg, int ctrlID, DWORD flags, CObjectOrigin origin, BOOL unicode)
+    : CWindow(hDlg, ctrlID, origin, unicode)
 {
     Flags = flags;
     DropDownPressed = FALSE;
@@ -1950,7 +1999,7 @@ void CButton::PaintFace(HDC hdc, const RECT* rect, BOOL enabled)
                     FillRect(tmpFaceBitmap.HMemDC, &fillR, ThemeSysColorBrush(COLOR_BTNFACE));
                     DrawIcon(tmpFaceBitmap.HMemDC, 0, 0, hIcon);
                     HBITMAP hBmp = tmpFaceBitmap.CreateCopyBitmap();
-                    DrawState(hdc, NULL, NULL, (LPARAM)hBmp, 0,
+                    DrawStateW(hdc, NULL, NULL, (LPARAM)hBmp, 0,
                               r.left + (r.right - r.left - bm.bmWidth) / 2,
                               r.top + (r.bottom - r.top - bm.bmHeight) / 2,
                               bm.bmWidth, bm.bmHeight,
@@ -1995,8 +2044,8 @@ void CButton::PaintFace(HDC hdc, const RECT* rect, BOOL enabled)
         BOOL empty = FALSE;
         if ((wndStyle & BS_ICON) == 0)
         {
-            char buff[500];
-            GetWindowText(HWindow, buff, 500);
+            WCHAR buff[2];
+            GetWindowTextW(HWindow, buff, 2);
             empty = (buff[0] == 0);
         }
 
@@ -2084,6 +2133,14 @@ LRESULT
 CButton::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
     SLOW_CALL_STACK_MESSAGE4("CButton::WindowProc(0x%X, 0x%IX, 0x%IX)", uMsg, wParam, lParam);
+    if (uMsg >= 0xC000 && uMsg == SalSetTextWMessage() && wParam == SAL_SETTEXTW_MAGIC) // feature 546: as WM_SETTEXT below
+    {
+        SendMessage(HWindow, WM_SETREDRAW, FALSE, 0);
+        LRESULT done = CWindow::WindowProc(uMsg, wParam, lParam);
+        SendMessage(HWindow, WM_SETREDRAW, TRUE, 0);
+        RePaint();
+        return done;
+    }
     switch (uMsg)
     {
     case WM_GETDLGCODE:
@@ -2735,7 +2792,7 @@ CColorButton::PaintFace(HDC hdc, const RECT *rect)
 //  InflateRect(&r, -4, -4);
 
   COLORREF oldBkColor = SetBkColor(hdc, Color);
-  ExtTextOut(hdc, 0, 0, ETO_OPAQUE, &r, NULL, 0, NULL);
+  ExtTextOutW(hdc, 0, 0, ETO_OPAQUE, &r, NULL, 0, NULL);
   SetBkColor(hdc, oldBkColor);
 
   HPEN hOldPen = (HPEN)SelectObject(hdc, WndFramePen);
@@ -2753,8 +2810,8 @@ CColorButton::PaintFace(HDC hdc, const RECT *rect)
 // background with text followed by an arrow - used to open a menu
 //
 
-CColorArrowButton::CColorArrowButton(HWND hDlg, int ctrlID, BOOL showArrow, CObjectOrigin origin)
-    : CButton(hDlg, ctrlID, origin)
+CColorArrowButton::CColorArrowButton(HWND hDlg, int ctrlID, BOOL showArrow, CObjectOrigin origin, BOOL unicode)
+    : CButton(hDlg, ctrlID, 0, origin, unicode)
 {
     TextColor = RGB(0, 0, 0);
     BkgndColor = RGB(255, 255, 255);
@@ -2806,7 +2863,7 @@ void CColorArrowButton::PaintFace(HDC hdc, const RECT* rect, BOOL enabled)
     HFONT hOldFont = (HFONT)SelectObject(hdc, hFont);
     int oldTextColor = ::SetTextColor(hdc, TextColor);
     int oldBkMode = SetBkMode(hdc, TRANSPARENT);
-    DrawText(hdc, "ABC", -1, &r, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+    SalDrawTextU8(hdc, "ABC", -1, &r, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
     SetBkMode(hdc, oldBkMode);
     ::SetTextColor(hdc, oldTextColor);
     SelectObject(hdc, hOldFont);
@@ -3148,7 +3205,7 @@ CToolbarHeader::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     case WM_USER_TBGETTOOLTIP:
     {
         TOOLBAR_TOOLTIP* tt = (TOOLBAR_TOOLTIP*)lParam;
-        lstrcpy(tt->Buffer, LoadStr(TlbHdrTooltips[tt->ID - 1]));
+        lstrcpy(tt->Buffer, LoadStrU8(TlbHdrTooltips[tt->ID - 1]));
         return TRUE;
     }
 
@@ -3485,7 +3542,7 @@ CAnimate::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
       RECT r;
       GetClientRect(HWindow, &r);
       COLORREF oldColor = (COLORREF)SetBkColor(hDC, BkColor);
-      ExtTextOut((HDC)wParam, 0, 0, ETO_OPAQUE, &r, "", 0, NULL);
+      ExtTextOutW((HDC)wParam, 0, 0, ETO_OPAQUE, &r, NULL, 0, NULL);
       SetBkColor(hDC, oldColor);
       return TRUE;
     }
@@ -3561,7 +3618,7 @@ BOOL ChangeToIconButton(HWND hParent, int ctrlID, int iconID)
 
     CButton* button = new CButton(hParent, ctrlID, BTF_LBUTTONDOWN | BTF_RIGHTARROW);
     if (button != NULL)
-        button->SetToolTipText(LoadStr(IDS_BROWSE_BTN_TIP));
+        button->SetToolTipText(LoadStrU8(IDS_BROWSE_BTN_TIP));
 
     return TRUE;
 }

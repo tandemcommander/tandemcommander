@@ -51,9 +51,9 @@ void CPluginsDlg::InitColumns()
     int i;
     for (i = 0; i < 4; i++) // create columns
     {
-        lvc.pszText = LoadStr(header[i]);
+        lvc.pszText = LoadStrU8(header[i]);
         lvc.iSubItem = i;
-        ListView_InsertColumn(HListView, i, &lvc);
+        SalListViewInsertColumnU8(HListView, i, &lvc);
         //    ListView_SetColumnWidth(HListView, i, LVSCW_AUTOSIZE_USEHEADER);   // widths will be set later in SetColumnWidths()
     }
 }
@@ -228,13 +228,13 @@ void CPluginsDlg::OnSelChanged()
         SalSetWindowTextU8(GetDlgItem(HWindow, IDC_PLUGINCOPYRIGHT), p->Copyright);
         // www
         SalSetWindowTextU8(GetDlgItem(HWindow, IDC_PLUGINWWW),
-                           p->PluginHomePageURL != NULL ? p->PluginHomePageURL : LoadStr(IDS_PLUGINURLNONE));
+                           p->PluginHomePageURL != NULL ? p->PluginHomePageURL : LoadStrU8(IDS_PLUGINURLNONE));
         Url->SetActionOpen(p->PluginHomePageURL != NULL ? p->PluginHomePageURL : "");
         // extension
         SalSetWindowTextU8(GetDlgItem(HWindow, IDC_PLUGINEXTENSIONS),
-                           p->Extensions[0] == 0 ? LoadStr(IDS_PLUGINEXTNONE) : p->Extensions);
+                           p->Extensions[0] == 0 ? LoadStrU8(IDS_PLUGINEXTNONE) : p->Extensions);
         // FS Name
-        char buf[500];
+        char buf[2000]; // the FS names, then the functions: UTF-8 (feature 546)
         buf[0] = 0;
         int remainingSize = sizeof(buf); // store the list of FS names in 'buf', names will be separated by ';'
         int i;
@@ -245,22 +245,22 @@ void CPluginsDlg::OnSelChanged()
             remainingSize = (int)sizeof(buf) - (int)strlen(buf);
         }
         SalSetWindowTextU8(GetDlgItem(HWindow, IDC_PLUGINFSNAME),
-                           buf[0] == 0 ? LoadStr(IDS_PLUGINFSNONE) : buf);
+                           buf[0] == 0 ? LoadStrU8(IDS_PLUGINFSNONE) : buf);
         // Functions
         buf[0] = 0;
         if (p->SupportPanelView)
-            strcat(buf, LoadStr(IDS_PLUGINFUNCVIEW));
+            strcat(buf, LoadStrU8(IDS_PLUGINFUNCVIEW));
         if (p->SupportPanelEdit)
         {
             if (buf[0] != 0)
                 strcat(buf, ",\n");
-            strcat(buf, LoadStr(IDS_PLUGINFUNCEDIT));
+            strcat(buf, LoadStrU8(IDS_PLUGINFUNCEDIT));
         }
         if (p->SupportCustomPack)
         {
             if (buf[0] != 0)
                 strcat(buf, ",\n");
-            strcat(buf, LoadStr(IDS_PLUGINFUNCCUSTPACK));
+            strcat(buf, LoadStrU8(IDS_PLUGINFUNCCUSTPACK));
         }
         if (p->SupportCustomUnpack)
         {
@@ -271,13 +271,13 @@ void CPluginsDlg::OnSelChanged()
                 if (buf[0] != 0)
                     strcat(buf, ",\n");
             }
-            strcat(buf, LoadStr(IDS_PLUGINFUNCCUSTUNPACK));
+            strcat(buf, LoadStrU8(IDS_PLUGINFUNCCUSTUNPACK));
         }
         if (p->SupportViewer)
         {
             if (buf[0] != 0)
                 strcat(buf, ",\n");
-            strcat(buf, LoadStr(IDS_PLUGINFUNCFILEVIEWER));
+            strcat(buf, LoadStrU8(IDS_PLUGINFUNCFILEVIEWER));
         }
         if (p->MenuItems.Count > 0 || p->SupportDynMenuExt)
         {
@@ -288,7 +288,7 @@ void CPluginsDlg::OnSelChanged()
                 if (buf[0] != 0)
                     strcat(buf, ",\n");
             }
-            strcat(buf, LoadStr(IDS_PLUGINFUNCMENUEXTENSION));
+            strcat(buf, LoadStrU8(IDS_PLUGINFUNCMENUEXTENSION));
         }
 
         if (p->SupportFS)
@@ -301,7 +301,7 @@ void CPluginsDlg::OnSelChanged()
                 if (buf[0] != 0)
                     strcat(buf, ",\n");
             }
-            strcat(buf, LoadStr(IDS_PLUGINFUNCFILESYSTEM));
+            strcat(buf, LoadStrU8(IDS_PLUGINFUNCFILESYSTEM));
         }
 
         // Thumbnails
@@ -314,11 +314,11 @@ void CPluginsDlg::OnSelChanged()
                 if (buf[0] != 0)
                     strcat(buf, ",\n");
             }
-            strcat(buf, LoadStr(IDS_PLUGINFUNCTHUMBLOADER));
+            strcat(buf, LoadStrU8(IDS_PLUGINFUNCTHUMBLOADER));
             SalSetWindowTextU8(GetDlgItem(HWindow, IDC_PLUGINTHUMBNAILS), p->ThumbnailMasks.GetMasksString());
         }
         else
-            SalSetWindowTextU8(GetDlgItem(HWindow, IDC_PLUGINTHUMBNAILS), LoadStr(IDS_PLUGINTHUMBNONE));
+            SalSetWindowTextU8(GetDlgItem(HWindow, IDC_PLUGINTHUMBNAILS), LoadStrU8(IDS_PLUGINTHUMBNONE));
 
         SalSetWindowTextU8(GetDlgItem(HWindow, IDC_PLUGINFUNCTIONS), buf);
 
@@ -379,14 +379,14 @@ void CPluginsDlg::OnSelChanged()
     }
     else
     {
-        SetWindowText(GetDlgItem(HWindow, IDC_PLUGINDESCRIPTION), "");
-        SetWindowText(GetDlgItem(HWindow, IDC_PLUGINCOPYRIGHT), "");
-        SetWindowText(GetDlgItem(HWindow, IDC_PLUGINWWW), "");
+        SalSetWindowTextU8(GetDlgItem(HWindow, IDC_PLUGINDESCRIPTION), "");
+        SalSetWindowTextU8(GetDlgItem(HWindow, IDC_PLUGINCOPYRIGHT), "");
+        SalSetWindowTextU8(GetDlgItem(HWindow, IDC_PLUGINWWW), "");
         Url->SetActionOpen("");
-        SetWindowText(GetDlgItem(HWindow, IDC_PLUGINEXTENSIONS), "");
-        SetWindowText(GetDlgItem(HWindow, IDC_PLUGINFSNAME), "");
-        SetWindowText(GetDlgItem(HWindow, IDC_PLUGINTHUMBNAILS), "");
-        SetWindowText(GetDlgItem(HWindow, IDC_PLUGINFUNCTIONS), "");
+        SalSetWindowTextU8(GetDlgItem(HWindow, IDC_PLUGINEXTENSIONS), "");
+        SalSetWindowTextU8(GetDlgItem(HWindow, IDC_PLUGINFSNAME), "");
+        SalSetWindowTextU8(GetDlgItem(HWindow, IDC_PLUGINTHUMBNAILS), "");
+        SalSetWindowTextU8(GetDlgItem(HWindow, IDC_PLUGINFUNCTIONS), "");
         /*if (IsWindowVisible(showInBar))*/ ShowWindow(showInBar, SW_HIDE);     // condition commented out because it misbehaves during WM_INITDIALOG (the dialog is not visible as a whole -> the check fails)
         /*if (IsWindowVisible(showInChDrv))*/ ShowWindow(showInChDrv, SW_HIDE); // condition commented out because it misbehaves during WM_INITDIALOG (the dialog is not visible as a whole -> the check fails)
         EnableButtons(NULL);
@@ -810,7 +810,7 @@ CPluginsDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                         nameOk = FALSE; // does not fit: refused, never cut
                     if (!nameOk)
                     {
-                        SalMessageBox(HWindow, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                        SalMessageBox(HWindow, LoadStrU8(IDS_TOOLONGPATH), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
                     }
                     else
                     {
@@ -822,7 +822,7 @@ CPluginsDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                             // plugin metadata is UTF-8 (feature 052) - compose with the UTF-8 template
                             BOOL textOK = buf2.Printf(LoadStrU8(IDS_PLUGINEXISTS), Plugins.Get(index)->Name,
                                                       Plugins.Get(index)->DLLName);
-                            SalMessageBox(HWindow, textOK ? buf2.Text() : pluginName, LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                            SalMessageBox(HWindow, textOK ? buf2.Text() : pluginName, LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
                             add = FALSE;
                         }
                         if (add && Plugins.AddPlugin(HWindow, pluginName))
@@ -866,7 +866,7 @@ CPluginsDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     TRACE_E(LOW_MEMORY); // nothing is removed without the question
                     return 0;
                 }
-                if (SalMessageBox(HWindow, buf.Text(), LoadStr(IDS_QUESTION),
+                if (SalMessageBox(HWindow, buf.Text(), LoadStrU8(IDS_QUESTION),
                                   MB_YESNO | MB_ICONQUESTION) == IDYES)
                 {
                     Plugins.Remove(HWindow, index, TRUE);
@@ -887,7 +887,7 @@ CPluginsDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     CSalHeapString buf;
                     // plugin metadata is UTF-8 (feature 052) - compose with the UTF-8 template
                     BOOL textOK = buf.Printf(LoadStrU8(IDS_PLUGINTESTOK), p->Name);
-                    SalMessageBox(HWindow, textOK ? buf.Text() : p->Name, LoadStr(IDS_INFOTITLE), MB_OK | MB_ICONINFORMATION);
+                    SalMessageBox(HWindow, textOK ? buf.Text() : p->Name, LoadStrU8(IDS_INFOTITLE), MB_OK | MB_ICONINFORMATION);
                 }
                 RefreshListView(); // a DLL was loaded, we have fresher data ...
             }
@@ -963,39 +963,6 @@ CPluginsDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 // CPluginKeys
 //
 
-void GetKeyName(UINT vk, char* buff)
-{
-    LONG scan = (LONG)MapVirtualKey(vk, 0) << 16;
-    GetKeyNameText(scan, buff, 50);
-}
-
-void GetHotKeyText(WORD hotKey, char* buff)
-{
-    BYTE wVirtKey = LOBYTE(hotKey);
-    BYTE wMods = HIBYTE(hotKey);
-    buff[0] = 0;
-    if (wVirtKey != 0 || wMods != 0)
-    {
-        const char* plus = "+";
-        if (wMods & HOTKEYF_CONTROL)
-        {
-            GetKeyName(VK_CONTROL, buff);
-            lstrcat(buff, plus);
-        }
-        if (wMods & HOTKEYF_SHIFT)
-        {
-            GetKeyName(VK_SHIFT, buff + lstrlen(buff));
-            lstrcat(buff, plus);
-        }
-        if (wMods & HOTKEYF_ALT)
-        {
-            GetKeyName(VK_MENU, buff + lstrlen(buff));
-            lstrcat(buff, plus);
-        }
-        GetKeyName(wVirtKey, buff + lstrlen(buff));
-    }
-}
-
 BOOL GetHotKeyTextU8(WORD hotKey, char* buf, int bufSize)
 {
     BYTE wVirtKey = LOBYTE(hotKey);
@@ -1014,7 +981,7 @@ BOOL GetHotKeyTextU8(WORD hotKey, char* buf, int bufSize)
     text[0] = 0;
     for (int i = 0; i < count; i++)
     {
-        WCHAR name[50]; // Windows' names are short; the size of GetHotKeyText
+        WCHAR name[50]; // Windows' names are short
         if (GetKeyNameTextW((LONG)MapVirtualKeyW(keys[i], 0) << 16, name, _countof(name)) == 0)
             name[0] = 0;
         if (i > 0)
@@ -1082,9 +1049,9 @@ void CPluginKeys::InitColumns()
     int i;
     for (i = 0; i < 2; i++) // create columns
     {
-        lvc.pszText = LoadStr(header[i]);
+        lvc.pszText = LoadStrU8(header[i]);
         lvc.iSubItem = i;
-        ListView_InsertColumn(HListView, i, &lvc);
+        SalListViewInsertColumnU8(HListView, i, &lvc);
     }
 }
 
@@ -1131,7 +1098,7 @@ void CPluginKeys::RefreshListView(BOOL setOnly)
             lvi.pszText = pszTextBuff;
             lvi.iIndent = level;
             lvi.lParam = i; // for identification
-            ListView_InsertItem(HListView, &lvi);
+            SalListViewInsertItemU8(HListView, &lvi);
         }
         // command name
         char buff[500];
@@ -1159,12 +1126,12 @@ void CPluginKeys::RefreshListView(BOOL setOnly)
 
         // feature 069 (F-P2-11): the command name is UTF-8, so the ANSI call
         // rendered every accented plugin command as mojibake (cs/de/fr/hu/sk/es
-        // .slg).  The shortcut column below stays ANSI: it carries
-        // GetKeyNameText output, i.e. the keyboard layout's own ANSI text.
+        // .slg).
         SalListViewSetItemTextU8(HListView, row, 0, buff);
         // shortcut key
-        GetHotKeyText(LOWORD(HotKeys[i]), buff);
-        ListView_SetItemText(HListView, row, 1, buff);
+        if (!GetHotKeyTextU8(LOWORD(HotKeys[i]), buff, _countof(buff)))
+            buff[0] = 0;
+        SalListViewSetItemTextU8(HListView, row, 1, buff);
         row++;
         if (item->Type == pmitStartSubmenu)
             level++;
@@ -1267,7 +1234,7 @@ void CPluginKeys::HandleConflictWarning()
         // does the hot key belong to Salamander?
         if (IsSalHotKey(hotKey))
         {
-            strcpy(buff, LoadStr(IDS_HOTKEY_SAL_CONFLICT));
+            strcpy(buff, LoadStrU8(IDS_HOTKEY_SAL_CONFLICT));
         }
 
         // search in ours
@@ -1414,7 +1381,7 @@ CPluginKeys::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 TRACE_E(LOW_MEMORY); // nothing is reset without the question
                 return 0;
             }
-            if (SalMessageBox(HWindow, buf.Text(), LoadStr(IDS_INFOTITLE), MB_OKCANCEL | MB_ICONQUESTION) == IDOK)
+            if (SalMessageBox(HWindow, buf.Text(), LoadStrU8(IDS_INFOTITLE), MB_OKCANCEL | MB_ICONQUESTION) == IDOK)
             {
                 int i;
                 for (i = 0; i < Plugin->MenuItems.Count; i++)
@@ -1524,7 +1491,7 @@ CArchiveUpdateDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         {
             if (SendMessage(GetDlgItem(HWindow, IDL_UPDATEDFILES), LB_GETCOUNT, 0, 0) != 0)
             { // only if there are some files in the listbox
-                if (SalMessageBox(HWindow, LoadStr(IDS_ARCREALLYIGNOREALL), LoadStr(IDS_QUESTION),
+                if (SalMessageBox(HWindow, LoadStrU8(IDS_ARCREALLYIGNOREALL), LoadStrU8(IDS_QUESTION),
                                   MB_YESNO | MSGBOXEX_ESCAPEENABLED | MB_ICONQUESTION | MB_DEFBUTTON2) != IDYES)
                 {
                     return 0; // cancel of cancel
@@ -1577,7 +1544,7 @@ CArchiveUpdateDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             int selCount = (int)SendMessage(list, LB_GETSELCOUNT, 0, 0);
             if (selCount > 0)
             {
-                if (SalMessageBox(HWindow, LoadStr(IDS_ARCREALLYIGNORESEL), LoadStr(IDS_QUESTION),
+                if (SalMessageBox(HWindow, LoadStrU8(IDS_ARCREALLYIGNORESEL), LoadStrU8(IDS_QUESTION),
                                   MB_YESNO | MSGBOXEX_ESCAPEENABLED | MB_ICONQUESTION | MB_DEFBUTTON2) == IDYES)
                 {
                     int* indexes = new int[selCount];
@@ -1650,7 +1617,7 @@ void CCfgPageConfirmations::SetItemChecked(HTREEITEM hTreeItem, BOOL checked)
     item.hItem = hTreeItem;
     item.iImage = checked ? 1 : 0;
     item.iSelectedImage = item.iImage;
-    TreeView_SetItem(HTreeView, &item);
+    SalTreeViewSetItemU8(HTreeView, &item);
 }
 
 //BOOL
@@ -1699,10 +1666,10 @@ CCfgPageConfirmations::AddItem(HTREEITEM hParent, int iImage, int textResID, int
         tvis.item.state |= TVIS_EXPANDED;
     }
 
-    tvis.item.pszText = LoadStr(textResID);
+    tvis.item.pszText = LoadStrU8(textResID);
     tvis.item.stateMask = tvis.item.state;
 
-    HTREEITEM ret = TreeView_InsertItem(HTreeView, &tvis);
+    HTREEITEM ret = SalTreeViewInsertItemU8(HTreeView, &tvis);
     if (iImage == -1)
     {
         CConfirmationItem item;
@@ -2014,7 +1981,7 @@ CCfgPageViewEdit::CCfgPageViewEdit()
 //
 
 CCfgPageViewers::CCfgPageViewers(BOOL alternative)
-    : CCommonPropSheetPage(alternative ? LoadStr(IDS_ALTVIEWERS) : NULL, HLanguage,
+    : CCommonPropSheetPage(alternative ? LoadStrU8(IDS_ALTVIEWERS) : NULL, HLanguage,
                            IDD_CFGPAGE_VIEWERS, IDD_CFGPAGE_VIEWERS, PSP_USETITLE, NULL),
       ViewerMasks(10, 5)
 {
@@ -2033,8 +2000,8 @@ void CCfgPageViewers::Transfer(CTransferInfo& ti)
         Dirty = FALSE;
         // populate the combo box with viewers
         HWND hCombo = GetDlgItem(HWindow, IDC_VIEW_TYPE);
-        SalComboAddStringU8(hCombo, LoadStr(IDS_VIEWER_EXTERNAL)); // localized text is UTF-8 (feature 010)
-        SalComboAddStringU8(hCombo, LoadStr(IDS_VIEWER_INTERNAL));
+        SalComboAddStringU8(hCombo, LoadStrU8(IDS_VIEWER_EXTERNAL)); // localized text is UTF-8 (feature 010)
+        SalComboAddStringU8(hCombo, LoadStrU8(IDS_VIEWER_INTERNAL));
         int count = 0;
         int index;
         while ((index = Plugins.GetViewerIndex(count++)) != -1) // while "file viewer" plug-ins exist
@@ -2085,7 +2052,7 @@ static BOOL ViewEditRefuseTooLong(HWND page, CEditListBox* editLB, int index, CT
     if (tooLongID == 0)
         return FALSE;
     editLB->SetCurSel(index);
-    SalMessageBox(page, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+    SalMessageBox(page, LoadStrU8(IDS_TOOLONGPATH), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
     ti.ErrorOn(tooLongID);
     return TRUE;
 }
@@ -2108,7 +2075,7 @@ void CCfgPageViewers::Validate(CTransferInfo& ti)
                 if (forbiddenChar != NULL)
                     errorPos1 = (int)(forbiddenChar - masks.GetMasksString());
                 EditLB->SetCurSel(i);
-                SalMessageBox(HWindow, LoadStr(IDS_INCORRECTSYNTAX), LoadStr(IDS_ERRORTITLE),
+                SalMessageBox(HWindow, LoadStrU8(IDS_INCORRECTSYNTAX), LoadStrU8(IDS_ERRORTITLE),
                               MB_OK | MB_ICONEXCLAMATION);
                 ti.ErrorOn(IDL_FILEMASKS);
                 PostMessage(HWindow, WM_USER_EDIT, errorPos1, errorPos1 + 1);
@@ -2525,7 +2492,7 @@ void CCfgPageEditors::Validate(CTransferInfo& ti)
             if (!masks.PrepareMasks(errorPos1))
             {
                 EditLB->SetCurSel(i);
-                SalMessageBox(HWindow, LoadStr(IDS_INCORRECTSYNTAX), LoadStr(IDS_ERRORTITLE),
+                SalMessageBox(HWindow, LoadStrU8(IDS_INCORRECTSYNTAX), LoadStrU8(IDS_ERRORTITLE),
                               MB_OK | MB_ICONEXCLAMATION);
                 ti.ErrorOn(IDL_FILEMASKS);
                 PostMessage(HWindow, WM_USER_EDIT, errorPos1, errorPos1 + 1);
@@ -2869,7 +2836,7 @@ void CCfgPageMainWindow::Transfer(CTransferInfo& ti)
         int resIDs[3] = {IDS_TITLEBAR_DIRECTORY, IDS_TITLEBAR_COMPOSITE, IDS_TITLEBAR_FULLPATH}; // must correspond with TITLE_BAR_MODE_xxx
         int i;
         for (i = 0; i < 3; i++)
-            SalComboAddStringU8(GetDlgItem(HWindow, IDC_TITLEBAR_MODE), LoadStr(resIDs[i])); // localized text is UTF-8 (feature 010)
+            SalComboAddStringU8(GetDlgItem(HWindow, IDC_TITLEBAR_MODE), LoadStrU8(resIDs[i])); // localized text is UTF-8 (feature 010)
     }
 
     ti.CheckBox(IDC_STATUSAREA, Configuration.StatusArea);
@@ -3011,10 +2978,10 @@ void CCfgPageAppearance::LoadControls()
 
     SendMessage(hEdit, WM_SETFONT, (WPARAM)HPanelFont, MAKELPARAM(TRUE, 0));
     char buf[LF_FACESIZE + 200];
-    _snprintf_s(buf, _TRUNCATE, LoadStr(IDS_FONTDESCRIPTION),
+    _snprintf_s(buf, _TRUNCATE, LoadStrU8(IDS_FONTDESCRIPTION),
                 MulDiv(-origHeight, 72, fontDpi),
                 logFont.lfFaceName,
-                LoadStr(LocalUseCustomPanelFont ? IDS_FONTDESCRIPTION_CST : IDS_FONTDESCRIPTION_DEF));
+                LoadStrU8(LocalUseCustomPanelFont ? IDS_FONTDESCRIPTION_CST : IDS_FONTDESCRIPTION_DEF));
     SalSetWindowTextU8(hEdit, buf); // composed with localized UTF-8 text (feature 010)
 }
 
@@ -3080,7 +3047,7 @@ void CCfgPageAppearance::Validate(CTransferInfo& ti)
         if (buff == NULL || strlen(buff) >= _countof(Configuration.InfoLineContent))
         {
             free(buff);
-            SalMessageBox(HWindow, LoadStr(IDS_TEXTTOOLONG), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+            SalMessageBox(HWindow, LoadStrU8(IDS_TEXTTOOLONG), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
             ti.ErrorOn(IDC_INFOLINECONTENT);
             return;
         }
@@ -3204,8 +3171,8 @@ MENU_TEMPLATE_ITEM CfgPageAppearanceMenu[] =
 */
             HMENU hMenu = CreatePopupMenu();
             BOOL cstFont = LocalUseCustomPanelFont;
-            InsertMenu(hMenu, 0xFFFFFFFF, cstFont ? 0 : MF_CHECKED | MF_BYCOMMAND | MF_STRING, 1, LoadStr(IDS_USEDEFAULTFONT));
-            InsertMenu(hMenu, 0xFFFFFFFF, cstFont ? MF_CHECKED : 0 | MF_BYCOMMAND | MF_STRING, 2, LoadStr(IDS_USECUSTOMFONT));
+            SalInsertMenuU8(hMenu, 0xFFFFFFFF, cstFont ? 0 : MF_CHECKED | MF_BYCOMMAND | MF_STRING, 1, LoadStrU8(IDS_USEDEFAULTFONT));
+            SalInsertMenuU8(hMenu, 0xFFFFFFFF, cstFont ? MF_CHECKED : 0 | MF_BYCOMMAND | MF_STRING, 2, LoadStrU8(IDS_USECUSTOMFONT));
 
             TPMPARAMS tpmPar;
             tpmPar.cbSize = sizeof(tpmPar);
@@ -3489,7 +3456,7 @@ void CCfgPageTreeView::Validate(CTransferInfo& ti)
     ti.EditLine(IDC_TREE_INDENT, value);
     if (ti.IsGood() && (value < SAL_TREE_INDENT_MIN || value > SAL_TREE_INDENT_MAX))
     {
-        SalMessageBox(HWindow, LoadStr(IDS_TREE_BADINDENT), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+        SalMessageBox(HWindow, LoadStrU8(IDS_TREE_BADINDENT), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
         ti.ErrorOn(IDC_TREE_INDENT);
         return;
     }
@@ -3497,7 +3464,7 @@ void CCfgPageTreeView::Validate(CTransferInfo& ti)
     ti.EditLine(IDC_TREE_LIMIT, value);
     if (ti.IsGood() && (value < SAL_TREE_LIMIT_MIN || value > SAL_TREE_LIMIT_MAX))
     {
-        SalMessageBox(HWindow, LoadStr(IDS_TREE_BADLIMIT), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+        SalMessageBox(HWindow, LoadStrU8(IDS_TREE_BADLIMIT), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
         ti.ErrorOn(IDC_TREE_LIMIT);
         return;
     }
@@ -3513,7 +3480,7 @@ void CCfgPageTreeView::Validate(CTransferInfo& ti)
     int errorPos;
     if (!check.PrepareMasks(errorPos))
     {
-        SalMessageBox(HWindow, LoadStr(IDS_INCORRECTSYNTAX), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+        SalMessageBox(HWindow, LoadStrU8(IDS_INCORRECTSYNTAX), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
         SetFocus(GetDlgItem(HWindow, IDC_TREE_EXCLUDE));
         SendDlgItemMessage(HWindow, IDC_TREE_EXCLUDE, EM_SETSEL, errorPos, errorPos + 1);
         ti.ErrorOn(IDC_TREE_EXCLUDE);
@@ -3663,7 +3630,7 @@ CCfgPageChangeDrive::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         {
             buff[0] = FIRST_DRIVE + i;
             SIZE sz;
-            GetTextExtentPoint32(hDC, buff, 2, &sz);
+            SalGetTextExtentPoint32U8(hDC, buff, 2, &sz);
             if (sz.cx > CharSize.cx || sz.cy > CharSize.cy)
                 CharSize = sz;
         }
@@ -3722,7 +3689,7 @@ CCfgPageChangeDrive::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             RECT dr = r;
             char text[] = " :";
             text[0] = FIRST_DRIVE + lpdis->itemID;
-            DrawText(hDC, text, 2, &dr, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+            SalDrawTextU8(hDC, text, 2, &dr, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
 
             if (lpdis->itemState & ODS_FOCUS)
             {
@@ -3787,7 +3754,7 @@ void CCfgPagePanels::Transfer(CTransferInfo& ti)
         int i;
         for (i = 0; i < MANGLE_ITEMS; i++)
         {
-            SalComboAddStringU8(GetDlgItem(HWindow, IDC_NAMEMANGLE), LoadStr(resIDs[i])); // localized text is UTF-8 (feature 010)
+            SalComboAddStringU8(GetDlgItem(HWindow, IDC_NAMEMANGLE), LoadStrU8(resIDs[i])); // localized text is UTF-8 (feature 010)
             if (!selected && Configuration.FileNameFormat == mangles[i])
             {
                 SendDlgItemMessage(HWindow, IDC_NAMEMANGLE, CB_SETCURSEL, i, 0);
@@ -3801,7 +3768,7 @@ void CCfgPagePanels::Transfer(CTransferInfo& ti)
         selected = FALSE;
         for (i = 0; i < SIZE_ITEMS; i++)
         {
-            SalComboAddStringU8(GetDlgItem(HWindow, IDC_SIZEFORMAT), LoadStr(resID2s[i]));
+            SalComboAddStringU8(GetDlgItem(HWindow, IDC_SIZEFORMAT), LoadStrU8(resID2s[i]));
             if (!selected && Configuration.SizeFormat == sizes[i])
             {
                 SendDlgItemMessage(HWindow, IDC_SIZEFORMAT, CB_SETCURSEL, i, 0);
@@ -3917,9 +3884,9 @@ void CTaskListDialog::Refresh()
                     items[i].StartTime.wYear);
         }
 
-        char buf[100];
-        sprintf(buf, LoadStr(IDS_TASKLISTLINE), items[i].PID, date, time,
-                (items[i].PID == PID ? LoadStr(IDS_TASKLISTCURLINE) : ""));
+        char buf[400];
+        sprintf(buf, LoadStrU8(IDS_TASKLISTLINE), items[i].PID, date, time,
+                (items[i].PID == PID ? LoadStrU8(IDS_TASKLISTCURLINE) : ""));
         SalListBoxAddStringU8(list, buf); // composed with localized UTF-8 text (feature 010)
 
         if (strcmp(buf, oldSelected) == 0)
@@ -3996,13 +3963,13 @@ CTaskListDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             DWORD pid = GetCurPID();
             if (pid == GetCurrentProcessId())
             {
-                SalMessageBox(HWindow, LoadStr(IDS_CURRENTPROCESSBREAK), LoadStr(IDS_ERRORTITLE),
+                SalMessageBox(HWindow, LoadStrU8(IDS_CURRENTPROCESSBREAK), LoadStrU8(IDS_ERRORTITLE),
                               MB_OK | MB_ICONEXCLAMATION);
                 return 0;
             }
             if (pid != -1)
             {
-                if (SalMessageBox(HWindow, LoadStr(IDS_CONFIRM_BREAK), LoadStr(IDS_QUESTION),
+                if (SalMessageBox(HWindow, LoadStrU8(IDS_CONFIRM_BREAK), LoadStrU8(IDS_QUESTION),
                                   MB_YESNO | MSGBOXEX_ESCAPEENABLED | MB_ICONQUESTION) == IDYES)
                 {
                     if (!TaskList.FireEvent(TASKLIST_TODO_BREAK, pid))
@@ -4019,7 +3986,7 @@ CTaskListDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             DWORD pid = GetCurPID();
             if (pid == GetCurrentProcessId())
             {
-                if (SalMessageBox(HWindow, LoadStr(IDS_CURRENTPROCESSTERMINATE), LoadStr(IDS_QUESTION),
+                if (SalMessageBox(HWindow, LoadStrU8(IDS_CURRENTPROCESSTERMINATE), LoadStrU8(IDS_QUESTION),
                                   MB_YESNO | MSGBOXEX_ESCAPEENABLED | MB_DEFBUTTON2 | MB_ICONQUESTION) == IDYES)
                 {
                     TRACE_I("CTaskListDialog::DialogProc(IDB_KILLTASK): calling ExitProcess(668).");
@@ -4030,7 +3997,7 @@ CTaskListDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             }
             if (pid != -1)
             {
-                if (SalMessageBox(HWindow, LoadStr(IDS_CONFIRM_TERMINATE), LoadStr(IDS_QUESTION),
+                if (SalMessageBox(HWindow, LoadStrU8(IDS_CONFIRM_TERMINATE), LoadStrU8(IDS_QUESTION),
                                   MB_YESNO | MSGBOXEX_ESCAPEENABLED | MB_ICONQUESTION) == IDYES)
                 {
                     if (!TaskList.FireEvent(TASKLIST_TODO_TERMINATE, pid))

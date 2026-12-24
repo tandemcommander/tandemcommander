@@ -343,7 +343,7 @@ BOOL SalGetTempFileName(const char* path, const char* prefix, char* tmpName, BOO
         }
         if (SalGetFileAttributes(tmpDir) == 0xFFFFFFFF)
         {
-            SalMessageBox(NULL, LoadStr(IDS_TMPDIRERROR), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+            SalMessageBox(NULL, LoadStrU8(IDS_TMPDIRERROR), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
             UINT sysDirLen = GetSystemDirectoryW(tmpDirW, _countof(tmpDirW));
             if (sysDirLen == 0 || sysDirLen >= _countof(tmpDirW) ||
                 SalWToU8(tmpDirW, -1, tmpDir, tmpDirMax) == 0)
@@ -1436,7 +1436,7 @@ void ReportMovedAsideLeft(HWND parent, CMovedAsideLeft* left)
             parent = GetMovedAsideReportParent();
         CSalHeapString text; // the path may be long - never cut
         SalMessageBox(parent, FormatMovedAsideLeft(text, left) ? text.Get() : left->Path,
-                      LoadStr(IDS_ERRORRENAMINGFILE), MB_OK | MB_ICONEXCLAMATION);
+                      LoadStrU8(IDS_ERRORRENAMINGFILE), MB_OK | MB_ICONEXCLAMATION);
     }
     left->Clear();
 }
@@ -1537,9 +1537,9 @@ AGAIN:
     if (dirLen >= SAL_MAX_PATH_UTF8) // beyond even the long-path maximum
     {
         if (errBuf != NULL)
-            strncpy_s(errBuf, errBufSize, LoadStr(IDS_TOOLONGNAME), _TRUNCATE);
+            strncpy_s(errBuf, errBufSize, LoadStrU8(IDS_TOOLONGNAME), _TRUNCATE);
         else
-            SalMessageBox(parent, LoadStr(IDS_TOOLONGNAME), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+            SalMessageBox(parent, LoadStrU8(IDS_TOOLONGNAME), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
         return FALSE;
     }
     CSalHeapString textBuf; // for 'buf'
@@ -1557,7 +1557,7 @@ AGAIN:
             CopyDirErrText(errBuf, errBufSize, buf);
         else
         {
-            CFileErrorDlg dlg(parent, LoadStr(IDS_ERRORCREATINGDIR), dir, GetErrorText(ownErr), !noRetryButton,
+            CFileErrorDlg dlg(parent, LoadStrU8(IDS_ERRORCREATINGDIR), dir, GetErrorText(ownErr), !noRetryButton,
                               noRetryButton ? IDD_ERROR3 : 0);
             if (dlg.Execute() == IDRETRY)
                 goto AGAIN;
@@ -1575,7 +1575,7 @@ AGAIN:
             if (errBuf != NULL)
                 CopyDirErrText(errBuf, errBufSize, buf);
             else
-                SalMessageBox(parent, buf, LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                SalMessageBox(parent, buf, LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
             return FALSE;
         }
         CSalMaxPathBuffer name; // working path
@@ -1586,7 +1586,7 @@ AGAIN:
             if (errBuf != NULL)
                 CopyDirErrText(errBuf, errBufSize, buf);
             else
-                SalMessageBox(parent, buf, LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                SalMessageBox(parent, buf, LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
             return FALSE;
         }
         int msgBoxRet = IDCANCEL;
@@ -1595,11 +1595,11 @@ AGAIN:
             // if the user did not suppress it, we show information about the missing directory
             if (Configuration.CnfrmCreateDir)
             {
-                char title[100];
+                char title[300];
                 CSalHeapString text;
-                char checkText[200];
-                sprintf(title, LoadStr(IDS_QUESTION));
-                sprintf(checkText, LoadStr(IDS_DONTSHOWAGAINCD));
+                char checkText[800];
+                sprintf(title, LoadStrU8(IDS_QUESTION));
+                sprintf(checkText, LoadStrU8(IDS_DONTSHOWAGAINCD));
                 BOOL dontShow = !Configuration.CnfrmCreateDir;
 
                 MSGBOXEX_PARAMS params;
@@ -1630,7 +1630,7 @@ AGAIN:
                     if (errBuf != NULL)
                         CopyDirErrText(errBuf, errBufSize, buf);
                     else
-                        SalMessageBox(parent, buf, LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                        SalMessageBox(parent, buf, LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
                     return FALSE;
                 }
                 if (s - name > (int)strlen(root))
@@ -1656,12 +1656,12 @@ AGAIN:
                         {
                             if (noRetryButton)
                             {
-                                CFileErrorDlg dlg(parent, LoadStr(IDS_ERRORCREATINGDIR), dir, GetErrorText(ERROR_ALREADY_EXISTS), FALSE, IDD_ERROR3);
+                                CFileErrorDlg dlg(parent, LoadStrU8(IDS_ERRORCREATINGDIR), dir, GetErrorText(ERROR_ALREADY_EXISTS), FALSE, IDD_ERROR3);
                                 dlg.Execute();
                             }
                             else
                             {
-                                CFileErrorDlg dlg(parent, LoadStr(IDS_ERRORCREATINGDIR), dir, GetErrorText(ERROR_ALREADY_EXISTS), TRUE);
+                                CFileErrorDlg dlg(parent, LoadStrU8(IDS_ERRORCREATINGDIR), dir, GetErrorText(ERROR_ALREADY_EXISTS), TRUE);
                                 if (dlg.Execute() == IDRETRY)
                                     goto AGAIN;
                                 // SalMessageBox(parent, buf, LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
@@ -1703,12 +1703,12 @@ AGAIN:
                     {
                         if (noRetryButton)
                         {
-                            CFileErrorDlg dlg(parent, LoadStr(IDS_ERRORCREATINGDIR), dir, GetErrorText(lastErr), FALSE, IDD_ERROR3);
+                            CFileErrorDlg dlg(parent, LoadStrU8(IDS_ERRORCREATINGDIR), dir, GetErrorText(lastErr), FALSE, IDD_ERROR3);
                             dlg.Execute();
                         }
                         else
                         {
-                            CFileErrorDlg dlg(parent, LoadStr(IDS_ERRORCREATINGDIR), dir, GetErrorText(lastErr), TRUE);
+                            CFileErrorDlg dlg(parent, LoadStrU8(IDS_ERRORCREATINGDIR), dir, GetErrorText(lastErr), TRUE);
                             if (dlg.Execute() == IDRETRY)
                                 goto AGAIN2;
                             //              SalMessageBox(parent, buf, LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
@@ -1742,12 +1742,12 @@ AGAIN:
         {
             if (noRetryButton)
             {
-                CFileErrorDlg dlg(parent, LoadStr(IDS_ERRORCREATINGDIR), dir, GetErrorText(ERROR_ALREADY_EXISTS), FALSE, IDD_ERROR3);
+                CFileErrorDlg dlg(parent, LoadStrU8(IDS_ERRORCREATINGDIR), dir, GetErrorText(ERROR_ALREADY_EXISTS), FALSE, IDD_ERROR3);
                 dlg.Execute();
             }
             else
             {
-                CFileErrorDlg dlg(parent, LoadStr(IDS_ERRORCREATINGDIR), dir, GetErrorText(ERROR_ALREADY_EXISTS), TRUE);
+                CFileErrorDlg dlg(parent, LoadStrU8(IDS_ERRORCREATINGDIR), dir, GetErrorText(ERROR_ALREADY_EXISTS), TRUE);
                 if (dlg.Execute() == IDRETRY)
                     goto AGAIN;
                 //        SalMessageBox(parent, buf, LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
@@ -2028,7 +2028,7 @@ BOOL CPathHistoryItem::Execute(CFilesWindow* panel)
                         if (failReason == CHPPFR_SHORTERPATH || failReason == CHPPFR_FILENAMEFOCUSED)
                         {
                             CSalHeapString errText; // feature 525: the in-archive path whole
-                            SalMessageBox(panel->HWindow, FormatDirText(errText, IDS_PATHINARCHIVENOTFOUND, ArchivePathOrFSUserPart), LoadStr(IDS_ERRORCHANGINGDIR),
+                            SalMessageBox(panel->HWindow, FormatDirText(errText, IDS_PATHINARCHIVENOTFOUND, ArchivePathOrFSUserPart), LoadStrU8(IDS_ERRORCHANGINGDIR),
                                           MB_OK | MB_ICONEXCLAMATION);
                         }
                     }
@@ -3931,7 +3931,7 @@ static BOOL CopyEditedFileLongU8(HWND parent, const char* from, const char* to)
     CSalHeapString dir;
     if (!dir.Copy(to))
     {
-        SalMessageBox(parent, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+        SalMessageBox(parent, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
         return FALSE;
     }
     char* d = dir.Get();
@@ -3950,7 +3950,7 @@ static BOOL CopyEditedFileLongU8(HWND parent, const char* from, const char* to)
     {
         CSalHeapString text;
         text.Printf("%s\n\n%s", to, GetErrorText(ERROR_INVALID_NAME));
-        SalMessageBox(parent, text.Size() > 0 ? text.Get() : to, LoadStr(IDS_ERRORCREATINGFILE), MB_OK | MB_ICONEXCLAMATION);
+        SalMessageBox(parent, text.Size() > 0 ? text.Get() : to, LoadStrU8(IDS_ERRORCREATINGFILE), MB_OK | MB_ICONEXCLAMATION);
         return FALSE;
     }
     // an existing target first: the user's No keeps it and creates nothing
@@ -3962,12 +3962,12 @@ static BOOL CopyEditedFileLongU8(HWND parent, const char* from, const char* to)
         {
             CSalHeapString text;
             text.Printf("%s\n\n%s", to, GetErrorText(ERROR_ACCESS_DENIED));
-            SalMessageBox(parent, text.Size() > 0 ? text.Get() : to, LoadStr(IDS_ERRORCREATINGFILE), MB_OK | MB_ICONEXCLAMATION);
+            SalMessageBox(parent, text.Size() > 0 ? text.Get() : to, LoadStrU8(IDS_ERRORCREATINGFILE), MB_OK | MB_ICONEXCLAMATION);
             return FALSE;
         }
         CSalHeapString question;
         question.Printf(LoadStrU8(IDS_FILEALREADYEXIST), to);
-        if (SalMessageBox(parent, question.Size() > 0 ? question.Get() : to, LoadStr(IDS_CONFIRMFILEOVERWRITING),
+        if (SalMessageBox(parent, question.Size() > 0 ? question.Get() : to, LoadStrU8(IDS_CONFIRMFILEOVERWRITING),
                           MB_YESNO | MB_ICONQUESTION) != IDYES)
             return FALSE; // kept
         replace = TRUE;
@@ -3988,7 +3988,7 @@ static BOOL CopyEditedFileLongU8(HWND parent, const char* from, const char* to)
             text.Printf(LoadStrU8(IDS_CREATEDIRFAILED), d);
             CSalHeapString text2;
             text2.Printf("%s\n\n%s", text.Size() > 0 ? text.Get() : d, GetErrorText(err));
-            SalMessageBox(parent, text2.Size() > 0 ? text2.Get() : d, LoadStr(IDS_ERRORCREATINGDIR), MB_OK | MB_ICONEXCLAMATION);
+            SalMessageBox(parent, text2.Size() > 0 ? text2.Get() : d, LoadStrU8(IDS_ERRORCREATINGDIR), MB_OK | MB_ICONEXCLAMATION);
             return FALSE;
         }
         if (end == NULL)
@@ -4029,7 +4029,7 @@ static BOOL CopyEditedFileLongU8(HWND parent, const char* from, const char* to)
                 char* tmpU8 = SalWToU8Alloc(tmpW);
                 CSalHeapString text;
                 text.Printf("%s\n\n%s", tmpU8 != NULL ? tmpU8 : "", GetErrorText(err));
-                SalMessageBox(parent, text.Size() > 0 ? text.Get() : to, LoadStr(IDS_ERRORCREATINGFILE), MB_OK | MB_ICONEXCLAMATION);
+                SalMessageBox(parent, text.Size() > 0 ? text.Get() : to, LoadStrU8(IDS_ERRORCREATINGFILE), MB_OK | MB_ICONEXCLAMATION);
                 free(tmpU8);
                 free(tmpW);
                 free(toW);
@@ -4051,7 +4051,7 @@ static BOOL CopyEditedFileLongU8(HWND parent, const char* from, const char* to)
     {
         CSalHeapString text;
         text.Printf("%s\n\n%s", to, GetErrorText(err));
-        SalMessageBox(parent, text.Size() > 0 ? text.Get() : to, LoadStr(IDS_ERRORCREATINGFILE), MB_OK | MB_ICONEXCLAMATION);
+        SalMessageBox(parent, text.Size() > 0 ? text.Get() : to, LoadStrU8(IDS_ERRORCREATINGFILE), MB_OK | MB_ICONEXCLAMATION);
         return FALSE;
     }
     return TRUE;
@@ -4159,8 +4159,8 @@ void CFileTimeStamps::CopyFilesTo(HWND parent, int* indexes, int count, const ch
         {
             CShellExecuteWnd shellExecuteWnd;
             HWND hSEW = shellExecuteWnd.Create(parent, "SEW: CFileTimeStamps::CopyFilesTo");
-            char title[100];
-            lstrcpyn(title, LoadStr(IDS_BROWSEARCUPDATE), 100); // make a copy; LoadStr is used by other threads as well
+            char title[300];
+            lstrcpyn(title, LoadStrU8(IDS_BROWSEARCUPDATE), _countof(title)); // make a copy; LoadStr is used by other threads as well
             // perform the actual copying - it is wonderfully easy, though it does crash for some users now and then ;-)
             CALL_STACK_MESSAGE1("CFileTimeStamps::CopyFilesTo::SHFileOperation");
             int foRes;
@@ -4176,13 +4176,7 @@ void CFileTimeStamps::CopyFilesTo(HWND parent, int* indexes, int count, const ch
                 fow.fFlags = FOF_SIMPLEPROGRESS | FOF_NOCONFIRMMKDIR | FOF_MULTIDESTFILES;
                 fow.fAnyOperationsAborted = FALSE;
                 fow.hNameMappings = NULL;
-                // 'title' comes from LoadStr, i.e. ANSI - not UTF-8 - so the
-                // strict decoder fails on any accented character.  Widen through
-                // the code page in that case; blanking it would lose the
-                // operation description in five shipped languages.
-                if (SalU8ToW(title, -1, titleW, _countof(titleW)) == 0)
-                    MultiByteToWideChar(CP_ACP, MB_PRECOMPOSED, title, -1, titleW, _countof(titleW));
-                titleW[_countof(titleW) - 1] = 0;
+                lstrcpynW(titleW, CSalShownText(title).Text, _countof(titleW));
                 fow.lpszProgressTitle = titleW;
                 foRes = SHFileOperationW(&fow);
                 foAborted = fow.fAnyOperationsAborted;
@@ -4208,7 +4202,7 @@ void CFileTimeStamps::CopyFilesTo(HWND parent, int* indexes, int count, const ch
                 CopyEditedFileLongU8(parent, longFrom[i], longTo[i]);
         }
         else
-            SalMessageBox(parent, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+            SalMessageBox(parent, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
         for (i = 0; i < longFrom.Count; i++)
             free(longFrom[i]);
         for (i = 0; i < longTo.Count; i++)
@@ -4275,7 +4269,7 @@ void CFileTimeStamps::MarkChangedInArchive(HWND parent)
             {
                 dir->AllocAddCache();
                 SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_NORMAL);
-                CreateSafeWaitWindow(LoadStr(IDS_LISTINGARCHIVE), NULL, 2000, FALSE, parent);
+                CreateSafeWaitWindow(LoadStrU8(IDS_LISTINGARCHIVE), NULL, 2000, FALSE, parent);
                 listed = PackList(Panel, ZIPFile.Get(), *dir, pluginData, plugin);
                 DestroySafeWaitWindow();
                 SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL);
@@ -4482,8 +4476,8 @@ void CFileTimeStamps::CheckAndPackAndClear(HWND parent, BOOL* someFilesChanged, 
                             }
                             else
                             {
-                                loop = SalMessageBox(parent, LoadStr(IDS_UPDATEFAILED),
-                                                     LoadStr(IDS_QUESTION), MB_YESNO | MB_ICONQUESTION) == IDYES;
+                                loop = SalMessageBox(parent, LoadStrU8(IDS_UPDATEFAILED),
+                                                     LoadStrU8(IDS_QUESTION), MB_YESNO | MB_ICONQUESTION) == IDYES;
                                 if (!loop) // "Cancel": detach files from the disk cache, otherwise they would be deleted
                                 {
                                     List.Add(packList.GetData(), packList.Count);
@@ -4694,13 +4688,13 @@ BOOL CFileHistory::FillPopupMenu(CMenuPopup* popup)
         switch (item->Type)
         {
         case fhitView:
-            text = LoadStr(IDS_FILEHISTORY_VIEW);
+            text = LoadStrU8(IDS_FILEHISTORY_VIEW);
             break;
         case fhitEdit:
-            text = LoadStr(IDS_FILEHISTORY_EDIT);
+            text = LoadStrU8(IDS_FILEHISTORY_EDIT);
             break;
         case fhitOpen:
-            text = LoadStr(IDS_FILEHISTORY_OPEN);
+            text = LoadStrU8(IDS_FILEHISTORY_OPEN);
             break;
         default:
             TRACE_E("Unknown Type=" << item->Type);
@@ -4971,7 +4965,7 @@ void InvokeDirectoryMenuCommand(DWORD cmd, HWND hDialog, int editID, int editBuf
             if (panel->GetGeneralPath(path, pathBuf.Size(), TRUE) || (int)strlen(path) != pathBuf.Size() - 1)
                 setPathToEdit = TRUE;
             else
-                SalMessageBox(hDialog, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                SalMessageBox(hDialog, LoadStrU8(IDS_TOOLONGPATH), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
         }
         break;
     }
@@ -4994,7 +4988,7 @@ void InvokeDirectoryMenuCommand(DWORD cmd, HWND hDialog, int editID, int editBuf
         {
             // feature 097: a path that does not fit the dialog's field is not inserted cut (the
             // dialog would use the cut path on OK)
-            SalMessageBox(hDialog, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+            SalMessageBox(hDialog, LoadStrU8(IDS_TOOLONGPATH), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
         }
         else
             SetEditOrComboText(GetDlgItem(hDialog, editID), path);

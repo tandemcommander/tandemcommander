@@ -160,8 +160,8 @@ void CMainWindow::OpenCommandShell(CFilesWindow* activePanel, const char* folder
             memset(&params, 0, sizeof(params));
             params.HParent = HWindow;
             params.Flags = MSGBOXEX_OK | MSGBOXEX_HELP | MSGBOXEX_ICONEXCLAMATION;
-            params.Caption = LoadStr(IDS_POLICIESRESTRICTION_TITLE);
-            params.Text = LoadStr(IDS_POLICIESRESTRICTION);
+            params.Caption = LoadStrU8(IDS_POLICIESRESTRICTION_TITLE);
+            params.Text = LoadStrU8(IDS_POLICIESRESTRICTION);
             params.ContextHelpId = IDH_GROUPPOLICY;
             params.HelpCallback = MessageBoxHelpCallback;
             SalMessageBoxEx(&params);
@@ -198,7 +198,7 @@ void CMainWindow::OpenCommandShell(CFilesWindow* activePanel, const char* folder
         STARTUPINFO si;
         memset(&si, 0, sizeof(STARTUPINFO));
         si.cb = sizeof(STARTUPINFO);
-        si.lpTitle = LoadStr(IDS_COMMANDSHELL); // parity with the pre-071 handler (SalCreateProcess does not forward it)
+        si.lpTitle = LoadStrU8(IDS_COMMANDSHELL); // parity with the pre-071 handler (SalCreateProcess does not forward it)
         si.dwFlags = STARTF_USESHOWWINDOW;
         POINT p;
         if (MultiMonGetDefaultWindowPos(HWindow, &p))

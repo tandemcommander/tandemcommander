@@ -343,7 +343,7 @@ BOOL CViewerWindow::FindPreviousEOLW(HANDLE* hFile, __int64 seek, __int64 minSee
             if (!CanSwitchQuietlyToHex)
                 CanSwitchToHex = FALSE;
             if (CanSwitchQuietlyToHex ||
-                SalMessageBoxViewerPaintBlocked(HWindow, LoadStr(IDS_VIEWER_BINFILE), LoadStr(IDS_VIEWERTITLE),
+                SalMessageBoxViewerPaintBlocked(HWindow, LoadStrU8(IDS_VIEWER_BINFILE), LoadStrU8(IDS_VIEWERTITLE),
                                                 MB_YESNO | MB_ICONQUESTION) == IDYES)
             {
                 CanSwitchQuietlyToHex = FALSE;
@@ -589,7 +589,7 @@ BOOL CViewerWindow::LayoutLineForPaint(__int64 lineOffset, int columns, __int64&
                 if (!CanSwitchQuietlyToHex)
                     CanSwitchToHex = FALSE;
                 if (CanSwitchQuietlyToHex ||
-                    SalMessageBox(HWindow, LoadStr(IDS_VIEWER_BINFILE), LoadStr(IDS_VIEWERTITLE),
+                    SalMessageBox(HWindow, LoadStrU8(IDS_VIEWER_BINFILE), LoadStrU8(IDS_VIEWERTITLE),
                                   MB_YESNO | MB_ICONQUESTION) == IDYES)
                 {
                     CanSwitchQuietlyToHex = FALSE;
@@ -704,7 +704,7 @@ BOOL CViewerWindow::FindTextW(HANDLE* hFile, BOOL forward, BOOL& fatalErr, BOOL&
     CSalTextPattern pattern;
     if (!pattern.Set(text, textLen, FindDialog.CaseSensitive != FALSE, ContentEncoding))
     {
-        SalMessageBox(HWindow, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStr(IDS_FINDTITLE), MB_OK | MB_ICONEXCLAMATION);
+        SalMessageBox(HWindow, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStrU8(IDS_FINDTITLE), MB_OK | MB_ICONEXCLAMATION);
         noNotFound = TRUE;
         return FALSE;
     }
@@ -765,7 +765,7 @@ void CViewerWindow::ShowRegExpErrorW(int error)
     _snprintf_s(buf, _TRUNCATE, LoadStrU8(IDS_INVALIDREGEXP), FindDialog.Text, errU8 != NULL ? errU8 : "");
     SalU8TrimIncompleteTail(buf);
     free(errU8);
-    SalMessageBox(HWindow, buf, LoadStr(IDS_FINDTITLE), MB_OK | MB_ICONEXCLAMATION);
+    SalMessageBox(HWindow, buf, LoadStrU8(IDS_FINDTITLE), MB_OK | MB_ICONEXCLAMATION);
 }
 
 BOOL CViewerWindow::FindRegExpW(HANDLE* hFile, const uint32_t* text, int textLen, BOOL forward, BOOL& fatalErr,
@@ -847,7 +847,7 @@ BOOL CViewerWindow::FindRegExpW(HANDLE* hFile, const uint32_t* text, int textLen
                 }
                 if (foundLen == 0)
                 {
-                    SalMessageBox(HWindow, LoadStr(IDS_EMPTYMATCH), LoadStr(IDS_FINDTITLE), MB_OK | MB_ICONINFORMATION);
+                    SalMessageBox(HWindow, LoadStrU8(IDS_EMPTYMATCH), LoadStrU8(IDS_FINDTITLE), MB_OK | MB_ICONINFORMATION);
                     noNotFound = TRUE;
                     return FALSE;
                 }
@@ -970,7 +970,7 @@ HGLOBAL CViewerWindow::GetSelectedTextU8(__int64& textLen, BOOL& fatalErr)
         NOHANDLES(GlobalFree(h));
     if (!fatalErr)
     {
-        SalMessageBoxViewerPaintBlocked(HWindow, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStr(IDS_ERRORTITLE),
+        SalMessageBoxViewerPaintBlocked(HWindow, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStrU8(IDS_ERRORTITLE),
                                         MB_OK | MB_ICONEXCLAMATION);
     }
     return NULL;

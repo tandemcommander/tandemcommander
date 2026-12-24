@@ -72,27 +72,28 @@ private:
     int OldNewMode;
 } __AllocHandlerInit;
 
-TCHAR __AllocHandlerMessage[500] = _T("Insufficient memory to allocate %Iu bytes. Try to release some memory (e.g. ")
-                                   _T("close some running application) and click Retry. If it does not help, you can ")
-                                   _T("click Ignore to pass memory allocation error to this application or click Abort ")
-                                   _T("to terminate this application.");
-TCHAR __AllocHandlerTitle[200] = _T("Error");
-TCHAR __AllocHandlerWarningIgnore[500] = _T("Do you really want to pass memory allocation error to this application?\n\n")
-                                         _T("WARNING: Application may crash and then all unsaved data will be lost!\n")
-                                         _T("HINT: We recommend to risk this action only if the application is trying to ")
-                                         _T("allocate extra large block of memory (i.e. more than 500 MB).");
-TCHAR __AllocHandlerWarningAbort[200] = _T("Do you really want to terminate this application?\n\nWARNING: All unsaved data will be lost!");
+// feature 546: the texts are UTF-16 and need no conversion (and no memory) when the box opens
+WCHAR __AllocHandlerMessage[500] = L"Insufficient memory to allocate %Iu bytes. Try to release some memory (e.g. "
+                                   L"close some running application) and click Retry. If it does not help, you can "
+                                   L"click Ignore to pass memory allocation error to this application or click Abort "
+                                   L"to terminate this application.";
+WCHAR __AllocHandlerTitle[200] = L"Error";
+WCHAR __AllocHandlerWarningIgnore[500] = L"Do you really want to pass memory allocation error to this application?\n\n"
+                                         L"WARNING: Application may crash and then all unsaved data will be lost!\n"
+                                         L"HINT: We recommend to risk this action only if the application is trying to "
+                                         L"allocate extra large block of memory (i.e. more than 500 MB).";
+WCHAR __AllocHandlerWarningAbort[200] = L"Do you really want to terminate this application?\n\nWARNING: All unsaved data will be lost!";
 
-void SetAllocHandlerMessage(const TCHAR* message, const TCHAR* title, const TCHAR* warningIgnore, const TCHAR* warningAbort)
+void SetAllocHandlerMessage(const WCHAR* message, const WCHAR* title, const WCHAR* warningIgnore, const WCHAR* warningAbort)
 {
     if (message != NULL)
-        lstrcpyn(__AllocHandlerMessage, message, 500);
+        lstrcpynW(__AllocHandlerMessage, message, 500);
     if (title != NULL)
-        lstrcpyn(__AllocHandlerTitle, title, 200);
+        lstrcpynW(__AllocHandlerTitle, title, 200);
     if (warningIgnore != NULL)
-        lstrcpyn(__AllocHandlerWarningIgnore, warningIgnore, 500);
+        lstrcpynW(__AllocHandlerWarningIgnore, warningIgnore, 500);
     if (warningAbort != NULL)
-        lstrcpyn(__AllocHandlerWarningAbort, warningAbort, 200);
+        lstrcpynW(__AllocHandlerWarningAbort, warningAbort, 200);
 }
 
 int C__AllocHandlerInit::AltapNewHandler(size_t size)
@@ -103,12 +104,12 @@ int C__AllocHandlerInit::AltapNewHandler(size_t size)
     EnterCriticalSection(&__AllocHandlerInit.CriticalSection);
     if (GetTickCount() - ti <= 500) // message-box budeme ukazovat jen pokud jsme pred momentem usera nenutili resit stejny problem v jinem threadu
     {
-        TCHAR buf[550];
-        _sntprintf_s(buf, _countof(buf) - 1, __AllocHandlerMessage, size);
+        WCHAR buf[550];
+        _snwprintf_s(buf, _countof(buf) - 1, __AllocHandlerMessage, size);
         int res;
         do
         {
-            res = MessageBox(NULL, buf, __AllocHandlerTitle, MB_ICONERROR | MB_TASKMODAL | MB_ABORTRETRYIGNORE | MB_DEFBUTTON2);
+            res = MessageBoxW(NULL, buf, __AllocHandlerTitle, MB_ICONERROR | MB_TASKMODAL | MB_ABORTRETRYIGNORE | MB_DEFBUTTON2);
             if (res == 0)
             {
                 TRACE_ET(_T("AltapNewHandler: unable to open message-box!"));
@@ -119,7 +120,7 @@ int C__AllocHandlerInit::AltapNewHandler(size_t size)
         {
             do
             {
-                res = MessageBox(NULL, __AllocHandlerWarningAbort, __AllocHandlerTitle, MB_ICONQUESTION | MB_TASKMODAL | MB_YESNO | MB_DEFBUTTON2);
+                res = MessageBoxW(NULL, __AllocHandlerWarningAbort, __AllocHandlerTitle, MB_ICONQUESTION | MB_TASKMODAL | MB_YESNO | MB_DEFBUTTON2);
                 if (res == 0)
                 {
                     TRACE_ET(_T("AltapNewHandler: unable to open message-box with abort-warning!"));
@@ -135,7 +136,7 @@ int C__AllocHandlerInit::AltapNewHandler(size_t size)
             {
                 do
                 {
-                    res = MessageBox(NULL, __AllocHandlerWarningIgnore, __AllocHandlerTitle, MB_ICONQUESTION | MB_TASKMODAL | MB_YESNO | MB_DEFBUTTON2);
+                    res = MessageBoxW(NULL, __AllocHandlerWarningIgnore, __AllocHandlerTitle, MB_ICONQUESTION | MB_TASKMODAL | MB_YESNO | MB_DEFBUTTON2);
                     if (res == 0)
                     {
                         TRACE_ET(_T("AltapNewHandler: unable to open message-box with ignore-warning!"));

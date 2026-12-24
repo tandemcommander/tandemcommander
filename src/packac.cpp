@@ -68,7 +68,7 @@ CPackACDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         SendMessage(GetDlgItem(HWindow, IDC_ACLIST), WM_NOTIFYFORMAT,
                     (WPARAM)HWindow, NF_REQUERY);
         // create status bar
-        HStatusBar = CreateWindowEx(0, STATUSCLASSNAME, (LPCTSTR)NULL,
+        HStatusBar = SalCreateWindowExU8(0, STATUSCLASSNAME, (LPCTSTR)NULL,
                                     SBARS_SIZEGRIP | WS_CHILD | CCS_BOTTOM | WS_VISIBLE | WS_GROUP,
                                     0, 0, 0, 0, HWindow, (HMENU)IDC_ACSTATUS,
                                     HInstance, NULL);
@@ -79,7 +79,7 @@ CPackACDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             break;
         }
         // the Stop/Restart button becomes the Start button
-        SalSetDlgItemTextU8(HWindow, IDB_ACSTOP, LoadStr(IDS_ACBUTTON_RESCAN)); // localized text is UTF-8 (feature 010)
+        SalSetDlgItemTextU8(HWindow, IDB_ACSTOP, LoadStrU8(IDS_ACBUTTON_RESCAN)); // localized text is UTF-8 (feature 010)
         // disable OK and enable Drives
         EnableWindow(GetDlgItem(HWindow, IDB_ACDRIVES), TRUE);
         EnableWindow(GetDlgItem(HWindow, IDOK), FALSE);
@@ -118,7 +118,7 @@ CPackACDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             // if we are searching, it’s the STOP button; otherwise, Rescan
             if (SearchRunning)
             {
-                if (SalMessageBox(HWindow, LoadStr(IDS_WANTTOSTOP), LoadStr(IDS_QUESTION),
+                if (SalMessageBox(HWindow, LoadStrU8(IDS_WANTTOSTOP), LoadStrU8(IDS_QUESTION),
                                   MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2) == IDNO)
                     return TRUE;
                 // stop searching on disk
@@ -129,7 +129,7 @@ CPackACDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             {
                 // Restart button
                 // the Stop/Restart button becomes the Stop button again
-                SalSetDlgItemTextU8(HWindow, IDB_ACSTOP, LoadStr(IDS_ACBUTTON_STOP)); // localized text is UTF-8 (feature 010)
+                SalSetDlgItemTextU8(HWindow, IDB_ACSTOP, LoadStrU8(IDS_ACBUTTON_STOP)); // localized text is UTF-8 (feature 010)
                 // disable OK and Drives
                 EnableWindow(GetDlgItem(HWindow, IDB_ACDRIVES), FALSE);
                 EnableWindow(GetDlgItem(HWindow, IDOK), FALSE);
@@ -171,7 +171,7 @@ CPackACDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             // if the second thread is running, ask the user...
             if (SearchRunning)
             {
-                if (SalMessageBox(HWindow, LoadStr(IDS_CANCELOPERATION), LoadStr(IDS_QUESTION),
+                if (SalMessageBox(HWindow, LoadStrU8(IDS_CANCELOPERATION), LoadStrU8(IDS_QUESTION),
                                   MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2) == IDNO)
                     return TRUE;
                 // stop searching on disk
@@ -210,26 +210,6 @@ CPackACDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         {
             switch (((LPNMHDR)lParam)->code)
             {
-            case LVN_GETDISPINFO:
-            {
-                // show the item and its state (we hold the data, not the listview)
-                // (legacy ANSI route, active only if the Unicode format was refused)
-                LV_DISPINFO* info = (LV_DISPINFO*)lParam;
-                int index;
-                CPackACPacker* packer = ListView->GetPacker(info->item.iItem, &index);
-                // if text was requested, provide it
-                if (info->item.mask & LVIF_TEXT)
-                    info->item.pszText = (char*)packer->GetText(index, info->item.iSubItem);
-                // if the checkbox icon was requested, provide it too
-                if ((info->item.mask & LVIF_STATE) &&
-                    (info->item.stateMask & LVIS_STATEIMAGEMASK))
-                {
-                    info->item.state &= ~LVIS_STATEIMAGEMASK;
-                    info->item.state |= packer->GetSelectState(index) << 12;
-                }
-                break;
-            }
-
             case LVN_GETDISPINFOW:
             {
                 // feature 010: the listview runs with the Unicode notification
@@ -297,7 +277,7 @@ CPackACDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         if (IsIconic(HWindow))
             ShowWindow(HWindow, SW_RESTORE);
         // and display the error
-        SalMessageBox(HWindow, (char*)wParam, LoadStr(IDS_ERRORFINDINGFILE), MB_OK | MB_ICONEXCLAMATION); // themed (feature 049)
+        SalMessageBox(HWindow, (char*)wParam, LoadStrU8(IDS_ERRORFINDINGFILE), MB_OK | MB_ICONEXCLAMATION); // themed (feature 049)
         return TRUE;
     }
     case WM_USER_ACSEARCHING:
@@ -332,8 +312,8 @@ CPackACDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         else
         {
             // restore everything back to normal
-            SalSetDlgItemTextU8(HWindow, IDB_ACSTOP, LoadStr(IDS_ACBUTTON_RESCAN)); // localized text is UTF-8 (feature 010)
-            SalSetDlgItemTextU8(HWindow, IDC_ACSTATUS, LoadStr(IDS_ACSTATUSDONE));
+            SalSetDlgItemTextU8(HWindow, IDB_ACSTOP, LoadStrU8(IDS_ACBUTTON_RESCAN)); // localized text is UTF-8 (feature 010)
+            SalSetDlgItemTextU8(HWindow, IDC_ACSTATUS, LoadStrU8(IDS_ACSTATUSDONE));
             EnableWindow(GetDlgItem(HWindow, IDB_ACDRIVES), TRUE);
             EnableWindow(GetDlgItem(HWindow, IDOK), TRUE);
             // fix the default push button
@@ -768,7 +748,7 @@ BOOL CPackACDialog::DirectorySearch(char* path)
     char* workName = (char*)HANDLES(GlobalAlloc(GMEM_FIXED, pathLen + 1));
     if (workName == NULL)
     {
-        SendMessage(HWindow, WM_USER_ACERROR, (WPARAM)LoadStr(IDS_PACKERR_NOMEM), NULL);
+        SendMessage(HWindow, WM_USER_ACERROR, (WPARAM)LoadStrU8(IDS_PACKERR_NOMEM), NULL);
         TRACE_E(LOW_MEMORY);
         return TRUE;
     }
@@ -782,7 +762,7 @@ BOOL CPackACDialog::DirectorySearch(char* path)
     char* fileName = (char*)HANDLES(GlobalAlloc(GMEM_FIXED, pathLen + 3 + 1));
     if (fileName == NULL)
     {
-        SendMessage(HWindow, WM_USER_ACERROR, (WPARAM)LoadStr(IDS_PACKERR_NOMEM), NULL);
+        SendMessage(HWindow, WM_USER_ACERROR, (WPARAM)LoadStrU8(IDS_PACKERR_NOMEM), NULL);
         TRACE_E(LOW_MEMORY);
         return TRUE;
     }
@@ -850,7 +830,7 @@ BOOL CPackACDialog::DirectorySearch(char* path)
                     char* newPath = (char*)HANDLES(GlobalAlloc(GMEM_FIXED, pathLen + 1 + nameLen + 1));
                     if (newPath == NULL)
                     {
-                        SendMessage(HWindow, WM_USER_ACERROR, (WPARAM)LoadStr(IDS_PACKERR_NOMEM), NULL);
+                        SendMessage(HWindow, WM_USER_ACERROR, (WPARAM)LoadStrU8(IDS_PACKERR_NOMEM), NULL);
                         mustStop = TRUE;
                         TRACE_E(LOW_MEMORY);
                     }
@@ -1154,7 +1134,7 @@ void CPackACDialog::AddToCustom(int foundIndex, int packerIndex, CPackACPacker* 
     }
     if (!found1 && foundPacker->GetPackerType() != Packer_Unpacker && CustomPackers[packerIndex].CopyArgs[0] != NULL)
     {
-        TRACE_I("Adding custom packer " << LoadStr(CustomPackers[packerIndex].Title[0]));
+        TRACE_I("Adding custom packer " << LoadStrU8(CustomPackers[packerIndex].Title[0]));
         int idx = PackerConfig.AddPacker();
         PackerConfig.SetPacker(idx, 0, LoadStrU8(CustomPackers[packerIndex].Title[0]), CustomPackers[packerIndex].Ext,
                                FALSE, CustomPackers[packerIndex].SupLN, TRUE, variable, CustomPackers[packerIndex].CopyArgs[0],
@@ -1162,7 +1142,7 @@ void CPackACDialog::AddToCustom(int foundIndex, int packerIndex, CPackACPacker* 
     }
     if (CustomPackers[packerIndex].CopyArgs[1] != NULL && !found2 && foundPacker->GetPackerType() != Packer_Unpacker)
     {
-        TRACE_I("Adding custom packer " << LoadStr(CustomPackers[packerIndex].Title[1]));
+        TRACE_I("Adding custom packer " << LoadStrU8(CustomPackers[packerIndex].Title[1]));
         int idx = PackerConfig.AddPacker();
         PackerConfig.SetPacker(idx, 0, LoadStrU8(CustomPackers[packerIndex].Title[1]), CustomPackers[packerIndex].Ext,
                                FALSE, CustomPackers[packerIndex].SupLN, TRUE, variable,
@@ -1188,7 +1168,7 @@ void CPackACDialog::AddToCustom(int foundIndex, int packerIndex, CPackACPacker* 
     }
     if (!found1 && foundPacker->GetPackerType() != Packer_Packer)
     {
-        TRACE_I("Adding custom unpacker " << LoadStr(CustomUnpackers[packerIndex].Title));
+        TRACE_I("Adding custom unpacker " << LoadStrU8(CustomUnpackers[packerIndex].Title));
         int idx = UnpackerConfig.AddUnpacker();
         UnpackerConfig.SetUnpacker(idx, 0, LoadStrU8(CustomUnpackers[packerIndex].Title), CustomUnpackers[packerIndex].Ext,
                                    FALSE, CustomUnpackers[packerIndex].SupLN, variable, CustomUnpackers[packerIndex].Args,
@@ -1363,7 +1343,7 @@ void CPackACDialog::UpdateListViewItems(int index)
         item.mask = 0;
         item.iItem = index;
         item.iSubItem = 0;
-        ListView_InsertItem(ListView->HWindow, &item);
+        SalListViewInsertItemU8(ListView->HWindow, &item);
     }
 }
 
@@ -1705,7 +1685,7 @@ BOOL CPackACListView::InitColumns()
         else
             lvc.fmt = LVCFMT_RIGHT;
         // header
-        lvc.pszText = LoadStr(header[i]);
+        lvc.pszText = LoadStrU8(header[i]);
         // column number
         lvc.iSubItem = i;
         // and create the column (localized header is UTF-8 -> wide insert, feature 010)
@@ -1720,7 +1700,7 @@ BOOL CPackACListView::InitColumns()
             free(headerW);
         }
         else
-            inserted = ListView_InsertColumn(HWindow, i, &lvc) != -1;
+            inserted = SalListViewInsertColumnU8(HWindow, i, &lvc) != -1;
         if (!inserted)
             return FALSE;
     }
@@ -1783,7 +1763,7 @@ BOOL CPackACListView::ConsiderItem(const char* path, const char* fileName, FILET
         if (ret < 0)
         {
             // some problem with the array
-            SendMessage(ACDialog->HWindow, WM_USER_ACERROR, (WPARAM)LoadStr(IDS_CANTSHOWRESULTS), NULL);
+            SendMessage(ACDialog->HWindow, WM_USER_ACERROR, (WPARAM)LoadStrU8(IDS_CANTSHOWRESULTS), NULL);
             TRACE_E("Problems with array detected.");
             stop = TRUE;
         }
@@ -1872,7 +1852,7 @@ char* CPackACFound::GetText(int column)
                 sprintf(text, "%u.%u.%u", st.wDay, st.wMonth, st.wYear);
         }
         else
-            strcpy(text, LoadStr(IDS_INVALID_DATEORTIME));
+            strcpy(text, LoadStrU8(IDS_INVALID_DATEORTIME));
         return text;
     }
     // Time
@@ -1887,7 +1867,7 @@ char* CPackACFound::GetText(int column)
                 sprintf(text, "%u:%02u:%02u", st.wHour, st.wMinute, st.wSecond);
         }
         else
-            strcpy(text, LoadStr(IDS_INVALID_DATEORTIME));
+            strcpy(text, LoadStrU8(IDS_INVALID_DATEORTIME));
         return text;
     }
     }
@@ -2108,7 +2088,7 @@ void CPackACDrives::Validate(CTransferInfo& ti)
             if (attr == -1 || (attr & FILE_ATTRIBUTE_DIRECTORY) == 0)
             {
                 EditLB->SetCurSel(i);
-                SalMessageBox(HWindow, LoadStr(IDS_ACBADDRIVE), LoadStr(IDS_ERRORTITLE),
+                SalMessageBox(HWindow, LoadStrU8(IDS_ACBADDRIVE), LoadStrU8(IDS_ERRORTITLE),
                               MB_OK | MB_ICONEXCLAMATION);
                 ti.ErrorOn(IDC_ACDRVLIST);
                 PostMessage(HWindow, WM_USER_EDIT, 0, strlen((char*)itemID));

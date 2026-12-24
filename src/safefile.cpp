@@ -53,7 +53,7 @@ BOOL CSalamanderSafeFile::SafeFileOpen(SAFE_FILE* file,
             {
                 DWORD lastError = GetLastError();
                 dlgRet = DialogError(hParent, (flags & BUTTONS_MASK), fileName,
-                                     GetErrorText(lastError), LoadStr(IDS_ERROROPENINGFILE));
+                                     GetErrorText(lastError), LoadStrU8(IDS_ERROROPENINGFILE));
             }
             switch (dlgRet)
             {
@@ -147,7 +147,7 @@ CSalamanderSafeFile::SafeFileCreate(const char* fileName,
             {
                 // ERROR: filename+error, buttons retry/skip/skip all/cancel
                 ret = DialogError(hParent, allowSkip ? BUTTONS_RETRYSKIPCANCEL : BUTTONS_RETRYCANCEL, fileName,
-                                  ::GetErrorText(ownErr), LoadStr(IDS_ERRORCREATINGDIR));
+                                  ::GetErrorText(ownErr), LoadStrU8(IDS_ERRORCREATINGDIR));
             }
             switch (ret)
             {
@@ -271,7 +271,7 @@ CSalamanderSafeFile::SafeFileCreate(const char* fileName,
                     {
                         // ERROR: filename+error, buttons retry/skip/skip all/cancel
                         ret = DialogError(hParent, allowSkip ? BUTTONS_RETRYSKIPCANCEL : BUTTONS_RETRYCANCEL, fileName,
-                                          ::GetErrorText(clashErr), LoadStr(IDS_ERRORCREATINGFILE));
+                                          ::GetErrorText(clashErr), LoadStrU8(IDS_ERRORCREATINGFILE));
                     }
                     switch (ret)
                     {
@@ -310,7 +310,7 @@ CSalamanderSafeFile::SafeFileCreate(const char* fileName,
             {
                 // ERROR: filename+error, buttons retry/skip/skip all/cancel
                 ret = DialogError(hParent, allowSkip ? BUTTONS_RETRYSKIPCANCEL : BUTTONS_RETRYCANCEL,
-                                  fileName, LoadStrU8(IDS_NAMEALREADYUSEDFORDIR), LoadStr(IDS_ERRORCREATINGFILE));
+                                  fileName, LoadStrU8(IDS_NAMEALREADYUSEDFORDIR), LoadStrU8(IDS_ERRORCREATINGFILE));
             }
             switch (ret)
             {
@@ -340,7 +340,7 @@ CSalamanderSafeFile::SafeFileCreate(const char* fileName,
                 {
                     // ERROR: filename+error, buttons retry/skip/skip all/cancel
                     ret = DialogError(hParent, allowSkip ? BUTTONS_RETRYSKIPCANCEL : BUTTONS_RETRYCANCEL,
-                                      fileName, LoadStrU8(IDS_NAMEALREADYUSED), LoadStr(IDS_ERRORCREATINGDIR));
+                                      fileName, LoadStrU8(IDS_NAMEALREADYUSED), LoadStrU8(IDS_ERRORCREATINGDIR));
                 }
                 switch (ret)
                 {
@@ -378,7 +378,7 @@ CSalamanderSafeFile::SafeFileCreate(const char* fileName,
                         HANDLES(CloseHandle(file2));
                     }
                     else
-                        strcpy(fibuffer, LoadStr(IDS_ERR_FILEOPEN));
+                        strcpy(fibuffer, LoadStrU8(IDS_ERR_FILEOPEN));
                     if (srcFileName != NULL)
                     {
                         // CONFIRM FILE OVERWRITE: filename1+filedata1+filename2+filedata2, buttons yes/all/skip/skip all/cancel
@@ -389,7 +389,7 @@ CSalamanderSafeFile::SafeFileCreate(const char* fileName,
                     {
                         // CONFIRM FILE OVERWRITE: filename1+filedata1+a newly created file, buttons yes/all/skip/skip all/cancel
                         ret = DialogQuestion(hParent, allowSkip ? BUTTONS_YESALLSKIPCANCEL : BUTTONS_YESNOCANCEL,
-                                             fileName, LoadStr(IDS_NEWLYCREATEDFILE), LoadStr(IDS_CONFIRMFILEOVERWRITING));
+                                             fileName, LoadStrU8(IDS_NEWLYCREATEDFILE), LoadStrU8(IDS_CONFIRMFILEOVERWRITING));
                     }
                 }
                 switch (ret)
@@ -429,7 +429,7 @@ CSalamanderSafeFile::SafeFileCreate(const char* fileName,
                         else
                             // QUESTION: filename+question, buttons yes/all/skip/skip all/cancel
                             ret = DialogQuestion(hParent, allowSkip ? BUTTONS_YESALLSKIPCANCEL : BUTTONS_YESALLCANCEL,
-                                                 fileName, LoadStr(IDS_WANTOVERWRITESHFILE), LoadStr(IDS_CONFIRMFILEOVERWRITING));
+                                                 fileName, LoadStrU8(IDS_WANTOVERWRITESHFILE), LoadStrU8(IDS_CONFIRMFILEOVERWRITING));
                         switch (ret)
                         {
                         case DIALOG_SKIPALL:
@@ -507,7 +507,7 @@ CSalamanderSafeFile::SafeFileCreate(const char* fileName,
                     {
                         // ERROR: filename+error, buttons retry/skip/skip all/cancel
                         ret = DialogError(hParent, allowSkip ? BUTTONS_RETRYSKIPCANCEL : BUTTONS_RETRYCANCEL, namecopy,
-                                          LoadStrU8(IDS_NAMEALREADYUSED), LoadStr(IDS_ERRORCREATINGDIR));
+                                          LoadStrU8(IDS_NAMEALREADYUSED), LoadStrU8(IDS_ERRORCREATINGDIR));
                     }
                     switch (ret)
                     {
@@ -543,7 +543,7 @@ CSalamanderSafeFile::SafeFileCreate(const char* fileName,
                 ret = DIALOG_SKIP;
             else
                 ret = DialogError(hParent, allowSkip ? BUTTONS_SKIPCANCEL : BUTTONS_OK, namecopy,
-                                  LoadStrU8(IDS_ERRORCREATINGROOTDIR), LoadStr(IDS_ERRORCREATINGDIR));
+                                  LoadStrU8(IDS_ERRORCREATINGROOTDIR), LoadStrU8(IDS_ERRORCREATINGDIR));
             switch (ret)
             {
             case DIALOG_SKIPALL:
@@ -578,7 +578,7 @@ CSalamanderSafeFile::SafeFileCreate(const char* fileName,
                     ret = DIALOG_SKIP;
                 else
                     ret = DialogError(hParent, allowSkip ? BUTTONS_SKIPCANCEL : BUTTONS_OK, namecpy2,
-                                      LoadStrU8(IDS_ERRORCREATINGROOTDIR), LoadStr(IDS_ERRORCREATINGDIR));
+                                      LoadStrU8(IDS_ERRORCREATINGROOTDIR), LoadStrU8(IDS_ERRORCREATINGDIR));
                 switch (ret)
                 {
                 case DIALOG_SKIPALL:
@@ -614,7 +614,7 @@ CSalamanderSafeFile::SafeFileCreate(const char* fileName,
                         {
                             // ERROR: filename+error, buttons retry/skip/skip all/cancel
                             ret = DialogError(hParent, allowSkip ? BUTTONS_RETRYSKIPCANCEL : BUTTONS_RETRYCANCEL,
-                                              namecpy2, LoadStrU8(IDS_NAMEALREADYUSED), LoadStr(IDS_ERRORCREATINGDIR));
+                                              namecpy2, LoadStrU8(IDS_NAMEALREADYUSED), LoadStrU8(IDS_ERRORCREATINGDIR));
                         }
                         switch (ret)
                         {
@@ -677,7 +677,7 @@ CSalamanderSafeFile::SafeFileCreate(const char* fileName,
                         err = ERROR_INVALID_NAME;
                     // ERROR: filename+error, buttons retry/skip/skip all/cancel
                     ret = DialogError(hParent, allowSkip ? BUTTONS_RETRYSKIPCANCEL : BUTTONS_RETRYCANCEL,
-                                      namecpy2, ::GetErrorText(err), LoadStr(IDS_ERRORCREATINGDIR));
+                                      namecpy2, ::GetErrorText(err), LoadStrU8(IDS_ERRORCREATINGDIR));
                 }
                 switch (ret)
                 {
@@ -736,7 +736,7 @@ CREATE_FILE:
             {
                 // ERROR: filename+error, buttons retry/skip/skip all/cancel
                 ret = DialogError(hParent, allowSkip ? BUTTONS_RETRYSKIPCANCEL : BUTTONS_RETRYCANCEL, fileName,
-                                  ::GetErrorText(err), LoadStr(IDS_ERRORCREATINGFILE));
+                                  ::GetErrorText(err), LoadStrU8(IDS_ERRORCREATINGFILE));
             }
             switch (ret)
             {
@@ -920,7 +920,7 @@ SEEK_AGAIN:
         {
             dlgRet = DialogError((hParent == HWND_STORED) ? file->HParentWnd : hParent, (flags & BUTTONS_MASK),
                                  file->FileName, GetErrorText(lastError),
-                                 LoadStr(seekForRead ? IDS_ERRORREADINGFILE : IDS_ERRORWRITINGFILE));
+                                 LoadStrU8(seekForRead ? IDS_ERRORREADINGFILE : IDS_ERRORWRITINGFILE));
         }
         switch (dlgRet)
         {
@@ -980,7 +980,7 @@ BOOL CSalamanderSafeFile::SafeFileRead(SAFE_FILE* file, LPVOID lpBuffer,
                 else
                 {
                     dlgRet = DialogError((hParent == HWND_STORED) ? file->HParentWnd : hParent, (flags & BUTTONS_MASK),
-                                         file->FileName, GetErrorText(ERROR_HANDLE_EOF), LoadStr(IDS_ERRORREADINGFILE));
+                                         file->FileName, GetErrorText(ERROR_HANDLE_EOF), LoadStrU8(IDS_ERRORREADINGFILE));
                 }
                 switch (dlgRet)
                 {
@@ -1010,7 +1010,7 @@ BOOL CSalamanderSafeFile::SafeFileRead(SAFE_FILE* file, LPVOID lpBuffer,
             {
                 lastError = GetLastError();
                 dlgRet = DialogError((hParent == HWND_STORED) ? file->HParentWnd : hParent, (flags & BUTTONS_MASK),
-                                     file->FileName, GetErrorText(lastError), LoadStr(IDS_ERRORREADINGFILE));
+                                     file->FileName, GetErrorText(lastError), LoadStrU8(IDS_ERRORREADINGFILE));
             }
             switch (dlgRet)
             {
@@ -1094,7 +1094,7 @@ BOOL CSalamanderSafeFile::SafeFileWrite(SAFE_FILE* file, LPVOID lpBuffer,
             else
             {
                 dlgRet = DialogError((hParent == HWND_STORED) ? file->HParentWnd : hParent, (flags & BUTTONS_MASK),
-                                     file->FileName, GetErrorText(lastError), LoadStr(IDS_ERRORWRITINGFILE));
+                                     file->FileName, GetErrorText(lastError), LoadStrU8(IDS_ERRORWRITINGFILE));
             }
             switch (dlgRet)
             {

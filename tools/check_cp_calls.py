@@ -62,6 +62,8 @@ import sys
 import tempfile
 
 HEADER_REL = os.path.join("src", "common", "salnocpcalls.h")
+# feature 546: the text functions and the text messages of the controls, included by the header above
+TEXTS_HEADER_REL = os.path.join("src", "common", "salnocptexts.h")
 MARK_RE = re.compile(r"^\s*#\s*pragma\s+warning\s*\(\s*suppress\s*:\s*4995\s*\)\s*//\s*code-page call:\s*(.*?)\s*$")
 MARK_CODE_RE = re.compile(r"^\s*#\s*pragma\s+warning\s*\(\s*suppress\s*:\s*4995\s*\)\s*$")
 # any integer literal (decimal, hex, octal, binary, digit separators, suffixes): its value is
@@ -150,8 +152,25 @@ def listed_names(header_text):
     """The names of the header's #pragma deprecated lines."""
     names = []
     for m in re.finditer(r"#\s*pragma\s+deprecated\s*\(([^)]*)\)", header_text):
-        names += [n.strip() for n in m.group(1).split(",") if n.strip()]
+        names += [n.strip().strip('"') for n in m.group(1).split(",") if n.strip()] # a macro's name is in quotes
     return names
+
+
+# macros of src/common/messages.h that call MessageBox of Windows (a mark may stand before them)
+MESSAGE_MACROS = ("MESSAGE_E", "MESSAGE_I", "MESSAGE_W", "MESSAGE_T", "MESSAGE_C")
+
+
+def all_listed_names(root):
+    """The names of both headers of the guard."""
+    names = listed_names(read_text(os.path.join(root, HEADER_REL)))
+    texts = os.path.join(root, TEXTS_HEADER_REL)
+    if os.path.exists(texts):
+        names += listed_names(read_text(texts))
+    return names
+
+
+def is_guard_header(rel):
+    return rel.replace("\\", "/") in (HEADER_REL.replace("\\", "/"), TEXTS_HEADER_REL.replace("\\", "/"))
 
 
 def name_forms(names):
@@ -293,7 +312,8 @@ def scan_text(rel, text, forms, is_header=False):
             nxt_strings = lexed[idx + 1][1] if idx + 1 < len(lexed) else []
             guards = (form_re.search(nxt_code) is not None or FLAG_RE.search(nxt_code) is not None or
                       SHLWAPI_RE.search(nxt_code) is not None or SHLWAPI_A_ONLY_RE.search(nxt_code) is not None or
-                      any(s in literal_forms or s in SHLWAPI_A_LITERALS for s in nxt_strings))
+                      any(s in literal_forms or s in SHLWAPI_A_LITERALS for s in nxt_strings) or
+                      any(re.search(r"\b" + n + r"\s*\(", nxt_code) for n in MESSAGE_MACROS))
             if not guards:
                 findings.append((rel, idx + 1, "stale mark: the next line calls no listed function: " + nxt.strip()[:80]))
             marked_next.add(idx + 1)
@@ -315,7 +335,7 @@ def scan_text(rel, text, forms, is_header=False):
         s = SHLWAPI_RE.search(code) or SHLWAPI_A_ONLY_RE.search(code)
         if s:
             findings.append((rel, idx + 1, "shlwapi code-page path function %s: use the W form or mark it" % s.group(1)))
-        for lit in strings:
+        for lit in strings if not is_header else ():
             if lit in literal_forms or lit in SHLWAPI_A_LITERALS or (lit in legacy_forms and "GetProcAddress" in code):
                 findings.append((rel, idx + 1, "listed name \"%s\" in a string literal (GetProcAddress?): use the W export or mark it" % lit))
     return findings
@@ -799,7 +819,7 @@ def run_scan(root, quiet=False):
         print("check_cp_calls: FAILED - %s is missing" % HEADER_REL)
         return 1, []
     header_text = read_text(header)
-    names = listed_names(header_text)
+    names = all_listed_names(root)
     if len(names) < 50 or HEADER_ERROR_LINE not in header_text:
         print("check_cp_calls: FAILED - %s lists %d names / does not make C4995 an error" % (HEADER_REL, len(names)))
         return 1, []
@@ -814,7 +834,7 @@ def run_scan(root, quiet=False):
     for path in scan_files(root):
         rel = os.path.relpath(path, root).replace("\\", "/")
         text = read_text(path)
-        findings += scan_text(rel, text, forms, is_header=(rel == HEADER_REL.replace("\\", "/")))
+        findings += scan_text(rel, text, forms, is_header=is_guard_header(rel))
         lines = text.split("\n")
         for i, l in enumerate(lines):
             m = MARK_RE.match(l)
@@ -898,8 +918,7 @@ def check_core_project(root):
 
 def run_list(root):
     code, marks = run_scan(root, quiet=True)
-    header_text = read_text(os.path.join(root, HEADER_REL))
-    form_re = re.compile(r"\b(" + "|".join(sorted((re.escape(f) for f in name_forms(listed_names(header_text))), key=len, reverse=True)) + r")\b")
+    form_re = re.compile(r"\b(" + "|".join(sorted((re.escape(f) for f in name_forms(all_listed_names(root))), key=len, reverse=True)) + r")\b")
     by_item = {}
     for rel, ln, reason, nxt in marks:
         called = (sorted(set(form_re.findall(nxt))) or sorted(set(FLAG_RE.findall(nxt))) or

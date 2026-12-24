@@ -131,7 +131,7 @@ char* CFoundFilesData::GetText(int i, char* text, int fileNameFormat)
                 sprintf(text, "%u.%u.%u", st.wDay, st.wMonth, st.wYear);
         }
         else
-            strcpy(text, LoadStr(IDS_INVALID_DATEORTIME));
+            strcpy(text, LoadStrU8(IDS_INVALID_DATEORTIME));
         break;
     }
 
@@ -146,7 +146,7 @@ char* CFoundFilesData::GetText(int i, char* text, int fileNameFormat)
                 sprintf(text, "%u:%02u:%02u", st.wHour, st.wMinute, st.wSecond);
         }
         else
-            strcpy(text, LoadStr(IDS_INVALID_DATEORTIME));
+            strcpy(text, LoadStrU8(IDS_INVALID_DATEORTIME));
         break;
     }
 
@@ -1262,9 +1262,9 @@ BOOL CFoundFilesListView::InitColumns()
     {
         if (i == 2)
             lvc.fmt = LVCFMT_RIGHT;
-        lvc.pszText = LoadStr(header[i]);
+        lvc.pszText = LoadStrU8(header[i]);
         lvc.iSubItem = i;
-        if (ListView_InsertColumn(HWindow, i, &lvc) == -1)
+        if (SalListViewInsertColumnU8(HWindow, i, &lvc) == -1)
             return FALSE;
     }
 
@@ -1584,7 +1584,7 @@ void CFindDialog::SetTwoStatusParts(BOOL two, BOOL force)
         progressWidth = SalDpiScaleLength(100, 96, GetSystemDPI()) + 4; // plus the frame
         if (HProgressBar == NULL)
         {
-            HProgressBar = CreateWindowEx(0, PROGRESS_CLASS, NULL,
+            HProgressBar = SalCreateWindowExU8(0, PROGRESS_CLASS, NULL,
                                           WS_CHILD | PBS_SMOOTH,
                                           0, 0,
                                           progressWidth, r.bottom - 2,
@@ -1617,8 +1617,8 @@ void CFindDialog::SetTwoStatusParts(BOOL two, BOOL force)
         TwoParts = two;
         SendMessage(HStatusBar, WM_SETREDRAW, FALSE, 0); // when redraw is enabled, the status bar ends up with a stray frame
         SendMessage(HStatusBar, SB_SETPARTS, 3, (LPARAM)parts);
-        SendMessage(HStatusBar, SB_SETTEXT, 0 | SBT_NOBORDERS, (LPARAM) "");
-        SendMessage(HStatusBar, SB_SETTEXT, 2 | SBT_NOBORDERS, (LPARAM) "");
+        SalStatusSetTextU8(HStatusBar, 0 | SBT_NOBORDERS, "");
+        SalStatusSetTextU8(HStatusBar, 2 | SBT_NOBORDERS, "");
         SendMessage(HStatusBar, WM_SETREDRAW, TRUE, 0);
         InvalidateRect(HStatusBar, NULL, TRUE);
     }
@@ -1815,7 +1815,7 @@ void CFindDialog::Validate(CTransferInfo& ti)
         int errorPos;
         if (!mask.PrepareMasks(errorPos))
         {
-            SalMessageBox(HWindow, LoadStr(IDS_INCORRECTSYNTAX), LoadStr(IDS_ERRORTITLE),
+            SalMessageBox(HWindow, LoadStrU8(IDS_INCORRECTSYNTAX), LoadStrU8(IDS_ERRORTITLE),
                           MB_OK | MB_ICONEXCLAMATION);
             SetFocus(hNamesWnd); // ensure the CB_SETEDITSEL message works correctly
             SendMessage(hNamesWnd, CB_SETEDITSEL, 0, MAKELPARAM(errorPos, errorPos + 1));
@@ -1829,7 +1829,7 @@ void CFindDialog::Validate(CTransferInfo& ti)
             BuildSerchForData();
             if (SearchForData.Count == 0)
             {
-                SalMessageBox(HWindow, LoadStr(IDS_FF_EMPTYSTRING), LoadStr(IDS_ERRORTITLE),
+                SalMessageBox(HWindow, LoadStrU8(IDS_FF_EMPTYSTRING), LoadStrU8(IDS_ERRORTITLE),
                               MB_OK | MB_ICONEXCLAMATION);
                 ti.ErrorOn(IDC_FIND_LOOKIN);
             }
@@ -1868,10 +1868,10 @@ void CFindDialog::Transfer(CTransferInfo& ti)
 
 void CFindDialog::UpdateAdvancedText()
 {
-    char buff[200];
+    char buff[1000];
     BOOL dirty;
-    Data.Criteria.GetAdvancedDescription(buff, 200, dirty);
-    SetDlgItemText(HWindow, IDC_FIND_ADVANCED_TEXT, buff);
+    Data.Criteria.GetAdvancedDescription(buff, _countof(buff), dirty);
+    SalSetDlgItemTextU8(HWindow, IDC_FIND_ADVANCED_TEXT, buff);
     EnableWindow(GetDlgItem(HWindow, IDC_FIND_ADVANCED_TEXT), dirty);
 }
 
@@ -2189,7 +2189,7 @@ void CFindDialog::StartSearch(WORD command)
                 SalU8TrimIncompleteTail(buf);
                 if (errU8 != NULL)
                     free(errU8);
-                SalMessageBox(HWindow, buf, LoadStr(IDS_ERRORFINDINGFILE), MB_OK | MB_ICONEXCLAMATION);
+                SalMessageBox(HWindow, buf, LoadStrU8(IDS_ERRORFINDINGFILE), MB_OK | MB_ICONEXCLAMATION);
                 if (GrepData.Refine != 0) // feature 407 (review 2): the refused refine keeps the results
                 {
                     FoundFilesListView->RestoreDataFromRefine();
@@ -2251,7 +2251,7 @@ void CFindDialog::StartSearch(WORD command)
         flags &= ~BTF_DROPDOWN;
         OKButton->SetFlags(flags, FALSE);
     }
-    SetDlgItemText(HWindow, IDOK, LoadStr(IDS_FF_STOP));
+    SalSetDlgItemTextU8(HWindow, IDOK, LoadStrU8(IDS_FF_STOP));
 
     SearchInProgress = TRUE;
 
@@ -2303,7 +2303,7 @@ void CFindDialog::StopSearch()
         flags |= BTF_DROPDOWN;
         OKButton->SetFlags(flags, FALSE);
     }
-    SetDlgItemText(HWindow, IDOK, FindNowText);
+    SalSetDlgItemTextU8(HWindow, IDOK, FindNowText);
 
     // stop the timer used for updating the text
     KillTimer(HWindow, IDT_REPAINT);
@@ -2323,7 +2323,7 @@ void CFindDialog::StopSearch()
         if (items == 0)
         {
             int msgID = GrepData.FindDuplicates ? IDS_FIND_NO_DUPS_FOUND : IDS_FIND_NO_FILES_FOUND;
-            SendMessage(HStatusBar, SB_SETTEXT, 1 | SBT_NOBORDERS, (LPARAM)LoadStr(msgID));
+            SalStatusSetTextU8(HStatusBar, 1 | SBT_NOBORDERS, LoadStrU8(msgID));
         }
         else
             UpdateStatusBar = TRUE;
@@ -2333,10 +2333,10 @@ void CFindDialog::StopSearch()
     }
     else
     {
-        SendMessage(HStatusBar, SB_SETTEXT, 1 | SBT_NOBORDERS, (LPARAM)LoadStr(IDS_STOPPED));
+        SalStatusSetTextU8(HStatusBar, 1 | SBT_NOBORDERS, LoadStrU8(IDS_STOPPED));
     }
 
-    SetWindowText(HWindow, LoadStr(IDS_FF_NAME));
+    SalSetWindowTextU8(HWindow, LoadStrU8(IDS_FF_NAME));
     if (GrepData.Refine != 0)
         FoundFilesListView->DestroyDataForRefine();
     UpdateListViewItems();
@@ -2524,7 +2524,7 @@ void CFindDialog::UpdateListViewItems()
                 SalU8TrimIncompleteTail(buf); // a cut text ends at a whole character (feature 127)
             }
             else
-                lstrcpy(buf, LoadStr(IDS_FF_NAME));
+                lstrcpy(buf, LoadStrU8(IDS_FF_NAME));
             SalSetWindowTextU8(HWindow, buf);
         }
 
@@ -2549,8 +2549,8 @@ void CFindDialog::OnFocusFile()
         Sleep(200); // give Salamander time-if we switched from the main window the menu's message queue might still be running
         if (SalamanderBusy)
         {
-            SalMessageBox(HWindow, LoadStr(IDS_SALAMANDBUSY2),
-                          LoadStr(IDS_INFOTITLE), MB_OK | MB_ICONINFORMATION);
+            SalMessageBox(HWindow, LoadStrU8(IDS_SALAMANDBUSY2),
+                          LoadStrU8(IDS_INFOTITLE), MB_OK | MB_ICONINFORMATION);
             return;
         }
     }
@@ -2617,7 +2617,7 @@ void CFindDialog::OnViewFile(BOOL alternate)
     if (longName.Get() == NULL)
     {
         TRACE_E(LOW_MEMORY);
-        SalMessageBox(HWindow, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+        SalMessageBox(HWindow, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
         return;
     }
     int viewedIndex = 0;
@@ -2630,8 +2630,8 @@ void CFindDialog::OnViewFile(BOOL alternate)
                     // the menu's message queue might still be running
         if (SalamanderBusy)
         {
-            SalMessageBox(HWindow, LoadStr(IDS_SALAMANDBUSY2),
-                          LoadStr(IDS_INFOTITLE), MB_OK | MB_ICONINFORMATION);
+            SalMessageBox(HWindow, LoadStrU8(IDS_SALAMANDBUSY2),
+                          LoadStrU8(IDS_INFOTITLE), MB_OK | MB_ICONINFORMATION);
             return;
         }
     }
@@ -2650,7 +2650,7 @@ void CFindDialog::OnEditFile()
     if (longName.Get() == NULL)
     {
         TRACE_E(LOW_MEMORY);
-        SalMessageBox(HWindow, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+        SalMessageBox(HWindow, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
         return;
     }
     if (!GetFocusedFile(longName, longName.Size(), NULL))
@@ -2662,8 +2662,8 @@ void CFindDialog::OnEditFile()
                     // the menu's message queue might still be running
         if (SalamanderBusy)
         {
-            SalMessageBox(HWindow, LoadStr(IDS_SALAMANDBUSY2),
-                          LoadStr(IDS_INFOTITLE), MB_OK | MB_ICONINFORMATION);
+            SalMessageBox(HWindow, LoadStrU8(IDS_SALAMANDBUSY2),
+                          LoadStrU8(IDS_INFOTITLE), MB_OK | MB_ICONINFORMATION);
             return;
         }
     }
@@ -2677,7 +2677,7 @@ void CFindDialog::OnViewFileWith()
     if (longName.Get() == NULL)
     {
         TRACE_E(LOW_MEMORY);
-        SalMessageBox(HWindow, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+        SalMessageBox(HWindow, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
         return;
     }
     int viewedIndex = 0;
@@ -2690,8 +2690,8 @@ void CFindDialog::OnViewFileWith()
                     // the menu's message queue might still be running
         if (SalamanderBusy)
         {
-            SalMessageBox(HWindow, LoadStr(IDS_SALAMANDBUSY2),
-                          LoadStr(IDS_INFOTITLE), MB_OK | MB_ICONINFORMATION);
+            SalMessageBox(HWindow, LoadStrU8(IDS_SALAMANDBUSY2),
+                          LoadStrU8(IDS_INFOTITLE), MB_OK | MB_ICONINFORMATION);
             return;
         }
     }
@@ -2711,8 +2711,8 @@ void CFindDialog::OnViewFileWith()
                         // the menu's message queue might still be running
             if (SalamanderBusy)
             {
-                SalMessageBox(HWindow, LoadStr(IDS_SALAMANDBUSY2),
-                              LoadStr(IDS_INFOTITLE), MB_OK | MB_ICONINFORMATION);
+                SalMessageBox(HWindow, LoadStrU8(IDS_SALAMANDBUSY2),
+                              LoadStrU8(IDS_INFOTITLE), MB_OK | MB_ICONINFORMATION);
                 return;
             }
         }
@@ -2732,7 +2732,7 @@ void CFindDialog::OnEditFileWith()
     if (longName.Get() == NULL)
     {
         TRACE_E(LOW_MEMORY);
-        SalMessageBox(HWindow, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+        SalMessageBox(HWindow, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
         return;
     }
     if (!GetFocusedFile(longName, longName.Size(), NULL))
@@ -2744,8 +2744,8 @@ void CFindDialog::OnEditFileWith()
                     // the menu's message queue might still be running
         if (SalamanderBusy)
         {
-            SalMessageBox(HWindow, LoadStr(IDS_SALAMANDBUSY2),
-                          LoadStr(IDS_INFOTITLE), MB_OK | MB_ICONINFORMATION);
+            SalMessageBox(HWindow, LoadStrU8(IDS_SALAMANDBUSY2),
+                          LoadStrU8(IDS_INFOTITLE), MB_OK | MB_ICONINFORMATION);
             return;
         }
     }
@@ -2764,8 +2764,8 @@ void CFindDialog::OnEditFileWith()
                         // the menu's message queue might still be running
             if (SalamanderBusy)
             {
-                SalMessageBox(HWindow, LoadStr(IDS_SALAMANDBUSY2),
-                              LoadStr(IDS_INFOTITLE), MB_OK | MB_ICONINFORMATION);
+                SalMessageBox(HWindow, LoadStrU8(IDS_SALAMANDBUSY2),
+                              LoadStrU8(IDS_INFOTITLE), MB_OK | MB_ICONINFORMATION);
                 return;
             }
         }
@@ -2797,7 +2797,7 @@ void CFindDialog::OnUserMenu()
         CUserMenuAdvancedData userMenuAdvancedData;
         if (!userMenuAdvancedData.IsGood()) // feature 524: its values are on the heap
         {
-            SalMessageBox(HWindow, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStr(IDS_ERRORTITLE),
+            SalMessageBox(HWindow, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStrU8(IDS_ERRORTITLE),
                           MB_OK | MB_ICONEXCLAMATION);
             return;
         }
@@ -3016,7 +3016,7 @@ void CFindDialog::InsertDrives(HWND hEdit, BOOL network)
     }
     *iterator = '\0';
 
-    SetWindowText(hEdit, drives);
+    SalSetWindowTextU8(hEdit, drives);
     SendMessage(hEdit, EM_SETSEL, lstrlen(drives), lstrlen(drives));
 }
 
@@ -3035,7 +3035,7 @@ BOOL CFindDialog::CanCloseWindow()
     {
         // ask whether Salamander should continue or generate a bug report
         if (UnattendedClose || // feature 080: nobody to ask - keep running (the same branch as "Continue")
-            SalMessageBox(HWindow, LoadStr(IDS_SHELLEXTBREAK3), SALAMANDER_TEXT_VERSION,
+            SalMessageBox(HWindow, LoadStrU8(IDS_SHELLEXTBREAK3), SALAMANDER_TEXT_VERSION,
                           MSGBOXEX_CONTINUEABORT | MB_ICONINFORMATION | MSGBOXEX_SETFOREGROUND) != IDABORT)
         {
             return FALSE; // continue
@@ -3062,9 +3062,9 @@ BOOL CFindDialog::DoYouWantToStopSearching()
         memset(&params, 0, sizeof(params));
         params.HParent = HWindow;
         params.Flags = MSGBOXEX_YESNO | MSGBOXEX_ESCAPEENABLED | MSGBOXEX_ICONQUESTION | MSGBOXEX_SETFOREGROUND | MSGBOXEX_HINT;
-        params.Caption = LoadStr(IDS_WANTTOSTOPTITLE);
-        params.Text = LoadStr(IDS_WANTTOSTOP);
-        params.CheckBoxText = LoadStr(IDS_DONTSHOWAGAINSS);
+        params.Caption = LoadStrU8(IDS_WANTTOSTOPTITLE);
+        params.Text = LoadStrU8(IDS_WANTTOSTOP);
+        params.CheckBoxText = LoadStrU8(IDS_DONTSHOWAGAINSS);
         params.CheckBoxValue = &dontShow;
         ret = SalMessageBoxEx(&params);
         Configuration.CnfrmStopFind = !dontShow;
@@ -3144,7 +3144,7 @@ CFindDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         SalDpiSetThreadDpi(Dpi);
         SalDpiOwnDialogScaling(HWindow);
 
-        SalGetDlgItemTextCp(HWindow, IDOK, FindNowText, _countof(FindNowText)); // feature 465: terminated
+        SalGetDlgItemTextU8(HWindow, IDOK, FindNowText, _countof(FindNowText)); // feature 465: terminated
 
         UpdateAdvancedText();
 
@@ -3193,7 +3193,7 @@ CFindDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         TBHeader = new CFindTBHeader(HWindow, IDC_FIND_FOUND_FILES);
 
         // create the status bar
-        HStatusBar = CreateWindowEx(0,
+        HStatusBar = SalCreateWindowExU8(0,
                                     STATUSCLASSNAME,
                                     (LPCTSTR)NULL,
                                     SBARS_SIZEGRIP | WS_CHILD | CCS_BOTTOM | WS_VISIBLE,
@@ -3211,7 +3211,7 @@ CFindDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         }
 
         SetTwoStatusParts(FALSE, TRUE);
-        SendMessage(HStatusBar, SB_SETTEXT, 1 | SBT_NOBORDERS, (LPARAM)LoadStr(IDS_FIND_INIT_HINT));
+        SalStatusSetTextU8(HStatusBar, 1 | SBT_NOBORDERS, LoadStrU8(IDS_FIND_INIT_HINT));
 
         // assign a menu to the window
         MainMenu = new CMenuPopup;
@@ -3255,10 +3255,10 @@ CFindDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
         ListView_SetItemCount(FoundFilesListView->HWindow, 0);
 
-        SetDlgItemText(HWindow, IDOK, FindNowText);
+        SalSetDlgItemTextU8(HWindow, IDOK, FindNowText);
         TBHeader->SetFoundCount(0);
 
-        SetWindowText(HWindow, LoadStr(IDS_FF_NAME));
+        SalSetWindowTextU8(HWindow, LoadStrU8(IDS_FF_NAME));
 
         int i;
         for (i = 0; i < FindOptions.GetCount(); i++)
@@ -3296,7 +3296,7 @@ CFindDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             {
                 SearchingText.SetDirty(FALSE); // already being redrawn - Get will be called; better to refresh twice than not at all
                                                //          SearchingText.Get(buf, MAX_PATH + 50);
-                SendMessage(HStatusBar, SB_SETTEXT, 1 | SBT_NOBORDERS | SBT_OWNERDRAW, 0);
+                SendMessage(HStatusBar, SB_SETTEXTW, 1 | SBT_NOBORDERS | SBT_OWNERDRAW, 0);
             }
             if (SearchingText2.GetDirty())
             {
@@ -3562,7 +3562,7 @@ CFindDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             if (!Configuration.SearchFileContent)
             {
                 // grab the actual content of hidden elements
-                SetDlgItemText(HWindow, IDC_FIND_CONTAINING, "");
+                SalSetDlgItemTextU8(HWindow, IDC_FIND_CONTAINING, "");
                 CheckDlgButton(HWindow, IDC_FIND_HEX, FALSE);
                 CheckDlgButton(HWindow, IDC_FIND_CASE, FALSE);
                 CheckDlgButton(HWindow, IDC_FIND_WHOLE, FALSE);
@@ -3648,9 +3648,9 @@ CFindDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     memset(&params, 0, sizeof(params));
                     params.HParent = HWindow;
                     params.Flags = MSGBOXEX_YESNO | MSGBOXEX_ESCAPEENABLED | MSGBOXEX_ICONQUESTION | MSGBOXEX_SILENT | MSGBOXEX_HINT;
-                    params.Caption = LoadStr(IDS_WANTTOSTOPTITLE);
-                    params.Text = LoadStr(IDS_WANTTOCLOSEFIND);
-                    params.CheckBoxText = LoadStr(IDS_DONTSHOWAGAINCF);
+                    params.Caption = LoadStrU8(IDS_WANTTOSTOPTITLE);
+                    params.Text = LoadStrU8(IDS_WANTTOCLOSEFIND);
+                    params.CheckBoxText = LoadStrU8(IDS_DONTSHOWAGAINCF);
                     params.CheckBoxValue = &dontShow;
                     int ret = SalMessageBoxEx(&params);
                     Configuration.CnfrmCloseFind = !dontShow;
@@ -3923,7 +3923,7 @@ MENU_TEMPLATE_ITEM FindLookInBrowseMenu[] =
                         // not fit beside the rest is refused, never inserted cut
                         int insUnits = SalU8ToW(path, -1, NULL, 0) - 1;
                         if (insUnits < 0 || (int)buffLen - (int)(end - start) + insUnits > LOOKIN_TEXT_CHARS - 1)
-                            SalMessageBox(HWindow, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                            SalMessageBox(HWindow, LoadStrU8(IDS_TOOLONGPATH), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
                         else
                             EditLine->ReplaceText(path);
                     }
@@ -4165,7 +4165,7 @@ MENU_TEMPLATE_ITEM FindLookInBrowseMenu[] =
                 free(buffW);
             }
             else // not valid UTF-8 (transitional): keep the legacy path
-                SalDrawTextAcp(di->hDC, buff, (int)strlen(buff), &di->rcItem, DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX | DT_PATH_ELLIPSIS);
+                SalDrawTextU8(di->hDC, buff, (int)strlen(buff), &di->rcItem, DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX | DT_PATH_ELLIPSIS);
             SetTextColor(di->hDC, prevColor);
             SetBkMode(di->hDC, prevBkMode);
             return TRUE;
@@ -4395,7 +4395,7 @@ MENU_TEMPLATE_ITEM FindLookInBrowseMenu[] =
                         }
 
                         SetBkColor(CacheBitmap->HMemDC, ThemeSysColor(bkColor));
-                        ExtTextOut(CacheBitmap->HMemDC, 0, 0, ETO_OPAQUE, &r2, "", 0, NULL);
+                        ExtTextOutW(CacheBitmap->HMemDC, 0, 0, ETO_OPAQUE, &r2, NULL, 0, NULL);
                         SetBkMode(CacheBitmap->HMemDC, TRANSPARENT);
 
                         // draw the text with path shortening
@@ -4523,28 +4523,6 @@ MENU_TEMPLATE_ITEM FindLookInBrowseMenu[] =
                 int subItem = ((NM_LISTVIEW*)lParam)->iSubItem;
                 if (subItem >= 0 && subItem < 5)
                     FoundFilesListView->SortItems(subItem);
-                break;
-            }
-
-            case LVN_GETDISPINFO:
-            {
-                LV_DISPINFO* info = (LV_DISPINFO*)lParam;
-                CFoundFilesData* item = FoundFilesListView->At(info->item.iItem);
-                if (info->item.mask & LVIF_IMAGE)
-                    info->item.iImage = item->IsDir ? 0 : 1;
-                if (info->item.mask & LVIF_TEXT)
-                {
-                    // feature 042: unreachable in practice - WM_INITDIALOG sends
-                    // NF_REQUERY, so the control asks through LVN_GETDISPINFOW
-                    // above. Kept only as a defensive fallback, and deliberately
-                    // ASCII-only: feature 041 transcoded here through CP_ACP,
-                    // which silently replaced every character the machine's
-                    // codepage could not hold with '?' - one per UTF-16 unit, so
-                    // an emoji cost two. That conversion is lossy by
-                    // construction and must not come back (spec FR-002).
-                    char* u8 = item->GetText(info->item.iSubItem, FoundFilesDataTextBuffer, FileNameFormat);
-                    info->item.pszText = u8;
-                }
                 break;
             }
 

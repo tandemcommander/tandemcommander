@@ -421,9 +421,9 @@ void CSharesDialog::InitColumns()
     int i;
     for (i = 0; i < 3; i++) // create columns
     {
-        lvc.pszText = LoadStr(header[i]);
+        lvc.pszText = LoadStrU8(header[i]);
         lvc.iSubItem = i;
-        ListView_InsertColumn(HListView, i, &lvc);
+        SalListViewInsertColumnU8(HListView, i, &lvc);
     }
     ListView_SetColumnWidth(HListView, 0, LVSCW_AUTOSIZE_USEHEADER);
     int width = ListView_GetColumnWidth(HListView, 0);
@@ -505,7 +505,7 @@ void CSharesDialog::Refresh()
             lvi.state = INDEXTOOVERLAYMASK(1);
             lvi.pszText = (char*)""; // feature 005: set name/path/comment wide below
             lvi.lParam = i;          // for later sorting
-            int index = ListView_InsertItem(HListView, &lvi);
+            int index = SalListViewInsertItemU8(HListView, &lvi);
             SalListViewSetItemTextU8(HListView, index, 0, (const char*)remoteName); // share name is UTF-8 (feature 005)
             SalListViewSetItemTextU8(HListView, index, 1, (const char*)localPath);  // path is UTF-8
             SalListViewSetItemTextU8(HListView, index, 2, (const char*)comment);
@@ -649,7 +649,7 @@ CSharesDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 {
                     char buff[2000];
                     wsprintf(buff, LoadStrU8(IDS_CONFIRM_STOPSHARE), remoteName);
-                    if (SalMessageBox(HWindow, buff, LoadStr(IDS_QUESTION),
+                    if (SalMessageBox(HWindow, buff, LoadStrU8(IDS_QUESTION),
                                       MB_OKCANCEL | MB_ICONQUESTION) == IDOK)
                     {
                         DeleteShare(remoteName);
@@ -935,9 +935,9 @@ void CDisconnectDialog::InitColumns()
     int i;
     for (i = 0; i < 2; i++) // create columns
     {
-        lvc.pszText = LoadStr(header[i]);
+        lvc.pszText = LoadStrU8(header[i]);
         lvc.iSubItem = i;
-        ListView_InsertColumn(HListView, i, &lvc);
+        SalListViewInsertColumnU8(HListView, i, &lvc);
     }
     ListView_SetColumnWidth(HListView, 0, LVSCW_AUTOSIZE_USEHEADER);
     int width = ListView_GetColumnWidth(HListView, 0);
@@ -984,7 +984,7 @@ void CDisconnectDialog::EnumConnections()
         return TRUE; },
                                   &ctx);
     if (err != ERROR_SUCCESS && err != ERROR_NO_NETWORK)
-        SalMessageBox(Parent, GetErrorText(err), LoadStr(IDS_NETWORKERROR), MB_OK | MB_ICONEXCLAMATION);
+        SalMessageBox(Parent, GetErrorText(err), LoadStrU8(IDS_NETWORKERROR), MB_OK | MB_ICONEXCLAMATION);
     free(noneText); // the items keep their own copies
 
     // Network: REMEMBERED resources
@@ -1009,7 +1009,7 @@ void CDisconnectDialog::EnumConnections()
         return TRUE; },
                             &ctx);
     if (err != ERROR_SUCCESS && err != ERROR_NO_NETWORK)
-        SalMessageBox(Parent, GetErrorText(err), LoadStr(IDS_NETWORKERROR), MB_OK | MB_ICONEXCLAMATION);
+        SalMessageBox(Parent, GetErrorText(err), LoadStrU8(IDS_NETWORKERROR), MB_OK | MB_ICONEXCLAMATION);
 
     // if at least one network drive was inserted, add it in front of the first network group
     if (Connections.Count > 0)
@@ -1284,7 +1284,7 @@ void CDisconnectDialog::Refresh()
         lvi.pszText = (char*)""; // feature 005: set name/path wide below
         lvi.lParam = i;          // for later sorting
         lvi.iIndent = (Connections[i].Type == citGroup) ? 0 : 1;
-        int index = ListView_InsertItem(HListView, &lvi);
+        int index = SalListViewInsertItemU8(HListView, &lvi);
         SalListViewSetItemTextU8(HListView, index, 0, Connections[i].Name); // name is UTF-8 (feature 005)
         SalListViewSetItemTextU8(HListView, index, 1, Connections[i].Path); // UNC path is UTF-8
         if (Connections[i].Default)
@@ -1470,7 +1470,7 @@ BOOL ValidateMask(HWND parent, CTransferInfo& ti, int checkbox, int editline)
         int errorPos;
         if (!masks.PrepareMasks(errorPos))
         {
-            SalMessageBox(parent, LoadStr(IDS_INCORRECTSYNTAX), LoadStr(IDS_ERRORTITLE),
+            SalMessageBox(parent, LoadStrU8(IDS_INCORRECTSYNTAX), LoadStrU8(IDS_ERRORTITLE),
                           MB_OK | MB_ICONEXCLAMATION);
             SetFocus(GetDlgItem(parent, editline));
             SendMessage(GetDlgItem(parent, editline), EM_SETSEL, errorPos, errorPos + 1);
@@ -1877,7 +1877,7 @@ CCmpDirProgressDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 FlushDataToControls();
 
                 // ask the user if he wants to interrupt the operation
-                Cancel = (SalMessageBox(HWindow, LoadStr(IDS_CANCELOPERATION), LoadStr(IDS_QUESTION),
+                Cancel = (SalMessageBox(HWindow, LoadStrU8(IDS_CANCELOPERATION), LoadStrU8(IDS_QUESTION),
                                         MB_YESNO | MB_ICONQUESTION) == IDYES);
             }
         }
@@ -1923,10 +1923,9 @@ CExitingOpenSal::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 char num[50];
                 itoa(c, num, 10);
                 char buf[50];
-                GetDlgItemText(HWindow, IDT_RUNNINGOPERS, buf, 50);
-                buf[49] = 0;
+                SalGetDlgItemTextU8(HWindow, IDT_RUNNINGOPERS, buf, 50);
                 if (strcmp(buf, num) != 0)
-                    SetDlgItemText(HWindow, IDT_RUNNINGOPERS, num);
+                    SalSetDlgItemTextU8(HWindow, IDT_RUNNINGOPERS, num);
             }
             return TRUE;
         }
@@ -1994,14 +1993,14 @@ CConfirmADSLossDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         SalSetDlgItemTextU8(HWindow, IDE_ALTSTREAMS, Streams); // feature 526: the names are UTF-8
 
         if (IsFile)
-            SetWindowText(GetDlgItem(HWindow, IDT_FILEORDIR), LoadStr(IDS_FILETITLE));
+            SalSetWindowTextU8(GetDlgItem(HWindow, IDT_FILEORDIR), LoadStrU8(IDS_FILETITLE));
 
         int resId;
         if (IsMove)
             resId = IsFile ? IDS_CONFADSLOSS_WARNING_MOVE_FILE : IDS_CONFADSLOSS_WARNING_MOVE_DIR;
         else
             resId = IsFile ? IDS_CONFADSLOSS_WARNING_COPY_FILE : IDS_CONFADSLOSS_WARNING_COPY_DIR;
-        SetWindowText(GetDlgItem(HWindow, IDS_ERROR), LoadStr(resId));
+        SalSetWindowTextU8(GetDlgItem(HWindow, IDS_ERROR), LoadStrU8(resId));
         break;
     }
 
@@ -2094,14 +2093,14 @@ CConfirmEncryptionLossDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             TRACE_E(LOW_MEMORY);
 
         if (IsFile)
-            SetWindowText(GetDlgItem(HWindow, IDT_FILEORDIR), LoadStr(IDS_FILETITLE));
+            SalSetWindowTextU8(GetDlgItem(HWindow, IDT_FILEORDIR), LoadStrU8(IDS_FILETITLE));
 
         int resId;
         if (IsMove)
             resId = IsFile ? IDS_CONFENCLOSS_WARNING_MOVE_FILE : IDS_CONFENCLOSS_WARNING_MOVE_DIR;
         else
             resId = IsFile ? IDS_CONFENCLOSS_WARNING_COPY_FILE : IDS_CONFENCLOSS_WARNING_COPY_DIR;
-        SetWindowText(GetDlgItem(HWindow, IDS_ERROR), LoadStr(resId));
+        SalSetWindowTextU8(GetDlgItem(HWindow, IDS_ERROR), LoadStrU8(resId));
         break;
     }
 
@@ -2145,7 +2144,7 @@ CErrorReadingADSDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     {
         if (Title != NULL)
         {
-            SetWindowText(HWindow, Title);
+            SalSetWindowTextU8(HWindow, Title);
             Title = NULL; // comes from LoadStr; its lifetime ends soon (it will be overwritten), so we null it out
         }
 
@@ -2231,9 +2230,9 @@ CErrorSettingAttrsDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
         char text[20];
         GetAttrsString(text, NeededAttrs);
-        SetWindowText(GetDlgItem(HWindow, IDS_NEEDEDATTRS), text);
+        SalSetWindowTextU8(GetDlgItem(HWindow, IDS_NEEDEDATTRS), text);
         GetAttrsString(text, CurrentAttrs);
-        SetWindowText(GetDlgItem(HWindow, IDS_CURRENTATTRS), text);
+        SalSetWindowTextU8(GetDlgItem(HWindow, IDS_CURRENTATTRS), text);
         break;
     }
 
@@ -2287,7 +2286,7 @@ CErrorCopyingPermissionsDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             TRACE_E(LOW_MEMORY);
 
         SalSetWindowTextU8(GetDlgItem(HWindow, IDS_ERROR), // error text is UTF-8 since feature 010 (GetErrorText)
-                           Error != NO_ERROR ? GetErrorText(Error) : LoadStr(IDS_VIEWER_UNKNOWNERR));
+                           Error != NO_ERROR ? GetErrorText(Error) : LoadStrU8(IDS_VIEWER_UNKNOWNERR));
         break;
     }
 
@@ -2334,7 +2333,7 @@ CErrorCopyingDirTimeDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             TRACE_E(LOW_MEMORY);
 
         SalSetWindowTextU8(GetDlgItem(HWindow, IDS_ERROR), // error text is UTF-8 since feature 010 (GetErrorText)
-                           Error != NO_ERROR ? GetErrorText(Error) : LoadStr(IDS_VIEWER_UNKNOWNERR));
+                           Error != NO_ERROR ? GetErrorText(Error) : LoadStrU8(IDS_VIEWER_UNKNOWNERR));
         break;
     }
 
@@ -2526,7 +2525,7 @@ void CCfgPageIconOvrls::Transfer(CTransferInfo& ti)
             lvi.mask = 0;
             lvi.iItem = i;
             lvi.iSubItem = 0;
-            ListView_InsertItem(HListView, &lvi);
+            SalListViewInsertItemU8(HListView, &lvi);
 
             // names/descriptions are UTF-8 (feature 010)
             SalListViewSetItemTextU8(HListView, i, 0, item->IconOverlayName);
@@ -2560,7 +2559,7 @@ void CCfgPageIconOvrls::Transfer(CTransferInfo& ti)
             strcmp(oldDisabledCustomIconOverlays != NULL ? oldDisabledCustomIconOverlays : "",
                    Configuration.DisabledCustomIconOverlays != NULL ? Configuration.DisabledCustomIconOverlays : "") != 0)
         { // configuration change -> notify that it takes effect after Salamander restarts
-            SalMessageBox(HWindow, LoadStr(IDS_ICONOVRLS_CHANGE), LoadStr(IDS_INFOTITLE),
+            SalMessageBox(HWindow, LoadStrU8(IDS_ICONOVRLS_CHANGE), LoadStrU8(IDS_INFOTITLE),
                           MB_OK | MB_ICONINFORMATION);
         }
         if (oldDisabledCustomIconOverlays != NULL)
@@ -2593,14 +2592,14 @@ CCfgPageIconOvrls::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         // fill listview with Name and Description columns
         LVCOLUMN lvc;
         lvc.mask = LVCF_TEXT | LVCF_FMT;
-        lvc.pszText = LoadStr(IDS_ICONOVRLS_NAME);
+        lvc.pszText = LoadStrU8(IDS_ICONOVRLS_NAME);
         lvc.fmt = LVCFMT_LEFT;
-        ListView_InsertColumn(HListView, 0, &lvc);
+        SalListViewInsertColumnU8(HListView, 0, &lvc);
 
         lvc.mask |= LVCF_SUBITEM;
-        lvc.pszText = LoadStr(IDS_ICONOVRLS_DESCR);
+        lvc.pszText = LoadStrU8(IDS_ICONOVRLS_DESCR);
         lvc.iSubItem = 1;
-        ListView_InsertColumn(HListView, 1, &lvc);
+        SalListViewInsertColumnU8(HListView, 1, &lvc);
 
         // dialog elements should stretch depending on its size, set split controls
         ElasticVerticalLayout(1, IDC_ICONOVRLS_LIST);

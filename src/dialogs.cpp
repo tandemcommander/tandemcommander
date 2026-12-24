@@ -94,7 +94,7 @@ BOOL CChangeAttrDialog::GetAndValidateTime(CTransferInfo* ti, int resIDDate, int
     FILETIME dummyFT;
     if (!SystemTimeToFileTime(&st2, &dummyFT))
     {
-        SalMessageBox(HWindow, LoadStr(IDS_INVALIDDATE), LoadStr(IDS_ERRORTITLE),
+        SalMessageBox(HWindow, LoadStrU8(IDS_INVALIDDATE), LoadStrU8(IDS_ERRORTITLE),
                       MB_OK | MB_ICONEXCLAMATION);
         ti->ErrorOn(resIDDate);
         return FALSE;
@@ -413,7 +413,7 @@ CProgressDialog::CProgressDialog(HWND parent, COperations* script, const char* c
     CancelWorker = FALSE;
     OperationProgress = 0;
     SummaryProgress = 0;
-    strcpy(Caption, caption);
+    lstrcpyn(Caption, caption, _countof(Caption));
     Script = script;
     AttrsData = attrsData;
     AcceptCommands = TRUE;
@@ -479,7 +479,7 @@ BOOL CProgressDialog::FlushCachedData()
             else
                 Source->SetTextToDblQuotesIfNeeded(SourceCache.Text());
         }
-        SetWindowText(HPreposition, PrepositionCache);
+        SalSetWindowTextU8(HPreposition, PrepositionCache);
         if (Target != NULL)
             Target->SetTextToDblQuotesIfNeeded(TargetCache.Text());
         CacheIsDirty = FALSE;
@@ -554,7 +554,7 @@ void CProgressDialog::SetDlgTitle(BOOL minimized)
             if (ShowPause)
                 sprintf(buf, "(%d %%) %s: %s", (int)((min(1000, SummaryProgress) /*+ 5*/) / 10), MAINWINDOW_NAME, Caption); // no rounding (100% must appear only at 100% and not at 99.5%)
             else
-                sprintf(buf, "(%s) %s: %s", LoadStr(IDS_PROGDLGPAUSED), MAINWINDOW_NAME, Caption);
+                sprintf(buf, "(%s) %s: %s", LoadStrU8(IDS_PROGDLGPAUSED), MAINWINDOW_NAME, Caption);
 
             MainWindow->SetWindowTitle(buf);
         }
@@ -584,10 +584,10 @@ CProgressDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     {
     case WM_INITDIALOG:
     {
-        SetDlgItemText(HWindow, IDB_PAUSERESUME, LoadStr(IDS_PROGDLGPAUSE));
+        SalSetDlgItemTextU8(HWindow, IDB_PAUSERESUME, LoadStrU8(IDS_PROGDLGPAUSE));
 
         if (!RunningInOwnThread)
-            SetWindowText(HWindow, Caption); // in the modal version of the dialog this is the only title setup
+            SalSetWindowTextU8(HWindow, Caption); // in the modal version of the dialog this is the only title setup
 
         SetWindowIcon();
 
@@ -683,16 +683,16 @@ CProgressDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 AutoPaused = TRUE;
                 ResetEvent(WorkerNotSuspended);
                 ShowPause = FALSE;
-                SetDlgItemText(HWindow, IDB_PAUSERESUME, LoadStr(ShowPause ? IDS_PROGDLGPAUSE : IDS_PROGDLGRESUME));
+                SalSetDlgItemTextU8(HWindow, IDB_PAUSERESUME, LoadStrU8(ShowPause ? IDS_PROGDLGPAUSE : IDS_PROGDLGRESUME));
                 SetDlgTitle(IsIconic(RunningInOwnThread ? HWindow : MainWindow->HWindow));
 
                 if (Script->WaitInQueueFrom != NULL && Script->WaitInQueueTo != NULL)
                 {
                     if (OperationText != NULL)
-                        OperationText->SetText(LoadStr(IDS_COPYINGFROM));
+                        OperationText->SetText(LoadStrU8(IDS_COPYINGFROM));
                     if (Source != NULL)
                         Source->SetTextToDblQuotesIfNeeded(Script->WaitInQueueFrom);
-                    SetWindowText(HPreposition, LoadStr(IDS_COPYINGTO));
+                    SalSetWindowTextU8(HPreposition, LoadStrU8(IDS_COPYINGTO));
                     if (Target != NULL)
                         Target->SetTextToDblQuotesIfNeeded(Script->WaitInQueueTo);
                 }
@@ -976,9 +976,9 @@ CProgressDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             // text operation status (transfer speed, etc.)
             if (Status != NULL)
             {
-                char buf[300];
+                char buf[1000];
                 buf[0] = 0;
-                char num1[100];
+                char num1[300];
                 char num2[100];
                 if (Script != NULL)
                 {
@@ -994,7 +994,7 @@ CProgressDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                         if (transferredFileSize <= Script->TotalFileSize)
                         {
                             PrintDiskSize(num2, Script->TotalFileSize, 4);
-                            sprintf(buf, LoadStr(Script->IsCopyOperation ? IDS_PROGDLGSTATUSCOPY : IDS_PROGDLGSTATUSMOVE),
+                            sprintf(buf, LoadStrU8(Script->IsCopyOperation ? IDS_PROGDLGSTATUSCOPY : IDS_PROGDLGSTATUSMOVE),
                                     num1, num2);
                         }
                         else
@@ -1013,10 +1013,10 @@ CProgressDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                         if (useSpeedLimit)
                         {
                             PrintDiskSize(num2, CQuadWord(speedLimit, 0), 4);
-                            sprintf(buf + len, LoadStr(IDS_PROGDLGTRRATELIM), num1, num2);
+                            sprintf(buf + len, LoadStrU8(IDS_PROGDLGTRRATELIM), num1, num2);
                         }
                         else
-                            sprintf(buf + len, LoadStr(IDS_PROGDLGTRRATE), num1);
+                            sprintf(buf + len, LoadStrU8(IDS_PROGDLGTRRATE), num1);
                         len = (int)strlen(buf);
                     }
 
@@ -1084,8 +1084,8 @@ CProgressDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                         else
                             secs = TimeLeftLastValue; // otherwise show the old value (to keep the time-left estimate from changing too often)
 
-                        PrintTimeLeft(num1, secs);
-                        sprintf(buf + len, LoadStr(IDS_PROGDLGTIMELEFT), num1);
+                        PrintTimeLeftU8(num1, _countof(num1), secs);
+                        sprintf(buf + len, LoadStrU8(IDS_PROGDLGTIMELEFT), num1);
 
                         /*
               len = strlen(buf);
@@ -1195,7 +1195,7 @@ MENU_TEMPLATE_ITEM ProgressDialogMenu2[] =
                 OperationsQueue.AutoPauseOperation(HWindow, &activateOperDlg);
                 AutoPaused = TRUE;
                 ShowPause = FALSE;
-                SetDlgItemText(HWindow, IDB_PAUSERESUME, LoadStr(IDS_PROGDLGRESUME));
+                SalSetDlgItemTextU8(HWindow, IDB_PAUSERESUME, LoadStrU8(IDS_PROGDLGRESUME));
                 PostMessage(HWindow, WM_NEXTDLGCTL, (WPARAM)GetDlgItem(HWindow, IDB_MINIMIZE), TRUE);
                 PostMessage(HWindow, WM_COMMAND, IDB_MINIMIZE, 0); // minimize the "waiting" operation immediately (nothing to watch, saves one step for the user)
                 if (activateOperDlg != NULL)
@@ -1397,8 +1397,8 @@ MENU_TEMPLATE_ITEM ProgressDialogMenu2[] =
                     PostMessage(HWindow, WM_TIMER, IDT_UPDATESTATUS, 0); // send one more timer so the "stopped" status is displayed
                 }
 
-                int ret = SalMessageBox(HWindow, LoadStr(IDS_CANCELOPERATION),
-                                        LoadStr(IDS_QUESTION),
+                int ret = SalMessageBox(HWindow, LoadStrU8(IDS_CANCELOPERATION),
+                                        LoadStrU8(IDS_QUESTION),
                                         MB_YESNO | MB_ICONQUESTION /*| MSGBOXEX_ESCAPEENABLED*/); // Escape key is not a good
                 // idea -- Zarevak accidentally started deleting a large batch of files, then began hitting Escape (the machine was
                 // heavily loaded so it did not respond immediately) canceling the confirmation, therefore the confirmation can
@@ -1456,7 +1456,7 @@ MENU_TEMPLATE_ITEM ProgressDialogMenu2[] =
                 }
                 if (IsInQueue)
                     OperationsQueue.SetPaused(HWindow, !ShowPause ? 2 /* manually paused */ : 0 /* running */);
-                SetDlgItemText(HWindow, IDB_PAUSERESUME, LoadStr(ShowPause ? IDS_PROGDLGPAUSE : IDS_PROGDLGRESUME));
+                SalSetDlgItemTextU8(HWindow, IDB_PAUSERESUME, LoadStrU8(ShowPause ? IDS_PROGDLGPAUSE : IDS_PROGDLGRESUME));
                 SetDlgTitle(IsIconic(RunningInOwnThread ? HWindow : MainWindow->HWindow));
 
                 if (Status != NULL)
@@ -1603,7 +1603,7 @@ CFileErrorDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     {
     case WM_INITDIALOG:
     {
-        SetWindowText(HWindow, Caption);
+        SalSetWindowTextU8(HWindow, Caption);
 
         CStaticText* name;
         if ((name = new CStaticText(HWindow, IDS_FILENAME, STF_PATH_ELLIPSIS)) != NULL)
@@ -1773,7 +1773,7 @@ CHiddenOrSystemDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     {
     case WM_INITDIALOG:
     {
-        SetWindowText(HWindow, Caption);
+        SalSetWindowTextU8(HWindow, Caption);
 
         CStaticText* name;
         if ((name = new CStaticText(HWindow, IDS_FILENAME, STF_PATH_ELLIPSIS)) != NULL)
@@ -1876,7 +1876,7 @@ void BrowseFileName(HWND hParent, int editlineResID, const char* name)
         file[0] = 0;
 
     WCHAR filterW[256];
-    if (SalU8ToW(LoadStr(IDS_ALLFILTER), -1, filterW, _countof(filterW)) == 0)
+    if (SalU8ToW(LoadStrU8(IDS_ALLFILTER), -1, filterW, _countof(filterW)) == 0)
         filterW[0] = 0;
     for (WCHAR* w = filterW; *w != 0; w++) // creating a double-null terminated list
         if (*w == L'|')
@@ -1988,7 +1988,7 @@ void CFileListDialog::Validate(CTransferInfo& ti)
             if (!SalGetFullName(buffFile, &errTextID, MainWindow->GetActivePanel()->Is(ptDisk) ? MainWindow->GetActivePanel()->GetPath() : NULL,
                                 NULL, NULL, buffFile.Size()))
             {
-                SalMessageBox(HWindow, LoadStr(errTextID), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                SalMessageBox(HWindow, LoadStrU8(errTextID), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
                 ti.ErrorOn(IDC_FL_FILENAME);
                 return;
             }
@@ -2007,8 +2007,8 @@ void CFileListDialog::Validate(CTransferInfo& ti)
 
             if (attr != 0xFFFFFFFF && (attr & FILE_ATTRIBUTE_DIRECTORY))
             {
-                SalMessageBox(HWindow, LoadStr(IDS_NAMEALREADYUSEDFORDIR),
-                              LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                SalMessageBox(HWindow, LoadStrU8(IDS_NAMEALREADYUSEDFORDIR),
+                              LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
                 ti.ErrorOn(IDC_FL_FILENAME);
                 return;
             }
@@ -2017,7 +2017,7 @@ void CFileListDialog::Validate(CTransferInfo& ti)
             {
                 CSalHeapString text; // buffFile is a path of any length
                 text.Printf(LoadStrU8(IDS_FILEALREADYEXIST), buffFile.Get());
-                if (SalMessageBox(HWindow, text.Size() > 0 ? text.Text() : buffFile.Get(), LoadStr(IDS_QUESTION),
+                if (SalMessageBox(HWindow, text.Size() > 0 ? text.Text() : buffFile.Get(), LoadStrU8(IDS_QUESTION),
                                   MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2) != IDYES)
                 {
                     ti.ErrorOn(IDC_FL_FILENAME);
@@ -2169,7 +2169,7 @@ CBetaExpiredDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         SalSetDlgItemTextU8(HWindow, IDC_BETAEXPIREDDATE, buff);
 
         // the OK button will show numbers counting down, store the original text
-        SalGetDlgItemTextCp(HWindow, IDOK, OldOK, _countof(OldOK)); // feature 465: OldOK has 30 bytes, not 100
+        SalGetDlgItemTextU8(HWindow, IDOK, OldOK, _countof(OldOK));
 
         EnableWindow(GetDlgItem(HWindow, IDOK), FALSE);
         OnTimer();
@@ -2184,7 +2184,7 @@ CBetaExpiredDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         if (Count == 0)
         {
             KillTimer(HWindow, 1);
-            SetDlgItemText(HWindow, IDOK, OldOK);
+            SalSetDlgItemTextU8(HWindow, IDOK, OldOK);
             EnableWindow(GetDlgItem(HWindow, IDOK), TRUE);
         }
         else
@@ -2229,7 +2229,7 @@ void CSetSpeedLimDialog::Validate(CTransferInfo& ti)
             speedLimitText[0] = 0;
         if (!GetSpeedLimit(sel, speedLimitText, NULL))
         {
-            SalMessageBox(HWindow, LoadStr(IDS_SPEEDLIMITSIZE), LoadStr(IDS_ERRORTITLE),
+            SalMessageBox(HWindow, LoadStrU8(IDS_SPEEDLIMITSIZE), LoadStrU8(IDS_ERRORTITLE),
                           MB_OK | MB_ICONEXCLAMATION);
             ti.ErrorOn(IDE_SETSPLIMNUMBER);
         }
@@ -2269,16 +2269,16 @@ void CSetSpeedLimDialog::Transfer(CTransferInfo& ti)
 
         HWND speedLimitUnits = GetDlgItem(HWindow, IDC_SETSPLIMUNITS);
         SendMessage(speedLimitUnits, CB_RESETCONTENT, 0, 0);
-        SendMessage(speedLimitUnits, CB_ADDSTRING, 0, (LPARAM)LoadStr(IDS_SPEED_B_per_s));
-        SendMessage(speedLimitUnits, CB_ADDSTRING, 0, (LPARAM)LoadStr(IDS_SPEED_KB_per_s));
-        SendMessage(speedLimitUnits, CB_ADDSTRING, 0, (LPARAM)LoadStr(IDS_SPEED_MB_per_s));
-        SendMessage(speedLimitUnits, CB_ADDSTRING, 0, (LPARAM)LoadStr(IDS_SPEED_GB_per_s));
+        SalSendTextU8(speedLimitUnits, CB_ADDSTRING, 0, LoadStrU8(IDS_SPEED_B_per_s));
+        SalSendTextU8(speedLimitUnits, CB_ADDSTRING, 0, LoadStrU8(IDS_SPEED_KB_per_s));
+        SalSendTextU8(speedLimitUnits, CB_ADDSTRING, 0, LoadStrU8(IDS_SPEED_MB_per_s));
+        SalSendTextU8(speedLimitUnits, CB_ADDSTRING, 0, LoadStrU8(IDS_SPEED_GB_per_s));
         SendMessage(speedLimitUnits, CB_SETCURSEL, speedLimUnits, 0);
 
         HWND speedLimit = GetDlgItem(HWindow, IDE_SETSPLIMNUMBER);
         char num[20];
         sprintf(num, "%u", speedLimNum);
-        SetWindowText(speedLimit, num);
+        SalSetWindowTextU8(speedLimit, num);
         SendMessage(speedLimit, EM_LIMITTEXT, 19, 0);
 
         EnableControls();

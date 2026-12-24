@@ -109,9 +109,9 @@ int TabKeyCommand(WPARAM vk, BOOL ctrl, BOOL shift, BOOL alt);
 // browser-like mode moves; in the classic mode the loaded text unchanged (the 0.1.10
 // texts, translations included), in the browser-like mode with the key of that mode
 // (SalTabLabelWithKey). Other resource ids are returned as LoadStr() returns them.
-const char* LoadStrTabKeys(int resID, BOOL utf8 = FALSE);
+const char* LoadStrTabKeys(int resID);
 
-// feature 312: sets the label of menu item 'cmd' to LoadStrTabKeys(resID, TRUE) (UTF-8, as the
+// feature 312: sets the label of menu item 'cmd' to LoadStrTabKeys(resID) (UTF-8, as the
 // menus are loaded since feature 464); nothing happens when the popup does not hold the item
 void SetTabKeyLabel(CMenuPopup* popup, DWORD cmd, int resID);
 

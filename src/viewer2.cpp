@@ -92,7 +92,7 @@ unsigned ThreadViewerMessageLoopBody(void* parameter)
     if (data->Success &&
         view->CreateEx(Configuration.AlwaysOnTop ? WS_EX_TOPMOST : 0,
                        CVIEWERWINDOW_CLASSNAME,
-                       LoadStr(IDS_VIEWERTITLE),
+                       LoadStrU8(IDS_VIEWERTITLE),
                        WS_OVERLAPPEDWINDOW | WS_VSCROLL | WS_HSCROLL,
                        data->Left,
                        data->Top,
@@ -329,7 +329,7 @@ const char* RegExpErrorText(CRegExpErrors err)
 {
     LastRegExpError = err;
     int id = RegExpErrorTextID(err);
-    return id != -1 ? LoadStr(id) : "";
+    return id != -1 ? LoadStrCodePage(id) : "";
 }
 
 const char* RegExpErrorTextU8(CRegExpErrors err)
@@ -485,8 +485,8 @@ BOOL CViewerWindow::LoadBefore(HANDLE* hFile)
                 {
                     InvalidateRect(HWindow, NULL, FALSE);
                     Seek = Loaded = 0; // data in Buffer may be corrupted; invalidate them so nothing uses them while the message box is shown
-                    kill = SalMessageBoxViewerPaintBlocked(HWindow, LoadStr(IDS_VIEWER_UNKNOWNERR),
-                                                           LoadStr(IDS_ERRORREADINGFILE),
+                    kill = SalMessageBoxViewerPaintBlocked(HWindow, LoadStrU8(IDS_VIEWER_UNKNOWNERR),
+                                                           LoadStrU8(IDS_ERRORREADINGFILE),
                                                            MB_RETRYCANCEL | MB_ICONEXCLAMATION) == IDCANCEL;
                     ret = FALSE;
                     Seek = Loaded = 0; // some data might have been loaded while the message box was shown, so invalidate Buffer again
@@ -503,7 +503,7 @@ BOOL CViewerWindow::LoadBefore(HANDLE* hFile)
                 DWORD err2 = GetLastError();
                 InvalidateRect(HWindow, NULL, FALSE);
                 Seek = Loaded = 0; // data in Buffer may be corrupted; invalidate them so nothing uses them while the message box is shown
-                kill = SalMessageBoxViewerPaintBlocked(HWindow, GetErrorText(err2), LoadStr(IDS_ERRORREADINGFILE),
+                kill = SalMessageBoxViewerPaintBlocked(HWindow, GetErrorText(err2), LoadStrU8(IDS_ERRORREADINGFILE),
                                                        MB_RETRYCANCEL | MB_ICONEXCLAMATION) == IDCANCEL;
                 ret = FALSE;
                 Seek = Loaded = 0; // some data might have been loaded while the message box was shown, so invalidate Buffer again
@@ -513,7 +513,7 @@ BOOL CViewerWindow::LoadBefore(HANDLE* hFile)
         {
             InvalidateRect(HWindow, NULL, FALSE);
             Seek = Loaded = 0; // data in Buffer may be corrupted; invalidate them so nothing uses them while the message box is shown
-            kill = SalMessageBoxViewerPaintBlocked(HWindow, GetErrorText(err), LoadStr(IDS_ERRORREADINGFILE),
+            kill = SalMessageBoxViewerPaintBlocked(HWindow, GetErrorText(err), LoadStrU8(IDS_ERRORREADINGFILE),
                                                    MB_RETRYCANCEL | MB_ICONEXCLAMATION) == IDCANCEL;
             ret = FALSE;
             Seek = Loaded = 0; // some data might have been loaded while the message box was shown, so invalidate Buffer again
@@ -535,7 +535,7 @@ BOOL CViewerWindow::LoadBefore(HANDLE* hFile)
                 SetEvent(Lock);
                 Lock = NULL; // from now on it is up to the disk cache
             }
-            SetWindowText(HWindow, LoadStr(IDS_VIEWERTITLE));
+            SalSetWindowTextU8(HWindow, LoadStrU8(IDS_VIEWERTITLE));
             InvalidateRect(HWindow, NULL, FALSE);
         }
 
@@ -557,9 +557,9 @@ BOOL CViewerWindow::LoadBefore(HANDLE* hFile)
             SetEvent(Lock);
             Lock = NULL; // from now on it is up to the disk cache
         }
-        SetWindowText(HWindow, LoadStr(IDS_VIEWERTITLE));
+        SalSetWindowTextU8(HWindow, LoadStrU8(IDS_VIEWERTITLE));
         InvalidateRect(HWindow, NULL, FALSE);
-        SalMessageBoxViewerPaintBlocked(HWindow, GetErrorText(err), LoadStr(IDS_ERRORREADINGFILE), MB_OK | MB_ICONEXCLAMATION);
+        SalMessageBoxViewerPaintBlocked(HWindow, GetErrorText(err), LoadStrU8(IDS_ERRORREADINGFILE), MB_OK | MB_ICONEXCLAMATION);
         return FALSE;
     }
 }
@@ -639,7 +639,7 @@ BOOL CViewerWindow::LoadBehind(HANDLE* hFile)
                     TRACE_I("CViewerWindow::LoadBehind(): ReadFile returned " << (DWORD)readed << " instead of " << (DWORD)read);
                     InvalidateRect(HWindow, NULL, FALSE);
                     Seek = Loaded = 0; // data in Buffer may be corrupted; invalidate them so nothing uses them while the message box is shown
-                    kill = SalMessageBoxViewerPaintBlocked(HWindow, LoadStr(IDS_VIEWER_UNKNOWNERR), LoadStr(IDS_ERRORREADINGFILE),
+                    kill = SalMessageBoxViewerPaintBlocked(HWindow, LoadStrU8(IDS_VIEWER_UNKNOWNERR), LoadStrU8(IDS_ERRORREADINGFILE),
                                                            MB_RETRYCANCEL | MB_ICONEXCLAMATION) == IDCANCEL;
                     ret = FALSE;
                     Seek = Loaded = 0; // some data might have been loaded while the message box was shown, so invalidate Buffer again
@@ -656,7 +656,7 @@ BOOL CViewerWindow::LoadBehind(HANDLE* hFile)
                 DWORD err2 = GetLastError();
                 InvalidateRect(HWindow, NULL, FALSE);
                 Seek = Loaded = 0; // data in Buffer may be corrupted; invalidate them so nothing uses them while the message box is shown
-                kill = SalMessageBoxViewerPaintBlocked(HWindow, GetErrorText(err2), LoadStr(IDS_ERRORREADINGFILE),
+                kill = SalMessageBoxViewerPaintBlocked(HWindow, GetErrorText(err2), LoadStrU8(IDS_ERRORREADINGFILE),
                                                        MB_RETRYCANCEL | MB_ICONEXCLAMATION) == IDCANCEL;
                 ret = FALSE;
                 Seek = Loaded = 0; // some data might have been loaded while the message box was shown, so invalidate Buffer again
@@ -667,7 +667,7 @@ BOOL CViewerWindow::LoadBehind(HANDLE* hFile)
             DWORD err2 = GetLastError();
             InvalidateRect(HWindow, NULL, FALSE);
             Seek = Loaded = 0; // data in Buffer may be corrupted; invalidate them so nothing uses them while the message box is shown
-            kill = SalMessageBoxViewerPaintBlocked(HWindow, GetErrorText(err2), LoadStr(IDS_ERRORREADINGFILE),
+            kill = SalMessageBoxViewerPaintBlocked(HWindow, GetErrorText(err2), LoadStrU8(IDS_ERRORREADINGFILE),
                                                    MB_RETRYCANCEL | MB_ICONEXCLAMATION) == IDCANCEL;
             ret = FALSE;
             Seek = Loaded = 0; // some data might have been loaded while the message box was shown, so invalidate Buffer again
@@ -689,7 +689,7 @@ BOOL CViewerWindow::LoadBehind(HANDLE* hFile)
                 SetEvent(Lock);
                 Lock = NULL; // from now on it is up to the disk cache
             }
-            SetWindowText(HWindow, LoadStr(IDS_VIEWERTITLE));
+            SalSetWindowTextU8(HWindow, LoadStrU8(IDS_VIEWERTITLE));
             InvalidateRect(HWindow, NULL, FALSE);
         }
 
@@ -711,9 +711,9 @@ BOOL CViewerWindow::LoadBehind(HANDLE* hFile)
             SetEvent(Lock);
             Lock = NULL; // from now on it is up to the disk cache
         }
-        SetWindowText(HWindow, LoadStr(IDS_VIEWERTITLE));
+        SalSetWindowTextU8(HWindow, LoadStrU8(IDS_VIEWERTITLE));
         InvalidateRect(HWindow, NULL, FALSE);
-        SalMessageBoxViewerPaintBlocked(HWindow, GetErrorText(err), LoadStr(IDS_ERRORREADINGFILE), MB_OK | MB_ICONEXCLAMATION);
+        SalMessageBoxViewerPaintBlocked(HWindow, GetErrorText(err), LoadStrU8(IDS_ERRORREADINGFILE), MB_OK | MB_ICONEXCLAMATION);
         return FALSE;
     }
 }
@@ -780,7 +780,7 @@ void CViewerWindow::OpenViewedFile(const char* file, const char* caption, BOOL w
         return;
     }
     if (FileName == NULL)
-        SetWindowText(HWindow, LoadStr(IDS_VIEWERTITLE));
+        SalSetWindowTextU8(HWindow, LoadStrU8(IDS_VIEWERTITLE));
     else
         SetViewerCaption();
     InvalidateRect(HWindow, NULL, FALSE);
@@ -871,10 +871,10 @@ void CViewerWindow::FileChanged(HANDLE file, BOOL testOnlyFileSize, BOOL& fatalE
                 SetEvent(Lock);
                 Lock = NULL; // from now on it is up to the disk cache
             }
-            SetWindowText(HWindow, LoadStr(IDS_VIEWERTITLE));
+            SalSetWindowTextU8(HWindow, LoadStrU8(IDS_VIEWERTITLE));
             InvalidateRect(HWindow, NULL, FALSE);
-            SalMessageBoxViewerPaintBlocked(HWindow, err == NO_ERROR ? LoadStr(IDS_UNABLETOVIEWFILENT) : GetErrorText(err),
-                                            LoadStr(IDS_ERRORREADINGFILE), MB_OK | MB_ICONEXCLAMATION);
+            SalMessageBoxViewerPaintBlocked(HWindow, err == NO_ERROR ? LoadStrU8(IDS_UNABLETOVIEWFILENT) : GetErrorText(err),
+                                            LoadStrU8(IDS_ERRORREADINGFILE), MB_OK | MB_ICONEXCLAMATION);
             fatalErr = TRUE;
         }
         else
@@ -1039,10 +1039,10 @@ void CViewerWindow::FileChanged(HANDLE file, BOOL testOnlyFileSize, BOOL& fatalE
             SetEvent(Lock);
             Lock = NULL; // from now on it is up to the disk cache
         }
-        SetWindowText(HWindow, LoadStr(IDS_VIEWERTITLE));
+        SalSetWindowTextU8(HWindow, LoadStrU8(IDS_VIEWERTITLE));
         InvalidateRect(HWindow, NULL, FALSE);
         if (IsWindowVisible(HWindow)) // safeguard against a message box when closing the viewer while the viewed file is being overwritten
-            SalMessageBoxViewerPaintBlocked(HWindow, GetErrorText(err), LoadStr(IDS_ERRORREADINGFILE), MB_OK | MB_ICONEXCLAMATION);
+            SalMessageBoxViewerPaintBlocked(HWindow, GetErrorText(err), LoadStrU8(IDS_ERRORREADINGFILE), MB_OK | MB_ICONEXCLAMATION);
         fatalErr = TRUE;
     }
 }
@@ -1212,7 +1212,7 @@ BOOL CViewerWindow::FindPreviousEOL(HANDLE* hFile, __int64 seek, __int64 minSeek
             if (!CanSwitchQuietlyToHex)
                 CanSwitchToHex = FALSE;
             if (CanSwitchQuietlyToHex ||
-                SalMessageBoxViewerPaintBlocked(HWindow, LoadStr(IDS_VIEWER_BINFILE), LoadStr(IDS_VIEWERTITLE),
+                SalMessageBoxViewerPaintBlocked(HWindow, LoadStrU8(IDS_VIEWER_BINFILE), LoadStrU8(IDS_VIEWERTITLE),
                                                 MB_YESNO | MB_ICONQUESTION) == IDYES)
             {
                 CanSwitchQuietlyToHex = FALSE;
@@ -1795,7 +1795,7 @@ BOOL CViewerWindow::CheckSelectionIsNotTooBig(HWND parent, BOOL* msgBoxDisplayed
 
         if (msgBoxDisplayed != NULL)
             *msgBoxDisplayed = TRUE;
-        int res = SalMessageBox(parent, LoadStr(IDS_VIEWER_BLOCKTOOBIG), LoadStr(IDS_VIEWERTITLE),
+        int res = SalMessageBox(parent, LoadStrU8(IDS_VIEWER_BLOCKTOOBIG), LoadStrU8(IDS_VIEWERTITLE),
                                 MB_YESNOCANCEL | MB_ICONQUESTION);
         if (res == IDYES)
             TooBigSelAction = 2 /* NO */; // is the question skipped? YES = do not copy/do not drag
@@ -1864,7 +1864,7 @@ CViewerWindow::GetSelectedText(BOOL& fatalErr)
 #endif // _WIN64
     if (lowMem)
     {
-        SalMessageBoxViewerPaintBlocked(HWindow, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStr(IDS_ERRORTITLE),
+        SalMessageBoxViewerPaintBlocked(HWindow, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStrU8(IDS_ERRORTITLE),
                                         MB_OK | MB_ICONEXCLAMATION);
     }
     return NULL;

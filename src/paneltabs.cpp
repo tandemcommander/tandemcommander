@@ -1065,9 +1065,9 @@ static int TabKeyActionOfString(int resID)
     return stkaNone;
 }
 
-const char* LoadStrTabKeys(int resID, BOOL utf8)
+const char* LoadStrTabKeys(int resID)
 {
-    const char* text = utf8 ? LoadStrU8(resID) : LoadStr(resID);
+    const char* text = LoadStrU8(resID);
     int action = TabKeyActionOfString(resID);
     if (action == stkaNone || !SalTabKeysBrowserLike(Configuration.PanelTabs, Configuration.PanelTabsBrowserKeys))
         return text; // the classic mode: the 0.1.10 text
@@ -1090,6 +1090,6 @@ void SetTabKeyLabel(CMenuPopup* popup, DWORD cmd, int resID)
         return;
     MENU_ITEM_INFO mii;
     mii.Mask = MENU_MASK_STRING;
-    mii.String = (char*)LoadStrTabKeys(resID, TRUE); // UTF-8 like every menu label (464); the menu copies it
+    mii.String = (char*)LoadStrTabKeys(resID); // UTF-8 like every menu label (464); the menu copies it
     popup->SetItemInfo(cmd, FALSE, &mii);
 }

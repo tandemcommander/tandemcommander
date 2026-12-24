@@ -299,8 +299,8 @@ void CChangeMasterPassword::Validate(CTransferInfo& ti)
         SecureZeroMemory(curPwd, sizeof(curPwd));
         if (!ok)
         {
-            SalMessageBox(HWindow, LoadStr(IDS_WRONG_MASTERPASSWORD), LoadStr(IDS_WARNINGTITLE), MB_OK | MB_ICONEXCLAMATION);
-            SetDlgItemText(HWindow, IDC_CHMP_CURRENTPWD, "");
+            SalMessageBox(HWindow, LoadStrU8(IDS_WRONG_MASTERPASSWORD), LoadStrU8(IDS_WARNINGTITLE), MB_OK | MB_ICONEXCLAMATION);
+            SalSetDlgItemTextU8(HWindow, IDC_CHMP_CURRENTPWD, "");
             ti.ErrorOn(IDC_CHMP_CURRENTPWD);
             return;
         }
@@ -316,8 +316,8 @@ void CChangeMasterPassword::Validate(CTransferInfo& ti)
             // looks (a Cyrillic one = question marks); feature 465: a new password is never set cut -
             // the user would not know the real one
             SecureZeroMemory(newPwd, sizeof(newPwd));
-            SalMessageBox(HWindow, LoadStr(check == SAL_NEWMPW_NOTKEPT ? IDS_MASTERPASSWORD_NOTKEPT : IDS_MASTERPASSWORD_TOOLONG),
-                          LoadStr(IDS_WARNINGTITLE), MB_OK | MB_ICONEXCLAMATION);
+            SalMessageBox(HWindow, LoadStrU8(check == SAL_NEWMPW_NOTKEPT ? IDS_MASTERPASSWORD_NOTKEPT : IDS_MASTERPASSWORD_TOOLONG),
+                          LoadStrU8(IDS_WARNINGTITLE), MB_OK | MB_ICONEXCLAMATION);
             ti.ErrorOn(IDC_CHMP_NEWPWD);
             return;
         }
@@ -325,7 +325,7 @@ void CChangeMasterPassword::Validate(CTransferInfo& ti)
         SecureZeroMemory(newPwd, sizeof(newPwd));
         if (insecure)
         {
-            if (SalMessageBox(HWindow, LoadStr(IDS_INSECUREPASSWORD), LoadStr(IDS_WARNINGTITLE),
+            if (SalMessageBox(HWindow, LoadStrU8(IDS_INSECUREPASSWORD), LoadStrU8(IDS_WARNINGTITLE),
                               MB_YESNO | MB_ICONWARNING) == IDNO)
             {
                 ti.ErrorOn(IDC_CHMP_NEWPWD);
@@ -351,7 +351,7 @@ void CChangeMasterPassword::Transfer(CTransferInfo& ti)
             // remove the ES_PASSWORD style from the current password field so we can display the "not set" text
             HWND hEdit = GetDlgItem(HWindow, IDC_CHMP_CURRENTPWD);
             SendMessage(hEdit, EM_SETPASSWORDCHAR, 0, 0);
-            SetWindowText(hEdit, LoadStr(IDS_MASTERPASSWORD_NOTSET));
+            SalSetWindowTextU8(hEdit, LoadStrU8(IDS_MASTERPASSWORD_NOTSET));
             EnableWindow(hEdit, FALSE);
         }
 
@@ -430,8 +430,8 @@ void CEnterMasterPassword::Validate(CTransferInfo& ti)
         SecureZeroMemory(curPwd, sizeof(curPwd));
         if (!ok)
         {
-            SalMessageBox(HWindow, LoadStr(IDS_WRONG_MASTERPASSWORD), LoadStr(IDS_WARNINGTITLE), MB_OK | MB_ICONEXCLAMATION);
-            SetDlgItemText(HWindow, IDC_MPR_PASSWORD, "");
+            SalMessageBox(HWindow, LoadStrU8(IDS_WRONG_MASTERPASSWORD), LoadStrU8(IDS_WARNINGTITLE), MB_OK | MB_ICONEXCLAMATION);
+            SalSetDlgItemTextU8(HWindow, IDC_MPR_PASSWORD, "");
             ti.ErrorOn(IDC_MPR_PASSWORD);
             return;
         }
@@ -443,7 +443,7 @@ void CEnterMasterPassword::Validate(CTransferInfo& ti)
         if (!warnedWeak && !MasterPasswordFieldKept(HWindow, IDC_MPR_PASSWORD))
         {
             warnedWeak = TRUE;
-            SalMessageBox(HWindow, LoadStr(IDS_MASTERPASSWORD_WEAKOLD), LoadStr(IDS_WARNINGTITLE), MB_OK | MB_ICONWARNING);
+            SalMessageBox(HWindow, LoadStrU8(IDS_MASTERPASSWORD_WEAKOLD), LoadStrU8(IDS_WARNINGTITLE), MB_OK | MB_ICONWARNING);
         }
     }
 }
@@ -490,8 +490,8 @@ void CRemoveMasterPassword::Validate(CTransferInfo& ti)
         SecureZeroMemory(curPwd, sizeof(curPwd));
         if (!ok)
         {
-            SalMessageBox(HWindow, LoadStr(IDS_WRONG_MASTERPASSWORD), LoadStr(IDS_WARNINGTITLE), MB_OK | MB_ICONEXCLAMATION);
-            SetDlgItemText(HWindow, IDC_RMP_CURRENTPWD, "");
+            SalMessageBox(HWindow, LoadStrU8(IDS_WRONG_MASTERPASSWORD), LoadStrU8(IDS_WARNINGTITLE), MB_OK | MB_ICONEXCLAMATION);
+            SalSetDlgItemTextU8(HWindow, IDC_RMP_CURRENTPWD, "");
             ti.ErrorOn(IDC_RMP_CURRENTPWD);
             return;
         }
@@ -945,7 +945,7 @@ void CPasswordManager::SetMasterPassword(HWND hParent, const char* password)
     if (!possible)
     {
         ChangeFailed = TRUE;
-        SalMessageBox(hParent, GetErrorText(ERROR_ENCRYPTION_FAILED), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+        SalMessageBox(hParent, GetErrorText(ERROR_ENCRYPTION_FAILED), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
         return;
     }
 
@@ -1233,7 +1233,7 @@ void CPasswordManager::NotifyAboutMasterPasswordChange(HWND hParent)
     if (ChangeFailed)
         return; // nothing changed and the user knows it (SetMasterPassword)
     BOOL set = IsUsingMasterPassword();
-    SalMessageBox(hParent, LoadStr(set ? IDS_MASTERPASSWORD_SET : IDS_MASTERPASSWORD_REMOVED), LoadStr(IDS_MASTERPASSWORD_CHANGED_TITLE),
+    SalMessageBox(hParent, LoadStrU8(set ? IDS_MASTERPASSWORD_SET : IDS_MASTERPASSWORD_REMOVED), LoadStrU8(IDS_MASTERPASSWORD_CHANGED_TITLE),
                   MB_OK | (set ? MB_ICONINFORMATION : MB_ICONWARNING));
 }
 

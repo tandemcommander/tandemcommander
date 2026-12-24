@@ -606,11 +606,11 @@ void CArchiverConfig::AddDefault(int SalamVersion)
     case 1: // version 1.52 had no packers
         if ((index = AddArchiver()) == -1)
             return;
-        SetArchiver(index, ARC_UID_7ZIP, LoadStr(IDS_EXT_7ZIP), EXE_32BIT, TRUE, PACK_EXE_7ZIP, NULL,
+        SetArchiver(index, ARC_UID_7ZIP, LoadStrU8(IDS_EXT_7ZIP), EXE_32BIT, TRUE, PACK_EXE_7ZIP, NULL,
                     "7z", NULL, "7z", NULL);
         if ((index = AddArchiver()) == -1)
             return;
-        SetArchiver(index, ARC_UID_RAR32, LoadStr(IDS_EXT_RAR), EXE_32BIT, TRUE, PACK_EXE_RAR32, NULL,
+        SetArchiver(index, ARC_UID_RAR32, LoadStrU8(IDS_EXT_RAR), EXE_32BIT, TRUE, PACK_EXE_RAR32, NULL,
                     "rar", NULL, "rar", NULL);
     }
 }
@@ -1385,7 +1385,7 @@ BOOL PackPathFitsLongest(HWND parent, const char* text, int extra)
         return TRUE;
     if (parent == NULL && MainWindow != NULL)
         parent = MainWindow->HWindow;
-    SalMessageBox(parent, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_PACKERR_TITLE), MB_OK | MB_ICONEXCLAMATION);
+    SalMessageBox(parent, LoadStrU8(IDS_TOOLONGPATH), LoadStrU8(IDS_PACKERR_TITLE), MB_OK | MB_ICONEXCLAMATION);
     return FALSE;
 }
 
@@ -1396,7 +1396,7 @@ BOOL PackExternalInnerPathFits(HWND parent, const char* pathInArchive)
         return TRUE;
     if (parent == NULL && MainWindow != NULL)
         parent = MainWindow->HWindow;
-    SalMessageBox(parent, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_PACKERR_TITLE), MB_OK | MB_ICONEXCLAMATION);
+    SalMessageBox(parent, LoadStrU8(IDS_TOOLONGPATH), LoadStrU8(IDS_PACKERR_TITLE), MB_OK | MB_ICONEXCLAMATION);
     return FALSE;
 }
 
@@ -1423,7 +1423,7 @@ BOOL PackArchiveNameFitsHandler(HWND parent, const char* archiveFileName, int bu
         return TRUE;
     if (parent == NULL && MainWindow != NULL)
         parent = MainWindow->HWindow;
-    SalMessageBox(parent, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_PACKERR_TITLE), MB_OK | MB_ICONEXCLAMATION);
+    SalMessageBox(parent, LoadStrU8(IDS_TOOLONGPATH), LoadStrU8(IDS_PACKERR_TITLE), MB_OK | MB_ICONEXCLAMATION);
     return FALSE;
 }
 
@@ -1434,7 +1434,7 @@ BOOL PackExternalArchiveNameFits(HWND parent, const char* archiveFileName, int a
         return PackExternalPathIsExact(parent, archiveFileName);
     if (parent == NULL && MainWindow != NULL)
         parent = MainWindow->HWindow;
-    SalMessageBox(parent, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_PACKERR_TITLE), MB_OK | MB_ICONEXCLAMATION);
+    SalMessageBox(parent, LoadStrU8(IDS_TOOLONGPATH), LoadStrU8(IDS_PACKERR_TITLE), MB_OK | MB_ICONEXCLAMATION);
     return FALSE;
 }
 
@@ -1503,7 +1503,7 @@ BOOL PackFitWorkingDir(HWND parent, const char* folder, char* out, int outSize, 
         return TRUE;
     if (parent == NULL && MainWindow != NULL)
         parent = MainWindow->HWindow;
-    SalMessageBox(parent, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_PACKERR_TITLE), MB_OK | MB_ICONEXCLAMATION);
+    SalMessageBox(parent, LoadStrU8(IDS_TOOLONGPATH), LoadStrU8(IDS_PACKERR_TITLE), MB_OK | MB_ICONEXCLAMATION);
     return FALSE;
 }
 
@@ -1607,7 +1607,7 @@ BOOL PackReportExitCode(HWND parent, const char* cmdLine, DWORD exitCode, TPackE
     if (errorTable == NULL)
     {
         char buffer[1000];
-        sprintf(buffer, LoadStr(IDS_PACKRET_GENERAL), exitCode);
+        sprintf(buffer, LoadStrU8(IDS_PACKRET_GENERAL), exitCode);
         return (*PackErrorHandlerPtr)(parent, IDS_PACKERR_RETURN, program, buffer);
     }
     // find the corresponding text in the table
@@ -1615,8 +1615,8 @@ BOOL PackReportExitCode(HWND parent, const char* cmdLine, DWORD exitCode, TPackE
     for (i = 0; (*errorTable)[i][0] != -1 && (*errorTable)[i][0] != (int)exitCode; i++)
         ;
     if ((*errorTable)[i][0] == -1)
-        return (*PackErrorHandlerPtr)(parent, IDS_PACKERR_RETURN, program, LoadStr(IDS_PACKRET_UNKNOWN));
-    return (*PackErrorHandlerPtr)(parent, IDS_PACKERR_RETURN, program, LoadStr((*errorTable)[i][1]));
+        return (*PackErrorHandlerPtr)(parent, IDS_PACKERR_RETURN, program, LoadStrU8(IDS_PACKRET_UNKNOWN));
+    return (*PackErrorHandlerPtr)(parent, IDS_PACKERR_RETURN, program, LoadStrU8((*errorTable)[i][1]));
 }
 
 EPackListEncoding PackGetListEncoding(const char* command, BOOL needANSIListFile)
@@ -2050,7 +2050,7 @@ CExecuteWindow::CExecuteWindow(HWND hParent, int textResID, CObjectOrigin origin
     HCancel = NULL;
     TextAreaHeight = 0;
     Cancelled = FALSE;
-    char* t = LoadStr(textResID);
+    char* t = LoadStrU8(textResID);
     int len = (int)strlen(t);
     Text = new char[len + 1];
     if (Text == NULL)
@@ -2084,7 +2084,7 @@ HWND CExecuteWindow::Create()
     if (dc != NULL)
     {
         HFONT old = (HFONT)SelectObject(dc, EnvFont);
-        SalGetTextExtentPoint32Acp(dc, Text, (int)strlen(Text), &s);
+        SalGetTextExtentPoint32U8(dc, Text, (int)strlen(Text), &s);
         GetTextExtentPoint32W(dc, cancelText, (int)wcslen(cancelText), &b);
         SelectObject(dc, old);
         HANDLES(ReleaseDC(NULL, dc));
@@ -2174,7 +2174,7 @@ CExecuteWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             HFONT hOldFont = (HFONT)SelectObject(dc, EnvFont);
             int prevBkMode = SetBkMode(dc, TRANSPARENT);
             SetTextColor(dc, ThemeSysColor(COLOR_BTNTEXT));
-            SalDrawTextAcp(dc, Text, (int)strlen(Text), &r, DT_CENTER | DT_SINGLELINE | DT_VCENTER | DT_NOPREFIX);
+            SalDrawTextU8(dc, Text, (int)strlen(Text), &r, DT_CENTER | DT_SINGLELINE | DT_VCENTER | DT_NOPREFIX);
             SetBkMode(dc, prevBkMode);
             SelectObject(dc, hOldFont);
         }

@@ -256,8 +256,8 @@ BOOL OpenHtmlHelp(char* helpFileName, HWND parent, CHtmlHelpCommand command, DWO
 
             if (!quiet)
             {
-                SalMessageBox(parent, LoadStr(IDS_FAILED_TO_FIND_HELP),
-                              LoadStr(IDS_HELPERROR), MB_OK | MB_ICONEXCLAMATION);
+                SalMessageBox(parent, LoadStrU8(IDS_FAILED_TO_FIND_HELP),
+                              LoadStrU8(IDS_HELPERROR), MB_OK | MB_ICONEXCLAMATION);
             }
             return FALSE;
         }
@@ -374,7 +374,7 @@ BOOL OpenHtmlHelp(char* helpFileName, HWND parent, CHtmlHelpCommand command, DWO
 
                             // Display
                             SalMessageBox(parent, text != NULL ? text : LoadStrU8(IDS_FAILED_TO_LAUNCH_HELP),
-                                          LoadStr(IDS_HELPERROR), MB_OK);
+                                          LoadStrU8(IDS_HELPERROR), MB_OK);
                             free(text);
                         }
                         errorHandled = TRUE;
@@ -383,8 +383,8 @@ BOOL OpenHtmlHelp(char* helpFileName, HWND parent, CHtmlHelpCommand command, DWO
             }
             if (!errorHandled && !quiet)
             {
-                SalMessageBox(parent, LoadStr(IDS_FAILED_TO_LAUNCH_HELP),
-                              LoadStr(IDS_HELPERROR), MB_OK | MB_ICONEXCLAMATION);
+                SalMessageBox(parent, LoadStrU8(IDS_FAILED_TO_LAUNCH_HELP),
+                              LoadStrU8(IDS_HELPERROR), MB_OK | MB_ICONEXCLAMATION);
             }
         }
         else
@@ -396,8 +396,8 @@ BOOL OpenHtmlHelp(char* helpFileName, HWND parent, CHtmlHelpCommand command, DWO
     {
         if (!quiet)
         {
-            SalMessageBox(parent, LoadStr(IDS_FAILED_TO_FIND_HELP),
-                          LoadStr(IDS_HELPERROR), MB_OK | MB_ICONEXCLAMATION);
+            SalMessageBox(parent, LoadStrU8(IDS_FAILED_TO_FIND_HELP),
+                          LoadStrU8(IDS_HELPERROR), MB_OK | MB_ICONEXCLAMATION);
         }
     }
     return ret;
@@ -1446,8 +1446,8 @@ void CMainWindow::ShowHideTwoDriveBarsInternal(BOOL show)
 
     if (show)
     {
-        REBARBANDINFO rbi;
-        rbi.cbSize = sizeof(REBARBANDINFO);
+        REBARBANDINFOW rbi;
+        rbi.cbSize = sizeof(REBARBANDINFOW);
 
         int count = (int)SendMessage(HTopRebar, RB_GETBANDCOUNT, 0, 0);
         // drive bar 1
@@ -1455,14 +1455,14 @@ void CMainWindow::ShowHideTwoDriveBarsInternal(BOOL show)
         SendMessage(HTopRebar, RB_MOVEBAND, (WPARAM)index, (LPARAM)count - 1);
         rbi.fMask = RBBIM_STYLE;
         rbi.fStyle = RBBS_NOGRIPPER | RBBS_BREAK;
-        SendMessage(HTopRebar, RB_SETBANDINFO, count - 1, (LPARAM)&rbi);
+        SendMessage(HTopRebar, RB_SETBANDINFOW, count - 1, (LPARAM)&rbi);
 
         // drive bar 2
         index = (int)SendMessage(HTopRebar, RB_IDTOINDEX, BANDID_DRIVEBAR2, 0);
         SendMessage(HTopRebar, RB_MOVEBAND, (WPARAM)index, (LPARAM)count - 1);
         rbi.fMask = RBBIM_STYLE;
         rbi.fStyle = RBBS_NOGRIPPER;
-        SendMessage(HTopRebar, RB_SETBANDINFO, count - 1, (LPARAM)&rbi);
+        SendMessage(HTopRebar, RB_SETBANDINFOW, count - 1, (LPARAM)&rbi);
     }
     else
     {
@@ -1731,15 +1731,15 @@ void CMainWindow::OnDpiChanged(int dpi, const RECT* place)
         LeftPanel->ReloadColumnWidths();
         RightPanel->ReloadColumnWidths();
         ScaleBandWidths(from, dpi);
-        REBARBANDINFO rbbi;
-        rbbi.cbSize = sizeof(REBARBANDINFO);
+        REBARBANDINFOW rbbi;
+        rbbi.cbSize = sizeof(REBARBANDINFOW);
         rbbi.fMask = RBBIM_SIZE;
         for (int i = (int)SendMessage(HTopRebar, RB_GETBANDCOUNT, 0, 0) - 1; i >= 0; i--)
         {
-            if (SendMessage(HTopRebar, RB_GETBANDINFO, i, (LPARAM)&rbbi))
+            if (SendMessage(HTopRebar, RB_GETBANDINFOW, i, (LPARAM)&rbbi))
             {
                 rbbi.cx = SalDpiScaleLength(rbbi.cx, from, dpi);
-                SendMessage(HTopRebar, RB_SETBANDINFO, i, (LPARAM)&rbbi);
+                SendMessage(HTopRebar, RB_SETBANDINFOW, i, (LPARAM)&rbbi);
             }
         }
     }
@@ -1770,10 +1770,10 @@ void CMainWindow::OnDpiChanged(int dpi, const RECT* place)
     int count = (int)SendMessage(HTopRebar, RB_GETBANDCOUNT, 0, 0);
     for (int i = 0; i < count; i++)
     {
-        REBARBANDINFO rbbi;
-        rbbi.cbSize = sizeof(REBARBANDINFO);
+        REBARBANDINFOW rbbi;
+        rbbi.cbSize = sizeof(REBARBANDINFOW);
         rbbi.fMask = RBBIM_ID | RBBIM_CHILDSIZE;
-        if (!SendMessage(HTopRebar, RB_GETBANDINFO, i, (LPARAM)&rbbi))
+        if (!SendMessage(HTopRebar, RB_GETBANDINFOW, i, (LPARAM)&rbbi))
             continue;
         switch (rbbi.wID)
         {
@@ -1798,7 +1798,7 @@ void CMainWindow::OnDpiChanged(int dpi, const RECT* place)
             break;
         }
         rbbi.fMask = RBBIM_CHILDSIZE;
-        SendMessage(HTopRebar, RB_SETBANDINFO, i, (LPARAM)&rbbi);
+        SendMessage(HTopRebar, RB_SETBANDINFOW, i, (LPARAM)&rbbi);
     }
 
     if (!IsIconic(HWindow))
@@ -2022,15 +2022,15 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
   {MNTT_PE, 0
 };
 */
-            InsertMenu(h, pos, MF_BYPOSITION | MF_SEPARATOR, 0, NULL);
-            InsertMenu(h, pos + 1, MF_BYPOSITION | MF_STRING | MF_ENABLED | (Configuration.AlwaysOnTop ? MF_CHECKED : MF_UNCHECKED),
-                       CM_ALWAYSONTOP, LoadStr(IDS_ALWAYSONTOP));
+            SalInsertMenuU8(h, pos, MF_BYPOSITION | MF_SEPARATOR, 0, NULL);
+            SalInsertMenuU8(h, pos + 1, MF_BYPOSITION | MF_STRING | MF_ENABLED | (Configuration.AlwaysOnTop ? MF_CHECKED : MF_UNCHECKED),
+                       CM_ALWAYSONTOP, LoadStrU8(IDS_ALWAYSONTOP));
         }
         SetWindowPos(HWindow,
                      Configuration.AlwaysOnTop ? HWND_TOPMOST : HWND_NOTOPMOST,
                      0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE);
 
-        HTopRebar = CreateWindowEx(WS_EX_TOOLWINDOW, REBARCLASSNAME, "",
+        HTopRebar = SalCreateWindowExU8(WS_EX_TOOLWINDOW, REBARCLASSNAME, "",
                                    WS_VISIBLE | WS_BORDER | WS_CHILD |
                                        WS_CLIPCHILDREN | WS_CLIPSIBLINGS |
                                        RBS_VARHEIGHT | CCS_NODIVIDER |
@@ -2905,7 +2905,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
 
     case WM_USER_DROPTOOLONG: // feature 516: a dropped path was refused as too long (posted by the drop)
     {
-        SalMessageBox(HWindow, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+        SalMessageBox(HWindow, LoadStrU8(IDS_TOOLONGPATH), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
         return 0;
     }
 
@@ -3021,8 +3021,8 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
         if (readingUMIcons) // new icons are on their way to the user menu; show them after configuration is done (on OK reload icons again so newly added ones are read as well)
             UserMenuIconBkgndReader.BeginUserMenuIconsInUse();
         CConfigurationDlg dlg(HWindow, UserMenuItems, (int)wParam, (int)lParam);
-        int res = dlg.Execute(LoadStr(IDS_BUTTON_OK), LoadStr(IDS_BUTTON_CANCEL),
-                              LoadStr(IDS_BUTTON_HELP));
+        int res = dlg.Execute(LoadStrU8(IDS_BUTTON_OK), LoadStrU8(IDS_BUTTON_CANCEL),
+                              LoadStrU8(IDS_BUTTON_HELP));
         if (readingUMIcons)
             UserMenuIconBkgndReader.EndUserMenuIconsInUse();
 
@@ -3295,7 +3295,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
                 CUserMenuAdvancedData userMenuAdvancedData;
                 if (!userMenuAdvancedData.IsGood()) // feature 524: its values are on the heap
                 {
-                    SalMessageBox(HWindow, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStr(IDS_ERRORTITLE),
+                    SalMessageBox(HWindow, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStrU8(IDS_ERRORTITLE),
                                   MB_OK | MB_ICONEXCLAMATION);
                     return 0;
                 }
@@ -3570,7 +3570,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
                     // review 11: names from more folders, relative to none of them - never run in the
                     // system folder instead (FR-032 keeps a selection in one folder; a refusal, as the
                     // core's operations give)
-                    SalMessageBox(HWindow, LoadStr(IDS_TREE_MOREFOLDERS), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                    SalMessageBox(HWindow, LoadStrU8(IDS_TREE_MOREFOLDERS), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
                     return 0;
                 }
                 BOOL started = UserMenu(HWindow, LOWORD(wParam) - CM_USERMENU_MIN, GetNextFileFromPanel,
@@ -3794,9 +3794,9 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
                 memset(&params, 0, sizeof(params));
                 params.HParent = HWindow;
                 params.Flags = MSGBOXEX_OKCANCEL | MSGBOXEX_ICONINFORMATION | MSGBOXEX_SILENT | MSGBOXEX_HINT;
-                params.Caption = LoadStr(IDS_INFOTITLE);
-                params.Text = LoadStr(IDS_WANTALWAYSONTOP);
-                params.CheckBoxText = LoadStr(IDS_DONTSHOWAGAINAT);
+                params.Caption = LoadStrU8(IDS_INFOTITLE);
+                params.Text = LoadStrU8(IDS_WANTALWAYSONTOP);
+                params.CheckBoxText = LoadStrU8(IDS_DONTSHOWAGAINAT);
                 params.CheckBoxValue = &dontShow;
                 int ret = SalMessageBoxEx(&params);
                 Configuration.CnfrmAlwaysOnTop = !dontShow;
@@ -3935,7 +3935,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
                 // feature 524: the message on the heap - the name whole (3,000 bytes cut a long one)
                 CSalHeapString buff;
                 buff.Printf(LoadStrU8(IDS_SAVECFG_EXPFILEEXISTS), ConfigurationName);
-                int ret = SalMessageBox(HWindow, buff.Text(), LoadStr(IDS_INFOTITLE),
+                int ret = SalMessageBox(HWindow, buff.Text(), LoadStrU8(IDS_INFOTITLE),
                                         MB_ICONINFORMATION | MB_OKCANCEL);
                 if (ret == IDCANCEL)
                 {
@@ -3958,8 +3958,8 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
 
         case CM_EXPORTCONFIG:
         {
-            int ret = SalMessageBox(HWindow, LoadStr(IDS_PREDCONFIGEXPORT),
-                                    LoadStr(IDS_QUESTION), MB_YESNOCANCEL | MB_ICONQUESTION);
+            int ret = SalMessageBox(HWindow, LoadStrU8(IDS_PREDCONFIGEXPORT),
+                                    LoadStrU8(IDS_QUESTION), MB_YESNOCANCEL | MB_ICONQUESTION);
             if (ret == IDCANCEL)
                 return 0;
 
@@ -3985,13 +3985,13 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
             memset(&params, 0, sizeof(params));
             params.HParent = HWindow;
             params.Flags = MSGBOXEX_OK | MSGBOXEX_ICONINFORMATION | MSGBOXEX_SILENT;
-            params.Caption = LoadStr(IDS_INFOTITLE);
+            params.Caption = LoadStrU8(IDS_INFOTITLE);
 #ifdef TC_PORTABLE
-            params.Text = LoadStr(IDS_PORTABLE_EXPORTHINT); // feature 428: no config.reg / -C import at start
+            params.Text = LoadStrU8(IDS_PORTABLE_EXPORTHINT); // feature 428: no config.reg / -C import at start
 #else
-            params.Text = LoadStr(WindowsVistaAndLater ? IDS_CONFIGEXPVISTA : IDS_CONFIGEXPUPTOXP);
+            params.Text = LoadStrU8(WindowsVistaAndLater ? IDS_CONFIGEXPVISTA : IDS_CONFIGEXPUPTOXP);
 #endif
-            params.CheckBoxText = LoadStr(IDS_CONFIGEXPCLEARKEY);
+            params.CheckBoxText = LoadStrU8(IDS_CONFIGEXPCLEARKEY);
             params.CheckBoxValue = &clearKeyBeforeImport;
             SalMessageBoxEx(&params);
 
@@ -4045,7 +4045,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
                     // deleted - also an older backup the export had not touched)
                     if (ExportConfiguration(HWindow, file, clearKeyBeforeImport))
                     {
-                        SalMessageBox(HWindow, LoadStr(IDS_CONFIGEXPORTED), LoadStr(IDS_INFOTITLE),
+                        SalMessageBox(HWindow, LoadStrU8(IDS_CONFIGEXPORTED), LoadStrU8(IDS_INFOTITLE),
                                       MB_OK | MB_ICONINFORMATION);
                     }
                 }
@@ -4060,7 +4060,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
             // edition imports the file itself, at its next start
             PortableStore_ImportConfigurationCommand(HWindow);
 #else
-            SalMessageBox(HWindow, LoadStr(IDS_CONFIGHOWTOIMPORT), LoadStr(IDS_INFOTITLE),
+            SalMessageBox(HWindow, LoadStrU8(IDS_CONFIGHOWTOIMPORT), LoadStrU8(IDS_INFOTITLE),
                           MB_OK | MB_ICONINFORMATION);
 #endif
             return 0;
@@ -5053,7 +5053,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
             BOOL rightWhole = RightPanel->GetGeneralPath(rightPath, rightPath.Size());
             if (leftWhole && rightWhole && strcmp(leftPath, rightPath) == 0) // case sensitive; if this condition fails, it's fine
             {
-                SalMessageBox(HWindow, LoadStr(IDS_COMPARE_SAMEPATH), LoadStr(IDS_COMPAREDIRSTITLE), MB_OK | MB_ICONINFORMATION);
+                SalMessageBox(HWindow, LoadStrU8(IDS_COMPARE_SAMEPATH), LoadStrU8(IDS_COMPAREDIRSTITLE), MB_OK | MB_ICONINFORMATION);
                 return 0;
             }
 
@@ -5214,8 +5214,8 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
                 memset(&params, 0, sizeof(params));
                 params.HParent = HWindow;
                 params.Flags = MSGBOXEX_OK | MSGBOXEX_HELP | MSGBOXEX_ICONEXCLAMATION;
-                params.Caption = LoadStr(IDS_POLICIESRESTRICTION_TITLE);
-                params.Text = LoadStr(IDS_POLICIESRESTRICTION);
+                params.Caption = LoadStrU8(IDS_POLICIESRESTRICTION_TITLE);
+                params.Text = LoadStrU8(IDS_POLICIESRESTRICTION);
                 params.ContextHelpId = IDH_GROUPPOLICY;
                 params.HelpCallback = MessageBoxHelpCallback;
                 SalMessageBoxEx(&params);
@@ -5242,8 +5242,8 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
                 memset(&params, 0, sizeof(params));
                 params.HParent = HWindow;
                 params.Flags = MSGBOXEX_OK | MSGBOXEX_HELP | MSGBOXEX_ICONEXCLAMATION;
-                params.Caption = LoadStr(IDS_POLICIESRESTRICTION_TITLE);
-                params.Text = LoadStr(IDS_POLICIESRESTRICTION);
+                params.Caption = LoadStrU8(IDS_POLICIESRESTRICTION_TITLE);
+                params.Text = LoadStrU8(IDS_POLICIESRESTRICTION);
                 params.ContextHelpId = IDH_GROUPPOLICY;
                 params.HelpCallback = MessageBoxHelpCallback;
                 SalMessageBoxEx(&params);
@@ -6364,7 +6364,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
                 DragAnchorX = p.x - r.left;
                 SetCapture(HWindow);
 
-                HWND toolTip = CreateWindowEx(0,
+                HWND toolTip = SalCreateWindowExU8(0,
                                               TOOLTIPS_CLASS,
                                               NULL,
                                               TTS_ALWAYSTIP | TTS_NOPREFIX,
@@ -6381,15 +6381,15 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
                 // tooltips are WS_POPUP - the per-dialog child sweep never
                 // reaches them (feature 049, defect E4)
                 ThemeApplyToTooltip(toolTip);
-                TOOLINFO ti;
-                ti.cbSize = sizeof(TOOLINFO);
+                TOOLINFOW ti = {0};
+                ti.cbSize = TTTOOLINFOW_V2_SIZE;
                 ti.uFlags = TTF_SUBCLASS | TTF_ABSOLUTE | TTF_TRACK;
                 ti.hwnd = HWindow;
                 ti.uId = 1;
                 GetClientRect(HWindow, &ti.rect);
                 ti.hinst = HInstance;
-                ti.lpszText = LPSTR_TEXTCALLBACK;
-                SendMessage(ToolTipWindow.HWindow, TTM_ADDTOOL, 0, (LPARAM)&ti);
+                ti.lpszText = LPSTR_TEXTCALLBACKW;
+                SendMessage(ToolTipWindow.HWindow, TTM_ADDTOOLW, 0, (LPARAM)&ti);
 
                 int splitWidth = MainWindow->GetSplitBarWidth();
                 DragSplitPosition = SplitPosition;
@@ -6545,14 +6545,18 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
         if (HasLockedUI())
             break;
         LPNMHDR lphdr = (LPNMHDR)lParam;
-        // encoding-check: allow ansi-tooltip-handler - deferred, ledger L06:
-        // the split-bar percentage uses the decimal separator, which is ASCII in
-        // every shipped locale, so this ANSI handler is latent (feature 068)
-        if (lphdr->code == TTN_NEEDTEXT && lphdr->hwndFrom == ToolTipWindow.HWindow)
+        // the split-bar percentage; the tip asks in the kind (WM_NOTIFYFORMAT) of this window
+#pragma warning(suppress : 4995) // code-page call: the tool tip may ask in either kind, both are answered
+        if ((lphdr->code == TTN_NEEDTEXTW || lphdr->code == TTN_NEEDTEXTA) && lphdr->hwndFrom == ToolTipWindow.HWindow)
         {
-            char* text = ((LPTOOLTIPTEXT)lParam)->szText;
+            char text[80];
             sprintf(text, "%.1lf %%", DragSplitPosition * 100);
-            PointToLocalDecimalSeparator(text, 15);
+            PointToLocalDecimalSeparator(text, _countof(text));
+            CSalShownText w(text);
+            if (lphdr->code == TTN_NEEDTEXTW)
+                lstrcpynW(((NMTTDISPINFOW*)lParam)->szText, w.Text, 80);
+            else
+                WideCharToMultiByte(CP_ACP, 0, w.Text, -1, ((NMTTDISPINFOA*)lParam)->szText, 80, NULL, NULL);
             return 0;
         }
 
@@ -6785,8 +6789,8 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
         }
         if (DriveBar2->HWindow != NULL)
         {
-            REBARBANDINFO rbi;
-            rbi.cbSize = sizeof(REBARBANDINFO);
+            REBARBANDINFOW rbi;
+            rbi.cbSize = sizeof(REBARBANDINFOW);
             rbi.fMask = RBBIM_SIZE;
 
             RECT r;
@@ -6795,12 +6799,12 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
             GetClientRect(RightPanel->HWindow, &r);
             rbi.cx = r.right;
             int index = (int)SendMessage(HTopRebar, RB_IDTOINDEX, BANDID_DRIVEBAR2, 0);
-            SendMessage(HTopRebar, RB_SETBANDINFO, index, (LPARAM)&rbi);
+            SendMessage(HTopRebar, RB_SETBANDINFOW, index, (LPARAM)&rbi);
 
             GetClientRect(LeftPanel->HWindow, &r);
             rbi.cx = r.right + MainWindow->GetSplitBarWidth() / 2 - 1;
             index = (int)SendMessage(HTopRebar, RB_IDTOINDEX, BANDID_DRIVEBAR, 0);
-            SendMessage(HTopRebar, RB_SETBANDINFO, index, (LPARAM)&rbi);
+            SendMessage(HTopRebar, RB_SETBANDINFOW, index, (LPARAM)&rbi);
         }
         break;
     }
@@ -7337,10 +7341,10 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
     case WM_USER_SLGINCOMPLETE:
     {
         char buff[1000];
-        sprintf(buff, "%s\n", LoadStr(IDS_SLGINCOMPLETE_TEXT));
+        sprintf(buff, "%s\n", LoadStrU8(IDS_SLGINCOMPLETE_TEXT));
         Configuration.ShowSLGIncomplete = FALSE;
         CMessageBox(HWindow, MSGBOXEX_OK | MSGBOXEX_ESCAPEENABLED | MSGBOXEX_SILENT | MSGBOXEX_ICONINFORMATION,
-                    LoadStr(IDS_SLGINCOMPLETE_TITLE), buff, NULL,
+                    LoadStrU8(IDS_SLGINCOMPLETE_TITLE), buff, NULL,
                     NULL, NULL, 0, NULL, NULL, IsSLGIncomplete, NULL)
             .Execute();
         break;
@@ -7606,7 +7610,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
                     MyShutdownBlockReasonCreate(HWindow, blockReason);
                 }
 
-                if (SalMessageBox(HWindow, LoadStr(IDS_FORCEDSHUTDOWNDISKOPER),
+                if (SalMessageBox(HWindow, LoadStrU8(IDS_FORCEDSHUTDOWNDISKOPER),
                                   SALAMANDER_TEXT_VERSION, MB_YESNO | MB_ICONQUESTION) == IDYES)
                 {
                     ProgressDlgArray.PostCancelToAllDlgs(); // dialogs and workers run in their own threads, they may exit
@@ -7617,7 +7621,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
                 MyShutdownBlockReasonDestroy(HWindow);
             }
             else
-                SalMessageBox(HWindow, LoadStr(IDS_FORCEDSHUTDOWN), SALAMANDER_TEXT_VERSION, MB_OK | MB_ICONINFORMATION);
+                SalMessageBox(HWindow, LoadStrU8(IDS_FORCEDSHUTDOWN), SALAMANDER_TEXT_VERSION, MB_OK | MB_ICONINFORMATION);
             // unfortunately there's no way to tell whether shutdown is still running or the user
             // has cancelled it (black full screen window on Win7). If not, the OS kills the app; we
             // already warned the user, nothing more to do.
@@ -7770,9 +7774,9 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
             memset(&params, 0, sizeof(params));
             params.HParent = HWindow;
             params.Flags = MSGBOXEX_YESNO | MSGBOXEX_ESCAPEENABLED | MSGBOXEX_ICONQUESTION | MSGBOXEX_SILENT | MSGBOXEX_HINT;
-            params.Caption = LoadStr(IDS_QUESTION);
-            params.Text = LoadStr(IDS_CANCLOSESALAMANDER);
-            params.CheckBoxText = LoadStr(IDS_DONTSHOWAGAINCS);
+            params.Caption = LoadStrU8(IDS_QUESTION);
+            params.Text = LoadStrU8(IDS_CANCLOSESALAMANDER);
+            params.CheckBoxText = LoadStrU8(IDS_DONTSHOWAGAINCS);
             BOOL dontShow = !Configuration.CnfrmOnSalClose;
             params.CheckBoxValue = &dontShow;
             int ret = SalMessageBoxEx(&params);
@@ -8159,7 +8163,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
             if (CriticalShutdown || // during critical shutdown there's no point in asking anything, let the system terminate us quietly
                 UnattendedClose ||  // feature 080: nobody to ask - keep running (the same branch as "Continue")
                 SalMessageBox(shutdown ? analysing.HWindow : HWindow,
-                              LoadStr(IDS_SHELLEXTBREAK3), SALAMANDER_TEXT_VERSION,
+                              LoadStrU8(IDS_SHELLEXTBREAK3), SALAMANDER_TEXT_VERSION,
                               MSGBOXEX_CONTINUEABORT | MB_ICONINFORMATION) != IDABORT)
             {
                 if (uMsg == WM_QUERYENDSESSION)
@@ -8385,7 +8389,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
                 ;
 
             // ask the user to send us a break report
-            SalMessageBox(HWindow, LoadStr(IDS_SHELLEXTBREAK), SALAMANDER_TEXT_VERSION,
+            SalMessageBox(HWindow, LoadStrU8(IDS_SHELLEXTBREAK), SALAMANDER_TEXT_VERSION,
                           MB_OK | MB_ICONSTOP);
 
             // and break here
@@ -8527,7 +8531,7 @@ MENU_TEMPLATE_ITEM TaskBarIconMenu[] =
 };
 */
             HMENU hMenu = CreatePopupMenu();
-            InsertMenu(hMenu, 0, MF_BYPOSITION | MF_STRING, CM_EXIT, LoadStr(IDS_CONTEXTMENU_EXIT));
+            SalInsertMenuU8(hMenu, 0, MF_BYPOSITION | MF_STRING, CM_EXIT, LoadStrU8(IDS_CONTEXTMENU_EXIT));
 
             POINT p;
             GetCursorPos(&p);

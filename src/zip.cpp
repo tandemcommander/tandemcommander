@@ -420,7 +420,7 @@ CZIPUnpackProgress::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     case WM_INITDIALOG:
     {
         if (ResID == IDD_ZIPUNPACKPROG && FileProgress) // it is necessary to replace the text "Total:" with "File:"
-            SetDlgItemText(HWindow, IDT_PROGTITLE, LoadStr(IDS_UNPACKFILEPROGRESS));
+            SalSetDlgItemTextU8(HWindow, IDT_PROGTITLE, LoadStrU8(IDS_UNPACKFILEPROGRESS));
 
         // feature 130: the title a plug-in gives holds an archive name (UTF-8); it was set through
         // the code page. A text that is not valid UTF-8 (an older plug-in) is code-page text.
@@ -430,7 +430,7 @@ CZIPUnpackProgress::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             if (titleW != NULL)
                 SalSetWindowTitleW(HWindow, titleW);
             else
-                SetWindowText(HWindow, Title);
+                SalSetWindowTextU8(HWindow, Title);
             if (titleW != NULL)
                 free(titleW);
             if (titleU8 != NULL)
@@ -472,7 +472,7 @@ CZIPUnpackProgress::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 FlushDataToControls();
 
                 // ask the user whether they want to abort the operation
-                Cancel = (SalMessageBox(HWindow, LoadStr(IDS_CANCELOPERATION), LoadStr(IDS_QUESTION),
+                Cancel = (SalMessageBox(HWindow, LoadStrU8(IDS_CANCELOPERATION), LoadStrU8(IDS_QUESTION),
                                         MB_YESNO | MB_ICONQUESTION) == IDYES);
             }
         }
@@ -625,7 +625,7 @@ int DialogError(HWND parent, DWORD flags, const char* fileName,
         return DIALOG_FAIL;
     }
     }
-    int res = (int)CFileErrorDlg(parent, title != NULL ? title : ::LoadStr(IDS_ERRORTITLE),
+    int res = (int)CFileErrorDlg(parent, title != NULL ? title : ::LoadStrU8(IDS_ERRORTITLE),
                                  fileName, error, noSkip, resID)
                   .Execute();
     if (mainWnd != NULL)
@@ -761,7 +761,7 @@ int DialogQuestion(HWND parent, DWORD flags, const char* fileName,
         return DIALOG_FAIL;
     }
     }
-    int res = (int)CHiddenOrSystemDlg(parent, title != NULL ? title : ::LoadStr(IDS_QUESTION), fileName,
+    int res = (int)CHiddenOrSystemDlg(parent, title != NULL ? title : ::LoadStrU8(IDS_QUESTION), fileName,
                                       question, yesnocancel, yesallcancel)
                   .Execute();
     if (mainWnd != NULL)
@@ -1515,7 +1515,7 @@ char* CSalamanderGeneral::NumberToStr(char* buffer, const CQuadWord& number)
 
 char* CSalamanderGeneral::PrintDiskSize(char* buf, const CQuadWord& size, int mode)
 {
-    return ::PrintDiskSize(buf, size, mode);
+    return ::PrintDiskSize(buf, size, mode, FALSE); // the old service stays in the code page
 }
 
 char* CSalamanderGeneral::PrintTimeLeft(char* buf, const CQuadWord& secs)
@@ -1674,7 +1674,7 @@ char* CSalamanderGeneral::GetGFNErrorText(int GFN, char* buf, int bufSize)
 {
     int id = GetGFNErrorTextID(GFN);
     if (id != 0)
-        lstrcpyn(buf, ::LoadStr(id), bufSize);
+        lstrcpyn(buf, LoadStrCodePage(id), bufSize);
     else
         buf[0] = 0;
     return buf;
@@ -1718,15 +1718,7 @@ char* CSalamanderGeneral::GetErrorText(int err, char* buf, int bufSize)
             haveU8 = TRUE;
         }
     }
-    if (!haveU8 && // legacy path: ANSI system text (or the ASCII fallback below)
-        (FormatMessage(SAL_FM_SYSTEM_FLAGS,
-                       NULL,
-                       err,
-                       MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT),
-                       buf + l,
-                       bufSize - l,
-                       SalFmInsertsA()) == 0 ||
-         bufSize > l && *(buf + l) == 0))
+    if (!haveU8)
     {
         char txt[100];
         sprintf(txt, "System error %d, text description is not available.", err);
@@ -1743,7 +1735,7 @@ char* CSalamanderGeneral::LoadStr(HINSTANCE module, int resID)
         static char buffEmpty[] = "ERROR LOADING STRING";
         return buffEmpty;
     }
-    return ::LoadStr(resID, module);
+    return LoadStrCodePage(resID, module);
 }
 
 WCHAR*
@@ -3791,7 +3783,7 @@ BOOL CSalamanderGeneral::GetSalamanderCommand(int salCmd, char* nameBuf, int nam
 
             if (nameBuf != NULL && nameBufSize > 0)
             {
-                lstrcpyn(nameBuf, ::LoadStr(SalCommandsArray[index].TextID), nameBufSize);
+                lstrcpyn(nameBuf, LoadStrCodePage(SalCommandsArray[index].TextID), nameBufSize);
             }
             if (SalCommandsArray[index].Enabled != NULL)
             {
@@ -3833,7 +3825,7 @@ BOOL CSalamanderGeneral::EnumSalamanderCommands(int* index, int* salCmd, char* n
             *salCmd = SalCommandsArray[*index].SalCmd;
         if (nameBuf != NULL && nameBufSize > 0)
         {
-            lstrcpyn(nameBuf, ::LoadStr(SalCommandsArray[*index].TextID), nameBufSize);
+            lstrcpyn(nameBuf, LoadStrCodePage(SalCommandsArray[*index].TextID), nameBufSize);
         }
         if (SalCommandsArray[*index].Enabled != NULL)
         {
@@ -4077,7 +4069,7 @@ int CSalamanderGeneral::ExpandPluralFilesDirs(char* buffer, int bufferSize, int 
 {
     CALL_STACK_MESSAGE6("CSalamanderGeneral::ExpandPluralFilesDirs(, %d, %d, %d, %d, %d)",
                         bufferSize, files, dirs, (int)mode, forDlgCaption);
-    return ::ExpandPluralFilesDirs(buffer, bufferSize, files, dirs, mode, forDlgCaption);
+    return ::ExpandPluralFilesDirs(buffer, bufferSize, files, dirs, mode, forDlgCaption, FALSE); // the old service stays in the code page
 }
 
 int CSalamanderGeneral::ExpandPluralBytesFilesDirs(char* buffer, int bufferSize,
@@ -4171,16 +4163,9 @@ void CSalamanderGeneral::GetCommonFSOperSourceDescr(char* sourceDescr, int sourc
     }
     else // multiple directories and files
     {
-        ExpandPluralFilesDirs(sourceDescr, sourceDescrSize, selectedFiles, selectedDirs,
-                              epfdmNormal, forDlgCaption);
-        // feature 134: "3 souborů a 2 adresáře" comes in the code page - UTF-8 like the branch above
-        char* u8 = SalLegacyToU8Alloc(sourceDescr);
-        if (u8 != NULL)
-        {
-            if (_snprintf_s(sourceDescr, sourceDescrSize, _TRUNCATE, "%s", u8) < 0)
-                SalU8TrimIncompleteTail(sourceDescr);
-            free(u8);
-        }
+        // UTF-8 like the branch above (feature 134; composed in UTF-8 since 546)
+        ::ExpandPluralFilesDirs(sourceDescr, sourceDescrSize, selectedFiles, selectedDirs,
+                                epfdmNormal, forDlgCaption);
     }
 }
 
@@ -5963,13 +5948,13 @@ CSalamanderForViewFileOnFS::AllocFileNameInCache(HWND parent, const char* unique
     if (name == NULL)
     {
         char buff[2000];
-        strcpy(buff, LoadStr(IDS_VIEWFILEFAILED));
+        strcpy(buff, LoadStrU8(IDS_VIEWFILEFAILED));
         if (errorCode == DCGNE_TOOLONGNAME)
         {
             strcat(buff, "\n");
-            strcat(buff, LoadStr(IDS_VIEWFILETOOLONGNAME));
+            strcat(buff, LoadStrU8(IDS_VIEWFILETOOLONGNAME));
         }
-        SalMessageBox(parent, buff, LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+        SalMessageBox(parent, buff, LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
     }
     else
     {
@@ -7072,7 +7057,7 @@ BOOL TestFreeSpace(HWND parent, const char* path, const CQuadWord& totalSize, co
     {
         char buf1[50];
         char buf2[50];
-        char buf3[200];
+        char buf3[800];
         // feature 067: LoadStrU8 - the numbers carry the UTF-8 locale separator,
         // an ANSI template made the whole message invalid UTF-8 (mojibake in the
         // message box); same conversion as fileswn6.cpp/fileswn8.cpp (feature 041)

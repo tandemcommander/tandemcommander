@@ -719,7 +719,7 @@ void CPlugins::InitMenuItems(HWND parent, CMenuPopup* root)
             }
 
             // append the hot key from the original string
-            const char* hotKey = LoadStr(IDS_MENU_PLG_LASTCMD);
+            const char* hotKey = LoadStrU8(IDS_MENU_PLG_LASTCMD);
             while (*hotKey != 0 && *hotKey != '\t')
                 hotKey++;
             strcat(lastCmdStr, hotKey);
@@ -733,7 +733,7 @@ void CPlugins::InitMenuItems(HWND parent, CMenuPopup* root)
     {
         // the old command isn't available, insert a disabled default item there
         lcmii.State = MENU_STATE_GRAYED;
-        strcpy(lastCmdStr, LoadStr(IDS_MENU_PLG_LASTCMD));
+        strcpy(lastCmdStr, LoadStrU8(IDS_MENU_PLG_LASTCMD));
     }
     root->SetItemInfo(CM_LAST_PLUGIN_CMD, FALSE, &lcmii);
 }
@@ -1074,7 +1074,7 @@ void CPlugins::AddNamesToListView(HWND hListView, BOOL setOnly, int* numOfLoaded
             lvi.iSubItem = 0;
             char buffEmpty[] = "";
             lvi.pszText = buffEmpty;
-            ListView_InsertItem(hListView, &lvi);
+            SalListViewInsertItemU8(hListView, &lvi);
         }
         // icon
         LVITEM lvi;
@@ -1082,14 +1082,14 @@ void CPlugins::AddNamesToListView(HWND hListView, BOOL setOnly, int* numOfLoaded
         lvi.iItem = i;
         lvi.iSubItem = 0;
         lvi.iImage = orderIndex;
-        ListView_SetItem(hListView, &lvi);
+        SalListViewSetItemU8(hListView, &lvi);
         // plugin name is UTF-8 (encoding contract, plugins.h/feature 052); the
         // ANSI ListView_SetItemText rendered the cached name of a not-loaded
         // plugin as mojibake
         SalListViewSetItemTextU8(hListView, i, 0, plugin->Name);
         // loaded
-        ListView_SetItemText(hListView, i, 1,
-                             LoadStr(plugin->GetLoaded() ? IDS_PLUGINS_LOADED_YES : IDS_PLUGINS_LOADED_NO));
+        SalListViewSetItemTextU8(hListView, i, 1,
+                             LoadStrU8(plugin->GetLoaded() ? IDS_PLUGINS_LOADED_YES : IDS_PLUGINS_LOADED_NO));
         // version
         // feature 069 (F-P2-09): Version is UTF-8 by the same metadata contract
         // as Name (plugins.h; feature 052).  Every shipped plugin passes an
@@ -3090,7 +3090,7 @@ BOOL CPlugins::ReadPluginsVer(HWND parent, BOOL importFromOldConfig)
 
         CWaitWindow analysing(parent, 0, FALSE, ooStatic, TRUE);
         char textProgress[1000];
-        _snprintf_s(textProgress, _TRUNCATE, "%s\n%s", LoadStr(IDS_AUTOINSTALLPLUGINS), LoadStr(IDS_AUTOINSTALLPLUGINS_INIT));
+        _snprintf_s(textProgress, _TRUNCATE, "%s\n%s", LoadStrU8(IDS_AUTOINSTALLPLUGINS), LoadStrU8(IDS_AUTOINSTALLPLUGINS_INIT));
         analysing.SetText(textProgress);
         analysing.Create();
 
@@ -3180,7 +3180,7 @@ BOOL CPlugins::TestAll(HWND parent)
 
     CWaitWindow analysing(parent, 0, FALSE, ooStatic, TRUE);
     char textProgress[1000];
-    _snprintf_s(textProgress, _TRUNCATE, "%s\n", LoadStr(IDS_LOADINGPLUGINS));
+    _snprintf_s(textProgress, _TRUNCATE, "%s\n", LoadStrU8(IDS_LOADINGPLUGINS));
     analysing.SetText(textProgress);
     analysing.Create();
 
@@ -3194,7 +3194,7 @@ BOOL CPlugins::TestAll(HWND parent)
         BOOL wasLoaded = Data[i]->GetLoaded();
         if (!wasLoaded)
         {
-            _snprintf_s(textProgress, _TRUNCATE, "%s\n%s", LoadStr(IDS_LOADINGPLUGINS), Data[i]->DLLName);
+            _snprintf_s(textProgress, _TRUNCATE, "%s\n%s", LoadStrU8(IDS_LOADINGPLUGINS), Data[i]->DLLName);
             analysing.SetText(textProgress);
         }
         if (!Data[i]->InitDLL(parent, FALSE, FALSE))
@@ -3214,7 +3214,7 @@ BOOL CPlugins::TestAll(HWND parent)
 
     if (!err)
     {
-        SalMessageBox(parent, LoadStr(IDS_PLUGINTESTALLOK), LoadStr(IDS_INFOTITLE),
+        SalMessageBox(parent, LoadStrU8(IDS_PLUGINTESTALLOK), LoadStrU8(IDS_INFOTITLE),
                       MB_OK | MB_ICONINFORMATION);
     }
     return ret;
@@ -3230,7 +3230,7 @@ void CPlugins::LoadAll(HWND parent)
     {
         CWaitWindow analysing(parent, 0, FALSE, ooStatic, TRUE);
         char textProgress[1000];
-        _snprintf_s(textProgress, _TRUNCATE, "%s\n", LoadStr(IDS_LOADINGPLUGINS));
+        _snprintf_s(textProgress, _TRUNCATE, "%s\n", LoadStrU8(IDS_LOADINGPLUGINS));
         analysing.SetText(textProgress);
         analysing.Create();
 
@@ -3241,7 +3241,7 @@ void CPlugins::LoadAll(HWND parent)
         {
             if (!Data[i]->GetLoaded())
             {
-                _snprintf_s(textProgress, _TRUNCATE, "%s\n%s", LoadStr(IDS_LOADINGPLUGINS), Data[i]->DLLName);
+                _snprintf_s(textProgress, _TRUNCATE, "%s\n%s", LoadStrU8(IDS_LOADINGPLUGINS), Data[i]->DLLName);
                 analysing.SetText(textProgress);
 
                 Data[i]->InitDLL(parent, TRUE);
@@ -3371,7 +3371,7 @@ void CPlugins::RemoveNoLongerExistingPlugins(BOOL canDelPluginRegKey, BOOL loadA
     char textProgress[1000];
     if (loadAllPlugins)
     {
-        _snprintf_s(textProgress, _TRUNCATE, "%s\n%s", LoadStr(IDS_AUTOINSTALLPLUGINS), LoadStr(IDS_AUTOINSTALLPLUGINS_INIT));
+        _snprintf_s(textProgress, _TRUNCATE, "%s\n%s", LoadStrU8(IDS_AUTOINSTALLPLUGINS), LoadStrU8(IDS_AUTOINSTALLPLUGINS_INIT));
         analysing.SetText(textProgress);
         analysing.Create();
     }
@@ -3503,7 +3503,7 @@ void CPlugins::AutoInstallStdPluginsDir(HWND parent)
 
     CWaitWindow analysing(parent, 0, FALSE, ooStatic, TRUE);
     char textProgress[1000];
-    _snprintf_s(textProgress, _TRUNCATE, "%s\n%s", LoadStr(IDS_AUTOINSTALLPLUGINS), LoadStr(IDS_AUTOINSTALLPLUGINS_INIT));
+    _snprintf_s(textProgress, _TRUNCATE, "%s\n%s", LoadStrU8(IDS_AUTOINSTALLPLUGINS), LoadStrU8(IDS_AUTOINSTALLPLUGINS_INIT));
     analysing.SetText(textProgress);
     analysing.Create();
 

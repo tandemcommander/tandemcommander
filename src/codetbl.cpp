@@ -313,7 +313,7 @@ void InitAux(HWND hWindow, TIndirectArray<CCodeTablesData>& Data,
 
             if (text != NULL)
             {
-                SalMessageBox(hWindow, text, LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                SalMessageBox(hWindow, text, LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
             }
         }
         if (winCodePage[0] == 0)
@@ -329,7 +329,7 @@ void InitAux(HWND hWindow, TIndirectArray<CCodeTablesData>& Data,
         char buf[MAX_PATH + 100];
         _snprintf_s(buf, _TRUNCATE, LoadStrU8(IDS_FILEREADERROR), MsgPath(fileName));
         SalU8TrimIncompleteTail(buf);
-        SalMessageBox(hWindow, buf, LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+        SalMessageBox(hWindow, buf, LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
     }
 }
 
@@ -395,12 +395,12 @@ CCodeTable::CCodeTable(HWND hWindow, const char* dirName)
         {
             _snprintf_s(textBuf, _TRUNCATE, LoadStrU8(IDS_VIEWERERROPENCODES), MsgPath(fileName), GetErrorText(err));
             SalU8TrimIncompleteTail(textBuf);
-            SalMessageBox(hWindow, textBuf, LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+            SalMessageBox(hWindow, textBuf, LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
         }
     }
     else // if convert\\xxx\\convert.cfg is missing, "load" the default configuration
     {
-        lstrcpyn(WinCodePage, LoadStr(IDS_VIEWERANSICODEPAGE), 101); // "ANSI" code page
+        lstrcpyn(WinCodePage, LoadStrCodePage(IDS_VIEWERANSICODEPAGE), 101); // "ANSI" code page
         CopyTextOrRefuse(WinCodePageU8, _countof(WinCodePageU8), LoadStrU8(IDS_VIEWERANSICODEPAGE));
         int i;
         for (i = 0; i < 2; i++)
@@ -415,7 +415,7 @@ CCodeTable::CCodeTable(HWND hWindow, const char* dirName)
                 {
                 case 0:
                 {
-                    code->Name = DupStr(LoadStr(IDS_VIEWEROEM2ANSICODING));
+                    code->Name = DupStr(LoadStrCodePage(IDS_VIEWEROEM2ANSICODING));
                     code->NameU8 = DupStr(LoadStrU8(IDS_VIEWEROEM2ANSICODING)); // feature 527: not from the code page (its '?')
                     OemToCharBuff(code->Table, code->Table, 256);
                     break;
@@ -423,7 +423,7 @@ CCodeTable::CCodeTable(HWND hWindow, const char* dirName)
 
                 case 1:
                 {
-                    code->Name = DupStr(LoadStr(IDS_VIEWERANSI2OEMCODING));
+                    code->Name = DupStr(LoadStrCodePage(IDS_VIEWERANSI2OEMCODING));
                     code->NameU8 = DupStr(LoadStrU8(IDS_VIEWERANSI2OEMCODING)); // feature 527: not from the code page (its '?')
                     CharToOemBuff(code->Table, code->Table, 256);
                     break;
@@ -712,8 +712,8 @@ void CCodeTables::InitMenu(HMENU menu, int& codeType)
         mi.fMask = MIIM_TYPE | MIIM_ID;
         mi.fType = MFT_STRING;
         mi.wID = CM_CODING_MIN;
-        mi.dwTypeData = LoadStr(IDS_VIEWERNONECODING);
-        InsertMenuItem(menu, count++, TRUE, &mi);
+        mi.dwTypeData = LoadStrU8(IDS_VIEWERNONECODING);
+        SalInsertMenuItemInfoU8(menu, count++, TRUE, &mi);
 
         int i;
         for (i = 0; i < Table->Data.Count; i++)
@@ -728,7 +728,7 @@ void CCodeTables::InitMenu(HMENU menu, int& codeType)
                 mi.cbSize = sizeof(mi);
                 mi.fMask = MIIM_TYPE;
                 mi.fType = MFT_SEPARATOR;
-                InsertMenuItem(menu, count++, TRUE, &mi);
+                SalInsertMenuItemInfoU8(menu, count++, TRUE, &mi);
             }
             else
             {
@@ -1007,7 +1007,7 @@ BOOL CCodeTables::GetCodeName(int codeType, char* buffer, int bufferLen)
     //   The name's own bytes are copied, never re-encoded: they are handed to
     // plugins by EnumConversionTables, accepted back by GetConversionTable and
     // persisted by dbviewer and filecomp (feature 069, F-P4-01).
-    const char* name = codeType == 0 ? LoadStr(IDS_VIEWERNONECODING) : Table->Data[codeType - 1]->Name;
+    const char* name = codeType == 0 ? LoadStrU8(IDS_VIEWERNONECODING) : Table->Data[codeType - 1]->Name;
     int nameLen = (int)strlen(name);
     if (bufferLen > 0)
         lstrcpyn(buffer, name, bufferLen);

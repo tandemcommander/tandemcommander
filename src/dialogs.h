@@ -358,7 +358,7 @@ protected:
         *Target,
         *Status;
     COperations* Script;
-    char Caption[50];
+    char Caption[200];
     CChangeAttrsData* AttrsData;
     CConvertData* ConvertData;
     BOOL AcceptCommands;
@@ -589,7 +589,7 @@ protected:
     CQuadWord Size, Compressed, Occupied;
     int Files, Dirs;
     TDirectArray<CQuadWord>* Sizes;
-    char UnknownText[100];
+    char UnknownText[300];
 };
 
 //
@@ -930,7 +930,7 @@ class CBetaExpiredDialog : public CCommonDialog
 {
 protected:
     int Count;
-    char OldOK[30];
+    char OldOK[100];
 
 public:
     CBetaExpiredDialog(HWND parent);

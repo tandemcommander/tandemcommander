@@ -68,11 +68,16 @@ public:
     // hDlg je parent window (dialog nebo okno)
     // ctrlID je ID child okna
     // flags je kombinaci hodnot z rodiny STF_* (shared\spl_gui.h)
-    CStaticText(HWND hDlg, int ctrlID, DWORD flags);
+    // 'unicode' (feature 546): FALSE only for a plug-in built before interface 113 - its WM_SETTEXT
+    // carries the bytes as they are, so the control stays a code-page window for it
+    CStaticText(HWND hDlg, int ctrlID, DWORD flags, BOOL unicode = TRUE);
     ~CStaticText();
 
     // nastavi Text, vraci TRUE pri uspechu a FALSE pri nedostatku pameti
     BOOL SetText(const char* text);
+
+    // feature 546: the same from UTF-16
+    BOOL SetTextW(const WCHAR* text);
 
     // pozor, vraceny Text muze byt NULL
     const char* GetText() { return Text; }
@@ -157,7 +162,7 @@ public:
     // hDlg je parent window (dialog nebo okno)
     // ctrlID je ID child okna
     // flags je kombinaci hodnot z rodiny STF_* (shared\spl_gui.h)
-    CHyperLink(HWND hDlg, int ctrlID, DWORD flags = STF_UNDERLINE | STF_HYPERLINK_COLOR);
+    CHyperLink(HWND hDlg, int ctrlID, DWORD flags = STF_UNDERLINE | STF_HYPERLINK_COLOR, BOOL unicode = TRUE);
 
     void SetActionOpen(const char* file);
     void SetActionPostCommand(WORD command);
@@ -255,7 +260,7 @@ protected:
     WORD UIState; // zobrazovani akceleratoru
 
 public:
-    CButton(HWND hDlg, int ctrlID, DWORD flags, CObjectOrigin origin = ooAllocated);
+    CButton(HWND hDlg, int ctrlID, DWORD flags, CObjectOrigin origin = ooAllocated, BOOL unicode = TRUE);
     ~CButton();
 
     // priradi text, ktery bude zobrazen jako tooltip
@@ -298,7 +303,7 @@ protected:
     BOOL ShowArrow;
 
 public:
-    CColorArrowButton(HWND hDlg, int ctrlID, BOOL showArrow, CObjectOrigin origin = ooAllocated);
+    CColorArrowButton(HWND hDlg, int ctrlID, BOOL showArrow, CObjectOrigin origin = ooAllocated, BOOL unicode = TRUE);
 
     void SetColor(COLORREF textColor, COLORREF bkgndColor);
     //    void     SetColor(COLORREF color);

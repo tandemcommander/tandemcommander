@@ -555,7 +555,7 @@ RETRY:
                     char* buf = (char*)malloc(size);
                     if (buf != NULL)
                         _snprintf_s(buf, size, _TRUNCATE, format, path);
-                    SalMessageBox(parent, buf != NULL ? buf : GetErrorText(ERROR_CANCELLED), LoadStr(IDS_INFOTITLE),
+                    SalMessageBox(parent, buf != NULL ? buf : GetErrorText(ERROR_CANCELLED), LoadStrU8(IDS_INFOTITLE),
                                   MB_OK | MB_ICONINFORMATION);
                     free(buf);
                 }
@@ -627,7 +627,7 @@ RETRY:
             char* text = (char*)malloc(size);
             if (text != NULL)
                 _snprintf_s(text, size, _TRUNCATE, format, path);
-            SalMessageBox(parent, text != NULL ? text : GetErrorText(lastError), LoadStr(IDS_ERRORTITLE),
+            SalMessageBox(parent, text != NULL ? text : GetErrorText(lastError), LoadStrU8(IDS_ERRORTITLE),
                           MB_OK | MB_ICONEXCLAMATION);
             free(text);
             break;
@@ -635,7 +635,7 @@ RETRY:
 
         default:
         {
-            SalMessageBox(parent, GetErrorText(lastError), LoadStr(IDS_ERRORTITLE),
+            SalMessageBox(parent, GetErrorText(lastError), LoadStrU8(IDS_ERRORTITLE),
                           MB_OK | MB_ICONEXCLAMATION);
             break;
         }
@@ -1184,7 +1184,7 @@ BOOL SalSplitGeneralPath(HWND parent, const char* title, const char* errorTitle,
                 if (!backslashAtEnd) // name only (mask without '*' and '?')
                 {
                     if (selCount > 1 &&
-                        SalMessageBox(parent, LoadStr(IDS_MOVECOPY_NONSENSE), title,
+                        SalMessageBox(parent, LoadStrU8(IDS_MOVECOPY_NONSENSE), title,
                                       MB_YESNO | MB_DEFBUTTON2 | MB_ICONQUESTION) != IDYES)
                     {
                         return FALSE; // go back to the copy/move dialog
@@ -1227,7 +1227,7 @@ BOOL SalSplitGeneralPath(HWND parent, const char* title, const char* errorTitle,
                         params.Flags = MSGBOXEX_YESNO | MSGBOXEX_ICONQUESTION | MSGBOXEX_SILENT | MSGBOXEX_ESCAPEENABLED | MSGBOXEX_HINT;
                         params.Caption = title;
                         params.Text = textBuf.Text();
-                        params.CheckBoxText = LoadStr(IDS_MOVECOPY_CREATEPATH_CNFRM);
+                        params.CheckBoxText = LoadStrU8(IDS_MOVECOPY_CREATEPATH_CNFRM);
                         params.CheckBoxValue = &dontShow;
                         BOOL cont = !textOK || SalMessageBoxEx(&params) != IDYES; // low memory: nothing is created unasked
                         if (textOK)
@@ -1245,7 +1245,7 @@ BOOL SalSplitGeneralPath(HWND parent, const char* title, const char* errorTitle,
                 }
                 else
                 {
-                    SalMessageBox(parent, LoadStr(IDS_TARGETPATHMUSTEXIST), errorTitle, MB_OK | MB_ICONEXCLAMATION);
+                    SalMessageBox(parent, LoadStrU8(IDS_TARGETPATHMUSTEXIST), errorTitle, MB_OK | MB_ICONEXCLAMATION);
                     char* e = path + strlen(path); // fix 'path' (combination of 'path' and 'mask')
                     if (e > path && *(e - 1) != '\\')
                         *e++ = '\\';
@@ -1301,7 +1301,7 @@ BOOL SalSplitGeneralPath(HWND parent, const char* title, const char* errorTitle,
         if (*nameEnd == 0 && !backslashAtEnd) // renaming/overwriting an existing file
         {
             if (selCount > 1 &&
-                SalMessageBox(parent, LoadStr(IDS_MOVECOPY_NONSENSE), title,
+                SalMessageBox(parent, LoadStrU8(IDS_MOVECOPY_NONSENSE), title,
                               MB_YESNO | MB_DEFBUTTON2 | MB_ICONQUESTION) != IDYES)
             {
                 return FALSE; // go back to the copy/move dialog
@@ -1317,7 +1317,7 @@ BOOL SalSplitGeneralPath(HWND parent, const char* title, const char* errorTitle,
         }
         else // path into the archive? not possible here...
         {
-            SalMessageBox(parent, LoadStr(IDS_ARCPATHNOTSUPPORTED), errorTitle, MB_OK | MB_ICONEXCLAMATION);
+            SalMessageBox(parent, LoadStrU8(IDS_ARCPATHNOTSUPPORTED), errorTitle, MB_OK | MB_ICONEXCLAMATION);
             if (backslashAtEnd)
                 SalPathAddBackslash(path, SAL_MAX_PATH_UTF8); // if the '\\' was trimmed, add it back (feature 014: long-path capable)
             return FALSE;                                     // go back to the copy/move dialog

@@ -82,12 +82,12 @@ void CConvertFilesDlg::Validate(CTransferInfo& ti)
             if (!DlgItemTextFitsU8(HWindow, IDE_FILEMASK, &ti, MAX_PATH))
                 return;
             char buf[MAX_PATH];
-            SendMessage(hWnd, WM_GETTEXT, MAX_PATH, (LPARAM)buf);
+            SalGetWindowTextU8(hWnd, buf, _countof(buf)); // feature 546: as the transfer reads it
             CMaskGroup mask(buf);
             int errorPos;
             if (!mask.PrepareMasks(errorPos))
             {
-                SalMessageBox(HWindow, LoadStr(IDS_INCORRECTSYNTAX), LoadStr(IDS_ERRORTITLE),
+                SalMessageBox(HWindow, LoadStrU8(IDS_INCORRECTSYNTAX), LoadStrU8(IDS_ERRORTITLE),
                               MB_OK | MB_ICONEXCLAMATION);
                 SetFocus(hWnd);
                 SendMessage(hWnd, CB_SETEDITSEL, 0, MAKELPARAM(errorPos, errorPos + 1));
@@ -101,7 +101,7 @@ void CConvertFilesDlg::Validate(CTransferInfo& ti)
         int noneEOF = IsDlgButtonChecked(HWindow, IDC_CHC_EOFNONE) == BST_CHECKED;
         if (noneEOF && CodeType == 0)
         {
-            SalMessageBox(HWindow, LoadStr(IDS_SPECIFY_CONVERT_ACTION), LoadStr(IDS_ERRORTITLE),
+            SalMessageBox(HWindow, LoadStrU8(IDS_SPECIFY_CONVERT_ACTION), LoadStrU8(IDS_ERRORTITLE),
                           MB_OK | MB_ICONEXCLAMATION);
             ti.ErrorOn(IDC_CHC_CHANGECODING);
         }
@@ -146,7 +146,7 @@ void CConvertFilesDlg::UpdateCodingText()
     // remove &
     RemoveAmpersands(buff);
 
-    SetDlgItemText(HWindow, IDC_CHC_CODING, buff);
+    SalSetDlgItemTextU8(HWindow, IDC_CHC_CODING, buff);
 }
 /*
 int CEOFTypes[4] =
@@ -298,7 +298,7 @@ void CFilterDialog::Validate(CTransferInfo& ti)
         int errorPos;
         if (!check.PrepareMasks(errorPos))
         {
-            SalMessageBox(HWindow, LoadStr(IDS_INCORRECTSYNTAX), LoadStr(IDS_ERRORTITLE),
+            SalMessageBox(HWindow, LoadStrU8(IDS_INCORRECTSYNTAX), LoadStrU8(IDS_ERRORTITLE),
                           MB_OK | MB_ICONEXCLAMATION);
             SetFocus(GetDlgItem(HWindow, IDE_FILTER));
             SendMessage(GetDlgItem(HWindow, IDE_FILTER), EM_SETSEL, errorPos, errorPos + 1);
@@ -445,7 +445,7 @@ BOOL DlgItemTextFitsU8(HWND dlg, int ctrlID, CTransferInfo* ti, int bufSize, int
     // per unit): typed text could fit the control and not the buffer
     if (SalWindowTextFitsU8(ctrl, bufSize))
         return TRUE;
-    SalMessageBox(dlg, LoadStr(msgID), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+    SalMessageBox(dlg, LoadStrU8(msgID), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
     if (ti != NULL)
         ti->ErrorOn(ctrlID);
     else
@@ -522,7 +522,7 @@ CCopyMoveDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 free(subjectW);
             }
             else // not valid UTF-8 (transitional): keep the legacy path
-                SetWindowText(hSubject, Subject->Get());
+                SalSetWindowTextU8(hSubject, Subject->Get());
         }
 
         INT_PTR ret = CCommonDialog::DialogProc(uMsg, wParam, lParam);
@@ -559,7 +559,7 @@ CCopyMoveDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 //
 
 CEditNewFileDialog::CEditNewFileDialog(HWND parent, char* path, int pathBufSize, CTruncatedString* subject, char* history[], int historyCount)
-    : CCopyMoveDialog(parent, path, pathBufSize, LoadStr(IDS_EDITNEWFILE), subject, IDD_EDITNEWDIALOG, history, historyCount, FALSE)
+    : CCopyMoveDialog(parent, path, pathBufSize, LoadStrU8(IDS_EDITNEWFILE), subject, IDD_EDITNEWDIALOG, history, historyCount, FALSE)
 {
     ResID = IDD_COPYMOVEDIALOG_CB_BTSML;
 }
@@ -591,10 +591,10 @@ MENU_TEMPLATE_ITEM EditNewFileDialogMenu[] =
 };
 */
             HMENU hMenu = CreatePopupMenu();
-            InsertMenu(hMenu, 0xFFFFFFFF, MF_BYCOMMAND | MF_STRING, 1, LoadStr(IDS_EDITNEWFILE_SAVEASDEFAULT));
+            SalInsertMenuU8(hMenu, 0xFFFFFFFF, MF_BYCOMMAND | MF_STRING, 1, LoadStrU8(IDS_EDITNEWFILE_SAVEASDEFAULT));
             char buff[2 * MAX_PATH];
-            wsprintf(buff, LoadStr(IDS_EDITNEWFILE_REVERTDEFAULT), LoadStr(IDS_EDITNEWFILE_DEFAULTNAME));
-            InsertMenu(hMenu, 0xFFFFFFFF, MF_BYCOMMAND | MF_STRING, 2, buff);
+            wsprintf(buff, LoadStrU8(IDS_EDITNEWFILE_REVERTDEFAULT), LoadStrU8(IDS_EDITNEWFILE_DEFAULTNAME));
+            SalInsertMenuU8(hMenu, 0xFFFFFFFF, MF_BYCOMMAND | MF_STRING, 2, buff);
 
             TPMPARAMS tpmPar;
             tpmPar.cbSize = sizeof(tpmPar);
@@ -808,16 +808,16 @@ void CCopyMoveMoreDialog::TransferCriteriaControls(CTransferInfo& ti)
 
         HWND speedLimitUnits = GetDlgItem(HWindow, IDC_CM_SPEEDLIMITUNITS);
         SendMessage(speedLimitUnits, CB_RESETCONTENT, 0, 0);
-        SendMessage(speedLimitUnits, CB_ADDSTRING, 0, (LPARAM)LoadStr(IDS_SPEED_B_per_s));
-        SendMessage(speedLimitUnits, CB_ADDSTRING, 0, (LPARAM)LoadStr(IDS_SPEED_KB_per_s));
-        SendMessage(speedLimitUnits, CB_ADDSTRING, 0, (LPARAM)LoadStr(IDS_SPEED_MB_per_s));
-        SendMessage(speedLimitUnits, CB_ADDSTRING, 0, (LPARAM)LoadStr(IDS_SPEED_GB_per_s));
+        SalSendTextU8(speedLimitUnits, CB_ADDSTRING, 0, LoadStrU8(IDS_SPEED_B_per_s));
+        SalSendTextU8(speedLimitUnits, CB_ADDSTRING, 0, LoadStrU8(IDS_SPEED_KB_per_s));
+        SalSendTextU8(speedLimitUnits, CB_ADDSTRING, 0, LoadStrU8(IDS_SPEED_MB_per_s));
+        SalSendTextU8(speedLimitUnits, CB_ADDSTRING, 0, LoadStrU8(IDS_SPEED_GB_per_s));
         SendMessage(speedLimitUnits, CB_SETCURSEL, speedLimUnits, 0);
 
         HWND speedLimit = GetDlgItem(HWindow, IDE_CM_SPEEDLIMIT);
         char num[20];
         sprintf(num, "%u", speedLimNum);
-        SetWindowText(speedLimit, num);
+        SalSetWindowTextU8(speedLimit, num);
         SendMessage(speedLimit, EM_LIMITTEXT, 19, 0);
 
         UpdateAdvancedText();
@@ -827,10 +827,10 @@ void CCopyMoveMoreDialog::TransferCriteriaControls(CTransferInfo& ti)
 
 void CCopyMoveMoreDialog::UpdateAdvancedText()
 {
-    char buff[200];
+    char buff[1000];
     BOOL dirty;
-    Criteria->Advanced.GetAdvancedDescription(buff, 200, dirty);
-    SetDlgItemText(HWindow, IDC_CM_ADVANCED_INFO, buff);
+    Criteria->Advanced.GetAdvancedDescription(buff, _countof(buff), dirty);
+    SalSetDlgItemTextU8(HWindow, IDC_CM_ADVANCED_INFO, buff);
     EnableWindow(GetDlgItem(HWindow, IDC_CM_ADVANCED_INFO), dirty);
 }
 
@@ -857,7 +857,7 @@ void CCopyMoveMoreDialog::Validate(CTransferInfo& ti)
             speedLimitText[0] = 0;
         if (!GetSpeedLimit(sel, speedLimitText, NULL))
         {
-            SalMessageBox(HWindow, LoadStr(IDS_SPEEDLIMITSIZE), LoadStr(IDS_ERRORTITLE),
+            SalMessageBox(HWindow, LoadStrU8(IDS_SPEEDLIMITSIZE), LoadStrU8(IDS_ERRORTITLE),
                           MB_OK | MB_ICONEXCLAMATION);
             ti.ErrorOn(IDE_CM_SPEEDLIMIT);
             return;
@@ -874,7 +874,7 @@ void CCopyMoveMoreDialog::Validate(CTransferInfo& ti)
         int errorPos;
         if (!masks.PrepareMasks(errorPos))
         {
-            SalMessageBox(HWindow, LoadStr(IDS_INCORRECTSYNTAX), LoadStr(IDS_ERRORTITLE),
+            SalMessageBox(HWindow, LoadStrU8(IDS_INCORRECTSYNTAX), LoadStrU8(IDS_ERRORTITLE),
                           MB_OK | MB_ICONEXCLAMATION);
             SetFocus(GetDlgItem(HWindow, IDC_CM_NAMED_MASK));
             SendMessage(GetDlgItem(HWindow, IDC_CM_NAMED_MASK), EM_SETSEL, errorPos, errorPos + 1);
@@ -1201,7 +1201,7 @@ MENU_TEMPLATE_ITEM CopyMoveMoreDialogMenu[] =
                 if (IsDlgButtonChecked(HWindow, IDC_CM_NAMED))
                     SendMessage(HWindow, WM_NEXTDLGCTL, FALSE, FALSE); // focus to the mask
                 else
-                    SetDlgItemText(HWindow, IDC_CM_NAMED_MASK, "*.*"); // default value for the mask
+                    SalSetDlgItemTextU8(HWindow, IDC_CM_NAMED_MASK, "*.*"); // default value for the mask
             }
 
             // if the user clicked at the speed-limit checkbox, they probably want to edit it
@@ -1390,7 +1390,7 @@ void CDriveInfo::Validate(CTransferInfo& ti)
                 char buf[MAX_PATH + 100];
                 _snprintf_s(buf, _TRUNCATE, LoadStrU8(IDS_UNABLETOCHANGEDRIVELABEL), GetErrorText(err)); // UTF-8 template: the composed text is UTF-8 (feature 127)
                 SalU8TrimIncompleteTail(buf);                                                            // a cut text ends at a whole letter (feature 185)
-                SalMessageBox(HWindow, buf, LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                SalMessageBox(HWindow, buf, LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
                 ti.ErrorOn(IDE_VOLNAME);
             }
         }
@@ -1404,7 +1404,7 @@ void CDriveInfo::Transfer(CTransferInfo& ti)
     {
         BOOL err;
         //---  GetVolumeInformation
-        char volumeName[1000]; // later used as a buffer
+        char volumeName[3000]; // later used as a buffer
         // feature 525: a mount point in a folder and a link target are paths of any length
         CSalMaxPathBuffer volumePathWithBackslash;
         CSalMaxPathBuffer junctionOrSymlinkTgt;
@@ -1438,7 +1438,7 @@ void CDriveInfo::Transfer(CTransferInfo& ti)
                 free(volumeNameW);
             }
             else // not valid UTF-8 (transitional): keep the legacy path
-                SetWindowText(GetDlgItem(HWindow, IDE_VOLNAME), volumeName);
+                SalSetWindowTextU8(GetDlgItem(HWindow, IDE_VOLNAME), volumeName);
             // feature 069 (F-P1-14): seed the "unchanged" reference from the
             // CONTROL, not from the true label.  IDE_VOLNAME is in an ANSI
             // dialog (cluster B-1), so a label with characters the code page
@@ -1459,7 +1459,7 @@ void CDriveInfo::Transfer(CTransferInfo& ti)
                     free(pathW);
                 }
                 else // not valid UTF-8 (transitional): keep the legacy path
-                    SetWindowText(GetDlgItem(HWindow, IDT_MOUNTPOINT), mountPoint);
+                    SalSetWindowTextU8(GetDlgItem(HWindow, IDT_MOUNTPOINT), mountPoint);
                 pathW = SalU8ToWAlloc(guidPath);
                 if (pathW != NULL)
                 {
@@ -1467,7 +1467,7 @@ void CDriveInfo::Transfer(CTransferInfo& ti)
                     free(pathW);
                 }
                 else // not valid UTF-8 (transitional): keep the legacy path
-                    SetWindowText(GetDlgItem(HWindow, IDT_GUIDPATH), guidPath);
+                    SalSetWindowTextU8(GetDlgItem(HWindow, IDT_GUIDPATH), guidPath);
             }
 
             // the title is composed with the volume path (UTF-8, feature 004): read and set as wide text
@@ -1489,14 +1489,14 @@ void CDriveInfo::Transfer(CTransferInfo& ti)
                     free(buffW);
                 }
                 else // not valid UTF-8 (transitional): keep the legacy path
-                    SetWindowText(HWindow, buff.Text());
+                    SalSetWindowTextU8(HWindow, buff.Text());
             }
 
             sprintf(volumeName, "%04X-%04X", HIWORD(volumeSerialNumber), LOWORD(volumeSerialNumber));
-            SetWindowText(GetDlgItem(HWindow, IDT_VOLSERNUM), volumeName);
+            SalSetWindowTextU8(GetDlgItem(HWindow, IDT_VOLSERNUM), volumeName);
 
-            strcpy(volumeName, (maximumComponentLength > 100) ? LoadStr(IDS_INFODLGYES) : LoadStr(IDS_INFODLGNO));
-            SetWindowText(GetDlgItem(HWindow, IDT_LONGNAMES), volumeName);
+            strcpy(volumeName, (maximumComponentLength > 100) ? LoadStrU8(IDS_INFODLGYES) : LoadStrU8(IDS_INFODLGNO));
+            SalSetWindowTextU8(GetDlgItem(HWindow, IDT_LONGNAMES), volumeName);
 
             volumeName[0] = 0;
             BOOL first = TRUE;
@@ -1504,96 +1504,96 @@ void CDriveInfo::Transfer(CTransferInfo& ti)
             {
                 if (!first)
                     strcat(volumeName, ", ");
-                strcat(volumeName, LoadStr(IDS_INFODLGFLAG1));
+                strcat(volumeName, LoadStrU8(IDS_INFODLGFLAG1));
                 first = FALSE;
             }
             if (fileSystemFlags & FS_CASE_SENSITIVE)
             {
                 if (!first)
                     strcat(volumeName, ", ");
-                strcat(volumeName, LoadStr(IDS_INFODLGFLAG2));
+                strcat(volumeName, LoadStrU8(IDS_INFODLGFLAG2));
                 first = FALSE;
             }
             if (fileSystemFlags & FS_UNICODE_STORED_ON_DISK)
             {
                 if (!first)
                     strcat(volumeName, ", ");
-                strcat(volumeName, LoadStr(IDS_INFODLGFLAG3));
+                strcat(volumeName, LoadStrU8(IDS_INFODLGFLAG3));
                 first = FALSE;
             }
             if (fileSystemFlags & FS_PERSISTENT_ACLS)
             {
                 if (!first)
                     strcat(volumeName, ", ");
-                strcat(volumeName, LoadStr(IDS_INFODLGFLAG4));
+                strcat(volumeName, LoadStrU8(IDS_INFODLGFLAG4));
                 first = FALSE;
             }
             if (fileSystemFlags & FS_FILE_COMPRESSION)
             {
                 if (!first)
                     strcat(volumeName, ", ");
-                strcat(volumeName, LoadStr(IDS_INFODLGFLAG5));
+                strcat(volumeName, LoadStrU8(IDS_INFODLGFLAG5));
                 first = FALSE;
             }
             if (fileSystemFlags & FS_VOL_IS_COMPRESSED)
             {
                 if (!first)
                     strcat(volumeName, ", ");
-                strcat(volumeName, LoadStr(IDS_INFODLGFLAG6));
+                strcat(volumeName, LoadStrU8(IDS_INFODLGFLAG6));
                 first = FALSE;
             }
             if (fileSystemFlags & FILE_NAMED_STREAMS)
             {
                 if (!first)
                     strcat(volumeName, ", ");
-                strcat(volumeName, LoadStr(IDS_INFODLGFLAG7));
+                strcat(volumeName, LoadStrU8(IDS_INFODLGFLAG7));
                 first = FALSE;
             }
             if (fileSystemFlags & FILE_READ_ONLY_VOLUME)
             {
                 if (!first)
                     strcat(volumeName, ", ");
-                strcat(volumeName, LoadStr(IDS_INFODLGFLAG8));
+                strcat(volumeName, LoadStrU8(IDS_INFODLGFLAG8));
                 first = FALSE;
             }
             if (fileSystemFlags & FILE_SUPPORTS_ENCRYPTION)
             {
                 if (!first)
                     strcat(volumeName, ", ");
-                strcat(volumeName, LoadStr(IDS_INFODLGFLAG9));
+                strcat(volumeName, LoadStrU8(IDS_INFODLGFLAG9));
                 first = FALSE;
             }
             if (fileSystemFlags & FILE_SUPPORTS_OBJECT_IDS)
             {
                 if (!first)
                     strcat(volumeName, ", ");
-                strcat(volumeName, LoadStr(IDS_INFODLGFLAG10));
+                strcat(volumeName, LoadStrU8(IDS_INFODLGFLAG10));
                 first = FALSE;
             }
             if (fileSystemFlags & FILE_SUPPORTS_REPARSE_POINTS)
             {
                 if (!first)
                     strcat(volumeName, ", ");
-                strcat(volumeName, LoadStr(IDS_INFODLGFLAG11));
+                strcat(volumeName, LoadStrU8(IDS_INFODLGFLAG11));
                 first = FALSE;
             }
             if (fileSystemFlags & FILE_SUPPORTS_SPARSE_FILES)
             {
                 if (!first)
                     strcat(volumeName, ", ");
-                strcat(volumeName, LoadStr(IDS_INFODLGFLAG12));
+                strcat(volumeName, LoadStrU8(IDS_INFODLGFLAG12));
                 first = FALSE;
             }
             if (fileSystemFlags & FILE_VOLUME_QUOTAS)
             {
                 if (!first)
                     strcat(volumeName, ", ");
-                strcat(volumeName, LoadStr(IDS_INFODLGFLAG13));
+                strcat(volumeName, LoadStrU8(IDS_INFODLGFLAG13));
                 first = FALSE;
             }
-            SetWindowText(GetDlgItem(HWindow, IDT_FILESYSTEMFLAGS), volumeName);
+            SalSetWindowTextU8(GetDlgItem(HWindow, IDT_FILESYSTEMFLAGS), volumeName);
 
-            SetWindowText(GetDlgItem(HWindow, IDT_FILESYSTEMNAME), fileSystemNameBuffer);
+            SalSetWindowTextU8(GetDlgItem(HWindow, IDT_FILESYSTEMNAME), fileSystemNameBuffer);
         }
         //---  GetDiskFreeSpace
         DWORD sectorsPerCluster;
@@ -1820,7 +1820,7 @@ void CDriveInfo::Transfer(CTransferInfo& ti)
                 free(driveTypeW);
             }
             else // not valid UTF-8 (transitional): keep the legacy path
-                SetWindowText(GetDlgItem(HWindow, IDT_DRIVETYPE), typeText.Text());
+                SalSetWindowTextU8(GetDlgItem(HWindow, IDT_DRIVETYPE), typeText.Text());
         }
         //---  GetDriveIcon
         HDriveIcon = GetDriveIcon(volumePathWithBackslash, driveType, TRUE, TRUE);
@@ -1972,7 +1972,7 @@ CEnterPasswdDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             free(pathW);
         }
         else // not valid UTF-8 (transitional): keep the legacy path
-            SetWindowText(GetDlgItem(HWindow, IDS_NETPATH), Path);
+            SalSetWindowTextU8(GetDlgItem(HWindow, IDS_NETPATH), Path);
         break;
     }
     }
@@ -2179,7 +2179,7 @@ CPackDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 free(subjectW);
             }
             else // not valid UTF-8 (transitional): keep the legacy path
-                SetWindowText(hSubject, Subject->Get());
+                SalSetWindowTextU8(hSubject, Subject->Get());
         }
 
         INT_PTR ret = CCommonDialog::DialogProc(uMsg, wParam, lParam);
@@ -2399,7 +2399,7 @@ CUnpackDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 free(subjectW);
             }
             else // not valid UTF-8 (transitional): keep the legacy path
-                SetWindowText(hSubject, Subject->Get());
+                SalSetWindowTextU8(hSubject, Subject->Get());
         }
 
         CHyperLink* hl = new CHyperLink(HWindow, IDC_FILEMASK_HINT, STF_DOTUNDERLINE);
@@ -2492,7 +2492,7 @@ void CChangeIconDialog::GetShell32(char* fileName)
         free(fileNameW);
     }
     else // not valid UTF-8 (transitional): keep the legacy path
-        SetDlgItemText(HWindow, IDE_CHI_FILENAME, fileName);
+        SalSetDlgItemTextU8(HWindow, IDE_CHI_FILENAME, fileName);
 }
 
 void CChangeIconDialog::Validate(CTransferInfo& ti)
@@ -2564,7 +2564,7 @@ AGAIN:
     {
         CSalHeapString buff; // feature 524: the name whole (sprintf into 1024 bytes overran)
         buff.Printf(LoadStrU8(IDS_CANNONTFINDFILE), fileName);
-        SalMessageBox(HWindow, buff.Size() > 0 ? buff.Get() : fileName, LoadStr(IDS_ERRORTITLE),
+        SalMessageBox(HWindow, buff.Size() > 0 ? buff.Get() : fileName, LoadStrU8(IDS_ERRORTITLE),
                       MB_OK | MB_ICONEXCLAMATION);
 
         // fall back to default
@@ -2598,7 +2598,7 @@ AGAIN:
     {
         CSalHeapString buff; // feature 524 (as above)
         buff.Printf(LoadStrU8(IDS_NOICONS), fileName);
-        SalMessageBox(HWindow, buff.Size() > 0 ? buff.Get() : fileName, LoadStr(IDS_ERRORTITLE),
+        SalMessageBox(HWindow, buff.Size() > 0 ? buff.Get() : fileName, LoadStrU8(IDS_ERRORTITLE),
                       MB_OK | MB_ICONEXCLAMATION);
 
         // fall back to default
@@ -2732,7 +2732,7 @@ CWaitWindow::CWaitWindow(HWND hParent, int textResID, BOOL showCloseButton, CObj
     HForegroundWnd = NULL;
     if (textResID != 0)
     {
-        char* t = LoadStr(textResID);
+        char* t = LoadStrU8(textResID);
         Text = DupStr(t);
     }
     else
@@ -2836,7 +2836,7 @@ HWND CWaitWindow::Create(HWND hForegroundWnd)
         if (textW != NULL)
             DrawTextW(dc, textW, -1, &tR, DT_CALCRECT | DT_LEFT | DT_NOPREFIX);
         else
-            SalDrawTextAcp(dc, Text, -1, &tR, DT_CALCRECT | DT_LEFT | DT_NOPREFIX);
+            SalDrawTextU8(dc, Text, -1, &tR, DT_CALCRECT | DT_LEFT | DT_NOPREFIX);
         if (tR.right + 2 * WAITWINDOW_HMARGIN >= scrW)
         {
             tR.right = (int)(scrW / 1.8);
@@ -2844,7 +2844,7 @@ HWND CWaitWindow::Create(HWND hForegroundWnd)
             if (textW != NULL)
                 DrawTextW(dc, textW, -1, &tR, DT_CALCRECT | DT_LEFT | DT_NOPREFIX | DT_WORDBREAK);
             else
-                SalDrawTextAcp(dc, Text, -1, &tR, DT_CALCRECT | DT_LEFT | DT_NOPREFIX | DT_WORDBREAK);
+                SalDrawTextU8(dc, Text, -1, &tR, DT_CALCRECT | DT_LEFT | DT_NOPREFIX | DT_WORDBREAK);
             NeedWrap = TRUE;
         }
         if (textW != NULL)
@@ -3003,7 +3003,7 @@ void CWaitWindow::PaintText(HDC hDC)
             free(textW);
         }
         else
-            SalDrawTextAcp(hDestDC, Text, (int)strlen(Text), &r, DT_LEFT | DT_NOPREFIX | DT_NOCLIP | (NeedWrap ? DT_WORDBREAK : 0));
+            SalDrawTextU8(hDestDC, Text, (int)strlen(Text), &r, DT_LEFT | DT_NOPREFIX | DT_NOCLIP | (NeedWrap ? DT_WORDBREAK : 0));
         SetBkMode(hDestDC, prevBkMode);
         SelectObject(hDestDC, hOldFont);
 
@@ -3123,20 +3123,20 @@ void CConversionTablesDialog::Transfer(CTransferInfo& ti)
         // fill the listview with Name, Mode and HotKey columns
         LVCOLUMN lvc;
         lvc.mask = LVCF_TEXT | LVCF_SUBITEM | LVCF_FMT;
-        lvc.pszText = LoadStr(IDS_CONVERSION_DESCRIPTION);
+        lvc.pszText = LoadStrU8(IDS_CONVERSION_DESCRIPTION);
         lvc.iSubItem = 0;
         lvc.fmt = LVCFMT_LEFT;
-        ListView_InsertColumn(HListView, 0, &lvc);
+        SalListViewInsertColumnU8(HListView, 0, &lvc);
 
-        lvc.pszText = LoadStr(IDS_CONVERSION_CODEPAGE);
+        lvc.pszText = LoadStrU8(IDS_CONVERSION_CODEPAGE);
         lvc.iSubItem = 1;
         lvc.fmt = LVCFMT_RIGHT;
-        ListView_InsertColumn(HListView, 1, &lvc);
+        SalListViewInsertColumnU8(HListView, 1, &lvc);
 
-        lvc.pszText = LoadStr(IDS_CONVERSION_PATH);
+        lvc.pszText = LoadStrU8(IDS_CONVERSION_PATH);
         lvc.iSubItem = 2;
         lvc.fmt = LVCFMT_LEFT;
-        ListView_InsertColumn(HListView, 2, &lvc);
+        SalListViewInsertColumnU8(HListView, 2, &lvc);
 
         RECT r;
         GetClientRect(HListView, &r);
@@ -3164,19 +3164,19 @@ void CConversionTablesDialog::Transfer(CTransferInfo& ti)
             lvi.mask = 0;
             lvi.iItem = index - 1;
             lvi.iSubItem = 0;
-            ListView_InsertItem(HListView, &lvi);
+            SalListViewInsertItemU8(HListView, &lvi);
 
             // descriptions come from convert.cfg files: UTF-8 when valid,
             // legacy-encoded ones take the ANSI fallback (feature 010)
             SalListViewSetItemTextU8(HListView, index - 1, 0, winCodePageDescription);
             sprintf(buff, "%u", winCodePageIdentifier);
-            ListView_SetItemText(HListView, index - 1, 1, buff);
+            SalListViewSetItemTextU8(HListView, index - 1, 1, buff);
             // feature 171: the folder name is UTF-8 (listed wide)
             _snprintf_s(buff, _TRUNCATE, "convert\\%s\\convert.cfg", dirName);
             SalListViewSetItemTextU8(HListView, index - 1, 2, buff);
         }
         sprintf(buff, "%u", GetACP());
-        SetDlgItemText(HWindow, IDC_CT_CODEPAGE, buff);
+        SalSetDlgItemTextU8(HWindow, IDC_CT_CODEPAGE, buff);
         if (bestIndex != -1)
         {
             DWORD state = LVIS_SELECTED | LVIS_FOCUSED;

@@ -36,7 +36,7 @@ static BOOL PackerCmdValueFits(const char* value)
 
 static void RefusePackerValue(HWND hDlg)
 {
-    SalMessageBox(hDlg, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+    SalMessageBox(hDlg, LoadStrU8(IDS_TOOLONGPATH), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
 }
 
 //****************************************************************************
@@ -85,7 +85,7 @@ void CCfgPagePackers::Transfer(CTransferInfo& ti)
     CALL_STACK_MESSAGE1("CCfgPagePackers::Transfer()");
     if (ti.Type == ttDataToWindow)
     {
-        SalComboAddStringU8(GetDlgItem(HWindow, IDC_P1_TYPE), LoadStr(IDS_PUT_EXTERNAL)); // UTF-8 (feature 010)
+        SalComboAddStringU8(GetDlgItem(HWindow, IDC_P1_TYPE), LoadStrU8(IDS_PUT_EXTERNAL)); // UTF-8 (feature 010)
         int count = 0;
         int index;
         while ((index = Plugins.GetCustomPackerIndex(count++)) != -1) // while "custom pack" plug-ins exist
@@ -540,7 +540,7 @@ void CCfgPageUnpackers::Transfer(CTransferInfo& ti)
     CALL_STACK_MESSAGE1("CCfgPageUnpackers::Transfer()");
     if (ti.Type == ttDataToWindow)
     {
-        SalComboAddStringU8(GetDlgItem(HWindow, IDC_P2_TYPE), LoadStr(IDS_PUT_EXTERNAL)); // UTF-8 (feature 010)
+        SalComboAddStringU8(GetDlgItem(HWindow, IDC_P2_TYPE), LoadStrU8(IDS_PUT_EXTERNAL)); // UTF-8 (feature 010)
         int count = 0;
         int index;
         while ((index = Plugins.GetCustomUnpackerIndex(count++)) != -1) // while "custom unpack" plug-ins exist
@@ -620,7 +620,7 @@ void CCfgPageUnpackers::Validate(CTransferInfo& ti)
         if (strlen(masksStr) == 0)
         {
             EditLB->SetCurSel(i);
-            SalMessageBox(HWindow, LoadStr(IDS_INCORRECTSYNTAX), LoadStr(IDS_ERRORTITLE),
+            SalMessageBox(HWindow, LoadStrU8(IDS_INCORRECTSYNTAX), LoadStrU8(IDS_ERRORTITLE),
                           MB_OK | MB_ICONEXCLAMATION);
             ti.ErrorOn(IDC_P2_EXT);
             return;
@@ -631,7 +631,7 @@ void CCfgPageUnpackers::Validate(CTransferInfo& ti)
         if (!masks.PrepareMasks(errorPos))
         {
             EditLB->SetCurSel(i);
-            SalMessageBox(HWindow, LoadStr(IDS_INCORRECTSYNTAX), LoadStr(IDS_ERRORTITLE),
+            SalMessageBox(HWindow, LoadStrU8(IDS_INCORRECTSYNTAX), LoadStrU8(IDS_ERRORTITLE),
                           MB_OK | MB_ICONEXCLAMATION);
             SendMessage(GetDlgItem(HWindow, IDC_P2_EXT), EM_SETSEL, errorPos, errorPos + 1);
             ti.ErrorOn(IDC_P2_EXT);
@@ -1247,7 +1247,7 @@ void CCfgPageArchivesAssoc::Transfer(CTransferInfo& ti)
                 TRACE_E("Unexpected situation in CCfgPageArchivesAssoc::Transfer().");
         }
 
-        s = LoadStr(IDS_PUT_NONE);
+        s = LoadStrU8(IDS_PUT_NONE);
         SalComboAddStringU8(GetDlgItem(HWindow, IDC_P4_EDIT), s);
 
         for (i = 0; i < Config->GetFormatsCount(); i++)

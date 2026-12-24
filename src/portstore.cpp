@@ -1154,7 +1154,7 @@ void PortableStore_ImportConfigurationCommand(HWND parent)
     {
         CSalHeapString text;
         text.Printf(LoadStrU8(IDS_PORTABLE_CANNOTSAVE), SettingsDirU8.c_str());
-        SalMessageBox(parent, text.Size() > 0 ? text.Get() : SettingsDirU8.c_str(), LoadStr(IDS_ERRORTITLE),
+        SalMessageBox(parent, text.Size() > 0 ? text.Get() : SettingsDirU8.c_str(), LoadStrU8(IDS_ERRORTITLE),
                       MB_OK | MB_ICONEXCLAMATION);
         return;
     }
@@ -1208,7 +1208,7 @@ void PortableStore_ImportConfigurationCommand(HWND parent)
         {
             CSalHeapString text;
             text.Printf(LoadStrU8(IDS_PORTABLE_IMPORTPENDING), fileU8);
-            if (SalMessageBox(parent, text.Size() > 0 ? text.Get() : fileU8, LoadStr(IDS_QUESTION),
+            if (SalMessageBox(parent, text.Size() > 0 ? text.Get() : fileU8, LoadStrU8(IDS_QUESTION),
                               MB_YESNO | MB_ICONQUESTION) == IDYES)
                 PostMessage(parent, WM_COMMAND, CM_EXIT, 0);
         }

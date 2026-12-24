@@ -902,6 +902,7 @@ DWORD WINAPI __TraceMsgBoxThread(void* param)
                            "If you want to copy this message to clipboard, use Ctrl+C key.";
     lstrcpynA(msg + (int)strlen(msg), data->Msg, _countof(msg) - (int)strlen(msg) - (int)strlen(appendix));
     lstrcpynA(msg + (int)strlen(msg), appendix, _countof(msg) - (int)strlen(msg));
+#pragma warning(suppress : 4995) // code-page call: a developer message in English
     MessageBoxA(NULL, msg, "Debug Message", MB_OK | MB_ICONERROR | MB_SETFOREGROUND);
     return 0;
 }

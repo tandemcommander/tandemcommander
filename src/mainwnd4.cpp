@@ -151,7 +151,7 @@ BOOL CMainWindow::CloseDetachedFS(HWND parent, CPluginFSInterfaceEncapsulation* 
 
         CSalHeapString buf; // feature 183: a translated template left a thin margin in 2 * MAX_PATH + 100
         buf.Printf(LoadStrU8(IDS_FSFORCECLOSE), path);
-        if (SalMessageBox(parent, buf.Size() > 0 ? buf.Get() : path, LoadStr(IDS_QUESTION),
+        if (SalMessageBox(parent, buf.Size() > 0 ? buf.Get() : path, LoadStrU8(IDS_QUESTION),
                           MB_YESNO | MB_ICONQUESTION) == IDYES) // user chooses "close"
         {
             detachedFS->TryCloseOrDetach(TRUE, FALSE, dummy, FSTRYCLOSE_UNLOADCLOSEDETACHEDFS);
@@ -255,7 +255,7 @@ void CMainWindow::MakeFileList()
         if (fileName == NULL)
         {
             TRACE_E(LOW_MEMORY);
-            SalMessageBox(HWindow, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+            SalMessageBox(HWindow, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
             EndStopRefresh(); // the snooper will start again now
             return;
         }
@@ -272,7 +272,7 @@ void CMainWindow::MakeFileList()
                 _snprintf_s(errorText, _TRUNCATE, "%s\n\n%s", LoadStrU8(IDS_ERRORCREATINGTMPFILE), // UTF-8 template: the composed text is UTF-8 (feature 127)
                         GetErrorText(err));
                 SalU8TrimIncompleteTail(errorText); // a cut text ends at a whole letter (feature 185)
-                SalMessageBox(HWindow, errorText, LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                SalMessageBox(HWindow, errorText, LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
                 fileName[0] = 0;
             }
             break;
@@ -285,7 +285,7 @@ void CMainWindow::MakeFileList()
             if (!SalGetFullName(fileName, &errTextID, GetActivePanel()->Is(ptDisk) ? GetActivePanel()->GetPath() : NULL, panel->NextFocusName,
                                 NULL, fileName.Size(), FALSE, _countof(panel->NextFocusName)))
             {
-                SalMessageBox(HWindow, LoadStr(errTextID), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                SalMessageBox(HWindow, LoadStrU8(errTextID), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
                 fileName[0] = 0;
             }
             break;
@@ -357,7 +357,7 @@ void CMainWindow::MakeFileList()
                             else
                             {
                                 DWORD err = GetLastError();
-                                SalMessageBox(HWindow, GetErrorText(err), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                                SalMessageBox(HWindow, GetErrorText(err), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
                             }
                             free(buff);
                         }
@@ -380,7 +380,7 @@ void CMainWindow::MakeFileList()
                         viewerData.FileName = fileName;
                         viewerData.Mode = 0; // text mode
                         char title[200];
-                        lstrcpyn(title, LoadStr(IDS_MAKEFILELIST_OUTPUT), 200);
+                        lstrcpyn(title, LoadStrU8(IDS_MAKEFILELIST_OUTPUT), 200);
                         viewerData.Caption = title;
                         viewerData.WholeCaption = TRUE;
                         int error;
@@ -405,7 +405,7 @@ void CMainWindow::MakeFileList()
                 // feature 183: on the heap - a sprintf into a fixed buffer overran the stack with a long path
                 CSalHeapString message;
                 message.Printf(LoadStrU8(IDS_FILEERRORFORMAT), fileName.Get(), GetErrorText(err));
-                SalMessageBox(HWindow, message.Size() > 0 ? message.Get() : fileName.Get(), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                SalMessageBox(HWindow, message.Size() > 0 ? message.Get() : fileName.Get(), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
             }
         }
     }
@@ -598,7 +598,7 @@ static void ShowUserMenuBatchRefusal(HWND parent, const char* command)
 {
     CSalHeapString message;
     message.Printf(LoadStrU8(IDS_EXECERROR), command, GetErrorText(ERROR_INVALID_NAME));
-    SalMessageBox(parent, message.Size() > 0 ? message.Get() : command, LoadStr(IDS_ERRORTITLE),
+    SalMessageBox(parent, message.Size() > 0 ? message.Get() : command, LoadStrU8(IDS_ERRORTITLE),
                   MB_OK | MB_ICONEXCLAMATION);
 }
 
@@ -628,7 +628,7 @@ BOOL ExpandCommand2(HWND parent,
     if (command == NULL || fileNameBuf.Get() == NULL || dosNameBuf.Get() == NULL || expArgumentsBuf.Get() == NULL)
     {
         TRACE_E(LOW_MEMORY);
-        SalMessageBox(parent, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStr(IDS_ERRORTITLE),
+        SalMessageBox(parent, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStrU8(IDS_ERRORTITLE),
                       MB_OK | MB_ICONEXCLAMATION);
         cmd[0] = 0;
         args[0] = 0;
@@ -655,7 +655,7 @@ BOOL ExpandCommand2(HWND parent,
                 l--;
             if (l + 2 >= fileNameSize) // never overrun fileName (feature 027); any Windows path fits (524)
             {
-                SalMessageBox(parent, LoadStr(IDS_TOOLONGNAME), LoadStr(IDS_ERRORTITLE),
+                SalMessageBox(parent, LoadStrU8(IDS_TOOLONGNAME), LoadStrU8(IDS_ERRORTITLE),
                               MB_OK | MB_ICONEXCLAMATION);
                 goto EXIT;
             }
@@ -668,7 +668,7 @@ BOOL ExpandCommand2(HWND parent,
                 // the full name as Windows takes it (feature 524: units of the path, not 259 bytes)
                 if (l + 1 + (int)strlen(longName) >= fileNameSize)
                 {
-                    SalMessageBox(parent, LoadStr(IDS_TOOLONGNAME), LoadStr(IDS_ERRORTITLE),
+                    SalMessageBox(parent, LoadStrU8(IDS_TOOLONGNAME), LoadStrU8(IDS_ERRORTITLE),
                                   MB_OK | MB_ICONEXCLAMATION);
                     goto EXIT;
                 }
@@ -676,7 +676,7 @@ BOOL ExpandCommand2(HWND parent,
                 strcpy(fileName + l, longName);
                 if (!SalPathFitsU8(fileName, SAL_PATHFIT_EXTENDED))
                 {
-                    SalMessageBox(parent, LoadStr(IDS_TOOLONGNAME), LoadStr(IDS_ERRORTITLE),
+                    SalMessageBox(parent, LoadStrU8(IDS_TOOLONGNAME), LoadStrU8(IDS_ERRORTITLE),
                                   MB_OK | MB_ICONEXCLAMATION);
                     goto EXIT;
                 }
@@ -754,7 +754,7 @@ BOOL ExpandCommand2(HWND parent,
                         }
                     }
                 }
-                SalMessageBox(parent, LoadStr(IDS_USRMNUTOOLONGCMDORARGS), LoadStr(IDS_ERRORTITLE),
+                SalMessageBox(parent, LoadStrU8(IDS_USRMNUTOOLONGCMDORARGS), LoadStrU8(IDS_ERRORTITLE),
                               MB_OK | MB_ICONEXCLAMATION);
             }
         }
@@ -775,7 +775,7 @@ BOOL ExpandCommand2(HWND parent,
             }
             else
             {
-                SalMessageBox(parent, LoadStr(IDS_USRMNUTOOLONGCMDORARGS), LoadStr(IDS_ERRORTITLE),
+                SalMessageBox(parent, LoadStrU8(IDS_USRMNUTOOLONGCMDORARGS), LoadStrU8(IDS_ERRORTITLE),
                               MB_OK | MB_ICONEXCLAMATION);
             }
         }
@@ -870,34 +870,34 @@ BOOL CMainWindow::UserMenu(HWND parent, int itemIndex, UM_GetNextFileName getNex
         {
             if (userMenuValidationData.UsesListOfSelNames && userMenuAdvancedData->ListOfSelNames[0] == 0)
             {
-                SalMessageBox(parent, LoadStr(userMenuAdvancedData->ListOfSelNamesIsEmpty ? IDS_EMPTYLISTOFSELNAMES : IDS_TOOLONGLISTOFSELNAMES),
-                              LoadStr(IDS_USERMENUERROR), MB_OK | MB_ICONEXCLAMATION);
+                SalMessageBox(parent, LoadStrU8(userMenuAdvancedData->ListOfSelNamesIsEmpty ? IDS_EMPTYLISTOFSELNAMES : IDS_TOOLONGLISTOFSELNAMES),
+                              LoadStrU8(IDS_USERMENUERROR), MB_OK | MB_ICONEXCLAMATION);
                 ok = FALSE;
             }
             if (ok && userMenuValidationData.UsesListOfSelFullNames && userMenuAdvancedData->ListOfSelFullNames[0] == 0)
             {
-                SalMessageBox(parent, LoadStr(userMenuAdvancedData->ListOfSelFullNamesIsEmpty ? IDS_EMPTYLISTOFSELFULLNAMES : IDS_TOOLONGLISTOFSELFULLNAMES),
-                              LoadStr(IDS_USERMENUERROR), MB_OK | MB_ICONEXCLAMATION);
+                SalMessageBox(parent, LoadStrU8(userMenuAdvancedData->ListOfSelFullNamesIsEmpty ? IDS_EMPTYLISTOFSELFULLNAMES : IDS_TOOLONGLISTOFSELFULLNAMES),
+                              LoadStrU8(IDS_USERMENUERROR), MB_OK | MB_ICONEXCLAMATION);
                 ok = FALSE;
             }
             // feature 280: a panel path that does not fit is "too long name", not "not defined" (it was
             // cut at 259 bytes - after a backslash that was its parent folder)
             if (ok && userMenuValidationData.UsesFullPathLeft && userMenuAdvancedData->FullPathLeft[0] == 0)
             {
-                SalMessageBox(parent, LoadStr(userMenuAdvancedData->FullPathLeftTooLong ? IDS_TOOLONGNAME : IDS_NOTDEFFULLPATHLEFT),
-                              LoadStr(IDS_USERMENUERROR), MB_OK | MB_ICONEXCLAMATION);
+                SalMessageBox(parent, LoadStrU8(userMenuAdvancedData->FullPathLeftTooLong ? IDS_TOOLONGNAME : IDS_NOTDEFFULLPATHLEFT),
+                              LoadStrU8(IDS_USERMENUERROR), MB_OK | MB_ICONEXCLAMATION);
                 ok = FALSE;
             }
             if (ok && userMenuValidationData.UsesFullPathRight && userMenuAdvancedData->FullPathRight[0] == 0)
             {
-                SalMessageBox(parent, LoadStr(userMenuAdvancedData->FullPathRightTooLong ? IDS_TOOLONGNAME : IDS_NOTDEFFULLPATHRIGHT),
-                              LoadStr(IDS_USERMENUERROR), MB_OK | MB_ICONEXCLAMATION);
+                SalMessageBox(parent, LoadStrU8(userMenuAdvancedData->FullPathRightTooLong ? IDS_TOOLONGNAME : IDS_NOTDEFFULLPATHRIGHT),
+                              LoadStrU8(IDS_USERMENUERROR), MB_OK | MB_ICONEXCLAMATION);
                 ok = FALSE;
             }
             if (ok && userMenuValidationData.UsesFullPathInactive && userMenuAdvancedData->FullPathInactive[0] == 0)
             {
-                SalMessageBox(parent, LoadStr(userMenuAdvancedData->FullPathInactiveTooLong ? IDS_TOOLONGNAME : IDS_NOTDEFFULLPATHINACTIVE),
-                              LoadStr(IDS_USERMENUERROR), MB_OK | MB_ICONEXCLAMATION);
+                SalMessageBox(parent, LoadStrU8(userMenuAdvancedData->FullPathInactiveTooLong ? IDS_TOOLONGNAME : IDS_NOTDEFFULLPATHINACTIVE),
+                              LoadStrU8(IDS_USERMENUERROR), MB_OK | MB_ICONEXCLAMATION);
                 ok = FALSE;
             }
             if (ok && userMenuValidationData.UsedCompareType != 0)
@@ -915,8 +915,8 @@ BOOL CMainWindow::UserMenu(HWND parent, int itemIndex, UM_GetNextFileName getNex
                     memset(&params, 0, sizeof(params));
                     params.HParent = parent;
                     params.Flags = MB_YESNO | MB_ICONQUESTION | MSGBOXEX_SILENT;
-                    params.Caption = LoadStr(IDS_QUESTION);
-                    params.Text = LoadStr(IDS_COMPAREFILESORDIRS);
+                    params.Caption = LoadStrU8(IDS_QUESTION);
+                    params.Text = LoadStrU8(IDS_COMPAREFILESORDIRS);
                     char aliasBtnNames[200];
                     /* used by the export_mnu.py script that generates salmenu.mnu for the Translator
    we let the message box buttons resolve hotkey collisions by pretending it's a menu
@@ -929,8 +929,8 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
 };
 */
                     sprintf(aliasBtnNames, "%d\t%s\t%d\t%s",
-                            DIALOG_YES, LoadStr(IDS_MSGBOXBTN_FILES),
-                            DIALOG_NO, LoadStr(IDS_MSGBOXBTN_DIRS));
+                            DIALOG_YES, LoadStrU8(IDS_MSGBOXBTN_FILES),
+                            DIALOG_NO, LoadStrU8(IDS_MSGBOXBTN_DIRS));
                     params.AliasBtnNames = aliasBtnNames;
                     userMenuAdvancedData->CompareNamesAreDirs = (SalMessageBoxEx(&params) == DIALOG_NO);
                 }
@@ -1006,7 +1006,7 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                 // (the dialog opened with an empty name and no reason); cleared names are asked for
                 if (!clearNames && compareTooLong)
                 {
-                    SalMessageBox(parent, LoadStr(IDS_TOOLONGNAME), LoadStr(IDS_USERMENUERROR),
+                    SalMessageBox(parent, LoadStrU8(IDS_TOOLONGNAME), LoadStrU8(IDS_USERMENUERROR),
                                   MB_OK | MB_ICONEXCLAMATION);
                     ok = FALSE;
                 }
@@ -1050,7 +1050,7 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                 prevItemDirBuf.Get() == NULL || prevInitDirBuf.Get() == NULL)
             {
                 TRACE_E(LOW_MEMORY);
-                SalMessageBox(parent, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStr(IDS_ERRORTITLE),
+                SalMessageBox(parent, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStrU8(IDS_ERRORTITLE),
                               MB_OK | MB_ICONEXCLAMATION);
                 UpdateWindow(parent);
                 return TRUE;
@@ -1122,7 +1122,7 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                 // folder and name - the folder the command runs in is measured below
                 if (next == UMNEXT_TOOLONG)
                 {
-                    SalMessageBox(parent, LoadStr(IDS_TOOLONGNAME), LoadStr(IDS_ERRORTITLE),
+                    SalMessageBox(parent, LoadStrU8(IDS_TOOLONGNAME), LoadStrU8(IDS_ERRORTITLE),
                                   MB_OK | MB_ICONEXCLAMATION);
                     error = TRUE;
                     skipErrorMessage = TRUE;
@@ -1155,7 +1155,7 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                 runDir[0] = 0;
                 if (runFolder[0] != 0 && !SalFitWorkingDirU8(runFolder, runDir, (int)sizeof(runDir)))
                 {
-                    SalMessageBox(parent, LoadStr(IDS_TOOLONGNAME), LoadStr(IDS_ERRORTITLE),
+                    SalMessageBox(parent, LoadStrU8(IDS_TOOLONGNAME), LoadStrU8(IDS_ERRORTITLE),
                                   MB_OK | MB_ICONEXCLAMATION);
                     error = TRUE;
                     skipErrorMessage = TRUE;
@@ -1261,7 +1261,7 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                         {
                             if (run != NULL)
                                 delete run;
-                            SalMessageBox(parent, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStr(IDS_ERRORTITLE),
+                            SalMessageBox(parent, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStrU8(IDS_ERRORTITLE),
                                           MB_OK | MB_ICONEXCLAMATION);
                             error = TRUE;
                             break;
@@ -1271,7 +1271,7 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                         {
                             runs.ResetState();
                             delete run;
-                            SalMessageBox(parent, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStr(IDS_ERRORTITLE),
+                            SalMessageBox(parent, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStrU8(IDS_ERRORTITLE),
                                           MB_OK | MB_ICONEXCLAMATION);
                             error = TRUE;
                             break;
@@ -1319,7 +1319,7 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                         SalU8EllipsizeMiddle(run->Command, cmdLine, 2 * MAX_PATH);
                         _snprintf_s(buff, _TRUNCATE, LoadStrU8(IDS_EXECERROR), cmdLine, GetErrorText(err)); // UTF-8 template: the composed text is UTF-8 (feature 127)
                         SalU8TrimIncompleteTail(buff); // a cut text ends at a whole character (feature 127)
-                        SalMessageBox(parent, buff, LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                        SalMessageBox(parent, buff, LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
                         launchFailed = TRUE; // the panel keeps its selection (review of 280)
                         break;
                     }
@@ -1346,7 +1346,7 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                         STARTUPINFO si;
                         memset(&si, 0, sizeof(STARTUPINFO));
                         si.cb = sizeof(STARTUPINFO);
-                        si.lpTitle = LoadStr(IDS_COMMANDSHELL);
+                        si.lpTitle = LoadStrU8(IDS_COMMANDSHELL);
                         si.dwFlags = STARTF_USESHOWWINDOW;
                         POINT p;
                         if (UserMenuItems->At(itemIndex)->UseWindow &&
@@ -1391,7 +1391,7 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                             _snprintf_s(buff, _TRUNCATE, LoadStrU8(IDS_EXECERROR), cmdLine, GetErrorText(err)); // UTF-8 template: the composed text is UTF-8 (feature 127)
                             SalU8TrimIncompleteTail(buff); // a cut text ends at a whole character (feature 127)
                             DiskCache.ReleaseName(batUniqueName, FALSE);
-                            SalMessageBox(parent, buff, LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                            SalMessageBox(parent, buff, LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
                         }
                         else
                         {
@@ -1412,7 +1412,7 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                     DiskCache.ReleaseName(batUniqueName, FALSE);
                     if (!skipErrorMessage)
                     {
-                        SalMessageBox(parent, GetErrorText(lastErr), LoadStr(IDS_ERRORTITLE),
+                        SalMessageBox(parent, GetErrorText(lastErr), LoadStrU8(IDS_ERRORTITLE),
                                       MB_OK | MB_ICONEXCLAMATION);
                     }
                 }

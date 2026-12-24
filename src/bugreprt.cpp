@@ -1743,21 +1743,21 @@ void CCallStack::PrintBugReport(EXCEPTION_POINTERS* Exception, DWORD ThreadID, D
         LCID lcid = GetThreadLocale();
 
         lstrcpy(buf, "Country: ");
-        GetLocaleInfo(lcid, LOCALE_ICOUNTRY, buf + strlen(buf), 100);
+        SalGetLocaleInfoU8(lcid, LOCALE_ICOUNTRY, buf + strlen(buf), 100);
         lstrcat(buf, " (");
-        GetLocaleInfo(lcid, LOCALE_SENGCOUNTRY, buf + strlen(buf), 100);
+        SalGetLocaleInfoU8(lcid, LOCALE_SENGCOUNTRY, buf + strlen(buf), 100);
         lstrcat(buf, ")");
         PrintLine(param, buf, FALSE);
 
         lstrcpy(buf, "Language: ");
-        GetLocaleInfo(lcid, LOCALE_ILANGUAGE, buf + strlen(buf), 100);
+        SalGetLocaleInfoU8(lcid, LOCALE_ILANGUAGE, buf + strlen(buf), 100);
         lstrcat(buf, " (");
-        GetLocaleInfo(lcid, LOCALE_SENGLANGUAGE, buf + strlen(buf), 100);
+        SalGetLocaleInfoU8(lcid, LOCALE_SENGLANGUAGE, buf + strlen(buf), 100);
         lstrcat(buf, ")");
         PrintLine(param, buf, FALSE);
 
         lstrcpy(buf, "Code Page: ");
-        GetLocaleInfo(lcid, LOCALE_IDEFAULTANSICODEPAGE, buf + strlen(buf), 100);
+        SalGetLocaleInfoU8(lcid, LOCALE_IDEFAULTANSICODEPAGE, buf + strlen(buf), 100);
         PrintLine(param, buf, FALSE);
 
         PrintLine(param, "", FALSE);

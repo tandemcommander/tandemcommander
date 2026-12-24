@@ -458,7 +458,7 @@ BOOL CFilesWindow::RefuseOperationIfArchiveMoved(HWND parent, const char* archiv
     {
         CSalHeapString buf;
         if (buf.Printf(LoadStrU8(IDS_ARCHIVEREFRESHEDIT), archiveName))
-            SalMessageBox(parent, buf.Text(), LoadStr(IDS_INFOTITLE), MB_OK | MB_ICONINFORMATION);
+            SalMessageBox(parent, buf.Text(), LoadStrU8(IDS_INFOTITLE), MB_OK | MB_ICONINFORMATION);
     }
     // the refresh idiom of OfferArchiveUpdateIfNeeded (deferred while refreshes are stopped)
     HANDLES(EnterCriticalSection(&TimeCounterSection));
@@ -2092,7 +2092,7 @@ void CFilesWindow::SelectUnselect(BOOL forceIncludeDirs, BOOL select, BOOL showM
                 RepaintListBox(DRAWFLAG_DIRTY_ONLY | DRAWFLAG_SKIP_VISTEST);
             }
             else
-                SalMessageBox(HWindow, LoadStr(IDS_NOMATCHESFOUND), LoadStr(IDS_INFOTITLE),
+                SalMessageBox(HWindow, LoadStrU8(IDS_NOMATCHESFOUND), LoadStrU8(IDS_INFOTITLE),
                               MB_OK | MB_ICONINFORMATION);
         }
     }
@@ -2615,7 +2615,7 @@ BOOL CFilesWindow::SetUnescapedHotPath(int index)
         return FALSE;
     if (!GetGeneralPath(path, path.Size(), TRUE) && (int)strlen(path) == path.Size() - 1) // feature 097: a cut path is never stored
     {
-        SalMessageBox(HWindow, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+        SalMessageBox(HWindow, LoadStrU8(IDS_TOOLONGPATH), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
         return FALSE;
     }
     return MainWindow->SetUnescapedHotPath(index, path);
@@ -2632,7 +2632,7 @@ BOOL CFilesWindow::SetUnescapedHotPathToEmptyPos()
             return FALSE;
         if (!GetGeneralPath(path, path.Size(), TRUE) && (int)strlen(path) == path.Size() - 1) // feature 097: a cut path is never stored
         {
-            SalMessageBox(HWindow, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+            SalMessageBox(HWindow, LoadStrU8(IDS_TOOLONGPATH), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
             return FALSE;
         }
         return MainWindow->SetUnescapedHotPath(index, path);

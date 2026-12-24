@@ -60,7 +60,7 @@
 #include "sheets.h"
 #include "strutils.h"
 #include "salunicode.h"
-#include "salacpdraw.h"   // feature 464: code-page text drawn with the wide GDI functions
+#include "saltextu8.h"    // feature 546: texts are UTF-8 up to the wide Windows function
 #include "salpath.h"
 #include "salpathbuf.h"     // feature 525: paths on the heap, never in a fixed array
 #include "salheapstr.h"

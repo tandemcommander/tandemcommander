@@ -1154,7 +1154,7 @@ void CAssociations::ReadAssociations(BOOL showWaitWnd)
         closeDialog = TRUE;
     }
     else
-        IfExistSetSplashScreenText(LoadStr(IDS_STARTUP_ASSOCIATIONS));
+        IfExistSetSplashScreenText(LoadStrU8(IDS_STARTUP_ASSOCIATIONS));
     //---  vycisteni pole + cache
     Release();
     //---  projiti registry zaznamu o classech (extenzich)
@@ -1252,7 +1252,7 @@ void CAssociations::ReadAssociations(BOOL showWaitWnd)
                 // o interni chybu Windowsu), nikdo dalsi to nehlasil, takze to dal neresime
                 _snprintf_s(errBuf, _TRUNCATE, LoadStrU8(IDS_UNABLETOGETASSOC), GetErrorText(enumRet)); // UTF-8 template: the composed text is UTF-8 (feature 127)
                 SalU8TrimIncompleteTail(errBuf);                                                        // a cut text ends at a whole letter (feature 185)
-                SalMessageBox(parent, errBuf, LoadStr(IDS_UNABLETOGETASSOCTITLE), MB_OK | MB_ICONEXCLAMATION);
+                SalMessageBox(parent, errBuf, LoadStrU8(IDS_UNABLETOGETASSOCTITLE), MB_OK | MB_ICONEXCLAMATION);
             }
             break; // konec enumerace
         }
@@ -1300,7 +1300,7 @@ void CAssociations::ReadAssociations(BOOL showWaitWnd)
                     // o interni chybu Windowsu), nikdo dalsi to nehlasil, takze to dal neresime
                     _snprintf_s(errBuf, _TRUNCATE, LoadStrU8(IDS_UNABLETOGETASSOC), GetErrorText(enumRet)); // UTF-8 template: the composed text is UTF-8 (feature 127)
                     SalU8TrimIncompleteTail(errBuf);                                                        // a cut text ends at a whole letter (feature 185)
-                    SalMessageBox(parent, errBuf, LoadStr(IDS_UNABLETOGETASSOCTITLE), MB_OK | MB_ICONEXCLAMATION);
+                    SalMessageBox(parent, errBuf, LoadStrU8(IDS_UNABLETOGETASSOCTITLE), MB_OK | MB_ICONEXCLAMATION);
                 }
                 break; // konec enumerace
             }

@@ -193,7 +193,7 @@ BOOL CSimpleMAPI::Init(HWND hParent)
         return FALSE;
     }
     if (!found)
-        SalMessageBox(hParent, LoadStrU8(IDS_EMAILFILES_NOAPP), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+        SalMessageBox(hParent, LoadStrU8(IDS_EMAILFILES_NOAPP), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
     return found;
 }
 
@@ -401,7 +401,7 @@ void ShowMailFailures(HWND hParent)
     {
         CSalHeapString text;
         if (text.Printf(LoadStrU8(IDS_EMAILFILES_MAPIFAILED), list[i].App.c_str(), list[i].Code))
-            SalMessageBox(hParent, text.Get(), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+            SalMessageBox(hParent, text.Get(), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
     }
 }
 
@@ -613,7 +613,7 @@ BOOL CSimpleMAPI::OpenDraft(HWND hParent)
     if (TotalSize > CQuadWord().SetUI64(SAL_MAIL_MAX_BYTES))
     {
         if (text.Printf(LoadStrU8(IDS_EMAILFILES_TOOLARGE), limit))
-            SalMessageBox(hParent, text.Get(), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+            SalMessageBox(hParent, text.Get(), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
         return FALSE;
     }
 
@@ -650,7 +650,7 @@ BOOL CSimpleMAPI::OpenDraft(HWND hParent)
         HCURSOR oldCur = SetCursor(LoadCursor(NULL, IDC_WAIT));
         GetAsyncKeyState(VK_ESCAPE); // initialize GetAsyncKeyState - see help
         // the main window, not a panel: it is shown only while this window is the foreground one
-        CreateSafeWaitWindow(LoadStr(IDS_EMAILFILES_PREPARING), NULL, 1000, TRUE, HNotify);
+        CreateSafeWaitWindow(LoadStrU8(IDS_EMAILFILES_PREPARING), NULL, 1000, TRUE, HNotify);
         BOOL ok = FALSE;
         try
         {
@@ -693,7 +693,7 @@ BOOL CSimpleMAPI::OpenDraft(HWND hParent)
             free(dirU8);
         }
         if (ok)
-            SalMessageBox(hParent, text.Get(), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+            SalMessageBox(hParent, text.Get(), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
         return FALSE;
     }
 
@@ -710,7 +710,7 @@ BOOL CSimpleMAPI::OpenDraft(HWND hParent)
         ok = text.Printf(LoadStrU8(IDS_EMAILFILES_NOTOPENED), App.Name.c_str(),
                          GetErrorText(HRESULT_FACILITY(hr) == FACILITY_WIN32 ? HRESULT_CODE(hr) : hr));
     if (ok)
-        SalMessageBox(hParent, text.Get(), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+        SalMessageBox(hParent, text.Get(), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
     return FALSE;
 }
 

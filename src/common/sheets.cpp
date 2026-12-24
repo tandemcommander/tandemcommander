@@ -21,6 +21,12 @@
 #include "winlib.h"
 #include "multimon.h"
 #include "sheets.h"
+#if defined(INSIDE_SALAMANDER) && !defined(UNICODE)
+#include "saltextu8.h" // feature 546: the texts are UTF-8
+#define SHEETS_DRAW_TEXT(hdc, text, r, format) SalDrawTextU8(hdc, text, -1, r, format)
+#else
+#define SHEETS_DRAW_TEXT(hdc, text, r, format) DrawText(hdc, text, -1, r, format)
+#endif
 
 extern CWinLibHelp* WinLibHelp;
 
@@ -284,6 +290,7 @@ CPropSheetPage::CreatePropSheetPage()
     psp.lParam = (LPARAM)this;
     psp.pfnCallback = NULL;
     psp.pcRefParent = NULL;
+#pragma warning(suppress : 4995) // code-page call: not used by the core, its sheets are CTreePropDialog
     return CreatePropertySheetPage(&psp);
 }
 
@@ -506,6 +513,7 @@ CPropertyDialog::Execute()
             At(i)->ParentDialog = this;
         }
         psh.pfnCallback = Callback;
+#pragma warning(suppress : 4995) // code-page call: not used by the core, its sheets are CTreePropDialog
         INT_PTR ret = PropertySheet(&psh);
         delete pages;
         return ret;
@@ -647,17 +655,7 @@ CTPHCaptionWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 #ifdef UNICODE
             DrawText(hdc, Text, (int)_tcslen(Text), &r, DT_SINGLELINE | DT_VCENTER | DT_LEFT | DT_NOPREFIX);
 #else  // UNICODE
-            // feature 464: the title is the process code page's text (CP_ACP); converted here and drawn
-            // wide - GDI's code-page functions decode with a code page of their own once the
-            // system-wide UTF-8 setting is switched without a restart
-            {
-                int wLen = MultiByteToWideChar(CP_ACP, 0, Text, -1, NULL, 0);
-                WCHAR* w = wLen > 0 ? (WCHAR*)malloc(wLen * sizeof(WCHAR)) : NULL;
-                if (w != NULL && MultiByteToWideChar(CP_ACP, 0, Text, -1, w, wLen) > 0)
-                    DrawTextW(hdc, w, -1, &r, DT_SINGLELINE | DT_VCENTER | DT_LEFT | DT_NOPREFIX);
-                if (w != NULL)
-                    free(w);
-            }
+            SHEETS_DRAW_TEXT(hdc, Text, &r, DT_SINGLELINE | DT_VCENTER | DT_LEFT | DT_NOPREFIX);
 #endif // UNICODE
             SetTextColor(hdc, oldColor);
             SelectObject(hdc, hOldFont);
@@ -1142,7 +1140,11 @@ int CTreePropHolderDlg::BuildAndMeasureTree()
             tvis.item.state |= TVIS_EXPANDED;
         tvis.item.stateMask = tvis.item.state;
         tvis.item.lParam = (LPARAM)TPD->At(i);
+#if defined(INSIDE_SALAMANDER) && !defined(_UNICODE)
+        TPD->At(i)->HTreeItem = SalTreeViewInsertItemU8(HTreeView, &tvis); // feature 546: the title is UTF-8
+#else
         TPD->At(i)->HTreeItem = TreeView_InsertItem(HTreeView, &tvis);
+#endif
         RECT r;
         // Radeji navratovou hodnotu TreeView_GetItemRect() vezmeme v potaz
         if (TreeView_GetItemRect(HTreeView, TPD->At(i)->HTreeItem, &r, TRUE) && r.right - r.left > width)
@@ -1270,11 +1272,26 @@ WORD* CTreePropDialog::lpdwAlign(WORD* lpIn)
     return (WORD*)ul;
 }
 
+// the narrow form of a page's title: UTF-8 in the program (feature 546)
+#ifdef INSIDE_SALAMANDER
+#define SHEETS_TEXT_CP CP_UTF8
+#else
+#define SHEETS_TEXT_CP CP_ACP
+#endif
+
 int WinLibCopyText(WCHAR* buf, const TCHAR* text, int bufLen)
 {
 #ifdef UNICODE
     lstrcpyn(buf, text, bufLen);
     return (int)wcslen(buf) + 1;
+#elif defined(INSIDE_SALAMANDER)
+    CSalShownText w(text); // feature 546: UTF-8, else the code page; cut at a whole letter
+    int len = min(w.Len, bufLen - 1);
+    if (len < w.Len && len > 0 && IS_LOW_SURROGATE(w.Text[len]) && IS_HIGH_SURROGATE(w.Text[len - 1]))
+        len--;
+    memcpy(buf, w.Text, len * sizeof(WCHAR));
+    buf[len] = 0;
+    return len + 1;
 #else  // UNICODE
     return MultiByteToWideChar(CP_ACP, 0, text, -1, buf, bufLen);
 #endif // UNICODE
@@ -1375,7 +1392,7 @@ int CTreePropDialog::Execute(const TCHAR* buttonOK,
 #ifdef UNICODE
                     len += (int)wcslen(dlgTitle) + 1;
 #else  // UNICODE
-                    len += WideCharToMultiByte(CP_ACP, 0, dlgTitle, -1, NULL, 0, NULL, NULL);
+                    len += WideCharToMultiByte(SHEETS_TEXT_CP, 0, dlgTitle, -1, NULL, 0, NULL, NULL);
 #endif // UNICODE
                 }
                 At(i)->Title = new TCHAR[len];
@@ -1384,7 +1401,7 @@ int CTreePropDialog::Execute(const TCHAR* buttonOK,
 #ifdef UNICODE
                     lstrcpyn(At(i)->Title, dlgTitle, len);
 #else  // UNICODE
-                    WideCharToMultiByte(CP_ACP, 0, dlgTitle, -1, At(i)->Title, len, NULL, NULL);
+                    WideCharToMultiByte(SHEETS_TEXT_CP, 0, dlgTitle, -1, At(i)->Title, len, NULL, NULL);
 #endif // UNICODE
                 }
                 At(i)->Title[len - 1] = 0;

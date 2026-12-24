@@ -576,9 +576,9 @@ void InformAboutIconOvrlsHanCrash(const char* iconOvrlsHanName)
 {
     __try
     {
-        static char buf[900];
+        static char buf[3000]; // UTF-8 (feature 546)
         // encoding-check: allow mixed-composition - the handler's name is a registry key name read with RegEnumKeyExA (shiconov.cpp): code page, like the template
-        _snprintf_s(buf, _TRUNCATE, LoadStr(IDS_ICONOVRLS_CRASH), iconOvrlsHanName);
+        _snprintf_s(buf, _TRUNCATE, LoadStrU8(IDS_ICONOVRLS_CRASH), iconOvrlsHanName);
 
         MSGBOXEX_PARAMS params;
         memset(&params, 0, sizeof(params));
@@ -598,8 +598,8 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
 };
 */
         sprintf(aliasBtnNames, "%d\t%s\t%d\t%s",
-                DIALOG_ABORT, LoadStr(IDS_ICONOVRLS_DISTHIS),
-                DIALOG_RETRY, LoadStr(IDS_ICONOVRLS_DISALL));
+                DIALOG_ABORT, LoadStrU8(IDS_ICONOVRLS_DISTHIS),
+                DIALOG_RETRY, LoadStrU8(IDS_ICONOVRLS_DISALL));
         params.AliasBtnNames = aliasBtnNames;
         int res = SalMessageBoxEx(&params);
         switch (res)
@@ -699,7 +699,7 @@ CCallStack::ThreadBugReportF(void* param)
                     params.HParent = NULL;
                     params.Flags = MSGBOXEX_OK | MSGBOXEX_ICONINFORMATION | MB_SETFOREGROUND;
                     params.Caption = SALAMANDER_TEXT_VERSION;
-                    params.Text = LoadStr(IDS_SHELLEXTCRASH);
+                    params.Text = LoadStrU8(IDS_SHELLEXTCRASH);
                     SalMessageBoxEx(&params);
                 }
             }

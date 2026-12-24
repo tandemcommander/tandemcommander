@@ -169,26 +169,26 @@ BOOL ThemeDrawEdge(HDC hDC, RECT* rc, UINT edge, UINT flags)
     {
         line = r;
         line.bottom = line.top + 1;
-        ExtTextOut(hDC, 0, 0, ETO_OPAQUE, &line, NULL, 0, NULL);
+        ExtTextOutW(hDC, 0, 0, ETO_OPAQUE, &line, NULL, 0, NULL);
     }
     if (flags & BF_LEFT)
     {
         line = r;
         line.right = line.left + 1;
-        ExtTextOut(hDC, 0, 0, ETO_OPAQUE, &line, NULL, 0, NULL);
+        ExtTextOutW(hDC, 0, 0, ETO_OPAQUE, &line, NULL, 0, NULL);
     }
     SetBkColor(hDC, br);
     if (flags & BF_BOTTOM)
     {
         line = r;
         line.top = line.bottom - 1;
-        ExtTextOut(hDC, 0, 0, ETO_OPAQUE, &line, NULL, 0, NULL);
+        ExtTextOutW(hDC, 0, 0, ETO_OPAQUE, &line, NULL, 0, NULL);
     }
     if (flags & BF_RIGHT)
     {
         line = r;
         line.left = line.right - 1;
-        ExtTextOut(hDC, 0, 0, ETO_OPAQUE, &line, NULL, 0, NULL);
+        ExtTextOutW(hDC, 0, 0, ETO_OPAQUE, &line, NULL, 0, NULL);
     }
     SetBkColor(hDC, oldBk);
 
@@ -318,11 +318,11 @@ LRESULT ThemeRebarCustomDraw(HWND hRebar, LPNMCUSTOMDRAW cd)
     if (index < 0 || !SendMessage(hRebar, RB_GETRECT, (WPARAM)index, (LPARAM)&bandRect) ||
         bandRect.left != cd->rc.left || bandRect.top != cd->rc.top)
         return CDRF_DODEFAULT;
-    REBARBANDINFO rbbi;
+    REBARBANDINFOW rbbi;
     ZeroMemory(&rbbi, sizeof(rbbi));
-    rbbi.cbSize = sizeof(REBARBANDINFO);
+    rbbi.cbSize = sizeof(REBARBANDINFOW);
     rbbi.fMask = RBBIM_STYLE;
-    if (!SendMessage(hRebar, RB_GETBANDINFO, (WPARAM)index, (LPARAM)&rbbi) ||
+    if (!SendMessage(hRebar, RB_GETBANDINFOW, (WPARAM)index, (LPARAM)&rbbi) ||
         (rbbi.fStyle & RBBS_GRIPPERALWAYS) == 0 || (rbbi.fStyle & RBBS_HIDDEN) != 0)
         return CDRF_DODEFAULT;
     RECT borders; // left: the header (grip) plus the gap before the child
@@ -646,6 +646,7 @@ static LRESULT CALLBACK ThemeStatusBarSubclassProc(HWND hWnd, UINT uMsg, WPARAM 
     switch (uMsg)
     {
     case SB_SETICON:
+#pragma warning(suppress : 4995) // code-page call: the message is only repainted, its text is not read
     case SB_SETTEXTA:
     case SB_SETTEXTW:
     case SB_SETPARTS:

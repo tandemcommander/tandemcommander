@@ -76,7 +76,7 @@ static BOOL DeleteScriptCancelled542()
     MSG msg; // discard the buffered ESC
     while (PeekMessage(&msg, NULL, WM_KEYFIRST, WM_KEYLAST, PM_REMOVE))
         ;
-    int res = SalMessageBox(MainWindow->HWindow, LoadStr(IDS_CANCELOPERATION), LoadStr(IDS_QUESTION), MB_YESNO | MB_ICONQUESTION);
+    int res = SalMessageBox(MainWindow->HWindow, LoadStrU8(IDS_CANCELOPERATION), LoadStrU8(IDS_QUESTION), MB_YESNO | MB_ICONQUESTION);
     UpdateWindow(MainWindow->HWindow);
     return res == IDYES;
 }
@@ -159,7 +159,7 @@ BOOL CFilesWindow::DeleteThroughRecycleBin(int* selection, int selCount, CFileDa
         // feature 542: the program's own permanent delete, not the shell's - the shell cannot delete all
         // that its Recycle Bin refused (a name ending with a dot or a space)
         HWND hFocusedWnd = GetFocus();
-        CreateSafeWaitWindow(LoadStr(IDS_ANALYSINGDIRTREEESC), NULL, 1000, TRUE, MainWindow->HWindow);
+        CreateSafeWaitWindow(LoadStrU8(IDS_ANALYSINGDIRTREEESC), NULL, 1000, TRUE, MainWindow->HWindow);
         EnableWindow(MainWindow->HWindow, FALSE);
         HCURSOR oldCur = SetCursor(LoadCursor(NULL, IDC_WAIT));
         GetAsyncKeyState(VK_ESCAPE); // initialize GetAsyncKeyState - see help
@@ -180,8 +180,8 @@ BOOL CFilesWindow::DeleteThroughRecycleBin(int* selection, int selCount, CFileDa
     SalReportShellDelete(MainWindow->HWindow, del); // the worker reports its own errors
     if (script != NULL)
     {
-        char caption[50];
-        lstrcpyn(caption, LoadStr(IDS_DELETE), _countof(caption));
+        char caption[200];
+        lstrcpyn(caption, LoadStrU8(IDS_DELETE), _countof(caption));
         script->SetWorkPath1(GetPath(), TRUE); // the refresh of directories that are not auto-refreshed
         if (!StartProgressDialog(script, caption, NULL, NULL))
             FreeScript(script);
@@ -313,7 +313,7 @@ static void RespellTypedArchiveRoot383(HWND parent, CFilesWindow* panel, const c
         {
             ownDir->AllocAddCache();
             SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_NORMAL);
-            CreateSafeWaitWindow(LoadStr(IDS_LISTINGARCHIVE), NULL, 2000, FALSE, parent);
+            CreateSafeWaitWindow(LoadStrU8(IDS_LISTINGARCHIVE), NULL, 2000, FALSE, parent);
             listed = PackList(panel, archive, *ownDir, pluginData, plugin);
             DestroySafeWaitWindow();
             SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL);
@@ -476,7 +476,7 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
                 _snprintf_s(msg, _TRUNCATE,
                             LoadStrU8(type == atMove ? IDS_ERRMOVESELCONTW64ALIAS : IDS_ERRDELETESELCONTW64ALIAS),
                             redirectedDir);
-                SalMessageBox(HWindow, msg, LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                SalMessageBox(HWindow, msg, LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
 
                 if (indexes != NULL)
                     delete[] (indexes);
@@ -756,7 +756,7 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
                 if (strlen(path) >= SAL_MAX_PATH_UTF8)
                     path[0] = 0; // the path is too long; not an ideal solution but I'm not up for a better one now :(
                 res = (int)CCopyMoveMoreDialog(HWindow, path, SAL_MAX_PATH_UTF8,
-                                               (type == atCopy) ? LoadStr(IDS_COPY) : LoadStr(IDS_MOVE), &str,
+                                               (type == atCopy) ? LoadStrU8(IDS_COPY) : LoadStrU8(IDS_MOVE), &str,
                                                (type == atCopy) ? IDD_COPYDIALOG : IDD_MOVEDIALOG,
                                                Configuration.CopyHistory, COPY_HISTORY_SIZE,
                                                &criteria, havePermissions, supportsADS)
@@ -786,7 +786,7 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
                 char* secondPart;
 
                 if (ParsePath(path, pathType, pathIsDir, secondPart,
-                              type == atCopy ? LoadStr(IDS_ERRORCOPY) : LoadStr(IDS_ERRORMOVE),
+                              type == atCopy ? LoadStrU8(IDS_ERRORCOPY) : LoadStrU8(IDS_ERRORMOVE),
                               count <= 1 ? nextFocus : NULL, NULL, SAL_MAX_PATH_UTF8,
                               srcFolder, _countof(nextFocus))) // feature 454: a relative target is next to the items
                 {
@@ -795,16 +795,16 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
                     {
                         if (strlen(path) >= SAL_MAX_PATH_UTF8) // long-path capable (feature 014); was MAX_PATH = spurious "too long" for every target >= 260
                         {
-                            SalMessageBox(HWindow, LoadStr(IDS_TOOLONGPATH),
-                                          (type == atCopy) ? LoadStr(IDS_ERRORCOPY) : LoadStr(IDS_ERRORMOVE),
+                            SalMessageBox(HWindow, LoadStrU8(IDS_TOOLONGPATH),
+                                          (type == atCopy) ? LoadStrU8(IDS_ERRORCOPY) : LoadStrU8(IDS_ERRORMOVE),
                                           MB_OK | MB_ICONEXCLAMATION);
                             continue;
                         }
 
                         CFileData* dir = (count == 0) ? f : ((indexes[0] < Dirs->Count) ? &Dirs->At(indexes[0]) : &Files->At(indexes[0] - Dirs->Count));
 
-                        if (SalSplitWindowsPath(HWindow, LoadStr(type == atCopy ? IDS_COPY : IDS_MOVE),
-                                                LoadStr(type == atCopy ? IDS_ERRORCOPY : IDS_ERRORMOVE),
+                        if (SalSplitWindowsPath(HWindow, LoadStrU8(type == atCopy ? IDS_COPY : IDS_MOVE),
+                                                LoadStrU8(type == atCopy ? IDS_ERRORCOPY : IDS_ERRORMOVE),
                                                 count, path, secondPart, pathIsDir, backslashAtEnd || mustBePath,
                                                 dir->Name + treeSkip, srcFolder, mask)) // feature 454: own name + folder
                         {
@@ -824,8 +824,8 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
                             // isn't the path inside the archive too long? (feature 528: the packer decides below)
                             if (!SalPathInArchiveFitsU8(secondPart, SAL_MAX_PATH_UTF8))
                             {
-                                SalMessageBox(HWindow, LoadStr(IDS_TOOLONGPATH),
-                                              (type == atCopy) ? LoadStr(IDS_ERRORCOPY) : LoadStr(IDS_ERRORMOVE),
+                                SalMessageBox(HWindow, LoadStrU8(IDS_TOOLONGPATH),
+                                              (type == atCopy) ? LoadStrU8(IDS_ERRORCOPY) : LoadStrU8(IDS_ERRORMOVE),
                                               MB_OK | MB_ICONEXCLAMATION);
                                 continue;
                             }
@@ -836,9 +836,9 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
                                 memset(&params, 0, sizeof(params));
                                 params.HParent = HWindow;
                                 params.Flags = MB_OK | MB_ICONINFORMATION | MSGBOXEX_HINT;
-                                params.Caption = LoadStr(IDS_INFOTITLE);
-                                params.Text = LoadStr(IDS_MOVECOPY_OPTIONS_NOTSUPPORTED);
-                                params.CheckBoxText = LoadStr(IDS_MOVECOPY_OPTIONS_NOTSUPPORTED_AGAIN);
+                                params.Caption = LoadStrU8(IDS_INFOTITLE);
+                                params.Text = LoadStrU8(IDS_MOVECOPY_OPTIONS_NOTSUPPORTED);
+                                params.CheckBoxText = LoadStrU8(IDS_MOVECOPY_OPTIONS_NOTSUPPORTED_AGAIN);
                                 int dontShow = !Configuration.CnfrmCopyMoveOptionsNS;
                                 params.CheckBoxValue = &dontShow;
                                 SalMessageBoxEx(&params);
@@ -886,8 +886,8 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
                             BOOL hasPath = *secondPart != 0;
                             if (hasPath && !backslashAtEnd && !mustBePath) // check whether they used an operational mask -> we are not able to handle that
                             {
-                                SalMessageBox(HWindow, LoadStr(IDS_MOVECOPY_OPMASKSNOTSUP),
-                                              (type == atCopy) ? LoadStr(IDS_ERRORCOPY) : LoadStr(IDS_ERRORMOVE),
+                                SalMessageBox(HWindow, LoadStrU8(IDS_MOVECOPY_OPMASKSNOTSUP),
+                                              (type == atCopy) ? LoadStrU8(IDS_ERRORCOPY) : LoadStrU8(IDS_ERRORMOVE),
                                               MB_OK | MB_ICONEXCLAMATION);
                                 continue; // back to the copy/move dialog
                             }
@@ -897,7 +897,7 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
                             // The warning says the move is not possible: it is cancelled before anything is
                             // packed or deleted (the user can copy with F5)
                             if (type == atMove &&
-                                ScanMoveSelectionForDirLinks(HWindow, &data, projPath, LoadStr(IDS_ERRORMOVE)) != 0)
+                                ScanMoveSelectionForDirLinks(HWindow, &data, projPath, LoadStrU8(IDS_ERRORMOVE)) != 0)
                             {
                                 if (indexes != NULL)
                                     delete[] (indexes);
@@ -917,7 +917,7 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
                             if (PackArchiveIsSelectedSource(path, projPath, &data))
                             {
                                 ShowPackIntoItselfRefusal(HWindow, path, type == atMove,
-                                                          LoadStr(type == atCopy ? IDS_ERRORCOPY : IDS_ERRORMOVE));
+                                                          LoadStrU8(type == atCopy ? IDS_ERRORCOPY : IDS_ERRORMOVE));
                                 if (indexes != NULL)
                                     delete[] (indexes);
                                 EndStopRefresh();
@@ -1053,7 +1053,7 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
                                 CSalHeapString text;
                                 text.Printf(LoadStrU8(IDS_FILEERRORFORMAT), path, GetErrorText(err));
                                 SalMessageBox(HWindow, SalBuiltMsgText(text),
-                                              (type == atCopy) ? LoadStr(IDS_ERRORCOPY) : LoadStr(IDS_ERRORMOVE),
+                                              (type == atCopy) ? LoadStrU8(IDS_ERRORCOPY) : LoadStrU8(IDS_ERRORMOVE),
                                               MB_OK | MB_ICONEXCLAMATION);
                                 if (hasPath)
                                     *secondPart = '\\'; // restore the path - we will edit it in the Copy/Move dialog
@@ -1081,9 +1081,9 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
                                     memset(&params, 0, sizeof(params));
                                     params.HParent = HWindow;
                                     params.Flags = MB_OK | MB_ICONINFORMATION | MSGBOXEX_HINT;
-                                    params.Caption = LoadStr(IDS_INFOTITLE);
-                                    params.Text = LoadStr(IDS_MOVECOPY_OPTIONS_NOTSUPPORTED);
-                                    params.CheckBoxText = LoadStr(IDS_MOVECOPY_OPTIONS_NOTSUPPORTED_AGAIN);
+                                    params.Caption = LoadStrU8(IDS_INFOTITLE);
+                                    params.Text = LoadStrU8(IDS_MOVECOPY_OPTIONS_NOTSUPPORTED);
+                                    params.CheckBoxText = LoadStrU8(IDS_MOVECOPY_OPTIONS_NOTSUPPORTED_AGAIN);
                                     int dontShow = !Configuration.CnfrmCopyMoveOptionsNS;
                                     params.CheckBoxValue = &dontShow;
                                     SalMessageBoxEx(&params);
@@ -1177,8 +1177,8 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
                                                                                                   targetPath + prefix,
                                                                                                   targetPath.Size() - prefix))
                                         { // feature 528: too long for this plug-in
-                                            SalMessageBox(HWindow, LoadStr(IDS_TOOLONGPATH),
-                                                          (type == atCopy) ? LoadStr(IDS_ERRORCOPY) : LoadStr(IDS_ERRORMOVE),
+                                            SalMessageBox(HWindow, LoadStrU8(IDS_TOOLONGPATH),
+                                                          (type == atCopy) ? LoadStrU8(IDS_ERRORCOPY) : LoadStrU8(IDS_ERRORMOVE),
                                                           MB_OK | MB_ICONEXCLAMATION);
                                             invalidPath = TRUE;
                                             break; // back to the copy/move dialog with the path as it was typed
@@ -1237,8 +1237,8 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
                                                                                                                targetPath + prefix,
                                                                                                                targetPath.Size() - prefix))
                                                 { // feature 528: too long for this plug-in; the dialog again with the typed path
-                                                    SalMessageBox(HWindow, LoadStr(IDS_TOOLONGPATH),
-                                                                  (type == atCopy) ? LoadStr(IDS_ERRORCOPY) : LoadStr(IDS_ERRORMOVE),
+                                                    SalMessageBox(HWindow, LoadStrU8(IDS_TOOLONGPATH),
+                                                                  (type == atCopy) ? LoadStrU8(IDS_ERRORCOPY) : LoadStrU8(IDS_ERRORMOVE),
                                                                   MB_OK | MB_ICONEXCLAMATION);
                                                     invalidPath = TRUE;
                                                 }
@@ -1321,7 +1321,7 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
                 HICON hIcon = (HICON)HANDLES(LoadImageW(Shell32DLL, MAKEINTRESOURCEW(WindowsVistaAndLater ? 16777 : 161), // delete icon
                                                        IMAGE_ICON, 32, 32, IconLRFlags));
                 int myRes = CMessageBox(HWindow, MSGBOXEX_YESNO | MSGBOXEX_ESCAPEENABLED | MSGBOXEX_SILENT,
-                                        LoadStr(IDS_CONFIRM_DELETE_TITLE), &str, NULL,
+                                        LoadStrU8(IDS_CONFIRM_DELETE_TITLE), &str, NULL,
                                         NULL, hIcon, 0, NULL, NULL, NULL, NULL)
                                 .Execute();
                 HANDLES(DestroyIcon(hIcon));
@@ -1392,7 +1392,7 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
                     {
                     case atCopy:
                     {
-                        caption = LoadStr(IDS_COPY);
+                        caption = LoadStrU8(IDS_COPY);
                         script->ShowStatus = TRUE;
                         script->IsCopyOperation = TRUE;
                         script->IsCopyOrMoveOperation = TRUE;
@@ -1406,26 +1406,26 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
                         script->ShowStatus = !sameRootPath || script->SameRootButDiffVolume;
                         script->IsCopyOperation = FALSE;
                         script->IsCopyOrMoveOperation = TRUE;
-                        caption = LoadStr(IDS_MOVE);
+                        caption = LoadStrU8(IDS_MOVE);
                         break;
                     }
 
                     case atDelete:
-                        caption = LoadStr(IDS_DELETE);
+                        caption = LoadStrU8(IDS_DELETE);
                         break;
                     case atChangeCase:
-                        caption = LoadStr(IDS_CHANGECASE);
+                        caption = LoadStrU8(IDS_CHANGECASE);
                         break;
                     default:
                         caption = "";
                     }
                     if (criteriaPtr != NULL && criteriaPtr->UseSpeedLimit)
                         script->SetSpeedLimit(TRUE, criteriaPtr->SpeedLimit);
-                    char captionBuf[50];
-                    lstrcpyn(captionBuf, caption, 50); // otherwise the LoadStr buffer gets overwritten before being copied to the dialog's local buffer
+                    char captionBuf[200];
+                    lstrcpyn(captionBuf, caption, _countof(captionBuf)); // otherwise the LoadStr buffer gets overwritten before being copied to the dialog's local buffer
                     caption = captionBuf;
                     HWND hFocusedWnd = GetFocus();
-                    CreateSafeWaitWindow(LoadStr(IDS_ANALYSINGDIRTREEESC), NULL, 1000, TRUE, MainWindow->HWindow);
+                    CreateSafeWaitWindow(LoadStrU8(IDS_ANALYSINGDIRTREEESC), NULL, 1000, TRUE, MainWindow->HWindow);
                     MainWindow->StartAnimate(); // example of  its usage
                     EnableWindow(MainWindow->HWindow, FALSE);
 
@@ -1484,7 +1484,7 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
                         {
                             char buf1[50];
                             char buf2[50];
-                            char buf3[200];
+                            char buf3[800];
                             sprintf(buf3, LoadStrU8(IDS_NOTENOUGHSPACE),
                                     NumberToStr(buf1, occupiedSpTooBig ? script->OccupiedSpace : script->TotalFileSize),
                                     NumberToStr(buf2, script->FreeSpace));
@@ -1615,7 +1615,7 @@ BOOL EmailFilesAddDirectory(CSimpleMAPI* mapi, const char* path, BOOL* errGetFil
             // feature 183: on the heap - a sprintf into a fixed buffer overran the stack with a long path
             CSalHeapString text;
             text.Printf(LoadStrU8(IDS_CANNOTREADDIR), path, GetErrorText(err));
-            if (SalMessageBox(MainWindow->HWindow, text.Size() > 0 ? text.Get() : path, LoadStr(IDS_ERRORTITLE),
+            if (SalMessageBox(MainWindow->HWindow, text.Size() > 0 ? text.Get() : path, LoadStrU8(IDS_ERRORTITLE),
                               MB_OKCANCEL | MB_ICONEXCLAMATION) == IDCANCEL)
             {
                 SetCursor(LoadCursor(NULL, IDC_WAIT));
@@ -1768,7 +1768,7 @@ void CFilesWindow::EmailFiles()
                 if (send && mapi->GetFilesCount() == 0)
                 {
                     // no file to send; display information and exit
-                    SalMessageBox(HWindow, LoadStr(IDS_WANTEMAIL_NOFILE), LoadStr(IDS_INFOTITLE),
+                    SalMessageBox(HWindow, LoadStrU8(IDS_WANTEMAIL_NOFILE), LoadStrU8(IDS_INFOTITLE),
                                   MB_OK | MB_ICONINFORMATION);
                     send = FALSE;
                 }
@@ -1780,20 +1780,20 @@ void CFilesWindow::EmailFiles()
                     {
                         char expanded[200];
                         char totalSize[100];
-                        char text[300];
+                        char text[1000];
                         ExpandPluralFilesDirs(expanded, 200, mapi->GetFilesCount(), 0, epfdmNormal, FALSE);
                         CQuadWord size;
                         mapi->GetTotalSize(&size);
                         PrintDiskSize(totalSize, size, 0);
-                        sprintf(text, LoadStr(IDS_CONFIRM_EMAIL), expanded, totalSize);
+                        sprintf(text, LoadStrU8(IDS_CONFIRM_EMAIL), expanded, totalSize);
 
                         MSGBOXEX_PARAMS params;
                         memset(&params, 0, sizeof(params));
                         params.HParent = HWindow;
                         params.Flags = MSGBOXEX_YESNO | MSGBOXEX_ESCAPEENABLED | MSGBOXEX_ICONQUESTION | MSGBOXEX_SILENT | MSGBOXEX_HINT;
-                        params.Caption = LoadStr(IDS_QUESTION);
+                        params.Caption = LoadStrU8(IDS_QUESTION);
                         params.Text = text;
-                        params.CheckBoxText = LoadStr(IDS_DONTSHOWAGAINSE);
+                        params.CheckBoxText = LoadStrU8(IDS_DONTSHOWAGAINSE);
                         params.CheckBoxValue = &dontShow;
                         ret = SalMessageBoxEx(&params);
                         Configuration.CnfrmSendEmail = !dontShow;

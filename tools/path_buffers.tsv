@@ -230,15 +230,15 @@ src/fileswn6.cpp	CFilesWindow::ExecuteFromArchive	arcCacheTmpPath	[MAX_PATH]	1	p
 src/fileswn6.cpp	CFilesWindow::MoveFiles	nameU8	[SAL_FIND_NAME_U8]	1	name	one listed name of at most 255 units
 src/fileswn6.cpp	SalDirCaseSensitivity	fs	[MAX_PATH+1]	1	root	file system name of a volume, never a path
 src/fileswn7.cpp	CFilesWindow::Pack	buff	[3*MAX_PATH]	1	text	message with an archive extension, no path
-src/fileswn7.cpp	CFilesWindow::Pack	expanded	[MAX_PATH+100]	1	text	plural text for the dialog, no path
+src/fileswn7.cpp	CFilesWindow::Pack	expanded	[MAX_PATH+600]	1	text	plural text for the dialog, no path
 src/fileswn7.cpp	CFilesWindow::Pack	path	[SAL_FIND_NAME_U8]	1	name	one name the archive name is made from
 src/fileswn7.cpp	CFilesWindow::Pack	root	[SAL_ROOT_PATH_SIZE]	1	root	volume root, GetRootPath is given the size of the buffer
-src/fileswn7.cpp	CFilesWindow::Pack	subject	[MAX_PATH+100]	1	text	dialog subject text, cut at a whole character
+src/fileswn7.cpp	CFilesWindow::Pack	subject	[3*MAX_PATH+800]	1	text	dialog subject text, cut at a whole character
 src/fileswn7.cpp	CFilesWindow::Unpack	fileName	[SAL_FIND_NAME_U8]	1	name	one listed archive name
 src/fileswn7.cpp	CFilesWindow::Unpack	mask	[MAX_PATH]	1	text	file masks typed by the user, a longer text is refused
-src/fileswn7.cpp	CFilesWindow::Unpack	subject	[MAX_PATH+100]	1	text	dialog subject text, cut at a whole character
+src/fileswn7.cpp	CFilesWindow::Unpack	subject	[3*MAX_PATH+800]	1	text	dialog subject text, cut at a whole character
 src/fileswn7.cpp	CFilesWindow::UnpackZIPArchive	path	[SAL_FIND_NAME_U8+200]	1	name	one listed name of an archive item, bounded by the listing
-src/fileswn7.cpp	CFilesWindow::UnpackZIPArchive	subject	[MAX_PATH+100]	1	text	dialog subject text, cut at a whole character
+src/fileswn7.cpp	CFilesWindow::UnpackZIPArchive	subject	[3*MAX_PATH+800]	1	text	dialog subject text, cut at a whole character
 src/fileswn7.cpp	ScanMoveSelectionForDirLinks	linkName	[MAX_PATH]	1	text	shortened name shown in a message only
 src/fileswn7.cpp	struct:CFrame	NameU8	[SAL_FIND_NAME_U8]	1	name	one listed name, the object is on the heap
 src/fileswn8.cpp	CFilesWindow::FilesAction	dummy2	[MAX_PATH]	1	root	output of a volume query, never a path
@@ -387,7 +387,7 @@ src/paneltabs.h	struct:CPanelTab	FocusName	[SAL_FIND_NAME_U8]	1	name	one listed 
 src/plugins.h	struct:CPluginFSInterfaceEncapsulation	PluginFSName	[MAX_PATH]	1	text	file system name, plug-in interface limits it
 src/plugins.h	struct:CSalamanderGeneral	HelpFileName	[MAX_PATH]	1	system	name of the plug-in's .chm file
 src/plugins1.cpp	CPluginData::InitDLL	buf	[SAL_MODULE_PATH_U8]	1	system	file in the plug-ins folder, refused when longer
-src/plugins1.cpp	CPluginData::InitDLL	bufText	[SAL_MODULE_PATH_U8+400]	1	text	message about a plug-in
+src/plugins1.cpp	CPluginData::InitDLL	bufText	[SAL_MODULE_PATH_U8+2500]	1	text	message about a plug-in
 src/plugins1.cpp	CPluginInterfaceForFSEncapsulation::MayGetPath	fsName	[MAX_PATH]	1	system	file system name of a plug-in, sized by the plug-in interface
 src/plugins1.cpp	CSalamanderConnect::AddPanelArchiver	ext	[PACK_CFG_VALUE_BYTES]	1	text	extension list, the limit of the configuration value, a longer one is refused
 src/plugins1.cpp	CSalamanderConnect::AddPanelArchiver	ext2	[PACK_CFG_VALUE_BYTES]	1	text	extension list, the limit of the configuration value, a longer one is refused
@@ -395,7 +395,7 @@ src/plugins1.cpp	CSalamanderConnect::AddPanelArchiver	rest	[PACK_CFG_VALUE_BYTES
 src/plugins1.cpp	CSalamanderConnect::AddPanelArchiver	taken	[PACK_CFG_VALUE_BYTES]	1	text	extension list, the limit of the configuration value, a longer one is refused
 src/plugins1.cpp	CSalamanderConnect::ForceRemovePanelArchiver	ext	[PACK_CFG_VALUE_BYTES]	1	text	extension list, the limit of the configuration value, a longer one is refused
 src/plugins1.cpp	CSalamanderPluginEntry::AddFSName	uniqueFSName	[MAX_PATH]	1	text	registry key or file system name
-src/plugins1.cpp	CSalamanderPluginEntry::LoadLanguageModule	errorText	[SAL_MODULE_PATH_U8+300]	1	text	message about a plug-in
+src/plugins1.cpp	CSalamanderPluginEntry::LoadLanguageModule	errorText	[SAL_MODULE_PATH_U8+1500]	1	text	message about a plug-in
 src/plugins1.cpp	CSalamanderPluginEntry::LoadLanguageModule	path	[SAL_MODULE_PATH_U8]	1	system	file in the plug-ins folder, refused when longer
 src/plugins1.cpp	CSalamanderPluginEntry::LoadLanguageModule	selSLGName	[MAX_PATH]	1	name	name of a .slg file
 src/plugins1.cpp	CSalamanderPluginEntry::SetBasicPluginData	uniqueFSName	[MAX_PATH]	1	text	registry key or file system name

@@ -62,7 +62,7 @@ BOOL CreateKeyAux(HWND parent, HKEY hKey, const char* name, HKEY& createdKey, BO
             }
             else
             {
-                SalMessageBox(parent, GetErrorText(res), LoadStr(IDS_ERRORSAVECONFIG),
+                SalMessageBox(parent, GetErrorText(res), LoadStrU8(IDS_ERRORSAVECONFIG),
                               MB_OK | MB_ICONEXCLAMATION);
             }
         }
@@ -89,7 +89,7 @@ BOOL OpenKeyAux(HWND parent, HKEY hKey, const char* name, HKEY& openedKey, BOOL 
             else
             {
                 SalMessageBox(parent, GetErrorText(res),
-                              LoadStr(IDS_ERRORLOADCONFIG), MB_OK | MB_ICONEXCLAMATION);
+                              LoadStrU8(IDS_ERRORLOADCONFIG), MB_OK | MB_ICONEXCLAMATION);
             }
         }
         return FALSE;
@@ -125,13 +125,13 @@ BOOL GetValueAux(HWND parent, HKEY hKey, const char* name, DWORD type, void* buf
             {
                 if (HLanguage == NULL)
                 {
-                    MessageBox(parent, "Unexpected value type.",
+                    SalWinMessageBoxU8(parent, "Unexpected value type.",
                                "Error Loading Configuration", MB_OK | MB_ICONEXCLAMATION);
                 }
                 else
                 {
-                    SalMessageBox(parent, LoadStr(IDS_UNEXPECTEDVALUETYPE),
-                                  LoadStr(IDS_ERRORLOADCONFIG), MB_OK | MB_ICONEXCLAMATION);
+                    SalMessageBox(parent, LoadStrU8(IDS_UNEXPECTEDVALUETYPE),
+                                  LoadStrU8(IDS_ERRORLOADCONFIG), MB_OK | MB_ICONEXCLAMATION);
                 }
             }
             return FALSE;
@@ -150,7 +150,7 @@ BOOL GetValueAux(HWND parent, HKEY hKey, const char* name, DWORD type, void* buf
                 else
                 {
                     SalMessageBox(parent, GetErrorText(res),
-                                  LoadStr(IDS_ERRORLOADCONFIG), MB_OK | MB_ICONEXCLAMATION);
+                                  LoadStrU8(IDS_ERRORLOADCONFIG), MB_OK | MB_ICONEXCLAMATION);
                 }
             }
         }
@@ -174,13 +174,13 @@ BOOL GetValue2Aux(HWND parent, HKEY hKey, const char* name, DWORD type1, DWORD t
                 return FALSE; // feature 080: see CreateKeyAux
             if (HLanguage == NULL)
             {
-                MessageBox(parent, "Unexpected value type.",
+                SalWinMessageBoxU8(parent, "Unexpected value type.",
                            "Error Loading Configuration", MB_OK | MB_ICONEXCLAMATION);
             }
             else
             {
-                SalMessageBox(parent, LoadStr(IDS_UNEXPECTEDVALUETYPE),
-                              LoadStr(IDS_ERRORLOADCONFIG), MB_OK | MB_ICONEXCLAMATION);
+                SalMessageBox(parent, LoadStrU8(IDS_UNEXPECTEDVALUETYPE),
+                              LoadStrU8(IDS_ERRORLOADCONFIG), MB_OK | MB_ICONEXCLAMATION);
             }
             return FALSE;
         }
@@ -196,7 +196,7 @@ BOOL GetValue2Aux(HWND parent, HKEY hKey, const char* name, DWORD type1, DWORD t
             else
             {
                 SalMessageBox(parent, GetErrorText(res),
-                              LoadStr(IDS_ERRORLOADCONFIG), MB_OK | MB_ICONEXCLAMATION);
+                              LoadStrU8(IDS_ERRORLOADCONFIG), MB_OK | MB_ICONEXCLAMATION);
             }
         }
         return FALSE;
@@ -230,7 +230,7 @@ BOOL SetValueAux(HWND parent, HKEY hKey, const char* name, DWORD type,
             else
             {
                 SalMessageBox(parent, GetErrorText(res),
-                              LoadStr(IDS_ERRORSAVECONFIG), MB_OK | MB_ICONEXCLAMATION);
+                              LoadStrU8(IDS_ERRORSAVECONFIG), MB_OK | MB_ICONEXCLAMATION);
             }
         }
         return FALSE;
@@ -259,13 +259,13 @@ BOOL GetSizeAux(HWND parent, HKEY hKey, const char* name, DWORD type, DWORD& buf
                 return FALSE; // feature 080: see CreateKeyAux
             if (HLanguage == NULL)
             {
-                MessageBox(parent, "Unexpected value type.",
+                SalWinMessageBoxU8(parent, "Unexpected value type.",
                            "Error Loading Configuration", MB_OK | MB_ICONEXCLAMATION);
             }
             else
             {
-                SalMessageBox(parent, LoadStr(IDS_UNEXPECTEDVALUETYPE),
-                              LoadStr(IDS_ERRORLOADCONFIG), MB_OK | MB_ICONEXCLAMATION);
+                SalMessageBox(parent, LoadStrU8(IDS_UNEXPECTEDVALUETYPE),
+                              LoadStrU8(IDS_ERRORLOADCONFIG), MB_OK | MB_ICONEXCLAMATION);
             }
             return FALSE;
         }
@@ -281,7 +281,7 @@ BOOL GetSizeAux(HWND parent, HKEY hKey, const char* name, DWORD type, DWORD& buf
             else
             {
                 SalMessageBox(parent, GetErrorText(res),
-                              LoadStr(IDS_ERRORLOADCONFIG), MB_OK | MB_ICONEXCLAMATION);
+                              LoadStrU8(IDS_ERRORLOADCONFIG), MB_OK | MB_ICONEXCLAMATION);
             }
         }
         return FALSE;

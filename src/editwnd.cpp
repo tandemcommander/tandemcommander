@@ -399,14 +399,7 @@ void CEditLine::InsertText(const char* s)
     // landed in the control as individual code-page characters.
     // feature 093: the control is a Unicode control, so the text arrives as it
     // is, also characters outside the code page; offsets are UTF-16 units.
-    WCHAR* w = SalU8ToWAlloc(s);
-    if (w != NULL)
-    {
-        SendMessageW(HWindow, EM_REPLACESEL, TRUE, (LPARAM)w);
-        free(w);
-    }
-    else
-        SendMessage(HWindow, EM_REPLACESEL, TRUE, (LPARAM)s); // legacy fallback
+    SalSendTextU8(HWindow, EM_REPLACESEL, TRUE, s);
 }
 
 BOOL SkipNextSysCharacter = FALSE;
@@ -459,7 +452,7 @@ CEditLine::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     SalGetWindowTextU8(HWindow, cmdLine, SALCMDLINE_MAXLEN + 1); // command line is UTF-8 (feature 005)
                 if (!cmdFits)
                 {
-                    SalMessageBox(HWindow, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_ERROREXECCMDLINE),
+                    SalMessageBox(HWindow, LoadStrU8(IDS_TOOLONGPATH), LoadStrU8(IDS_ERROREXECCMDLINE),
                                   MB_OK | MB_ICONEXCLAMATION);
                     return 0;
                 }
@@ -487,9 +480,9 @@ CEditLine::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                             memset(&params, 0, sizeof(params));
                             params.HParent = HWindow;
                             params.Flags = MB_OK | MB_ICONINFORMATION;
-                            params.Caption = LoadStr(IDS_INFOTITLE);
-                            params.Text = LoadStr(IDS_CHANGEDIR_TC_HINT);
-                            params.CheckBoxText = LoadStr(IDS_DONTSHOWAGAIN2);
+                            params.Caption = LoadStrU8(IDS_INFOTITLE);
+                            params.Text = LoadStrU8(IDS_CHANGEDIR_TC_HINT);
+                            params.CheckBoxText = LoadStrU8(IDS_DONTSHOWAGAIN2);
                             params.CheckBoxValue = &dontShow;
                             SalMessageBoxEx(&params);
                             Configuration.CnfrmChangeDirTC = !dontShow;
@@ -507,13 +500,13 @@ CEditLine::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     if (!GetComSpecU8(shell))
                     {
                         SalMessageBox(HWindow, GetErrorText(ERROR_NOT_ENOUGH_MEMORY),
-                                      LoadStr(IDS_ERROREXECCMDLINE), MB_OK | MB_ICONEXCLAMATION);
+                                      LoadStrU8(IDS_ERROREXECCMDLINE), MB_OK | MB_ICONEXCLAMATION);
                         return 0;
                     }
                     if (shell.Text()[0] == 0) // it was started as " /C ..." and failed with "parameter is incorrect"
                     {
-                        SalMessageBox(HWindow, LoadStr(IDS_PACKERR_COMSPEC),
-                                      LoadStr(IDS_ERROREXECCMDLINE), MB_OK | MB_ICONEXCLAMATION);
+                        SalMessageBox(HWindow, LoadStrU8(IDS_PACKERR_COMSPEC),
+                                      LoadStrU8(IDS_ERROREXECCMDLINE), MB_OK | MB_ICONEXCLAMATION);
                         return 0;
                     }
 
@@ -524,8 +517,8 @@ CEditLine::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                         memset(&params, 0, sizeof(params));
                         params.HParent = HWindow;
                         params.Flags = MSGBOXEX_OK | MSGBOXEX_HELP | MSGBOXEX_ICONEXCLAMATION;
-                        params.Caption = LoadStr(IDS_POLICIESRESTRICTION_TITLE);
-                        params.Text = LoadStr(IDS_POLICIESRESTRICTION);
+                        params.Caption = LoadStrU8(IDS_POLICIESRESTRICTION_TITLE);
+                        params.Text = LoadStrU8(IDS_POLICIESRESTRICTION);
                         params.ContextHelpId = IDH_GROUPPOLICY;
                         params.HelpCallback = MessageBoxHelpCallback;
                         SalMessageBoxEx(&params);
@@ -550,7 +543,7 @@ CEditLine::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     STARTUPINFO si;
                     memset(&si, 0, sizeof(STARTUPINFO));
                     si.cb = sizeof(STARTUPINFO);
-                    si.lpTitle = LoadStr(IDS_COMMANDSHELL);
+                    si.lpTitle = LoadStrU8(IDS_COMMANDSHELL);
                     si.dwFlags = STARTF_USESHOWWINDOW;
                     POINT p;
                     if (MultiMonGetDefaultWindowPos(MainWindow->HWindow, &p))
@@ -579,8 +572,8 @@ CEditLine::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     }
                     if (cmdTooLong || !proc_ret)
                     {
-                        SalMessageBox(HWindow, cmdTooLong ? LoadStr(IDS_TOOLONGPATH) : GetErrorText(err),
-                                      LoadStr(IDS_ERROREXECCMDLINE), MB_OK | MB_ICONEXCLAMATION);
+                        SalMessageBox(HWindow, cmdTooLong ? LoadStrU8(IDS_TOOLONGPATH) : GetErrorText(err),
+                                      LoadStrU8(IDS_ERROREXECCMDLINE), MB_OK | MB_ICONEXCLAMATION);
                     }
                     else
                     {
@@ -1089,7 +1082,7 @@ CEditLine::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 if (wParam == VK_ESCAPE)
                 {
                     // people want compatibility with WinCmd, NC, FAR -- delete the contents on Escape
-                    SetWindowText(HWindow, "");
+                    SalSetWindowTextU8(HWindow, "");
                 }
                 SkipCharacter = TRUE;
                 MainWindow->FocusPanel(MainWindow->GetActivePanel());
@@ -1910,7 +1903,7 @@ int CInnerText::GetNeededWidth()
             free(msgW);
         }
         else
-            SalGetTextExtentPoint32Acp(dc, Message, (int)strlen(Message), &s); // feature 464
+            SalGetTextExtentPoint32U8(dc, Message, (int)strlen(Message), &s); // feature 464
         SelectObject(dc, old);
         HANDLES(ReleaseDC(NULL, dc));
         return s.cx + TXEL_SPACE;

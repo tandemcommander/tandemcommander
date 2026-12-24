@@ -255,7 +255,7 @@ void HistoryComboBox(HWND hWindow, CTransferInfo& ti, int ctrlID, char* Text,
                 {
                     if (!changeOnlyHistory)
                     {
-                        SalMessageBox(hWindow, LoadStr(IDS_STRINGISNOTHEX), LoadStr(IDS_ERRORTITLE),
+                        SalMessageBox(hWindow, LoadStrU8(IDS_STRINGISNOTHEX), LoadStrU8(IDS_ERRORTITLE),
                                       MB_OK | MB_ICONEXCLAMATION);
                         SetFocus(hwnd);
                         SendMessage(hwnd, CB_SETEDITSEL, 0, MAKELPARAM(s - Text, 1 + (s - Text)));
@@ -473,7 +473,7 @@ void CFindSetDialog::Transfer(CTransferInfo& ti)
                     }
                     if (len == 0)
                         hexBuf[0] = 0;
-                    SendMessage(combo, WM_SETTEXT, 0, (LPARAM)hexBuf); // ASCII hex digits
+                    SalSendTextU8(combo, WM_SETTEXT, 0, hexBuf); // ASCII hex digits
                 }
                 else
                 {
@@ -891,10 +891,10 @@ void CViewerWindow::MyTextOut(HDC hdc, int nXStart, int nYStart, LPCTSTR lpStrin
         while (s < end)
             *d++ = ViewerFontMapping[(unsigned char)*s++];
         *d = 0;
-        TextOut(hdc, nXStart, nYStart, buf, cbString);
+        SalTextOutU8(hdc, nXStart, nYStart, buf, cbString);
     }
     else
-        TextOut(hdc, nXStart, nYStart, lpString, cbString);
+        SalTextOutU8(hdc, nXStart, nYStart, lpString, cbString);
 }
 
 void CViewerWindow::Paint(HDC dc)
@@ -1388,7 +1388,7 @@ void CViewerWindow::Paint(HDC dc)
                             if (!CanSwitchQuietlyToHex)
                                 CanSwitchToHex = FALSE;
                             if (CanSwitchQuietlyToHex ||
-                                SalMessageBox(HWindow, LoadStr(IDS_VIEWER_BINFILE), LoadStr(IDS_VIEWERTITLE),
+                                SalMessageBox(HWindow, LoadStrU8(IDS_VIEWER_BINFILE), LoadStrU8(IDS_VIEWERTITLE),
                                               MB_YESNO | MB_ICONQUESTION) == IDYES)
                             {
                                 CanSwitchQuietlyToHex = FALSE;
@@ -1685,8 +1685,8 @@ BOOL InitializeViewer()
     mi.fMask = MIIM_TYPE | MIIM_SUBMENU;
     mi.fType = MFT_STRING;
     mi.hSubMenu = CreatePopupMenu();
-    mi.dwTypeData = LoadStr(IDS_VIEWERCODINGMENU);
-    InsertMenuItem(ViewerMenu, CODING_MENU_INDEX, TRUE, &mi);
+    mi.dwTypeData = LoadStrU8(IDS_VIEWERCODINGMENU);
+    SalInsertMenuItemInfoU8(ViewerMenu, CODING_MENU_INDEX, TRUE, &mi);
 
     ViewerTable = HANDLES(LoadAccelerators(HInstance, MAKEINTRESOURCE(IDA_VIEWERACCELS)));
     if (ViewerTable == NULL)
@@ -1831,6 +1831,7 @@ void CViewerWindow::SetViewerFont()
                 rect.right = Width;
                 rect.top = 0;
                 rect.bottom = CharHeight;
+#pragma warning(suppress : 4995) // code-page call: measures each byte of a file shown in the code page, no text of the program
                 if (DrawTextEx(Bitmap.HMemDC, ch, 1, &rect, DT_LEFT | DT_TOP | DT_CALCRECT | DT_NOPREFIX | DT_SINGLELINE, NULL))
                 {
                     if (rect.right - rect.left != CharWidth)

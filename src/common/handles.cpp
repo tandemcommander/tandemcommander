@@ -450,6 +450,7 @@ C_HandlesDataArray::C_HandlesDataArray()
     Data = (C__HandlesData*)malloc(__HANDLES_ARRAY_DELTA * sizeof(C__HandlesData));
     if (Data == NULL)
     {
+#pragma warning(suppress : 4995) // code-page call: a developer message in English
         MESSAGE_E(NULL, __HandlesMessageLowMemory, MB_OK | MB_SETFOREGROUND);
         return;
     }
@@ -563,6 +564,7 @@ C__Handles::~C__Handles()
         HWND parent = __MessagesParent;
         if (!IsWindow(parent))
             parent = NULL;
+#pragma warning(suppress : 4995) // code-page call: a developer message in English
         if (MessageBoxA(parent, msgBuf, __MessagesTitle,
                         MB_ICONEXCLAMATION | MB_YESNO | MB_SETFOREGROUND) == IDYES)
         /*

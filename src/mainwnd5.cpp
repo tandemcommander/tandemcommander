@@ -311,10 +311,10 @@ static BOOL CmpDirsAskSkipOrCancel(HWND hWindow, CCmpDirProgressDialog* progress
     memset(&params, 0, sizeof(params));
     params.HParent = hWindow;
     params.Flags = MSGBOXEX_OKCANCEL | MSGBOXEX_ICONEXCLAMATION | MSGBOXEX_DEFBUTTON1;
-    params.Caption = LoadStr(IDS_ERRORTITLE);
+    params.Caption = LoadStrU8(IDS_ERRORTITLE);
     params.Text = text.Text();
     char aliasBtnNames[200];
-    _snprintf_s(aliasBtnNames, _TRUNCATE, "%d\t%s", DIALOG_OK, LoadStr(IDS_MSGBOXBTN_SKIP));
+    _snprintf_s(aliasBtnNames, _TRUNCATE, "%d\t%s", DIALOG_OK, LoadStrU8(IDS_MSGBOXBTN_SKIP));
     params.AliasBtnNames = aliasBtnNames;
     return SalMessageBoxEx(&params) != DIALOG_OK;
 }
@@ -588,7 +588,7 @@ BOOL ReadDirsAndFilesAux(HWND hWindow, DWORD flags, CCmpDirProgressDialog* progr
                             SalPathFitsU8(path.Get(), SAL_PATHFIT_EXTENDED);
         if (!pathAppended)
         {
-            SalMessageBox(hWindow, LoadStr(IDS_TOOLONGNAME), LoadStr(IDS_COMPAREDIRSTITLE), MB_OK | MB_ICONEXCLAMATION);
+            SalMessageBox(hWindow, LoadStrU8(IDS_TOOLONGNAME), LoadStrU8(IDS_COMPAREDIRSTITLE), MB_OK | MB_ICONEXCLAMATION);
             *canceled = TRUE;
             return FALSE;
         }
@@ -1010,7 +1010,7 @@ BOOL CompareDirsAux(HWND hWindow, CCmpDirProgressDialog* progressDlg,
 
         if (!pathAppended)
         {
-            SalMessageBox(hWindow, LoadStr(IDS_TOOLONGNAME), LoadStr(IDS_COMPAREDIRSTITLE), MB_OK | MB_ICONEXCLAMATION);
+            SalMessageBox(hWindow, LoadStrU8(IDS_TOOLONGNAME), LoadStrU8(IDS_COMPAREDIRSTITLE), MB_OK | MB_ICONEXCLAMATION);
             *canceled = TRUE;
             return FALSE;
         }
@@ -1203,7 +1203,7 @@ BOOL CompareDirsAux(HWND hWindow, CCmpDirProgressDialog* progressDlg,
 
                             if (!pathAppended)
                             {
-                                SalMessageBox(hWindow, LoadStr(IDS_TOOLONGNAME), LoadStr(IDS_COMPAREDIRSTITLE), MB_OK | MB_ICONEXCLAMATION);
+                                SalMessageBox(hWindow, LoadStrU8(IDS_TOOLONGNAME), LoadStrU8(IDS_COMPAREDIRSTITLE), MB_OK | MB_ICONEXCLAMATION);
                                 *canceled = TRUE;
                                 return FALSE;
                             }
@@ -1249,7 +1249,7 @@ BOOL CompareDirsAux(HWND hWindow, CCmpDirProgressDialog* progressDlg,
                             newRightSubDir.Set(rightSubDir) && CmpDirsAppend(newRightSubDir, rightDirs[i].Name);
         if (!pathAppended)
         {
-            SalMessageBox(hWindow, LoadStr(IDS_TOOLONGNAME), LoadStr(IDS_COMPAREDIRSTITLE), MB_OK | MB_ICONEXCLAMATION);
+            SalMessageBox(hWindow, LoadStrU8(IDS_TOOLONGNAME), LoadStrU8(IDS_COMPAREDIRSTITLE), MB_OK | MB_ICONEXCLAMATION);
             *canceled = TRUE;
             return FALSE;
         }
@@ -1586,7 +1586,7 @@ void CMainWindow::CompareDirectories(DWORD flags)
                                                                     SalPathFitsU8(rightFilePath.Get(), SAL_PATHFIT_EXTENDED);
                                                 if (!pathAppended)
                                                 {
-                                                    SalMessageBox(progressDlg.HWindow, LoadStr(IDS_TOOLONGNAME), LoadStr(IDS_COMPAREDIRSTITLE), MB_OK | MB_ICONEXCLAMATION);
+                                                    SalMessageBox(progressDlg.HWindow, LoadStrU8(IDS_TOOLONGNAME), LoadStrU8(IDS_COMPAREDIRSTITLE), MB_OK | MB_ICONEXCLAMATION);
                                                     canceled = TRUE;
                                                     goto ABORT_COMPARE;
                                                 }
@@ -1770,7 +1770,7 @@ void CMainWindow::CompareDirectories(DWORD flags)
                                             BOOL pathAppended = leftSubDir.Set(LeftPanel->GetZIPPath()) && CmpDirsAppend(leftSubDir, leftDir->Name);
                                             if (!pathAppended)
                                             {
-                                                SalMessageBox(progressDlg.HWindow, LoadStr(IDS_TOOLONGNAME), LoadStr(IDS_COMPAREDIRSTITLE), MB_OK | MB_ICONEXCLAMATION);
+                                                SalMessageBox(progressDlg.HWindow, LoadStrU8(IDS_TOOLONGNAME), LoadStrU8(IDS_COMPAREDIRSTITLE), MB_OK | MB_ICONEXCLAMATION);
                                                 canceled = TRUE;
                                                 goto ABORT_COMPARE;
                                             }
@@ -1797,7 +1797,7 @@ void CMainWindow::CompareDirectories(DWORD flags)
                                             BOOL pathAppended = rightSubDir.Set(RightPanel->GetZIPPath()) && CmpDirsAppend(rightSubDir, rightDir->Name);
                                             if (!pathAppended)
                                             {
-                                                SalMessageBox(progressDlg.HWindow, LoadStr(IDS_TOOLONGNAME), LoadStr(IDS_COMPAREDIRSTITLE), MB_OK | MB_ICONEXCLAMATION);
+                                                SalMessageBox(progressDlg.HWindow, LoadStrU8(IDS_TOOLONGNAME), LoadStrU8(IDS_COMPAREDIRSTITLE), MB_OK | MB_ICONEXCLAMATION);
                                                 canceled = TRUE;
                                                 goto ABORT_COMPARE;
                                             }
@@ -1988,20 +1988,20 @@ void CMainWindow::CompareDirectories(DWORD flags)
     if (!canceled && foundDSTShifts > 0 &&
         (Configuration.IgnoreDSTShifts ? Configuration.CnfrmDSTShiftsIgnored : Configuration.CnfrmDSTShiftsOccured))
     {
-        char buf[550];
-        char buf2[400];
+        char buf[4000];
+        char buf2[2000];
         CQuadWord qwShifts[2];
         qwShifts[0].Set(foundDSTShifts, 0);
         qwShifts[1].Set(foundDSTShifts, 0);
-        ExpandPluralString(buf2, 400,
-                           LoadStr(Configuration.IgnoreDSTShifts ? (!canceled && identical ? IDS_CMPDIRS_IGNDSTDIFFSEXACT : IDS_CMPDIRS_IGNDSTDIFFS) : IDS_CMPDIRS_FOUNDDSTDIFFS),
+        ExpandPluralString(buf2, _countof(buf2),
+                           LoadStrU8(Configuration.IgnoreDSTShifts ? (!canceled && identical ? IDS_CMPDIRS_IGNDSTDIFFSEXACT : IDS_CMPDIRS_IGNDSTDIFFS) : IDS_CMPDIRS_FOUNDDSTDIFFS),
                            2, qwShifts);
         buf[0] = 0;
         if (!canceled && identical)
         {
             resultAlreadyShown = TRUE;
             int messageID = (flags & COMPARE_DIRECTORIES_BYCONTENT) ? IDS_COMPAREDIR_ARE_IDENTICAL : IDS_COMPAREDIR_SEEMS_IDENTICAL;
-            _snprintf_s(buf, _TRUNCATE, "%s\n\n%s ", LoadStr(messageID), LoadStr(IDS_CMPDIRS_NOTE));
+            _snprintf_s(buf, _TRUNCATE, "%s\n\n%s ", LoadStrU8(messageID), LoadStrU8(IDS_CMPDIRS_NOTE));
         }
         _snprintf_s(buf + strlen(buf), _countof(buf) - strlen(buf), _TRUNCATE, buf2, foundDSTShifts);
 
@@ -2009,9 +2009,9 @@ void CMainWindow::CompareDirectories(DWORD flags)
         memset(&params, 0, sizeof(params));
         params.HParent = HWindow;
         params.Flags = MSGBOXEX_OK | MSGBOXEX_ICONINFORMATION | MSGBOXEX_HINT;
-        params.Caption = LoadStr(IDS_COMPAREDIRSTITLE);
+        params.Caption = LoadStrU8(IDS_COMPAREDIRSTITLE);
         params.Text = buf;
-        params.CheckBoxText = LoadStr(!canceled && identical ? IDS_CMPDIRS_DONTSHOWNOTEAG : IDS_DONTSHOWAGAIN);
+        params.CheckBoxText = LoadStrU8(!canceled && identical ? IDS_CMPDIRS_DONTSHOWNOTEAG : IDS_DONTSHOWAGAIN);
         int dontShow = Configuration.IgnoreDSTShifts ? !Configuration.CnfrmDSTShiftsIgnored : !Configuration.CnfrmDSTShiftsOccured;
         params.CheckBoxValue = &dontShow;
         SalMessageBoxEx(&params);
@@ -2026,7 +2026,7 @@ void CMainWindow::CompareDirectories(DWORD flags)
     if (!resultAlreadyShown && !canceled && identical)
     {
         int messageID = (flags & COMPARE_DIRECTORIES_BYCONTENT) ? IDS_COMPAREDIR_ARE_IDENTICAL : IDS_COMPAREDIR_SEEMS_IDENTICAL;
-        SalMessageBox(HWindow, LoadStr(messageID), LoadStr(IDS_COMPAREDIRSTITLE), MB_OK | MB_ICONINFORMATION);
+        SalMessageBox(HWindow, LoadStrU8(messageID), LoadStrU8(IDS_COMPAREDIRSTITLE), MB_OK | MB_ICONINFORMATION);
     }
 
     // raise the thread priority again, the operation is finished

@@ -7,7 +7,7 @@
 // DrawTextA, LB_ADDSTRING through SendMessageA, ..., passes the system code page and loses every letter the
 // code page does not have ("Zmenit" for "Změnit" on a Windows with code page 1252, '?' for Cyrillic).
 // The core and the shipped plug-ins therefore load texts as UTF-8 (LoadStrU8) or UTF-16 (LoadStrW) and show
-// them with the wide functions, through the helpers saltextu8.h (core) and spltextu8.h (plug-ins).
+// them with the wide functions, through the helpers of saltextu8.h.
 //
 // This header marks the code-page variants of the text functions and of the text messages of the common
 // controls as deprecated; salnocpcalls.h, which includes it, makes any use error C4995. The exceptions are

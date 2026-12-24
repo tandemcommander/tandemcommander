@@ -599,9 +599,9 @@ CUpdateNoticeDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         CSalUpdVersion installed;
         UpdateCheck_GetInstalledVersion(&installed);
         SalUpdFormatVersion(installed, version, sizeof(version));
-        SetDlgItemTextA(HWindow, IDC_UPDN_INSTVER, version);
+        SalSetDlgItemTextU8(HWindow, IDC_UPDN_INSTVER, version);
         SalUpdFormatVersion(Release.Version, version, sizeof(version));
-        SetDlgItemTextA(HWindow, IDC_UPDN_NEWVER, version);
+        SalSetDlgItemTextU8(HWindow, IDC_UPDN_NEWVER, version);
         // a version number is never cut: one that does not fit its place in the large face
         // (up to "99999.99999.99999" is valid) is shown in the next smaller one
         FitVersionFont(IDC_UPDN_INSTVER);

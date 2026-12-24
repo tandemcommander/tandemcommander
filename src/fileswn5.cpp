@@ -126,7 +126,7 @@ void CFilesWindow::Convert()
                 else
                 {
                     HWND hFocusedWnd = GetFocus();
-                    CreateSafeWaitWindow(LoadStr(IDS_ANALYSINGDIRTREEESC), NULL, 1000, TRUE, MainWindow->HWindow);
+                    CreateSafeWaitWindow(LoadStrU8(IDS_ANALYSINGDIRTREEESC), NULL, 1000, TRUE, MainWindow->HWindow);
                     EnableWindow(MainWindow->HWindow, FALSE);
 
                     HCURSOR oldCur = SetCursor(LoadCursor(NULL, IDC_WAIT));
@@ -154,11 +154,11 @@ void CFilesWindow::Convert()
                     // change in the directory displayed in the panel and also in subdirectories if work was done there as well
                     script->SetWorkPath1(GetPath(), convertDlg.SubDirs);
 
-                    if (!res || !StartProgressDialog(script, LoadStr(IDS_CONVERTTITLE), NULL, &dlgData))
+                    if (!res || !StartProgressDialog(script, LoadStrU8(IDS_CONVERTTITLE), NULL, &dlgData))
                     {
                         if (script->IsGood() && script->Count == 0)
                         {
-                            SalMessageBox(HWindow, LoadStr(IDS_NOFILE_MATCHEDMASK), LoadStr(IDS_INFOTITLE),
+                            SalMessageBox(HWindow, LoadStrU8(IDS_NOFILE_MATCHEDMASK), LoadStrU8(IDS_INFOTITLE),
                                           MB_OK | MB_ICONINFORMATION);
 
                             // none of the files had to pass through the mask filter
@@ -511,7 +511,7 @@ void CFilesWindow::ChangeAttr(BOOL setCompress, BOOL compressed, BOOL setEncrypt
                 else
                 {
                     HWND hFocusedWnd = GetFocus();
-                    CreateSafeWaitWindow(LoadStr(IDS_ANALYSINGDIRTREEESC), NULL, 1000, TRUE, MainWindow->HWindow);
+                    CreateSafeWaitWindow(LoadStrU8(IDS_ANALYSINGDIRTREEESC), NULL, 1000, TRUE, MainWindow->HWindow);
                     EnableWindow(MainWindow->HWindow, FALSE);
 
                     HCURSOR oldCur = SetCursor(LoadCursor(NULL, IDC_WAIT));
@@ -608,7 +608,7 @@ void CFilesWindow::ChangeAttr(BOOL setCompress, BOOL compressed, BOOL setEncrypt
                     // change in the directory displayed in the panel and also in subdirectories if work was done there as well
                     script->SetWorkPath1(GetPath(), chDlg.RecurseSubDirs);
 
-                    if (!res || !StartProgressDialog(script, LoadStr(IDS_CHANGEATTRSTITLE), &dlgData, NULL))
+                    if (!res || !StartProgressDialog(script, LoadStrU8(IDS_CHANGEATTRSTITLE), &dlgData, NULL))
                     {
                         UpdateWindow(MainWindow->HWindow);
                         if (!script->IsGood())
@@ -699,8 +699,8 @@ void CFilesWindow::FindFile()
         memset(&params, 0, sizeof(params));
         params.HParent = HWindow;
         params.Flags = MSGBOXEX_OK | MSGBOXEX_HELP | MSGBOXEX_ICONEXCLAMATION;
-        params.Caption = LoadStr(IDS_POLICIESRESTRICTION_TITLE);
-        params.Text = LoadStr(IDS_POLICIESRESTRICTION);
+        params.Caption = LoadStrU8(IDS_POLICIESRESTRICTION_TITLE);
+        params.Text = LoadStrU8(IDS_POLICIESRESTRICTION);
         params.ContextHelpId = IDH_GROUPPOLICY;
         params.HelpCallback = MessageBoxHelpCallback;
         SalMessageBoxEx(&params);
@@ -774,7 +774,7 @@ void CFilesWindow::ViewFile(char* name, BOOL altView, DWORD handlerID, int enumF
                     }
                     else
                     {
-                        SalMessageBox(HWindow, LoadStr(IDS_TOOLONGNAME), LoadStr(IDS_ERRORTITLE),
+                        SalMessageBox(HWindow, LoadStrU8(IDS_TOOLONGNAME), LoadStrU8(IDS_ERRORTITLE),
                                       MB_OK | MB_ICONEXCLAMATION);
                         return;
                     }
@@ -913,8 +913,8 @@ void CFilesWindow::ViewFile(char* name, BOOL altView, DWORD handlerID, int enumF
                     {
                         if (errorCode == DCGNE_TOOLONGNAME)
                         {
-                            SalMessageBox(HWindow, LoadStr(IDS_UNPACKTOOLONGNAME),
-                                          LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                            SalMessageBox(HWindow, LoadStrU8(IDS_UNPACKTOOLONGNAME),
+                                          LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
                         }
                         return;
                     }
@@ -958,8 +958,8 @@ void CFilesWindow::ViewFile(char* name, BOOL altView, DWORD handlerID, int enumF
                             SetCursor(oldCur);
                             if (renamingNotSupported) // to avoid repeating the same message for many plugins, display it here for all of them
                             {
-                                SalMessageBox(HWindow, LoadStr(IDS_UNPACKINVNAMERENUNSUP),
-                                              LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                                SalMessageBox(HWindow, LoadStrU8(IDS_UNPACKINVNAMERENUNSUP),
+                                              LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
                             }
                             SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL);
                             DiskCache.ReleaseName(dcFileName, FALSE); // not unpacked, nothing to cache
@@ -1166,7 +1166,7 @@ BOOL ViewFileInt(HWND parent, const char* name, BOOL altView, DWORD handlerID, B
             if (expCommand.Get() == NULL || expArguments.Get() == NULL || expInitDir.Get() == NULL || cmdLine.Get() == NULL)
             {
                 TRACE_E(LOW_MEMORY);
-                SalMessageBox(parent, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                SalMessageBox(parent, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
                 break;
             }
             if (ExpandCommand(parent, viewer->Command, expCommand, SAL_MAX_PATH_UTF8, FALSE) &&
@@ -1180,8 +1180,8 @@ BOOL ViewFileInt(HWND parent, const char* name, BOOL altView, DWORD handlerID, B
                     memset(&params, 0, sizeof(params));
                     params.HParent = parent;
                     params.Flags = MSGBOXEX_OK | MSGBOXEX_HELP | MSGBOXEX_ICONEXCLAMATION;
-                    params.Caption = LoadStr(IDS_POLICIESRESTRICTION_TITLE);
-                    params.Text = LoadStr(IDS_POLICIESRESTRICTION);
+                    params.Caption = LoadStrU8(IDS_POLICIESRESTRICTION_TITLE);
+                    params.Text = LoadStrU8(IDS_POLICIESRESTRICTION);
                     params.ContextHelpId = IDH_GROUPPOLICY;
                     params.HelpCallback = MessageBoxHelpCallback;
                     SalMessageBoxEx(&params);
@@ -1221,7 +1221,7 @@ BOOL ViewFileInt(HWND parent, const char* name, BOOL altView, DWORD handlerID, B
                     {
                         CSalHeapString buff;
                         buff.Printf(LoadStrU8(IDS_ERROREXECVIEW), expCommand.Get(), LoadStrU8(IDS_TOOLONGPATH));
-                        SalMessageBox(parent, buff.Size() > 0 ? buff.Get() : expCommand.Get(), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                        SalMessageBox(parent, buff.Size() > 0 ? buff.Get() : expCommand.Get(), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
                     }
                     else if (!SalCreateProcess(NULL, cmdLine, NULL, NULL, FALSE,
                                           NORMAL_PRIORITY_CLASS, NULL, expInitDir, &si, &pi))
@@ -1229,7 +1229,7 @@ BOOL ViewFileInt(HWND parent, const char* name, BOOL altView, DWORD handlerID, B
                         DWORD err = GetLastError();
                         CSalHeapString buff; // feature 525: the whole command and the reason (a long command hid it)
                         buff.Printf(LoadStrU8(IDS_ERROREXECVIEW), expCommand.Get(), GetErrorText(err)); // UTF-8 template: the composed text is UTF-8 (feature 127)
-                        SalMessageBox(parent, buff.Size() > 0 ? buff.Get() : expCommand.Get(), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                        SalMessageBox(parent, buff.Size() > 0 ? buff.Get() : expCommand.Get(), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
                     }
                     else
                     {
@@ -1248,7 +1248,7 @@ BOOL ViewFileInt(HWND parent, const char* name, BOOL altView, DWORD handlerID, B
                 {
                     CSalHeapString buff;
                     buff.Printf(LoadStrU8(IDS_ERROREXECVIEW), expCommand.Get(), LoadStrU8(IDS_TOOLONGNAME)); // UTF-8 template: the composed text is UTF-8 (feature 127)
-                    SalMessageBox(parent, buff.Size() > 0 ? buff.Get() : expCommand.Get(), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                    SalMessageBox(parent, buff.Size() > 0 ? buff.Get() : expCommand.Get(), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
                 }
             }
             break;
@@ -1326,7 +1326,7 @@ BOOL ViewFileInt(HWND parent, const char* name, BOOL altView, DWORD handlerID, B
         CSalHeapString buff;
         int textID = altView ? IDS_CANT_VIEW_FILE_ALT : IDS_CANT_VIEW_FILE;
         buff.Printf(LoadStrU8(textID), name);
-        SalMessageBox(parent, buff.Size() > 0 ? buff.Get() : name, LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+        SalMessageBox(parent, buff.Size() > 0 ? buff.Get() : name, LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
     }
     return success;
 }
@@ -1391,7 +1391,7 @@ void CFilesWindow::EditFile(char* name, DWORD handlerID)
                     }
                     else
                     {
-                        SalMessageBox(HWindow, LoadStr(IDS_TOOLONGNAME), LoadStr(IDS_ERRORTITLE),
+                        SalMessageBox(HWindow, LoadStrU8(IDS_TOOLONGNAME), LoadStrU8(IDS_ERRORTITLE),
                                       MB_OK | MB_ICONEXCLAMATION);
                         return;
                     }
@@ -1524,7 +1524,7 @@ void CFilesWindow::EditFile(char* name, DWORD handlerID)
         if (expCommand.Get() == NULL || expArguments.Get() == NULL || expInitDir.Get() == NULL || cmdLine.Get() == NULL)
         {
             TRACE_E(LOW_MEMORY);
-            SalMessageBox(HWindow, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+            SalMessageBox(HWindow, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
             return;
         }
         if (ExpandCommand(HWindow, editor->Command, expCommand, SAL_MAX_PATH_UTF8, FALSE) &&
@@ -1538,8 +1538,8 @@ void CFilesWindow::EditFile(char* name, DWORD handlerID)
                 memset(&params, 0, sizeof(params));
                 params.HParent = HWindow;
                 params.Flags = MSGBOXEX_OK | MSGBOXEX_HELP | MSGBOXEX_ICONEXCLAMATION;
-                params.Caption = LoadStr(IDS_POLICIESRESTRICTION_TITLE);
-                params.Text = LoadStr(IDS_POLICIESRESTRICTION);
+                params.Caption = LoadStrU8(IDS_POLICIESRESTRICTION_TITLE);
+                params.Text = LoadStrU8(IDS_POLICIESRESTRICTION);
                 params.ContextHelpId = IDH_GROUPPOLICY;
                 params.HelpCallback = MessageBoxHelpCallback;
                 SalMessageBoxEx(&params);
@@ -1579,7 +1579,7 @@ void CFilesWindow::EditFile(char* name, DWORD handlerID)
                 {
                     CSalHeapString buff;
                     buff.Printf(LoadStrU8(IDS_ERROREXECEDIT), expCommand.Get(), LoadStrU8(IDS_TOOLONGPATH));
-                    SalMessageBox(HWindow, buff.Size() > 0 ? buff.Get() : expCommand.Get(), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                    SalMessageBox(HWindow, buff.Size() > 0 ? buff.Get() : expCommand.Get(), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
                 }
                 else if (!SalCreateProcess(NULL, cmdLine, NULL, NULL, FALSE,
                                       NORMAL_PRIORITY_CLASS, NULL, expInitDir, &si, &pi))
@@ -1587,7 +1587,7 @@ void CFilesWindow::EditFile(char* name, DWORD handlerID)
                     DWORD err = GetLastError();
                     CSalHeapString buff; // feature 525: the whole command and the reason (a long command hid it)
                     buff.Printf(LoadStrU8(IDS_ERROREXECEDIT), expCommand.Get(), GetErrorText(err)); // UTF-8 template: the composed text is UTF-8 (feature 127)
-                    SalMessageBox(HWindow, buff.Size() > 0 ? buff.Get() : expCommand.Get(), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                    SalMessageBox(HWindow, buff.Size() > 0 ? buff.Get() : expCommand.Get(), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
                 }
                 else
                 {
@@ -1599,7 +1599,7 @@ void CFilesWindow::EditFile(char* name, DWORD handlerID)
             {
                 CSalHeapString buff;
                 buff.Printf(LoadStrU8(IDS_ERROREXECEDIT), expCommand.Get(), LoadStrU8(IDS_TOOLONGNAME)); // UTF-8 template: the composed text is UTF-8 (feature 127)
-                SalMessageBox(HWindow, buff.Size() > 0 ? buff.Get() : expCommand.Get(), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                SalMessageBox(HWindow, buff.Size() > 0 ? buff.Get() : expCommand.Get(), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
             }
         }
     }
@@ -1608,7 +1608,7 @@ void CFilesWindow::EditFile(char* name, DWORD handlerID)
         // feature 183: on the heap - a sprintf into a fixed buffer overran the stack with a long path
         CSalHeapString buff;
         buff.Printf(LoadStrU8(IDS_CANT_EDIT_FILE), name);
-        SalMessageBox(HWindow, buff.Size() > 0 ? buff.Get() : name, LoadStr(IDS_ERRORTITLE),
+        SalMessageBox(HWindow, buff.Size() > 0 ? buff.Get() : name, LoadStrU8(IDS_ERRORTITLE),
                       MB_OK | MB_ICONEXCLAMATION);
     }
 }
@@ -1645,19 +1645,19 @@ void CFilesWindow::EditNewFile()
     if (path.Get() == NULL || baseDir.Get() == NULL || checkPath.Get() == NULL)
     {
         TRACE_E(LOW_MEMORY);
-        SalMessageBox(HWindow, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+        SalMessageBox(HWindow, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
         EndStopRefresh(); // snooper will start again now
         return;
     }
     if (Configuration.UseEditNewFileDefault)
         lstrcpyn(path, Configuration.EditNewFileDefault, path.Size());
     else
-        lstrcpyn(path, LoadStr(IDS_EDITNEWFILE_DEFAULTNAME), path.Size());
+        lstrcpyn(path, LoadStrU8(IDS_EDITNEWFILE_DEFAULTNAME), path.Size());
     // feature 454 (FR-033): in a tree the new file goes into the focused folder (or the focused file's
     // folder) and the dialog names it; elsewhere into the panel path
     if (!TreeTargetFolder(baseDir, baseDir.Size()))
     {
-        SalMessageBox(HWindow, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+        SalMessageBox(HWindow, LoadStrU8(IDS_TOOLONGPATH), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
         EndStopRefresh(); // snooper will start again now
         return;
     }
@@ -1753,7 +1753,7 @@ void CFilesWindow::EditNewFile()
                 BOOL editExisting = FALSE;
                 if (hFile == INVALID_HANDLE_VALUE && GetLastError() == ERROR_FILE_EXISTS)
                 {
-                    if (SalMessageBox(HWindow, LoadStr(IDS_EDITNEWALREADYEX), LoadStr(IDS_QUESTION),
+                    if (SalMessageBox(HWindow, LoadStrU8(IDS_EDITNEWALREADYEX), LoadStrU8(IDS_QUESTION),
                                       MB_YESNO | MB_ICONEXCLAMATION | MSGBOXEX_ESCAPEENABLED) == IDYES)
                     {
                         editExisting = TRUE;
@@ -1775,11 +1775,11 @@ void CFilesWindow::EditNewFile()
                     break;
                 }
                 else
-                    errText = !invalidName && nameTooLong ? LoadStr(IDS_TOOLONGNAME) : GetErrorText(GetLastError());
+                    errText = !invalidName && nameTooLong ? LoadStrU8(IDS_TOOLONGNAME) : GetErrorText(GetLastError());
             }
             else
-                errText = LoadStr(errTextID);
-            SalMessageBox(HWindow, errText, LoadStr(IDS_ERRORTITLE),
+                errText = LoadStrU8(errTextID);
+            SalMessageBox(HWindow, errText, LoadStrU8(IDS_ERRORTITLE),
                           MB_OK | MB_ICONEXCLAMATION);
         }
         else
@@ -1823,7 +1823,7 @@ void CFilesWindow::FillViewWithMenu(CMenuPopup* popup)
             SalU8TrimIncompleteTail(buff); // a cut text ends at a whole character (feature 127)
         }
         if (item->ViewerType == VIEWER_INTERNAL)
-            lstrcpy(buff, LoadStr(IDS_VIEWWITH_INTERNAL));
+            lstrcpy(buff, LoadStrU8(IDS_VIEWWITH_INTERNAL));
 
         mii.Mask = MENU_MASK_TYPE | MENU_MASK_STRING | MENU_MASK_ID | MENU_MASK_IMAGEINDEX;
         mii.Type = MENU_TYPE_STRING;
@@ -2160,7 +2160,7 @@ void CFilesWindow::CreateDir(CFilesWindow* target)
     if (path.Get() == NULL || baseDir.Get() == NULL || checkPath.Get() == NULL || newDir.Get() == NULL)
     {
         TRACE_E(LOW_MEMORY);
-        SalMessageBox(HWindow, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStr(IDS_ERRORCREATINGDIR), MB_OK | MB_ICONEXCLAMATION);
+        SalMessageBox(HWindow, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStrU8(IDS_ERRORCREATINGDIR), MB_OK | MB_ICONEXCLAMATION);
         EndStopRefresh(); // snooper will start again now
         return;
     }
@@ -2174,13 +2174,13 @@ void CFilesWindow::CreateDir(CFilesWindow* target)
         // file's folder) and the dialog names it; elsewhere into the panel path
         if (!TreeTargetFolder(baseDir, baseDir.Size()))
         {
-            SalMessageBox(HWindow, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_ERRORCREATINGDIR), MB_OK | MB_ICONEXCLAMATION);
+            SalMessageBox(HWindow, LoadStrU8(IDS_TOOLONGPATH), LoadStrU8(IDS_ERRORCREATINGDIR), MB_OK | MB_ICONEXCLAMATION);
             EndStopRefresh(); // snooper will start again now
             return;
         }
         CTruncatedString subject;
         TreeNewItemSubject(&subject, baseDir, IDS_TREE_CREATEDIR_IN, IDS_CREATEDIRECTORY_TEXT);
-        CCopyMoveDialog dlg(HWindow, path, SAL_MAX_PATH_UTF8, LoadStr(IDS_CREATEDIRECTORY_TITLE),
+        CCopyMoveDialog dlg(HWindow, path, SAL_MAX_PATH_UTF8, LoadStrU8(IDS_CREATEDIRECTORY_TITLE),
                             &subject, IDD_CREATEDIRDIALOG,
                             Configuration.CreateDirHistory, CREATEDIR_HISTORY_SIZE,
                             FALSE);
@@ -2229,7 +2229,7 @@ void CFilesWindow::CreateDir(CFilesWindow* target)
           return; // empty string, nothing to do
         }
         */
-                SalMessageBox(HWindow, LoadStr(errTextID), LoadStr(IDS_ERRORCREATINGDIR),
+                SalMessageBox(HWindow, LoadStrU8(errTextID), LoadStrU8(IDS_ERRORCREATINGDIR),
                               MB_OK | MB_ICONEXCLAMATION);
                 goto CREATE_AGAIN;
             }
@@ -2289,7 +2289,7 @@ void CFilesWindow::CreateDir(CFilesWindow* target)
                             err = ERROR_INVALID_NAME;
                         SetCursor(oldCur);
 
-                        CFileErrorDlg dlg2(HWindow, LoadStr(IDS_ERRORCREATINGDIR), path, GetErrorText(err), FALSE, IDD_ERROR3);
+                        CFileErrorDlg dlg2(HWindow, LoadStrU8(IDS_ERRORCREATINGDIR), path, GetErrorText(err), FALSE, IDD_ERROR3);
                         dlg2.Execute();
                         goto CREATE_AGAIN;
                     }
@@ -2320,7 +2320,7 @@ void CFilesWindow::CreateDir(CFilesWindow* target)
                 {
                     CTruncatedString subject;
                     subject.Set(LoadStrU8(IDS_CREATEDIRECTORY_TEXT), NULL);
-                    CCopyMoveDialog dlg(HWindow, path, nameLimit, LoadStr(IDS_CREATEDIRECTORY_TITLE),
+                    CCopyMoveDialog dlg(HWindow, path, nameLimit, LoadStrU8(IDS_CREATEDIRECTORY_TITLE),
                                         &subject, IDD_CREATEDIRDIALOG,
                                         Configuration.CreateDirHistory, CREATEDIR_HISTORY_SIZE,
                                         FALSE);
@@ -2382,13 +2382,13 @@ void CFilesWindow::RenameFileInternal(CFileData* f, const char* formatedFileName
         if (itemFolder.Get() == NULL || tgtPath.Get() == NULL || path.Get() == NULL)
         {
             TRACE_E(LOW_MEMORY);
-            SalMessageBox(HWindow, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStr(IDS_ERRORRENAMINGFILE),
+            SalMessageBox(HWindow, GetErrorText(ERROR_NOT_ENOUGH_MEMORY), LoadStrU8(IDS_ERRORRENAMINGFILE),
                           MB_OK | MB_ICONEXCLAMATION);
             return;
         }
         if (!TreeItemFolder(f, itemFolder, itemFolder.Size()))
         {
-            SalMessageBox(HWindow, LoadStr(IDS_TOOLONGNAME), LoadStr(IDS_ERRORRENAMINGFILE),
+            SalMessageBox(HWindow, LoadStrU8(IDS_TOOLONGNAME), LoadStrU8(IDS_ERRORRENAMINGFILE),
                           MB_OK | MB_ICONEXCLAMATION);
             return;
         }
@@ -2401,7 +2401,7 @@ void CFilesWindow::RenameFileInternal(CFileData* f, const char* formatedFileName
 
         if (nameCut || SalNameTooLongForFileSystemU8(finalName))
         {
-            SalMessageBox(HWindow, LoadStr(IDS_TOOLONGNAME), LoadStr(IDS_ERRORRENAMINGFILE),
+            SalMessageBox(HWindow, LoadStrU8(IDS_TOOLONGNAME), LoadStrU8(IDS_ERRORRENAMINGFILE),
                           MB_OK | MB_ICONEXCLAMATION);
             return; // *tryAgain is TRUE: the dialog / the edit line comes back with the typed text
         }
@@ -2500,7 +2500,7 @@ void CFilesWindow::RenameFileInternal(CFileData* f, const char* formatedFileName
                         keepTarget = TRUE;
                         err = ERROR_SUCCESS; // reported here
                         SalMessageBox(HWindow, LoadStrU8((srcId.Attr & FILE_ATTRIBUTE_DIRECTORY) ? IDS_CANNOTMOVEDIRTOITSELF : IDS_CANNOTMOVEFILETOITSELF),
-                                      LoadStr(IDS_ERRORRENAMINGFILE), MB_OK | MB_ICONEXCLAMATION);
+                                      LoadStrU8(IDS_ERRORRENAMINGFILE), MB_OK | MB_ICONEXCLAMATION);
                     }
                     else if (SalDecideExistingTarget(FALSE, err, srcId, tgtId) == setaViaTempName ||
                              SalNamesLooselyEqualU8(path, tgtPath)) // feature 198: always for one name (also NFC / NFD)
@@ -2530,7 +2530,7 @@ void CFilesWindow::RenameFileInternal(CFileData* f, const char* formatedFileName
                                 char* msg = (char*)malloc(msgSize);
                                 if (msg != NULL)
                                     sprintf_s(msg, msgSize, "%s\n\n%s", errText, tmp);
-                                SalMessageBox(HWindow, msg != NULL ? msg : tmp, LoadStr(IDS_ERRORRENAMINGFILE), MB_OK | MB_ICONEXCLAMATION);
+                                SalMessageBox(HWindow, msg != NULL ? msg : tmp, LoadStrU8(IDS_ERRORRENAMINGFILE), MB_OK | MB_ICONEXCLAMATION);
                                 free(msg);
                                 err = ERROR_SUCCESS; // reported
                                 ret = TRUE;          // the old name is gone: do not offer Quick Rename for it again
@@ -2631,7 +2631,7 @@ void CFilesWindow::RenameFileInternal(CFileData* f, const char* formatedFileName
                                         {                            // feature 221: the other entry stays under the temporary name - said (it was a trace)
                                             CSalHeapString backText; // the path may be long - never cut
                                             if (backText.Printf(LoadStrU8(IDS_PATHERRORFORMAT), tmpName.Get(), GetErrorText(backErr)))
-                                                SalMessageBox(HWindow, backText.Get(), LoadStr(IDS_ERRORRENAMINGFILE), MB_OK | MB_ICONEXCLAMATION);
+                                                SalMessageBox(HWindow, backText.Get(), LoadStrU8(IDS_ERRORRENAMINGFILE), MB_OK | MB_ICONEXCLAMATION);
                                         }
                                     }
 
@@ -2718,7 +2718,7 @@ void CFilesWindow::RenameFileInternal(CFileData* f, const char* formatedFileName
                 }
 
                 if (err != ERROR_SUCCESS)
-                    SalMessageBox(HWindow, GetErrorText(err), LoadStr(IDS_ERRORRENAMINGFILE),
+                    SalMessageBox(HWindow, GetErrorText(err), LoadStrU8(IDS_ERRORRENAMINGFILE),
                                   MB_OK | MB_ICONEXCLAMATION);
             }
             if (handsOFF)
@@ -2726,11 +2726,11 @@ void CFilesWindow::RenameFileInternal(CFileData* f, const char* formatedFileName
             *tryAgain = !ret;
         }
         else
-            SalMessageBox(HWindow, LoadStr(IDS_TOOLONGNAME), LoadStr(IDS_ERRORRENAMINGFILE),
+            SalMessageBox(HWindow, LoadStrU8(IDS_TOOLONGNAME), LoadStrU8(IDS_ERRORRENAMINGFILE),
                           MB_OK | MB_ICONEXCLAMATION);
     }
     else
-        SalMessageBox(HWindow, GetErrorText(ERROR_INVALID_NAME), LoadStr(IDS_ERRORRENAMINGFILE),
+        SalMessageBox(HWindow, GetErrorText(ERROR_INVALID_NAME), LoadStrU8(IDS_ERRORRENAMINGFILE),
                       MB_OK | MB_ICONEXCLAMATION);
 }
 
@@ -2806,7 +2806,7 @@ void CFilesWindow::RenameFile(int specialIndex)
             {
                 char msg[300 + MAX_PATH];
                 _snprintf_s(msg, _TRUNCATE, LoadStrU8(IDS_ERRRENAMINGW64ALIAS), f->Name);
-                SalMessageBox(MainWindow->HWindow, msg, LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                SalMessageBox(MainWindow->HWindow, msg, LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
                 return;
             }
         }
@@ -2942,7 +2942,7 @@ void CFilesWindow::RenameFile(int specialIndex)
                             // cut name. It is refused; the dialog comes back with the typed text.
                             if ((int)strlen(chosenName) >= GetPluginFS()->SizeFor(_countof(newName), MAX_PATH))
                             {
-                                SalMessageBox(HWindow, LoadStr(IDS_TOOLONGNAME), LoadStr(IDS_ERRORTITLE),
+                                SalMessageBox(HWindow, LoadStrU8(IDS_TOOLONGNAME), LoadStrU8(IDS_ERRORTITLE),
                                               MB_OK | MB_ICONEXCLAMATION);
                                 continue;
                             }
@@ -3007,7 +3007,7 @@ void CFilesWindow::AdjustQuickRenameRect(const char* text, RECT* r, BOOL creatin
         free(w);
     }
     else
-        SalGetTextExtentPoint32Acp(hDC, text, (int)strlen(text), &sz); // low memory
+        SalGetTextExtentPoint32U8(hDC, text, (int)strlen(text), &sz); // low memory
     TEXTMETRIC tm;
     GetTextMetrics(hDC, &tm);
     SelectObject(hDC, hOldFont);
@@ -3240,7 +3240,7 @@ void CFilesWindow::QuickRenameBegin(int index, const RECT* labelRect)
     }
     if (!fileNameWValid)
         // encoding-check: allow utf8-to-legacy-sink - documented legacy fallback, reached only when the name is NOT valid UTF-8; the wide path above covers the normal case
-        SetWindowText(hWnd, formatedFileName);
+        SalSetWindowTextU8(hWnd, formatedFileName);
 
     // created after any theming pass over the panel children (feature 049,
     // defect A2); colors come from the panel's WM_CTLCOLOREDIT routing
@@ -3326,7 +3326,7 @@ BOOL CFilesWindow::HandeQuickRenameWindowKey(WPARAM wParam)
     BOOL mayChange = FALSE;
     if (tooLong)
     {
-        SalMessageBox(HWindow, LoadStr(IDS_TOOLONGNAME), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+        SalMessageBox(HWindow, LoadStrU8(IDS_TOOLONGNAME), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
         tryAgain = TRUE; // the edit line stays, with what was typed
     }
     else if (Is(ptDisk))

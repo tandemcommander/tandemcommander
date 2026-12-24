@@ -965,7 +965,7 @@ void CheckShutdownParams()
     }
 
     if (showWarning)
-        SalMessageBox(NULL, LoadStr(IDS_CHANGEDSHUTDOWNPARS), SALAMANDER_TEXT_VERSION, MB_OK | MB_ICONWARNING);
+        SalMessageBox(NULL, LoadStrU8(IDS_CHANGEDSHUTDOWNPARS), SALAMANDER_TEXT_VERSION, MB_OK | MB_ICONWARNING);
 }
 
 BOOL MyRegRenameKey(HKEY key, const char* name, const char* newName)
@@ -1542,7 +1542,7 @@ BOOL FindLatestConfiguration(BOOL* deleteConfigurations, const char*& loadConfig
             if (rootIndex == 0) // for the active version inform the user about the corrupted configuration and let them back up the key, then try to delete it (older versions - simply ignore the corrupted configuration)
             {
                 char buf[1500];
-                _snprintf_s(buf, _TRUNCATE, LoadStr(IDS_CORRUPTEDCONFIGFOUND), root);
+                _snprintf_s(buf, _TRUNCATE, LoadStrU8(IDS_CORRUPTEDCONFIGFOUND), root);
                 LoadSaveToRegistryMutex.Leave();
 
                 MSGBOXEX_PARAMS params;
@@ -1562,8 +1562,8 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
   {MNTT_PE, 0
 };
 */
-                sprintf(aliasBtnNames, "%d\t%s\t%d\t%s", DIALOG_OK, LoadStr(IDS_CORRUPTEDCONFIGREMOVEBTN),
-                        DIALOG_CANCEL, LoadStr(IDS_SELLANGEXITBUTTON));
+                sprintf(aliasBtnNames, "%d\t%s\t%d\t%s", DIALOG_OK, LoadStrU8(IDS_CORRUPTEDCONFIGREMOVEBTN),
+                        DIALOG_CANCEL, LoadStrU8(IDS_SELLANGEXITBUTTON));
                 params.AliasBtnNames = aliasBtnNames;
                 if (SalMessageBoxEx(&params) == IDCANCEL)
                 {
@@ -3157,7 +3157,7 @@ BOOL CMainWindow::LoadConfig(BOOL importingOldConfig, const CCommandLineParams* 
         HKEY actKey;
         BOOL ret = TRUE;
 
-        IfExistSetSplashScreenText(LoadStr(IDS_STARTUP_CONFIG));
+        IfExistSetSplashScreenText(LoadStrU8(IDS_STARTUP_CONFIG));
 
         Configuration.ConfigVersion = 1; // this configuration is from version 1.52 or older
                                          //--- version
@@ -3460,24 +3460,24 @@ BOOL CMainWindow::LoadConfig(BOOL importingOldConfig, const CCommandLineParams* 
                                     path[1] == ':' && path[2] == '\\')
                                     memmove(DefaultDir[d2 - 'a'], path, dataLen);
                                 else
-                                    SalMessageBox(HWindow, LoadStr(IDS_UNEXPECTEDVALUE),
-                                                  LoadStr(IDS_ERRORLOADCONFIG), MB_OK | MB_ICONEXCLAMATION);
+                                    SalMessageBox(HWindow, LoadStrU8(IDS_UNEXPECTEDVALUE),
+                                                  LoadStrU8(IDS_ERRORLOADCONFIG), MB_OK | MB_ICONEXCLAMATION);
                             }
                             else
-                                SalMessageBox(HWindow, LoadStr(IDS_UNEXPECTEDVALUE),
-                                              LoadStr(IDS_ERRORLOADCONFIG), MB_OK | MB_ICONEXCLAMATION);
+                                SalMessageBox(HWindow, LoadStrU8(IDS_UNEXPECTEDVALUE),
+                                              LoadStrU8(IDS_ERRORLOADCONFIG), MB_OK | MB_ICONEXCLAMATION);
                         }
                         else
-                            SalMessageBox(HWindow, LoadStr(IDS_UNEXPECTEDVALUETYPE),
-                                          LoadStr(IDS_ERRORLOADCONFIG), MB_OK | MB_ICONEXCLAMATION);
+                            SalMessageBox(HWindow, LoadStrU8(IDS_UNEXPECTEDVALUETYPE),
+                                          LoadStrU8(IDS_ERRORLOADCONFIG), MB_OK | MB_ICONEXCLAMATION);
                     else
                         SalMessageBox(HWindow, GetErrorText(res),
-                                      LoadStr(IDS_ERRORLOADCONFIG), MB_OK | MB_ICONEXCLAMATION);
+                                      LoadStrU8(IDS_ERRORLOADCONFIG), MB_OK | MB_ICONEXCLAMATION);
                 }
             }
             else if (res != ERROR_FILE_NOT_FOUND)
                 SalMessageBox(HWindow, GetErrorText(res),
-                              LoadStr(IDS_ERRORLOADCONFIG), MB_OK | MB_ICONEXCLAMATION);
+                              LoadStrU8(IDS_ERRORLOADCONFIG), MB_OK | MB_ICONEXCLAMATION);
             CloseKey(actKey);
         }
         if (OpenKey(salamander, SALAMANDER_DEFDIRSLONG_REG, actKey)) // feature 525
@@ -3681,7 +3681,7 @@ BOOL CMainWindow::LoadConfig(BOOL importingOldConfig, const CCommandLineParams* 
 
         //---  user menu
 
-        IfExistSetSplashScreenText(LoadStr(IDS_STARTUP_USERMENU));
+        IfExistSetSplashScreenText(LoadStrU8(IDS_STARTUP_USERMENU));
 
         if (OpenKey(salamander, SALAMANDER_USERMENU_REG, actKey))
         {
@@ -3897,7 +3897,7 @@ BOOL CMainWindow::LoadConfig(BOOL importingOldConfig, const CCommandLineParams* 
             CloseKey(actKey);
         }
 
-        IfExistSetSplashScreenText(LoadStr(IDS_STARTUP_CONFIG));
+        IfExistSetSplashScreenText(LoadStrU8(IDS_STARTUP_CONFIG));
 
         //---  configuration
 

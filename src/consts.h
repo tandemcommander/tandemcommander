@@ -570,11 +570,12 @@ void SalMakeValidFileNameComponent(char* fileNameComponent);
 // are frozen (several plugin sinks are genuinely ANSI and render the ANSI
 // unit word correctly today). See
 // specs/067-fix-drive-info-encoding/contracts/number-format-encoding.md.
-char* PrintDiskSize(char* buf, const CQuadWord& size, int mode, BOOL u8 = FALSE);
+char* PrintDiskSize(char* buf, const CQuadWord& size, int mode, BOOL u8 = TRUE);
 
 // prevadi pocet sekund na retezec ("5 sec", "1 hr 34 min", atp.); 'buf' je
 // buffer pro vysledny text, musi byt velky aspon 100 znaku; 'secs' je pocet sekund;
 // vraci 'buf'
+// feature 546: code page, only for the old plug-in service; the core uses PrintTimeLeftU8
 char* PrintTimeLeft(char* buf, CQuadWord const& secs);
 // feature 527: the same as UTF-8, composed whole; FALSE and "" when it does not fit 'bufSize' or 'mode' is unknown
 BOOL PrintDiskSizeU8(char* buf, int bufSize, const CQuadWord& size, int mode);
@@ -926,18 +927,12 @@ BOOL IsFilePlaceholder(WIN32_FIND_DATA const* findData);
 BOOL SafeInvokeCommand(IContextMenu2* menu, CMINVOKECOMMANDINFO& ici);
 
 // pokud je 'hInstance' NULL, bude se cist z HLanguage; jinak z 'hInstance'
-char* LoadStr(int resID, HINSTANCE hInstance = NULL);   // taha string z resourcu
+char* LoadStrCodePage(int resID, HINSTANCE hInstance = NULL); // only for the services of older plug-ins (feature 546)
 WCHAR* LoadStrW(int resID, HINSTANCE hInstance = NULL); // taha wide-string z resourcu
 
-// feature 041: LoadStr() returns the string in the system ANSI code page,
-// because LoadStringA transcodes the UTF-16 resource. That is fine for the
-// many consumers that hand it straight to an ANSI Win32 API, but WRONG when
-// the text is concatenated with UTF-8 data (a file name, or a number carrying
-// the locale separator) and drawn through the UTF-8 path -- one ANSI byte made
-// the whole composed string invalid UTF-8. Use this variant there.
-// Converting LoadStr() itself was tried and rejected: it breaks every consumer
-// that still uses an ANSI display API (the Find dialog's list and status bar,
-// for instance), which is a far larger change than this defect warrants.
+// the text of a string as UTF-8: what every text the program shows is loaded with (feature 546; since
+// feature 041 for texts composed with names). All showing functions - saltextu8.h, winlib.h, SalMessageBox,
+// the dialogs, menus and tool bars - take UTF-8. A buffer for it needs three bytes for every UTF-16 unit.
 char* LoadStrU8(int resID, HINSTANCE hInstance = NULL);
 
 // feature 069 (F-P1-10): the module path as UTF-8, for the buffers whose
@@ -1009,9 +1004,9 @@ int ExpandPluralString(char* lpOut, int nOutMax, const char* lpFmt, int nParCoun
 // since feature 043). Plugins via CSalamanderGeneral keep the ANSI default --
 // the API's output bytes are frozen (feature 067).
 int ExpandPluralFilesDirs(char* lpOut, int nOutMax, int files, int dirs,
-                          int mode, BOOL forDlgCaption, BOOL u8 = FALSE);
+                          int mode, BOOL forDlgCaption, BOOL u8 = TRUE);
 int ExpandPluralBytesFilesDirs(char* lpOut, int nOutMax, const CQuadWord& selectedBytes,
-                               int files, int dirs, BOOL useSubTexts, BOOL u8 = FALSE);
+                               int files, int dirs, BOOL useSubTexts, BOOL u8 = TRUE);
 // feature 527: the same two as UTF-8, composed whole; 0 and "" when the text does not fit 'bufSize' (or 'mode' is unknown)
 int ExpandPluralFilesDirsU8(char* buf, int bufSize, int files, int dirs, int mode, BOOL forDlgCaption);
 int ExpandPluralBytesFilesDirsU8(char* buf, int bufSize, const CQuadWord& selectedBytes, int files, int dirs, BOOL useSubTexts);
@@ -2714,9 +2709,8 @@ int GetIndexForDrvText(CPluginFSInterfaceEncapsulation** fsList, int count,
 // existujici zahodi
 BOOL GetShortcutOverlay();
 
-// vraci textovou podobou 'hotKey' (LOBYTE=vk, HIBYTE=mods), 'buff' musi mit nejmene 50 znaku
-void GetHotKeyText(WORD hotKey, char* buff);
-// feature 527: the same as UTF-8 (the names of the keys are taken from Windows as UTF-16); FALSE and "" when it does not fit
+// feature 527: the text of 'hotKey' (LOBYTE=vk, HIBYTE=mods) as UTF-8 (the names of the keys are taken from Windows as
+// UTF-16); FALSE and "" when it does not fit
 BOOL GetHotKeyTextU8(WORD hotKey, char* buf, int bufSize);
 
 // vraci bits per pixel displeje

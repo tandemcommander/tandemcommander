@@ -243,7 +243,7 @@ void CStatusWindow::BuildHotTrackItems()
             if (TextW != NULL)
                 GetTextExtentExPointW(dc, TextW, TextLenW, 0, NULL, AlpDX, &s);
             else
-                GetTextExtentExPoint(dc, Text, TextLen, 0, NULL, AlpDX, &s);
+                SalGetTextExtentExPointAcp(dc, Text, TextLen, 0, NULL, AlpDX, &s);
 
             if (FilesWindow->Is(ptDisk) || FilesWindow->Is(ptZIPArchive))
             {
@@ -344,7 +344,7 @@ void CStatusWindow::BuildHotTrackItems()
             if (TextW != NULL)
                 GetTextExtentExPointW(dc, TextW, TextLenW, 0, NULL, AlpDX, &s);
             else
-                GetTextExtentExPoint(dc, Text, TextLen, 0, NULL, AlpDX, &s);
+                SalGetTextExtentExPointAcp(dc, Text, TextLen, 0, NULL, AlpDX, &s);
 
             DWORD len = TextLen;
             DWORD i;
@@ -734,7 +734,7 @@ void CStatusWindow::DrawTextSeg(HDC dc, int x, int y, int offset, int count)
     if (TextW != NULL)
         ExtTextOutW(dc, x, y, 0, NULL, TextW + offset, count, NULL);
     else
-        ExtTextOut(dc, x, y, 0, NULL, Text + offset, count, NULL);
+        SalTextOutU8(dc, x, y, Text + offset, count);
 }
 
 void CStatusWindow::DrawEllipsis(HDC dc, int x, int y)
@@ -743,7 +743,7 @@ void CStatusWindow::DrawEllipsis(HDC dc, int x, int y)
     if (TextW != NULL)
         ExtTextOutW(dc, x, y, 0, NULL, L"...", 3, NULL);
     else
-        ExtTextOut(dc, x, y, 0, NULL, "...", 3, NULL);
+        ExtTextOutW(dc, x, y, 0, NULL, L"...", 3, NULL);
 }
 
 void CStatusWindow::GetHotText(char* buffer, int bufSize)
@@ -982,7 +982,7 @@ void CStatusWindow::Paint(HDC hdc, BOOL highlightText, BOOL highlightHotTrackOnl
                 if (SizeW != NULL)
                     GetTextExtentPoint32W(dc, SizeW, (int)wcslen(SizeW), &s);
                 else
-                    SalGetTextExtentPoint32Acp(dc, Size, (int)strlen(Size), &s);
+                    SalGetTextExtentPoint32U8(dc, Size, (int)strlen(Size), &s);
                 if (tmpR.right - tmpR.left < s.cx)
                     goto SKIP_MEASURING; // Size text does not fit either - abort measuring
 
@@ -1314,7 +1314,7 @@ void CStatusWindow::Paint(HDC hdc, BOOL highlightText, BOOL highlightHotTrackOnl
             if (SizeW != NULL)
                 ExtTextOutW(dc, SizeRect.left, textY, 0, NULL, SizeW, (UINT)wcslen(SizeW), NULL);
             else
-                SalExtTextOutAcp(dc, SizeRect.left, textY, 0, NULL, Size, (UINT)strlen(Size));
+                SalExtTextOutU8(dc, SizeRect.left, textY, 0, NULL, Size, (UINT)strlen(Size));
             if (hOldFont != NULL)
                 SelectObject(dc, hOldFont);
         }
@@ -1900,7 +1900,7 @@ CStatusWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
         case 2:
         {
-            lstrcpy(text, LoadStr(IDS_PANELFILTER));
+            lstrcpy(text, LoadStrU8(IDS_PANELFILTER));
             break;
         }
 
@@ -1919,9 +1919,9 @@ CStatusWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         {
             char* str;
             if (Border == blTop && WholeTextVisible)
-                str = LoadStr(IDS_TRIM_DRAG_PATH);
+                str = LoadStrU8(IDS_TRIM_DRAG_PATH);
             else if (Border == blBottom && WholeTextVisible)
-                str = LoadStr(IDS_COPY_DRAG_TEXT);
+                str = LoadStrU8(IDS_COPY_DRAG_TEXT);
             else
                 str = Text;
             if (str == NULL)
@@ -1939,19 +1939,19 @@ CStatusWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
         case 5:
         {
-            lstrcpy(text, LoadStr(IDS_DIRHISTORY));
+            lstrcpy(text, LoadStrU8(IDS_DIRHISTORY));
             break;
         }
 
         case 6:
         {
-            lstrcpy(text, LoadStr(IDS_FREESPACE));
+            lstrcpy(text, LoadStrU8(IDS_FREESPACE));
             break;
         }
 
         case 7:
         {
-            lstrcpy(text, LoadStr(IDS_ZOOMPANEL));
+            lstrcpy(text, LoadStrU8(IDS_ZOOMPANEL));
             break;
         }
 
@@ -2477,7 +2477,7 @@ CStatusWindow::CreateDragImage(const char* text, int& dxHotspot, int& dyHotspot,
     if (textW != NULL)
         GetTextExtentPoint32W(hDC, textW, textLenW, &sz);
     else
-        SalGetTextExtentPoint32Acp(hDC, text, textLen, &sz);
+        SalGetTextExtentPoint32U8(hDC, text, textLen, &sz);
     // feature 101: the image is at most as wide as the monitor (and never over 4,096 px) - the text of
     // a dragged component of a very long path measured about 280,000 px, and the shared ItemBitmap
     // was enlarged to that for the rest of the session; a cut text gets an ellipsis in the middle
@@ -2520,7 +2520,7 @@ CStatusWindow::CreateDragImage(const char* text, int& dxHotspot, int& dyHotspot,
     if (textW != NULL)
         DrawTextW(hDC, textW, textLenW, &r, DT_LEFT | DT_SINGLELINE | DT_VCENTER | DT_NOPREFIX | ellipsis);
     else
-        SalDrawTextAcp(hDC, text, textLen, &r, DT_LEFT | DT_SINGLELINE | DT_VCENTER | DT_NOPREFIX | ellipsis);
+        SalDrawTextU8(hDC, text, textLen, &r, DT_LEFT | DT_SINGLELINE | DT_VCENTER | DT_NOPREFIX | ellipsis);
     if (textW != NULL)
         free(textW);
     SetTextColor(hDC, oldTextColor);

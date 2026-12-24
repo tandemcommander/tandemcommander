@@ -25,6 +25,9 @@
 
 #include "winlib.h"
 #include "salwintext.h" // feature 465: number fields read whole and terminated
+#if defined(INSIDE_SALAMANDER) && !defined(_UNICODE)
+#include "saltextu8.h" // feature 546
+#endif
 
 // opatreni proti runtime check failure v debug verzi: puvodni verze makra pretypovava rgb na WORD,
 // takze hlasi ztratu dat (RED slozky)
@@ -56,7 +59,11 @@ int (*WinLibMessageBoxHook)(HWND hParent, LPCTSTR lpText, LPCTSTR lpCaption, UIN
 static int WinLibShowMessageBox(HWND hParent, LPCTSTR lpText, LPCTSTR lpCaption, UINT uType)
 {
     return WinLibMessageBoxHook != NULL ? WinLibMessageBoxHook(hParent, lpText, lpCaption, uType)
+#if defined(INSIDE_SALAMANDER) && !defined(_UNICODE)
+                                        : SalWinMessageBoxU8(hParent, lpText, lpCaption, uType);
+#else
                                         : MessageBox(hParent, lpText, lpCaption, uType);
+#endif
 }
 
 //
@@ -144,7 +151,11 @@ HWND CWindow::CreateEx(DWORD dwExStyle,        // extended window style
                        HINSTANCE hinst,        // handle of application instance
                        LPVOID lpvParam)        // ukazatel na objekt vytvareneho okna
 {
+#if defined(INSIDE_SALAMANDER) && !defined(_UNICODE)
+    HWND hWnd = SalCreateWindowExU8(dwExStyle, // feature 546: the title may be UTF-8 or code-page text
+#else
     HWND hWnd = CreateWindowEx(dwExStyle,
+#endif
                                lpszClassName,
                                lpszWindowName,
                                dwStyle,
@@ -338,6 +349,10 @@ void CWindow::DetachWindow()
 LRESULT
 CWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
+#if defined(INSIDE_SALAMANDER) && !defined(_UNICODE)
+    if (uMsg >= 0xC000 && uMsg == SalSetTextWMessage() && !UnicodeWnd) // feature 546: a text for a code-page subclass
+        return SalOnSetTextW(DefWndProc, HWindow, wParam, lParam);
+#endif
     switch (uMsg)
     {
     case WM_HELP:
@@ -1063,20 +1078,13 @@ void CTransferInfo::EditLine(int ctrlID, TCHAR* buffer, DWORD bufferSizeInChars,
         {
 #if defined(INSIDE_SALAMANDER) && !defined(_UNICODE)
             // feature 004: narrow buffers carry UTF-8 - set the control as wide
-            // text so accented/Unicode names survive; A fallback for invalid UTF-8
-            WCHAR* w = SalU8ToWAlloc(buffer);
-            if (w != NULL)
-            {
-                SendMessageW(HWindow, EM_LIMITTEXT, bufferSizeInChars - 1, 0);
-                SendMessageW(HWindow, WM_SETTEXT, 0, (LPARAM)w);
-                free(w);
-                if (select)
-                    SendMessage(HWindow, EM_SETSEL, 0, -1);
-                break;
-            }
-#endif // INSIDE_SALAMANDER && !_UNICODE
+            // text so accented/Unicode names survive; a text that is not UTF-8 is read in the code page
+            SendMessageW(HWindow, EM_LIMITTEXT, bufferSizeInChars - 1, 0);
+            SalSendTextU8(HWindow, WM_SETTEXT, 0, buffer);
+#else  // INSIDE_SALAMANDER && !_UNICODE
             SendMessage(HWindow, EM_LIMITTEXT, bufferSizeInChars - 1, 0);
             SendMessage(HWindow, WM_SETTEXT, 0, (LPARAM)buffer);
+#endif // INSIDE_SALAMANDER && !_UNICODE
             if (select)
                 SendMessage(HWindow, EM_SETSEL, 0, -1);
             break;
@@ -1137,29 +1145,11 @@ void CTransferInfo::EditLine(int ctrlID, TCHAR* buffer, DWORD bufferSizeInChars,
 
 BOOL SalSetWindowTextU8(HWND hWnd, const char* u8Text)
 {
-    if (u8Text == NULL)
-        u8Text = "";
-    WCHAR* w = SalU8ToWAlloc(u8Text);
-    if (w != NULL)
-    {
-        BOOL ret = SalSetWindowTitleW(hWnd, w); // feature 100: SetWindowTextW + a code-page window's title kept exact
-        free(w);
-        return ret;
-    }
-    if (GetACP() == CP_UTF8)
-    {
-        // feature 464: under the UTF-8 code page these bytes are legacy code-page
-        // text (the copyright sign compiled on the build machine, ...); the A call
-        // would show U+FFFD for them
-        w = SalAcpToWDisplayAlloc(u8Text);
-        if (w != NULL)
-        {
-            BOOL ret = SalSetWindowTitleW(hWnd, w);
-            free(w);
-            return ret;
-        }
-    }
-    return SetWindowText(hWnd, u8Text); // not valid UTF-8 (transitional): keep the legacy path
+    // feature 546: text that is not UTF-8 (older plug-ins) is read in the code page (feature 464: under
+    // the UTF-8 code page in the legacy one); a child window with a code-page procedure gets the text
+    // by SalSetTextWMessage
+    CSalShownText w(u8Text);
+    return SalSetChildTextW(hWnd, w.Text) || SalSetWindowTitleW(hWnd, w.Text);
 }
 
 // feature 100: see winlib.h; the plug-ins' copy is SplSetWindowTitleW in splunicode.h
@@ -1282,83 +1272,33 @@ int SalGetDlgItemTextU8(HWND hDlg, int ctrlID, char* u8Buf, int u8BufSize)
 
 LRESULT SalComboAddStringU8(HWND combo, const char* u8Text)
 {
-    if (u8Text == NULL)
-        u8Text = "";
-    WCHAR* w = SalU8ToWAlloc(u8Text);
-    if (w != NULL)
-    {
-        LRESULT ret = SendMessageW(combo, CB_ADDSTRING, 0, (LPARAM)w);
-        free(w);
-        return ret;
-    }
-    return SendMessage(combo, CB_ADDSTRING, 0, (LPARAM)u8Text); // not valid UTF-8: legacy path
+    return SalSendTextU8(combo, CB_ADDSTRING, 0, u8Text);
 }
 
 BOOL SalInsertMenuItemU8(HMENU menu, UINT item, BOOL byPosition, const MENUITEMINFOA* mi, const char* u8Text)
 {
-    if (u8Text == NULL)
-        u8Text = "";
-    WCHAR* w = SalU8ToWAlloc(u8Text);
-    if (w != NULL)
-    {
-        MENUITEMINFOW miW;
-        memcpy(&miW, mi, sizeof(MENUITEMINFOW)); // A/W structs share the layout; only the text pointer differs
-        miW.dwTypeData = w;
-        BOOL ret = InsertMenuItemW(menu, item, byPosition, &miW);
-        free(w);
-        return ret;
-    }
-    MENUITEMINFOA miA = *mi; // not valid UTF-8: legacy path
-    miA.dwTypeData = (char*)u8Text;
-    return InsertMenuItemA(menu, item, byPosition, &miA);
+    MENUITEMINFOA m = *mi;
+    m.dwTypeData = (char*)(u8Text != NULL ? u8Text : "");
+    return SalInsertMenuItemInfoU8(menu, item, byPosition, &m);
 }
 
 LRESULT SalListBoxAddStringU8(HWND listbox, const char* u8Text)
 {
-    if (u8Text == NULL)
-        u8Text = "";
-    WCHAR* w = SalU8ToWAlloc(u8Text);
-    if (w != NULL)
-    {
-        LRESULT ret = SendMessageW(listbox, LB_ADDSTRING, 0, (LPARAM)w);
-        free(w);
-        return ret;
-    }
-    return SendMessage(listbox, LB_ADDSTRING, 0, (LPARAM)u8Text); // not valid UTF-8: legacy path
+    return SalSendTextU8(listbox, LB_ADDSTRING, 0, u8Text);
 }
 
 void SalListViewSetItemTextU8(HWND lv, int item, int subItem, const char* u8Text)
 {
-    if (u8Text == NULL)
-        u8Text = "";
-    WCHAR* w = SalU8ToWAlloc(u8Text);
-    if (w != NULL)
-    {
-        LVITEMW lvi;
-        lvi.iSubItem = subItem;
-        lvi.pszText = w;
-        SendMessageW(lv, LVM_SETITEMTEXTW, (WPARAM)item, (LPARAM)&lvi);
-        free(w);
-        return;
-    }
-    LVITEMA lvi; // not valid UTF-8: legacy path
+    LVITEMW lvi = {0};
     lvi.iSubItem = subItem;
-    lvi.pszText = (char*)u8Text;
-    SendMessageA(lv, LVM_SETITEMTEXTA, (WPARAM)item, (LPARAM)&lvi);
+    CSalShownItemText w(u8Text != NULL ? u8Text : ""); // LPSTR_TEXTCALLBACK stays
+    lvi.pszText = w.Item;
+    SendMessageW(lv, LVM_SETITEMTEXTW, (WPARAM)item, (LPARAM)&lvi);
 }
 
 void SalStatusSetTextU8(HWND statusBar, int part, const char* u8Text)
 {
-    if (u8Text == NULL)
-        u8Text = "";
-    WCHAR* w = SalU8ToWAlloc(u8Text);
-    if (w != NULL)
-    {
-        SendMessageW(statusBar, SB_SETTEXTW, (WPARAM)part, (LPARAM)w);
-        free(w);
-        return;
-    }
-    SendMessageA(statusBar, SB_SETTEXTA, (WPARAM)part, (LPARAM)u8Text); // not valid UTF-8: legacy path
+    SalStatusSetPartU8(statusBar, (WPARAM)part, u8Text);
 }
 
 #endif // INSIDE_SALAMANDER && !_UNICODE
@@ -1420,7 +1360,7 @@ void CTransferInfo::EditLine(int ctrlID, double& value, TCHAR* format, BOOL sele
         {
             SendMessage(HWindow, EM_LIMITTEXT, 30, 0);
             _stprintf_s(buff, format, value);
-            SendMessage(HWindow, WM_SETTEXT, 0, (LPARAM)buff);
+            SendMessage(HWindow, WM_SETTEXT, 0, (LPARAM)buff); // code-page text: the digits of a number
             if (select)
                 SendMessage(HWindow, EM_SETSEL, 0, -1);
             break;
@@ -1487,7 +1427,7 @@ void CTransferInfo::EditLine(int ctrlID, int& value, BOOL select)
         {
             SendMessage(HWindow, EM_LIMITTEXT, 15, 0);
             _itot_s(value, buff, 10);
-            SendMessage(HWindow, WM_SETTEXT, 0, (LPARAM)buff);
+            SendMessage(HWindow, WM_SETTEXT, 0, (LPARAM)buff); // code-page text: the digits of a number
             if (select)
                 SendMessage(HWindow, EM_SETSEL, 0, -1);
             break;
@@ -1539,7 +1479,7 @@ void CTransferInfo::EditLine(int ctrlID, __int64& value, BOOL select, BOOL unsig
             else
                 _i64tot_s(value, buff, _countof(buff), hexMode ? 16 : 10);
             CharUpper(buff);
-            SendMessage(HWindow, WM_SETTEXT, 0, (LPARAM)buff);
+            SendMessage(HWindow, WM_SETTEXT, 0, (LPARAM)buff); // code-page text: the digits of a number
             if (select)
                 SendMessage(HWindow, EM_SETSEL, 0, -1);
             break;

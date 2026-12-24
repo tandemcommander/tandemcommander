@@ -185,7 +185,7 @@ private:
             throw std::bad_alloc(); // nothing is deleted without the question
         MayBeReplaced = TRUE;
         Asked = TRUE;
-        int res = SalMessageBox(Parent, text.Get(), LoadStr(IDS_QUESTION), MB_YESNOCANCEL | MB_ICONQUESTION);
+        int res = SalMessageBox(Parent, text.Get(), LoadStrU8(IDS_QUESTION), MB_YESNOCANCEL | MB_ICONQUESTION);
         if (IsWindow(Parent))
             UpdateWindow(Parent);
         return res == IDYES || res == IDNO ? res : IDCANCEL;

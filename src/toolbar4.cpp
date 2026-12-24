@@ -1116,7 +1116,7 @@ BOOL CMainToolBar::FillTII(int tbbeIndex, TLBI_ITEM_INFO2* tii, BOOL fillName)
         }
         if (fillName)
         {
-            tii->Name = LoadStr(ToolBarButtons[tbbeIndex].ToolTipResID);
+            tii->Name = LoadStrU8(ToolBarButtons[tbbeIndex].ToolTipResID);
             // retezec bude orezan, proto muzeme operaci provest nad bufferem z LoadStr
             PrepareToolTipText(tii->Name, TRUE);
         }
@@ -1209,7 +1209,7 @@ void CMainToolBar::OnGetToolTip(LPARAM lParam)
                     strcpy(tail, p);
                 else
                     p = tt->Buffer + strlen(tt->Buffer);
-                sprintf(p, " (%s)%s", LoadStr(IDS_PASTE_CHANGE_DIRECTORY), tail);
+                sprintf(p, " (%s)%s", LoadStrU8(IDS_PASTE_CHANGE_DIRECTORY), tail);
             }
         }
         PrepareToolTipText(tt->Buffer, FALSE);
@@ -1408,7 +1408,7 @@ BOOL CBottomToolBar::InitDataResRow(CBottomTBStateEnum state, int textResID)
 {
     CALL_STACK_MESSAGE2("CBottomToolBar::InitDataResRow(, %d)", textResID);
     char buff[BOTTOMTB_TEXT_MAX * 12];
-    lstrcpyn(buff, LoadStr(textResID), BOTTOMTB_TEXT_MAX * 12);
+    lstrcpyn(buff, LoadStrU8(textResID), BOTTOMTB_TEXT_MAX * 12);
 
     int index = 0;
     const char* begin = buff;
@@ -1502,7 +1502,7 @@ BOOL CBottomToolBar::SetMaxItemWidths()
             }
             else
             {
-                SalDrawTextAcp(CacheBitmap->HMemDC, text, textLen,
+                SalDrawTextU8(CacheBitmap->HMemDC, text, textLen,
                          &r, DT_NOCLIP | DT_LEFT | DT_SINGLELINE | DT_NOPREFIX | DT_CALCRECT);
             }
             if (r.right > maxWidth)
@@ -1602,7 +1602,7 @@ void CBottomToolBar::OnGetToolTip(LPARAM lParam)
     int tbbeIndex = tt->CustomData;
     if (tbbeIndex < TBBE_TERMINATOR)
     {
-        lstrcpy(tt->Buffer, LoadStr(ToolBarButtons[tbbeIndex].ToolTipResID));
+        lstrcpy(tt->Buffer, LoadStrU8(ToolBarButtons[tbbeIndex].ToolTipResID));
         PrepareToolTipText(tt->Buffer, TRUE);
     }
 }

@@ -153,7 +153,7 @@ BOOL CFilesMap::CreateMap()
                     if (wLen >= 0)
                         GetTextExtentPoint32W(dc, wbuf, wLen, &sz);
                     else // invalid UTF-8 or s == NULL: keep the byte-wise call
-                        SalGetTextExtentPoint32Acp(dc, s, len, &sz);
+                        SalGetTextExtentPoint32U8(dc, s, len, &sz);
                     width += sz.cx + 4;
 
                     if (Panel->GetViewMode() == vmDetailed && width > (int)Panel->Columns[0].Width - 1)

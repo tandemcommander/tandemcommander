@@ -638,7 +638,7 @@ int ExpandPluralString(char* lpOut, int nOutMax, const char* lpFmt, int nParCoun
 static int ExpandPluralFilesDirsAux(char* lpOut, int nOutMax, int files, int dirs, int mode, BOOL forDlgCaption, BOOL u8, BOOL whole)
 {
     // feature 041: the information line needs the template in UTF-8 (see consts.h)
-    char* (*loadStr)(int, HINSTANCE) = u8 ? LoadStrU8 : LoadStr;
+    char* (*loadStr)(int, HINSTANCE) = u8 ? LoadStrU8 : LoadStrCodePage;
     static int form[2][3][3] =
         {
             {{IDS_PLURAL_X_FILES, IDS_PLURAL_X_DIRS, IDS_PLURAL_X_FILES_Y_DIRS},
@@ -655,8 +655,8 @@ static int ExpandPluralFilesDirsAux(char* lpOut, int nOutMax, int files, int dir
         nOutMax = _countof(expanded);
     else
     {
-        if (nOutMax > 200)
-            nOutMax = 200;
+        if (nOutMax > (u8 ? _countof(expanded) : 200)) // the old service: at most 200
+            nOutMax = u8 ? _countof(expanded) : 200;
         nOutMax -= 20; // make room for the numbers of files and dirs
     }
 
@@ -705,7 +705,7 @@ int ExpandPluralFilesDirsU8(char* buf, int bufSize, int files, int dirs, int mod
 static int ExpandPluralBytesFilesDirsAux(char* lpOut, int nOutMax, const CQuadWord& selectedBytes, int files, int dirs, BOOL useSubTexts, BOOL u8, BOOL whole)
 {
     // feature 041: the information line needs the template in UTF-8 (see consts.h)
-    char* (*loadStr)(int, HINSTANCE) = u8 ? LoadStrU8 : LoadStr;
+    char* (*loadStr)(int, HINSTANCE) = u8 ? LoadStrU8 : LoadStrCodePage;
     char expanded[PLURAL_TEMPLATE_SIZE];
     char number[50];
     if (whole)
@@ -1192,7 +1192,7 @@ void ShowClipboardCopyError(HWND hParent, DWORD err)
     if (err == ERROR_SUCCESS)
         err = ERROR_GEN_FAILURE;
     char title[200];
-    SalMenuLabelToTitle(title, sizeof(title), LoadStr(IDS_COPYTOCLIPBOARD));
+    SalMenuLabelToTitle(title, sizeof(title), LoadStrU8(IDS_COPYTOCLIPBOARD));
     // encoding-check: allow missed-twin - the system's text alone, under the copy command's name
     SalMessageBox(hParent, GetErrorText(err), title, MB_OK | MB_ICONEXCLAMATION);
 }
@@ -1313,7 +1313,7 @@ BOOL CopyTextToClipboardW(const wchar_t* text, int textLen, BOOL showEcho, HWND 
         if (err != ERROR_SUCCESS)
             ShowClipboardCopyError(hEchoParent, err); // feature 121: the title without the menu's '&'
         else
-            SalMessageBox(hEchoParent, LoadStr(IDS_TEXTCOPIED), LoadStr(IDS_INFOTITLE),
+            SalMessageBox(hEchoParent, LoadStrU8(IDS_TEXTCOPIED), LoadStrU8(IDS_INFOTITLE),
                           MB_OK | MB_ICONINFORMATION);
     }
     SetLastError(err); // feature 121: the caller can report the reason (a copy command's failure was silent)
@@ -1450,7 +1450,7 @@ BOOL CopyTextToClipboard(const char* text, int textLen, BOOL showEcho, HWND hEch
         if (err != ERROR_SUCCESS)
             ShowClipboardCopyError(hEchoParent, err); // feature 121: the title without the menu's '&'
         else
-            SalMessageBox(hEchoParent, LoadStr(IDS_TEXTCOPIED), LoadStr(IDS_INFOTITLE),
+            SalMessageBox(hEchoParent, LoadStrU8(IDS_TEXTCOPIED), LoadStrU8(IDS_INFOTITLE),
                           MB_OK | MB_ICONINFORMATION);
     }
     SetLastError(err); // feature 121: the caller can report the reason (a copy command's failure was silent)
@@ -1524,7 +1524,7 @@ static BOOL CopyHTextToClipboardEx(HGLOBAL hGlobalText, int textLen, BOOL showEc
         if (err != ERROR_SUCCESS)
             ShowClipboardCopyError(hEchoParent, err); // feature 121: the title without the menu's '&'
         else
-            SalMessageBox(hEchoParent, LoadStr(IDS_TEXTCOPIED), LoadStr(IDS_INFOTITLE),
+            SalMessageBox(hEchoParent, LoadStrU8(IDS_TEXTCOPIED), LoadStrU8(IDS_INFOTITLE),
                           MB_OK | MB_ICONINFORMATION);
     }
     SetLastError(err); // feature 121: the caller can report the reason (a copy command's failure was silent)
@@ -1656,7 +1656,7 @@ void WINAPI InternalGetDate()
         if (!FileTimeToLocalFileTime(&TransferFileData->LastWrite, &InternalColumnFT) ||
             !FileTimeToSystemTime(&InternalColumnFT, &InternalColumnST))
         {
-            TransferLen = sprintf(TransferBuffer, LoadStr(IDS_INVALID_DATEORTIME));
+            TransferLen = sprintf(TransferBuffer, LoadStrU8(IDS_INVALID_DATEORTIME));
             return;
         }
         TransferRowData |= 0x00000001;
@@ -1673,7 +1673,7 @@ void WINAPI InternalGetDateOnlyForDisk()
         if (!FileTimeToLocalFileTime(&TransferFileData->LastWrite, &InternalColumnFT) ||
             !FileTimeToSystemTime(&InternalColumnFT, &InternalColumnST))
         {
-            TransferLen = sprintf(TransferBuffer, LoadStr(IDS_INVALID_DATEORTIME));
+            TransferLen = sprintf(TransferBuffer, LoadStrU8(IDS_INVALID_DATEORTIME));
             return;
         }
         TransferRowData |= 0x00000001;
@@ -1698,7 +1698,7 @@ void WINAPI InternalGetTime()
         if (!FileTimeToLocalFileTime(&TransferFileData->LastWrite, &InternalColumnFT) ||
             !FileTimeToSystemTime(&InternalColumnFT, &InternalColumnST))
         {
-            TransferLen = sprintf(TransferBuffer, LoadStr(IDS_INVALID_DATEORTIME));
+            TransferLen = sprintf(TransferBuffer, LoadStrU8(IDS_INVALID_DATEORTIME));
             return;
         }
         TransferRowData |= 0x00000001;
@@ -1715,7 +1715,7 @@ void WINAPI InternalGetTimeOnlyForDisk()
         if (!FileTimeToLocalFileTime(&TransferFileData->LastWrite, &InternalColumnFT) ||
             !FileTimeToSystemTime(&InternalColumnFT, &InternalColumnST))
         {
-            TransferLen = sprintf(TransferBuffer, LoadStr(IDS_INVALID_DATEORTIME));
+            TransferLen = sprintf(TransferBuffer, LoadStrU8(IDS_INVALID_DATEORTIME));
             return;
         }
         TransferRowData |= 0x00000001;
@@ -1775,7 +1775,7 @@ int WINAPI InternalGetPluginIconIndex()
 // CSalamanderView
 //
 
-CSalamanderView::CSalamanderView(CFilesWindow* panel)
+CSalamanderView::CSalamanderView(CFilesWindow* panel) : OldColumns(10, 10)
 {
     Panel = panel;
     Panel->GetPluginIconIndex = InternalGetPluginIconIndex;
@@ -1844,10 +1844,65 @@ int CSalamanderView::GetColumnsCount()
     return Panel->Columns.Count;
 }
 
+BOOL CSalamanderView::OldPlugin()
+{
+    return Panel->PluginData.NotEmpty() && Panel->PluginData.GetBuiltForVersion() < 113;
+}
+
+// the texts of a standard column (UTF-8 since feature 546) in the code page; 'text' may hold two texts one
+// after the other (Name + Ext), both are converted
+static void ColumnTextToCodePage(char* text, int size)
+{
+    char src[COLUMN_NAME_MAX + COLUMN_DESCRIPTION_MAX]; // larger than any of the two texts
+    if (size > _countof(src))
+        return;
+    memcpy(src, text, size);
+    src[size - 1] = 0;
+    const char* s = src;
+    int used = 0;
+    for (int part = 0; part < 2 && used < size - 1; part++)
+    {
+        int written = WideCharToMultiByte(CP_ACP, 0, CSalShownText(s).Text, -1, text + used, size - used - 1, NULL, NULL);
+        if (written <= 0)
+            break; // cannot be longer than in UTF-8
+        used += written;
+        s += strlen(s) + 1;
+        if (s >= src + size || *s == 0)
+            break;
+    }
+    text[used] = 0; // two nulls at the end
+}
+
 const CColumn*
 CSalamanderView::GetColumn(int index)
 {
-    return (index >= 0 && index < Panel->Columns.Count) ? &Panel->Columns[index] : NULL;
+    if (index < 0 || index >= Panel->Columns.Count)
+        return NULL;
+    if (!OldPlugin())
+        return &Panel->Columns[index];
+    // a plug-in built before interface 113 gets the names of the standard columns in the code page, as always
+    while (OldColumns.Count > Panel->Columns.Count)
+        OldColumns.Delete(OldColumns.Count - 1);
+    for (int i = 0; i < Panel->Columns.Count; i++)
+    {
+        CColumn column = Panel->Columns[i];
+        if (column.ID != COLUMN_ID_CUSTOM)
+        {
+            ColumnTextToCodePage(column.Name, _countof(column.Name));
+            ColumnTextToCodePage(column.Description, _countof(column.Description));
+        }
+        if (i < OldColumns.Count)
+            OldColumns[i] = column;
+        else
+            OldColumns.Add(column);
+        if (!OldColumns.IsGood())
+        {
+            TRACE_E(LOW_MEMORY);
+            OldColumns.ResetState();
+            return &Panel->Columns[index];
+        }
+    }
+    return &OldColumns[index];
 }
 
 BOOL CSalamanderView::InsertColumn(int index, const CColumn* column)
@@ -1906,8 +1961,8 @@ BOOL CSalamanderView::InsertStandardColumn(int index, DWORD id)
     {
         CColumn column;
         column.CustomData = 0;
-        lstrcpy(column.Name, LoadStr(item->NameResID));
-        lstrcpy(column.Description, LoadStr(item->DescResID));
+        lstrcpy(column.Name, LoadStrU8(item->NameResID));
+        lstrcpy(column.Description, LoadStrU8(item->DescResID));
         column.GetText = item->GetText;
         column.SupportSorting = item->SupportSorting;
         column.LeftAlignment = item->LeftAlignment;

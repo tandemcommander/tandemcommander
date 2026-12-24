@@ -120,7 +120,7 @@ static void PluginReq111Compare(const CSalPlugReq111& r)
     int index;
     if (!Plugins.FindDLL("filecomp\\filecomp.spl", index))
     {
-        SalMessageBox(MainWindow->HWindow, LoadStr(IDS_PLUGREQ111_NOFILECOMP), LoadStr(IDS_ERRORTITLE),
+        SalMessageBox(MainWindow->HWindow, LoadStrU8(IDS_PLUGREQ111_NOFILECOMP), LoadStrU8(IDS_ERRORTITLE),
                       MB_OK | MB_ICONEXCLAMATION);
         return;
     }
@@ -152,7 +152,7 @@ static void PluginReq111Compare(const CSalPlugReq111& r)
     else
     {
         DWORD err = GetLastError();
-        SalMessageBox(MainWindow->HWindow, GetErrorText(err), LoadStr(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+        SalMessageBox(MainWindow->HWindow, GetErrorText(err), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
     }
 }
 

@@ -980,7 +980,7 @@ BOOL CMenuPopup::FillMenuHandle(HMENU hMenu)
         mii.fType = MFT_STRING;
         mii.wID = item->ID;
         mii.dwTypeData = item->String;
-        if (!InsertMenuItem(hMenu, i, TRUE, &mii))
+        if (!SalInsertMenuItemInfoU8(hMenu, i, TRUE, &mii))
         {
             TRACE_E("InsertMenuItem failed");
             return FALSE;
