@@ -33,6 +33,9 @@
 - Q: Are texts translated by people changed? → A: only where one is wrong: another meaning than today's English, a lost letter, a placeholder, or a text cut in its window (autonomous run: conservative)
 - Q: What does the program say about the origin of the languages? → A: nothing changes: Ukrainian names machine translation as its author, the credits of the Russian and Chinese translators stay; no start-up box (autonomous run: item, "stays true")
 - Q: Which higher scaling is tested? → A: 150 %, and 200 % where the text of a dialog is measured (autonomous run: conservative)
+- Q: "21 files" in Russian and Ukrainian takes the form of "1 file" (21 файл, 22 файла); the program picks the form by "up to 1 / up to 4 / more" and shows "21 файлов". Is that changed? → A: yes, the program picks the form by the rule of the language for these two; other languages keep theirs (autonomous run: item, "plural forms are right")
+- Q: Does the installer offer the three languages, too? → A: Russian and Ukrainian, for which the installer tool brings its texts, are added to its languages; Chinese only if the tool brings them - Romanian is missing there for the same reason (autonomous run: item, conservative)
+- Q: What do readers of the texts correct? → A: another meaning, a wrong or inconsistent term, a text left in English, a grammar error, a broken plural; style is left alone (autonomous run: conservative)
 - Q: Which plug-ins count? → A: the 21 that are on in `plugins.cfg` (the maintainer's decision, item Decisions)
 
 ## User Scenarios & Testing *(mandatory)*
@@ -134,7 +137,7 @@ Whoever reads the documentation learns the right number of languages.
   the wording is changed.
 - **FR-009**: No text of the three languages MUST overrun or be cut by a buffer of the program or a plug-in.
 - **FR-010**: Where the program chooses a font itself, the font MUST show Chinese letters.
-- **FR-011**: The plural forms of the three languages MUST be those of the language.
+- **FR-011**: The plural forms of the three languages MUST be those of the language, also for 21, 22, 101 and similar numbers in Russian and Ukrainian.
 - **FR-012**: What the program shows about the origin of a translation MUST stay true.
 - **FR-013**: `README.md`, `CLAUDE.md`, the architecture documents, the comments of `languages.cfg` and the installer MUST name the shipped
   languages right.
