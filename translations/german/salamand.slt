@@ -3427,7 +3427,7 @@ SLGINCOMPLETE,""
 [STRINGTABLE 144]
 13872,1,", %d weitere Plugins übersprungen"
 13873,1,"Ohne fehlende Plugins &starten"
-13880,1,"Nicht genügend Speicher, um %Iu Bytes zu reservieren. Versuchen Sie, Speicher freizugeben (schließen Sie z.B. einige laufende Programme) und drücken Sie 'Wiederholen'. Wenn das nicht hilft, können Sie 'Ignorieren' wählen, um den Speicherfehler dieser Anwendung zu übergehen oder drücken Sie 'Abbrechen', um die Anwendung zu beenden."
+13880,1,"Nicht genügend Speicher, um %Iu Bytes zu reservieren. Versuchen Sie, Speicher freizugeben (schließen Sie z.B. einige laufende Programme) und drücken Sie 'Wiederholen'. Wenn das nicht hilft, können Sie 'Ignorieren' wählen, um den Speicherfehler an diese Anwendung weiterzugeben, oder drücken Sie 'Abbrechen', um die Anwendung zu beenden."
 13881,1,"Möchten Sie den Speicherfehler wirklich an diese Anwendung weitergeben?\n\nWARNUNG: Die Anwendung kann abstürzen, und dann gehen alle ungesicherten Daten verloren!\nHinweis: Wir empfehlen, diese Aktion nur zu wagen, wenn die Anwendung versucht, einen besonders großen Speicherblock zuzuweisen (d.h. mehr als 500 MB)."
 13882,1,"Wollen Sie die Anwendung wirklich beenden?\n\nWARNUNG: Alle ungesicherten Daten gehen verloren!"
 13885,1,"Verbinden mit %s"

@@ -406,6 +406,9 @@ void Connect(CSalamanderConnectAbstract* salamander)
             return [p.kind for p in validate.check(english, text).problems]
 
         self.assertEqual(kinds("www.pictview.com/salamander", "www.tandemcommander.org"), ["address"])
+        self.assertEqual(kinds("See tandemcommander.org now.", "Zie tandem.org nu."), ["address"])
+        self.assertEqual(kinds("Report it at github.com/a/issues.", "请在github.com/a/issues上报告。"), [])
+        self.assertEqual(kinds("a -w x --wait y", "a x --wait y"), ["literal"])
         self.assertEqual(kinds("Skip", "Vynechat"), [])
         self.assertEqual(kinds('Script must begin with "Connect to:".', 'Skript musí začínat "Připojit na:".'), ["literal"])
         self.assertEqual(kinds("Use --wait with -C.", "Utilisez --attendez avec -c."), ["literal"])
@@ -422,7 +425,7 @@ void Connect(CSalamanderConnectAbstract* salamander)
             english = load(menukeys.DEFAULT_TEMPLATES / f"{m.name}.slt").sections
             for language in sorted(p for p in self.TEXTS.iterdir() if p.is_dir()):
                 for a, b in zip(english, load(language / f"{m.name}.slt").sections):
-                    kinds = {"filter", "plural", "address", "literal", "comment"} | ({"accelerator-space"} if a.kind != "STRINGTABLE" else set())
+                    kinds = {"filter", "plural", "address", "literal", "comment"} | ({"accelerator", "accelerator-space"} if a.kind != "STRINGTABLE" else set())
                     for x, y in zip(a.rows, b.rows):
                         broken += [f"{language.name}/{m.name} {a.kind} {a.number} {x.numbers[0]}: {p.kind} {p.detail}"
                                    for p in validate.check(x.text, y.text).problems if p.kind in kinds and x.text.strip()]

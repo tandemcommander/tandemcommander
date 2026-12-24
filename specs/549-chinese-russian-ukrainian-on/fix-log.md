@@ -318,3 +318,28 @@ the merged files (0 left) and all pins follow the texts now.
 Checks after it (both full builds from this tree): BUILD SUCCEEDED twice, 264 language modules each; saltests 777,698 checks, 0 failed; no control too small in any language;
 no buffer over; `dialogs549` 0 everywhere; `coverage549` exit 0; encoding guard TOTAL 0; the tests of the translation tools OK. Four texts of drop-down lists had become
 wider than their lists (Dutch and French transfer mode, German file name format); shortened, `lists549` 0 of 693.
+
+### The walks after the whole reading (2026-12-24, 17:12 to 17:32)
+
+15 walks (`probe/run549.ps1`, Release portable tree of 5af805f37; three new languages light and dark, eight others light, Ukrainian also at 12 points): exit 0. Against the walks
+before it no new cut and no lost letter; the rows that say FAIL are the known ones (PictView *broken picture* and the end of the Registry Editor: the probe's timing;
+Slovak: buttons of Windows, in the language of Windows).
+Ten pictures were looked at. In three of them (Slovak *Pack*, the Chinese settings) buttons were missing: the list of the windows has them, and the two walks run again alone show them - the
+picture was taken before the window had painted itself whole.
+
+### Round 8 (2026-12-24, at 5af805f37, **accept**: 0 MUST, 6 SHOULD, 9 NOTE)
+
+It read the 7,319 rows changed since round 7 in all eleven languages. All 15 findings corrected, checked by the tests and measurements (maintainer's rule of the day: no new round):
+
+| # | What | Correction |
+|---|---|---|
+| S1 (4) | German and Hungarian salamand 13880: *Ignore* "skips" the memory error instead of passing it to the program | corrected; the other nine languages read, right |
+| S2 (3) | Dutch FTP 11240 "proxyserverdefinitief" - a wrong join of the reading | corrected; the reviewer read all 433 joined words, the only one |
+| S3, S5, N3 (3, 2, 1) | Dutch FTP 10686, French File Comparator 1079, Hungarian FTP (5), Slovak FTP 10688, German PE Viewer 10118 name a label differently than the label | the label's own words |
+| S4 (3) | Romanian Registry Editor, dialog 110: *Value Name* lost its access key | corrected; every text of all languages compared with the English: the only one. The test of the texts now fails for a dialog control without its key |
+| S6, N4 - N9 | grammar and wording in Czech, Hungarian, Slovak, Chinese, German, Romanian | corrected |
+| N1 (2) | The address check saw only a text that is nothing but an address, and `--wait` stood for a lost `-w` | whole words, addresses inside a sentence; tests; 0 texts affected |
+| N2 | `@REVIEWS@`, `@INBOX@` in the closing report | filled |
+
+After round 8: `build.cmd full` and `build.cmd full release` BUILD SUCCEEDED, 264 language modules, menu check 0; saltests 777,698 checks, 0 failed; no control too small in 11 languages, English
+and SimSun; `lists549` 0 of 693, `buffers549` 0 over, `dialogs549` 0, `coverage549` exit 0; `translate.slt --verify` byte-exact (312 files, 103,242 entries); encoding guard TOTAL 0; tests OK.

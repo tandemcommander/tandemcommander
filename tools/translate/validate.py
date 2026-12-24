@@ -53,7 +53,7 @@ _VARIABLE = re.compile(r"\$\([^()\s]*\)")
 _FILTER = re.compile(r"[^|]*\|\*[^|]*\|")
 
 #: A text that is nothing but the address a link opens.
-ADDRESS = re.compile(r"[\w.+-]+@[\w.-]+\.\w+|(?:https?://)?[\w-]+(?:\.[\w-]+)*\.(?:org|com|net)(?:/[\w./-]*)?")
+ADDRESS = re.compile(r"[\w.+-]+@[\w.-]+\.\w+|(?:https?://)?[\w-]+(?:\.[\w-]+)*\.(?:org|com|net)(?:/[\w./-]*)?", re.A)
 
 #: What the user types and the program compares literally: options of a command line and the first line of a proxy script.
 _LITERAL = re.compile(r"(?<![\w-])--?[A-Za-z][\w-]*|\bConnect to:")
@@ -262,10 +262,14 @@ def check(english: str, translated: str) -> Result:
         if len(en_parts) != len(tr_parts) or en_parts[1::2] != tr_parts[1::2]:
             r.fail("filter", f"{en_parts[1::2]} -> {tr_parts[1::2]}")
 
-    if ADDRESS.fullmatch(english) and english != translated:
-        r.fail("address", f"{english} -> {translated}")
+    found = [x.rstrip(".") for x in ADDRESS.findall(translated)]  # the full stop of a sentence is not part of it
+    lost = [x for x in ADDRESS.findall(english) if x.rstrip(".") not in found]
+    if lost or ADDRESS.fullmatch(english) and english != translated:
+        r.fail("address", f"lost {lost}: {english} -> {translated}")
 
-    lost = [x for x in _LITERAL.findall(english) if x.lower() not in translated.lower()]
+    # Whole words: '--wait' does not stand for a lost '-w'.
+    lost = [x for x in _LITERAL.findall(english)
+            if not re.search(rf"(?<![\w-]){re.escape(x)}(?![\w-])", translated, re.I | re.A)]
     if lost:
         r.fail("literal", f"lost {lost}")
 

@@ -2805,7 +2805,7 @@ SLGINCOMPLETE,""
 12235,1," (Plugin)"
 
 [STRINGTABLE 87]
-12240,1,"Nem tudja megszakítani ezt a feladatot (nincs értelme). Használjon másik Tandem Commander feladatot, hogy megszakítása ezt."
+12240,1,"Nem tudja megszakítani ezt a feladatot (nincs értelme). A megszakításához használjon egy másik Tandem Commandert."
 12241,1,"Biztos meg kívánja szakítani az aktuális folyamatot?\n\nFIGYELEM: A folyamat minden mentetlen adata elveszik!"
 12242,1,"Biztos meg kívánja szakítani a megadott folyamatot?\n\nFIGYELEM: A folyamat minden mentetlen adata elveszik!"
 12243,1,"Biztos elküldi e-mailben: %s?\nTeljes méret: %s"
@@ -3427,7 +3427,7 @@ SLGINCOMPLETE,""
 [STRINGTABLE 144]
 13872,1,", %d további plugin kihagyva"
 13873,1,"Indítá&s a hiányzó pluginok nélkül"
-13880,1,"Kevés a memória a(z) %Iu bájt lefoglalásához. Próbáljon felszabadítani némi memóriát (pl. zárjon be néhány futó programot) és kattintson az Újra gombra. Ha ez sem segít, válassza a Kihagy gombot a memóriafoglalási hiba átlépéséhez vagy a Megszakítás gombbal állítsa le az alkalmazást."
+13880,1,"Kevés a memória a(z) %Iu bájt lefoglalásához. Próbáljon felszabadítani némi memóriát (pl. zárjon be néhány futó programot) és kattintson az Újra gombra. Ha ez sem segít, válassza a Kihagy gombot, hogy a program továbbítsa a memóriafoglalási hibát ennek az alkalmazásnak, vagy a Megszakítás gombbal állítsa le az alkalmazást."
 13881,1,"Biztosan továbbítja a memóriafoglalási hibát ennek az alkalmazásnak?\n\nFIGYELEM: Az alkalmazás lefagyhat és minden mentetlen adat elveszhet!\nTIPP: Akkor ajánljuk ezen művelet megkockáztatását, ha az alkalmazás extra nagy méretű memóriablokkot (pl. több, mint 500 MB) próbál lefoglalni."
 13882,1,"Biztos megszakítja ezt az alkalmazást?\n\nFIGYELEM: Minden mentetlen adat elveszik!"
 13885,1,"Csatlakozás: %s"

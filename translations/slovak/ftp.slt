@@ -63,7 +63,7 @@ COMMENT,"Slovenská verzia"
 538,5,31,235,12,1,"Zo&braziť správu "Spojenie je zatvorené. Chcete sa znova pripojiť?""
 539,5,44,325,12,1,"Zob&raziť správu "Cieľový názov sa už používa. Chcete ho prepísať?" v rýchlom premenovaní"
 540,5,57,202,12,1,"Zobr&aziť správu "Spojenie s FTP serverom bolo stratené""
-541,5,70,321,12,1,"Zobraz&iť správu "Chcete vždy vypisovať skryté súbory a adresáre na tomto FTP serveri, ...""
+541,5,70,327,12,1,"Zobraz&iť správu "Ak si prajete vždy vypísať skryté súbory a adresáre na tomto FTP serveri, ...""
 
 [DIALOG 545]
 399,218,1,"Pokročilé"
@@ -1520,7 +1520,7 @@ COMMENT,"Slovenská verzia"
 10687,1,"Nie je možné analyzovať textový výpis použitím vybraného typu servera...\r\n"
 
 [STRINGTABLE 42]
-10688,1,"Nie je možné analyzovať výpis súborov a adresárov zo servera. V paneli bude zobrazený len čistý text výpisu.\n\nSkúste vybrať iný typ servera alebo nechajte FTP klienta automaticky detegovať (použite tlačidlo Pokročilé v dialógu Pripojiť k FTP serveru)."
+10688,1,"Nie je možné analyzovať výpis súborov a adresárov zo servera. V paneli bude zobrazený len čistý text výpisu.\n\nSkúste vybrať iný typ servera alebo nechajte FTP klienta automaticky detegovať (použite tlačidlo Pokročilé v dialógu Pripojenie na FTP server)."
 10689,1,"Textový výpis bol analyzovaný podľa typu servera "%s"...\r\n"
 10690,1,"Analýza výpisu súborov a adresárov zo servera, čakajte prosím..."
 10695,1,"{!}<%s> blok{|1|y|4|ov} z <%s> vybran{ého súboru|1|ých súborov}"

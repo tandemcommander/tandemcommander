@@ -63,7 +63,7 @@ COMMENT,"Česká verze"
 538,5,31,234,12,1,"Zo&brazit zprávu "Spojení je zavřeno. Chcete se znovu připojit?""
 539,5,44,325,12,1,"Zob&razit zprávu "Cílový název je již používán. Chcete jej přepsat?" v rychlém přejmenování"
 540,5,57,202,12,1,"Zobr&azit zprávu "Spojení s FTP serverem bylo ztraceno""
-541,5,70,321,12,1,"Zobraz&it zprávu "Pokud si přejete vždy vypsat skryté soubory a adresáře na FTP serveru, ...""
+541,5,70,342,12,1,"Zobraz&it zprávu "Pokud si přejete vždy vypsat skryté soubory a adresáře na tomto FTP serveru, ...""
 
 [DIALOG 545]
 399,218,1,"Pokročilé"

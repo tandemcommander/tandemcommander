@@ -291,7 +291,7 @@ COMMENT,"Versiunea romana"
 
 [STRINGTABLE 2]
 528,1,"Arată &Histogramă...\tCtrl+H"
-529,1,"Selectează/Deselectează (&y) fișierul deschis în Panou sau Găsește\tInsert"
+529,1,"&Selectează/Deselectează fișierul deschis în Panou sau Găsește\tInsert"
 530,1,"&Editează"
 531,1,"&Copie\tCtrl+C"
 532,1,"Li&pire\tCtrl+V"

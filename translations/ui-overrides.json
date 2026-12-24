@@ -4818,7 +4818,7 @@
       "#bytes": "bytes",
       "#T&ry to resume copying only if already copied part of file is at least:": "P&robeer kopiëren alleen te hervatten bij een gekopieerd deel van minstens:",
       "IDS_ADVSTRMODEZ": "MODE Z",
-      "IDS_UNKNOWNSRVTYPEINFO": "Kan de lijst van bestanden en mappen van de server niet analyseren. Alleen de platte tekst van de lijst kan in het paneel weergegeven worden.\\n\\nKijk aub of er een nieuwere versie van Tandem Commander is. Als u de nieuwste versie al gebruikt, voeg dan aub de ruwe lijst (indien niet vertrouwelijk; klik met de rechtermuisknop in het paneel > Ongeformatteerde lijst weergeven > Opslaan als) toe aan een melding op github.com/tandemcommander/tandemcommander/issues. Help ons aub om zoveel mogelijk typen servers te ondersteunen.",
+      "IDS_UNKNOWNSRVTYPEINFO": "Kan de lijst van bestanden en mappen van de server niet analyseren. Alleen de platte tekst van de lijst kan in het paneel weergegeven worden.\\n\\nKijk aub of er een nieuwere versie van Tandem Commander is. Als u de nieuwste versie al gebruikt, voeg dan aub de ruwe lijst (indien niet vertrouwelijk; klik met de rechtermuisknop in het paneel > Ruwe lijst weergeven > Opslaan als) toe aan een melding op github.com/tandemcommander/tandemcommander/issues. Help ons aub om zoveel mogelijk typen servers te ondersteunen.",
       "IDS_STPAR_ERR_MISSINGSTREND": "Ontbrekend einde van tekenreeks (symbool '\"').",
       "IDS_REMOVEALLLOGSQUESTION": "Weet u zeker dat u alle logboeken wilt verwijderen?"
     },

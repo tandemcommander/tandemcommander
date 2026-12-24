@@ -20,7 +20,7 @@ Outcome: closed
   the filters of a file dialog of Undelete, one menu item of the Code Viewer.
 - Every text of all eleven languages was read against the English by one reader and each correction judged by a second: about 7,700 texts corrected in all, most in the
   eight older languages - from the opposite meaning ("case insensitive" as sensitive) to words written apart; one thing has one name in a language.
-- An address, a command-line option, a keyword and the `;` of a comment line stay as in English; a check refuses a text that changes them.
+- An address, a command-line option, a keyword and the `;` of a comment line stay as in English; a check refuses a text that changes them, or a dialog control that lost its access key.
 - About 110 texts with plural forms were broken ("2 octetss", "5 director oare"). `translate.validate` refuses a text the program cannot read, and a test compares the
   words the forms make with a list that was read (`tools/translate/plural_words.tsv`).
 - PictView's *Save As* and the file dialogs of Markdown Viewer, PictView and ZIP work in French again (spaces in the file patterns); a check compares the filters.
@@ -36,6 +36,7 @@ Outcome: closed
 | Ukrainian | 7 | 5,343 | 1,891 | 481 | 7 | 1 |
 | Chinese | 5,349 | 1,443 | 853 | 77 | 6 | 2 |
 
+Counted when the languages were complete; the reviews and the whole reading (Claude) corrected some hundred of these texts in each language later.
 "codex" are DeepL's texts it corrected as a second reader and texts DeepL left in English. `agy` was at its usage limit the whole day, so two instead of three
 opinions were compared (the decision says "where possible").
 
@@ -75,13 +76,24 @@ scratch: exit 0. `saltests`: 777,698 checks, 0 failed. `check_encoding.py --stri
 
 ## Reviews
 
-@REVIEWS@
+Eight independent rounds; the last one accepted it without a MUST.
+
+| Round | MUST | What it was | What was done besides correcting it |
+|---|---|---|---|
+| 1 | 3 | texts cut at 125 % and 175 % scaling, "this file" after 21 or 101 files | every step of scaling from 100 to 350 % is measured |
+| 2 | 1 | texts written into controls at run time were not measured | `runtime_texts.tsv` and its tests |
+| 3 | 1 | texts put together in a buffer and fields of several lines not measured | both are measured |
+| 4 | 1 | texts that were English in the code | 73 texts moved to the language files |
+| 5 | 2 | broken plural texts, a wrong question before overwriting | plural check, `plural_words.tsv` |
+| 6 | 5 | a lost file format, spaces in file filters, access keys twice | filter check, `translate.menukeys` |
+| 7 | 3 | access keys twice in menus built by calls, labels of another meaning | `menukeys` reads calls and windows; then every text of every language was read whole |
+| 8 | 0 | 6 SHOULD, 9 NOTE: 26 texts, the address and option checks saw less than the papers said | all corrected; the checks look for whole words and for an address in a sentence, a dialog control that lost its access key fails the test |
 
 ## Maintainer decisions
 
 The three languages are on; the gaps come from DeepL; the program and the 21 plug-ins were gone through and what was found is corrected here; what DeepL
 does not cover was written by Claude and codex and the better text taken; no language had to stay off; one feature, never split: followed. The limits of ten
-attempts and ten review rounds are a decision about the procedure; no limit was reached.
+attempts and ten review rounds are a decision about the procedure; the maintainer lifted them on 2026-12-24 ("item 12 must be finished").
 
 ## Limits
 
@@ -105,4 +117,4 @@ The table of `fix-log.md` (severity 5 or less, and all defects of texts).
 
 ## New Inbox items
 
-@INBOX@
+None.

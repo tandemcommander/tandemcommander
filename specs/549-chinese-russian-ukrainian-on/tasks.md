@@ -51,7 +51,7 @@
 ## Phase 7: Polish
 
 - [X] T019 Checks: `build.cmd full`, `build.cmd full release`, `translator.vcxproj` from scratch, saltests, `check_encoding.py --strict`, `translate.slt --verify`, `translate.menucheck`
-- [ ] T020 Independent review, findings, `closing-report.md`, `specs/FEATURE-HISTORY.md`, `CHANGELOG.md`, the release checklist
+- [X] T020 Independent review, findings, `closing-report.md`, `specs/FEATURE-HISTORY.md`, `CHANGELOG.md`, the release checklist
 
 ## Dependencies
 

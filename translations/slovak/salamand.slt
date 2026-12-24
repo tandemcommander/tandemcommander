@@ -2805,7 +2805,7 @@ SLGINCOMPLETE,""
 12235,1," (Plugin)"
 
 [STRINGTABLE 87]
-12240,1,"Nemôžete prerušiť túto úlohu (nedáva to zmysel). Použite inú Tandem Commander inštanciu na prerušenie tejto."
+12240,1,"Nemôžete prerušiť túto úlohu (nedáva to zmysel). Použite inú inštanciu programu Tandem Commander na prerušenie tejto."
 12241,1,"Naozaj chcete ukončiť aktuálny proces?\n\nUPOZORNENIE: Všetky neuložené dáta aktuálneho procesu budú stratené!"
 12242,1,"Naozaj chcete ukončiť vybraný proces?\n\nUPOZORNENIE: Všetky neuložené dáta vo vybranom procese budú stratené!"
 12243,1,"Chcete odoslať e-mailom %s?\nCelková veľkosť: %s"

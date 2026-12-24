@@ -10308,6 +10308,9 @@ a few early ones are out of sequence).
   by the last digits (`salplural.h`: 21 as 1, 22 as 2). **Chinese access keys** are `文本(&F)`, made and parted by the tools. A pin of a symbol hits every
   control of that name (`IDC_STATIC_1`): inherited human texts are corrected in the `.slt`, machine texts by pins; never `sed -i` a `.slt` (CRLF). Romanian
   got its diacritics back (3,971 texts); about 830 misspelled texts of the older languages corrected (`probe/spell549.py`; compare each correction with the English:
-  a misspelled "Move Down" had become "Move Up"). Not covered: message boxes and *Cancel* of a property sheet are in the language of Windows; the engine texts of
+  a misspelled "Move Down" had become "Move Up"). **Reading**: samples kept finding wrong texts round after round; only reading
+  every text of every language whole ended it (33 readers and 11 second readers, 6,702 corrections, 186 of severity 4 and 5). Its lessons are checks now: `translate.menukeys`
+  (an access key twice in a menu, also one built by calls), `translate.validate` (filters, plurals, addresses, options, comment lines). A corrected text whose pin in
+  `ui-overrides.json` is not changed comes back at the next merge. Not covered: message boxes and *Cancel* of a property sheet are in the language of Windows; the engine texts of
   PictView and the section names of PE Viewer are English in every language. From backlog item `chinese-russian-and-ukrainian-are-switched-on-again`.
-  Probes `run549.ps1` (239 windows a language) and `sbx549.ps1` (code pages 1252, 1250); @REVIEWS@.
+  Probes `run549.ps1` (239 windows a language) and `sbx549.ps1` (code pages 1252, 1250); eight reviews, the last without a MUST.
