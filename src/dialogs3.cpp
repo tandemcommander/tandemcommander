@@ -1250,10 +1250,10 @@ MENU_TEMPLATE_ITEM CopyMoveMoreDialogMenu[] =
 // CChangeDirDlg
 //
 
-CChangeDirDlg::CChangeDirDlg(HWND parent, char* path, BOOL* sendDirectlyToPlugin) : CCommonDialog(HLanguage, IDD_CHANGEDIR, IDD_CHANGEDIR, parent)
+CChangeDirDlg::CChangeDirDlg(HWND parent, char* path) : CCommonDialog(HLanguage, IDD_CHANGEDIR, IDD_CHANGEDIR, parent)
 {
     Path = path;
-    SendDirectlyToPlugin = sendDirectlyToPlugin;
+    SendDirectlyToPlugin = NULL;
 }
 
 void CChangeDirDlg::Transfer(CTransferInfo& ti)
@@ -1285,6 +1285,39 @@ void CChangeDirDlg::Transfer(CTransferInfo& ti)
         ti.CheckBox(IDC_SENDDIRECTTOPLG, *SendDirectlyToPlugin);
 }
 
+// feature 547: "Send path directly to plugin" does nothing here - its row is taken out of the dialog.
+// The buttons keep the distance they had from the row above them, which is now the path field.
+void CChangeDirDlg::RemoveSendDirectlyRow()
+{
+    HWND check = GetDlgItem(HWindow, IDC_SENDDIRECTTOPLG);
+    ShowWindow(check, SW_HIDE);
+    EnableWindow(check, FALSE); // the access key of a hidden control can still work
+
+    RECT checkRect, pathRect, browseRect;
+    if (!GetWindowRect(check, &checkRect) || !GetWindowRect(GetDlgItem(HWindow, IDE_PATH), &pathRect) ||
+        !GetWindowRect(GetDlgItem(HWindow, IDB_BROWSE), &browseRect))
+        return;
+    int up = checkRect.bottom - max(pathRect.bottom, browseRect.bottom);
+    if (up <= 0)
+        return;
+
+    static const int buttons[] = {IDOK, IDCANCEL, IDHELP};
+    for (int id : buttons)
+    {
+        HWND button = GetDlgItem(HWindow, id);
+        RECT r;
+        if (button != NULL && GetWindowRect(button, &r))
+        {
+            MapWindowPoints(NULL, HWindow, (POINT*)&r, 2);
+            SetWindowPos(button, NULL, r.left, r.top - up, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+        }
+    }
+    RECT r;
+    GetWindowRect(HWindow, &r);
+    SetWindowPos(HWindow, NULL, 0, 0, r.right - r.left, r.bottom - r.top - up,
+                 SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
+}
+
 INT_PTR
 CChangeDirDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
@@ -1294,7 +1327,7 @@ CChangeDirDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     case WM_INITDIALOG:
     {
         if (SendDirectlyToPlugin == NULL)
-            EnableWindow(GetDlgItem(HWindow, IDC_SENDDIRECTTOPLG), FALSE);
+            RemoveSendDirectlyRow(); // before CCommonDialog centres the dialog
         InstallWordBreakProc(GetDlgItem(HWindow, IDE_PATH));    // install WordBreakProc into the combobox
         CreateKeyForwarder(HWindow, IDE_PATH);                  // so that we receive WM_USER_KEYDOWN
         ChangeToIconButton(HWindow, IDB_BROWSE, IDI_DIRECTORY); // the button will have a folder icon and an arrow to the right

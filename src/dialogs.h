@@ -740,12 +740,17 @@ protected:
 class CChangeDirDlg : public CCommonDialog
 {
 public:
-    CChangeDirDlg(HWND parent, char* path, BOOL* sendDirectlyToPlugin);
+    CChangeDirDlg(HWND parent, char* path);
+
+    // feature 547: called before every Execute(); NULL = the active panel shows no plug-in's file
+    // system, the dialog opens without the option
+    void SetSendDirectlyToPlugin(BOOL* sendDirectlyToPlugin) { SendDirectlyToPlugin = sendDirectlyToPlugin; }
 
     virtual void Transfer(CTransferInfo& ti);
 
 protected:
     INT_PTR DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam);
+    void RemoveSendDirectlyRow();
 
     char* Path;
     BOOL* SendDirectlyToPlugin;

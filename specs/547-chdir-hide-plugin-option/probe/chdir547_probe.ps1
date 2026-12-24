@@ -22,6 +22,12 @@
       FOLDERS  the box is visible and enabled in that file system too (Undelete needs administrator rights)
       LEFTFS   the option belongs to the ACTIVE panel: left = plug-in, right (disk) active,
                Left > Change Directory: hidden; right > Change Directory with the left one active: shown
+    -Sandbox (Windows Sandbox only; both change the system):
+      LEAVES   the policy DisableRegistryTools is set while the dialog is open in the plug-in's panel with the box
+               ticked: the plug-in refuses the path and the old one, the panel falls back to the disk and the
+               dialog comes back - without the box; C:\Windows is then opened on the disk
+      LIVE     the display scaling is changed while the dialog without the box is open: the layout is the one
+               of a dialog opened at the new scaling (3 px), nothing cut
     -Shots <folder>: pictures by tools\probe_capture.ps1, the field holds "C:\Data" in them.
     MUST run through tools\run_on_hidden_desktop.ps1 (or in Windows Sandbox). Registry exported, restored
     and verified. Exit code = number of FAIL rows.
@@ -33,6 +39,7 @@ param(
     [string[]]$Languages = @('english', 'czech', 'german', 'french', 'dutch', 'hungarian', 'romanian', 'slovak', 'spanish'),
     [string[]]$Themes = @('default', 'dark'),
     [switch]$Behaviour,
+    [switch]$Sandbox,
     [string]$Shots,
     [string]$OutFile,
     [string]$Repo,
@@ -87,6 +94,28 @@ public static class Dlg547
         SIZE z; GetTextExtentPoint32W(dc, s, s.Length, out z);
         SelectObject(dc, o); DeleteObject(f); DeleteDC(dc); return z.CX;
     }
+}
+'@
+}
+if ($Sandbox -and -not ('Scale547' -as [type])) { # the scaling of the first display, as Windows Settings change it
+    if ($env:USERNAME -ne 'WDAGUtilityAccount') { Write-Output 'REFUSED: -Sandbox changes the system, Windows Sandbox only'; exit 97 }
+    Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+public static class Scale547
+{
+    [DllImport("user32.dll")] static extern int GetDisplayConfigBufferSizes(uint f, out uint p, out uint m);
+    [DllImport("user32.dll")] static extern int QueryDisplayConfig(uint f, ref uint p, byte[] pa, ref uint m, byte[] ma, IntPtr t);
+    [DllImport("user32.dll")] static extern int DisplayConfigGetDeviceInfo(byte[] h);
+    [DllImport("user32.dll")] static extern int DisplayConfigSetDeviceInfo(byte[] h);
+    static byte[] Packet(int type, int size) // adapter and id of the source of the first active path (72 bytes a path)
+    {
+        uint p, m; GetDisplayConfigBufferSizes(2, out p, out m); var pa = new byte[72 * p]; var ma = new byte[64 * m];
+        QueryDisplayConfig(2, ref p, pa, ref m, ma, IntPtr.Zero);
+        var b = new byte[size]; BitConverter.GetBytes(type).CopyTo(b, 0); BitConverter.GetBytes(size).CopyTo(b, 4); Array.Copy(pa, 0, b, 8, 12); return b;
+    }
+    public static int[] Get() { var b = Packet(-3, 32); int e = DisplayConfigGetDeviceInfo(b); return new int[] { BitConverter.ToInt32(b, 20), BitConverter.ToInt32(b, 24), BitConverter.ToInt32(b, 28), e }; }
+    public static int Set(int rel) { var b = Packet(-4, 24); BitConverter.GetBytes(rel).CopyTo(b, 20); return DisplayConfigSetDeviceInfo(b); }
 }
 '@
 }
@@ -188,6 +217,43 @@ function Send-Path([int]$Id, [string]$Text, [bool]$Tick) {
     }
     return $o
 }
+# a path that cannot be opened: answers the messages, returns the dialog that comes back
+function Fail-Again([int]$Id, [IntPtr]$D, [string]$Text) {
+    [void][Drv098f]::SetText((Find-Ctl $D 210), $Text, 5000); Click-Ok $D; Start-Sleep -Milliseconds 900
+    for ($i = 0; $i -lt 10; $i++) {
+        $w = @(Get-Tops $Id | Where-Object { [Drv098f]::Cls($_) -ne $MainClass -and [Drv098f]::IsWindowEnabled($_) })
+        if (-not $w.Count) { Start-Sleep -Milliseconds 300; continue }
+        if ([Dlg547]::GetDlgItem($w[0], 210) -ne [IntPtr]::Zero) { return $w[0] }
+        Click-Ok $w[0]; Start-Sleep -Milliseconds 700
+    }
+    throw 'the dialog did not come back'
+}
+function Run-Leaves([int]$Id) {
+    Go $Id $RegBase
+    $pol = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('Software\Microsoft\Windows\CurrentVersion\Policies\System')
+    $d = Open-Cd $Id; Click ([Dlg547]::GetDlgItem($d, 456)); Start-Sleep -Milliseconds 300
+    try { $pol.SetValue('DisableRegistryTools', 1, 'DWord'); $a = Fail-Again $Id $d 'C:\Nothing\x' }
+    finally { $pol.DeleteValue('DisableRegistryTools', $false); $pol.Close() }
+    $l = Look $a; $on = [Drv098f]::GetText((Find-Ctl $a 210), 5000)
+    [void][Drv098f]::SetText((Find-Ctl $a 210), 'C:\Windows', 5000); Click-Ok $a; Start-Sleep -Milliseconds 1500
+    $m = @(foreach ($w in @(Get-Tops $Id | Where-Object { [Drv098f]::Cls($_) -ne $MainClass })) { WinDesc $w; if ([Drv098f]::IsWindowEnabled($w)) { Close-Win $w; Start-Sleep -Milliseconds 400 } }) -join ' '
+    foreach ($w in @(Get-Tops $Id | Where-Object { [Drv098f]::Cls($_) -ne $MainClass })) { Close-Win $w; Start-Sleep -Milliseconds 400 }
+    $loc = Get-Loc $Id
+    Row 'BEH' 'LEAVES' (V (-not $l.Ctl[456].Visible -and -not $l.Ctl[456].Enabled -and -not $m -and $loc.TrimEnd('\') -ieq 'C:\Windows')) ('came back with "{0}": {1}; then C:\Windows: panel at {2} {3}' -f $on, (Geo $l), $loc, $m)
+}
+function Run-Live([int]$Id) {
+    Go $Id 'C:\Windows'
+    $was = [Scale547]::Get(); $d = Open-Cd $Id; $a = Look $d
+    $to = $(if ($was[1] -gt $was[0]) { -1 } else { 1 })
+    $e = [Scale547]::Set($was[1] + $to); Start-Sleep -Milliseconds 4000
+    $b = Look $d; Shot $d 'live'; Close-Win $d; Start-Sleep -Milliseconds 600
+    $c = See $Id 'live_new'
+    [void][Scale547]::Set($was[1]); Start-Sleep -Milliseconds 3000
+    if ($e -ne 0 -or $b.Dpi -eq $a.Dpi) { Row 'BEH' 'LIVE' 'NOT DRIVEN' ('scaling not changed: result {0}, steps {1}, dpi {2} -> {3}' -f $e, ($was -join ','), $a.Dpi, $b.Dpi); return }
+    $worst = 0; foreach ($i in 1, 2, 9, 210, 362) { foreach ($f in 'L', 'T', 'R', 'B') { $worst = [Math]::Max($worst, [Math]::Abs($b.Ctl[$i].R.$f - $c.Ctl[$i].R.$f)) } }
+    $worst = [Math]::Max($worst, [Math]::Abs($b.Client.B - $c.Client.B))
+    Row 'BEH' 'LIVE' (V ($worst -le 3 -and -not $b.Ctl[456].Visible -and $b.Ctl[1].R.B -lt $b.Client.B)) ('dpi {0} -> {1}: {2}; after: {3}; opened there: {4}; worst difference {5} px' -f $a.Dpi, $b.Dpi, (Geo $a), (Geo $b), (Geo $c), $worst)
+}
 function Run-Behaviour {
     $id = $DrivePid; $before = Reports
     try {
@@ -216,6 +282,7 @@ function Run-Behaviour {
             }
             catch { Row 'BEH' $p[0] 'FAIL' $_.Exception.Message }
         }
+        if ($Sandbox) { Run-Leaves $id; Run-Live $id }
     }
     catch { Row 'BEH' 'ERROR' 'FAIL' ($_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
     finally { if ($id) { End-Row 'BEH' $id $null $before } }
@@ -244,8 +311,9 @@ function Run-Wave([string[]]$Cases) {
     }
     foreach ($r in $run) {
         $cl = '-NoProfile -ExecutionPolicy Bypass -File "{0}" -Exe "{1}" -Repo "{2}" -Label "{3}" -DrivePid {4} -DriveCase {5} -OutFile "{6}"' -f $PSCommandPath, $Exe, $Repo, $Label, $r.Id, $r.Case, $r.Out
+        if ($Sandbox) { $cl += ' -Sandbox' }
         if ($Shots) { $cl += ' -Shots "{0}"' -f $Shots }
-        $r.W = Start-Process powershell.exe -PassThru -NoNewWindow -ArgumentList $cl
+        $r.W = Start-Process powershell.exe -PassThru -NoNewWindow -RedirectStandardOutput ($r.Out + '.log') -ArgumentList $cl
     }
     foreach ($r in $run) {
         if (-not $r.W.WaitForExit(180000)) { Stop-Process -Id $r.W.Id -Force; Row $r.Case 'WORKER' 'FAIL' 'no result in 180 s' }

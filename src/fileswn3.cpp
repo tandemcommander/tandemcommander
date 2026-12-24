@@ -2064,7 +2064,7 @@ BOOL CFilesWindow::ChangeDir(const char* newDir, int suggestedTopIndex, const ch
     CSalHeapString errBuf; // feature 525: messages with the whole path (the reason after a long path was cut off)
     GetGeneralPath(path, SAL_MAX_PATH_UTF8, TRUE);
     BOOL sendDirectlyToPlugin = FALSE;
-    CChangeDirDlg dlg(HWindow, path, MainWindow->GetActivePanel()->Is(ptPluginFS) ? &sendDirectlyToPlugin : NULL);
+    CChangeDirDlg dlg(HWindow, path);
 
     // refresh DefaultDir
     MainWindow->UpdateDefaultDir(TRUE);
@@ -2074,6 +2074,16 @@ BOOL CFilesWindow::ChangeDir(const char* newDir, int suggestedTopIndex, const ch
         BeginStopRefresh(); // snooper will relax now
 
 CHANGE_AGAIN:
+
+    // feature 547: asked every time the dialog opens - a failed change can leave the panel elsewhere;
+    // a tick given before must not act when the option is not shown
+    if (MainWindow->GetActivePanel()->Is(ptPluginFS))
+        dlg.SetSendDirectlyToPlugin(&sendDirectlyToPlugin);
+    else
+    {
+        sendDirectlyToPlugin = FALSE;
+        dlg.SetSendDirectlyToPlugin(NULL);
+    }
 
     if (newDir != NULL || dlg.Execute() == IDOK)
     {
