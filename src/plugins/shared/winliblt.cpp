@@ -550,10 +550,9 @@ void WinLibRefuseTooLongText(HWND dlg, HWND ctrl)
     if (FormatMessageW(FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS, NULL,
                        ERROR_FILENAME_EXCED_RANGE, 0, text, 512, NULL) == 0)
         lstrcpynW(text, L"The filename or extension is too long.", 512);
-    WCHAR caption[256];
-    caption[0] = 0;
-    GetWindowTextW(dlg, caption, 256);
-    MessageBoxW(dlg, text, caption, MB_OK | MB_ICONEXCLAMATION);
+    char caption[SAL_SHORTTEXT_U8];
+    SplGetWindowTextU8(dlg, caption, _countof(caption)); // feature 546: the whole letters of a code-page dialog
+    MessageBoxW(dlg, text, CSalShownText(caption).Text, MB_OK | MB_ICONEXCLAMATION);
     if (ctrl != NULL && IsWindowEnabled(ctrl) && IsWindowVisible(ctrl))
     {
         SendMessage(dlg, WM_NEXTDLGCTL, (WPARAM)ctrl, TRUE);

@@ -493,11 +493,41 @@ inline void SplU8CopyTrunc(char* dst, int dstSize, const char* src)
     SplU8TrimTornTail(dst);
 }
 
+// feature 546: the title of a code-page window (a dialog) as Windows stores it - GetWindowTextW asks the procedure of
+// a window of the same process, and a code-page one answers through the code page ("(C:) Driv? Inf?rmati?n"). free()
+// the result; NULL = another kind of window or no memory: read the text the usual way
+inline WCHAR* SplStoredTitleWAlloc(HWND hWnd)
+{
+    if (hWnd == NULL || IsWindowUnicode(hWnd))
+        return NULL;
+    LONG_PTR style = GetWindowLongPtrW(hWnd, GWL_STYLE);
+    if ((style & WS_CHILD) != 0 || (style & WS_CAPTION) != WS_CAPTION)
+        return NULL;
+    for (int size = 256; size <= 0x10000; size *= 4)
+    {
+        WCHAR* w = (WCHAR*)malloc(size * sizeof(WCHAR));
+        if (w == NULL)
+            return NULL;
+        w[0] = 0;
+        if (InternalGetWindowText(hWnd, w, size) < size - 1)
+            return w; // the whole title
+        free(w);
+    }
+    return NULL;
+}
+
 // feature 465: the window's whole text as UTF-8 (WTF-8), never cut - read wide (an A read into a
 // fixed buffer is left unterminated under the UTF-8 code page when the text does not fit). free()
 // the result; NULL without memory. The wide copy is wiped (password fields go through it).
 inline char* SplGetWindowTextU8Alloc(HWND hWnd)
 {
+    WCHAR* title = SplStoredTitleWAlloc(hWnd);
+    if (title != NULL)
+    {
+        char* titleU8 = SplWToU8Alloc(title);
+        free(title);
+        return titleU8;
+    }
     int len = hWnd != NULL ? GetWindowTextLengthW(hWnd) : 0;
     if (len < 0)
         len = 0;

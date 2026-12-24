@@ -4,7 +4,7 @@
   python -I same546.py <new_1252.txt> <new_1250.txt> [--all]
 
 The same program and language under two system code pages has to show the same texts. Numbers (sizes, times, dates,
-names of temporary folders) are not compared. One row per window that differs (--all: every window); exit 1 when one does.
+names of temporary folders) are not compared, nor the "texts" of a list box the program draws itself (they are addresses). One row per window that differs (--all: every window); exit 1 when one does.
 """
 import re
 import sys
@@ -19,8 +19,10 @@ def windows(path):
         m = TEXT.match(line)
         if m:
             t = re.sub(r"\\u([0-9A-Fa-f]{4})", lambda x: chr(int(x.group(1), 16)), m.group(2))
+            if t.startswith("listbox: ") and len(t) == 12 and t[9] > "\u07ff":
+                continue
             t = re.sub(r"SAL\w+\.tmp|tc546p_\w+", "<temp>", t)
-            texts.setdefault(m.group(1).strip(), set()).add(re.sub(r"\d+", "#", t))
+            texts.setdefault(m.group(1).strip(), set()).add(re.sub(r"\d+(?:[.,]\d+)*", "#", t))
             continue
         m = ROW.match(line)
         if m and m.group(2) in texts:

@@ -1,0 +1,282 @@
+# Windows Sandbox, Czech, code page 1252 - the build before (9c86ff311)
+ui546_probe: <temp>\t_base1\tandemcommander.exe, 2026-12-24 03:56, ANSI code page 1252, language czech.slg
+START      first start NO LETTER   texts 1, with such letters 0; lost: 0; missing: 
+ABOUT      the program PASS        texts 11, with such letters 4; lost: 0; missing: 
+ABOUT      plug-in 0 FAIL        texts 3, with such letters 1; lost: 1 Static: 7-Zip 1.31 (x64)\u000A7za.dll 26.03\u000A\u000ACopyright \u00A9 2004-2026 Open Sal; missing: 
+ABOUT      plug-in 1 FAIL        texts 3, with such letters 0; lost: 1 Static: Kontroln\u00ED soucet 2.2 (x64)\u000A\u000ACopyright \u00A9 2003-2026 Open Salaman; missing: 
+ABOUT      plug-in 2 FAIL        texts 3, with such letters 0; lost: 1 Static: Code Viewer 1.0 (x64)\u000A\u000ACopyright \u00A9 2026 Pavel Stupka\u000A\u000APo ; missing: 
+ABOUT      plug-in 3 FAIL        texts 3, with such letters 1; lost: 1 Static: Prohl\u00ED\u017Eec datab\u00E1z\u00ED 1.24 (x64)\u000A\u000ACopyright \u00A9 2003; missing: 
+ABOUT      plug-in 4 PASS        texts 3, with such letters 1; lost: 0; missing: 
+ABOUT      plug-in 5 NO LETTER   texts 3, with such letters 0; lost: 0; missing: 
+ABOUT      plug-in 6 PASS        texts 3, with such letters 1; lost: 0; missing: 
+ABOUT      plug-in 7 FAIL        texts 3, with such letters 1; lost: 1 Static: FTP klient 1.35 (x64)\u000A\u000ACopyright \u00A9 2002-2026 Open Salamander Author; missing: 
+ABOUT      plug-in 8 PASS        texts 3, with such letters 1; lost: 0; missing: 
+ABOUT      plug-in 9 NO LETTER   texts 3, with such letters 0; lost: 0; missing: 
+ABOUT      plug-in 10 FAIL        texts 3, with such letters 1; lost: 1 Static: Prohl\u00ED\u017Eec spustiteln\u00FDch souboru 3.0 (x64)\u000A\u000ACopyright \u00; missing: 
+ABOUT      plug-in 11 FAIL        texts 10, with such letters 3; lost: 1 Static: Prohl\u00ED\u017Eec PictView 2.13 (x64) - Prohl\u00ED\u017Eec obr\u00E1zku pro Tan; missing: 
+ABOUT      plug-in 12 NO LETTER   texts 3, with such letters 0; lost: 0; missing: 
+ABOUT      plug-in 13 PASS        texts 3, with such letters 1; lost: 0; missing: 
+ABOUT      plug-in 14 FAIL        texts 3, with such letters 0; lost: 1 Static: Hromadn\u00E9 prejmenov\u00E1n\u00ED 1.13 (x64)\u000A\u000ACopyright \u00A9 2003-2; missing: 
+ABOUT      plug-in 15 FAIL        texts 3, with such letters 0; lost: 1 Static: SFTP Client 1.0 (x64) \u000A \u000A Prenos a spr\u00E1va souboru na vzd\u00E1len\u; missing: 
+ABOUT      plug-in 16 PASS        texts 3, with such letters 1; lost: 0; missing: 
+ABOUT      plug-in 17 PASS        texts 3, with such letters 1; lost: 0; missing: 
+ABOUT      plug-in 18 FAIL        texts 3, with such letters 0; lost: 1 Static: Obnoven\u00ED souboru a adres\u00E1ru 1.11 (x64)\u000A\u000ACopyright \u00A9 2004-; missing: 
+ABOUT      plug-in 19 PASS        texts 3, with such letters 1; lost: 0; missing: 
+ABOUT      plug-in 20 FAIL        texts 3, with such letters 1; lost: 1 Static: ZIP 1.4 (x64)\u000A\u000ACopyright \u00A9 1999-2026 Open Salamander Authors, \u00A; missing: 
+ABOUT      END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+CFG        plug-in 0 PASS        texts 52, with such letters 7; lost: 0; missing: 
+CFG        plug-in 1 FAIL        texts 10, with such letters 2; lost: 1 title: Kontroln\u00ED soucet - Konfigurace; missing: 
+CFG        plug-in 2 PASS        texts 21, with such letters 12; lost: 0; missing: 
+CFG        plug-in 3 FAIL        texts 11, with such letters 4; lost: 1 title: Prohl\u00ED\u017Eec datab\u00E1z\u00ED - Konfigurace; missing: 
+CFG        plug-in 4 NOT DRIVEN  no window
+CFG        plug-in 5 PASS        texts 105, with such letters 8; lost: 0; missing: 
+CFG        plug-in 5 page 1 FAIL        texts 119, with such letters 10; lost: 1 Static: Nezmenen\u00FD text; missing: 
+CFG        plug-in 5 page 2 FAIL        texts 138, with such letters 18; lost: 1 Static hidden: Nezmenen\u00FD text; missing: 
+CFG        plug-in 6 NOT DRIVEN  no window
+CFG        plug-in 7 PASS        texts 23, with such letters 10; lost: 0; missing: 
+CFG        plug-in 7 page 1 FAIL        texts 55, with such letters 28; lost: 8 ComboBox: Nepou\u017E\u00EDvan\u00FD (pr\u00EDm\u00E9 spojen\u00ED) ; combo: Nepou\u017E\u00EDvan\u00FD (pr\u00EDm\u00E9 spojen\u00ED) ; Button: &Prid
+CFG        plug-in 7 page 2 FAIL        texts 61, with such letters 32; lost: 8 ComboBox hidden: Nepou\u017E\u00EDvan\u00FD (pr\u00EDm\u00E9 spojen\u00ED) ; combo: Nepou\u017E\u00EDvan\u00FD (pr\u00EDm\u00E9 spojen\u00ED) ; Button
+CFG        plug-in 7 page 3 FAIL        texts 91, with such letters 51; lost: 16 combo: Pokracovat ; combo: Pokracovat nebo prepsat ; combo: Prepsat ; combo: Preskocit; missing: 
+CFG        plug-in 7 page 4 FAIL        texts 104, with such letters 61; lost: 19 combo: Pokracovat ; combo: Pokracovat nebo prepsat ; combo: Prepsat ; combo: Preskocit; missing: 
+CFG        plug-in 7 page 5 FAIL        texts 111, with such letters 60; lost: 17 #32770: Pokrocil\u00E9 ; combo: Pokracovat ; combo: Pokracovat nebo prepsat ; combo: Prepsat; missing: 
+CFG        plug-in 7 page 6 FAIL        texts 117, with such letters 62; lost: 17 #32770 hidden: Pokrocil\u00E9 ; combo: Pokracovat ; combo: Pokracovat nebo prepsat ; combo: Prepsat; missing: 
+CFG        plug-in 7 page 7 FAIL        texts 151, with such letters 64; lost: 17 #32770 hidden: Pokrocil\u00E9 ; combo: Pokracovat ; combo: Pokracovat nebo prepsat ; combo: Prepsat; missing: 
+CFG        plug-in 8 PASS        texts 67, with such letters 36; lost: 0; missing: 
+CFG        plug-in 8 page 1 PASS        texts 67, with such letters 36; lost: 0; missing: 
+CFG        plug-in 8 page 2 PASS        texts 67, with such letters 36; lost: 0; missing: 
+CFG        plug-in 8 page 3 PASS        texts 67, with such letters 36; lost: 0; missing: 
+CFG        plug-in 8 page 4 PASS        texts 67, with such letters 36; lost: 0; missing: 
+CFG        plug-in 8 page 5 PASS        texts 67, with such letters 36; lost: 0; missing: 
+CFG        plug-in 8 page 6 PASS        texts 67, with such letters 36; lost: 0; missing: 
+CFG        plug-in 9 PASS        texts 7, with such letters 5; lost: 0; missing: 
+CFG        plug-in 10 FAIL        texts 23, with such letters 4; lost: 1 title: Prohl\u00ED\u017Eec spustiteln\u00FDch souboru - Konfigurace; missing: 
+CFG        plug-in 11 FAIL        texts 21, with such letters 12; lost: 1 title: Prohl\u00ED\u017Eec PictView - Nastaven\u00ED; missing: 
+CFG        plug-in 11 page 1 FAIL        texts 28, with such letters 16; lost: 1 title: Prohl\u00ED\u017Eec PictView - Nastaven\u00ED; missing: 
+CFG        plug-in 11 page 2 FAIL        texts 32, with such letters 20; lost: 1 title: Prohl\u00ED\u017Eec PictView - Nastaven\u00ED; missing: 
+CFG        plug-in 11 page 3 FAIL        texts 43, with such letters 24; lost: 1 title: Prohl\u00ED\u017Eec PictView - Nastaven\u00ED; missing: 
+CFG        plug-in 11 page 4 FAIL        texts 53, with such letters 32; lost: 1 title: Prohl\u00ED\u017Eec PictView - Nastaven\u00ED; missing: 
+CFG        plug-in 12 NOT DRIVEN  no window
+CFG        plug-in 13 PASS        texts 9, with such letters 3; lost: 0; missing: 
+CFG        plug-in 14 FAIL        texts 15, with such letters 7; lost: 2 title: Hromadn\u00E9 prejmenov\u00E1n\u00ED - Pokrocil\u00E9 mo\u017Enosti ; Button: &Zmenit; missing: 
+CFG        plug-in 15 PASS        texts 25, with such letters 12; lost: 0; missing: 
+CFG        plug-in 16 NOT DRIVEN  no window
+CFG        plug-in 17 PASS        texts 7, with such letters 3; lost: 0; missing: 
+CFG        plug-in 18 FAIL        texts 9, with such letters 5; lost: 1 title: Obnoven\u00ED souboru a adres\u00E1ru - Konfigurace; missing: 
+CFG        plug-in 19 PASS        texts 6, with such letters 2; lost: 0; missing: 
+CFG        plug-in 20 PASS        texts 24, with such letters 14; lost: 0; missing: 
+CFG        END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+CORECFG    settings FAIL        texts 52, with such letters 21; lost: 13 tree: Nab\u00EDdka zmenit jednotku a panel jednotek ; tree: Adres\u00E1rov\u00E9 zkratky ; tree: Pr\u00EDkazov\u00FD r\u00E1dek ; tree: Zabezpecen\u00ED; mis
+CORECFG    settings page 1 FAIL        texts 84, with such letters 39; lost: 18 tree: Nab\u00EDdka zmenit jednotku a panel jednotek ; tree: Adres\u00E1rov\u00E9 zkratky ; tree: Pr\u00EDkazov\u00FD r\u00E1dek ; tree: Zabezpecen\u00
+CORECFG    settings page 2 FAIL        texts 93, with such letters 45; lost: 18 tree: Nab\u00EDdka zmenit jednotku a panel jednotek ; tree: Adres\u00E1rov\u00E9 zkratky ; tree: Pr\u00EDkazov\u00FD r\u00E1dek ; tree: Zabezpecen\u00
+CORECFG    settings page 3 FAIL        texts 107, with such letters 56; lost: 18 tree: Nab\u00EDdka zmenit jednotku a panel jednotek ; tree: Adres\u00E1rov\u00E9 zkratky ; tree: Pr\u00EDkazov\u00FD r\u00E1dek ; tree: Zabezpecen\u0
+CORECFG    settings page 4 FAIL        texts 115, with such letters 60; lost: 18 tree: Nab\u00EDdka zmenit jednotku a panel jednotek ; tree: Adres\u00E1rov\u00E9 zkratky ; tree: Pr\u00EDkazov\u00FD r\u00E1dek ; tree: Zabezpecen\u0
+CORECFG    settings page 5 FAIL        texts 125, with such letters 62; lost: 20 tree: Nab\u00EDdka zmenit jednotku a panel jednotek ; tree: Adres\u00E1rov\u00E9 zkratky ; tree: Pr\u00EDkazov\u00FD r\u00E1dek ; tree: Zabezpecen\u0
+CORECFG    settings page 6 FAIL        texts 147, with such letters 68; lost: 20 tree: Nab\u00EDdka zmenit jednotku a panel jednotek ; tree: Adres\u00E1rov\u00E9 zkratky ; tree: Pr\u00EDkazov\u00FD r\u00E1dek ; tree: Zabezpecen\u0
+CORECFG    settings page 7 FAIL        texts 174, with such letters 80; lost: 20 tree: Nab\u00EDdka zmenit jednotku a panel jednotek ; tree: Adres\u00E1rov\u00E9 zkratky ; tree: Pr\u00EDkazov\u00FD r\u00E1dek ; tree: Zabezpecen\u0
+CORECFG    settings page 8 FAIL        texts 210, with such letters 91; lost: 24 tree: Nab\u00EDdka zmenit jednotku a panel jednotek ; tree: Adres\u00E1rov\u00E9 zkratky ; tree: Pr\u00EDkazov\u00FD r\u00E1dek ; tree: Zabezpecen\u0
+CORECFG    settings page 9 FAIL        texts 215, with such letters 93; lost: 25 tree: Nab\u00EDdka zmenit jednotku a panel jednotek ; tree: Adres\u00E1rov\u00E9 zkratky ; tree: Pr\u00EDkazov\u00FD r\u00E1dek ; tree: Zabezpecen\u0
+CORECFG    settings page 10 FAIL        texts 244, with such letters 104; lost: 42 tree: Nab\u00EDdka zmenit jednotku a panel jednotek ; tree: Adres\u00E1rov\u00E9 zkratky ; tree: Pr\u00EDkazov\u00FD r\u00E1dek ; tree: Zabezpecen\
+CORECFG    settings page 11 FAIL        texts 261, with such letters 111; lost: 44 tree: Nab\u00EDdka zmenit jednotku a panel jednotek ; tree: Adres\u00E1rov\u00E9 zkratky ; tree: Pr\u00EDkazov\u00FD r\u00E1dek ; tree: Zabezpecen\
+CORECFG    settings page 12 FAIL        texts 274, with such letters 120; lost: 44 tree: Nab\u00EDdka zmenit jednotku a panel jednotek ; tree: Adres\u00E1rov\u00E9 zkratky ; tree: Pr\u00EDkazov\u00FD r\u00E1dek ; tree: Zabezpecen\
+CORECFG    settings page 13 FAIL        texts 321, with such letters 134; lost: 47 tree: Nab\u00EDdka zmenit jednotku a panel jednotek ; tree: Adres\u00E1rov\u00E9 zkratky ; tree: Pr\u00EDkazov\u00FD r\u00E1dek ; tree: Zabezpecen\
+CORECFG    settings page 14 FAIL        texts 330, with such letters 138; lost: 47 tree: Nab\u00EDdka zmenit jednotku a panel jednotek ; tree: Adres\u00E1rov\u00E9 zkratky ; tree: Pr\u00EDkazov\u00FD r\u00E1dek ; tree: Zabezpecen\
+CORECFG    settings page 15 FAIL        texts 342, with such letters 148; lost: 47 tree: Nab\u00EDdka zmenit jednotku a panel jednotek ; tree: Adres\u00E1rov\u00E9 zkratky ; tree: Pr\u00EDkazov\u00FD r\u00E1dek ; tree: Zabezpecen\
+CORECFG    settings page 16 FAIL        texts 370, with such letters 151; lost: 49 tree: Nab\u00EDdka zmenit jednotku a panel jednotek ; tree: Adres\u00E1rov\u00E9 zkratky ; tree: Pr\u00EDkazov\u00FD r\u00E1dek ; tree: Zabezpecen\
+CORECFG    settings page 17 FAIL        texts 387, with such letters 153; lost: 52 tree: Nab\u00EDdka zmenit jednotku a panel jednotek ; tree: Adres\u00E1rov\u00E9 zkratky ; tree: Pr\u00EDkazov\u00FD r\u00E1dek ; tree: Zabezpecen\
+CORECFG    settings page 18 FAIL        texts 390, with such letters 156; lost: 53 tree: Nab\u00EDdka zmenit jednotku a panel jednotek ; tree: Adres\u00E1rov\u00E9 zkratky ; tree: Pr\u00EDkazov\u00FD r\u00E1dek ; tree: Zabezpecen\
+CORECFG    settings page 19 FAIL        texts 406, with such letters 158; lost: 55 tree: Nab\u00EDdka zmenit jednotku a panel jednotek ; tree: Adres\u00E1rov\u00E9 zkratky ; tree: Pr\u00EDkazov\u00FD r\u00E1dek ; tree: Zabezpecen\
+CORECFG    settings page 20 FAIL        texts 408, with such letters 160; lost: 56 tree: Nab\u00EDdka zmenit jednotku a panel jednotek ; tree: Adres\u00E1rov\u00E9 zkratky ; tree: Pr\u00EDkazov\u00FD r\u00E1dek ; tree: Zabezpecen\
+CORECFG    settings page 21 FAIL        texts 413, with such letters 162; lost: 57 tree: Nab\u00EDdka zmenit jednotku a panel jednotek ; tree: Adres\u00E1rov\u00E9 zkratky ; tree: Pr\u00EDkazov\u00FD r\u00E1dek ; tree: Zabezpecen\
+CORECFG    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+COREMSG    overwrite FAIL        texts 12, with such letters 4; lost: 3 title: Potvrdit preps\u00E1n\u00ED souboru ; Static: <temp>\tc546p_base1\core2\p\u00C5\u2122\u0 ; Static: <temp>\tc546p_base1\core\p\u00C5\u2122\u00; missing:
+COREMSG    folder not found FAIL        texts 3, with such letters 1; lost: 1 title: Chyba pri zmene adres\u00E1re; missing: 
+COREMSG    folder not found + FAIL        texts 9, with such letters 6; lost: 1 title: Zmenit adres\u00E1r; missing: 
+COREMSG    bad folder name FAIL        texts 6, with such letters 1; lost: 2 title: Chyba pri vytv\u00E1ren\u00ED adres\u00E1re ; Static: <temp>\tc546p_base1\core\a<b p\u00C5\u2122; missing: 
+COREMSG    bad folder name + FAIL        texts 8, with such letters 5; lost: 1 title: Vytvorit adres\u00E1r; missing: 
+COREMSG    find   FAIL        texts 27, with such letters 7; lost: 4 title: Vyhledat soubory a adres\u00E1re ; Button: Pri&dat ; column: Cas ; status: Zadejte mo\u017Enosti hled\u00E1n\u00ED a klepnete na tlac\u00EDtko Naj\u00EDt.
+COREMSG    find results FAIL        texts 29, with such letters 10; lost: 4 title: Vyhledat soubory a adres\u00E1re ; Button: Pri&dat ; column: Cas ; status: Nenalezeny \u017E\u00E1dn\u00E9 soubory nebo adres\u00E1re.; missing: 
+COREMSG    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+VIEW       internal viewer FAIL        texts 35, with such letters 15; lost: 1 menu: &Prev\u00E9st; missing: 
+VIEW       dialog F PASS        texts 12, with such letters 6; lost: 0; missing: 
+VIEW       dialog G FAIL        texts 7, with such letters 2; lost: 1 title: Prej\u00EDt na pozici; missing: 
+VIEW       END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+Rows: NO LETTER 4, PASS 31, FAIL 61, NOT DRIVEN 4
+ui546_probe: <temp>\t_base2\tandemcommander.exe, 2026-12-24 03:56, ANSI code page 1252, language czech.slg
+START      first start NO LETTER   texts 1, with such letters 0; lost: 0; missing: 
+CORE       main window NO LETTER   texts 1, with such letters 0; lost: 0; missing: 
+CORE       copy   PASS        texts 27, with such letters 11; lost: 0; missing: 
+CORE       move   FAIL        texts 27, with such letters 11; lost: 1 title: Presouv\u00E1n\u00ED/Prejmenov\u00E1n\u00ED; missing: 
+CORE       create folder FAIL        texts 5, with such letters 2; lost: 1 title: Vytvorit adres\u00E1r; missing: 
+CORE       change case FAIL        texts 15, with such letters 8; lost: 1 title: Zmenit mal\u00E1 a velk\u00E1 p\u00EDsmena; missing: 
+CORE       attributes FAIL        texts 20, with such letters 9; lost: 1 title: Zmenit atributy; missing: 
+CORE       convert FAIL        texts 18, with such letters 7; lost: 3 title: Prev\u00E9st ; Button: &Prev\u00E9st ; Static: Neprev\u00E1det; missing: 
+CORE       plugins manager FAIL        texts 93, with such letters 12; lost: 11 Static: Nainstalovan\u00E9 plu&giny: (celkem: 21, nacten\u00FDch: 0) ; cell: Hromadn\u00E9 prejmenov\u00E1n\u00ED ; cell: Kontroln\u00ED soucet ; cell
+CORE       pack   PASS        texts 14, with such letters 7; lost: 0; missing: 
+CORE       drive information FAIL        texts 36, with such letters 14; lost: 1 Edit: zachov\u00E1v\u00E1 mal\u00E1 a velk\u00E1 p\u00EDsmena v n\u00E1zvech, podporuje ro; missing: 
+CORE       occupied space FAIL        texts 34, with such letters 11; lost: 1 title: Vypoc\u00EDtat obsazen\u00E9 m\u00EDsto; missing: 
+CORE       filter PASS        texts 10, with such letters 4; lost: 0; missing: 
+CORE       select PASS        texts 8, with such letters 1; lost: 0; missing: 
+CORE       file list FAIL        texts 12, with such letters 4; lost: 2 title: Vytvorit seznam souboru ; Static: n\u00E1poveda k r\u00E1dku; missing: 
+CORE       change directory FAIL        texts 8, with such letters 3; lost: 1 title: Zmenit adres\u00E1r; missing: 
+CORE       task list FAIL        texts 9, with such letters 6; lost: 2 title: Be\u017E\u00EDc\u00ED \u00FAlohy Tandem Commander ; listbox: PID=3804, spu\u0161teno v 24.12.2026, 3:56:09, aktu\u00E1ln\u00ED proces; missing: 
+CORE       customize toolbar FAIL        texts 91, with such letters 7; lost: 1 title: Upravit panel n\u00E1stroju; missing: 
+CORE       edit new file PASS        texts 7, with such letters 1; lost: 0; missing: 
+CORE       import settings PASS        texts 27, with such letters 12; lost: 0; missing: 
+CORE       compare folders FAIL        texts 27, with such letters 19; lost: 1 title: Porovnat adres\u00E1re; missing: 
+CORE       find   FAIL        texts 27, with such letters 7; lost: 4 title: Vyhledat soubory a adres\u00E1re ; Button: Pri&dat ; column: Cas ; status: Zadejte mo\u017Enosti hled\u00E1n\u00ED a klepnete na tlac\u00EDtko Naj\u00EDt.
+CORE       user menu NO LETTER   texts 1, with such letters 0; lost: 0; missing: 
+CORE       change drive menu NO LETTER   texts 1, with such letters 0; lost: 0; missing: 
+CORE       hot paths menu NO LETTER   texts 1, with such letters 0; lost: 0; missing: 
+CORE       folder history NOT DRIVEN  no window
+CORE       main window at the end NO LETTER   texts 1, with such letters 0; lost: 0; missing: 
+CORE       END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+CORE2      view with menu NO LETTER   texts 1, with such letters 0; lost: 0; missing: 
+CORE2      compress PASS        texts 4, with such letters 1; lost: 0; missing: 
+CORE2      encrypt PASS        texts 4, with such letters 2; lost: 0; missing: 
+CORE2      compare folders FAIL        texts 27, with such letters 19; lost: 1 title: Porovnat adres\u00E1re; missing: 
+CORE2      END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+DISKMAP    window PASS        texts 24, with such letters 9; lost: 0; missing: 
+DISKMAP    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+FILECOMP   files  PASS        texts 11, with such letters 5; lost: 0; missing: 
+FILECOMP   comparison PASS        texts 31, with such letters 7; lost: 0; missing: 
+FILECOMP   settings PASS        texts 105, with such letters 8; lost: 0; missing: 
+FILECOMP   settings page 1 FAIL        texts 119, with such letters 10; lost: 1 Static: Nezmenen\u00FD text; missing: 
+FILECOMP   settings page 2 FAIL        texts 138, with such letters 18; lost: 1 Static hidden: Nezmenen\u00FD text; missing: 
+FILECOMP   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+RENAMER    window FAIL        texts 41, with such letters 8; lost: 6 title: Hromadn\u00E9 prejmenov\u00E1n\u00ED ; Button: Prej&menovat ; ComboBox: Nemenit ; combo: Nemenit; missing: 
+RENAMER    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+Rows: NO LETTER 7, PASS 17, FAIL 18, NOT DRIVEN 1
+ui546_probe: <temp>\t_base3\tandemcommander.exe, 2026-12-24 03:56, ANSI code page 1252, language czech.slg
+START      first start NO LETTER   texts 1, with such letters 0; lost: 0; missing: 
+ZIP        panel in the archive FAIL        texts 1, with such letters 0; lost: 1 title: T098 - p\u00C5\u2122\u00C3\u00ADli\u00C5\u00A1 \u00E6\u2014\u00A5\u00E6\u0153\u00AC; missing: 
+ZIP        view a member FAIL        texts 35, with such letters 15; lost: 1 menu: &Prev\u00E9st; missing: 
+ZIP        copy from the archive PASS        texts 7, with such letters 2; lost: 0; missing: 
+ZIP        unpack PASS        texts 17, with such letters 3; lost: 0; missing: 
+ZIP        delete from the archive FAIL        texts 4, with such letters 1; lost: 1 title: Potvrdit odstranen\u00ED; missing: 
+ZIP        test   PASS        texts 3, with such letters 1; lost: 0; missing: 
+ZIP        comment PASS        texts 4, with such letters 3; lost: 0; missing: 
+ZIP        self-extractor FAIL        texts 3, with such letters 0; lost: 1 Static: Nelze naj\u00EDt nejak\u00FD Self-Extractor soubor.\u000A\u000APokud chcete vytvor; missing: 
+ZIP        a broken archive PASS        texts 8, with such letters 4; lost: 0; missing: 
+ZIP        END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+7ZIP       panel in the archive FAIL        texts 1, with such letters 0; lost: 1 title: T098 - p\u00C5\u2122\u00C3\u00ADli\u00C5\u00A1 \u00E6\u2014\u00A5\u00E6\u0153\u00AC; missing: 
+7ZIP       view a member FAIL        texts 35, with such letters 15; lost: 1 menu: &Prev\u00E9st; missing: 
+7ZIP       copy from the archive PASS        texts 7, with such letters 2; lost: 0; missing: 
+7ZIP       unpack PASS        texts 17, with such letters 3; lost: 0; missing: 
+7ZIP       test   PASS        texts 3, with such letters 1; lost: 0; missing: 
+7ZIP       a broken archive PASS        texts 3, with such letters 1; lost: 0; missing: 
+7ZIP       END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+TAR        panel in the archive FAIL        texts 1, with such letters 0; lost: 1 title: T098 - p\u00C5\u2122\u00C3\u00ADli\u00C5\u00A1 \u00E6\u2014\u00A5\u00E6\u0153\u00AC; missing: 
+TAR        view a member FAIL        texts 35, with such letters 15; lost: 1 menu: &Prev\u00E9st; missing: 
+TAR        copy from the archive PASS        texts 7, with such letters 2; lost: 0; missing: 
+TAR        unpack PASS        texts 17, with such letters 3; lost: 0; missing: 
+TAR        a broken archive NO LETTER   texts 3, with such letters 0; lost: 0; missing: 
+TAR        END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+UNCAB      panel in the archive FAIL        texts 1, with such letters 0; lost: 1 title: T098 - p\u00C5\u2122\u00C3\u00ADli\u00C5\u00A1 \u00E6\u2014\u00A5\u00E6\u0153\u00AC; missing: 
+UNCAB      view a member FAIL        texts 35, with such letters 15; lost: 1 menu: &Prev\u00E9st; missing: 
+UNCAB      copy from the archive PASS        texts 7, with such letters 1; lost: 0; missing: 
+UNCAB      unpack PASS        texts 17, with such letters 3; lost: 0; missing: 
+UNCAB      a broken archive FAIL        texts 3, with such letters 0; lost: 1 Static: Cabinet m\u00E1 nezn\u00E1m\u00E9 c\u00EDslo verze.; missing: 
+UNCAB      END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+UNISO      panel in the archive FAIL        texts 1, with such letters 0; lost: 1 title: T098 - p\u00C5\u2122\u00C3\u00ADli\u00C5\u00A1 \u00E6\u2014\u00A5\u00E6\u0153\u00AC; missing: 
+UNISO      view a member FAIL        texts 35, with such letters 15; lost: 1 menu: &Prev\u00E9st; missing: 
+UNISO      copy from the archive PASS        texts 7, with such letters 2; lost: 0; missing: 
+UNISO      unpack PASS        texts 17, with such letters 3; lost: 0; missing: 
+UNISO      a broken archive PASS        texts 3, with such letters 1; lost: 0; missing: 
+UNISO      END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+CHECKSUM   calculate FAIL        texts 21, with such letters 3; lost: 2 title: V\u00FDpocet kontroln\u00EDho souctu ; Button: &Zavr\u00EDt; missing: 
+CHECKSUM   verify FAIL        texts 14, with such letters 5; lost: 3 title: Overen\u00ED MD5 ; Static: 1 po\u0161kozeno, 1 nenalezeno, 0 preskoceno ; Button: &Zavr\u00EDt; missing: 
+CHECKSUM   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+CODEVIEW   viewer FAIL        texts 35, with such letters 15; lost: 1 menu: &Prev\u00E9st; missing: 
+CODEVIEW   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+MDVIEW     viewer FAIL        texts 35, with such letters 15; lost: 1 menu: &Prev\u00E9st; missing: 
+MDVIEW     END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+Rows: NO LETTER 2, FAIL 17, PASS 24
+ui546_probe: <temp>\t_base4\tandemcommander.exe, 2026-12-24 03:56, ANSI code page 1252, language czech.slg
+START      first start NO LETTER   texts 1, with such letters 0; lost: 0; missing: 
+DBVIEWER   viewer PASS        texts 1, with such letters 1; lost: 0; missing: 
+DBVIEWER   command 10003 PASS        texts 3, with such letters 1; lost: 0; missing: 
+DBVIEWER   command 10002 FAIL        texts 14, with such letters 4; lost: 1 column: \u0160\u00EDrka; missing: 
+DBVIEWER   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+PEVIEWER   viewer FAIL        texts 35, with such letters 15; lost: 1 menu: &Prev\u00E9st; missing: 
+PEVIEWER   broken file FAIL        texts 35, with such letters 15; lost: 1 menu: &Prev\u00E9st; missing: 
+PEVIEWER   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+PICTVIEW   viewer FAIL        texts 4, with such letters 4; lost: 2 msctls_statusbar32: Stisknut\u00EDm tlac\u00EDtka my\u0161i a jej\u00EDm ta\u017Een\u00EDm ; status: Stisknut\u00EDm tlac\u00EDtka my\u0161i a jej\u00EDm ta\u017E
+PICTVIEW   properties PASS        texts 21, with such letters 7; lost: 0; missing: 
+PICTVIEW   histogram NO LETTER   texts 1, with such letters 0; lost: 0; missing: 
+PICTVIEW   page   NOT DRIVEN  no window
+PICTVIEW   zoom to PASS        texts 21, with such letters 2; lost: 0; missing: 
+PICTVIEW   settings FAIL        texts 21, with such letters 12; lost: 1 title: Prohl\u00ED\u017Eec PictView - Nastaven\u00ED; missing: 
+PICTVIEW   settings page 1 FAIL        texts 28, with such letters 16; lost: 1 title: Prohl\u00ED\u017Eec PictView - Nastaven\u00ED; missing: 
+PICTVIEW   settings page 2 FAIL        texts 32, with such letters 20; lost: 1 title: Prohl\u00ED\u017Eec PictView - Nastaven\u00ED; missing: 
+PICTVIEW   settings page 3 FAIL        texts 43, with such letters 24; lost: 1 title: Prohl\u00ED\u017Eec PictView - Nastaven\u00ED; missing: 
+PICTVIEW   settings page 4 FAIL        texts 53, with such letters 32; lost: 1 title: Prohl\u00ED\u017Eec PictView - Nastaven\u00ED; missing: 
+PICTVIEW   about  FAIL        texts 10, with such letters 3; lost: 1 Static: Prohl\u00ED\u017Eec PictView 2.13 (x64) - Prohl\u00ED\u017Eec obr\u00E1zku pro Tan; missing: 
+PICTVIEW   rename FAIL        texts 5, with such letters 2; lost: 1 title: Prejmenovat soubor; missing: 
+PICTVIEW   delete NOT DRIVEN  no window
+PICTVIEW   copy to NOT DRIVEN  no window
+PICTVIEW   capture FAIL        texts 16, with such letters 6; lost: 1 Button: V\u010Detn\u011B kurzoru &my\u0161i; missing: 
+PICTVIEW   print  FAIL        texts 3, with such letters 1; lost: 1 title: Prohl\u00ED\u017Eec PictView - Chyba; missing: 
+PICTVIEW   save as FAIL        texts 62, with such letters 18; lost: 4 combo: 256 odst\u00EDnu \u0161edi ; combo: 90 stupnu ; combo: 180 stupnu ; combo: 270 stupnu; missing: 
+PICTVIEW   broken picture 021_PICTVIEW_broken_picture.png; lost: 1 title: Prohl\u00ED\u017Eec PictView - Chyba; missing: 
+PICTVIEW   broken picture 022_PICTVIEW_broken_picture_.png; lost: 3 title: Prohl\u00ED\u017Eec PictView ; msctls_statusbar32: Stisknut\u00EDm tlac\u00EDtka my\u0161i a jej\u00EDm ta\u017Een\u00EDm ; status: Stisknut\u00EDm tlac\u0
+PICTVIEW   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+REGEDT     panel  NO LETTER   texts 1, with such letters 0; lost: 0; missing: 
+REGEDT     find   FAIL        texts 29, with such letters 10; lost: 1 column: Cas; missing: 
+REGEDT     new key PASS        texts 5, with such letters 3; lost: 0; missing: 
+REGEDT     new value PASS        texts 17, with such letters 1; lost: 0; missing: 
+REGEDT     export NO LETTER   texts 7, with such letters 0; lost: 0; missing: 
+REGEDT     edit value NOT DRIVEN  no window
+REGEDT     copy   PASS        texts 5, with such letters 1; lost: 0; missing: 
+REGEDT     delete FAIL        texts 4, with such letters 0; lost: 1 title: Potvrdit odstranen\u00ED; missing: 
+REGEDT     properties NOT DRIVEN  no window
+REGEDT     menu   NO LETTER   texts 1, with such letters 0; lost: 0; missing: 
+REGEDT     no such key PASS        texts 3, with such letters 1; lost: 0; missing: 
+REGEDT     no such key + FAIL        texts 10, with such letters 6; lost: 1 title: Zmenit adres\u00E1r; missing: 
+REGEDT     END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+UNDELETE   volumes FAIL        texts 26, with such letters 5; lost: 1 title: Obnoven\u00ED souboru a adres\u00E1ru; missing: 
+UNDELETE   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+GITCLIENT  clone  PASS        texts 12, with such letters 7; lost: 0; missing: 
+GITCLIENT  clone + PASS        texts 91, with such letters 48; lost: 0; missing: 
+GITCLIENT  not a repository PASS        texts 4, with such letters 2; lost: 0; missing: 
+GITCLIENT  not a repository + PASS        texts 91, with such letters 48; lost: 0; missing: 
+GITCLIENT  repository PASS        texts 4, with such letters 2; lost: 0; missing: 
+GITCLIENT  repository + PASS        texts 91, with such letters 48; lost: 0; missing: 
+GITCLIENT  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+FOLDERS    message + FAIL        texts 3, with such letters 1; lost: 1 title: Chyba pri zmene adres\u00E1re; missing: 
+FOLDERS    message + FAIL        texts 9, with such letters 3; lost: 1 title: Zmenit adres\u00E1r; missing: 
+FOLDERS    panel  NO LETTER   texts 1, with such letters 0; lost: 0; missing: 
+FOLDERS    message + FAIL        texts 3, with such letters 1; lost: 1 title: Chyba pri zmene adres\u00E1re; missing: 
+FOLDERS    message + FAIL        texts 10, with such letters 3; lost: 1 title: Zmenit adres\u00E1r; missing: 
+FOLDERS    panel  NO LETTER   texts 1, with such letters 0; lost: 0; missing: 
+FOLDERS    message + FAIL        texts 3, with such letters 1; lost: 1 title: Chyba pri zmene adres\u00E1re; missing: 
+FOLDERS    message + FAIL        texts 11, with such letters 6; lost: 1 title: Zmenit adres\u00E1r; missing: 
+FOLDERS    panel  NO LETTER   texts 1, with such letters 0; lost: 0; missing: 
+FOLDERS    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+PORTABLES  message + FAIL        texts 3, with such letters 1; lost: 1 title: Chyba pri zmene adres\u00E1re; missing: 
+PORTABLES  message + FAIL        texts 9, with such letters 3; lost: 1 title: Zmenit adres\u00E1r; missing: 
+PORTABLES  panel  NO LETTER   texts 1, with such letters 0; lost: 0; missing: 
+PORTABLES  message + FAIL        texts 3, with such letters 1; lost: 1 title: Chyba pri zmene adres\u00E1re; missing: 
+PORTABLES  message + FAIL        texts 10, with such letters 3; lost: 1 title: Zmenit adres\u00E1r; missing: 
+PORTABLES  panel  NO LETTER   texts 1, with such letters 0; lost: 0; missing: 
+PORTABLES  message + FAIL        texts 3, with such letters 1; lost: 1 title: Chyba pri zmene adres\u00E1re; missing: 
+PORTABLES  message + FAIL        texts 11, with such letters 6; lost: 1 title: Zmenit adres\u00E1r; missing: 
+PORTABLES  panel  NO LETTER   texts 1, with such letters 0; lost: 0; missing: 
+PORTABLES  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+SFTP       connect FAIL        texts 23, with such letters 12; lost: 2 title: Pripojit se k serveru SFTP ; listbox: Rychl\u00E9 pripojen\u00ED; missing: 
+SFTP       bookmarks FAIL        texts 23, with such letters 12; lost: 2 title: Usp&or\u00E1dat z\u00E1lo\u017Eky... ; listbox: Rychl\u00E9 pripojen\u00ED; missing: 
+SFTP       logs   PASS        texts 3, with such letters 1; lost: 0; missing: 
+SFTP       refused connection PASS        texts 4, with such letters 1; lost: 0; missing: 
+SFTP       refused connection + FAIL        texts 9, with such letters 3; lost: 1 title: Zmenit adres\u00E1r; missing: 
+SFTP       END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+FTP        connect FAIL        texts 20, with such letters 9; lost: 2 title: Pripojen\u00ED na FTP server ; listbox: Rychl\u00E9 pripojen\u00ED; missing: 
+FTP        connect button 570 FAIL        texts 81, with such letters 21; lost: 10 title: Pokrocil\u00E9 nastaven\u00ED ; combo: Nepou\u017E\u00EDvan\u00FD (pr\u00EDm\u00E9 spojen\u00ED) ; Button: &Pridat... ; combo: Bin\u00E1rn\u
+FTP        connect button 572 PASS        texts 5, with such letters 3; lost: 0; missing: 
+FTP        bookmarks FAIL        texts 20, with such letters 10; lost: 1 listbox: Rychl\u00E9 pripojen\u00ED; missing: 
+FTP        connecting 1 FAIL        texts 4, with such letters 1; lost: 1 Button: Zavr\u00EDt; missing: 
+FTP        panel  NO LETTER   texts 1, with such letters 0; lost: 0; missing: 
+FTP        logs   FAIL        texts 17, with such letters 9; lost: 1 Edit: Pripojeno na "127.0.0.1" (127.0.0.1) port 21604.\u000D\u000ALog UID: 0, cas: 24.12.2; missing: 
+FTP        copy dialog PASS        texts 8, with such letters 2; lost: 0; missing: 
+FTP        download FAIL        texts 39, with such letters 10; lost: 1 Static: 249 KB z 1,14 MB, celkov\u00C3\u00A1 rychlost p\u00C5\u2122enosu: 59,9 KB/s; missing: 
+FTP        refused connection FAIL        texts 7, with such letters 3; lost: 4 Static: Opou\u0161t\u00EDte FTP server v panelu. Chcete odpojit nebo pridr\u017Eet spojen\ ; Button: &Pridr\u017Eet ; Button: &V\u017Edy vybrat Pridr\
+FTP        END    FAIL        exit did not exit in 30 s - ended by the probe; alive True; WM_NULL True; stray 0; new reports 0
+Rows: NO LETTER 12, PASS 27, FAIL 43, NOT DRIVEN 5

@@ -1,0 +1,297 @@
+# host, code page 1250, strings of the modules changed (patch_slg.py) - the build before
+ui546_probe: <temp>\tc546\basex\tandemcommander.exe, 2026-12-24 03:38, ANSI code page 1250, language english.slg
+START      first start NO LETTER   texts 1, with such letters 0; lost: 0; missing: 
+ABOUT      the program PASS        texts 11, with such letters 2; lost: 0; missing: 
+ABOUT      plug-in 0 FAIL        texts 3, with such letters 0; lost: 2 title: Ab?ut Plugin ; Static: 7-Zip 1.31 (x64)\u000A7za.dll 26.03\u000A\u000ACopyright \u00A9 2004-2026 Open Sal; missing: 
+ABOUT      plug-in 1 FAIL        texts 3, with such letters 0; lost: 2 title: Ab?ut Plugin ; Static: Ch?cksum 2.2 (x64)\u000A\u000ACopyright \u00A9 2003-2026 Open Salamander Authors, ; missing: 
+ABOUT      plug-in 2 FAIL        texts 3, with such letters 0; lost: 2 title: Ab?ut Plugin ; Static: C?d? Vi?w?r 1.0 (x64)\u000A\u000ACopyright \u00A9 2026 Pavel Stupka\u000A\u000ASh?; missing: 
+ABOUT      plug-in 3 FAIL        texts 3, with such letters 0; lost: 2 title: Ab?ut Plugin ; Static: Databas? Vi?w?r 1.24 (x64)\u000A\u000ACopyright \u00A9 2003-2026 Open Salamander A; missing: 
+ABOUT      plug-in 4 FAIL        texts 3, with such letters 0; lost: 2 title: Ab?ut Salamand?r DiskMap Plugin ; Static: DiskMap 1.12 (x64)\u000A\u000ACopyright \u00A9 2009-2023 Ondrej Zarevucky\u000A\u0; missing: 
+ABOUT      plug-in 5 FAIL        texts 3, with such letters 0; lost: 2 title: Ab?ut Plugin ; Static: Fil? C?mparat?r 1.19 (x64)\u000A\u000ACopyright \u00A9 2000-2026 Open Salamander A; missing: 
+ABOUT      plug-in 6 FAIL        texts 3, with such letters 0; lost: 2 title: Ab?ut Plugin ; Static: F?ld?rs 0.1 (x64)\u000A\u000ACopyright \u00A9 2004-2026 Open Salamander Authors, \; missing: 
+ABOUT      plug-in 7 FAIL        texts 3, with such letters 0; lost: 2 title: Ab?ut Plugin ; Static: FTP Cli?nt 1.35 (x64)\u000A\u000ACopyright \u00A9 2002-2026 Open Salamander Author; missing: 
+ABOUT      plug-in 8 PASS        texts 3, with such letters 2; lost: 0; missing: 
+ABOUT      plug-in 9 FAIL        texts 3, with such letters 0; lost: 2 title: Ab?ut Plugin ; Static: Markd?wn Vi?w?r 1.0 (x64)\u000A\u000ACopyright \u00A9 2026 Pavel Stupka\u000A\u000; missing: 
+ABOUT      plug-in 10 FAIL        texts 3, with such letters 0; lost: 2 title: Ab?ut Plugin ; Static: P?rtabl? Ex?cutabl? Vi?w?r 3.0 (x64)\u000A\u000ACopyright \u00A9 1997-2026 Open Sa; missing: 
+ABOUT      plug-in 11 NO LETTER   texts 11, with such letters 0; lost: 0; missing: 
+ABOUT      plug-in 12 FAIL        texts 3, with such letters 0; lost: 2 title: Ab?ut Plugin ; Static: P?rtabl? D?vic?s 0.1 (x64)\u000A\u000ACopyright \u00A9 2023-2026 Open Salamander A; missing: 
+ABOUT      plug-in 13 FAIL        texts 3, with such letters 0; lost: 2 title: Ab?ut Plugin ; Static: R?gistry Edit?r 1.14 (x64)\u000A\u000ACopyright \u00A9 2003-2026 Open Salamander A; missing: 
+ABOUT      plug-in 14 FAIL        texts 3, with such letters 0; lost: 2 title: Ab?ut Plugin ; Static: R?nam?r 1.13 (x64)\u000A\u000ACopyright \u00A9 2003-2026 Open Salamander Authors, ; missing: 
+ABOUT      plug-in 15 FAIL        texts 3, with such letters 0; lost: 2 title: Ab?ut Plugin ; Static: SFTP Cli?nt 1.0 (x64)\u000A\u000ATransf?r and manag? fil?s ?n r?m?t? s?rv?rs ?v?r ; missing: 
+ABOUT      plug-in 16 FAIL        texts 3, with such letters 0; lost: 2 title: Ab?ut Plugin ; Static: TAR 3.34 (x64)\u000A\u000ACopyright \u00A9 1999-2026 Open Salamander Authors, \u00; missing: 
+ABOUT      plug-in 17 FAIL        texts 3, with such letters 0; lost: 2 title: Ab?ut Plugin ; Static: UnCAB 1.27 (x64)\u000A\u000ACopyright \u00A9 1997-2026 Open Salamander Authors, \u; missing: 
+ABOUT      plug-in 18 FAIL        texts 3, with such letters 0; lost: 2 title: Ab?ut Plugin ; Static: Und?l?t? 1.11 (x64)\u000A\u000ACopyright \u00A9 2004-2026 Open Salamander Authors,; missing: 
+ABOUT      plug-in 19 FAIL        texts 3, with such letters 0; lost: 2 title: Ab?ut Plugin ; Static: UnISO 1.37 (x64)\u000A\u000ACopyright \u00A9 2003-2026 Open Salamander Authors, \u; missing: 
+ABOUT      plug-in 20 FAIL        texts 3, with such letters 0; lost: 2 title: Ab?ut Plugin ; Static: ZIP 1.4 (x64)\u000A\u000ACopyright \u00A9 1999-2026 Open Salamander Authors, \u00A; missing: 
+ABOUT      END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+CFG        plug-in 0 FAIL        texts 52, with such letters 0; lost: 4 ComboBox: N?rmal ; combo: St?r? ; combo: Fast?st ; combo: N?rmal; missing: 
+CFG        plug-in 1 NO LETTER   texts 10, with such letters 0; lost: 0; missing: 
+CFG        plug-in 2 NO LETTER   texts 21, with such letters 0; lost: 0; missing: 
+CFG        plug-in 3 FAIL        texts 11, with such letters 0; lost: 1 Edit: 9 pt. Segoe UI (d?fault f?nt); missing: 
+CFG        plug-in 4 NOT DRIVEN  no window
+CFG        plug-in 5 FAIL        texts 105, with such letters 0; lost: 1 title: Fil? C?mparat?r C?nfigurati?n; missing: 
+CFG        plug-in 5 page 1 FAIL        texts 119, with such letters 0; lost: 7 title: Fil? C?mparat?r C?nfigurati?n ; ComboBox: C?mm?n c?l?rs ; combo: C?mm?n c?l?rs ; combo: L?ft pan?l c?l?rs; missing: 
+CFG        plug-in 5 page 2 FAIL        texts 138, with such letters 1; lost: 7 title: Fil? C?mparat?r C?nfigurati?n ; ComboBox hidden: C?mm?n c?l?rs ; combo: C?mm?n c?l?rs ; combo: L?ft pan?l c?l?rs; missing: 
+CFG        plug-in 6 NOT DRIVEN  no window
+CFG        plug-in 7 FAIL        texts 23, with such letters 0; lost: 1 title: FTP C?nfigurati?n; missing: 
+CFG        plug-in 7 page 1 FAIL        texts 55, with such letters 0; lost: 8 title: FTP C?nfigurati?n ; ComboBox: N?t Us?d (dir?ct c?nn?cti?n) ; combo: N?t Us?d (dir?ct c?nn?cti?n) ; ComboBox: NOOP (n? data transf?r); missing: 
+CFG        plug-in 7 page 2 FAIL        texts 61, with such letters 0; lost: 8 title: FTP C?nfigurati?n ; ComboBox hidden: N?t Us?d (dir?ct c?nn?cti?n) ; combo: N?t Us?d (dir?ct c?nn?cti?n) ; ComboBox hidden: NOOP (n? data transf?
+CFG        plug-in 7 page 3 FAIL        texts 91, with such letters 0; lost: 22 title: FTP C?nfigurati?n ; ComboBox: Ask Us?r ; combo: Ask Us?r ; combo: Us? Alt?rnat? Nam?; missing: 
+CFG        plug-in 7 page 4 FAIL        texts 104, with such letters 0; lost: 26 title: FTP C?nfigurati?n ; ComboBox: Ask Us?r ; combo: Ask Us?r ; combo: Us? Alt?rnat? Nam?; missing: 
+CFG        plug-in 7 page 5 FAIL        texts 111, with such letters 0; lost: 22 title: FTP C?nfigurati?n ; ComboBox hidden: Ask Us?r ; combo: Ask Us?r ; combo: Us? Alt?rnat? Nam?; missing: 
+CFG        plug-in 7 page 6 FAIL        texts 117, with such letters 0; lost: 22 title: FTP C?nfigurati?n ; ComboBox hidden: Ask Us?r ; combo: Ask Us?r ; combo: Us? Alt?rnat? Nam?; missing: 
+CFG        plug-in 7 page 7 FAIL        texts 151, with such letters 0; lost: 22 title: FTP C?nfigurati?n ; ComboBox hidden: Ask Us?r ; combo: Ask Us?r ; combo: Us? Alt?rnat? Nam?; missing: 
+CFG        plug-in 8 PASS        texts 67, with such letters 53; lost: 0; missing: 
+CFG        plug-in 8 page 1 PASS        texts 67, with such letters 53; lost: 0; missing: 
+CFG        plug-in 8 page 2 PASS        texts 67, with such letters 53; lost: 0; missing: 
+CFG        plug-in 8 page 3 PASS        texts 67, with such letters 53; lost: 0; missing: 
+CFG        plug-in 8 page 4 PASS        texts 67, with such letters 53; lost: 0; missing: 
+CFG        plug-in 8 page 5 PASS        texts 67, with such letters 53; lost: 0; missing: 
+CFG        plug-in 8 page 6 PASS        texts 67, with such letters 53; lost: 0; missing: 
+CFG        plug-in 9 NO LETTER   texts 7, with such letters 0; lost: 0; missing: 
+CFG        plug-in 10 NO LETTER   texts 23, with such letters 0; lost: 0; missing: 
+CFG        plug-in 11 FAIL        texts 21, with such letters 0; lost: 1 title: PictVi?w C?nfigurati?n; missing: 
+CFG        plug-in 11 page 1 FAIL        texts 28, with such letters 0; lost: 1 title: PictVi?w C?nfigurati?n; missing: 
+CFG        plug-in 11 page 2 FAIL        texts 32, with such letters 0; lost: 1 title: PictVi?w C?nfigurati?n; missing: 
+CFG        plug-in 11 page 3 FAIL        texts 43, with such letters 0; lost: 1 title: PictVi?w C?nfigurati?n; missing: 
+CFG        plug-in 11 page 4 FAIL        texts 53, with such letters 0; lost: 1 title: PictVi?w C?nfigurati?n; missing: 
+CFG        plug-in 12 NOT DRIVEN  no window
+CFG        plug-in 13 NO LETTER   texts 9, with such letters 0; lost: 0; missing: 
+CFG        plug-in 14 NO LETTER   texts 15, with such letters 0; lost: 0; missing: 
+CFG        plug-in 15 NO LETTER   texts 25, with such letters 0; lost: 0; missing: 
+CFG        plug-in 16 NOT DRIVEN  no window
+CFG        plug-in 17 NO LETTER   texts 7, with such letters 0; lost: 0; missing: 
+CFG        plug-in 18 NO LETTER   texts 9, with such letters 0; lost: 0; missing: 
+CFG        plug-in 19 NO LETTER   texts 6, with such letters 0; lost: 0; missing: 
+CFG        plug-in 20 NO LETTER   texts 24, with such letters 0; lost: 0; missing: 
+CFG        END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+CORECFG    settings FAIL        texts 52, with such letters 0; lost: 4 title: C?nfigurati?n ; tree: Alt?rnat? Vi?w?rs ; Button: Canc?l ; Button: H?lp; missing: 
+CORECFG    settings page 1 FAIL        texts 84, with such letters 0; lost: 15 title: C?nfigurati?n ; tree: Alt?rnat? Vi?w?rs ; ComboBox: As th?y ar? st?r?d ?n th? disk ; combo: As th?y ar? st?r?d ?n th? disk; missing: 
+CORECFG    settings page 2 FAIL        texts 93, with such letters 0; lost: 15 title: C?nfigurati?n ; tree: Alt?rnat? Vi?w?rs ; ComboBox hidden: As th?y ar? st?r?d ?n th? disk ; combo: As th?y ar? st?r?d ?n th? disk; missing: 
+CORECFG    settings page 3 FAIL        texts 107, with such letters 0; lost: 15 title: C?nfigurati?n ; tree: Alt?rnat? Vi?w?rs ; ComboBox hidden: As th?y ar? st?r?d ?n th? disk ; combo: As th?y ar? st?r?d ?n th? disk; missing: 
+CORECFG    settings page 4 FAIL        texts 115, with such letters 0; lost: 15 title: C?nfigurati?n ; tree: Alt?rnat? Vi?w?rs ; ComboBox hidden: As th?y ar? st?r?d ?n th? disk ; combo: As th?y ar? st?r?d ?n th? disk; missing: 
+CORECFG    settings page 5 FAIL        texts 125, with such letters 0; lost: 18 title: C?nfigurati?n ; tree: Alt?rnat? Vi?w?rs ; ComboBox: Dir?ct?ry Nam? Only ; combo: Dir?ct?ry Nam? Only; missing: 
+CORECFG    settings page 6 FAIL        texts 147, with such letters 0; lost: 19 title: C?nfigurati?n ; tree: Alt?rnat? Vi?w?rs ; Edit: 9 pt. Segoe UI (d?fault f?nt) ; ComboBox hidden: Dir?ct?ry Nam? Only; missing: 
+CORECFG    settings page 7 FAIL        texts 174, with such letters 13; lost: 19 title: C?nfigurati?n ; tree: Alt?rnat? Vi?w?rs ; Edit hidden: 9 pt. Segoe UI (d?fault f?nt) ; ComboBox hidden: Dir?ct?ry Nam? Only; missing: 
+CORECFG    settings page 8 FAIL        texts 210, with such letters 13; lost: 38 title: C?nfigurati?n ; tree: Alt?rnat? Vi?w?rs ; ComboBox: Tand?m C?mmand?r ; combo: Tand?m C?mmand?r; missing: 
+CORECFG    settings page 9 FAIL        texts 215, with such letters 13; lost: 38 title: C?nfigurati?n ; tree: Alt?rnat? Vi?w?rs ; ComboBox hidden: Tand?m C?mmand?r ; combo: Tand?m C?mmand?r; missing: 
+CORECFG    settings page 10 FAIL        texts 244, with such letters 13; lost: 63 title: C?nfigurati?n ; tree: Alt?rnat? Vi?w?rs ; tree: C?nfirm ?n ; tree: Fil? ?r dir?ct?ry d?l?t? (s?? n?t? 1 b?l?w); missing: 
+CORECFG    settings page 11 FAIL        texts 261, with such letters 13; lost: 63 title: C?nfigurati?n ; tree: Alt?rnat? Vi?w?rs ; tree: C?nfirm ?n ; tree: Fil? ?r dir?ct?ry d?l?t? (s?? n?t? 1 b?l?w); missing: 
+CORECFG    settings page 12 FAIL        texts 274, with such letters 13; lost: 63 title: C?nfigurati?n ; tree: Alt?rnat? Vi?w?rs ; tree: C?nfirm ?n ; tree: Fil? ?r dir?ct?ry d?l?t? (s?? n?t? 1 b?l?w); missing: 
+CORECFG    settings page 13 FAIL        texts 322, with such letters 19; lost: 79 title: C?nfigurati?n ; tree: Alt?rnat? Vi?w?rs ; cell: Tr?? ; cell: Bri?f; missing: 
+CORECFG    settings page 14 FAIL        texts 331, with such letters 19; lost: 79 title: C?nfigurati?n ; tree: Alt?rnat? Vi?w?rs ; cell: Tr?? ; cell: Bri?f; missing: 
+CORECFG    settings page 15 FAIL        texts 343, with such letters 19; lost: 79 title: C?nfigurati?n ; tree: Alt?rnat? Vi?w?rs ; cell: Tr?? ; cell: Bri?f; missing: 
+CORECFG    settings page 16 FAIL        texts 371, with such letters 19; lost: 79 title: C?nfigurati?n ; tree: Alt?rnat? Vi?w?rs ; column: Nam? ; column: H?t K?y; missing: 
+CORECFG    settings page 17 FAIL        texts 388, with such letters 19; lost: 85 title: C?nfigurati?n ; tree: Alt?rnat? Vi?w?rs ; ComboBox: C?mmand Pr?mpt ; combo: C?mmand Pr?mpt; missing: 
+CORECFG    settings page 18 FAIL        texts 391, with such letters 19; lost: 85 title: C?nfigurati?n ; tree: Alt?rnat? Vi?w?rs ; ComboBox hidden: C?mmand Pr?mpt ; combo: C?mmand Pr?mpt; missing: 
+CORECFG    settings page 19 FAIL        texts 418, with such letters 19; lost: 86 title: C?nfigurati?n ; tree: Alt?rnat? Vi?w?rs ; column: Nam? ; column: D?scripti?n; missing: 
+CORECFG    settings page 20 FAIL        texts 420, with such letters 19; lost: 86 title: C?nfigurati?n ; tree: Alt?rnat? Vi?w?rs ; column: Nam? ; column: D?scripti?n; missing: 
+CORECFG    settings page 21 FAIL        texts 425, with such letters 19; lost: 86 title: C?nfigurati?n ; tree: Alt?rnat? Vi?w?rs ; column: Nam? ; column: D?scripti?n; missing: 
+CORECFG    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+Rows: NO LETTER 13, PASS 12, FAIL 59, NOT DRIVEN 4
+ui546_probe: <temp>\tc546\basex2\tandemcommander.exe, 2026-12-24 03:38, ANSI code page 1250, language english.slg
+START      first start NO LETTER   texts 1, with such letters 0; lost: 0; missing: 
+CORE       main window NO LETTER   texts 1, with such letters 0; lost: 0; missing: 
+CORE       copy   FAIL        texts 27, with such letters 1; lost: 2 title: C?py ; Edit hidden: N? Advanc?d Opti?ns; missing: 
+CORE       move   FAIL        texts 27, with such letters 1; lost: 2 title: M?v?/R?nam? ; Edit hidden: N? Advanc?d Opti?ns; missing: 
+CORE       create folder FAIL        texts 5, with such letters 1; lost: 1 title: Cr?at? Dir?ct?ry; missing: 
+CORE       change case NO LETTER   texts 15, with such letters 0; lost: 0; missing: 
+CORE       attributes NO LETTER   texts 20, with such letters 0; lost: 0; missing: 
+CORE       convert FAIL        texts 18, with such letters 0; lost: 1 Static: D?n't C?nv?rt; missing: 
+CORE       plugins manager FAIL        texts 93, with such letters 0; lost: 23 cell: C?d? Vi?w?r ; cell: Ch?cksum ; cell: Databas? Vi?w?r ; cell: F?ld?rs; missing: 
+CORE       pack   PASS        texts 14, with such letters 1; lost: 0; missing: 
+CORE       drive information FAIL        texts 36, with such letters 4; lost: 2 Edit: y?s ; Edit: pr?s?rv?s cas? ?f fil? nam?s, supp?rts cas?-s?nsitiv? fil? nam?s, supp?rts Unic?d? i; missing: 
+CORE       occupied space PASS        texts 34, with such letters 2; lost: 0; missing: 
+CORE       filter NO LETTER   texts 10, with such letters 0; lost: 0; missing: 
+CORE       select NO LETTER   texts 8, with such letters 0; lost: 0; missing: 
+CORE       file list NO LETTER   texts 12, with such letters 0; lost: 0; missing: 
+CORE       change directory NO LETTER   texts 8, with such letters 0; lost: 0; missing: 
+CORE       task list FAIL        texts 9, with such letters 0; lost: 1 listbox: PID=47604, start?d ?n 24.12.2026, 3:39:05, curr?nt pr?c?ss; missing: 
+CORE       customize toolbar NO LETTER   texts 91, with such letters 0; lost: 0; missing: 
+CORE       edit new file FAIL        texts 7, with such letters 1; lost: 3 title: Edit N?w Fil? ; ComboBox: n?w.txt ; Edit: n?w.txt; missing: 
+CORE       import settings PASS        texts 41, with such letters 2; lost: 0; missing: 
+CORE       compare folders NO LETTER   texts 27, with such letters 0; lost: 0; missing: 
+CORE       find   FAIL        texts 27, with such letters 0; lost: 6 Edit: N? Advanc?d Opti?ns ; column: Nam? ; column: Siz? ; column: Dat?; missing: 
+CORE       user menu NO LETTER   texts 1, with such letters 0; lost: 0; missing: 
+CORE       change drive menu NO LETTER   texts 1, with such letters 0; lost: 0; missing: 
+CORE       hot paths menu NO LETTER   texts 1, with such letters 0; lost: 0; missing: 
+CORE       folder history NOT DRIVEN  no window
+CORE       main window at the end NO LETTER   texts 1, with such letters 0; lost: 0; missing: 
+CORE       END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+COREMSG    overwrite FAIL        texts 12, with such letters 0; lost: 2 Static: <temp>\tc546p_b2\core2\p\u0139\u2122\u0102\u00ADli\u013 ; Static: <temp>\tc546p_b2\core\p\u0139\u2122\u0102\u00ADli\u0139; missing: p\u0159\u00EDli\u0
+COREMSG    folder not found FAIL        texts 3, with such letters 1; lost: 1 title: Err?r Changing Dir?ct?ry; missing: 
+COREMSG    folder not found + NO LETTER   texts 9, with such letters 0; lost: 0; missing: 
+COREMSG    bad folder name FAIL        texts 6, with such letters 0; lost: 2 title: Err?r Cr?ating Dir?ct?ry ; Static: <temp>\tc546p_b2\core\a<b p\u0139\u2122\u0102\u00ADli\u; missing: 
+COREMSG    bad folder name + FAIL        texts 8, with such letters 1; lost: 1 title: Cr?at? Dir?ct?ry; missing: 
+COREMSG    find   FAIL        texts 27, with such letters 0; lost: 6 Edit: N? Advanc?d Opti?ns ; column: Nam? ; column: Siz? ; column: Dat?; missing: 
+COREMSG    find results FAIL        texts 29, with such letters 0; lost: 6 Edit: N? Advanc?d Opti?ns ; column: Nam? ; column: Siz? ; column: Dat?; missing: 
+COREMSG    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+VIEW       internal viewer FAIL        texts 3, with such letters 0; lost: 2 title: C?d? Vi?w?r ; Static: C?d? Vi?w?r n?w ?p?ns s?urc? and c?nfigurati?n fil?s. Pr?ss Alt+F3 f?r th? built-i; missing: 
+VIEW       internal viewer + FAIL        texts 71, with such letters 2; lost: 31 menu: &Fil? ; menu: &N?xt Fil?\u0009Ctrl+PgDn ; menu: &Pr?vi?us Fil?\u0009Ctrl+PgUp ; menu: &Cl?s?\u0009Esc; missing: 
+VIEW       END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+DISKMAP    window NO LETTER   texts 24, with such letters 0; lost: 0; missing: 
+DISKMAP    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+FILECOMP   files  NO LETTER   texts 11, with such letters 0; lost: 0; missing: 
+FILECOMP   comparison PASS        texts 31, with such letters 4; lost: 0; missing: 
+FILECOMP   settings FAIL        texts 105, with such letters 0; lost: 1 title: Fil? C?mparat?r C?nfigurati?n; missing: 
+FILECOMP   settings page 1 FAIL        texts 119, with such letters 0; lost: 7 title: Fil? C?mparat?r C?nfigurati?n ; ComboBox: C?mm?n c?l?rs ; combo: C?mm?n c?l?rs ; combo: L?ft pan?l c?l?rs; missing: 
+FILECOMP   settings page 2 FAIL        texts 138, with such letters 1; lost: 7 title: Fil? C?mparat?r C?nfigurati?n ; ComboBox hidden: C?mm?n c?l?rs ; combo: C?mm?n c?l?rs ; combo: L?ft pan?l c?l?rs; missing: 
+FILECOMP   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+RENAMER    window FAIL        texts 41, with such letters 1; lost: 10 ComboBox: D?n't chang? ; combo: D?n't chang? ; combo: L?w?r cas? ; combo: Upp?r cas?; missing: 
+RENAMER    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+Rows: NO LETTER 17, FAIL 21, PASS 10, NOT DRIVEN 1
+ui546_probe: <temp>\tc546\basex3\tandemcommander.exe, 2026-12-24 03:38, ANSI code page 1250, language english.slg
+START      first start NO LETTER   texts 1, with such letters 0; lost: 0; missing: 
+DBVIEWER   viewer PASS        texts 1, with such letters 1; lost: 0; missing: 
+DBVIEWER   command 10003 PASS        texts 3, with such letters 1; lost: 0; missing: 
+DBVIEWER   command 10002 FAIL        texts 14, with such letters 2; lost: 4 cell: Charact?r ; column: Nam? ; column: Typ? ; column: D?cimals; missing: 
+DBVIEWER   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+PEVIEWER   viewer FAIL        texts 35, with such letters 1; lost: 1 menu: &C?nv?rt; missing: 
+PEVIEWER   broken file FAIL        texts 35, with such letters 1; lost: 1 menu: &C?nv?rt; missing: 
+PEVIEWER   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+PICTVIEW   viewer FAIL        texts 4, with such letters 1; lost: 2 msctls_statusbar32: Click and drag t? scr?ll imag? in d?sir?d dir?cti?n. ; status: Click and drag t? scr?ll imag? in d?sir?d dir?cti?n.; missing: 
+PICTVIEW   properties FAIL        texts 21, with such letters 0; lost: 3 Edit: 40 pix?ls ; Edit: 6400 byt?s ; Edit: 223 byt?s; missing: 
+PICTVIEW   histogram FAIL        texts 1, with such letters 0; lost: 1 title: Hist?gram; missing: 
+PICTVIEW   page   NOT DRIVEN  no window
+PICTVIEW   zoom to NO LETTER   texts 21, with such letters 0; lost: 0; missing: 
+PICTVIEW   settings FAIL        texts 21, with such letters 0; lost: 1 title: PictVi?w C?nfigurati?n; missing: 
+PICTVIEW   settings page 1 FAIL        texts 28, with such letters 0; lost: 1 title: PictVi?w C?nfigurati?n; missing: 
+PICTVIEW   settings page 2 FAIL        texts 32, with such letters 0; lost: 1 title: PictVi?w C?nfigurati?n; missing: 
+PICTVIEW   settings page 3 FAIL        texts 43, with such letters 0; lost: 1 title: PictVi?w C?nfigurati?n; missing: 
+PICTVIEW   settings page 4 FAIL        texts 53, with such letters 0; lost: 1 title: PictVi?w C?nfigurati?n; missing: 
+PICTVIEW   about  NO LETTER   texts 11, with such letters 0; lost: 0; missing: 
+PICTVIEW   rename PASS        texts 5, with such letters 1; lost: 0; missing: 
+PICTVIEW   delete NOT DRIVEN  no window
+PICTVIEW   copy to NOT DRIVEN  no window
+PICTVIEW   capture NO LETTER   texts 16, with such letters 0; lost: 0; missing: 
+PICTVIEW   print  FAIL        texts 29, with such letters 0; lost: 2 combo: inch?s ; combo: p?ints; missing: 
+PICTVIEW   save as FAIL        texts 114, with such letters 0; lost: 19 ComboBox: Wind?ws Bitmap (*.bmp) ; combo: C?mpuS?rv? GIF (*.gif) ; combo: JPEG (*.jpg,*.jp?g) ; combo: P?rtabl? N?tw?rk Graphics (*.png); missing: 
+PICTVIEW   broken picture 021_PICTVIEW_broken_picture.png; lost: 1 title: PictVi?w Err?r; missing: 
+PICTVIEW   broken picture 022_PICTVIEW_broken_picture_.png; lost: 3 title: PictVi?w ; msctls_statusbar32: Click and drag t? scr?ll imag? in d?sir?d dir?cti?n. ; status: Click and drag t? scr?ll imag? in d?sir?d dir?cti?n.; missing
+PICTVIEW   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+REGEDT     panel  NO LETTER   texts 1, with such letters 0; lost: 0; missing: 
+REGEDT     find   FAIL        texts 29, with such letters 0; lost: 5 column: Nam? ; column: Typ? ; column: Siz? ; column: Dat?; missing: 
+REGEDT     new key NO LETTER   texts 5, with such letters 0; lost: 0; missing: 
+REGEDT     new value NO LETTER   texts 17, with such letters 0; lost: 0; missing: 
+REGEDT     export NO LETTER   texts 7, with such letters 0; lost: 0; missing: 
+REGEDT     edit value NOT DRIVEN  no window
+REGEDT     copy   PASS        texts 5, with such letters 2; lost: 0; missing: 
+REGEDT     delete FAIL        texts 4, with such letters 1; lost: 2 title: C?nfirm D?l?t? ; Button: &Y?s; missing: 
+REGEDT     properties NOT DRIVEN  no window
+REGEDT     menu   NO LETTER   texts 1, with such letters 0; lost: 0; missing: 
+REGEDT     no such key FAIL        texts 3, with such letters 1; lost: 1 title: R?gistry Edit?r - Err?r; missing: 
+REGEDT     no such key + NO LETTER   texts 10, with such letters 0; lost: 0; missing: 
+REGEDT     END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+UNDELETE   volumes FAIL        texts 57, with such letters 0; lost: 6 column: M?unt P?int ; column: Nam? ; column: F?rmat ; column: Siz?; missing: 
+UNDELETE   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+GITCLIENT  clone  PASS        texts 12, with such letters 11; lost: 0; missing: 
+GITCLIENT  clone + PASS        texts 91, with such letters 81; lost: 0; missing: 
+GITCLIENT  not a repository PASS        texts 91, with such letters 79; lost: 0; missing: 
+GITCLIENT  repository PASS        texts 93, with such letters 79; lost: 0; missing: 
+GITCLIENT  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+FOLDERS    message + FAIL        texts 3, with such letters 1; lost: 1 title: Err?r Changing Dir?ct?ry; missing: 
+FOLDERS    message + NO LETTER   texts 9, with such letters 0; lost: 0; missing: 
+FOLDERS    panel  NO LETTER   texts 1, with such letters 0; lost: 0; missing: 
+FOLDERS    message + FAIL        texts 3, with such letters 1; lost: 1 title: Err?r Changing Dir?ct?ry; missing: 
+FOLDERS    message + NO LETTER   texts 10, with such letters 0; lost: 0; missing: 
+FOLDERS    panel  NO LETTER   texts 1, with such letters 0; lost: 0; missing: 
+FOLDERS    message + FAIL        texts 3, with such letters 1; lost: 1 title: Err?r Changing Dir?ct?ry; missing: 
+FOLDERS    message + NO LETTER   texts 11, with such letters 0; lost: 0; missing: 
+FOLDERS    panel  NO LETTER   texts 1, with such letters 0; lost: 0; missing: 
+FOLDERS    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+PORTABLES  message + FAIL        texts 3, with such letters 1; lost: 1 title: Err?r Changing Dir?ct?ry; missing: 
+PORTABLES  message + NO LETTER   texts 9, with such letters 0; lost: 0; missing: 
+PORTABLES  panel  NO LETTER   texts 1, with such letters 0; lost: 0; missing: 
+PORTABLES  message + FAIL        texts 3, with such letters 1; lost: 1 title: Err?r Changing Dir?ct?ry; missing: 
+PORTABLES  message + NO LETTER   texts 10, with such letters 0; lost: 0; missing: 
+PORTABLES  panel  NO LETTER   texts 1, with such letters 0; lost: 0; missing: 
+PORTABLES  message + FAIL        texts 3, with such letters 1; lost: 1 title: Err?r Changing Dir?ct?ry; missing: 
+PORTABLES  message + NO LETTER   texts 11, with such letters 0; lost: 0; missing: 
+PORTABLES  panel  NO LETTER   texts 1, with such letters 0; lost: 0; missing: 
+PORTABLES  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+Rows: NO LETTER 22, PASS 16, FAIL 25, NOT DRIVEN 5
+ui546_probe: <temp>\tc546\basex4\tandemcommander.exe, 2026-12-24 03:38, ANSI code page 1250, language english.slg
+START      first start NO LETTER   texts 1, with such letters 0; lost: 0; missing: 
+ZIP        panel in the archive NO LETTER   texts 1, with such letters 0; lost: 0; missing: 
+ZIP        view a member FAIL        texts 3, with such letters 0; lost: 2 title: C?d? Vi?w?r ; Static: C?d? Vi?w?r n?w ?p?ns s?urc? and c?nfigurati?n fil?s. Pr?ss Alt+F3 f?r th? built-i; missing: 
+ZIP        view a member + FAIL        texts 71, with such letters 2; lost: 31 menu: &Fil? ; menu: &N?xt Fil?\u0009Ctrl+PgDn ; menu: &Pr?vi?us Fil?\u0009Ctrl+PgUp ; menu: &Cl?s?\u0009Esc; missing: 
+ZIP        copy from the archive FAIL        texts 7, with such letters 1; lost: 1 title: C?py; missing: 
+ZIP        unpack PASS        texts 17, with such letters 1; lost: 0; missing: 
+ZIP        delete from the archive FAIL        texts 4, with such letters 1; lost: 2 title: C?nfirm D?l?t? ; Button: &Y?s; missing: 
+ZIP        test   PASS        texts 3, with such letters 1; lost: 0; missing: 
+ZIP        comment PASS        texts 4, with such letters 1; lost: 0; missing: 
+ZIP        self-extractor FAIL        texts 3, with such letters 0; lost: 2 title: Err?r ; Static: Unabl? t? find any S?lf-Extract?r fil?.\u000A\u000AIf y?u want t? cr?at? s?lf-?xtr; missing: 
+ZIP        a broken archive NO LETTER   texts 8, with such letters 0; lost: 0; missing: 
+ZIP        END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0; Debug note: monitored handles
+7ZIP       panel in the archive NO LETTER   texts 1, with such letters 0; lost: 0; missing: 
+7ZIP       view a member FAIL        texts 3, with such letters 0; lost: 2 title: C?d? Vi?w?r ; Static: C?d? Vi?w?r n?w ?p?ns s?urc? and c?nfigurati?n fil?s. Pr?ss Alt+F3 f?r th? built-i; missing: 
+7ZIP       view a member + FAIL        texts 71, with such letters 2; lost: 31 menu: &Fil? ; menu: &N?xt Fil?\u0009Ctrl+PgDn ; menu: &Pr?vi?us Fil?\u0009Ctrl+PgUp ; menu: &Cl?s?\u0009Esc; missing: 
+7ZIP       copy from the archive FAIL        texts 7, with such letters 1; lost: 1 title: C?py; missing: 
+7ZIP       unpack PASS        texts 17, with such letters 1; lost: 0; missing: 
+7ZIP       test   PASS        texts 3, with such letters 1; lost: 0; missing: 
+7ZIP       a broken archive PASS        texts 3, with such letters 1; lost: 0; missing: 
+7ZIP       END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0; Debug note: monitored handles
+TAR        panel in the archive NO LETTER   texts 1, with such letters 0; lost: 0; missing: 
+TAR        view a member FAIL        texts 3, with such letters 0; lost: 2 title: C?d? Vi?w?r ; Static: C?d? Vi?w?r n?w ?p?ns s?urc? and c?nfigurati?n fil?s. Pr?ss Alt+F3 f?r th? built-i; missing: 
+TAR        view a member + FAIL        texts 71, with such letters 2; lost: 31 menu: &Fil? ; menu: &N?xt Fil?\u0009Ctrl+PgDn ; menu: &Pr?vi?us Fil?\u0009Ctrl+PgUp ; menu: &Cl?s?\u0009Esc; missing: 
+TAR        copy from the archive FAIL        texts 7, with such letters 1; lost: 1 title: C?py; missing: 
+TAR        unpack PASS        texts 17, with such letters 1; lost: 0; missing: 
+TAR        a broken archive FAIL        texts 3, with such letters 0; lost: 2 title: TAR Plugin Err?r ; Static: Archiv? f?rmat n?t r?c?gnis?d ?r n?t supp?rt?d.; missing: 
+TAR        END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0; Debug note: monitored handles
+UNCAB      panel in the archive NO LETTER   texts 1, with such letters 0; lost: 0; missing: 
+UNCAB      view a member FAIL        texts 3, with such letters 0; lost: 2 title: C?d? Vi?w?r ; Static: C?d? Vi?w?r n?w ?p?ns s?urc? and c?nfigurati?n fil?s. Pr?ss Alt+F3 f?r th? built-i; missing: 
+UNCAB      view a member + FAIL        texts 71, with such letters 2; lost: 31 menu: &Fil? ; menu: &N?xt Fil?\u0009Ctrl+PgDn ; menu: &Pr?vi?us Fil?\u0009Ctrl+PgUp ; menu: &Cl?s?\u0009Esc; missing: 
+UNCAB      copy from the archive FAIL        texts 7, with such letters 1; lost: 1 title: C?py; missing: 
+UNCAB      unpack PASS        texts 17, with such letters 1; lost: 0; missing: 
+UNCAB      a broken archive FAIL        texts 3, with such letters 0; lost: 1 Static: Cabin?t fil? has an unkn?wn v?rsi?n numb?r.; missing: 
+UNCAB      END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0; Debug note: monitored handles
+UNISO      panel in the archive NO LETTER   texts 1, with such letters 0; lost: 0; missing: 
+UNISO      view a member NOT DRIVEN  no window
+UNISO      copy from the archive FAIL        texts 27, with such letters 1; lost: 2 title: C?py ; Edit hidden: N? Advanc?d Opti?ns; missing: 
+UNISO      unpack NOT DRIVEN  no window
+UNISO      a broken archive PASS        texts 3, with such letters 1; lost: 0; missing: 
+UNISO      END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+CHECKSUM   calculate FAIL        texts 21, with such letters 0; lost: 3 column: Fil? ; column: Siz? ; Button: &Cl?s?; missing: 
+CHECKSUM   verify FAIL        texts 14, with such letters 0; lost: 6 title: V?rify MD5 ; cell: C?rrupt?d ; column: Fil? ; column: Siz?; missing: 
+CHECKSUM   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+CODEVIEW   viewer FAIL        texts 3, with such letters 0; lost: 2 title: C?d? Vi?w?r ; Static: C?d? Vi?w?r n?w ?p?ns s?urc? and c?nfigurati?n fil?s. Pr?ss Alt+F3 f?r th? built-i; missing: 
+CODEVIEW   viewer + FAIL        texts 71, with such letters 2; lost: 31 menu: &Fil? ; menu: &N?xt Fil?\u0009Ctrl+PgDn ; menu: &Pr?vi?us Fil?\u0009Ctrl+PgUp ; menu: &Cl?s?\u0009Esc; missing: 
+CODEVIEW   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+MDVIEW     viewer FAIL        texts 34, with such letters 0; lost: 29 menu: &Fil? ; menu: Vi?w &S?urc?\u0009Ctrl+U ; menu: &Cl?s?\u0009Esc ; menu: Find &N?xt\u0009F3; missing: 
+MDVIEW     END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+SFTP       connect FAIL        texts 23, with such letters 0; lost: 1 listbox: Quick C?nn?ct; missing: 
+SFTP       bookmarks FAIL        texts 23, with such letters 0; lost: 2 title: &Organiz? B??kmarks... ; listbox: Quick C?nn?ct; missing: 
+SFTP       logs   NO LETTER   texts 3, with such letters 0; lost: 0; missing: 
+SFTP       refused connection PASS        texts 4, with such letters 1; lost: 0; missing: 
+SFTP       refused connection + NO LETTER   texts 9, with such letters 0; lost: 0; missing: 
+SFTP       END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+FTP        connect FAIL        texts 20, with such letters 1; lost: 1 listbox: Quick C?nn?ct; missing: 
+FTP        connect button 570 FAIL        texts 79, with such letters 0; lost: 13 ComboBox: D?fault (s?? C?nfigurati?n/D?faults) ; combo: N?t Us?d (dir?ct c?nn?cti?n) ; combo: D?fault (s?? C?nfigurati?n/D?faults) ; ComboBox: Aut?d
+FTP        connect button 572 PASS        texts 5, with such letters 1; lost: 0; missing: 
+FTP        bookmarks FAIL        texts 20, with such letters 1; lost: 2 title: Organiz? B??kmarks ; listbox: Quick C?nn?ct; missing: 
+FTP        connecting 1 FAIL        texts 4, with such letters 0; lost: 1 Edit: 220 ftpmini ready\u000D\u000AUSER u\u000D\u000A331 Password required\u000D\u000APASS; missing: 
+FTP        panel  NO LETTER   texts 1, with such letters 0; lost: 0; missing: 
+FTP        logs   FAIL        texts 17, with such letters 0; lost: 3 ComboBox: 0: u@127.0.0.1:21547 (l?ft pan?l) ; combo: 0: u@127.0.0.1:21547 (l?ft pan?l) ; Edit: C?nn?cting t? "127.0.0.1" (127.0.0.1) ?n p?rt 21547.\u000D\u000AL?
+FTP        copy dialog FAIL        texts 8, with such letters 1; lost: 1 title: C?py; missing: 
+FTP        download FAIL        texts 39, with such letters 4; lost: 9 Static: S?urc? path: ; Static: Targ?t path: ; Static: 16 s\u0110\u00B6c ; Static: 5 s\u0110\u00B6c; missing: 
+FTP        download + FAIL        texts 4, with such letters 1; lost: 2 Static: D? y?u r?ally want t? canc?l ?p?rati?n? ; Button: &Y?s; missing: 
+FTP        download + FAIL        texts 4, with such letters 1; lost: 2 Static: D? y?u r?ally want t? canc?l ?p?rati?n? ; Button: &Y?s; missing: 
+FTP        download + FAIL        texts 4, with such letters 1; lost: 2 Static: D? y?u r?ally want t? canc?l ?p?rati?n? ; Button: &Y?s; missing: 
+FTP        download + FAIL        texts 4, with such letters 1; lost: 2 Static: D? y?u r?ally want t? canc?l ?p?rati?n? ; Button: &Y?s; missing: 
+FTP        download + FAIL        texts 4, with such letters 1; lost: 2 Static: D? y?u r?ally want t? canc?l ?p?rati?n? ; Button: &Y?s; missing: 
+FTP        download + FAIL        texts 4, with such letters 1; lost: 2 Static: D? y?u r?ally want t? canc?l ?p?rati?n? ; Button: &Y?s; missing: 
+FTP        download + FAIL        texts 4, with such letters 1; lost: 2 Static: D? y?u r?ally want t? canc?l ?p?rati?n? ; Button: &Y?s; missing: 
+FTP        download + FAIL        texts 4, with such letters 1; lost: 2 Static: D? y?u r?ally want t? canc?l ?p?rati?n? ; Button: &Y?s; missing: 
+FTP        download + FAIL        texts 4, with such letters 1; lost: 2 Static: D? y?u r?ally want t? canc?l ?p?rati?n? ; Button: &Y?s; missing: 
+FTP        download + FAIL        texts 4, with such letters 1; lost: 2 Static: D? y?u r?ally want t? canc?l ?p?rati?n? ; Button: &Y?s; missing: 
+FTP        left open + FAIL        texts 4, with such letters 1; lost: 2 Static: D? y?u r?ally want t? canc?l ?p?rati?n? ; Button: &Y?s; missing: 
+FTP        left open + FAIL        texts 4, with such letters 1; lost: 2 Static: D? y?u r?ally want t? canc?l ?p?rati?n? ; Button: &Y?s; missing: 
+FTP        left open + FAIL        texts 4, with such letters 1; lost: 2 Static: D? y?u r?ally want t? canc?l ?p?rati?n? ; Button: &Y?s; missing: 
+FTP        left open + FAIL        texts 4, with such letters 1; lost: 2 Static: D? y?u r?ally want t? canc?l ?p?rati?n? ; Button: &Y?s; missing: 
+FTP        left open + FAIL        texts 4, with such letters 1; lost: 2 Static: D? y?u r?ally want t? canc?l ?p?rati?n? ; Button: &Y?s; missing: 
+FTP        left open + FAIL        texts 4, with such letters 1; lost: 2 Static: D? y?u r?ally want t? canc?l ?p?rati?n? ; Button: &Y?s; missing: 
+FTP        left open + FAIL        texts 4, with such letters 1; lost: 2 Static: D? y?u r?ally want t? canc?l ?p?rati?n? ; Button: &Y?s; missing: 
+FTP        left open + FAIL        texts 4, with such letters 1; lost: 2 Static: D? y?u r?ally want t? canc?l ?p?rati?n? ; Button: &Y?s; missing: 
+FTP        refused connection FAIL        texts 7, with such letters 0; lost: 7 title: FTP Cli?nt ; Static: Y?u ar? l?aving FTP s?rv?r in pan?l. D? y?u wish t? disc?nn?ct ?r t? k??p c?nn?cti ; Button: &Disc?nn?ct ; Button: &K??p; 
+FTP        END    FAIL        exit did not exit in 30 s - ended by the probe; alive True; WM_NULL True; stray 0; new reports 0
+Rows: NO LETTER 10, FAIL 51, PASS 20, NOT DRIVEN 2

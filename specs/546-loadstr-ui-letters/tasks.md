@@ -32,7 +32,7 @@
 
 ## Phase 5: Proof
 
-- [ ] T017 [US1] [US2] [US3] `probe/ui546_probe.ps1` with patched languages: the core and each of the 21 plug-ins, before and after (SC-002)
-- [ ] T018 [US1] [US2] Windows Sandbox 1250 and 1252, Czech: the same windows, texts compared (SC-001, FR-009)
+- [X] T017 [US1] [US2] [US3] `probe/ui546_probe.ps1` with patched languages: the core and each of the 21 plug-ins, before and after (SC-002)
+- [X] T018 [US1] [US2] Windows Sandbox 1250 and 1252, Czech: the same windows, texts compared (SC-001, FR-009)
 - [X] T019 `svcprobe` of 527 with a plug-in built before (SC-005)
-- [ ] T020 `text-places.tsv` complete (SC-003); `build.cmd full`, Release, portable; `saltests`; encoding check
+- [X] T020 `text-places.tsv` complete (SC-003); `build.cmd full`, Release, portable; `saltests`; encoding check

@@ -216,7 +216,8 @@ function Texts([IntPtr]$H) {
     foreach ($c in [Drv098f]::Kids($H)) {
         $cls = [Drv098f]::Cls($c)
         if ($cls -match 'Chrome|WebView|Intermediate') { continue }
-        $t = [Drv098f]::GetText($c, 3000)
+        # the name of a page is its stored title: WM_GETTEXT to a code-page dialog answers through the code page
+        $t = if ($cls -eq '#32770') { [Drv098f]::Txt($c) } else { [Drv098f]::GetText($c, 3000) }
         if ($t) { $r.Add($cls + $(if ([Drv098f]::IsWindowVisible($c)) { '' } else { ' hidden' }) + ': ' + $t) }
         foreach ($x in [Drv546]::Parts($c)) { $r.Add($x) }
     }
@@ -340,7 +341,7 @@ function Hot([int]$Id, [string]$Item) {
     [void][Drv522]::ModKey((Get-LeftList $Id), [int][char]$l, 3)
 }
 function Main-Text([string]$Case, [string]$What, [int]$Id) { Look $Case $What (Get-Main $Id) }
-function Run-Case([string]$Case, [string]$Dir, [scriptblock]$Body, [string]$Extra) {
+function Run-Case([string]$Case, [string]$Dir, [scriptblock]$Body, [string]$Extra, [switch]$NoEnd) {
     if (-not (Want $Case)) { return }
     $id = 0; $fatal = $null; $before = Reports; $sw = [Diagnostics.Stopwatch]::StartNew(); $script:Seen = @{}
     try {
@@ -352,7 +353,7 @@ function Run-Case([string]$Case, [string]$Dir, [scriptblock]$Body, [string]$Extr
         if (-not $fatal) { Close-New $id @() $Case 'left over' }
     }
     catch { Row $Case 'ERROR' 'FAIL' ($_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
-    finally { if ($id) { End-Row $Case $id $fatal $before }; Take-Bug-Reports $Case; Out ('{0}: {1:0} s' -f $Case, $sw.Elapsed.TotalSeconds) }
+    finally { if ($NoEnd) { if ($id) { Kill-Mine $id; Row $Case 'END' 'NOT DRIVEN' 'it needs a key of a real keyboard' } } elseif ($id) { End-Row $Case $id $fatal $before }; Take-Bug-Reports $Case; Out ('{0}: {1:0} s' -f $Case, $sw.Elapsed.TotalSeconds) }
 }
 # opens the archive (or image) in the panel, the panel's picture, and what a broken one says
 function Archive([string]$Case, [string]$Ext, [scriptblock]$Good) {
@@ -638,17 +639,11 @@ try {
             }
             Close-New $id @() 'FTP' 'left open'
         }
-        # the last one: the program tries again and again until the waiting window is closed and the question answered with Yes
-        Act 'FTP' 'refused connection' $id { [void](Do-ChangeDir $id 'ftp://u:p@127.0.0.1:1/x') } 15 @() {
-            param($w)
-            for ($k = 0; $k -lt 12; $k++) {
-                $h = @(Get-Tops $id | Where-Object { [Drv098f]::Cls($_) -ne $MainClass -and [Drv098f]::Cls($_) -notmatch 'tooltips|IME' -and [Drv098f]::IsWindowEnabled($_) }) | Select-Object -First 1
-                if (-not $h) { break }
-                $yes = Buttons $h | Where-Object { [Drv098f]::GetDlgCtrlID($_) -eq 6 -or [Drv098f]::Txt($_) -match '^&(Disc|Odpoj)' } | Select-Object -First 1
-                if ($yes) { if (-not $script:Seen.ContainsKey($h)) { $script:Seen[$h] = 1; Look 'FTP' 'stop connecting?' $h }; Click $yes } else { Dismiss $h }
-                Start-Sleep -Milliseconds 700
-            }
-        } 2500
+    }
+    # a server that refuses: the program tries again and again and only the key ESC of a real keyboard stops it
+    Run-Case 'FTP' 'empty' -NoEnd -Extra "$k\FTP]`r`n`"Passive Mode`"=dword:00000001`r`n`r`n" {
+        param($id)
+        Act 'FTP' 'refused connection' $id { [void](Do-ChangeDir $id 'ftp://u:p@127.0.0.1:1/x') } 15 @() $null 2500
     }
 }
 catch { Out ('PROBE ERROR: ' + $_.Exception.Message + ' @ ' + $_.ScriptStackTrace); [void]$script:Rows.Add([pscustomobject]@{ Verdict = 'FAIL' }) }

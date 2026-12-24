@@ -1207,17 +1207,54 @@ BOOL SalSetWindowTitleW(HWND hWnd, const WCHAR* text)
     return ret;
 }
 
+// feature 546: the title of a code-page window (a dialog) as Windows stores it - GetWindowTextW asks the procedure of
+// a window of the same process, and a code-page one answers through the code page ("(C:) Driv? Inf?rmati?n"). free()
+// the result; NULL = another kind of window or no memory: read the text the usual way. The plug-ins' copy is
+// SplStoredTitleWAlloc
+static WCHAR* SalStoredTitleWAlloc(HWND hWnd)
+{
+    if (hWnd == NULL || IsWindowUnicode(hWnd))
+        return NULL;
+    LONG_PTR style = GetWindowLongPtrW(hWnd, GWL_STYLE);
+    if ((style & WS_CHILD) != 0 || (style & WS_CAPTION) != WS_CAPTION)
+        return NULL;
+    for (int size = 256; size <= 0x10000; size *= 4)
+    {
+        WCHAR* w = (WCHAR*)malloc(size * sizeof(WCHAR));
+        if (w == NULL)
+            return NULL;
+        w[0] = 0;
+        if (InternalGetWindowText(hWnd, w, size) < size - 1)
+            return w; // the whole title
+        free(w);
+    }
+    return NULL;
+}
+
+// the window's whole text as a malloc'd wide string; NULL without memory
+static WCHAR* SalGetWindowTextWAlloc(HWND hWnd)
+{
+    WCHAR* w = SalStoredTitleWAlloc(hWnd);
+    if (w != NULL)
+        return w;
+    int wchars = GetWindowTextLengthW(hWnd) + 1;
+    w = (WCHAR*)malloc(wchars * sizeof(WCHAR));
+    if (w != NULL)
+    {
+        w[0] = 0;
+        GetWindowTextW(hWnd, w, wchars);
+    }
+    return w;
+}
+
 int SalGetWindowTextU8(HWND hWnd, char* u8Buf, int u8BufSize)
 {
     if (u8Buf == NULL || u8BufSize <= 0)
         return 0;
     u8Buf[0] = 0;
-    int wchars = GetWindowTextLengthW(hWnd) + 1;
-    WCHAR* w = (WCHAR*)malloc(wchars * sizeof(WCHAR));
+    WCHAR* w = SalGetWindowTextWAlloc(hWnd);
     if (w != NULL)
     {
-        w[0] = 0;
-        GetWindowTextW(hWnd, w, wchars);
         // feature 093 (contract D4): text that does not fit is cut at a whole
         // character (it used to be re-read through the code page)
         int len = SalWToU8Truncate(w, u8Buf, u8BufSize);
@@ -1229,19 +1266,6 @@ int SalGetWindowTextU8(HWND hWnd, char* u8Buf, int u8BufSize)
     // feature 465: no memory for the wide copy - an empty text (the former code-page read left
     // the buffer unterminated under the UTF-8 code page and returned more than its size)
     return 0;
-}
-
-// the window's whole text as a malloc'd wide string; NULL without memory
-static WCHAR* SalGetWindowTextWAlloc(HWND hWnd)
-{
-    int wchars = GetWindowTextLengthW(hWnd) + 1;
-    WCHAR* w = (WCHAR*)malloc(wchars * sizeof(WCHAR));
-    if (w != NULL)
-    {
-        w[0] = 0;
-        GetWindowTextW(hWnd, w, wchars);
-    }
-    return w;
 }
 
 // feature 251: see winlib.h

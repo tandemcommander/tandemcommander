@@ -49,3 +49,30 @@
 - `tserver` (the Debug trace window, not part of the build) does not compile at the base commit either: `handles.h`
   declares three wide functions twice in a UNICODE project (170, 520), and `sheets.cpp` needs `saldpi.cpp` (536). With the
   three declarations guarded its sources compile with the changed window library. `translator` builds.
+
+## Measured after
+
+- **Checks**: `check_cp_texts.py` 0 findings (99 marked places, 1,199 files), its self-test 42 / 0 failed, its negative
+  control finds a planted text in all 23 parts of the tree; `check_encoding.py --strict` 0; `check_cp_calls.py` OK.
+- **Builds**: `build.cmd full` (Debug), `build.cmd full release portable`: BUILD SUCCEEDED.
+- **saltests**: 777,674 checks, 0 failed (161 of them `--texts546`; the same 161 in Windows Sandbox under 1252 and 1250).
+- **Letters outside the code page, host, ACP 1250** (`ui546_probe.ps1`, English modules changed by `patch_slg.py`, after the
+  dialog titles also by `mkfix546.py dialogs`): before 156 rows FAIL (`probe/result_changed_letters_before.txt`), after 0 rows with a lost
+  letter, 240 PASS (`result_changed_letters_after.txt`). Every plug-in of the 21 has rows in both.
+- **Windows Sandbox, Czech** (`sbx546.ps1`): under 1252 the build before has 139 windows with a lost letter
+  (`result_1252_before.txt`), the new one none (`result_1252_1250_after.txt`). `same546.py`: 212 of 214 windows show the same texts under
+  1252 and 1250; the two others are not texts (no printer driver was ready in one start; a question that came later).
+  Under 1250 the build before showed names with Czech and Japanese letters as mojibake in 8 windows (the panel title in an archive,
+  the overwrite question, the FTP download): right now too.
+- **An older plug-in** (`svcprobe` of 527, built with the interface before): 654 lines and 41 module texts the same in the old and the
+  new program (`result_old_plugin.txt`).
+- **NOT DRIVEN**: the settings of plug-ins that have none; the folder history of an empty session; PictView *Page*, *Delete*, *Copy To*; RegEdit
+  *Edit value*, *Properties*; the end of an FTP connection that is refused (it needs Esc on a real keyboard; the same before). Their texts take
+  the same helpers and are judged in `text-places.tsv`.
+
+The first Sandbox run found the titles of dialogs (point 6): the probe on the host had not seen them, because
+`patch_slg.py` changes the strings and leaves the dialogs alone. The probe changes both now, and it then found one more
+place: a title read back from a code-page dialog to be composed (`(C:) Driv? Inf?rmati?n`, *Drive information*).
+`SalGetWindowTextU8` / `SplGetWindowTextU8` read the stored title of such a window.
+
+## Review

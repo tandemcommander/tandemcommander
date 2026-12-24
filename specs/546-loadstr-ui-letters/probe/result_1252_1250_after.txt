@@ -1,0 +1,583 @@
+# Windows Sandbox, Czech - the new build under 1252, then under 1250 (FTP END: the probe had left a connection open, run again on the host: PASS)
+ui546_probe: <temp>\t_new1\tandemcommander.exe, 2026-12-24 04:15, ANSI code page 1252, language czech.slg
+START      first start NO LETTER   texts 1, with such letters 0; lost: 0; missing: 
+ABOUT      the program PASS        texts 11, with such letters 4; lost: 0; missing: 
+ABOUT      plug-in 0 PASS        texts 3, with such letters 1; lost: 0; missing: 
+ABOUT      plug-in 1 PASS        texts 3, with such letters 1; lost: 0; missing: 
+ABOUT      plug-in 2 PASS        texts 3, with such letters 1; lost: 0; missing: 
+ABOUT      plug-in 3 PASS        texts 3, with such letters 1; lost: 0; missing: 
+ABOUT      plug-in 4 PASS        texts 3, with such letters 1; lost: 0; missing: 
+ABOUT      plug-in 5 PASS        texts 3, with such letters 1; lost: 0; missing: 
+ABOUT      plug-in 6 PASS        texts 3, with such letters 1; lost: 0; missing: 
+ABOUT      plug-in 7 PASS        texts 3, with such letters 1; lost: 0; missing: 
+ABOUT      plug-in 8 PASS        texts 3, with such letters 1; lost: 0; missing: 
+ABOUT      plug-in 9 NO LETTER   texts 3, with such letters 0; lost: 0; missing: 
+ABOUT      plug-in 10 PASS        texts 3, with such letters 1; lost: 0; missing: 
+ABOUT      plug-in 11 PASS        texts 10, with such letters 3; lost: 0; missing: 
+ABOUT      plug-in 12 PASS        texts 3, with such letters 1; lost: 0; missing: 
+ABOUT      plug-in 13 PASS        texts 3, with such letters 1; lost: 0; missing: 
+ABOUT      plug-in 14 PASS        texts 3, with such letters 1; lost: 0; missing: 
+ABOUT      plug-in 15 PASS        texts 3, with such letters 1; lost: 0; missing: 
+ABOUT      plug-in 16 PASS        texts 3, with such letters 1; lost: 0; missing: 
+ABOUT      plug-in 17 PASS        texts 3, with such letters 1; lost: 0; missing: 
+ABOUT      plug-in 18 PASS        texts 3, with such letters 1; lost: 0; missing: 
+ABOUT      plug-in 19 PASS        texts 3, with such letters 1; lost: 0; missing: 
+ABOUT      plug-in 20 PASS        texts 3, with such letters 1; lost: 0; missing: 
+ABOUT      END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+CFG        plug-in 0 PASS        texts 52, with such letters 7; lost: 0; missing: 
+CFG        plug-in 1 PASS        texts 10, with such letters 3; lost: 0; missing: 
+CFG        plug-in 2 PASS        texts 21, with such letters 12; lost: 0; missing: 
+CFG        plug-in 3 PASS        texts 11, with such letters 4; lost: 0; missing: 
+CFG        plug-in 4 NOT DRIVEN  no window
+CFG        plug-in 5 PASS        texts 105, with such letters 9; lost: 0; missing: 
+CFG        plug-in 5 page 1 PASS        texts 119, with such letters 12; lost: 0; missing: 
+CFG        plug-in 5 page 2 PASS        texts 138, with such letters 20; lost: 0; missing: 
+CFG        plug-in 6 NOT DRIVEN  no window
+CFG        plug-in 7 PASS        texts 23, with such letters 10; lost: 0; missing: 
+CFG        plug-in 7 page 1 PASS        texts 55, with such letters 32; lost: 0; missing: 
+CFG        plug-in 7 page 2 PASS        texts 61, with such letters 36; lost: 0; missing: 
+CFG        plug-in 7 page 3 PASS        texts 91, with such letters 61; lost: 0; missing: 
+CFG        plug-in 7 page 4 PASS        texts 104, with such letters 73; lost: 0; missing: 
+CFG        plug-in 7 page 5 PASS        texts 111, with such letters 71; lost: 0; missing: 
+CFG        plug-in 7 page 6 PASS        texts 117, with such letters 73; lost: 0; missing: 
+CFG        plug-in 7 page 7 PASS        texts 151, with such letters 75; lost: 0; missing: 
+CFG        plug-in 8 PASS        texts 67, with such letters 36; lost: 0; missing: 
+CFG        plug-in 8 page 1 PASS        texts 67, with such letters 36; lost: 0; missing: 
+CFG        plug-in 8 page 2 PASS        texts 67, with such letters 36; lost: 0; missing: 
+CFG        plug-in 8 page 3 PASS        texts 67, with such letters 36; lost: 0; missing: 
+CFG        plug-in 8 page 4 PASS        texts 67, with such letters 36; lost: 0; missing: 
+CFG        plug-in 8 page 5 PASS        texts 67, with such letters 36; lost: 0; missing: 
+CFG        plug-in 8 page 6 PASS        texts 67, with such letters 36; lost: 0; missing: 
+CFG        plug-in 9 PASS        texts 7, with such letters 5; lost: 0; missing: 
+CFG        plug-in 10 PASS        texts 23, with such letters 4; lost: 0; missing: 
+CFG        plug-in 11 PASS        texts 21, with such letters 12; lost: 0; missing: 
+CFG        plug-in 11 page 1 PASS        texts 28, with such letters 16; lost: 0; missing: 
+CFG        plug-in 11 page 2 PASS        texts 32, with such letters 20; lost: 0; missing: 
+CFG        plug-in 11 page 3 PASS        texts 43, with such letters 24; lost: 0; missing: 
+CFG        plug-in 11 page 4 PASS        texts 53, with such letters 32; lost: 0; missing: 
+CFG        plug-in 12 NOT DRIVEN  no window
+CFG        plug-in 13 PASS        texts 9, with such letters 3; lost: 0; missing: 
+CFG        plug-in 14 PASS        texts 15, with such letters 8; lost: 0; missing: 
+CFG        plug-in 15 PASS        texts 25, with such letters 12; lost: 0; missing: 
+CFG        plug-in 16 NOT DRIVEN  no window
+CFG        plug-in 17 PASS        texts 7, with such letters 3; lost: 0; missing: 
+CFG        plug-in 18 PASS        texts 9, with such letters 6; lost: 0; missing: 
+CFG        plug-in 19 PASS        texts 6, with such letters 2; lost: 0; missing: 
+CFG        plug-in 20 PASS        texts 24, with such letters 14; lost: 0; missing: 
+CFG        END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+CORECFG    settings PASS        texts 52, with such letters 29; lost: 0; missing: 
+CORECFG    settings page 1 PASS        texts 84, with such letters 50; lost: 0; missing: 
+CORECFG    settings page 2 PASS        texts 93, with such letters 56; lost: 0; missing: 
+CORECFG    settings page 3 PASS        texts 107, with such letters 68; lost: 0; missing: 
+CORECFG    settings page 4 PASS        texts 115, with such letters 72; lost: 0; missing: 
+CORECFG    settings page 5 PASS        texts 125, with such letters 76; lost: 0; missing: 
+CORECFG    settings page 6 PASS        texts 147, with such letters 82; lost: 0; missing: 
+CORECFG    settings page 7 PASS        texts 174, with such letters 94; lost: 0; missing: 
+CORECFG    settings page 8 PASS        texts 210, with such letters 108; lost: 0; missing: 
+CORECFG    settings page 9 PASS        texts 215, with such letters 111; lost: 0; missing: 
+CORECFG    settings page 10 PASS        texts 244, with such letters 135; lost: 0; missing: 
+CORECFG    settings page 11 PASS        texts 261, with such letters 144; lost: 0; missing: 
+CORECFG    settings page 12 PASS        texts 274, with such letters 153; lost: 0; missing: 
+CORECFG    settings page 13 PASS        texts 321, with such letters 170; lost: 0; missing: 
+CORECFG    settings page 14 PASS        texts 330, with such letters 174; lost: 0; missing: 
+CORECFG    settings page 15 PASS        texts 342, with such letters 184; lost: 0; missing: 
+CORECFG    settings page 16 PASS        texts 370, with such letters 189; lost: 0; missing: 
+CORECFG    settings page 17 PASS        texts 387, with such letters 194; lost: 0; missing: 
+CORECFG    settings page 18 PASS        texts 390, with such letters 198; lost: 0; missing: 
+CORECFG    settings page 19 PASS        texts 406, with such letters 201; lost: 0; missing: 
+CORECFG    settings page 20 PASS        texts 408, with such letters 203; lost: 0; missing: 
+CORECFG    settings page 21 PASS        texts 413, with such letters 206; lost: 0; missing: 
+CORECFG    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+COREMSG    overwrite PASS        texts 12, with such letters 7; lost: 0; missing: 
+COREMSG    folder not found PASS        texts 3, with such letters 2; lost: 0; missing: 
+COREMSG    folder not found + PASS        texts 9, with such letters 7; lost: 0; missing: 
+COREMSG    bad folder name PASS        texts 6, with such letters 3; lost: 0; missing: 
+COREMSG    bad folder name + PASS        texts 8, with such letters 6; lost: 0; missing: 
+COREMSG    find   PASS        texts 27, with such letters 10; lost: 0; missing: 
+COREMSG    find results PASS        texts 29, with such letters 13; lost: 0; missing: 
+COREMSG    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+VIEW       internal viewer PASS        texts 35, with such letters 16; lost: 0; missing: 
+VIEW       dialog F PASS        texts 12, with such letters 6; lost: 0; missing: 
+VIEW       dialog G PASS        texts 7, with such letters 3; lost: 0; missing: 
+VIEW       END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+Rows: NO LETTER 2, PASS 94, NOT DRIVEN 4
+ui546_probe: <temp>\t_new2\tandemcommander.exe, 2026-12-24 04:15, ANSI code page 1252, language czech.slg
+START      first start NO LETTER   texts 1, with such letters 0; lost: 0; missing: 
+CORE       main window NO LETTER   texts 1, with such letters 0; lost: 0; missing: 
+CORE       copy   PASS        texts 27, with such letters 12; lost: 0; missing: 
+CORE       move   PASS        texts 27, with such letters 13; lost: 0; missing: 
+CORE       create folder PASS        texts 5, with such letters 3; lost: 0; missing: 
+CORE       change case PASS        texts 15, with such letters 9; lost: 0; missing: 
+CORE       attributes PASS        texts 21, with such letters 10; lost: 0; missing: 
+CORE       convert PASS        texts 18, with such letters 11; lost: 0; missing: 
+CORE       plugins manager PASS        texts 93, with such letters 21; lost: 0; missing: 
+CORE       pack   PASS        texts 14, with such letters 7; lost: 0; missing: 
+CORE       drive information PASS        texts 36, with such letters 14; lost: 0; missing: 
+CORE       occupied space PASS        texts 34, with such letters 12; lost: 0; missing: 
+CORE       filter PASS        texts 10, with such letters 5; lost: 0; missing: 
+CORE       select PASS        texts 8, with such letters 2; lost: 0; missing: 
+CORE       file list PASS        texts 12, with such letters 6; lost: 0; missing: 
+CORE       change directory PASS        texts 8, with such letters 4; lost: 0; missing: 
+CORE       task list PASS        texts 9, with such letters 6; lost: 0; missing: 
+CORE       customize toolbar PASS        texts 91, with such letters 8; lost: 0; missing: 
+CORE       edit new file PASS        texts 7, with such letters 1; lost: 0; missing: 
+CORE       import settings PASS        texts 27, with such letters 12; lost: 0; missing: 
+CORE       compare folders PASS        texts 27, with such letters 21; lost: 0; missing: 
+CORE       find   PASS        texts 27, with such letters 10; lost: 0; missing: 
+CORE       user menu NO LETTER   texts 1, with such letters 0; lost: 0; missing: 
+CORE       change drive menu NO LETTER   texts 1, with such letters 0; lost: 0; missing: 
+CORE       hot paths menu NO LETTER   texts 1, with such letters 0; lost: 0; missing: 
+CORE       folder history NOT DRIVEN  no window
+CORE       main window at the end NO LETTER   texts 1, with such letters 0; lost: 0; missing: 
+CORE       END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+CORE2      view with menu NO LETTER   texts 1, with such letters 0; lost: 0; missing: 
+CORE2      compress PASS        texts 4, with such letters 1; lost: 0; missing: 
+CORE2      encrypt PASS        texts 4, with such letters 2; lost: 0; missing: 
+CORE2      compare folders PASS        texts 27, with such letters 21; lost: 0; missing: 
+CORE2      END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+DISKMAP    window PASS        texts 24, with such letters 9; lost: 0; missing: 
+DISKMAP    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+FILECOMP   files  PASS        texts 11, with such letters 6; lost: 0; missing: 
+FILECOMP   comparison PASS        texts 31, with such letters 7; lost: 0; missing: 
+FILECOMP   settings PASS        texts 105, with such letters 9; lost: 0; missing: 
+FILECOMP   settings page 1 PASS        texts 119, with such letters 12; lost: 0; missing: 
+FILECOMP   settings page 2 PASS        texts 138, with such letters 20; lost: 0; missing: 
+FILECOMP   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+RENAMER    window PASS        texts 41, with such letters 14; lost: 0; missing: 
+RENAMER    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+Rows: NO LETTER 7, PASS 35, NOT DRIVEN 1
+ui546_probe: <temp>\t_new3\tandemcommander.exe, 2026-12-24 04:15, ANSI code page 1252, language czech.slg
+START      first start NO LETTER   texts 1, with such letters 0; lost: 0; missing: 
+ZIP        panel in the archive PASS        texts 1, with such letters 1; lost: 0; missing: 
+ZIP        view a member PASS        texts 35, with such letters 16; lost: 0; missing: 
+ZIP        copy from the archive PASS        texts 7, with such letters 2; lost: 0; missing: 
+ZIP        unpack PASS        texts 17, with such letters 4; lost: 0; missing: 
+ZIP        delete from the archive PASS        texts 4, with such letters 2; lost: 0; missing: 
+ZIP        test   PASS        texts 3, with such letters 1; lost: 0; missing: 
+ZIP        comment PASS        texts 4, with such letters 3; lost: 0; missing: 
+ZIP        self-extractor PASS        texts 3, with such letters 1; lost: 0; missing: 
+ZIP        a broken archive PASS        texts 8, with such letters 4; lost: 0; missing: 
+ZIP        END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+7ZIP       panel in the archive PASS        texts 1, with such letters 1; lost: 0; missing: 
+7ZIP       view a member PASS        texts 35, with such letters 16; lost: 0; missing: 
+7ZIP       copy from the archive PASS        texts 7, with such letters 2; lost: 0; missing: 
+7ZIP       unpack PASS        texts 17, with such letters 4; lost: 0; missing: 
+7ZIP       test   PASS        texts 3, with such letters 1; lost: 0; missing: 
+7ZIP       a broken archive PASS        texts 3, with such letters 1; lost: 0; missing: 
+7ZIP       END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+TAR        panel in the archive PASS        texts 1, with such letters 1; lost: 0; missing: 
+TAR        view a member PASS        texts 35, with such letters 16; lost: 0; missing: 
+TAR        copy from the archive PASS        texts 7, with such letters 2; lost: 0; missing: 
+TAR        unpack PASS        texts 17, with such letters 4; lost: 0; missing: 
+TAR        a broken archive NO LETTER   texts 3, with such letters 0; lost: 0; missing: 
+TAR        END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+UNCAB      panel in the archive PASS        texts 1, with such letters 1; lost: 0; missing: 
+UNCAB      view a member PASS        texts 35, with such letters 16; lost: 0; missing: 
+UNCAB      copy from the archive PASS        texts 7, with such letters 1; lost: 0; missing: 
+UNCAB      unpack PASS        texts 17, with such letters 4; lost: 0; missing: 
+UNCAB      a broken archive PASS        texts 3, with such letters 1; lost: 0; missing: 
+UNCAB      END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+UNISO      panel in the archive PASS        texts 1, with such letters 1; lost: 0; missing: 
+UNISO      view a member PASS        texts 35, with such letters 16; lost: 0; missing: 
+UNISO      copy from the archive PASS        texts 7, with such letters 2; lost: 0; missing: 
+UNISO      unpack PASS        texts 17, with such letters 4; lost: 0; missing: 
+UNISO      a broken archive PASS        texts 3, with such letters 1; lost: 0; missing: 
+UNISO      END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+CHECKSUM   calculate PASS        texts 21, with such letters 5; lost: 0; missing: 
+CHECKSUM   verify PASS        texts 14, with such letters 7; lost: 0; missing: 
+CHECKSUM   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+CODEVIEW   viewer PASS        texts 35, with such letters 16; lost: 0; missing: 
+CODEVIEW   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+MDVIEW     viewer PASS        texts 35, with such letters 16; lost: 0; missing: 
+MDVIEW     END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+Rows: NO LETTER 2, PASS 41
+ui546_probe: <temp>\t_new4\tandemcommander.exe, 2026-12-24 04:15, ANSI code page 1252, language czech.slg
+START      first start NO LETTER   texts 1, with such letters 0; lost: 0; missing: 
+DBVIEWER   viewer PASS        texts 1, with such letters 1; lost: 0; missing: 
+DBVIEWER   command 10003 PASS        texts 3, with such letters 1; lost: 0; missing: 
+DBVIEWER   command 10002 PASS        texts 14, with such letters 4; lost: 0; missing: 
+DBVIEWER   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+PEVIEWER   viewer PASS        texts 35, with such letters 16; lost: 0; missing: 
+PEVIEWER   broken file PASS        texts 35, with such letters 16; lost: 0; missing: 
+PEVIEWER   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+PICTVIEW   viewer PASS        texts 4, with such letters 4; lost: 0; missing: 
+PICTVIEW   properties PASS        texts 21, with such letters 10; lost: 0; missing: 
+PICTVIEW   histogram NO LETTER   texts 1, with such letters 0; lost: 0; missing: 
+PICTVIEW   page   NOT DRIVEN  no window
+PICTVIEW   zoom to PASS        texts 21, with such letters 2; lost: 0; missing: 
+PICTVIEW   settings PASS        texts 21, with such letters 12; lost: 0; missing: 
+PICTVIEW   settings page 1 PASS        texts 28, with such letters 16; lost: 0; missing: 
+PICTVIEW   settings page 2 PASS        texts 32, with such letters 20; lost: 0; missing: 
+PICTVIEW   settings page 3 PASS        texts 43, with such letters 24; lost: 0; missing: 
+PICTVIEW   settings page 4 PASS        texts 53, with such letters 32; lost: 0; missing: 
+PICTVIEW   about  PASS        texts 10, with such letters 3; lost: 0; missing: 
+PICTVIEW   rename PASS        texts 5, with such letters 3; lost: 0; missing: 
+PICTVIEW   delete NOT DRIVEN  no window
+PICTVIEW   copy to NOT DRIVEN  no window
+PICTVIEW   capture PASS        texts 16, with such letters 6; lost: 0; missing: 
+PICTVIEW   print  PASS        texts 3, with such letters 1; lost: 0; missing: 
+PICTVIEW   save as PASS        texts 62, with such letters 21; lost: 0; missing: 
+PICTVIEW   broken picture 021_PICTVIEW_broken_picture.png; lost: 0; missing: 
+PICTVIEW   broken picture 022_PICTVIEW_broken_picture_.png; lost: 0; missing: 
+PICTVIEW   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+REGEDT     panel  NO LETTER   texts 1, with such letters 0; lost: 0; missing: 
+REGEDT     find   PASS        texts 29, with such letters 11; lost: 0; missing: 
+REGEDT     new key PASS        texts 5, with such letters 3; lost: 0; missing: 
+REGEDT     new value PASS        texts 17, with such letters 1; lost: 0; missing: 
+REGEDT     export NO LETTER   texts 7, with such letters 0; lost: 0; missing: 
+REGEDT     edit value NOT DRIVEN  no window
+REGEDT     copy   PASS        texts 5, with such letters 1; lost: 0; missing: 
+REGEDT     delete PASS        texts 4, with such letters 1; lost: 0; missing: 
+REGEDT     properties NOT DRIVEN  no window
+REGEDT     menu   NO LETTER   texts 1, with such letters 0; lost: 0; missing: 
+REGEDT     no such key PASS        texts 3, with such letters 1; lost: 0; missing: 
+REGEDT     no such key + PASS        texts 10, with such letters 7; lost: 0; missing: 
+REGEDT     END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+UNDELETE   volumes PASS        texts 26, with such letters 6; lost: 0; missing: 
+UNDELETE   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+GITCLIENT  clone  PASS        texts 12, with such letters 7; lost: 0; missing: 
+GITCLIENT  clone + PASS        texts 91, with such letters 48; lost: 0; missing: 
+GITCLIENT  not a repository PASS        texts 4, with such letters 2; lost: 0; missing: 
+GITCLIENT  not a repository + PASS        texts 91, with such letters 48; lost: 0; missing: 
+GITCLIENT  repository PASS        texts 4, with such letters 2; lost: 0; missing: 
+GITCLIENT  repository + PASS        texts 91, with such letters 48; lost: 0; missing: 
+GITCLIENT  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+FOLDERS    message + PASS        texts 3, with such letters 2; lost: 0; missing: 
+FOLDERS    message + PASS        texts 9, with such letters 4; lost: 0; missing: 
+FOLDERS    panel  NO LETTER   texts 1, with such letters 0; lost: 0; missing: 
+FOLDERS    message + PASS        texts 3, with such letters 2; lost: 0; missing: 
+FOLDERS    message + PASS        texts 10, with such letters 4; lost: 0; missing: 
+FOLDERS    panel  NO LETTER   texts 1, with such letters 0; lost: 0; missing: 
+FOLDERS    message + PASS        texts 3, with such letters 2; lost: 0; missing: 
+FOLDERS    message + PASS        texts 11, with such letters 7; lost: 0; missing: 
+FOLDERS    panel  NO LETTER   texts 1, with such letters 0; lost: 0; missing: 
+FOLDERS    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+PORTABLES  message + PASS        texts 3, with such letters 2; lost: 0; missing: 
+PORTABLES  message + PASS        texts 9, with such letters 4; lost: 0; missing: 
+PORTABLES  panel  NO LETTER   texts 1, with such letters 0; lost: 0; missing: 
+PORTABLES  message + PASS        texts 3, with such letters 2; lost: 0; missing: 
+PORTABLES  message + PASS        texts 10, with such letters 4; lost: 0; missing: 
+PORTABLES  panel  NO LETTER   texts 1, with such letters 0; lost: 0; missing: 
+PORTABLES  message + PASS        texts 3, with such letters 2; lost: 0; missing: 
+PORTABLES  message + PASS        texts 11, with such letters 7; lost: 0; missing: 
+PORTABLES  panel  NO LETTER   texts 1, with such letters 0; lost: 0; missing: 
+PORTABLES  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+SFTP       connect PASS        texts 23, with such letters 14; lost: 0; missing: 
+SFTP       bookmarks PASS        texts 23, with such letters 13; lost: 0; missing: 
+SFTP       logs   PASS        texts 3, with such letters 1; lost: 0; missing: 
+SFTP       refused connection PASS        texts 4, with such letters 1; lost: 0; missing: 
+SFTP       refused connection + PASS        texts 9, with such letters 4; lost: 0; missing: 
+SFTP       END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+FTP        connect PASS        texts 20, with such letters 12; lost: 0; missing: 
+FTP        connect button 570 PASS        texts 81, with such letters 26; lost: 0; missing: 
+FTP        connect button 572 PASS        texts 5, with such letters 3; lost: 0; missing: 
+FTP        bookmarks PASS        texts 20, with such letters 12; lost: 0; missing: 
+FTP        connecting 1 PASS        texts 4, with such letters 2; lost: 0; missing: 
+FTP        panel  NO LETTER   texts 1, with such letters 0; lost: 0; missing: 
+FTP        logs   PASS        texts 17, with such letters 9; lost: 0; missing: 
+FTP        copy dialog PASS        texts 8, with such letters 2; lost: 0; missing: 
+FTP        download PASS        texts 39, with such letters 11; lost: 0; missing: 
+FTP        refused connection PASS        texts 7, with such letters 4; lost: 0; missing: 
+FTP        END    FAIL        exit did not exit in 30 s - ended by the probe; alive True; WM_NULL True; stray 0; new reports 0
+Rows: NO LETTER 12, PASS 69, NOT DRIVEN 5, FAIL 1
+ui546_probe: <temp>\t_new1\tandemcommander.exe, 2026-12-24 04:20, ANSI code page 1250, language czech.slg
+START      first start NO LETTER   texts 1, with such letters 0; lost: 0; missing: 
+ABOUT      the program PASS        texts 11, with such letters 4; lost: 0; missing: 
+ABOUT      plug-in 0 PASS        texts 3, with such letters 1; lost: 0; missing: 
+ABOUT      plug-in 1 PASS        texts 3, with such letters 1; lost: 0; missing: 
+ABOUT      plug-in 2 PASS        texts 3, with such letters 1; lost: 0; missing: 
+ABOUT      plug-in 3 PASS        texts 3, with such letters 1; lost: 0; missing: 
+ABOUT      plug-in 4 PASS        texts 3, with such letters 1; lost: 0; missing: 
+ABOUT      plug-in 5 PASS        texts 3, with such letters 1; lost: 0; missing: 
+ABOUT      plug-in 6 PASS        texts 3, with such letters 1; lost: 0; missing: 
+ABOUT      plug-in 7 PASS        texts 3, with such letters 1; lost: 0; missing: 
+ABOUT      plug-in 8 PASS        texts 3, with such letters 1; lost: 0; missing: 
+ABOUT      plug-in 9 NO LETTER   texts 3, with such letters 0; lost: 0; missing: 
+ABOUT      plug-in 10 PASS        texts 3, with such letters 1; lost: 0; missing: 
+ABOUT      plug-in 11 PASS        texts 10, with such letters 3; lost: 0; missing: 
+ABOUT      plug-in 12 PASS        texts 3, with such letters 1; lost: 0; missing: 
+ABOUT      plug-in 13 PASS        texts 3, with such letters 1; lost: 0; missing: 
+ABOUT      plug-in 14 PASS        texts 3, with such letters 1; lost: 0; missing: 
+ABOUT      plug-in 15 PASS        texts 3, with such letters 1; lost: 0; missing: 
+ABOUT      plug-in 16 PASS        texts 3, with such letters 1; lost: 0; missing: 
+ABOUT      plug-in 17 PASS        texts 3, with such letters 1; lost: 0; missing: 
+ABOUT      plug-in 18 PASS        texts 3, with such letters 1; lost: 0; missing: 
+ABOUT      plug-in 19 PASS        texts 3, with such letters 1; lost: 0; missing: 
+ABOUT      plug-in 20 PASS        texts 3, with such letters 1; lost: 0; missing: 
+ABOUT      END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+CFG        plug-in 0 PASS        texts 52, with such letters 7; lost: 0; missing: 
+CFG        plug-in 1 PASS        texts 10, with such letters 3; lost: 0; missing: 
+CFG        plug-in 2 PASS        texts 21, with such letters 12; lost: 0; missing: 
+CFG        plug-in 3 PASS        texts 11, with such letters 4; lost: 0; missing: 
+CFG        plug-in 4 NOT DRIVEN  no window
+CFG        plug-in 5 PASS        texts 105, with such letters 9; lost: 0; missing: 
+CFG        plug-in 5 page 1 PASS        texts 119, with such letters 12; lost: 0; missing: 
+CFG        plug-in 5 page 2 PASS        texts 138, with such letters 20; lost: 0; missing: 
+CFG        plug-in 6 NOT DRIVEN  no window
+CFG        plug-in 7 PASS        texts 23, with such letters 10; lost: 0; missing: 
+CFG        plug-in 7 page 1 PASS        texts 55, with such letters 32; lost: 0; missing: 
+CFG        plug-in 7 page 2 PASS        texts 61, with such letters 36; lost: 0; missing: 
+CFG        plug-in 7 page 3 PASS        texts 91, with such letters 61; lost: 0; missing: 
+CFG        plug-in 7 page 4 PASS        texts 104, with such letters 73; lost: 0; missing: 
+CFG        plug-in 7 page 5 PASS        texts 111, with such letters 71; lost: 0; missing: 
+CFG        plug-in 7 page 6 PASS        texts 117, with such letters 73; lost: 0; missing: 
+CFG        plug-in 7 page 7 PASS        texts 151, with such letters 75; lost: 0; missing: 
+CFG        plug-in 8 PASS        texts 67, with such letters 36; lost: 0; missing: 
+CFG        plug-in 8 page 1 PASS        texts 67, with such letters 36; lost: 0; missing: 
+CFG        plug-in 8 page 2 PASS        texts 67, with such letters 36; lost: 0; missing: 
+CFG        plug-in 8 page 3 PASS        texts 67, with such letters 36; lost: 0; missing: 
+CFG        plug-in 8 page 4 PASS        texts 67, with such letters 36; lost: 0; missing: 
+CFG        plug-in 8 page 5 PASS        texts 67, with such letters 36; lost: 0; missing: 
+CFG        plug-in 8 page 6 PASS        texts 67, with such letters 36; lost: 0; missing: 
+CFG        plug-in 9 PASS        texts 7, with such letters 5; lost: 0; missing: 
+CFG        plug-in 10 PASS        texts 23, with such letters 4; lost: 0; missing: 
+CFG        plug-in 11 PASS        texts 21, with such letters 12; lost: 0; missing: 
+CFG        plug-in 11 page 1 PASS        texts 28, with such letters 16; lost: 0; missing: 
+CFG        plug-in 11 page 2 PASS        texts 32, with such letters 20; lost: 0; missing: 
+CFG        plug-in 11 page 3 PASS        texts 43, with such letters 24; lost: 0; missing: 
+CFG        plug-in 11 page 4 PASS        texts 53, with such letters 32; lost: 0; missing: 
+CFG        plug-in 12 NOT DRIVEN  no window
+CFG        plug-in 13 PASS        texts 9, with such letters 3; lost: 0; missing: 
+CFG        plug-in 14 PASS        texts 15, with such letters 8; lost: 0; missing: 
+CFG        plug-in 15 PASS        texts 25, with such letters 12; lost: 0; missing: 
+CFG        plug-in 16 NOT DRIVEN  no window
+CFG        plug-in 17 PASS        texts 7, with such letters 3; lost: 0; missing: 
+CFG        plug-in 18 PASS        texts 9, with such letters 6; lost: 0; missing: 
+CFG        plug-in 19 PASS        texts 6, with such letters 2; lost: 0; missing: 
+CFG        plug-in 20 PASS        texts 24, with such letters 14; lost: 0; missing: 
+CFG        END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+CORECFG    settings PASS        texts 52, with such letters 29; lost: 0; missing: 
+CORECFG    settings page 1 PASS        texts 84, with such letters 50; lost: 0; missing: 
+CORECFG    settings page 2 PASS        texts 93, with such letters 56; lost: 0; missing: 
+CORECFG    settings page 3 PASS        texts 107, with such letters 68; lost: 0; missing: 
+CORECFG    settings page 4 PASS        texts 115, with such letters 72; lost: 0; missing: 
+CORECFG    settings page 5 PASS        texts 125, with such letters 76; lost: 0; missing: 
+CORECFG    settings page 6 PASS        texts 147, with such letters 82; lost: 0; missing: 
+CORECFG    settings page 7 PASS        texts 174, with such letters 94; lost: 0; missing: 
+CORECFG    settings page 8 PASS        texts 210, with such letters 108; lost: 0; missing: 
+CORECFG    settings page 9 PASS        texts 215, with such letters 111; lost: 0; missing: 
+CORECFG    settings page 10 PASS        texts 244, with such letters 135; lost: 0; missing: 
+CORECFG    settings page 11 PASS        texts 261, with such letters 144; lost: 0; missing: 
+CORECFG    settings page 12 PASS        texts 274, with such letters 153; lost: 0; missing: 
+CORECFG    settings page 13 PASS        texts 321, with such letters 170; lost: 0; missing: 
+CORECFG    settings page 14 PASS        texts 330, with such letters 174; lost: 0; missing: 
+CORECFG    settings page 15 PASS        texts 342, with such letters 184; lost: 0; missing: 
+CORECFG    settings page 16 PASS        texts 370, with such letters 189; lost: 0; missing: 
+CORECFG    settings page 17 PASS        texts 387, with such letters 194; lost: 0; missing: 
+CORECFG    settings page 18 PASS        texts 390, with such letters 198; lost: 0; missing: 
+CORECFG    settings page 19 PASS        texts 406, with such letters 201; lost: 0; missing: 
+CORECFG    settings page 20 PASS        texts 408, with such letters 203; lost: 0; missing: 
+CORECFG    settings page 21 PASS        texts 413, with such letters 206; lost: 0; missing: 
+CORECFG    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+COREMSG    overwrite PASS        texts 12, with such letters 7; lost: 0; missing: 
+COREMSG    folder not found PASS        texts 3, with such letters 2; lost: 0; missing: 
+COREMSG    folder not found + PASS        texts 9, with such letters 7; lost: 0; missing: 
+COREMSG    bad folder name PASS        texts 6, with such letters 3; lost: 0; missing: 
+COREMSG    bad folder name + PASS        texts 8, with such letters 6; lost: 0; missing: 
+COREMSG    find   PASS        texts 27, with such letters 10; lost: 0; missing: 
+COREMSG    find results PASS        texts 29, with such letters 13; lost: 0; missing: 
+COREMSG    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+VIEW       internal viewer PASS        texts 35, with such letters 16; lost: 0; missing: 
+VIEW       dialog F PASS        texts 12, with such letters 6; lost: 0; missing: 
+VIEW       dialog G PASS        texts 7, with such letters 3; lost: 0; missing: 
+VIEW       END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+Rows: NO LETTER 2, PASS 94, NOT DRIVEN 4
+ui546_probe: <temp>\t_new2\tandemcommander.exe, 2026-12-24 04:20, ANSI code page 1250, language czech.slg
+START      first start NO LETTER   texts 1, with such letters 0; lost: 0; missing: 
+CORE       main window NO LETTER   texts 1, with such letters 0; lost: 0; missing: 
+CORE       copy   PASS        texts 27, with such letters 12; lost: 0; missing: 
+CORE       move   PASS        texts 27, with such letters 13; lost: 0; missing: 
+CORE       create folder PASS        texts 5, with such letters 3; lost: 0; missing: 
+CORE       change case PASS        texts 15, with such letters 9; lost: 0; missing: 
+CORE       attributes PASS        texts 21, with such letters 10; lost: 0; missing: 
+CORE       convert PASS        texts 18, with such letters 11; lost: 0; missing: 
+CORE       plugins manager PASS        texts 93, with such letters 21; lost: 0; missing: 
+CORE       pack   PASS        texts 14, with such letters 7; lost: 0; missing: 
+CORE       drive information PASS        texts 36, with such letters 14; lost: 0; missing: 
+CORE       occupied space PASS        texts 34, with such letters 12; lost: 0; missing: 
+CORE       filter PASS        texts 10, with such letters 5; lost: 0; missing: 
+CORE       select PASS        texts 8, with such letters 2; lost: 0; missing: 
+CORE       file list PASS        texts 12, with such letters 6; lost: 0; missing: 
+CORE       change directory PASS        texts 8, with such letters 4; lost: 0; missing: 
+CORE       task list PASS        texts 9, with such letters 6; lost: 0; missing: 
+CORE       customize toolbar PASS        texts 91, with such letters 8; lost: 0; missing: 
+CORE       edit new file PASS        texts 7, with such letters 1; lost: 0; missing: 
+CORE       import settings PASS        texts 27, with such letters 12; lost: 0; missing: 
+CORE       compare folders PASS        texts 27, with such letters 21; lost: 0; missing: 
+CORE       find   PASS        texts 27, with such letters 10; lost: 0; missing: 
+CORE       user menu NO LETTER   texts 1, with such letters 0; lost: 0; missing: 
+CORE       change drive menu NO LETTER   texts 1, with such letters 0; lost: 0; missing: 
+CORE       hot paths menu NO LETTER   texts 1, with such letters 0; lost: 0; missing: 
+CORE       folder history NOT DRIVEN  no window
+CORE       main window at the end NO LETTER   texts 1, with such letters 0; lost: 0; missing: 
+CORE       END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+CORE2      view with menu NO LETTER   texts 1, with such letters 0; lost: 0; missing: 
+CORE2      compress PASS        texts 4, with such letters 1; lost: 0; missing: 
+CORE2      encrypt PASS        texts 4, with such letters 2; lost: 0; missing: 
+CORE2      compare folders PASS        texts 27, with such letters 21; lost: 0; missing: 
+CORE2      END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+DISKMAP    window PASS        texts 24, with such letters 9; lost: 0; missing: 
+DISKMAP    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+FILECOMP   files  PASS        texts 11, with such letters 6; lost: 0; missing: 
+FILECOMP   comparison PASS        texts 31, with such letters 7; lost: 0; missing: 
+FILECOMP   settings PASS        texts 105, with such letters 9; lost: 0; missing: 
+FILECOMP   settings page 1 PASS        texts 119, with such letters 12; lost: 0; missing: 
+FILECOMP   settings page 2 PASS        texts 138, with such letters 20; lost: 0; missing: 
+FILECOMP   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+RENAMER    window PASS        texts 41, with such letters 14; lost: 0; missing: 
+RENAMER    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+Rows: NO LETTER 7, PASS 35, NOT DRIVEN 1
+ui546_probe: <temp>\t_new3\tandemcommander.exe, 2026-12-24 04:20, ANSI code page 1250, language czech.slg
+START      first start NO LETTER   texts 1, with such letters 0; lost: 0; missing: 
+ZIP        panel in the archive PASS        texts 1, with such letters 1; lost: 0; missing: 
+ZIP        view a member PASS        texts 35, with such letters 16; lost: 0; missing: 
+ZIP        copy from the archive PASS        texts 7, with such letters 2; lost: 0; missing: 
+ZIP        unpack PASS        texts 17, with such letters 4; lost: 0; missing: 
+ZIP        delete from the archive PASS        texts 4, with such letters 2; lost: 0; missing: 
+ZIP        test   PASS        texts 3, with such letters 1; lost: 0; missing: 
+ZIP        comment PASS        texts 4, with such letters 3; lost: 0; missing: 
+ZIP        self-extractor PASS        texts 3, with such letters 1; lost: 0; missing: 
+ZIP        a broken archive PASS        texts 8, with such letters 4; lost: 0; missing: 
+ZIP        END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+7ZIP       panel in the archive PASS        texts 1, with such letters 1; lost: 0; missing: 
+7ZIP       view a member PASS        texts 35, with such letters 16; lost: 0; missing: 
+7ZIP       copy from the archive PASS        texts 7, with such letters 2; lost: 0; missing: 
+7ZIP       unpack PASS        texts 17, with such letters 4; lost: 0; missing: 
+7ZIP       test   PASS        texts 3, with such letters 1; lost: 0; missing: 
+7ZIP       a broken archive PASS        texts 3, with such letters 1; lost: 0; missing: 
+7ZIP       END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+TAR        panel in the archive PASS        texts 1, with such letters 1; lost: 0; missing: 
+TAR        view a member PASS        texts 35, with such letters 16; lost: 0; missing: 
+TAR        copy from the archive PASS        texts 7, with such letters 2; lost: 0; missing: 
+TAR        unpack PASS        texts 17, with such letters 4; lost: 0; missing: 
+TAR        a broken archive NO LETTER   texts 3, with such letters 0; lost: 0; missing: 
+TAR        END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+UNCAB      panel in the archive PASS        texts 1, with such letters 1; lost: 0; missing: 
+UNCAB      view a member PASS        texts 35, with such letters 16; lost: 0; missing: 
+UNCAB      copy from the archive PASS        texts 7, with such letters 1; lost: 0; missing: 
+UNCAB      unpack PASS        texts 17, with such letters 4; lost: 0; missing: 
+UNCAB      a broken archive PASS        texts 3, with such letters 1; lost: 0; missing: 
+UNCAB      END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+UNISO      panel in the archive PASS        texts 1, with such letters 1; lost: 0; missing: 
+UNISO      view a member PASS        texts 35, with such letters 16; lost: 0; missing: 
+UNISO      copy from the archive PASS        texts 7, with such letters 2; lost: 0; missing: 
+UNISO      unpack PASS        texts 17, with such letters 4; lost: 0; missing: 
+UNISO      a broken archive PASS        texts 3, with such letters 1; lost: 0; missing: 
+UNISO      END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+CHECKSUM   calculate PASS        texts 21, with such letters 5; lost: 0; missing: 
+CHECKSUM   verify PASS        texts 14, with such letters 7; lost: 0; missing: 
+CHECKSUM   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+CODEVIEW   viewer PASS        texts 35, with such letters 16; lost: 0; missing: 
+CODEVIEW   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+MDVIEW     viewer PASS        texts 35, with such letters 16; lost: 0; missing: 
+MDVIEW     END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+Rows: NO LETTER 2, PASS 41
+ui546_probe: <temp>\t_new4\tandemcommander.exe, 2026-12-24 04:20, ANSI code page 1250, language czech.slg
+START      first start NO LETTER   texts 1, with such letters 0; lost: 0; missing: 
+DBVIEWER   viewer PASS        texts 1, with such letters 1; lost: 0; missing: 
+DBVIEWER   command 10003 PASS        texts 3, with such letters 1; lost: 0; missing: 
+DBVIEWER   command 10002 PASS        texts 14, with such letters 4; lost: 0; missing: 
+DBVIEWER   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+PEVIEWER   viewer PASS        texts 35, with such letters 16; lost: 0; missing: 
+PEVIEWER   broken file PASS        texts 35, with such letters 16; lost: 0; missing: 
+PEVIEWER   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+PICTVIEW   viewer PASS        texts 4, with such letters 4; lost: 0; missing: 
+PICTVIEW   properties PASS        texts 21, with such letters 10; lost: 0; missing: 
+PICTVIEW   histogram NO LETTER   texts 1, with such letters 0; lost: 0; missing: 
+PICTVIEW   page   NOT DRIVEN  no window
+PICTVIEW   zoom to PASS        texts 21, with such letters 2; lost: 0; missing: 
+PICTVIEW   settings PASS        texts 21, with such letters 12; lost: 0; missing: 
+PICTVIEW   settings page 1 PASS        texts 28, with such letters 16; lost: 0; missing: 
+PICTVIEW   settings page 2 PASS        texts 32, with such letters 20; lost: 0; missing: 
+PICTVIEW   settings page 3 PASS        texts 43, with such letters 24; lost: 0; missing: 
+PICTVIEW   settings page 4 PASS        texts 53, with such letters 32; lost: 0; missing: 
+PICTVIEW   about  PASS        texts 10, with such letters 3; lost: 0; missing: 
+PICTVIEW   rename PASS        texts 5, with such letters 3; lost: 0; missing: 
+PICTVIEW   delete NOT DRIVEN  no window
+PICTVIEW   copy to NOT DRIVEN  no window
+PICTVIEW   capture PASS        texts 16, with such letters 6; lost: 0; missing: 
+PICTVIEW   print  PASS        texts 29, with such letters 11; lost: 0; missing: 
+PICTVIEW   save as PASS        texts 62, with such letters 21; lost: 0; missing: 
+PICTVIEW   broken picture 021_PICTVIEW_broken_picture.png; lost: 0; missing: 
+PICTVIEW   broken picture 022_PICTVIEW_broken_picture_.png; lost: 0; missing: 
+PICTVIEW   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+REGEDT     panel  NO LETTER   texts 1, with such letters 0; lost: 0; missing: 
+REGEDT     find   PASS        texts 29, with such letters 11; lost: 0; missing: 
+REGEDT     new key PASS        texts 5, with such letters 3; lost: 0; missing: 
+REGEDT     new value PASS        texts 17, with such letters 1; lost: 0; missing: 
+REGEDT     export NO LETTER   texts 7, with such letters 0; lost: 0; missing: 
+REGEDT     edit value NOT DRIVEN  no window
+REGEDT     copy   PASS        texts 5, with such letters 1; lost: 0; missing: 
+REGEDT     delete PASS        texts 4, with such letters 1; lost: 0; missing: 
+REGEDT     properties NOT DRIVEN  no window
+REGEDT     menu   NO LETTER   texts 1, with such letters 0; lost: 0; missing: 
+REGEDT     no such key PASS        texts 3, with such letters 1; lost: 0; missing: 
+REGEDT     no such key + PASS        texts 10, with such letters 7; lost: 0; missing: 
+REGEDT     END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+UNDELETE   volumes PASS        texts 26, with such letters 6; lost: 0; missing: 
+UNDELETE   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+GITCLIENT  clone  PASS        texts 12, with such letters 7; lost: 0; missing: 
+GITCLIENT  clone + PASS        texts 91, with such letters 48; lost: 0; missing: 
+GITCLIENT  not a repository PASS        texts 4, with such letters 2; lost: 0; missing: 
+GITCLIENT  not a repository + PASS        texts 91, with such letters 48; lost: 0; missing: 
+GITCLIENT  repository PASS        texts 4, with such letters 2; lost: 0; missing: 
+GITCLIENT  repository + PASS        texts 91, with such letters 48; lost: 0; missing: 
+GITCLIENT  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+FOLDERS    message + PASS        texts 3, with such letters 2; lost: 0; missing: 
+FOLDERS    message + PASS        texts 9, with such letters 4; lost: 0; missing: 
+FOLDERS    panel  NO LETTER   texts 1, with such letters 0; lost: 0; missing: 
+FOLDERS    message + PASS        texts 3, with such letters 2; lost: 0; missing: 
+FOLDERS    message + PASS        texts 10, with such letters 4; lost: 0; missing: 
+FOLDERS    panel  NO LETTER   texts 1, with such letters 0; lost: 0; missing: 
+FOLDERS    message + PASS        texts 3, with such letters 2; lost: 0; missing: 
+FOLDERS    message + PASS        texts 11, with such letters 7; lost: 0; missing: 
+FOLDERS    panel  NO LETTER   texts 1, with such letters 0; lost: 0; missing: 
+FOLDERS    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+PORTABLES  message + PASS        texts 3, with such letters 2; lost: 0; missing: 
+PORTABLES  message + PASS        texts 9, with such letters 4; lost: 0; missing: 
+PORTABLES  panel  NO LETTER   texts 1, with such letters 0; lost: 0; missing: 
+PORTABLES  message + PASS        texts 3, with such letters 2; lost: 0; missing: 
+PORTABLES  message + PASS        texts 10, with such letters 4; lost: 0; missing: 
+PORTABLES  panel  NO LETTER   texts 1, with such letters 0; lost: 0; missing: 
+PORTABLES  message + PASS        texts 3, with such letters 2; lost: 0; missing: 
+PORTABLES  message + PASS        texts 11, with such letters 7; lost: 0; missing: 
+PORTABLES  panel  NO LETTER   texts 1, with such letters 0; lost: 0; missing: 
+PORTABLES  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+SFTP       connect PASS        texts 23, with such letters 14; lost: 0; missing: 
+SFTP       bookmarks PASS        texts 23, with such letters 13; lost: 0; missing: 
+SFTP       logs   PASS        texts 3, with such letters 1; lost: 0; missing: 
+SFTP       refused connection PASS        texts 4, with such letters 1; lost: 0; missing: 
+SFTP       refused connection + PASS        texts 9, with such letters 4; lost: 0; missing: 
+SFTP       END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+FTP        connect PASS        texts 20, with such letters 12; lost: 0; missing: 
+FTP        connect button 570 PASS        texts 81, with such letters 26; lost: 0; missing: 
+FTP        connect button 572 PASS        texts 5, with such letters 3; lost: 0; missing: 
+FTP        bookmarks PASS        texts 20, with such letters 12; lost: 0; missing: 
+FTP        connecting 1 PASS        texts 4, with such letters 2; lost: 0; missing: 
+FTP        panel  NO LETTER   texts 1, with such letters 0; lost: 0; missing: 
+FTP        logs   PASS        texts 17, with such letters 9; lost: 0; missing: 
+FTP        copy dialog PASS        texts 8, with such letters 2; lost: 0; missing: 
+FTP        download PASS        texts 39, with such letters 11; lost: 0; missing: 
+FTP        refused connection PASS        texts 7, with such letters 4; lost: 0; missing: 
+FTP        left open + PASS        texts 7, with such letters 4; lost: 0; missing: 
+FTP        END    FAIL        exit did not exit in 30 s - ended by the probe; alive True; WM_NULL True; stray 0; new reports 0
+Rows: NO LETTER 12, PASS 70, NOT DRIVEN 5, FAIL 1
+
+# same546.py new_1252 new_1250
+FTP        left open +                      DIFFERENT
+  second only: Button: &Odpojit
+  second only: Button: &P\u0159idr\u017eet
+  second only: Button: &V\u017edy vybrat P\u0159idr\u017eet
+  second only: Button: Storno
+  second only: Static: Jak vr\xe1tit zp\u011bt
+  second only: Static: Opou\u0161t\xedte FTP server v panelu. Chcete odpojit nebo p\u0159idr\u017eet spojen\xed s t\xedmto serverem?\n\nPokud vyberete P\u0159idr\u017eet, m\u016f\u017eete pozd\u011bji zp\u0159\xedst
+PICTVIEW   print                            DIFFERENT
+  first only:  Static: Could not create device context for the printer
+  first only:  title: Prohl\xed\u017ee\u010d PictView - Chyba
+  second only: Button:  P\u0159izp\u016fsobit velikost 
+  second only: Button:  Tisk\xe1rna 
+  second only: Button:  Um\xedst\u011bn\xed na pap\xed\u0159e 
+  second only: Button: &Centrovat
+  second only: Button: &Nastaven\xed...
+  second only: Button: &Tisknout jen ozna\u010denou oblast
+windows: 212 the same, 2 different; texts compared: 9681

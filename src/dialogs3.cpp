@@ -1472,12 +1472,9 @@ void CDriveInfo::Transfer(CTransferInfo& ti)
                     SalSetWindowTextU8(GetDlgItem(HWindow, IDT_GUIDPATH), guidPath);
             }
 
-            // the title is composed with the volume path (UTF-8, feature 004): read and set as wide text
-            WCHAR titleW[100];
-            titleW[0] = 0;
-            ::GetWindowTextW(HWindow, titleW, _countof(titleW));
-            char titleU8[3 * _countof(titleW)];
-            SalWToU8Truncate(titleW, titleU8, sizeof(titleU8));
+            // the title is composed with the volume path (UTF-8, feature 004)
+            char titleU8[300];
+            SalGetWindowTextU8(HWindow, titleU8, _countof(titleU8)); // feature 546: also on a code-page dialog
             int volLen = (int)strlen(VolumePath.Text());
             if (volLen > 0 && VolumePath.Text()[volLen - 1] == '\\')
                 volLen--; // shortened by the last character ('\\')

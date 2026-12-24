@@ -41,6 +41,11 @@ static int Txt546Stored(HWND hWnd, WCHAR* buf, int size)
     return (int)CallWindowProcW(w.lpfnWndProc, hWnd, WM_GETTEXT, size, (LPARAM)buf);
 }
 
+static INT_PTR CALLBACK Texts546DlgProc(HWND, UINT msg, WPARAM, LPARAM)
+{
+    return msg == WM_INITDIALOG;
+}
+
 static void TestTexts546()
 {
     // ---- (1) decoding ----
@@ -242,5 +247,32 @@ static void TestTexts546()
         CHECK(SalDialogTemplateTitle(NULL, 100) == NULL);
         WORD open[] = {1, 0xFFFF, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xFFFF};
         CHECK(SalDialogTemplateTitle(open, sizeof(open)) == NULL);
+    }
+    // ---- the title of a real code-page dialog: stored whole, read back whole (the core has the same code in winlib.cpp) ----
+    {
+        DWORD style = WS_POPUP | WS_CAPTION;
+        alignas(4) WORD dt[] = {LOWORD(style), HIWORD(style), 0, 0, 0, 0, 0, 50, 50, /*menu*/ 0, /*class*/ 0, L'Z', L'm', 0x011B, 0x0436, 0x65E5, 0, 0};
+        const WCHAR* want = SalDialogTemplateTitle(dt, sizeof(dt));
+        const char* wantU8 = "Zm\xC4\x9B\xD0\xB6\xE6\x97\xA5";
+        HWND dlg = CreateDialogIndirectParamA(GetModuleHandleW(NULL), (LPCDLGTEMPLATEA)dt, NULL, Texts546DlgProc, 0);
+        CHECK(dlg != NULL && !IsWindowUnicode(dlg) && want != NULL);
+        // what Windows makes of the title (negative control): it went through the code page
+        InternalGetWindowText(dlg, got, _countof(got));
+        CHECK((wcscmp(got, want) == 0) == (GetACP() == CP_UTF8));
+        DefWindowProcW(dlg, WM_SETTEXT, 0, (LPARAM)want); // as SalDialogTitleFromTemplate does
+        InternalGetWindowText(dlg, got, _countof(got));
+        CHECK(wcscmp(got, want) == 0);
+        GetWindowTextW(dlg, got, _countof(got)); // the read that was used before (negative control)
+        CHECK((wcscmp(got, want) == 0) == (GetACP() == CP_UTF8));
+        CHECK(SplGetWindowTextU8(dlg, gotU8, _countof(gotU8)) == (int)strlen(wantU8) && strcmp(gotU8, wantU8) == 0);
+        WCHAR longTitle[1001]; // longer than the first buffer
+        wmemset(longTitle, 0x0436, 1000);
+        longTitle[1000] = 0;
+        DefWindowProcW(dlg, WM_SETTEXT, 0, (LPARAM)longTitle);
+        char* all = SplGetWindowTextU8Alloc(dlg);
+        InternalGetWindowText(dlg, longTitle, _countof(longTitle));
+        CHECK(all != NULL && strlen(all) == 2 * wcslen(longTitle) && wcslen(longTitle) > 255);
+        free(all);
+        DestroyWindow(dlg);
     }
 }
