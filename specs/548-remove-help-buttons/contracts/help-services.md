@@ -1,0 +1,15 @@
+# Contract: the help services of the plug-in interface after 548
+
+Nothing is removed or renumbered; `LAST_VERSION_OF_SALAMANDER` stays.
+
+| Member | Behaviour |
+|---|---|
+| `CSalamanderGeneralAbstract::SetHelpFileName` | as before |
+| `CSalamanderGeneralAbstract::OpenHtmlHelp` | the file is in the help folder: opens it, as before. Otherwise FALSE, no box, whatever `quiet` says |
+| `CSalamanderGeneralAbstract::OpenHtmlHelpForSalamander` | FALSE, no box: the program has no manual |
+| `MSGBOXEX_HELP`, `MSGBOXEX_PARAMS::HelpCallback` | as before |
+| `CPluginInterfaceForMenuExtAbstract::HelpForMenuItem` | still in the interface, the program no longer calls it |
+| `CGUIMenuBarAbstract::SetHelpMode` | as before |
+| `winliblt` `SetupWinLibHelp`, `HelpID` | as before (source library of plug-ins) |
+
+A place in the sources that needs one of these names carries `// help way: <reason>`; `tools/check_help_ways.py` refuses the rest.
