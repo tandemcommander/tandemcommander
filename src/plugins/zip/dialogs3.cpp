@@ -169,6 +169,7 @@ CCommentDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
     case WM_DESTROY:
     {
+        // code-page text: the comment of the archive, kept in the code page
         SetWindowLongPtr(CommentHWnd, GWLP_WNDPROC, (LONG_PTR)OrigEditControlProc);
     }
     }
@@ -180,6 +181,7 @@ BOOL CCommentDialog::OnInit(WPARAM wParam, LPARAM lParam)
     CALL_STACK_MESSAGE3("CCommentDialog::OnInit(0x%IX, 0x%IX)", wParam, lParam);
     CommentHWnd = GetDlgItem(Dlg, IDC_COMMENT);
 
+    // code-page text: the comment of the archive, kept in the code page
     OrigEditControlProc = (WNDPROC)SetWindowLongPtr(CommentHWnd, GWLP_WNDPROC, (LONG_PTR)EditControlProc);
 
     // code-page text: the comment of the archive, kept in the code page

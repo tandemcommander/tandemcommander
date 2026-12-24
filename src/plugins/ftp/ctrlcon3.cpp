@@ -171,7 +171,7 @@ BOOL CControlConnectionSocket::SendFTPCommand(HWND parent, const char* ftpCmd, c
         // set the wait cursor over the parent, unfortunately we do not know another way
         winParent = new CSetWaitCursorWindow;
         if (winParent != NULL)
-            winParent->AttachToWindow(parent);
+            winParent->AttachToWindowKeepKind(parent);
     }
 
     BOOL ret = FALSE;
@@ -1494,7 +1494,7 @@ void CControlConnectionSocket::GiveConnectionToWorker(CFTPWorker* newWorker, HWN
         // set the wait cursor over the parent, unfortunately we do not know another way
         CSetWaitCursorWindow* winParent = new CSetWaitCursorWindow;
         if (winParent != NULL)
-            winParent->AttachToWindow(parent);
+            winParent->AttachToWindowKeepKind(parent);
 
         // wait for the keep-alive command to finish (if it is currently running) + set
         // keep-alive to 'kamForbidden' (normal commands will run)

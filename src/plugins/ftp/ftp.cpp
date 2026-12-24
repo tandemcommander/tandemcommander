@@ -344,7 +344,7 @@ CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbs
                                    FUNCTION_CONFIGURATION | FUNCTION_LOADSAVECONFIGURATION |
                                        FUNCTION_FILESYSTEM,
                                    VERSINFO_VERSION_NO_PLATFORM,
-                                   VERSINFO_COPYRIGHT,
+                                   SAL_U8_LITERAL(VERSINFO_COPYRIGHT),
                                    LoadStrU8(IDS_PLUGINDESCR),
                                    "FTP", NULL, "ftp");
 
@@ -379,8 +379,7 @@ void CPluginInterface::About(HWND parent)
 {
     char buf[1000];
     _snprintf_s(buf, _TRUNCATE,
-                "%s " VERSINFO_VERSION "\n\n" VERSINFO_COPYRIGHT "\n\n"
-                "%s",
+                SAL_U8_LITERAL("%s " VERSINFO_VERSION "\n\n" VERSINFO_COPYRIGHT "\n\n%s"),
                 LoadStrU8(IDS_FTPPLUGINTITLE),
                 LoadStrU8(IDS_PLUGINDESCR));
     SalamanderGeneral->SalMessageBox(parent, buf, LoadStrU8(IDS_ABOUTPLUGINTITLE), MB_OK | MB_ICONINFORMATION);

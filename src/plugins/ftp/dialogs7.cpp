@@ -1071,7 +1071,7 @@ void COperDlgListView::Attach(HWND hListView, COperationDlg* operDlg, BOOL consO
 {
     OperDlg = operDlg;
     ConsOrItems = consOrItems;
-    AttachToWindow(hListView);
+    AttachToWindowKeepKind(hListView);
 
     HToolTip = SalCreateWindowExU8(0, TOOLTIPS_CLASS, NULL, TTS_ALWAYSTIP | TTS_NOPREFIX | TTS_NOANIMATE,
                             CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT,

@@ -321,7 +321,7 @@ CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbs
     salamander->SetBasicPluginData(
         LoadStrU8(IDS_PLUGIN_NAME),
         FUNCTION_LOADSAVECONFIGURATION, //no functions :-P
-        VERSINFO_VERSION_NO_PLATFORM, VERSINFO_COPYRIGHT,
+        VERSINFO_VERSION_NO_PLATFORM, SAL_U8_LITERAL(VERSINFO_COPYRIGHT),
         LoadStrU8(IDS_PLUGIN_DESCRIPTION),
         PLUGIN_FILE, //regKeyName
         NULL,        //extensions
@@ -341,8 +341,7 @@ void WINAPI CPluginInterface::About(HWND parent)
 {
     char buf[1000];
     _sntprintf(buf, 1000,
-               "%s " VERSINFO_VERSION "\n\n" VERSINFO_COPYRIGHT "\n\n"
-               "%s",
+               SAL_U8_LITERAL("%s " VERSINFO_VERSION "\n\n" VERSINFO_COPYRIGHT "\n\n%s"),
                LoadStrU8(IDS_PLUGIN_NAME),
                LoadStrU8(IDS_PLUGIN_DESCRIPTION));
     buf[999] = TEXT('\0');

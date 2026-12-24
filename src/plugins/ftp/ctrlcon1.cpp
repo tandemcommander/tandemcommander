@@ -599,7 +599,7 @@ BOOL CControlConnectionSocket::StartControlConnection(HWND parent, char* user, i
     // set a wait cursor over the parent, unfortunately we cannot do it otherwise
     CSetWaitCursorWindow* winParent = new CSetWaitCursorWindow;
     if (winParent != NULL)
-        winParent->AttachToWindow(parent);
+        winParent->AttachToWindowKeepKind(parent);
 
     OurWelcomeMsgDlg = NULL; // no need to synchronize, accessed only from the main thread
 
@@ -2189,7 +2189,7 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
             // set a wait cursor over the parent again, unfortunately we cannot do it otherwise
             winParent = new CSetWaitCursorWindow;
             if (winParent != NULL)
-                winParent->AttachToWindow(parent);
+                winParent->AttachToWindowKeepKind(parent);
 
             goto RETRY_LABEL; // proceed to the next attempt
         }

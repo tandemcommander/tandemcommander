@@ -37,6 +37,10 @@
 
 // ---------------------------------------------------------------- decoding
 
+// a literal of the source with a letter outside ASCII ("Copyright (c)") as UTF-8 text: a plain literal is
+// compiled in the code page of the computer that builds, and one such letter makes a composed text code-page text
+#define SAL_U8_LITERAL(text) ((const char*)u8"" text)
+
 // how many bytes at the end of 'text' are a letter torn by a length limit: 0 when there is none, or when nothing
 // says that the text is UTF-8 (a code-page text may end with one byte >= 0xC0: "Fichier utilis<E9>")
 inline int SalShownTornTail(const char* text, int len)

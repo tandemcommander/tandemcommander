@@ -507,7 +507,7 @@ BOOL CProgressDialog::FlushCachedData()
 }
 
 // feature 127: a piece of the progress dialog's title as wide text - UTF-8 when it is valid
-// UTF-8 (the operation's subject with a file name), else the code page (texts of LoadStr())
+// UTF-8 (the operation's subject with a file name), else the code page (a title of an older plug-in)
 static void ProgressTitlePieceToW(const char* text, WCHAR* buf, int bufSize)
 {
     buf[0] = 0;

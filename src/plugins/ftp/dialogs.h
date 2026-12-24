@@ -448,9 +448,10 @@ class CSetWaitCursorWindow
 public:
     HWND HWindow;
     WNDPROC DefWndProc;
+    BOOL UnicodeWnd; // feature 546: the window's own kind, kept while the wait cursor is shown
 
 public:
-    void AttachToWindow(HWND hWnd);
+    void AttachToWindowKeepKind(HWND hWnd);
     void DetachWindow();
 
     static LRESULT CALLBACK CWindowProc(HWND hwnd, UINT uMsg,

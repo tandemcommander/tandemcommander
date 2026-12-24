@@ -267,7 +267,7 @@ CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbs
                                    FUNCTION_CONFIGURATION | FUNCTION_LOADSAVECONFIGURATION |
                                        FUNCTION_FILESYSTEM,
                                    VERSINFO_VERSION_NO_PLATFORM,
-                                   VERSINFO_COPYRIGHT,
+                                   SAL_U8_LITERAL(VERSINFO_COPYRIGHT),
                                    String<char>::LoadStr(IDS_DESCRIPTION),
                                    "UNDELETE" /* DO NOT TRANSLATE! */, NULL, "del");
 
@@ -293,8 +293,7 @@ void WINAPI CPluginInterface::About(HWND parent)
 {
     char buf[1000];
     _snprintf_s(buf, _TRUNCATE,
-                "%s " VERSINFO_VERSION "\n\n" VERSINFO_COPYRIGHT "\n\n"
-                "%s",
+                SAL_U8_LITERAL("%s " VERSINFO_VERSION "\n\n" VERSINFO_COPYRIGHT "\n\n%s"),
                 String<char>::LoadStr(IDS_UNDELETE),
                 String<char>::LoadStr(IDS_DESCRIPTION));
     SalamanderGeneral->SalMessageBox(parent, buf, String<char>::LoadStr(IDS_ABOUTTITLE), MB_OK | MB_ICONINFORMATION);

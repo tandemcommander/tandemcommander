@@ -282,7 +282,7 @@ void CFTPOperationsList::StopWorkers(HWND parent, int operUID, int workerInd)
     // set the wait cursor over the parent; unfortunately we cannot do it differently
     CSetWaitCursorWindow* winParent = new CSetWaitCursorWindow;
     if (winParent != NULL)
-        winParent->AttachToWindow(parent);
+        winParent->AttachToWindowKeepKind(parent);
 
     // ensure the running workers learn that they should finish (if they have
     // a data connection, interrupt it)

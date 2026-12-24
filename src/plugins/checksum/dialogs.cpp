@@ -372,7 +372,7 @@ INT_PTR CSFVMD5Dialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         CSFVMD5ListView* lv = new CSFVMD5ListView(this);
         if (lv != NULL)
         {
-            lv->AttachToWindow(GetDlgItem(HWindow, IDC_LIST_FILES));
+            lv->AttachToWindowKeepKind(GetDlgItem(HWindow, IDC_LIST_FILES));
             if (lv->HWindow == NULL)
                 delete lv; // not attached = automatic deallocation will not happen
         }

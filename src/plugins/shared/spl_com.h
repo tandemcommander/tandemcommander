@@ -495,7 +495,8 @@ typedef int(WINAPI* FGetPluginIconIndex)();
 // 2) Sloupec pridal plugin na zaklade svych potreb.
 //    'GetText' ukazuje do pluginu a 'ID' je rovno COLUMN_ID_CUSTOM.
 
-// encoding: Name (in, out) - code page; Description (in, out) - code page
+// encoding: Name, Description (in) - UTF-8, other text is read as code page (since interface version 113, code
+//   page before); (out, GetColumn) - code page for the standard columns, a column of the plug-in as it was given
 struct CColumn
 {
     char Name[COLUMN_NAME_MAX]; // "Name", "Ext", "Size", ... nazev sloupce, pod
@@ -645,7 +646,7 @@ public:
     // pokud je zobrazen sloupec Ext, bude na pozici 1. Jinak lze sloupec umistit
     // libovolne. Struktura 'column' bude prekopirovana do vnitrnich struktur
     // Salamandera. Vraci TRUE pokud byl sloupec vlozen.
-    // encoding: column (Name, Description) - code page
+    // encoding: column (Name, Description) - UTF-8, other text is read as code page (since interface version 113)
     virtual BOOL WINAPI InsertColumn(int index, const CColumn* column) = 0;
 
     // Vlozi standardni sloupec s ID 'id' na pozici 'index'. Na pozici 0 je vzdy
@@ -662,7 +663,7 @@ public:
     // CSalamanderDirectoryAbstract::SetValidData()) se nastavi VALID_DATA_EXTENSION.
     // V tomto pripade je potreba nastavovat dvojite retezce (s dvoumi
     // null-terminatory) - viz CSalamanderGeneralAbstract::AddStrToStr().
-    // encoding: name - code page; description - code page
+    // encoding: name, description - UTF-8, other text is read as code page (since interface version 113)
     virtual BOOL WINAPI SetColumnName(int index, const char* name, const char* description) = 0;
 
     // Odstrani sloupec na pozici 'index'. Lze odstranit jak sloupce pridane pluginem,

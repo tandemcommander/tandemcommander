@@ -95,10 +95,8 @@ RELOAD:
     return ret;
 }
 
-// feature 041: UTF-8 counterpart of LoadStr(), for text that gets concatenated
-// with UTF-8 data and drawn through the UTF-8 path (the information line).
-// See the note at the declaration in consts.h for why LoadStr() itself was not
-// converted.
+// a text of the language module as UTF-8: every text of the program is loaded here or by LoadStrW()
+// (feature 041, the only ones since 546); LoadStrCodePage() is for the services of older plug-ins
 char* LoadStrU8(int resID, HINSTANCE hInstance)
 {
     static char buffer[30000]; // buffer for many strings (feature 546: all the program's texts)

@@ -264,6 +264,7 @@ BSHandlerSubclassProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam)
         if (IsWindowUnicode(hwnd))
             SetWindowLongPtrW(hwnd, GWLP_WNDPROC, (LONG_PTR)OldWndProc);
         else
+            // code-page text: the control is a code-page one
             SetWindowLongPtr(hwnd, GWLP_WNDPROC, (LONG_PTR)OldWndProc);
 
         RemoveProp(hwnd, BACKSPACE_SUBCLASSPROC);
@@ -292,6 +293,7 @@ BOOL AttachBackspaceHandler(HWND hwndEdit)
         if (unicode)
             SetWindowLongPtrW(hwndEdit, GWLP_WNDPROC, (LONG_PTR)BSHandlerSubclassProc);
         else
+            // code-page text: the control is a code-page one
             SetWindowLongPtr(hwndEdit, GWLP_WNDPROC, (LONG_PTR)BSHandlerSubclassProc);
         return TRUE;
     }

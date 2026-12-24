@@ -997,12 +997,8 @@ int ExpandPluralString(char* lpOut, int nOutMax, const char* lpFmt, int nParCoun
 // Vrati pocet nakopirovanych znaku bez terminatoru.
 //
 // popis konstant epfdmXXX viz spl_gen.h
-// feature 041: 'u8' picks LoadStrU8() instead of LoadStr() for the localized
-// template, so the result is UTF-8. Set it for callers that draw through the
-// UTF-8 path and concatenate the text with a number that carries the locale
-// separator (the information line since feature 041, the Find status bar
-// since feature 043). Plugins via CSalamanderGeneral keep the ANSI default --
-// the API's output bytes are frozen (feature 067).
+// 'u8': the result is UTF-8 (feature 041; the default since 546). FALSE only for the
+// services of CSalamanderGeneral - the bytes they give are frozen in the code page (067).
 int ExpandPluralFilesDirs(char* lpOut, int nOutMax, int files, int dirs,
                           int mode, BOOL forDlgCaption, BOOL u8 = TRUE);
 int ExpandPluralBytesFilesDirs(char* lpOut, int nOutMax, const CQuadWord& selectedBytes,

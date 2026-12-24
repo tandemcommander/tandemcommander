@@ -6376,7 +6376,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
                                               NULL,
                                               HInstance,
                                               NULL);
-                ToolTipWindow.AttachToWindow(toolTip);
+                ToolTipWindow.AttachToWindowKeepKind(toolTip);
                 ToolTipWindow.SetToolWindow(HWindow);
                 // tooltips are WS_POPUP - the per-dialog child sweep never
                 // reaches them (feature 049, defect E4)

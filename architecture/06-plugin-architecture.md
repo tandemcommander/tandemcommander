@@ -326,9 +326,10 @@ suffix `U8` or `W` at the end of its interface; the old service keeps its place,
 signature and answer for plug-ins built earlier and is marked in the header
 ("kept for plug-ins built for an older version; use ..."). The comment
 `// encoding:` at every service of the SDK headers (legend in `spl_base.h`) says
-what its texts are. A few texts a plug-in hands over are still code page only: names and
-descriptions of panel columns, titles of `DialogError` / `DialogQuestion`, the check box
-text of the message box, the text of an empty panel, registry key names.
+what its texts are. Registry key names are still code page only. Since 546 (in interface 113,
+no method changed) the program also takes UTF-8 for the names and descriptions of panel columns,
+the titles of `DialogError` / `DialogQuestion`, the check box text of the message box, the caption
+of `CreateSafeWaitWindow`, the text of an empty panel and of `SetProgress` / `SetProgress2`.
 `specs/527-plugin-utf8-services/service-encodings.tsv` is the
 same list as a table. A too small buffer is refused, never filled with a cut text;
 the exact rule is at each service. Names of conversion tables stored by an earlier
@@ -336,6 +337,12 @@ version are recognised by `GetConversionTableU8`. Plug-ins of the tree call only
 the new variants - `tools/check_plugin_services.py` fails the build otherwise; a
 plug-in that also loads into an older program calls them only when
 `SalamanderVersion >= 112`.
+
+**Texts of a plug-in (546).** A plug-in of the tree loads its texts with `LoadStrU8`
+(`SplLoadStrU8`), joins them only with UTF-8 and shows them with `src/common/saltextu8.h` or a
+wide function; a literal with a letter outside ASCII is `SAL_U8_LITERAL(...)`. A control is
+subclassed with `AttachToWindowKeepKind` / `AttachToControl`: a code-page procedure on it loses
+letters. `tools/check_cp_texts.py` and the compiler (C4995) refuse the rest.
 
 **Paths over 259 bytes (113).** Up to 112 a path of a plug-in's file system and a path inside an archive had to
 fit `MAX_PATH` bytes. A plug-in now says how long a path it works with: `GetPathBufferSize()` for its file

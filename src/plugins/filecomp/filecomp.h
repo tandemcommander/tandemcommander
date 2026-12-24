@@ -113,7 +113,7 @@ public:
 };
 
 // feature 102: texts that embed file names are composed in UTF-8 from UTF-8 templates.
-// The plug-in's LoadStr returns the code-page form of a string, so a template with accented
+// The service LoadStr of the program gives a string in the code page, so a template with accented
 // letters (cs, de, fr, hu, sk) plus a UTF-8 name made an invalid mix that was shown garbled.
 
 // the UTF-8 form of the plug-in's string 'resID' (from SG->LoadStrW, cached for the life of

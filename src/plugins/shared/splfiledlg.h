@@ -48,14 +48,23 @@
 
 namespace SplFileDlgDetail
 {
-// a code-page text (a resource string) as UTF-16; NULL in, NULL out; free() the result
-inline WCHAR* CodePageToWAlloc(const char* s)
+// a text of the program (LoadStrU8: UTF-8) as UTF-16; one that is not UTF-8 is read in the code page
+// (feature 546); NULL in, NULL out; free() the result
+inline WCHAR* TextToWAlloc(const char* s)
 {
     if (s == NULL)
         return NULL;
-    int len = MultiByteToWideChar(CP_ACP, 0, s, -1, NULL, 0);
+    UINT cp = CP_UTF8;
+    DWORD flags = MB_ERR_INVALID_CHARS;
+    int len = MultiByteToWideChar(cp, flags, s, -1, NULL, 0);
+    if (len <= 0)
+    {
+        cp = CP_ACP;
+        flags = 0;
+        len = MultiByteToWideChar(cp, flags, s, -1, NULL, 0);
+    }
     WCHAR* w = len > 0 ? (WCHAR*)malloc(len * sizeof(WCHAR)) : NULL;
-    if (w != NULL && MultiByteToWideChar(CP_ACP, 0, s, -1, w, len) <= 0)
+    if (w != NULL && MultiByteToWideChar(cp, flags, s, -1, w, len) <= 0)
     {
         free(w);
         w = NULL;
@@ -63,27 +72,36 @@ inline WCHAR* CodePageToWAlloc(const char* s)
     return w;
 }
 
-// a double-null-terminated list of code-page texts (lpstrFilter) as UTF-16, the list
-// form kept; NULL in, NULL out; free() the result
-inline WCHAR* CodePageListToWAlloc(const char* list)
+// a double-null-terminated list of such texts (lpstrFilter) as UTF-16, the list form kept,
+// every item decoded on its own; NULL in, NULL out; free() the result
+inline WCHAR* TextListToWAlloc(const char* list)
 {
     if (list == NULL)
         return NULL;
-    const char* end = list;
-    while (*end != 0)
-        end += strlen(end) + 1;
-    int bytes = (int)(end - list) + 1; // every item with its terminator + the final one
-    int len = MultiByteToWideChar(CP_ACP, 0, list, bytes, NULL, 0);
-    WCHAR* w = len > 0 ? (WCHAR*)malloc((len + 1) * sizeof(WCHAR)) : NULL;
-    if (w != NULL)
+    size_t bytes = 0;
+    while (list[bytes] != 0)
+        bytes += strlen(list + bytes) + 1;
+    // a letter never takes more UTF-16 units than bytes, in UTF-8 and in a code page
+    WCHAR* w = (WCHAR*)malloc((bytes + 2) * sizeof(WCHAR));
+    if (w == NULL)
+        return NULL;
+    size_t used = 0;
+    for (const char* s = list; *s != 0; s += strlen(s) + 1)
     {
-        if (MultiByteToWideChar(CP_ACP, 0, list, bytes, w, len) <= 0)
+        WCHAR* item = TextToWAlloc(s);
+        size_t len = item != NULL ? wcslen(item) : 0;
+        if (len == 0 || used + len + 1 > bytes) // an empty item would end the list too early
         {
+            free(item);
             free(w);
             return NULL;
         }
-        w[len] = 0; // an empty list is "\0\0" after all
+        memcpy(w + used, item, (len + 1) * sizeof(WCHAR));
+        used += len + 1;
+        free(item);
     }
+    w[used] = 0;
+    w[used + 1] = 0; // an empty list is "\0\0" after all
     return w;
 }
 
@@ -131,7 +149,7 @@ inline void SplShowNameTooLongW(HWND owner, const WCHAR* caption)
 // the same with a code-page caption (a resource string) or NULL
 inline void SplShowNameTooLong(HWND owner, const char* caption)
 {
-    WCHAR* cap = SplFileDlgDetail::CodePageToWAlloc(caption);
+    WCHAR* cap = SplFileDlgDetail::TextToWAlloc(caption);
     SplShowNameTooLongW(owner, cap);
     free(cap);
 }
@@ -361,7 +379,7 @@ inline WCHAR* ResolveNetHoodFolderW(const WCHAR* path, BOOL* refused = NULL)
 // OPENFILENAMEA filled the usual way, with these ENCODINGS:
 //   lpstrFile (in/out, nMaxFile BYTES), lpstrInitialDir, lpstrFileTitle (out,
 //     nMaxFileTitle bytes)                       UTF-8 (WTF-8) - names
-//   lpstrFilter, lpstrTitle, lpstrDefExt        code-page text - resource strings
+//   lpstrFilter, lpstrTitle, lpstrDefExt        UTF-8 (LoadStrU8); a text that is not UTF-8 is read in the code page
 // nFilterIndex, nFileOffset and nFileExtension (in BYTES of the UTF-8 result) come
 // back as from the A dialog. Not supported (returns FALSE without showing anything):
 // OFN_ENABLEHOOK, OFN_ENABLETEMPLATE(HANDLE), OFN_ALLOWMULTISELECT, lpstrCustomFilter.
@@ -390,9 +408,9 @@ inline BOOL SplGetFileNameU8(OPENFILENAMEA* ofn, BOOL save)
     WCHAR* initDir = ofn->lpstrInitialDir != NULL && !SalPathWin32Alters(ofn->lpstrInitialDir)
                          ? SplU8ToWAlloc(ofn->lpstrInitialDir)
                          : NULL;
-    WCHAR* filter = SplFileDlgDetail::CodePageListToWAlloc(ofn->lpstrFilter);
-    WCHAR* title = SplFileDlgDetail::CodePageToWAlloc(ofn->lpstrTitle);
-    WCHAR* defExt = SplFileDlgDetail::CodePageToWAlloc(ofn->lpstrDefExt);
+    WCHAR* filter = SplFileDlgDetail::TextListToWAlloc(ofn->lpstrFilter);
+    WCHAR* title = SplFileDlgDetail::TextToWAlloc(ofn->lpstrTitle);
+    WCHAR* defExt = SplFileDlgDetail::TextToWAlloc(ofn->lpstrDefExt);
 
     OPENFILENAMEW w;
     memset(&w, 0, sizeof(w));
@@ -505,8 +523,8 @@ inline BOOL SplBrowseForFolderU8(HWND parent, HWND centerWindow, const char* tit
                                  const char* comment, char* path, int pathSize, BOOL onlyNet,
                                  const char* initDir)
 {
-    WCHAR* titleW = SplFileDlgDetail::CodePageToWAlloc(title);
-    WCHAR* commentW = SplFileDlgDetail::CodePageToWAlloc(comment);
+    WCHAR* titleW = SplFileDlgDetail::TextToWAlloc(title);
+    WCHAR* commentW = SplFileDlgDetail::TextToWAlloc(comment);
     BOOL ret = SplBrowseForFolderU8(parent, centerWindow, titleW, commentW, path, pathSize, onlyNet, initDir);
     free(titleW);
     free(commentW);

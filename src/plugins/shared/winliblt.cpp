@@ -179,7 +179,7 @@ HWND CWindow::CreateEx(DWORD dwExStyle,        // extended window style
     if (hWnd != 0)
     {
         if (WindowsManager.GetWindowPtr(hWnd) == NULL) // pokud se jeste neni ve WindowsManageru
-            AttachToWindow(hWnd);                      // tak ho pridame -> subclassing
+            AttachToWindowKeepKind(hWnd);              // tak ho pridame -> subclassing (feature 546: a system control stays UTF-16)
     }
     return hWnd;
 }
@@ -281,7 +281,7 @@ void CWindow::AttachToControl(HWND dlg, int ctrlID)
     if (hwnd == NULL)
         TRACE_E("Control with ctrlID = " << ctrlID << " is not in dialog.");
     else
-        AttachToWindow(hwnd);
+        AttachToWindowKeepKind(hwnd); // feature 546
 }
 
 void CWindow::DetachWindow()

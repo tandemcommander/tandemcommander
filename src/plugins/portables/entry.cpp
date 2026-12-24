@@ -113,7 +113,7 @@ SalamanderPluginEntry(
             name,
             functions,
             VERSINFO_VERSION_NO_PLATFORM,
-            VERSINFO_COPYRIGHT,
+            SAL_U8_LITERAL(VERSINFO_COPYRIGHT),
             description,
             configKey,
             NULL,

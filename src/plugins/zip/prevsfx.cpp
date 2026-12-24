@@ -127,6 +127,7 @@ INT_PTR WINAPI SfxPreviewDlgProc(HWND dlg, UINT uMsg, WPARAM wParam, LPARAM lPar
         data = (CPreviewInitData*)lParam;
         LinkControlProc(GetDlgItem(dlg, IDC_WEBLINK), WM_USER_SETHCURSOR,
                         (WPARAM)LoadCursor(data->SfxHInstance, MAKEINTRESOURCE(IDCURSOR_HAND)), 0);
+        // code-page text: the settings of the self-extractor, kept in the code page
         OrigLinkControlProc = (WNDPROC)SetWindowLongPtr(GetDlgItem(dlg, IDC_WEBLINK), GWLP_WNDPROC, (LONG_PTR)LinkControlProc);
         if (data->SmallIcon)
             SendMessage(dlg, WM_SETICON, ICON_BIG, (LPARAM)data->SmallIcon);
@@ -217,6 +218,7 @@ INT_PTR WINAPI SfxPreviewDlgProc(HWND dlg, UINT uMsg, WPARAM wParam, LPARAM lPar
         break;
 
     case WM_DESTROY:
+        // code-page text: the settings of the self-extractor, kept in the code page
         SetWindowLongPtr(GetDlgItem(dlg, IDC_WEBLINK), GWLP_WNDPROC, (LONG_PTR)OrigLinkControlProc);
         return TRUE;
     }

@@ -183,7 +183,7 @@ CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbs
                                    FUNCTION_PANELARCHIVERVIEW | FUNCTION_CUSTOMARCHIVERUNPACK |
                                        FUNCTION_PANELARCHIVEREDIT | FUNCTION_CUSTOMARCHIVERPACK |
                                        FUNCTION_CONFIGURATION | FUNCTION_LOADSAVECONFIGURATION,
-                                   VERSINFO_VERSION_NO_PLATFORM, VERSINFO_COPYRIGHT, LoadStrU8(IDS_PLUGIN_DESCRIPTION),
+                                   VERSINFO_VERSION_NO_PLATFORM, SAL_U8_LITERAL(VERSINFO_COPYRIGHT), LoadStrU8(IDS_PLUGIN_DESCRIPTION),
                                    "7zip", "7z;rar");
 
     salamander->SetPluginHomePageURL("www.tandemcommander.org");
@@ -513,10 +513,10 @@ void CPluginInterface::About(HWND parent)
 {
     char buf[1000];
     _snprintf_s(buf, _TRUNCATE,
-                "%s " VERSINFO_VERSION "\n"
-                "7za.dll " MY_VERSION "\n\n"                   // 7-Zip engine version
-                VERSINFO_COPYRIGHT "\n" MY_COPYRIGHT_CR "\n\n" // Igor Pavlov copyright
-                "%s",
+                SAL_U8_LITERAL("%s " VERSINFO_VERSION "\n"
+                               "7za.dll " MY_VERSION "\n\n"
+                               VERSINFO_COPYRIGHT "\n" MY_COPYRIGHT_CR "\n\n"
+                               "%s"), // the 7-Zip engine's version, the copyright of Igor Pavlov
                 LoadStrU8(IDS_PLUGINNAME),
                 LoadStrU8(IDS_PLUGIN_DESCRIPTION));
     SalamanderGeneral->SalMessageBox(parent, buf, LoadStrU8(IDS_ABOUT), MB_OK | MB_ICONINFORMATION);

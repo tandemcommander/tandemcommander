@@ -152,8 +152,10 @@ void CDlgRoot::SubClassSmallIcon(DWORD wID, bool subclass)
 {
     CALL_STACK_MESSAGE3("CDlgRoot::SubClassSmallIcon(0x%X, %d)", wID, subclass);
     if (subclass)
+        // code-page text: the control shows an icon, no text
         OrigSmallIconProc = (WNDPROC)SetWindowLongPtr(GetDlgItem(Dlg, wID), GWLP_WNDPROC, (LONG_PTR)SmallIconProc);
     else
+        // code-page text: the control shows an icon, no text
         SetWindowLongPtr(GetDlgItem(Dlg, wID), GWLP_WNDPROC, (LONG_PTR)OrigSmallIconProc);
 }
 
@@ -192,6 +194,7 @@ void CPackDialog::SubClassComboBox(DWORD wID, bool subclass)
             EnumChildWindows(cb, EnumChildProc, (LPARAM)&CBEditCtrl);
         if (CBEditCtrl)
         {
+            // code-page text: the size of a volume: digits, the unit is cut off
             OrigCBEditCtrlProc = (WNDPROC)SetWindowLongPtr(CBEditCtrl, GWLP_WNDPROC, (LONG_PTR)CBEditCtrlProc);
         }
         //SetWindowPos(Dlg, 0, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_FRAMECHANGED);
@@ -200,6 +203,7 @@ void CPackDialog::SubClassComboBox(DWORD wID, bool subclass)
     {
         if (CBEditCtrl)
         {
+            // code-page text: the size of a volume: digits, the unit is cut off
             SetWindowLongPtr(CBEditCtrl, GWLP_WNDPROC, (LONG_PTR)OrigCBEditCtrlProc);
         }
     }

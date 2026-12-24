@@ -102,7 +102,7 @@ CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbs
     salamander->SetBasicPluginData(LoadStrU8(IDS_PLUGINNAME),
                                    FUNCTION_FILESYSTEM,
                                    VERSINFO_VERSION_NO_PLATFORM,
-                                   VERSINFO_COPYRIGHT,
+                                   SAL_U8_LITERAL(VERSINFO_COPYRIGHT),
                                    LoadStrU8(IDS_PLUGIN_DESCRIPTION),
                                    "FOLDERS" /* do not translate */, NULL, "fld");
 
@@ -126,8 +126,7 @@ void CPluginInterface::About(HWND parent)
 {
     char buf[1000];
     _snprintf_s(buf, _TRUNCATE,
-                "%s " VERSINFO_VERSION "\n\n" VERSINFO_COPYRIGHT "\n\n"
-                "%s",
+                SAL_U8_LITERAL("%s " VERSINFO_VERSION "\n\n" VERSINFO_COPYRIGHT "\n\n%s"),
                 LoadStrU8(IDS_PLUGINNAME),
                 LoadStrU8(IDS_PLUGIN_DESCRIPTION));
     SalamanderGeneral->SalMessageBox(parent, buf, LoadStrU8(IDS_ABOUT), MB_OK | MB_ICONINFORMATION);

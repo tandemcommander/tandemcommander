@@ -1992,7 +1992,7 @@ CCopyToDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 }
                 // the caption is the field's text, the comment IDS_SELECTTARGETDIR (as before)
                 WCHAR* titleW = SplU8ToWAlloc(cur != NULL ? cur : "");
-                WCHAR* commentW = SplFileDlgDetail::CodePageToWAlloc(LoadStrU8(IDS_SELECTTARGETDIR));
+                WCHAR* commentW = SplFileDlgDetail::TextToWAlloc(LoadStrU8(IDS_SELECTTARGETDIR));
                 CSalMaxPathBuffer path; // feature 545: a folder of any length
                 if (path.Get() != NULL && SplBrowseForFolderU8(HWindow, HWindow, titleW, commentW, path.Get(), path.Size(), FALSE, cur))
                 {

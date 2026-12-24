@@ -148,7 +148,7 @@ CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbs
 
     salamander->SetBasicPluginData(LoadStrU8(IDS_PLUGINNAME),
                                    FUNCTION_CONFIGURATION | FUNCTION_LOADSAVECONFIGURATION | FUNCTION_FILESYSTEM,
-                                   VERSINFO_VERSION_NO_PLATFORM, VERSINFO_COPYRIGHT,
+                                   VERSINFO_VERSION_NO_PLATFORM, SAL_U8_LITERAL(VERSINFO_COPYRIGHT),
                                    LoadStrU8(IDS_PLUGINDESCR), "SFTP", NULL, "sftp");
 
     SalamanderGeneral->SetPluginUsesPasswordManager();
@@ -533,7 +533,7 @@ static void SaveServer(CSalamanderRegistryAbstract* reg, HKEY key, const CSFTPSe
 void WINAPI CPluginInterface::About(HWND parent)
 {
     char buf[1000];
-    _snprintf_s(buf, _TRUNCATE, LoadStrU8(IDS_ABOUT), VERSINFO_VERSION, VERSINFO_COPYRIGHT);
+    _snprintf_s(buf, _TRUNCATE, LoadStrU8(IDS_ABOUT), VERSINFO_VERSION, SAL_U8_LITERAL(VERSINFO_COPYRIGHT));
     SalamanderGeneral->SalMessageBox(parent, buf, LoadStrU8(IDS_ABOUTPLUGINTITLE), MB_OK | MB_ICONINFORMATION);
 }
 

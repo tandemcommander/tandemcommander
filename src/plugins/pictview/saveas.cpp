@@ -90,7 +90,7 @@ void GetMyDocumentsPath(LPTSTR initDir)
 // two garbled). Falls back to the plain composition if anything fails.
 static void FormatNameMessageU8(char* out, int outSize, const char* cpTemplate, const char* u8Name)
 {
-    WCHAR* fmtW = SplFileDlgDetail::CodePageToWAlloc(cpTemplate);
+    WCHAR* fmtW = SplFileDlgDetail::TextToWAlloc(cpTemplate);
     WCHAR* nameW = SplU8ToWAlloc(u8Name);
     BOOL done = FALSE;
     if (fmtW != NULL && nameW != NULL)
@@ -690,8 +690,8 @@ const char* StrIStr(const char* txt, const char* pattern)
 }
 
 // feature 104: GetSaveFileNameW for the Save As dialog's OPENFILENAME: lpstrFile and
-// lpstrInitialDir are UTF-8 (in/out, nMaxFile bytes), lpstrFilter and lpstrDefExt code-page
-// text; the hook (SaveAsDlgProc) and the template stay. nFilterIndex, nFileOffset and
+// lpstrInitialDir are UTF-8 (in/out, nMaxFile bytes), lpstrFilter, lpstrTitle and lpstrDefExt
+// UTF-8 texts; the hook (SaveAsDlgProc) and the template stay. nFilterIndex, nFileOffset and
 // nFileExtension (bytes of the UTF-8 result) come back as from the A dialog. The core's
 // SafeGetSaveFileName retry (Windows refuses an initial name like "C:\") is kept. A picked
 // name whose UTF-8 form does not fit is refused with a message (FALSE, as Cancel).
@@ -707,9 +707,9 @@ static BOOL SaveAsDialogU8(OPENFILENAME* ofn)
     WCHAR* initDir = ofn->lpstrInitialDir != NULL && ofn->lpstrInitialDir[0] != 0 && !SalPathWin32Alters(ofn->lpstrInitialDir)
                          ? SplU8ToWAlloc(ofn->lpstrInitialDir)
                          : NULL;
-    WCHAR* filter = SplFileDlgDetail::CodePageListToWAlloc(ofn->lpstrFilter);
-    WCHAR* defExt = SplFileDlgDetail::CodePageToWAlloc(ofn->lpstrDefExt);
-    WCHAR* title = SplFileDlgDetail::CodePageToWAlloc(ofn->lpstrTitle);
+    WCHAR* filter = SplFileDlgDetail::TextListToWAlloc(ofn->lpstrFilter);
+    WCHAR* defExt = SplFileDlgDetail::TextToWAlloc(ofn->lpstrDefExt);
+    WCHAR* title = SplFileDlgDetail::TextToWAlloc(ofn->lpstrTitle);
 
     OPENFILENAMEW w;
     memset(&w, 0, sizeof(w));

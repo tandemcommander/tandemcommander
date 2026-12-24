@@ -118,6 +118,7 @@ HRESULT LaunchAndDo7ZipTask(LPTHREAD_START_ROUTINE threadProc, LPVOID args)
     if (current != (WNDPROC)SubClassedProgressDlgProc)
     {
         OldProgressDlgProc = current;
+        // code-page text: the progress dialog of the core is a code-page window
         SetWindowLongPtr(Salamander->ProgressGetHWND(), GWLP_WNDPROC, (LONG_PTR)SubClassedProgressDlgProc);
     }
 

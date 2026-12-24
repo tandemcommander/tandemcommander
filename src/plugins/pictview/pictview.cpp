@@ -603,7 +603,7 @@ CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbs
     // set the basic plugin information
     salamander->SetBasicPluginData(LoadStrU8(IDS_PLUGINNAME), FUNCTION_CONFIGURATION | FUNCTION_LOADSAVECONFIGURATION | FUNCTION_VIEWER,
                                    VERSINFO_VERSION_NO_PLATFORM,
-                                   VERSINFO_COPYRIGHT,
+                                   SAL_U8_LITERAL(VERSINFO_COPYRIGHT),
                                    LoadStrU8(IDS_PLUGIN_DESCRIPTION),
                                    _T("PictView") /* do not translate! */);
 

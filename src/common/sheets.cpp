@@ -711,6 +711,9 @@ CTreePropHolderDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     {
     case WM_INITDIALOG:
     {
+#ifdef INSIDE_SALAMANDER
+        SalSetWindowTextU8(HWindow, TPD->Caption); // feature 546: the dialog template took it through the code page
+#endif
         // feature 536: this dialog lays out its own controls
         Dpi = SalDpiOfWindow(HWindow);
         SalDpiOwnDialogScaling(HWindow);

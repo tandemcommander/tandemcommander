@@ -184,7 +184,7 @@ BOOL CNextVolumeDialog::OnBrowse(WORD wNotifyCode, WORD wID, HWND hwndCtl)
     // (before, a Browse also stored the code-page form in VolumePath directly).
     char initDir[MAX_PATH * 3];
     GetDlgItemTextU8(Dlg, IDC_FILENAME, initDir, sizeof(initDir));                   // empty when it does not fit
-    WCHAR* fmtW = SplFileDlgDetail::CodePageToWAlloc(LoadStrU8(IDS_BROWSEFOLDERTEXT)); // "%s" = the cabinet's name
+    WCHAR* fmtW = SplFileDlgDetail::TextToWAlloc(LoadStrU8(IDS_BROWSEFOLDERTEXT)); // "%s" = the cabinet's name
     WCHAR* nameW = SplU8ToWAlloc(VolumeName);
     WCHAR comment[1024];
     comment[0] = 0;
@@ -192,7 +192,7 @@ BOOL CNextVolumeDialog::OnBrowse(WORD wNotifyCode, WORD wID, HWND hwndCtl)
         _snwprintf_s(comment, _TRUNCATE, fmtW, nameW != NULL ? nameW : L"");
     free(fmtW);
     free(nameW);
-    WCHAR* titleW = SplFileDlgDetail::CodePageToWAlloc(LoadStrU8(IDS_BROWSEARCHIVETITLE));
+    WCHAR* titleW = SplFileDlgDetail::TextToWAlloc(LoadStrU8(IDS_BROWSEARCHIVETITLE));
     char picked[MAX_PATH * 3];
     if (SplBrowseForFolderU8(Dlg, NULL, titleW, comment, picked, sizeof(picked), FALSE, initDir))
         SetDlgItemTextU8OrAcp(Dlg, IDC_FILENAME, picked);

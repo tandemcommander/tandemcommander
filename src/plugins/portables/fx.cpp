@@ -206,9 +206,7 @@ namespace Fx
         GetPluginDescription(description);
         FxLoadString(caption, IDS_FX_ABOUT);
 
-        message.Format(TEXT("%s ") TEXT(VERSINFO_VERSION) TEXT("\n\n")
-                           TEXT(VERSINFO_COPYRIGHT) TEXT("\n\n")
-                               TEXT("%s"),
+        message.Format(SAL_U8_LITERAL("%s " VERSINFO_VERSION "\n\n" VERSINFO_COPYRIGHT "\n\n%s"),
                        name,
                        description);
 

@@ -878,7 +878,7 @@ CMonthNameNumberLanguage MonthNameNumberLanguageArr[] =
         {"oct", 10, PARSER_LANG_ENGLISH},
         {"nov", 11, PARSER_LANG_ENGLISH | PARSER_LANG_GERMAN | PARSER_LANG_NORWEIGAN | PARSER_LANG_SWEDISH},
         {"dec", 12, PARSER_LANG_ENGLISH | PARSER_LANG_SWEDISH},
-        {"mär", 3, PARSER_LANG_GERMAN},
+        {"mär", 3, PARSER_LANG_GERMAN}, // code-page text: compared with the listing of the server
         {"mai", 5, PARSER_LANG_GERMAN | PARSER_LANG_NORWEIGAN},
         {"okt", 10, PARSER_LANG_GERMAN | PARSER_LANG_NORWEIGAN | PARSER_LANG_SWEDISH},
         {"dez", 12, PARSER_LANG_GERMAN},
@@ -957,7 +957,7 @@ CMonthTxtNameNumberLanguage MonthTxtNameNumberLanguageArr[] =
     {
         {"Jan.", 4, 1, PARSER_LANG_GERMAN},
         {"Feb.", 4, 2, PARSER_LANG_GERMAN},
-        {"März", 4, 3, PARSER_LANG_GERMAN},
+        {"März", 4, 3, PARSER_LANG_GERMAN}, // code-page text: compared with the listing of the server
         {"Apr.", 4, 4, PARSER_LANG_GERMAN},
         {"Mai", 3, 5, PARSER_LANG_GERMAN},
         {"Juni", 4, 6, PARSER_LANG_GERMAN},

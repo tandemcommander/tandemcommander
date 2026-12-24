@@ -214,6 +214,9 @@ public:
     // attached exactly as by AttachToWindow.  Only a window procedure that does not depend
     // on the character set of text messages may be attached this way.
     void AttachToWindowKeepKind(HWND hWnd);
+    // feature 546: a control keeps its kind (AttachToWindowKeepKind), also one attached by the
+    // constructor with a control id - with a code-page subclass a control read its own text through
+    // the code page when it painted it, and LB_ADDSTRING / CB_ADDSTRING / EM_REPLACESEL lost letters
     void AttachToControl(HWND dlg, int ctrlID);
     void DetachWindow();
 

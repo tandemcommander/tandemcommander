@@ -16,6 +16,11 @@ cannot see:
   - the deliberate code-page helpers (SalGetWindowTextCp, SalGetDlgItemTextCp, SalGetWindowTextCpAlloc,
     SalSetWindowTextCp, SalSendDlgItemTextCp, LoadStrCodePage, LoadStrCpBuf) without a reason: they are for
     numbers, stored data in the code page and the services of older plug-ins, not for texts of the program.
+  - a control subclassed with a code-page procedure (SetWindowLongPtr GWLP_WNDPROC without W, AttachToWindow): it
+    paints its own text through the code page and list boxes, combos and edits lose the letters given to them.
+    -> AttachToWindowKeepKind, AttachToControl, the W function
+  - a plain literal with a letter outside ASCII, VERSINFO_COPYRIGHT included: it is compiled in the code page of the
+    computer that builds.  -> SAL_U8_LITERAL, L""
 An exception is marked on its line or on the line before:   // code-page text: <reason, three words or more>
 A mark that marks nothing is a finding too.
 
@@ -57,6 +62,10 @@ MASK_TEXT_RE = re.compile(r"\b(LVIF_TEXT|TVIF_TEXT|TCIF_TEXT|HDI_TEXT|MIIM_STRIN
 MASK_BACK = 4000  # how far back (characters) the mask of the structure is looked for
 HELPER_RE = re.compile(r"\b(SalGetWindowTextCp|SalGetDlgItemTextCp|SalGetWindowTextCpAlloc|SalSetWindowTextCp|"
                        r"SalSendDlgItemTextCp|LoadStrCodePage|LoadStrCpBuf)\s*\(")
+PROC_RE = re.compile(r"\bSetWindowLongPtr(A?)\s*\(")
+ATTACH_RE = re.compile(r"\bAttachToWindow\s*\(")
+LITERAL_RE = re.compile(r'//[^\n]*|/\*.*?\*/|\'(?:\\.|[^\'\\\n])*\'|(\bVERSINFO_COPYRIGHT\b)|(R"(\w*)\(.*?\)\3")|("(?:\\.|[^"\\\n])*")', re.S)
+WIDE_BEFORE_RE = re.compile(r'(?:\b(?:L|u8|u|U)|\bSAL_U8_LITERAL\((?:\s|\\\n|//[^\n]*\n|"(?:\\.|[^"\\\n])*"|\b\w+\b)*|\b(?:L|u8)"(?:\\.|[^"\\\n])*"(?:\s|\\\n|"(?:\\.|[^"\\\n])*"|\b[A-Z_][A-Z0-9_]*\b)*)$')
 MARK_RE = re.compile(r"//\s*code-page text:\s*(.*?)\s*$")
 CONSTANT_RE = re.compile(r"^(?:\(\s*(?:LPARAM|WPARAM|LPCSTR|LPCTSTR|const char\s*\*)\s*\)\s*)*-?\s*(?:0[xX][0-9a-fA-F]+|\d+|NULL)?$")
 
@@ -65,6 +74,10 @@ DEFINITIONS = {
     "src/common/saltextu8.h": "defines the code-page setters",
     "src/common/salwintext.h": "defines the code-page readers",
     "src/common/salnocptexts.h": "names the functions the compiler refuses",
+}
+LIBRARIES = {  # the window libraries and the hooks of the theme: both kinds of a procedure are handled there
+    "src/common/winlib.cpp", "src/common/winlib.h",
+    "src/plugins/shared/winliblt.cpp", "src/plugins/shared/winliblt.h",
 }
 OWN_LOADSTR = {
     "src/plugins/ftp/ftp.h": "CSrvTypeColumn::LoadStr: a stored text of a server type",
@@ -100,7 +113,9 @@ def code_sites(text, rel):
     """[(line index, message)] - every place the rules name, marked or not"""
     if rel in DEFINITIONS:
         return []
-    if not (MESSAGE_RE.search(text) or "LoadStr" in text or "TextCp" in text or GETITEM_RE.search(text)):
+    letters = not text.isascii() or "VERSINFO_COPYRIGHT" in text
+    if not (MESSAGE_RE.search(text) or "LoadStr" in text or "TextCp" in text or GETITEM_RE.search(text) or
+            "GWLP_WNDPROC" in text or "AttachToWindow" in text or letters):
         return []
     code = strip(text)
     sites = []
@@ -137,6 +152,23 @@ def code_sites(text, rel):
         if re.match(r"(?:static\s+|inline\s+)*(?:int|void|BOOL|LRESULT|char\s*\*)\s*$", code[line_start:m.start()].strip() + " "):
             continue  # the declaration or the definition
         add(m.start(), "%s is for numbers and data kept in the code page: say which" % m.group(1))
+    if rel not in LIBRARIES:
+        for m in PROC_RE.finditer(code):
+            args = arguments(code, m.end())
+            if len(args) > 1 and "GWLP_WNDPROC" in args[1]:
+                add(m.start(), "SetWindowLongPtr makes the window a code-page one: AttachToWindowKeepKind or SetWindowLongPtrW")
+        for m in ATTACH_RE.finditer(code):
+            add(m.start(), "AttachToWindow makes the window a code-page one: AttachToWindowKeepKind")
+    if letters:
+        for m in LITERAL_RE.finditer(text):
+            if m.group(1) is None and (m.group(2) or m.group(4) or "").isascii():
+                continue
+            line_start = text.rfind("\n", 0, m.start()) + 1
+            if re.match(r"\s*#", text[line_start:m.start()]):
+                continue  # a definition: judged where it is used
+            if WIDE_BEFORE_RE.search(text[max(0, m.start() - 300):m.start()]):
+                continue
+            add(m.start(), "a plain literal with a letter outside ASCII is code-page text: SAL_U8_LITERAL")
     return sorted(set(sites))
 
 
@@ -211,6 +243,16 @@ SELF_TESTS = [  # (what, code, findings expected, marks expected)
     ("a code-page reader", "SalGetDlgItemTextCp(dlg, IDC_X, buf, 20);", 1, 0),
     ("a code-page reader, marked", "SalGetDlgItemTextCp(dlg, IDC_X, buf, 20); // code-page text: a number is typed", 0, 1),
     ("its declaration", "char* LoadStrCodePage(int resID);\nvoid LoadStrCpBuf(int resID, char* buf, int size);", 0, 0),
+    ("a code-page subclass", "SetWindowLongPtr(edit, GWLP_WNDPROC, (LONG_PTR)EditProc);", 1, 0),
+    ("a wide subclass", "SetWindowLongPtrW(edit, GWLP_WNDPROC, (LONG_PTR)EditProc);", 0, 0),
+    ("other data of a window", "SetWindowLongPtr(w, GWLP_USERDATA, (LONG_PTR)this);", 0, 0),
+    ("attached in the code page", "lv->AttachToWindow(GetDlgItem(h, IDC_L)); b->AttachToWindowKeepKind(h);", 1, 0),
+    ("a letter in a literal", 'f("Copyright \u00a9 2026");', 1, 0),
+    ("the copyright", 'SetData(VERSINFO_VERSION, VERSINFO_COPYRIGHT, x);\ns = "%s " VERSINFO_VERSION "\\n" VERSINFO_COPYRIGHT;', 2, 0),
+    ("the copyright in UTF-8", 'f(SAL_U8_LITERAL(VERSINFO_COPYRIGHT), SAL_U8_LITERAL("%s " VERSINFO_VERSION "\\n"\n VERSINFO_COPYRIGHT "\u00a9"));', 0, 0),
+    ("wide literals", 'f(L"\u00a9", L"" VERSINFO_COPYRIGHT, u8"\u00a9");', 0, 0),
+    ("a letter in a comment", '// "\u00a9" VERSINFO_COPYRIGHT\nf("a"); /* "\u00e1" */', 0, 0),
+    ("bytes by number", 'f("\\xC2\\xA9");', 0, 0),
     ("the default procedure", "DefWindowProc(hWnd, WM_SETTEXT, 0, (LPARAM)t);", 1, 0),
     ("the previous procedure", "CallWindowProc(old, hWnd, WM_SETTEXT, 0, (LPARAM)t);", 1, 0),
 ]

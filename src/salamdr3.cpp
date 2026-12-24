@@ -5090,7 +5090,7 @@ BOOL CreateKeyForwarder(HWND hDialog, int ctrlID)
     CKeyForwarder* edit = new CKeyForwarder(hDialog, ctrlID, IsWindowUnicode(hWindow));
     if (edit != NULL)
     {
-        edit->AttachToWindow(hWindow);
+        edit->AttachToWindowKeepKind(hWindow);
         return TRUE;
     }
     return FALSE;

@@ -900,7 +900,7 @@ BOOL CControlConnectionSocket::OpenForListeningAndWaitForRes(HWND parent, CDataC
         // set the wait cursor over the parent; unfortunately we cannot do it otherwise
         winParent = new CSetWaitCursorWindow;
         if (winParent != NULL)
-            winParent->AttachToWindow(parent);
+            winParent->AttachToWindowKeepKind(parent);
     }
 
     BOOL ret = FALSE;

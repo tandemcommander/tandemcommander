@@ -85,7 +85,7 @@ public:
     //
     // mozne volat z libovolneho threadu, thread s controlem musi bezet, jinak dojde k zablokovani
     // (pro doruceni hodnoty 'progress' controlu se pouziva SendMessage);
-    // encoding: text - code page
+    // encoding: text - UTF-8, other text is read as code page (since interface version 113, code page before)
     // kept for plug-ins built for an older version; use SetProgressU8 (interface version 112)
     virtual void WINAPI SetProgress(DWORD progress, const char* text) = 0;
 
@@ -125,7 +125,7 @@ public:
     //
     // mozne volat z libovolneho threadu, thread s controlem musi bezet, jinak dojde k zablokovani
     // (pro doruceni hodnoty 'progress' controlu se pouziva SendMessage);
-    // encoding: text - code page
+    // encoding: text - UTF-8, other text is read as code page (since interface version 113, code page before)
     // kept for plug-ins built for an older version; use SetProgress2U8 (interface version 112)
     virtual void WINAPI SetProgress2(const CQuadWord& progressCurrent, const CQuadWord& progressTotal,
                                      const char* text) = 0;

@@ -417,7 +417,7 @@ CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbs
     // 452: no help file (no SetHelpFileName): Help > Git Documentation names Git's own
 
     salamander->SetBasicPluginData(LoadStrU8(IDS_PLUGINNAME), FUNCTION_CONFIGURATION | FUNCTION_LOADSAVECONFIGURATION,
-                                   VERSINFO_VERSION_NO_PLATFORM, VERSINFO_COPYRIGHT, LoadStrU8(IDS_PLUGIN_DESCRIPTION),
+                                   VERSINFO_VERSION_NO_PLATFORM, SAL_U8_LITERAL(VERSINFO_COPYRIGHT), LoadStrU8(IDS_PLUGIN_DESCRIPTION),
                                    "GITCLIENT", NULL, NULL);
     salamander->SetPluginHomePageURL(LoadStrU8(IDS_PLUGIN_HOME));
     return &PluginInterface;

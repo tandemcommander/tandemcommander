@@ -794,7 +794,7 @@ public:
     // se ma pouzit standardni hlaseni (navratova hodnota 'textBuf' se pak ignoruje); vraci TRUE
     // pokud plugin v 'textBuf' (buffer o velikosti 'textBufSize' znaku) vraci svou alternativu
     // teto hlasky
-    // encoding: textBuf (out) - code page
+    // encoding: textBuf (out) - UTF-8, other text is read as code page (since interface version 113)
     virtual BOOL WINAPI GetNoItemsInPanelText(char* textBuf, int textBufSize) = 0;
 
     // jen pokud GetSupportedServices() vraci FS_SERVICE_SHOWSECURITYINFO:

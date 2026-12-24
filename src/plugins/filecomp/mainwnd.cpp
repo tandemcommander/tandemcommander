@@ -1074,7 +1074,7 @@ bool CMainWindow::TextFilesDiffer(CTextCompareResults<CChar>* res, char* message
         strcpy(message, LoadStrU8(IDS_LOWMEM)); // feature 102: UTF-8 (the message may carry a name)
         return FALSE; // do not deallocate buffers provided by CTextCompareResults
     }
-    FileView[fviLeft]->AttachToWindow(LeftFileViewHWnd);
+    FileView[fviLeft]->AttachToWindowKeepKind(LeftFileViewHWnd);
     // ensure the window gets initialized
     SendMessage(LeftFileViewHWnd, WM_USER_CREATE, 0, 0);
 
@@ -1089,7 +1089,7 @@ bool CMainWindow::TextFilesDiffer(CTextCompareResults<CChar>* res, char* message
         strcpy(message, LoadStrU8(IDS_LOWMEM));
         return FALSE; // do not deallocate buffers provided by CTextCompareResults
     }
-    FileView[fviRight]->AttachToWindow(RightFileViewHWnd);
+    FileView[fviRight]->AttachToWindowKeepKind(RightFileViewHWnd);
     // ensure the window gets initialized
     SendMessage(RightFileViewHWnd, WM_USER_CREATE, 0, 0);
 
@@ -2229,7 +2229,7 @@ CMainWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     _tcscpy(message, LoadStrU8(IDS_LOWMEM));
                     break;
                 }
-                FileView[fviLeft]->AttachToWindow(LeftFileViewHWnd);
+                FileView[fviLeft]->AttachToWindowKeepKind(LeftFileViewHWnd);
                 // ensure the window gets initialized
                 SendMessage(LeftFileViewHWnd, WM_USER_CREATE, 0, 0);
             }
@@ -2249,7 +2249,7 @@ CMainWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     _tcscpy(message, LoadStrU8(IDS_LOWMEM));
                     break;
                 }
-                FileView[fviRight]->AttachToWindow(RightFileViewHWnd);
+                FileView[fviRight]->AttachToWindowKeepKind(RightFileViewHWnd);
                 // ensure the window gets initialized
                 SendMessage(RightFileViewHWnd, WM_USER_CREATE, 0, 0);
             }

@@ -394,6 +394,7 @@ BOOL CZipPack::LoadDefaults()
             lstrcpy(Options.About, "Version 1.40");
             // code-page text: the settings of the self-extractor, kept in the code page
             LoadStrCpBuf(IDS_DEFEXTRBUTTON, Options.SfxSettings.ExtractBtnText, _countof(Options.SfxSettings.ExtractBtnText));
+            // code-page text: the settings of the self-extractor, kept in the code page
             lstrcpy(Options.SfxSettings.Vendor, "Self-Extractor © 2000-2026 Open Salamander Authors, © 2026 " VERSINFO_HOLDER_TANDEM);
             lstrcpy(Options.SfxSettings.WWW, "https://tandemcommander.org");
         }

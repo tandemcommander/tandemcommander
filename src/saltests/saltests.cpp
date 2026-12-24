@@ -5985,25 +5985,39 @@ static void TestPluginFileDlg104()
     // --- the code-page filter list as UTF-16, the list form kept (items + the final empty one)
     {
         static const char list[] = "Logs (*.log)\0*.log\0All\0*.*\0";
-        WCHAR* w = SplFileDlgDetail::CodePageListToWAlloc(list);
+        WCHAR* w = SplFileDlgDetail::TextListToWAlloc(list);
         static const WCHAR expect[] = L"Logs (*.log)\0*.log\0All\0*.*\0";
         CHECK(w != NULL && memcmp(w, expect, sizeof(expect)) == 0); // incl. the double terminator
         free(w);
-        WCHAR* e = SplFileDlgDetail::CodePageListToWAlloc("\0");
+        WCHAR* e = SplFileDlgDetail::TextListToWAlloc("\0");
         CHECK(e != NULL && e[0] == 0 && e[1] == 0);
         free(e);
-        CHECK(SplFileDlgDetail::CodePageListToWAlloc(NULL) == NULL);
-        // a code-page byte becomes the code page's character (the resource strings are code page)
+        CHECK(SplFileDlgDetail::TextListToWAlloc(NULL) == NULL);
+        // a text that is not UTF-8 is read in the code page
         char cp[] = {'a', (char)0xE8, 0, 0};
         WCHAR expectCp[2];
         MultiByteToWideChar(CP_ACP, 0, cp, 2, expectCp, 2);
-        WCHAR* wc = SplFileDlgDetail::CodePageListToWAlloc(cp);
+        WCHAR* wc = SplFileDlgDetail::TextListToWAlloc(cp);
         CHECK(wc != NULL && wc[0] == L'a' && wc[1] == expectCp[1] && wc[2] == 0 && wc[3] == 0);
         free(wc);
-        WCHAR* t = SplFileDlgDetail::CodePageToWAlloc("Save As");
+        // feature 546: UTF-8 items keep every letter (U+0159, U+65E5), a code-page item beside them is read on its own
+        static const char mixed[] = "Obr\xC3\xA1zky \xC5\x99 \xE6\x97\xA5\0*.png\0Obr\xE1zky\0*.*\0";
+        WCHAR* wm = SplFileDlgDetail::TextListToWAlloc(mixed);
+        CHECK(wm != NULL && wcscmp(wm, L"Obr\x00E1zky \x0159 \x65E5") == 0);
+        if (wm != NULL)
+        {
+            const WCHAR* s = wm + wcslen(wm) + 1;
+            CHECK(wcscmp(s, L"*.png") == 0);
+            s += wcslen(s) + 1;
+            CHECK(wcslen(s) == 7 && s[0] == L'O' && s[6] == L'y');
+            s += wcslen(s) + 1;
+            CHECK(wcscmp(s, L"*.*") == 0 && s[4] == 0);
+        }
+        free(wm);
+        WCHAR* t = SplFileDlgDetail::TextToWAlloc("Save As");
         CHECK(t != NULL && wcscmp(t, L"Save As") == 0);
         free(t);
-        CHECK(SplFileDlgDetail::CodePageToWAlloc(NULL) == NULL);
+        CHECK(SplFileDlgDetail::TextToWAlloc(NULL) == NULL);
     }
 
     // --- SplShortenLongTextW: nothing up to 1,024 units, then 32 + "..." + 960, never between
@@ -12214,12 +12228,12 @@ static void TestPluginLoadStr130()
         CHECK(first == SplLoadStrU8(&gen, mod, 5000) && strstr(first, "text 5000 of") == first);
     }
 
-    // no wide text (low memory in the core): the code-page text, as before the change; not kept
+    // no wide text (low memory in the core): a short English text, never one of the code page (feature 546); not kept
     {
         CFakeGen130 none;
         none.NoWide = TRUE;
         const char* t = SplLoadStrU8(&none, mod, 31000);
-        CHECK(t != NULL && strcmp(t, "narrow 31000") == 0);
+        CHECK(t != NULL && strcmp(t, "ERROR LOADING STRING") == 0 && none.NarrowCalls == 0);
         none.NoWide = FALSE;
         t = SplLoadStrU8(&none, mod, 31000);
         CHECK(t != NULL && strstr(t, "text 31000 of") == t);

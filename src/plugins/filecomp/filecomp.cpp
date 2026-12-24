@@ -63,7 +63,7 @@ const char* LoadStrU8(int resID)
     {
     }
     ReleaseSRWLockExclusive(&LoadStrU8Lock);
-    return ret != NULL ? ret : LoadStrU8(resID); // low memory: the code-page form, as before
+    return ret != NULL ? ret : "ERROR LOADING STRING"; // low memory; never NULL
 }
 
 void ReleaseLoadStrU8()
@@ -263,7 +263,7 @@ CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbs
     salamander->SetBasicPluginData(LoadStrU8(IDS_PLUGINNAME),
                                    FUNCTION_LOADSAVECONFIGURATION | FUNCTION_CONFIGURATION,
                                    VERSINFO_VERSION_NO_PLATFORM,
-                                   VERSINFO_COPYRIGHT,
+                                   SAL_U8_LITERAL(VERSINFO_COPYRIGHT),
                                    LoadStrU8(IDS_PLUGIN_DESCRIPTION),
                                    "File Comparator" /* do not translate! */);
 
@@ -288,8 +288,7 @@ void CPluginInterface::About(HWND parent)
 {
     char buf[1000];
     _snprintf_s(buf, _TRUNCATE,
-                "%s " VERSINFO_VERSION "\n\n" VERSINFO_COPYRIGHT "\n\n"
-                "%s",
+                SAL_U8_LITERAL("%s " VERSINFO_VERSION "\n\n" VERSINFO_COPYRIGHT "\n\n%s"),
                 LoadStrU8(IDS_PLUGINNAME),
                 LoadStrU8(IDS_PLUGIN_DESCRIPTION));
     SG->SalMessageBox(parent, buf, LoadStrU8(IDS_ABOUT), MB_OK | MB_ICONINFORMATION);

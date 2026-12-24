@@ -149,11 +149,11 @@ public:
         DefWndProc = GetDefWindowProc();
     }
 
+    // a control of a dialog: the subclass keeps the kind of the control (see AttachToControl)
 #ifdef _UNICODE
     CWindow(HWND hDlg, int ctrlID, CObjectOrigin origin = ooAllocated) : CWindowsObject(origin)
 #else  // _UNICODE
-    CWindow(HWND hDlg, int ctrlID, CObjectOrigin origin = ooAllocated,
-            BOOL unicodeWnd = FALSE) : CWindowsObject(origin, unicodeWnd)
+    CWindow(HWND hDlg, int ctrlID, CObjectOrigin origin = ooAllocated) : CWindowsObject(origin, FALSE)
 #endif // _UNICODE
     {
         DefWndProc = GetDefWindowProc();
@@ -164,13 +164,29 @@ public:
     CWindow(HWND hDlg, int ctrlID, UINT helpID,
             CObjectOrigin origin = ooAllocated) : CWindowsObject(helpID, origin)
 #else  // _UNICODE
-    CWindow(HWND hDlg, int ctrlID, UINT helpID, CObjectOrigin origin = ooAllocated,
-            BOOL unicodeWnd = FALSE) : CWindowsObject(helpID, origin, unicodeWnd)
+    CWindow(HWND hDlg, int ctrlID, UINT helpID,
+            CObjectOrigin origin = ooAllocated) : CWindowsObject(helpID, origin, FALSE)
 #endif // _UNICODE
     {
         DefWndProc = GetDefWindowProc();
         AttachToControl(hDlg, ctrlID);
     }
+
+#ifndef _UNICODE
+    // the caller chooses the kind (a WindowProc that reads the text messages in the code page)
+    CWindow(HWND hDlg, int ctrlID, CObjectOrigin origin, BOOL unicodeWnd) : CWindowsObject(origin, unicodeWnd)
+    {
+        DefWndProc = GetDefWindowProc();
+        AttachToControlAs(hDlg, ctrlID, unicodeWnd);
+    }
+
+    CWindow(HWND hDlg, int ctrlID, UINT helpID, CObjectOrigin origin, BOOL unicodeWnd)
+        : CWindowsObject(helpID, origin, unicodeWnd)
+    {
+        DefWndProc = GetDefWindowProc();
+        AttachToControlAs(hDlg, ctrlID, unicodeWnd);
+    }
+#endif // _UNICODE
 
     virtual BOOL Is(int type) { return type == otWindow; }
     virtual int GetObjectType() { return otWindow; }
@@ -256,7 +272,13 @@ public:
     // subclass would turn it into a code-page control. The object's WindowProc
     // must take UTF-16 in character and text messages when the window is Unicode.
     void AttachToWindowKeepKind(HWND hWnd);
+    // feature 546: a control keeps its kind (AttachToWindowKeepKind) - a code-page subclass made
+    // a control of comctl32 6 read its own text through the code page when it painted it, and
+    // LB_ADDSTRING / CB_ADDSTRING / EM_REPLACESEL lose the letters the code page lacks
     void AttachToControl(HWND dlg, int ctrlID);
+#ifndef _UNICODE
+    void AttachToControlAs(HWND dlg, int ctrlID, BOOL unicodeWnd); // with a procedure of the given kind
+#endif                                                             // _UNICODE
     void DetachWindow();
 
     static LRESULT CALLBACK CWindowProc(HWND hwnd, UINT uMsg,

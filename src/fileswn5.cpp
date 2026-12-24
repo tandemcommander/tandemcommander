@@ -228,10 +228,11 @@ void CFilesWindow::ChangeAttr(BOOL setCompress, BOOL compressed, BOOL setEncrypt
             else
                 subDir = FALSE;
 
-            DWORD attr, attrDiff;
-            SYSTEMTIME timeModified;
-            SYSTEMTIME timeCreated;
-            SYSTEMTIME timeAccessed;
+            // not filled for Compress / Encrypt, the dialog object takes them all the same (feature 546)
+            DWORD attr = 0, attrDiff = 0;
+            SYSTEMTIME timeModified = {};
+            SYSTEMTIME timeCreated = {};
+            SYSTEMTIME timeAccessed = {};
             if (!setCompress && !setEncryption)
             {
                 int count = GetSelCount();

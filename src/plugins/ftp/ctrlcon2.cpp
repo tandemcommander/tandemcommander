@@ -352,7 +352,7 @@ void CControlConnectionSocket::CloseControlConnection(HWND parent)
     // Show the wait cursor over the parent; unfortunately we cannot do it differently
     CSetWaitCursorWindow* winParent = new CSetWaitCursorWindow;
     if (winParent != NULL)
-        winParent->AttachToWindow(parent);
+        winParent->AttachToWindowKeepKind(parent);
 
     // Wait for any active keep-alive command to finish and switch the keep-alive mode
     // to 'kamForbidden', because a regular command is currently in progress

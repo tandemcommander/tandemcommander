@@ -97,9 +97,8 @@ class CPluginDataInterfaceAbstract;
 
 typedef void(CALLBACK* MSGBOXEX_CALLBACK)(LPHELPINFO helpInfo);
 
-// encoding: Text, Caption - UTF-8, other text is read as code page; CheckBoxText (check box text, and the hint
-//   label) - code page; CheckBoxText (hint text after the second TAB, MSGBOXEX_HINT) - UTF-8, other text is
-//   read as code page; AliasBtnNames - UTF-8, other text is read as code page; URLText - UTF-8, other text is
+// encoding: Text, Caption, CheckBoxText - UTF-8, other text is read as code page (the check box text and the
+//   hint label since interface version 113, code page before); AliasBtnNames - UTF-8, other text is read as code page; URLText - UTF-8, other text is
 //   read as code page; URL - UTF-8
 struct MSGBOXEX_PARAMS
 {
@@ -944,7 +943,7 @@ public:
     // BUTTONS_RETRYSKIPCANCEL  // Retry / Skip / Skip all / Cancel      (old DialogError)
     //
     // vse je mozne volat z libovolneho threadu
-    // encoding: fileName, error - UTF-8, other text is read as code page; title - code page
+    // encoding: fileName, error, title - UTF-8, other text is read as code page (title since interface version 113)
     virtual int WINAPI DialogError(HWND parent, DWORD flags, const char* fileName, const char* error, const char* title) = 0;
 
     // CONFIRM FILE OVERWRITE: filename1+filedata1+filename2+filedata2
@@ -960,7 +959,7 @@ public:
     // BUTTONS_YESALLSKIPCANCEL // Yes / All / Skip / Skip all / Cancel  (old DialogQuestion)
     // BUTTONS_YESNOCANCEL      // Yes / No / Cancel                     (old DialogQuestion2)
     // BUTTONS_YESALLCANCEL     // Yes / All / Cancel                    (old DialogQuestion3)
-    // encoding: fileName, question - UTF-8, other text is read as code page; title - code page
+    // encoding: fileName, question, title - UTF-8, other text is read as code page (title since interface version 113)
     virtual int WINAPI DialogQuestion(HWND parent, DWORD flags, const char* fileName,
                                       const char* question, const char* title) = 0;
 
@@ -2238,7 +2237,7 @@ public:
     // 'message' muze byt vicerakova; jednotlive radky se oddeluji znakem '\n'
     // 'caption' muze byt NULL: pouzije se pak "Open Salamander"
     // 'showCloseButton' udava, zda bude okenko obsahovat tlacitko Close; ekvivalent ke klavese Escape
-    // encoding: message - UTF-8, other text is read as code page; caption - code page
+    // encoding: message, caption - UTF-8, other text is read as code page (caption since interface version 113)
     virtual void WINAPI CreateSafeWaitWindow(const char* message, const char* caption,
                                              int delay, BOOL showCloseButton, HWND hForegroundWnd) = 0;
     // zavreni okenka

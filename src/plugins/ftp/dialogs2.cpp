@@ -817,9 +817,23 @@ CLogsDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 // CSetWaitCursorWindow
 //
 
-void CSetWaitCursorWindow::AttachToWindow(HWND hWnd)
+static void SetProc(HWND hWnd, BOOL unicode, WNDPROC proc)
 {
-    DefWndProc = (WNDPROC)GetWindowLongPtr(hWnd, GWLP_WNDPROC);
+    if (unicode)
+        SetWindowLongPtrW(hWnd, GWLP_WNDPROC, (LONG_PTR)proc);
+    else
+        SetWindowLongPtr(hWnd, GWLP_WNDPROC, (LONG_PTR)proc); // code-page text: the window is a code-page one
+}
+
+static LRESULT CallProc(BOOL unicode, WNDPROC proc, HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
+{
+    return unicode ? CallWindowProcW(proc, hWnd, uMsg, wParam, lParam) : CallWindowProc(proc, hWnd, uMsg, wParam, lParam);
+}
+
+void CSetWaitCursorWindow::AttachToWindowKeepKind(HWND hWnd)
+{
+    UnicodeWnd = IsWindowUnicode(hWnd);
+    DefWndProc = (WNDPROC)(UnicodeWnd ? GetWindowLongPtrW(hWnd, GWLP_WNDPROC) : GetWindowLongPtr(hWnd, GWLP_WNDPROC));
     if (DefWndProc == NULL)
     {
         TRACE_E("Spatny handle okna. hWnd = " << hWnd);
@@ -833,7 +847,7 @@ void CSetWaitCursorWindow::AttachToWindow(HWND hWnd)
         return;
     }
     HWindow = hWnd;
-    SetWindowLongPtr(HWindow, GWLP_WNDPROC, (LONG_PTR)CSetWaitCursorWindow::CWindowProc);
+    SetProc(HWindow, UnicodeWnd, CSetWaitCursorWindow::CWindowProc);
 
     if (DefWndProc == CSetWaitCursorWindow::CWindowProc) // that would be recursion
     {
@@ -847,7 +861,7 @@ void CSetWaitCursorWindow::DetachWindow()
     if (HWindow != NULL)
     {
         RemoveProp(HWindow, (LPCTSTR)AtomObject2);
-        SetWindowLongPtr(HWindow, GWLP_WNDPROC, (LONG_PTR)DefWndProc);
+        SetProc(HWindow, UnicodeWnd, DefWndProc);
 
         POINT p;
         RECT r;
@@ -867,10 +881,10 @@ CSetWaitCursorWindow::CWindowProc(HWND hwnd, UINT uMsg,
     CSetWaitCursorWindow* wnd = (CSetWaitCursorWindow*)GetProp(hwnd, (LPCTSTR)AtomObject2);
     if (uMsg == WM_DESTROY && wnd != NULL) // last message - detach the object from the window
     {
-        LRESULT res = CallWindowProc((WNDPROC)wnd->DefWndProc, hwnd, uMsg, wParam, lParam);
+        LRESULT res = CallProc(wnd->UnicodeWnd, wnd->DefWndProc, hwnd, uMsg, wParam, lParam);
         // back to the original procedure now (because of subclassing)
         RemoveProp(hwnd, (LPCTSTR)AtomObject2);
-        SetWindowLongPtr(hwnd, GWLP_WNDPROC, (LONG_PTR)wnd->DefWndProc);
+        SetProc(hwnd, wnd->UnicodeWnd, wnd->DefWndProc);
         if (res == 0)
             return 0; // the application handled it
         wnd = NULL;
@@ -894,10 +908,10 @@ CSetWaitCursorWindow::CWindowProc(HWND hwnd, UINT uMsg,
                 return TRUE;
             }
         }
-        return CallWindowProc((WNDPROC)wnd->DefWndProc, hwnd, uMsg, wParam, lParam);
+        return CallProc(wnd->UnicodeWnd, wnd->DefWndProc, hwnd, uMsg, wParam, lParam);
     }
     else
-        return DefWindowProc(hwnd, uMsg, wParam, lParam);
+        return IsWindowUnicode(hwnd) ? DefWindowProcW(hwnd, uMsg, wParam, lParam) : DefWindowProc(hwnd, uMsg, wParam, lParam);
 }
 
 //****************************************************************************

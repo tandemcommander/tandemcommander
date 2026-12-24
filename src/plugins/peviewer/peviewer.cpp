@@ -117,7 +117,7 @@ CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbs
     salamander->SetBasicPluginData(LoadStrU8(IDS_PLUGIN_NAME),
                                    FUNCTION_CONFIGURATION | FUNCTION_LOADSAVECONFIGURATION | FUNCTION_VIEWER,
                                    VERSINFO_VERSION_NO_PLATFORM,
-                                   VERSINFO_COPYRIGHT,
+                                   SAL_U8_LITERAL(VERSINFO_COPYRIGHT),
                                    LoadStrU8(IDS_PLUGIN_DESCRIPTION),
                                    "PEVIEWER");
 
@@ -138,8 +138,7 @@ void CPluginInterface::About(HWND parent)
 {
     TCHAR buf[1000];
     _sntprintf(buf, 1000,
-               _T("%s ") VERSINFO_VERSION _T("\n\n") VERSINFO_COPYRIGHT _T("\n\n")
-               _T("%s"),
+               SAL_U8_LITERAL("%s " VERSINFO_VERSION "\n\n" VERSINFO_COPYRIGHT "\n\n%s"),
                LoadStrU8(IDS_PLUGIN_NAME),
                LoadStrU8(IDS_PLUGIN_DESCRIPTION));
     buf[999] = 0;
