@@ -572,7 +572,7 @@ COMMENT,"Nederlandse versie"
 1948,1,"De push is mogelijk al bij de remote aangekomen voordat deze werd gestopt. Voer Fetch uit om te zien wat er nu op de remote staat."
 1949,1,"De map %s is verwijderd."
 1950,1,"Voer het volledige pad van de map in, bijvoorbeeld C:\\Projects\\Name."
-1951,1,"&Annuleren"
+1951,1,"Annul&eren"
 
 [STRINGTABLE 34]
 2000,1,"Git is niet gevonden.\n\nDe Git-client maakt gebruik van de in Windows geïnstalleerde Git: het commando „git“ moet werken in een opdrachtprompt. Installeer Git voor Windows (git-scm.com) en kies vervolgens „Opnieuw detecteren“."

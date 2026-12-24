@@ -572,7 +572,7 @@ COMMENT,"Deutsche Version"
 1948,1,"Der Push ist möglicherweise bereits beim Remote angekommen, bevor er gestoppt wurde. Führen Sie Fetch aus, um zu sehen, was sich jetzt auf dem Remote befindet."
 1949,1,"Der Ordner %s wurde entfernt."
 1950,1,"Geben Sie den vollständigen Pfad des Ordners ein, zum Beispiel C:\\Projects\\Name."
-1951,1,"&Abbrechen"
+1951,1,"A&bbrechen"
 
 [STRINGTABLE 34]
 2000,1,"Git wurde nicht gefunden.\n\nDer Git-Client verwendet das in Windows installierte Git: Der Befehl „git“ muss in einer Eingabeaufforderung funktionieren. Installieren Sie Git für Windows (git-scm.com) und wählen Sie anschließend „Erneut erkennen“."

@@ -62,7 +62,7 @@ Only stage 3 runs on every build.
 | `merge.py` | Orchestrates: template + legacy + machine → committed `.slt` |
 | `style.py` | The writing habits of the people who translated a language (colon, quotes, brackets, `ё`, apostrophe), applied to every translated row of a merge (feature 549) |
 | `fit.py` | Lays the dialogs out after the measured width of their texts (feature 549, see *Room for the texts*) |
-| `menukeys.py` | Access keys that stand twice in a menu the code builds from strings; `python -m translate.menukeys --free` names the free letters (feature 549) |
+| `menukeys.py` | Access keys that stand twice in a menu, a window of the Git Client or a message box the code builds from strings: it reads the arrays `MENU_TEMPLATE_ITEM` and the calls that add an item; `python -m translate.menukeys --free` names the free letters (feature 549) |
 | `runtime_texts.py`, `.tsv` | The texts the program writes into the controls of a dialog while it runs, for `fit.py` (feature 549) |
 | `relayout.py` | Refreshes only the geometry of committed files from the templates (`--module <name> --language <folder>`) |
 | `menucheck.py` | Fails when a translated menu gives two popups one caption whose English differs (feature 517) |

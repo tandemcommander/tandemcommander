@@ -72,8 +72,8 @@ COMMENT,"Česká verze"
 2015,1,"Najít &předchozí\tShift+F3"
 
 [STRINGTABLE 3]
-2016,1,"&Přejít na řádek...\tCtrl+G"
-2020,1,"Z&obrazení"
+2016,1,"Přejít na &řádek...\tCtrl+G"
+2020,1,"&Zobrazení"
 2021,1,"Barevné &schéma"
 2022,1,"Použít motiv &aplikace"
 2023,1,"Př&iblížit\tCtrl++"

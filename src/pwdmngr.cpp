@@ -247,6 +247,16 @@ void PortableShowPasswordNote(HWND parent)
     if (dontShow != 0)
         return;
 
+    /* read by tools/translate/menukeys.py: the access keys of the buttons and the check box must differ (549)
+MENU_TEMPLATE_ITEM MsgBoxButtons[] =
+{
+  {MNTT_PB, 0
+  {MNTT_IT, IDS_PORTABLE_PWDNOTE_SETMASTER
+  {MNTT_IT, IDS_PORTABLE_PWDNOTE_CONTINUE
+  {MNTT_IT, IDS_PORTABLE_PWDNOTE_DONTSHOW
+  {MNTT_PE, 0
+};
+*/
     char setMaster[200], notNow[200], aliases[450], checkText[200];
     lstrcpyn(setMaster, LoadStrU8(IDS_PORTABLE_PWDNOTE_SETMASTER), _countof(setMaster));
     lstrcpyn(notNow, LoadStrU8(IDS_PORTABLE_PWDNOTE_CONTINUE), _countof(notNow));

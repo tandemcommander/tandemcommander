@@ -38,7 +38,7 @@ COMMENT,"Version française"
 56,1,"Fichiers Markdown (*.md;*.markdown)|*.md;*.markdown|Tous les fichiers (*.*)|*.*|"
 
 [STRINGTABLE 2]
-2000,1,"F&ichier"
+2000,1,"&Fichier"
 2001,1,"Afficher la &source\tCtrl+U"
 2002,1,"&Fermer\tÉchap"
 2010,1,"Modifi&er"

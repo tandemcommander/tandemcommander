@@ -65,7 +65,7 @@ COMMENT,"Magyar változat"
 
 [DIALOG 1500]
 276,95,1,"Titkosított fájlok helyreállítása biztonsági mentésből"
-3000,7,7,262,24,1,"A funkció helyreállítja a korábban visszaállított titkosított fájlokat egy titkosított fájlrendszer (EFS) nélküli partícióra, mint a FAT. A szokásos fájlok (más mint *.bak) módosítatlanul átmásolódnak."
+3000,7,7,262,24,1,"A funkció helyreállítja azokat a titkosított fájlokat, amelyeket korábban EFS-támogatás nélküli (pl. FAT) partícióra állítottak vissza. A szokásos fájlok (más mint *.bak) módosítatlanul átmásolódnak."
 1201,7,41,262,8,1,"%s &visszaállítása ide:"
 1501,7,51,244,14,1,""
 1402,255,51,14,14,0,"..."

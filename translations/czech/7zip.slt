@@ -11,8 +11,8 @@ COMMENT,"Česká verze"
 
 [DIALOG 1200]
 228,200,1,"7-Zip - Konfigurace"
-1300,5,6,53,8,1,"Panel nastavení"
-1301,60,10,165,1,1,""
+1300,5,6,59,8,1,"Nastavení panelu"
+1301,66,10,159,1,1,""
 1201,10,19,213,10,1,"Před komprimací zobrazit &okno dialogu rozšířených možností"
 1202,10,31,168,10,1,"Zobrazit rozšířené &informace při výpisu archivu"
 1203,26,43,89,10,1,"Komprimovaná velikost"

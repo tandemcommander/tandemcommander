@@ -984,6 +984,21 @@ void CGcProgressWnd::CreateControls()
     make(L"BUTTON", BS_DEFPUSHBUTTON | WS_TABSTOP, GC_PW_BTN_CANCEL); // 461: no Run in Background (FR-020)
     make(L"BUTTON", BS_PUSHBUTTON | WS_TABSTOP, GC_PW_BTN_CLOSE);
     make(L"BUTTON", BS_PUSHBUTTON | WS_TABSTOP, GC_PW_BTN_SIGNIN);
+    /* read by tools/translate/menukeys.py: the access keys of these buttons must differ (549);
+   keep synchronized with the texts below and in SetText()
+MENU_TEMPLATE_ITEM ProgressButtons[] =
+{
+  {MNTT_PB, 0
+  {MNTT_IT, IDS_PW_BTN_SHOWOUT
+  {MNTT_IT, IDS_PW_BTN_HIDEOUT
+  {MNTT_IT, IDS_PW_BTN_COPYOUT
+  {MNTT_IT, IDS_PW_BTN_GOTO
+  {MNTT_IT, IDS_PW_BTN_SIGNIN
+  {MNTT_IT, IDS_PW_BTN_CANCEL
+  {MNTT_IT, IDS_PW_BTN_CLOSE
+  {MNTT_PE, 0
+};
+*/
     SetWindowTextW(GetDlgItem(Hwnd, GC_PW_BTN_SIGNIN), GcStr(IDS_PW_BTN_SIGNIN).c_str());
     SetWindowTextW(GetDlgItem(Hwnd, GC_PW_BTN_OUTPUT), GcStr(IDS_PW_BTN_SHOWOUT).c_str());
     SetWindowTextW(GetDlgItem(Hwnd, GC_PW_BTN_COPY), GcStr(IDS_PW_BTN_COPYOUT).c_str());

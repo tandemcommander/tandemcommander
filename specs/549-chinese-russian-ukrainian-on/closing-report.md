@@ -22,7 +22,8 @@ Outcome: closed
 - About 110 texts with plural forms were broken ("2 octetss", "5 director oare"). `translate.validate` refuses a text the program cannot read, and a test compares the
   words the forms make with a list that was read (`tools/translate/plural_words.tsv`).
 - PictView's *Save As* and the file dialogs of Markdown Viewer, PictView and ZIP work in French again (spaces in the file patterns); a check compares the filters.
-- An access key no longer stands twice in a menu the code builds from strings (99 pairs, `tools/translate/menukeys.py`); a key of the keyboard has one name in a language.
+- An access key no longer stands twice in a menu, a window of the Git Client or a message box the code builds from strings (99 pairs in arrays, 138 more in
+  calls; `tools/translate/menukeys.py`); a key of the keyboard has one name in a language.
 - The Help menu of these languages says what the command does (report an issue on GitHub); it still named an official forum.
 
 ### Where the texts come from (7,730 a language)

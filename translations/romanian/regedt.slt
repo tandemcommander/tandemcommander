@@ -19,7 +19,7 @@ COMMENT,"Versiunea romana"
 
 [DIALOG 110]
 227,109,1,"Valoare Nouă"
-700,10,10,56,8,1,"&Valoare Nume:"
+700,10,10,56,8,1,"Nume valoare:"
 101,10,20,208,12,1,""
 103,10,34,189,12,1,"&Trimite calea direct la plugin"
 701,10,53,56,8,1,"T&ip Valoare:"
@@ -35,11 +35,11 @@ COMMENT,"Versiunea romana"
 123,124,90,73,12,1,"Ze&cimal"
 1,58,112,50,14,0,"OK"
 2,118,112,50,14,1,"Anulează"
-700,10,10,56,8,1,"Valoare Nume:"
+700,10,10,56,8,1,"Nume valoare:"
 101,10,20,208,12,1,""
 701,10,39,56,8,1,"&Tip Valoare:"
 111,10,49,208,115,1,""
-702,10,69,60,8,1,"Valoare &Dată:"
+702,10,69,60,8,1,"&Date valoare:"
 
 [DIALOG 130]
 227,76,1,""
@@ -77,8 +77,8 @@ COMMENT,"Versiunea romana"
 149,6,142,309,57,1,""
 
 [DIALOG 165]
-227,145,1,"Valoare editare Raw"
-700,10,10,56,8,1,"Valoare Nume:"
+227,145,1,"Editare brută a valorii"
+700,10,10,56,8,1,"Nume valoare:"
 101,10,20,208,12,1,""
 701,10,39,56,8,1,"&Tip Valoare:"
 111,10,49,208,115,1,""

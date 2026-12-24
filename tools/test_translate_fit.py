@@ -340,6 +340,54 @@ class Menus(unittest.TestCase):
                 {MNTT_PE}};"""
         self.assertEqual(menukeys.arrays(source), [("Buttons", ["IDS_YES", "IDS_NO"]), ("Main", ["IDS_A", "IDS_B"]), ("Main", ["IDS_LEFT", "IDS_RIGHT"])])
 
+    def test_the_calls_of_the_sources(self):
+        menus = """void Menu(HWND w)
+{
+    HMENU menu = CreatePopupMenu();
+    SalAppendMenuU8(menu, MF_STRING, 1, LoadStrU8(IDS_A));
+    // SalAppendMenuU8(menu, MF_STRING, 9, LoadStrU8(IDS_NEVER));
+    SalAppendMenuU8(menu, MF_STRING, 2, LoadStrU8(on ? IDS_ON : IDS_OFF));
+    menu = CreatePopupMenu();
+    GcMenuAdd(menu, 3, IDS_C);
+    GcMenuAdd(menu, 4, IDS_D);
+}
+void Connect(CSalamanderConnectAbstract* salamander)
+{
+    salamander->AddMenuItem(-1, LoadStr(IDS_TOP), 0);
+    salamander->AddSubmenuStart(-1, LoadStr(IDS_SUB), 0);
+    salamander->AddMenuItem(-1, LoadStr(IDS_IN1), 0);
+    salamander->AddMenuItem(-1, LoadStr(IDS_IN2), 0);
+    salamander->AddSubmenuEnd();
+    salamander->AddMenuItem(-1, LoadStr(IDS_LAST), 0);
+}
+"""
+        found = [menu for _, menu in menukeys.calls(menus)]
+        for menu in (["IDS_A", "IDS_ON"], ["IDS_A", "IDS_OFF"], ["IDS_C", "IDS_D"], ["IDS_IN1", "IDS_IN2"], ["IDS_TOP", "IDS_SUB", "IDS_LAST"]):
+            self.assertIn(menu, found)
+        self.assertEqual(len(found), 5, found)
+
+    def test_the_windows_and_boxes_of_the_sources(self):
+        window = """void Window()
+{
+    CGcForm form;
+    form.AddCheck(1, IDS_ONE);
+    form.AddPage(IDS_PAGE);
+    form.AddCheck(2, IDS_TWO);
+    form.AddButton(3, IDS_CLOSE);
+}
+"""
+        self.assertEqual([m for _, m in menukeys.calls(window)], [["IDS_ONE", "IDS_CLOSE"], ["IDS_TWO", "IDS_CLOSE"]])
+        own = "void Ask()\n{\n    Show(DIALOG_YES, LoadStrU8(IDS_DOIT), DIALOG_NO, LoadStrU8(IDS_LEAVE));\n}\n"
+        self.assertEqual([m for _, m in menukeys.calls(own)], [["IDS_DOIT", "IDS_LEAVE"]])
+        box = """void Ask()
+{
+    params.Flags = MSGBOXEX_YESNO;
+    params.CheckBoxText = LoadStrU8(IDS_X_DONTSHOW);
+    SalMessageBoxEx(&params);
+}
+"""
+        self.assertEqual([m for _, m in menukeys.check_boxes(box)], [["IDS_X_DONTSHOW", "IDS_BUTTON_YES", "IDS_BUTTON_NO"]])
+
     @unittest.skipUnless(menukeys.DEFAULT_TEMPLATES.is_dir(), "no English texts: build_langs.cmd --export-templates")
     def test_no_key_stands_twice(self):
         for language in sorted(p for p in self.TEXTS.iterdir() if p.is_dir()):

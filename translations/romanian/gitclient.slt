@@ -508,7 +508,7 @@ COMMENT,"Versiunea romana"
 [STRINGTABLE 30]
 1888,1,"Mer&gi la fereastra respectivă"
 1889,1,"A&fișează ieșirea"
-1890,1,"&Ascunde ieșirea"
+1890,1,"Ascun&de ieșirea"
 1891,1,"Copiere &ieșire"
 1892,1,"În&chidere"
 1894,1,"&Progresul operațiunii"
@@ -572,7 +572,7 @@ COMMENT,"Versiunea romana"
 1948,1,"Este posibil ca push-ul să fi ajuns în depozitul la distanță înainte de a fi oprit. Rulați Fetch pentru a vedea ce conține acum depozitul la distanță."
 1949,1,"Folderul %s a fost eliminat."
 1950,1,"Introduceți calea completă a folderului, de exemplu C:\\Projects\\Name."
-1951,1,"&Anulare"
+1951,1,"Anular&e"
 
 [STRINGTABLE 34]
 2000,1,"Git nu a fost găsit.\n\nClientul Git utilizează Git-ul instalat în Windows: comanda „git” trebuie să funcționeze într-o fereastră de comandă. Instalați Git pentru Windows (git-scm.com), apoi alegeți „Detectează din nou”."

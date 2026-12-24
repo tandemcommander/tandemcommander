@@ -11,8 +11,8 @@ COMMENT,"Slovenská verzia"
 
 [DIALOG 1200]
 244,200,1,"7-Zip - Konfigurácia"
-1300,5,6,53,8,1,"Panel nastavení"
-1301,60,10,181,1,1,""
+1300,5,6,63,8,1,"Nastavenia panelu"
+1301,70,10,171,1,1,""
 1201,10,19,226,10,1,"Pred komprimáciou zobraziť &okno dialógu rozšírených možností"
 1202,10,31,171,10,1,"Zobraziť rozšírené &informácie pri výpise archívu"
 1203,26,43,90,10,1,"Komprimovaná veľkosť"

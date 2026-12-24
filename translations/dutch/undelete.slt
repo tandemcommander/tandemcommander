@@ -45,7 +45,7 @@ COMMENT,"Nederlandse versie"
 2,151,78,50,14,1,"Annuleren"
 
 [DIALOG 1300]
-213,74,1,"Beschadigde bestanden"
+213,74,1,"Beschadigde bestandsnaam"
 3000,7,7,199,16,1,"De eerste letter van het volgende bestandsnaam kon niet worden hersteld. Gelieve het originele karakter in te vullen."
 1301,7,27,199,14,1,""
 1,44,53,50,14,0,"OK"
@@ -65,7 +65,7 @@ COMMENT,"Nederlandse versie"
 
 [DIALOG 1500]
 276,95,1,"Herstel versleutelde bestanden van een back-up"
-3000,7,7,262,32,1,"Deze functie zal versleutelde bestanden herstellen, welke eerder zijn hersteld, naar een partitie zonder Encrypting File System (EFS) ondersteuning, zoals FAT. Gewone bestanden (anders dan *.bak) zullen ongewijzigd worden gekopieerd."
+3000,7,7,262,24,1,"Deze functie herstelt versleutelde bestanden die eerder zijn teruggehaald naar een partitie zonder EFS-ondersteuning, zoals FAT. Gewone bestanden (anders dan *.bak) worden ongewijzigd gekopieerd."
 1201,7,41,262,8,1,"&Herstellen %s naar:"
 1501,7,51,244,14,1,""
 1402,255,51,14,14,0,"..."

@@ -65,7 +65,7 @@ COMMENT,"Deutsche Version"
 
 [DIALOG 1500]
 276,95,1,"Wiederherstellen verschlüsselter Dateien aus einem Backup"
-3000,7,7,262,24,1,"Diese Funktion kopiert, zuvor verschlüsselte, wiederhergestellte Dateien in eine Partition ohne verschlüsseltem Dateisystem (EFS), wie z.B. FAT. Normale Dateien (ausgenommen *.bak) werden unverändert kopiert."
+3000,7,7,262,24,1,"Diese Funktion stellt verschlüsselte Dateien wieder her, die zuvor auf eine Partition ohne EFS-Unterstützung (z.B. FAT) gerettet wurden. Normale Dateien (ausgenommen *.bak) werden unverändert kopiert."
 1201,7,41,262,8,1,"&Wiederherstellen %s nach:"
 1501,7,51,244,14,1,""
 1402,255,51,14,14,0,"..."

@@ -251,7 +251,7 @@ COMMENT,"Deutsche Version"
 
 [DIALOG 250]
 248,114,1,"Self-Extractor Texte ändern"
-3000,11,8,214,32,1,"Sie haben die Self-Extractor Sprache geändert, möchten Sie die Texte in der Dialogbox 'Self-Extractor Texte' ändern oder die Standardtexte der ausgewählten Sprache benutzen?"
+3000,11,8,214,32,1,"Sie haben die Sprache des Self-Extractors geändert. Möchten Sie Ihre Texte aus dem Dialog 'Texte des Self-Extractors' durch die Standardtexte der ausgewählten Sprache ersetzen?"
 1,69,48,50,14,1,"Ja"
 2,128,48,50,14,1,"Nein"
 3001,3,70,242,1,1,""

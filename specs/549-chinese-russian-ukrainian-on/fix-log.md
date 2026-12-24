@@ -278,3 +278,14 @@ leaves strings alone and prints what `menukeys` finds.
 Measured after it: both full builds BUILD SUCCEEDED, 264 modules; `saltests` 777,698 checks, 0 failed; `layout549` {} everywhere; `lists549`, `buffers549`,
 `coverage549`, `check_encoding` 0; `test_translate_fit` 36 tests OK; `menukeys` 0 (before: 99); `dialogs549` exit 0 after one new double key (French copy
 window, "A&vancé...").
+
+### Round 7 (2026-12-24, at 712a5b714, reject: 3 MUST)
+
+| # | Finding | What was done |
+|---|---|---|
+| M1 MUST (4) | `menukeys` read only the arrays `MENU_TEMPLATE_ITEM`; menus built by direct calls (Git Client, Code Viewer, Markdown Viewer, SFTP) still had keys twice, and the closing report said none has | it reads the calls that add an item, submenus, the windows of the Git Client page by page, own buttons and the check box of a message box (233 different menus and rows). Negative control: 138 pairs on the texts of 712a5b714, 45 of them in the eight older languages; now 0. About 110 texts got another key. Two message boxes whose buttons the code sets by hand have their texts in a comment array beside them |
+| M2, M3 MUST (4) | About 25 labels of dialogs in the eight older languages said something else or the opposite; the dialog of *Undelete* with the state of a file | corrected |
+| SHOULD, NOTE (1-3) | about 200 single texts of dialogs in the eight older languages; the Russian name of the Enter key; a tab character instead of `\t` in one text of eight languages | corrected |
+
+Six of the longer texts did not fit any more (relayout reported them): shortened. Four dialogs had a key twice after the change: another key.
+Added: two tests that read a small source (calls, submenus, `a ? x : y`, windows with pages, own buttons, a check box); 38 tests in all.
