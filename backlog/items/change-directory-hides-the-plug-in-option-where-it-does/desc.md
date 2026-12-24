@@ -1,16 +1,16 @@
 ---
 title: Change Directory: hide "Send path directly to plugin" where it does nothing
 type: improvement
-status: open
+status: in-progress
 severity: 2
 area: panels-ui
 source: manual
 who: agent
 created: 2026-12-23
-updated: 2026-12-23
-verified: -
+updated: 2026-12-24
+verified: 2026-12-24 0523049f5
 effort: S
-feature: -
+feature: 547
 related: []
 depends-on: []
 reason: -
@@ -48,3 +48,5 @@ always disabled. A user who does not open a plug-in's file system never sees it 
 - 2026-12-23 — created (source manual)
 - 2026-12-23 — added to Decisions
 - 2026-12-23 — moved to Next position 3
+- 2026-12-24 — verified at 0523049f5: probe on the hidden desktop, build of 0523049f5: the box is visible and disabled on a disk and in an archive, enabled and working in Registry Editor and Folders panels, 9 languages, both themes
+- 2026-12-24 — run started, feature 547
