@@ -8,7 +8,7 @@ source: manual
 who: agent
 created: 2026-12-24
 updated: 2026-12-24
-verified: -
+verified: 2026-12-24 91f0775c1
 effort: L
 feature: -
 related: []
@@ -68,3 +68,4 @@ because their letters were shown wrong in the menus. The cause is gone, but the 
 - 2026-12-24 — created (source manual)
 - 2026-12-24 — added to Decisions
 - 2026-12-24 — moved to Next position 1
+- 2026-12-24 — verified at 91f0775c1: measured at 91f0775c1: the three are enabled = off; 1,369 / 1,369 / 1,394 texts missing (57,214 / 57,214 / 57,597 characters)
