@@ -61,7 +61,7 @@ MAP = {
     "FindFilesAndDirectories": ("search", "ink"), "CompareDirectories": ("item_compare", "ink"),
     "CalculateDirectorySizes": ("autosum", "ink"), "CalculateOccupiedSpace": ("data_pie", "ink"),
     "CommandShell": ("@console", "ink"), "UserMenu": ("star_line_horizontal_3", "ink"),
-    "Configuration": ("settings", "ink"), "HelpContents": ("question_circle", "blue"), "WhatIsThis": ("cursor_hover", "ink"),
+    "Configuration": ("settings", "ink"),
     # other panel
     "GoToPathFromOtherPanel": ("arrow_export_rtl", "blue"), "OpenNameInOtherPanel": ("arrow_export_ltr", "blue"),
     "FocusNameInOtherPanel": ("panel_left_expand", "blue"),

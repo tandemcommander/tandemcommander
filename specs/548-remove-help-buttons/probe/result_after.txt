@@ -1,0 +1,78 @@
+help548_probe after; english default; 2026-12-24 07:06
+DLG        select PASS        'Select' row left 72 right 74: 1@72+75 2@159+75
+DLG        unselect PASS        'Unselect' row left 72 right 74: 1@72+75 2@159+75
+DLG        copy   PASS        'Copy' row left 69 right 71: 1@69+75 2@153+75 212@237+75
+DLG        move   PASS        'Move/Rename' row left 69 right 71: 1@69+75 2@153+75 212@237+75
+DLG        rename PASS        'Quick Rename' row left 89 right 89: 1@89+75 2@177+75
+DLG        mkdir  PASS        'Create Directory' row left 89 right 89: 1@89+75 2@177+75
+DLG        attrs  PASS        'Change Attributes' row left 59 right 60: 1@59+75 2@146+75
+DLG        drive  PASS        '(C:) Drive Information' row left 173 right 174: 1@173+75 2@257+75
+DLG        case   PASS        'Change Case' row left 92 right 93: 1@92+75 2@179+75
+KEYS       F1     PASS        in a panel: no window
+KEYS       2210   PASS        no window
+KEYS       2211   PASS        no window
+KEYS       2212   PASS        no window
+KEYS       2213   PASS        no window
+core1      END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+DLG        convert PASS        'Convert' row left 71 right 72: 1@71+75 2@158+75
+DLG        filter PASS        'Filter' row left 93 right 94: 1@93+75 2@182+75
+DLG        chdir  PASS        'Change Directory' row left 114 right 114: 1@114+75 2@203+75
+DLG        pack   PASS        'Pack' row left 89 right 89: 1@89+75 2@177+75
+DLG        filelist PASS        'Make File List' row left 146 right 147: 1@146+75 2@234+75
+DLG        compare PASS        'Compare Directories' row left 213 right 11: 1@213+75
+DLG        shares PASS        'Shared Directories' row left 8 right 9: 1047@8+95 1@111+75 1048@348+75 2@432+75
+DLG        disconnect PASS        'Information' row left 229 right 11: 1@229+75
+DLG        plugins PASS        'Plugins Manager' row left 497 right 7: 1@497+75
+core2      END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+DLG        sizes  PASS        'Calculate Occupied Space' row left 153 right 153: 1@153+75
+DLG        skill  PASS        'User's Skill Level' row left 98 right 99: 1@98+75 2@185+75
+DLG        custom PASS        'Customize Toolbar' row left 546 right 8: 2747@546+75
+DLG        tasklist PASS        'Tandem Commander Task List' row left 401 right 10: 2@401+75
+DLG        editnew PASS        'Edit New File' row left 101 right 102: 1@101+75 2@188+75
+DLG        config PASS        'Configuration' row left 520 right 8: 5@520+75 2@602+75
+DLG        importsal PASS        'Import Settings from Salamander' row left 269 right 11: 1@269+75
+core3      END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+SHEET      7001   PASS        'ZIP Configuration' row left 108 right 108: 1@108+75 2@197+75 113@285+75
+SHEET      7002   NOT DRIVEN  command 7002 opened no window
+SHEET      7003   PASS        '7-Zip Configuration' row left 162 right 10: 1@162+75 2@245+75
+SHEET      7004   PASS        'Checksum Configuration' row left 63 right 63: 1@63+75 2@146+75
+SHEET      7005   PASS        'Database Viewer Configuration' row left 20 right 13: 12225@20+90 1@252+75 2@335+75
+SHEET      7006   NOT DRIVEN  command 7006 opened no window
+SHEET      7007   PASS        'File Comparator Configuration' row left 239 right 6: 1@239+75 2@320+75
+SHEET      7008   NOT DRIVEN  command 7008 opened no window
+plug1      END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+SHEET      7009   PASS        'FTP Configuration' row left 367 right 6: 1@367+75 2@448+75
+SHEET      7010   PASS        'Markdown Viewer Configuration' row left 237 right 10: 1@237+75 2@320+75
+SHEET      7011   PASS        'Portable Executable Viewer Configuration' row left 434 right 10: 8706@434+75
+SHEET      7012   PASS        'PictView Configuration' row left 260 right 6: 1@260+75 2@341+75
+SHEET      7013   NOT DRIVEN  command 7013 opened no window
+SHEET      7014   PASS        'Registry Editor Configuration' row left 249 right 15: 1@249+75 2@330+75
+SHEET      7015   PASS        'Renamer Advanced Options' row left 219 right 11: 1@219+75 2@300+75
+SHEET      7016   PASS        'SFTP Configuration' row left 381 right 10: 1@381+75 2@464+75
+plug2      END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+SHEET      7017   PASS        'UnCAB Configuration' row left 86 right 87: 1@86+75 2@168+75
+SHEET      7018   PASS        'Undelete Configuration' row left 219 right 9: 1@219+75 2@302+75
+SHEET      7019   PASS        'UnISO Configuration' row left 162 right 10: 1@162+75 2@245+75
+SHEET      7020   PASS        'Code Viewer Configuration' row left 282 right 10: 1@282+75 2@365+75
+SHEET      7021   PASS        'Git Client Options' row left 12 right 12: 101@12+102 1@324+88 2@420+88
+SHEET      7022   NOT DRIVEN  command 7022 opened no window
+SHEET      7023   NOT DRIVEN  command 7023 opened no window
+SHEET      7024   NOT DRIVEN  command 7024 opened no window
+plug3      END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+           viewer last menu - &Help: &About Code Viewer;
+WIN        viewer PASS        '...x\start\a.txt [Plain Text] - Code Viewer' 
+           internal last menu - &Options: &Configuration...; ; &Auto-Copy Selection to Clipboard;
+WIN        internal PASS        '...ocal\Temp\tc548_fix\start\a.txt - Viewer' 
+WIN        pictview PASS        '...x 4 x 16777216 colors - 100%) - PictView' 
+WIN        dbviewer PASS        '...\tc548_fix\start\d.csv - Database Viewer' 
+WIN        ABOUT  PASS        [#32770 ''] [Button id=1] Close | [Static id=271] Tandem Commander 0.6.1 (x64) | [Static id=6253] This is the latest version (checked 24. prosince 2026). | [Static id=1150] Copyright \u00A9 2026 Pavel Stupka | [Static id=1151] Copyright \u00A9 1997-2026 Open Salamander Authors | [Static id=1152] Web: | [Static id=272] tandemcommander.org | [Static id=1153] Tandem Commander is free software | [Static id=1154] Licensed under GNU General Public License version 2 or later
+WIN        VERSION PASS        [#32770 'Check for New Version'] [Static id=2477] Tandem Commander 0.6.1 is the latest version. | [Button id=1] OK
+win1       END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+WIN        comparedlg PASS        'Compare Files' row left 44 right 45: 1@44+75 2@132+75 103@221+75
+           comparator last menu - &Help: &About;
+WIN        comparator PASS        '...: b.txt - File Comparator - 1 Difference' 
+WIN        ftpconnect PASS        'Connect to FTP Server' row left 9 right 11: 572@9+75 573@92+75 574@174+75 1@372+75 575@455+75 2@537+75
+win2       END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+BAR        SAVED  PASS        stored 11,14,-1,52,53,18; saved 11,14,-1,18
+Registry: restored; identical=True; SHA-256 before BAF473EA91CFE4BD3ED9B993CF3AA7C6940364165A28B5B8EC7989D3FF7171C7 / after BAF473EA91CFE4BD3ED9B993CF3AA7C6940364165A28B5B8EC7989D3FF7171C7
+Rows: PASS 65, FAIL 0, NOT DRIVEN 7. Left running: 0; registry restored+identical: True

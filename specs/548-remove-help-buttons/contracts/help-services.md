@@ -12,4 +12,5 @@ Nothing is removed or renumbered; `LAST_VERSION_OF_SALAMANDER` stays.
 | `CGUIMenuBarAbstract::SetHelpMode` | as before |
 | `winliblt` `SetupWinLibHelp`, `HelpID` | as before (source library of plug-ins) |
 
-A place in the sources that needs one of these names carries `// help way: <reason>`; `tools/check_help_ways.py` refuses the rest.
+The headers and the library that declare these names for plug-ins are listed in `INTERFACE` of `tools/check_help_ways.py`; any other
+place that needs one of them carries `// help way: <reason>`. The check refuses the rest.

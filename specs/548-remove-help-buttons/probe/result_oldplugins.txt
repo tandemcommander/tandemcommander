@@ -1,0 +1,31 @@
+help548_probe oldplugins; english default; 2026-12-24 06:44
+SHEET      7001   FAIL        'ZIP Configuration' row left 63 right 64: 1@63+75 2@152+75 113@240+75 9@329+75 :: HELP BUTTON; the button opens nothing
+SHEET      7002   NOT DRIVEN  command 7002 opened no window
+SHEET      7003   FAIL        '7-Zip Configuration' row left 80 right 10: 1@80+75 2@162+75 9@245+75 :: HELP BUTTON; the button opens nothing
+SHEET      7004   FAIL        'Checksum Configuration' row left 21 right 23: 1@21+75 2@104+75 9@186+75 :: HELP BUTTON; the button opens nothing
+SHEET      7005   FAIL        'Database Viewer Configuration' row left 20 right 13: 12225@20+90 1@170+75 2@252+75 9@335+75 :: HELP BUTTON; the button opens nothing
+SHEET      7006   NOT DRIVEN  command 7006 opened no window
+SHEET      7007   FAIL        'File Comparator Configuration' row left 158 right 6: 1@158+75 2@239+75 9@320+75 :: HELP BUTTON; the button opens nothing
+SHEET      7008   NOT DRIVEN  command 7008 opened no window
+plug1      END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+SHEET      7009   FAIL        'FTP Configuration' row left 286 right 6: 1@286+75 2@367+75 9@448+75 :: HELP BUTTON; the button opens nothing
+SHEET      7010   PASS        'Markdown Viewer Configuration' row left 237 right 10: 1@237+75 2@320+75
+SHEET      7011   PASS        'Portable Executable Viewer Configuration' row left 434 right 10: 8706@434+75
+SHEET      7012   FAIL        'PictView Configuration' row left 179 right 6: 1@179+75 2@260+75 9@341+75 :: HELP BUTTON; the button opens nothing
+SHEET      7013   NOT DRIVEN  command 7013 opened no window
+SHEET      7014   PASS        'Registry Editor Configuration' row left 249 right 15: 1@249+75 2@330+75
+SHEET      7015   FAIL        'Renamer Advanced Options' row left 138 right 11: 1@138+75 2@219+75 9@300+75 :: HELP BUTTON; the button opens nothing
+SHEET      7016   PASS        'SFTP Configuration' row left 381 right 10: 1@381+75 2@464+75
+plug2      END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+SHEET      7017   PASS        'UnCAB Configuration' row left 86 right 87: 1@86+75 2@168+75
+SHEET      7018   FAIL        'Undelete Configuration' row left 137 right 9: 1@137+75 2@219+75 9@302+75 :: HELP BUTTON; the button opens nothing
+SHEET      7019   PASS        'UnISO Configuration' row left 162 right 10: 1@162+75 2@245+75
+SHEET      7020   PASS        'Code Viewer Configuration' row left 282 right 10: 1@282+75 2@365+75
+SHEET      7021   PASS        'Git Client Options' row left 12 right 12: 101@12+102 1@324+88 2@420+88
+SHEET      7022   NOT DRIVEN  command 7022 opened no window
+SHEET      7023   NOT DRIVEN  command 7023 opened no window
+SHEET      7024   NOT DRIVEN  command 7024 opened no window
+plug3      END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+BAR        SAVED  PASS        stored 11,14,-1,52,53,18; saved 11,14,-1,18
+Registry: restored; identical=True; SHA-256 before BAF473EA91CFE4BD3ED9B993CF3AA7C6940364165A28B5B8EC7989D3FF7171C7 / after BAF473EA91CFE4BD3ED9B993CF3AA7C6940364165A28B5B8EC7989D3FF7171C7
+Rows: PASS 12, FAIL 9, NOT DRIVEN 7. Left running: 0; registry restored+identical: True

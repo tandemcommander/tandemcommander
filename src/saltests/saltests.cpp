@@ -31009,7 +31009,7 @@ static void TestIconSet416()
             } while (FindNextFileA(h, &fd));
             FindClose(h);
             if (set == 0)
-                CHECK(themeFiles == 95); // 95 icons, light and dark
+                CHECK(themeFiles == 93); // 93 icons, light and dark
         }
     }
     nsvgDeleteRasterizer(rast);

@@ -33,7 +33,7 @@ The build does not run the generator and needs no network; the source package is
    The printed hash must equal the integrity above. Save the MIT licence text of the Fluent repository as
    `LICENSE.txt` beside `package\`.
 2. Run `python -I tools\brand\fluent-icons\gen_fluent.py %TEMP%\fluent-1.1.344` from the repository root.
-   It rewrites the 95 + 95 files and `LICENSE-fluent.txt` in `src\res\iconsets\fluent`; with the pinned package
+   It rewrites the 93 + 93 files and `LICENSE-fluent.txt` in `src\res\iconsets\fluent`; with the pinned package
    the output is byte-identical to the committed files.
 3. Run `python tools\brand\fluent-icons\check_iconset.py` (every name the program uses exists in both folders,
    no colour the image lists treat as transparent, the paths parse with the vendored nanosvg) and `saltests`

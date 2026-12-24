@@ -1,57 +1,57 @@
-help548_probe before; english default; 2026-12-24 06:05
-DLG        select FAIL        'Select' row left 29 right 30: 1@29+75 2@116+75 9@203+75 :: HELP BUTTON; the button opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK
-DLG        unselect FAIL        'Unselect' row left 29 right 30: 1@29+75 2@116+75 9@203+75 :: HELP BUTTON; the button opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK
-DLG        copy   FAIL        'Copy' row left 27 right 29: 1@27+75 2@111+75 212@195+75 9@279+75 :: HELP BUTTON; the button opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK
-DLG        move   FAIL        'Move/Rename' row left 27 right 29: 1@27+75 2@111+75 212@195+75 9@279+75 :: HELP BUTTON; the button opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK
-DLG        rename FAIL        'Quick Rename' row left 44 right 45: 1@44+75 2@132+75 9@221+75 :: HELP BUTTON; the button opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK
-DLG        mkdir  FAIL        'Create Directory' row left 44 right 45: 1@44+75 2@132+75 9@221+75 :: HELP BUTTON; the button opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK
-DLG        attrs  FAIL        'Change Attributes' row left 15 right 17: 1@15+75 2@102+75 9@189+75 :: HELP BUTTON; the button opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK
-DLG        drive  FAIL        '(C:) Drive Information' row left 131 right 132: 1@131+75 2@215+75 9@299+75 :: HELP BUTTON; the button opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK
-DLG        case   FAIL        'Change Case' row left 48 right 50: 1@48+75 2@135+75 9@222+75 :: HELP BUTTON; the button opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK
+help548_probe before; english default; 2026-12-24 07:08
+DLG        select FAIL        'Select' row left 29 right 30: 1@29+75 2@116+75 9@203+75 :: HELP BUTTON; F1 opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK; the button opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK
+DLG        unselect FAIL        'Unselect' row left 29 right 30: 1@29+75 2@116+75 9@203+75 :: HELP BUTTON; F1 opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK; the button opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK
+DLG        copy   FAIL        'Copy' row left 27 right 29: 1@27+75 2@111+75 212@195+75 9@279+75 :: HELP BUTTON; F1 opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK; the button opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK
+DLG        move   FAIL        'Move/Rename' row left 27 right 29: 1@27+75 2@111+75 212@195+75 9@279+75 :: HELP BUTTON; F1 opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK; the button opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK
+DLG        rename FAIL        'Quick Rename' row left 44 right 45: 1@44+75 2@132+75 9@221+75 :: HELP BUTTON; F1 opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK; the button opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK
+DLG        mkdir  FAIL        'Create Directory' row left 44 right 45: 1@44+75 2@132+75 9@221+75 :: HELP BUTTON; F1 opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK; the button opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK
+DLG        attrs  FAIL        'Change Attributes' row left 15 right 17: 1@15+75 2@102+75 9@189+75 :: HELP BUTTON; F1 opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK; the button opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK
+DLG        drive  FAIL        '(C:) Drive Information' row left 131 right 132: 1@131+75 2@215+75 9@299+75 :: HELP BUTTON; F1 opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK; the button opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK
+DLG        case   FAIL        'Change Case' row left 48 right 50: 1@48+75 2@135+75 9@222+75 :: HELP BUTTON; F1 opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK; the button opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK
 KEYS       F1     PASS        in a panel: no window
 KEYS       2210   FAIL        [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK
 KEYS       2211   FAIL        [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK
 KEYS       2212   FAIL        [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK
 KEYS       2213   FAIL        [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK
 core1      END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
-DLG        convert FAIL        'Convert' row left 27 right 29: 1@27+75 2@114+75 9@201+75 :: HELP BUTTON; the button opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK
-DLG        filter FAIL        'Filter' row left 50 right 49: 1@50+75 2@138+75 9@227+75 :: HELP BUTTON; the button opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK
-DLG        chdir  FAIL        'Change Directory' row left 69 right 71: 1@69+75 2@158+75 9@246+75 :: HELP BUTTON; the button opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK
-DLG        pack   FAIL        'Pack' row left 44 right 45: 1@44+75 2@132+75 9@221+75 :: HELP BUTTON; the button opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK
-DLG        filelist FAIL        'Make File List' row left 102 right 102: 1@102+75 2@191+75 9@279+75 :: HELP BUTTON; the button opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK
+DLG        convert FAIL        'Convert' row left 27 right 29: 1@27+75 2@114+75 9@201+75 :: HELP BUTTON; F1 opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK; the button opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK
+DLG        filter FAIL        'Filter' row left 50 right 49: 1@50+75 2@138+75 9@227+75 :: HELP BUTTON; F1 opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK; the button opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK
+DLG        chdir  FAIL        'Change Directory' row left 69 right 71: 1@69+75 2@158+75 9@246+75 :: HELP BUTTON; F1 opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK; the button opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK
+DLG        pack   FAIL        'Pack' row left 44 right 45: 1@44+75 2@132+75 9@221+75 :: HELP BUTTON; F1 opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK; the button opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK
+DLG        filelist FAIL        'Make File List' row left 102 right 102: 1@102+75 2@191+75 9@279+75 :: HELP BUTTON; F1 opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK; the button opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK
 DLG        compare PASS        'Compare Directories' row left 213 right 11: 1@213+75
-DLG        shares FAIL        'Shared Directories' row left 8 right 9: 1047@8+95 1@111+75 1048@264+75 2@348+75 9@432+75 :: HELP BUTTON; the button opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK
+DLG        shares FAIL        'Shared Directories' row left 8 right 9: 1047@8+95 1@111+75 1048@264+75 2@348+75 9@432+75 :: HELP BUTTON; F1 opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK; the button opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK
 DLG        disconnect PASS        'Information' row left 229 right 11: 1@229+75
-DLG        plugins FAIL        'Plugins Manager' row left 497 right 7: 1@497+75 :: HELP BUTTON; the button opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK
+DLG        plugins FAIL        'Plugins Manager' row left 497 right 7: 1@497+75 :: HELP BUTTON; F1 opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK; the button opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK
 core2      END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
-DLG        sizes  FAIL        'Calculate Occupied Space' row left 108 right 109: 1@108+75 9@197+75 :: HELP BUTTON; the button opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK
-DLG        skill  FAIL        'User's Skill Level' row left 54 right 56: 1@54+75 2@141+75 9@228+75 :: HELP BUTTON; the button opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK
-DLG        custom FAIL        'Customize Toolbar' row left 546 right 8: 2747@546+75 :: HELP BUTTON; the button opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK
-DLG        tasklist FAIL        'Tandem Commander Task List' row left 401 right 10: 9@401+75 :: HELP BUTTON; the button opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK
-DLG        editnew FAIL        'Edit New File' row left 56 right 60: 1@56+75 2@143+75 9@230+75 :: HELP BUTTON; the button opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK
-DLG        config FAIL        'Configuration' row left 438 right 8: 5@438+75 2@520+75 9@602+75 :: HELP BUTTON; the button opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK
+DLG        sizes  FAIL        'Calculate Occupied Space' row left 108 right 109: 1@108+75 9@197+75 :: HELP BUTTON; F1 opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK; the button opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK
+DLG        skill  FAIL        'User's Skill Level' row left 54 right 56: 1@54+75 2@141+75 9@228+75 :: HELP BUTTON; F1 opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK; the button opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK
+DLG        custom FAIL        'Customize Toolbar' row left 546 right 8: 2747@546+75 :: HELP BUTTON; F1 opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK; the button opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK
+DLG        tasklist FAIL        'Tandem Commander Task List' row left 401 right 10: 9@401+75 :: HELP BUTTON; F1 opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK; the button opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK
+DLG        editnew FAIL        'Edit New File' row left 56 right 60: 1@56+75 2@143+75 9@230+75 :: HELP BUTTON; F1 opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK; the button opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK
+DLG        config FAIL        'Configuration' row left 438 right 8: 5@438+75 2@520+75 9@602+75 :: HELP BUTTON; F1 opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK; the button opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK
 DLG        importsal PASS        'Import Settings from Salamander' row left 269 right 11: 1@269+75
 core3      END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
-SHEET      7001   FAIL        'ZIP Configuration' row left 63 right 64: 1@63+75 2@152+75 113@240+75 9@329+75 :: HELP BUTTON; the button opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK
+SHEET      7001   FAIL        'ZIP Configuration' row left 63 right 64: 1@63+75 2@152+75 113@240+75 9@329+75 :: HELP BUTTON; F1 opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK; the button opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK
 SHEET      7002   NOT DRIVEN  command 7002 opened no window
-SHEET      7003   FAIL        '7-Zip Configuration' row left 80 right 10: 1@80+75 2@162+75 9@245+75 :: HELP BUTTON; the button opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK
-SHEET      7004   FAIL        'Checksum Configuration' row left 21 right 23: 1@21+75 2@104+75 9@186+75 :: HELP BUTTON; the button opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK
-SHEET      7005   FAIL        'Database Viewer Configuration' row left 20 right 13: 12225@20+90 1@170+75 2@252+75 9@335+75 :: HELP BUTTON; the button opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK
+SHEET      7003   FAIL        '7-Zip Configuration' row left 80 right 10: 1@80+75 2@162+75 9@245+75 :: HELP BUTTON; F1 opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK; the button opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK
+SHEET      7004   FAIL        'Checksum Configuration' row left 21 right 23: 1@21+75 2@104+75 9@186+75 :: HELP BUTTON; F1 opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK; the button opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK
+SHEET      7005   FAIL        'Database Viewer Configuration' row left 20 right 13: 12225@20+90 1@170+75 2@252+75 9@335+75 :: HELP BUTTON; F1 opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK; the button opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK
 SHEET      7006   NOT DRIVEN  command 7006 opened no window
-SHEET      7007   FAIL        'File Comparator Configuration' row left 158 right 6: 1@158+75 2@239+75 9@320+75 :: HELP BUTTON; the button opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK
+SHEET      7007   FAIL        'File Comparator Configuration' row left 158 right 6: 1@158+75 2@239+75 9@320+75 :: HELP BUTTON; F1 opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK; the button opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK
 SHEET      7008   NOT DRIVEN  command 7008 opened no window
 plug1      END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
-SHEET      7009   FAIL        'FTP Configuration' row left 286 right 6: 1@286+75 2@367+75 9@448+75 :: HELP BUTTON; the button opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK
+SHEET      7009   FAIL        'FTP Configuration' row left 286 right 6: 1@286+75 2@367+75 9@448+75 :: HELP BUTTON; F1 opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK; the button opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK
 SHEET      7010   PASS        'Markdown Viewer Configuration' row left 237 right 10: 1@237+75 2@320+75
 SHEET      7011   PASS        'Portable Executable Viewer Configuration' row left 434 right 10: 8706@434+75
-SHEET      7012   FAIL        'PictView Configuration' row left 179 right 6: 1@179+75 2@260+75 9@341+75 :: HELP BUTTON; the button opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK
+SHEET      7012   FAIL        'PictView Configuration' row left 179 right 6: 1@179+75 2@260+75 9@341+75 :: HELP BUTTON; F1 opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK; the button opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK
 SHEET      7013   NOT DRIVEN  command 7013 opened no window
 SHEET      7014   PASS        'Registry Editor Configuration' row left 249 right 15: 1@249+75 2@330+75
-SHEET      7015   FAIL        'Renamer Advanced Options' row left 138 right 11: 1@138+75 2@219+75 9@300+75 :: HELP BUTTON; the button opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK
+SHEET      7015   FAIL        'Renamer Advanced Options' row left 138 right 11: 1@138+75 2@219+75 9@300+75 :: HELP BUTTON; F1 opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK; the button opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK
 SHEET      7016   PASS        'SFTP Configuration' row left 381 right 10: 1@381+75 2@464+75
 plug2      END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
 SHEET      7017   PASS        'UnCAB Configuration' row left 86 right 87: 1@86+75 2@168+75
-SHEET      7018   FAIL        'Undelete Configuration' row left 137 right 9: 1@137+75 2@219+75 9@302+75 :: HELP BUTTON; the button opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK
+SHEET      7018   FAIL        'Undelete Configuration' row left 137 right 9: 1@137+75 2@219+75 9@302+75 :: HELP BUTTON; F1 opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK; the button opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK
 SHEET      7019   PASS        'UnISO Configuration' row left 162 right 10: 1@162+75 2@245+75
 SHEET      7020   PASS        'Code Viewer Configuration' row left 282 right 10: 1@282+75 2@365+75
 SHEET      7021   PASS        'Git Client Options' row left 12 right 12: 101@12+102 1@324+88 2@420+88
@@ -59,6 +59,20 @@ SHEET      7022   NOT DRIVEN  command 7022 opened no window
 SHEET      7023   NOT DRIVEN  command 7023 opened no window
 SHEET      7024   NOT DRIVEN  command 7024 opened no window
 plug3      END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+           viewer last menu - &Help: &About Code Viewer;
+WIN        viewer PASS        '...x\start\a.txt [Plain Text] - Code Viewer' 
+           internal last menu - &Help: &Contents	F1; &Keyboard Shortcuts;
+WIN        internal FAIL        '...ocal\Temp\tc548_fix\start\a.txt - Viewer'  :: F1 opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK
+WIN        pictview FAIL        '...x 4 x 16777216 colors - 100%) - PictView'  :: F1 opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK
+WIN        dbviewer FAIL        '...\tc548_fix\start\d.csv - Database Viewer'  :: F1 opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK
+WIN        ABOUT  PASS        [#32770 ''] [Button id=1] Close | [Static id=271] Tandem Commander 0.6.1 (x64) | [Static id=6253] This is the latest version (checked 24. prosince 2026). | [Static id=1150] Copyright \u00A9 2026 Pavel Stupka | [Static id=1151] Copyright \u00A9 1997-2026 Open Salamander Authors | [Static id=1152] Web: | [Static id=272] tandemcommander.org | [Static id=1153] Tandem Commander is free software | [Static id=1154] Licensed under GNU General Public License version 2 or later
+WIN        VERSION PASS        [#32770 'Check for New Version'] [Static id=2477] Tandem Commander 0.6.1 is the latest version. | [Button id=1] OK
+win1       END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+WIN        comparedlg PASS        'Compare Files' row left 44 right 45: 1@44+75 2@132+75 103@221+75
+           comparator last menu - &Help: &Contents	F1; &Keyboard Shortcuts; ; &About;
+WIN        comparator FAIL        '...: b.txt - File Comparator - 1 Difference'  :: F1 opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK
+WIN        ftpconnect FAIL        'Connect to FTP Server' row left 9 right 11: 572@9+75 573@92+75 574@174+75 1@290+75 575@372+75 2@455+75 9@537+75 :: HELP BUTTON; F1 opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK; the button opens [#32770 'Help Error'] [Static id=2477] Unable to find help file. | [Button id=1] OK
+win2       END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
 BAR        SAVED  FAIL        stored 11,14,-1,52,53,18; saved 11,14,-1,52,53,18
-Registry: restored; identical=True; SHA-256 before 48E1693DFB65A23A54D86869B6BAC715329FD10773F13D77B3F5D69BA1F37B2D / after 48E1693DFB65A23A54D86869B6BAC715329FD10773F13D77B3F5D69BA1F37B2D
-Rows: PASS 18, FAIL 36, NOT DRIVEN 7. Left running: 0; registry restored+identical: True
+Registry: restored; identical=True; SHA-256 before BAF473EA91CFE4BD3ED9B993CF3AA7C6940364165A28B5B8EC7989D3FF7171C7 / after BAF473EA91CFE4BD3ED9B993CF3AA7C6940364165A28B5B8EC7989D3FF7171C7
+Rows: PASS 24, FAIL 41, NOT DRIVEN 7. Left running: 0; registry restored+identical: True

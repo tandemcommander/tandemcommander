@@ -109,6 +109,7 @@ def parse(d):
 INTENDED = {  # (module, dialog): what changed besides the Help button
     ("lang", 1050): {"dialog itself changed", "controls 11 expected, 10 found"},  # the note about the Help menu
     ("lang", 1110): {"controls 4 expected, 2 found"},  # "a comprehensive list ... in help" of the Keyboard page
+    ("lang", 2380): {"control 2387 cx: 41 -> 84", "control 2387 moved"},  # "line hints": the width of the other hint links
     ("ftp", 560): {"control 578 style: 50030000 -> 50020000"},  # the hint is no link any more, no tab stop
     ("ftp", 920): {"control 936 style: 50030000 -> 50020000"},
 }

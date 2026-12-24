@@ -1,0 +1,78 @@
+help548_probe after_czech_dark; czech dark; 2026-12-24 07:06
+DLG        select PASS        'Vybrat' row left 72 right 74: 1@72+75 2@159+75
+DLG        unselect PASS        'Zru\u0161it v\u00FDb\u011Br' row left 72 right 74: 1@72+75 2@159+75
+DLG        copy   PASS        'Kop\u00EDrov\u00E1n\u00ED' row left 69 right 71: 1@69+75 2@153+75 212@237+75
+DLG        move   PASS        'P\u0159esouv\u00E1n\u00ED/P\u0159ejmenov\u00E1n\u00ED' row left 69 right 71: 1@69+75 2@153+75 212@237+75
+DLG        rename PASS        'Rychle p\u0159ejmenovat' row left 89 right 89: 1@89+75 2@177+75
+DLG        mkdir  PASS        'Vytvo\u0159it adres\u00E1\u0159' row left 89 right 89: 1@89+75 2@177+75
+DLG        attrs  PASS        'Zm\u011Bnit atributy' row left 59 right 60: 1@59+75 2@146+75
+DLG        drive  PASS        '(C:) Informace o jednotce' row left 173 right 174: 1@173+75 2@257+75
+DLG        case   PASS        'Zm\u011Bnit mal\u00E1 a velk\u00E1 p\u00EDsmena' row left 92 right 93: 1@92+75 2@179+75
+KEYS       F1     PASS        in a panel: no window
+KEYS       2210   PASS        no window
+KEYS       2211   PASS        no window
+KEYS       2212   PASS        no window
+KEYS       2213   PASS        no window
+core1      END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+DLG        convert PASS        'P\u0159ev\u00E9st' row left 71 right 72: 1@71+75 2@158+75
+DLG        filter PASS        'Filtr' row left 93 right 94: 1@93+75 2@182+75
+DLG        chdir  PASS        'Zm\u011Bnit adres\u00E1\u0159' row left 114 right 114: 1@114+75 2@203+75
+DLG        pack   PASS        'Komprimovat' row left 89 right 89: 1@89+75 2@177+75
+DLG        filelist PASS        'Vytvo\u0159it seznam soubor\u016F' row left 146 right 147: 1@146+75 2@234+75
+DLG        compare PASS        'Porovnat adres\u00E1\u0159e' row left 197 right 11: 1@197+75
+DLG        shares PASS        'Sd\u00EDlen\u00E9 adres\u00E1\u0159e' row left 8 right 9: 1047@8+101 1@111+75 1048@348+75 2@432+75
+DLG        disconnect PASS        'Informace' row left 253 right 11: 1@253+75
+DLG        plugins PASS        'Spr\u00E1vce plugin\u016F' row left 497 right 7: 1@497+75
+core2      END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+DLG        sizes  PASS        'Vypo\u010D\u00EDtat obsazen\u00E9 m\u00EDsto' row left 153 right 153: 1@153+75
+DLG        skill  PASS        '\u00DArove\u0148 dovednost\u00ED u\u017Eivatele' row left 98 right 99: 1@98+75 2@185+75
+DLG        custom PASS        'Upravit panel n\u00E1stroj\u016F' row left 546 right 8: 2747@546+75
+DLG        tasklist PASS        'B\u011B\u017E\u00EDc\u00ED \u00FAlohy Tandem Commander' row left 401 right 10: 2@401+75
+DLG        editnew PASS        'Upravit nov\u00FD soubor' row left 101 right 102: 1@101+75 2@188+75
+DLG        config PASS        'Konfigurace' row left 558 right 8: 5@558+75 2@640+75
+DLG        importsal PASS        'Import nastaven\u00ED z programu Salamander' row left 291 right 11: 1@291+75
+core3      END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+SHEET      7001   PASS        'ZIP - Konfigurace' row left 108 right 108: 1@108+75 2@197+75 113@285+75
+SHEET      7002   NOT DRIVEN  command 7002 opened no window
+SHEET      7003   PASS        '7-Zip - Konfigurace' row left 162 right 10: 1@162+75 2@245+75
+SHEET      7004   PASS        'Kontroln\u00ED sou\u010Det - Konfigurace' row left 63 right 63: 1@63+75 2@146+75
+SHEET      7005   PASS        'Prohl\u00ED\u017Ee\u010D datab\u00E1z\u00ED - Konfigurace' row left 20 right 13: 12225@20+93 1@252+75 2@335+75
+SHEET      7006   NOT DRIVEN  command 7006 opened no window
+SHEET      7007   PASS        'Porovn\u00E1n\u00ED soubor\u016F - Konfigurace' row left 239 right 6: 1@239+75 2@320+75
+SHEET      7008   NOT DRIVEN  command 7008 opened no window
+plug1      END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+SHEET      7009   PASS        'FTP - Konfigurace' row left 367 right 6: 1@367+75 2@448+75
+SHEET      7010   PASS        'Konfigurace prohl\u00ED\u017Ee\u010De Markdown' row left 237 right 10: 1@237+75 2@320+75
+SHEET      7011   PASS        '...\u00ED\u017Ee\u010D spustiteln\u00FDch soubor\u016F - Konfigurace' row left 434 right 10: 8706@434+75
+SHEET      7012   PASS        'Prohl\u00ED\u017Ee\u010D PictView - Nastaven\u00ED' row left 260 right 6: 1@260+75 2@341+75
+SHEET      7013   NOT DRIVEN  command 7013 opened no window
+SHEET      7014   PASS        'Nastaven\u00ED Editoru registru' row left 249 right 15: 1@249+75 2@330+75
+SHEET      7015   PASS        '...omadn\u00E9 p\u0159ejmenov\u00E1n\u00ED - Pokro\u010Dil\u00E9 mo\u017Enosti' row left 219 right 11: 1@219+75 2@300+75
+SHEET      7016   PASS        'Konfigurace SFTP' row left 381 right 10: 1@381+75 2@464+75
+plug2      END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+SHEET      7017   PASS        'UnCAB - Konfigurace' row left 86 right 87: 1@86+75 2@168+75
+SHEET      7018   PASS        '...bnoven\u00ED soubor\u016F a adres\u00E1\u0159\u016F - Konfigurace' row left 219 right 9: 1@219+75 2@302+75
+SHEET      7019   PASS        'UnISO - Konfigurace' row left 162 right 10: 1@162+75 2@245+75
+SHEET      7020   PASS        'Konfigurace prohl\u00ED\u017Ee\u010De k\u00F3du' row left 282 right 10: 1@282+75 2@365+75
+SHEET      7021   PASS        'Mo\u017Enosti klienta Git' row left 12 right 12: 101@12+123 1@324+88 2@420+88
+SHEET      7022   NOT DRIVEN  command 7022 opened no window
+SHEET      7023   NOT DRIVEN  command 7023 opened no window
+SHEET      7024   NOT DRIVEN  command 7024 opened no window
+plug3      END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+           viewer last menu - &Nápověda: &O prohlížeči kódu;
+WIN        viewer PASS        '...tart\a.txt [Plain Text] - Prohl\u00ED\u017Ee\u010D k\u00F3du' 
+           internal last menu - &Možnosti: &Konfigurace...; ; &Automaticky kopírovat výběr do schránky;
+WIN        internal PASS        '...l\Temp\tc548_fix\start\a.txt - Prohl\u00ED\u017Ee\u010D' 
+WIN        pictview PASS        '...7216 barev - 100 %) - Prohl\u00ED\u017Ee\u010D PictView' 
+WIN        dbviewer PASS        '...548_fix\start\d.csv - Prohl\u00ED\u017Ee\u010D datab\u00E1z\u00ED' 
+WIN        ABOUT  PASS        [#32770 ''] [Button id=1] Zav\u0159\u00EDt | [Static id=271] Tandem Commander 0.6.1 (x64) | [Static id=6253] Toto je nejnov\u011Bj\u0161\u00ED verze (zkontrolov\u00E1no 24. prosince 2026). | [Static id=1150] Copyright \u00A9 2026 Pavel Stupka | [Static id=1151] Copyright \u00A9 1997-2026 Open Salamander Authors | [Static id=1152] Web: | [Static id=272] www.tandemcommander.org | [Static id=1153] Tandem Commander je svobodn\u00FD software | [Static id=1154] Licencov\u00E1no pod GNU General Public License verze 2 nebo nov\u011Bj\u0161\u00ED
+WIN        VERSION PASS        [#32770 'Zkontrolovat novou verzi'] [Static id=2477] Tandem Commander 0.6.1 je nejnov\u011Bj\u0161\u00ED verze. | [Button id=1] OK
+win1       END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+WIN        comparedlg PASS        'Porovn\u00E1n\u00ED soubor\u016F' row left 44 right 45: 1@44+75 2@132+75 103@221+75
+           comparator last menu - &Nápověda: &O pluginu;
+WIN        comparator PASS        '...t : b.txt - Porovn\u00E1n\u00ED soubor\u016F - 1 Rozd\u00EDl' 
+WIN        ftpconnect PASS        'P\u0159ipojen\u00ED na FTP server' row left 9 right 11: 572@9+75 573@92+80 574@174+75 1@372+75 575@455+75 2@537+75
+win2       END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+BAR        SAVED  PASS        stored 11,14,-1,52,53,18; saved 11,14,-1,18
+Registry: restored; identical=True; SHA-256 before BAF473EA91CFE4BD3ED9B993CF3AA7C6940364165A28B5B8EC7989D3FF7171C7 / after BAF473EA91CFE4BD3ED9B993CF3AA7C6940364165A28B5B8EC7989D3FF7171C7
+Rows: PASS 65, FAIL 0, NOT DRIVEN 7. Left running: 0; registry restored+identical: True

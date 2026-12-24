@@ -1,0 +1,13 @@
+help548_probe oldplugins_chm; english default; 2026-12-24 06:44
+SHEET      7001   FAIL        'ZIP Configuration' row left 63 right 64: 1@63+75 2@152+75 113@240+75 9@329+75 :: HELP BUTTON; F1 opens [#32770 'Help Error'] [Static id=2477] Unable to launch HtmlHelp. | [Button id=1] OK; the button opens [#32770 'Help Error'] [Static id=2477] Unable to launch HtmlHelp. | [Button id=1] OK
+SHEET      7002   NOT DRIVEN  command 7002 opened no window
+SHEET      7003   FAIL        '7-Zip Configuration' row left 80 right 10: 1@80+75 2@162+75 9@245+75 :: HELP BUTTON; F1 opens [#32770 'Help Error'] [Static id=2477] Unable to launch HtmlHelp. | [Button id=1] OK; the button opens [#32770 'Help Error'] [Static id=2477] Unable to launch HtmlHelp. | [Button id=1] OK
+SHEET      7004   FAIL        'Checksum Configuration' row left 21 right 23: 1@21+75 2@104+75 9@186+75 :: HELP BUTTON; F1 opens [#32770 'Help Error'] [Static id=2477] Unable to launch HtmlHelp. | [Button id=1] OK; the button opens [#32770 'Help Error'] [Static id=2477] Unable to launch HtmlHelp. | [Button id=1] OK
+SHEET      7005   FAIL        'Database Viewer Configuration' row left 20 right 13: 12225@20+90 1@170+75 2@252+75 9@335+75 :: HELP BUTTON; F1 opens [#32770 'Help Error'] [Static id=2477] Unable to launch HtmlHelp. | [Button id=1] OK; the button opens [#32770 'Help Error'] [Static id=2477] Unable to launch HtmlHelp. | [Button id=1] OK
+SHEET      7006   NOT DRIVEN  command 7006 opened no window
+SHEET      7007   FAIL        'File Comparator Configuration' row left 158 right 6: 1@158+75 2@239+75 9@320+75 :: HELP BUTTON; F1 opens [#32770 'Help Error'] [Static id=2477] Unable to launch HtmlHelp. | [Button id=1] OK; the button opens [#32770 'Help Error'] [Static id=2477] Unable to launch HtmlHelp. | [Button id=1] OK
+SHEET      7008   NOT DRIVEN  command 7008 opened no window
+plug1      END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+BAR        SAVED  PASS        stored 11,14,-1,52,53,18; saved 11,14,-1,18
+Registry: restored; identical=True; SHA-256 before BAF473EA91CFE4BD3ED9B993CF3AA7C6940364165A28B5B8EC7989D3FF7171C7 / after BAF473EA91CFE4BD3ED9B993CF3AA7C6940364165A28B5B8EC7989D3FF7171C7
+Rows: PASS 2, FAIL 5, NOT DRIVEN 3. Left running: 0; registry restored+identical: True

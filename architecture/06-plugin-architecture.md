@@ -344,6 +344,11 @@ wide function; a literal with a letter outside ASCII is `SAL_U8_LITERAL(...)`. A
 subclassed with `AttachToWindowKeepKind` / `AttachToControl`: a code-page procedure on it loses
 letters. `tools/check_cp_texts.py` and the compiler (C4995) refuse the rest.
 
+**Help (548).** The program ships no manual, so no plug-in of the tree has a Help button, a menu entry or a key for one;
+`tools/check_help_ways.py` fails the build for a new one (`// help way: <reason>` marks one that must stay). The services stay in
+the interface: `OpenHtmlHelp` opens the file named by `SetHelpFileName` when the plug-in installed it in `help\<language>`, otherwise
+it returns FALSE without a box; `OpenHtmlHelpForSalamander` always returns FALSE.
+
 **Paths over 259 bytes (113).** Up to 112 a path of a plug-in's file system and a path inside an archive had to
 fit `MAX_PATH` bytes. A plug-in now says how long a path it works with: `GetPathBufferSize()` for its file
 systems, `GetArchivePathBufferSize()` for archives (default `MAX_PATH`, at most `SAL_MAX_PATH_UTF8`; asked once

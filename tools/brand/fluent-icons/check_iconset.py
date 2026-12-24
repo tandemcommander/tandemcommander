@@ -169,8 +169,8 @@ def main():
             problems.append(msg)
         else:
             count = val
-    if count != 85:
-        problems.append("toolbar buttons with an image: %s, expected 85" % count)
+    if count != 83:
+        problems.append("toolbar buttons with an image: %s, expected 83" % count)
     for f in sorted(used - light):
         problems.append("the program uses %s, the set has no such file" % f)
     for f in sorted(light - used):
