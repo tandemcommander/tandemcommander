@@ -90,6 +90,9 @@ def pins(language, corr, target, apply_):
         new = d['new'].replace('\r', '\\r').replace('\n', '\\n').replace('\t', '\\t')
         if new == e['tr']:
             continue
+        if (e['module'], e['en']) not in cur:   # the English text changed since the review
+            print('GONE', d['id'], e['en'][:90], '->', new)
+            continue
         if zh:
             new = normalize_bracket_accel(e['en'], new)
         v = check(e['en'], new)

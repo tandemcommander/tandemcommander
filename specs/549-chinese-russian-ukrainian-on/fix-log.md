@@ -35,7 +35,20 @@
 | Notices of the settings import (`cfgimpdlg.cpp`, 500 and 1,000 bytes) and the errors of an FTP operation (200 bytes) were cut in the two languages | 3 | 2,000 / 3,000 / 600 bytes |
 | A pin of a text was used for a control with the same number: the *Close* button of an SFTP window was called "SFTP-клиент" | 5 | `merge.py` compares the English text; test in `tools/test_translate_match.py` |
 | A person's Russian text said the opposite of the English one (the comment of `hide_main_dialog` in the settings of a self-extractor), and three dialogs used one access key twice | 3 | pinned |
+| The bookmark organizer of the SFTP client: its title was the text of a menu with `&` and dots, its button the English word "Close" written in the source (all languages) | 3 | `sftp/dialogs.cpp`: `MenuTextToTitle()`, the button OK |
+| `fit.py` gave the edges of controls the English dialog keeps outside its window (FTP *Advanced options*: 588-591) a place inside when the window got wider | 4 (this item) | they stay outside; test |
+| A button drawn with an arrow (`CButton`: Find, Batch Rename, Convert, Pause, More) lost the first letters of its text: neither the merge nor the probe knew of the arrow | 4 (this item) | `fit.py` reads the calls in the sources and adds the room; `layout549.py` measures it; test |
+| The result line of *Verify checksums* stands on the place of the label and the bar it replaces: a longer label pushed it aside and left it too little room (Russian, Ukrainian, French) | 3 (this item) | two controls on one place do not push each other; test |
+| 4,700 of 6,100 Romanian texts were inherited without diacritics ("Calea sursa:") beside new ones that have them | 4 | `probe/diacritics549.py`: codex wrote the letters, an answer counts only when it is the same text without them; 3,971 rows and 35 pins corrected in place |
 | The labels of the Shift keys in the bottom bar were English in Russian and Chinese | 2 | pinned |
+| Texts written into a label at run time ("dummy" in the template) were not measured: the five names of the colours page, the two paths of an FTP operation, the result of *Verify checksums*, "Copy from current" of the FTP bookmarks were cut or ran over a neighbour (seen by the walks) | 3 (this item) | room in `src/lang/lang.rc` (410), `ftp` (750, 610), `checksum` (2000); `fit.py` keeps the width of a "dummy" label; test |
+| The last line of a text of three lines was cut at its lower edge (page *Language*): the measure forgave a quarter of a line | 3 (this item) | the full height is asked for in `fit.py` and `layout549.py`; 6 more texts found and given room |
+| The page *Language* promised that the choice also changes the "helps"; the product has none since 548 | 2 | the English text and its 11 translations |
+| Texts of closed drop-down lists were cut (seen on the picture of the FTP page *Operations*: "Запитати корист..."): the measure knew no list, and the layout took width from them for the labels. 147 rows in the eleven languages did not fit, German and Czech among them | 4 (this item) | `probe/lists549.py` measures 63 lists of the program and its plug-ins in every language; room in the resources of FTP (settings pages 339 -> 399 units, 580), the core (205, 410, 2830), PictView (*Save as*), ZIP and Batch Rename; `fit.py` takes width from a closed list only when nothing else gives room, a quarter at most; `clip549.ps1` measures them in the live windows; test |
+| Names the program understands only in English were translated by people years ago: the variables `$(ProxyHost)`, `$(Host)`, `$(Port)`, `$(FileName:20)` in the hints of Spanish, French and Romanian (who types `$(ProxyHuésped)` gets an error), the FTP commands USER, OPEN, HELP, SYST, MODE Z ("UTILISATEUR utilisateur@hôte:port") | 4 | 10 variables and 47 commands corrected by pins; `validate.py` refuses a translation whose variables differ; test in `tools/test_translate_match.py` |
+| The joined name of two columns of an FTP server listing (30 bytes) was cut in Ukrainian | 2 (this item) | "Розш"; `buffers549.py` checks it |
+| Spanish "<por defecto (ver (Configuración/..." with stray signs; the French name of the colour of an item under the mouse said "Favoris" (bookmarks) | 2 | pinned |
+| Typing errors seen on the way: Romanian "Fișer", "Crează", "disk", "potirvește", "Confirm Suprascriere"; French "troisème", "erxemple", "d'Tandem Commander"; Hungarian "az Tandem Commander-hez"; German "Klicken sie" | 1 | corrected in place |
 
 ## Room for the texts (T012)
 
@@ -49,5 +62,60 @@ the layout the merge made before (width estimated from the number of letters):
 | Chinese (Tahoma + linked font) | 31 | 0 | 0 |
 | Chinese in SimSun (a Chinese Windows) | 96 | 2 | 0 |
 
-`fit.py` works only for these three languages: the committed files of the other eight do not change. Tried on them it would lower their numbers as
-well (Czech 386 -> 30, German 554 -> 57) - an item of its own. Tests: `tools/test_translate_fit.py`.
+These numbers were measured with Microsoft Sans Serif. The live check (`clip549.ps1`, 52 findings in the first Ukrainian walk) showed that Windows
+draws the dialogs with Tahoma ("MS Shell Dlg" + `DS_SHELLFONT`), which is wider: `fit.py` and `layout549.py` now measure both, and count the arrow of
+a `CButton`. With that the three languages (Chinese also in SimSun) have 0 findings again. English itself had 5: room in `src/lang/lang.rc` and
+`codeview/lang/lang.rc2`, two texts shorter ("(manual refresh may be needed)", "Files with longer lines open as plain text.").
+
+### The eight languages that already shipped (T021, T022)
+
+The first plan left them alone. The maintainer decided on 2026-12-24 that their texts belong to this item, too. A live walk through the Czech
+windows with the layout of before confirmed the measure: 44 different texts were cut ("Domovská stránka:", "&Velikost (0 = výchozí):", ...).
+`fit.py` now works for every language. The old geometry of the eight was exactly what the merge makes from the template (0 files differ), so no hand
+work was lost.
+
+| | before | measured layout | shorter texts too |
+|---|---|---|---|
+| Czech | 151 | 8 | 0 |
+| German | 218 | 17 | 0 |
+| French | 296 | 50 | 0 |
+| Dutch | 190 | 11 | 0 |
+| Hungarian | 94 | 3 | 0 |
+| Romanian | 181 | 17 | 0 |
+| Slovak | 182 | 14 | 0 |
+| Spanish | 183 | 4 | 0 |
+
+`probe/dialogs549.py` compares every dialog of these languages with the one of 91f0775c1 (257 dialogs, 3,002 controls each): 0 lost, 0 outside, 0 new
+overlaps, 0 out of their row or order, 0 newly repeated access keys. It found one real defect on the way: in French and Russian the field of a size
+jumped behind its unit ("KB [ ]") when its column moved; now what stands behind a field stays behind it. Tests: `tools/test_translate_fit.py` (18; without the
+two rules of the walks exactly their two tests fail).
+
+## The translations read by a second reader
+
+Every machine text of the three languages was read by codex (`probe/review549.py`; the placeholders, escapes and access keys of an answer are checked
+before it is taken), a sample of its corrections by Claude: Ukrainian 2,253 corrections, Russian 898, Chinese 882. The corrections had broken the
+parting of access keys in 39 dialogs of Russian and Ukrainian; other keys were chosen, 0 dialogs repeat a key now. The 119 shortened texts of the eight
+other languages were read, too: 13 corrections taken. `agy` was at its usage limit the whole day, so the third opinion of the item's decision was not
+to be had (the decision says "where possible").
+
+`probe/terms549.py` lists one English text with several translations (2,587 short texts; 130 differ in Russian, 116 in Ukrainian, 97 in Chinese). Nearly
+all differ for a reason (a noun and a verb, a title and a button). Corrected: Ukrainian "Конвертувати" / "Перетворити" for one command, "бінарний" /
+"двійковий", "KB" / "КБ"; Chinese "其它" / "其他", "改变驱动器" / "切换驱动器", and the FTP dialog that called *Retry* "详细" ("details").
+
+## Walks through the windows
+
+`probe/run549.ps1` starts a copy of the portable build with `lang/<language>.slg` only and goes through 239 windows of the program and its 21 plug-ins
+(four processes at once), writes every text of every window, looks for "?" and boxes, and measures every control against its text (`clip549.ps1`).
+`-Points 12` / `16` gives the dialogs of that copy the font of 150 % / 200 %. In such a copy message boxes, the windows *Git Client* makes in code
+and the frame of the settings keep their size, so their CLIP lines (`#2477`, plug-in 8, `#2`) say nothing; at a real scaling Windows scales them.
+CLIP lines of FTP 588, 590 and 782 are controls the program keeps outside the window. Windows' own dialogs and the *Cancel* of a property
+sheet are in the language of Windows (Czech on this machine).
+
+### Code pages 1252 and 1250 (Windows Sandbox, `probe/sbx549.ps1`)
+
+An English Windows 11 whose system code page was set to 1252 and then to 1250, the portable Release tree, Russian, Ukrainian and Chinese. For each
+language and code page 239 windows are looked for: 0 letters lost, no "?", no box in the pictures. One row failed (Chinese, 1252, PictView
+*broken picture*: the picture was taken before the message box was open; the same row passes in the five other runs). `same546.py` between
+the two code pages: about 9,580 texts per language, the only differences are the time of the last check for a new version, the free space of the drive and the
+missing printer of the Sandbox. NOT DRIVEN there and on the host: the four plug-ins without a configuration window, folder history, PictView *page* /
+*delete* / *copy to*, two dialogs of the Registry Editor, the last FTP window (they need a real keyboard).

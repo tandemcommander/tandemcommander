@@ -12,6 +12,8 @@ Shortcut label       ``"...\\tCtrl+C"``           everything from ``\\t`` is a
                                                  key name -- never translated
 printf placeholder   ``%s %d %u %c %x %ld``      same multiset
 Escape sequence      ``\\n \\r \\t \\\\``            preserved verbatim
+Variable             ``$(FileName:20)``          same multiset: the program
+                                                 knows only the English name
 ===================  ==========================  ==========================
 
 `ImportTextArchive` accepts a translation that dropped a ``%s`` without
@@ -30,6 +32,9 @@ _PLACEHOLDER = re.compile(r"%(?:\d+\$)?[-+ #0]*\d*(?:\.\d+)?(?:hh|h|ll|l|L|z|j|t
 
 #: Two-character escape sequences as they appear literally in a .slt.
 _ESCAPE = re.compile(r"\\[nrt\\\"]")
+
+#: Variables of the program (user menu, Batch Rename, FTP scripts): a translated name would not be recognised.
+_VARIABLE = re.compile(r"\$\([^()\s]*\)")
 
 
 @dataclass
@@ -200,6 +205,11 @@ def check(english: str, translated: str) -> Result:
     tr_ph = sorted(_PLACEHOLDER.findall(translated))
     if en_ph != tr_ph:
         r.fail("placeholders", f"{en_ph} -> {tr_ph}")
+
+    en_var = sorted(_VARIABLE.findall(english))
+    tr_var = sorted(_VARIABLE.findall(translated))
+    if en_var != tr_var:
+        r.fail("variables", f"{en_var} -> {tr_var}")
 
     en_esc = sorted(_ESCAPE.findall(english))
     tr_esc = sorted(_ESCAPE.findall(translated))

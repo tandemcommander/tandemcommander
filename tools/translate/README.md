@@ -61,7 +61,7 @@ Only stage 3 runs on every build.
 | `match.py` | Entry identity: which template entry a legacy translation belongs to (see *Entry identity* below) |
 | `merge.py` | Orchestrates: template + legacy + machine → committed `.slt` |
 | `style.py` | The writing habits of the people who translated a language (colon, quotes, brackets, `ё`, apostrophe), applied to every translated row of a merge (feature 549) |
-| `fit.py` | Lays the dialogs of `FIT_LANGUAGES` out after the measured width of their texts (feature 549, see *Room for the texts*) |
+| `fit.py` | Lays the dialogs out after the measured width of their texts (feature 549, see *Room for the texts*) |
 | `relayout.py` | Refreshes only the geometry of committed files from the templates (`--module <name> --language <folder>`) |
 | `menucheck.py` | Fails when a translated menu gives two popups one caption whose English differs (feature 517) |
 
@@ -154,15 +154,17 @@ python -m translate.menucheck --templates <templates dir>
 
 ## Room for the texts
 
-The merge starts from the English geometry. For the languages of
-`FIT_LANGUAGES` (`fit.py`: Russian, Ukrainian, Chinese) each text is measured
-with GDI in the fonts and at the scalings Windows uses (Chinese also in SimSun,
-the font of a Chinese Windows); then labels grow, the fields behind them move as
-one column, notes grow downwards and a window of its own gets up to a quarter
-wider; a page of a property sheet keeps its size. What still does not fit needs a
+The merge starts from the English geometry and measures each text with GDI in
+the fonts and at the scalings Windows uses (Chinese also in SimSun, the font of a
+Chinese Windows); then labels grow, the fields behind them move as one column,
+what stood behind a field stays behind it, two controls on one place (one shown
+instead of the other) leave each other alone, a button with an arrow keeps room
+for it, notes grow downwards and a window of its own gets up to a quarter wider;
+a page of a property sheet keeps its size. What still does not fit needs a
 shorter text (a pin). `specs/549-chinese-russian-ukrainian-on/probe/layout549.py`
-measures the built modules. The other languages use the older widening
-(`layout.py`), which estimates the width from the number of letters.
+measures the built modules and must report 0 for every language. Off Windows
+nothing can be measured: the older widening (`layout.py`) estimates the width
+from the number of letters.
 
 ---
 

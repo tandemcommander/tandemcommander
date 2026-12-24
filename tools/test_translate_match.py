@@ -348,5 +348,14 @@ class MergeReportsRepeats(unittest.TestCase):
         self.assertEqual(len(cov.menu_repeats), 1)
 
 
+class Variables(unittest.TestCase):
+    def test_a_name_of_the_program_is_not_translated(self):
+        # Shipped for years (549): $(ProxyHuésped), $(NomOriginal)
+        from translate.validate import check
+        en = "You can use only $(ProxyHost) or $(Host) variables here."
+        self.assertTrue(check(en, "Lze použít jen $(Host) nebo $(ProxyHost).").ok)
+        self.assertFalse(check(en, "Sólo puede usar $(ProxyHuésped) o $(Huésped).").ok)
+
+
 if __name__ == "__main__":
     unittest.main()

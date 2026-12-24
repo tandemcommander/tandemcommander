@@ -97,3 +97,9 @@ if '--unknown' in sys.argv:
     for u in sorted(unknown, reverse=True):
         print('UNKNOWN %d bytes at most, %s:%d %s' % u)
 print(len(best), 'calls with a known buffer;', bad, 'over')
+# the panel keeps the names (and the descriptions) of the columns Name and Ext one after the other in one buffer (fileswn9.cpp)
+for a, b, size in (('IDS_COLUMN_NAME_NAME', 'IDS_COLUMN_NAME_EXT', 30), ('IDS_COLUMN_DESC_NAME', 'IDS_COLUMN_DESC_EXT', 100)):
+    for l in langs:
+        need = sum(len(text[('salamand', x)][l].encode('utf-8')) + 1 for x in (a, b))
+        if need > size:
+            print('OVER', a, '+', b, l, need, '>', size)

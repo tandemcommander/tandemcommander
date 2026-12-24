@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\mdview\mdview.atp"
 TEXTVERSION,"1.0 (x64)"
-VERSION,"1,0,0,197"
+VERSION,"1,0,0,200"
 
 [TRANSLATION]
 LANGID,1029
@@ -19,9 +19,9 @@ COMMENT,"Česká verze"
 [DIALOG 310]
 270,110,1,"Konfigurace prohlížeče Markdown"
 311,7,9,256,10,1,"Udržovat vy&kreslovací engine připravený pro okamžité zobrazení"
-3001,18,23,248,17,1,"Soubory Markdown se poté po prvním zobrazení v relaci otevírají okamžitě, za cenu malého množství paměti, která je rezervována po zbytek relace."
+3001,18,23,248,21,1,"Soubory Markdown se poté po prvním zobrazení v relaci otevírají okamžitě, za cenu malého množství paměti, která je rezervována po zbytek relace."
 312,7,45,256,10,1,"&Automatické obnovení"
-3002,18,59,248,25,1,"Každé okno Markdown Vieweru si krátce po změně souboru na disku samo znovu načte svůj soubor; pozice čtení zůstane zachována."
+3002,18,59,245,25,1,"Každé okno Markdown Vieweru si krátce po změně souboru na disku samo znovu načte svůj soubor; pozice čtení zůstane zachována."
 1,158,89,50,14,0,"OK"
 2,213,89,50,14,1,"Zrušit"
 

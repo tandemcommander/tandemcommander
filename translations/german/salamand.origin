@@ -1319,7 +1319,7 @@
 "DIALOG:6262:6285": "machine",
 "DIALOG:6286:#caption": "machine",
 "DIALOG:6286:6235": "human",
-"DIALOG:6286:6287": "machine",
+"DIALOG:6286:6287": "human",
 "DIALOG:6286:6288": "human",
 "DIALOG:6286:6289": "skip",
 "DIALOG:6306:#caption": "machine",

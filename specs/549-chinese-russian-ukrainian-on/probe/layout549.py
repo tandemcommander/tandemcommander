@@ -5,7 +5,8 @@
 For each dialog of each module (tandemcommander + plug-ins) the font of the dialog is made at each display scaling, the
 units are computed as Windows does, and each text is compared with its control: one line against the width, a text that
 may wrap against the height it needs (DrawText). OVERLAP: two controls that touch each other here and not in English.
-A finding is counted once per control, with the worst scaling.
+A finding is counted once per control, with the worst scaling. A control parked outside its window (FTP keeps some that
+nobody sees) is left out; a button the program draws with an arrow (CButton) needs 14 pixels more.
 """
 import ctypes, glob, json, os, struct, sys
 from ctypes import wintypes as w
@@ -96,7 +97,22 @@ def parse(t):
     return title, face, pt, weight, cx, cy, out
 
 
-def judge(d, dpis, face_over):
+def arrow_ids(module):
+    """The ids of the buttons of a module that the program draws with an arrow behind the text."""
+    sys.path.insert(0, os.path.join(REPO, 'tools'))
+    from pathlib import Path
+    from translate import fit
+    src = Path(REPO) / 'src' if module == 'salamand' else Path(REPO) / 'src/plugins' / module
+    ids = {'IDOK': 1}
+    for h in src.glob('**/*.rh*'):
+        ids.update((m[1], int(m[2])) for m in fit._DEFINE.finditer(h.read_text(encoding='utf-8-sig', errors='replace')))
+    return {ids[s] for s in fit.arrow_buttons(src) if s in ids}
+
+
+REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), *['..'] * 3))
+
+
+def judge(d, dpis, face_over, arrows=()):
     title, face, pt, weight, cx, cy, ctl = d
     bad = {}
     for dpi in dpis:
@@ -105,7 +121,7 @@ def judge(d, dpis, face_over):
         Y = lambda v: (v * by * 2 + 8) // 16
         sc = dpi / 96
         for n, (id_, cls, st, x, y, a, b, t) in enumerate(ctl):
-            if not t.strip() or not st & 0x10000000:
+            if not t.strip() or not st & 0x10000000 or x >= cx:
                 continue
             W, H = X(x + a) - X(x), Y(y + b) - Y(y)
             c = cls if isinstance(cls, int) else {'BUTTON': 0x80, 'STATIC': 0x82}.get(cls.upper(), 0)
@@ -115,10 +131,9 @@ def judge(d, dpis, face_over):
                 np = 0x800 if st & 0x80 else 0
                 if ty in (0, 1, 2) and not st & 0xC000:
                     mw, mh = draw(t, W, 0x10 | np)
-                    line = draw('Xg', W, 0)[1]
                     if mw > W:
                         kind, need, have = 'WIDE', mw, W
-                    elif mh > H + line // 4:
+                    elif mh > H:
                         kind, need, have = 'TALL', mh, H
                 elif ty in (0xB, 0xC) or st & 0xC000:
                     mw, mh = draw(t, W, 0x20 | np)
@@ -127,7 +142,7 @@ def judge(d, dpis, face_over):
             elif c == 0x80:
                 ty = st & 0xF
                 if ty in (0, 1):
-                    pad = int(6 * sc)
+                    pad = int((6 + 14 * (id_ in arrows)) * sc)
                 elif ty == 7:
                     pad = int(16 * sc)
                 elif ty in (2, 3, 4, 5, 6, 9):
@@ -138,7 +153,7 @@ def judge(d, dpis, face_over):
                     mw, mh = draw(t, W - pad, 0x10)
                     if mw > W - pad:
                         kind, need, have = 'WIDE', mw + pad, W
-                    elif mh > H + 2:
+                    elif mh > H:
                         kind, need, have = 'TALL', mh, H
                 else:
                     mw, _ = draw(t, W, 0x20)
@@ -183,10 +198,11 @@ if __name__ == '__main__':
                 print('MISSING', f); continue
             name = 'salamand' if os.path.dirname(m) == root.rstrip('/\\') or m == mods[0] else os.path.basename(os.path.dirname(m))
             base = dict(dialogs(en))
+            arrows = arrow_ids(name)
             for i, d in dialogs(f):
                 nd += 1; nc += len(d[6])
-                eb = judge(base[i], dpis, None) if i in base else {}
-                for n, (kind, q, need, have, dpi, id_, t, r) in judge(d, dpis, face).items():
+                eb = judge(base[i], dpis, None, arrows) if i in base else {}
+                for n, (kind, q, need, have, dpi, id_, t, r) in judge(d, dpis, face, arrows).items():
                     res[l].append(dict(module=name, dialog=i, id=id_, index=n, kind=kind, ratio=round(q, 3), need=need, have=have, dpi=dpi, text=t, en=base[i][6][n][7], rect=r, english_too=n in eb))
                 eo = overlaps(base[i])
                 for p, q2 in overlaps(d) - eo:

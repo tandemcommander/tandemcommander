@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\mdview\mdview.atp"
 TEXTVERSION,"1.0 (x64)"
-VERSION,"1,0,0,197"
+VERSION,"1,0,0,200"
 
 [TRANSLATION]
 LANGID,1043
@@ -13,15 +13,15 @@ COMMENT,"Nederlandse versie"
 220,60,1,"Zoeken"
 3000,7,9,60,8,1,"Zoek&tekst:"
 301,7,21,206,12,1,""
-1,108,40,53,14,1,"Volge&nde zoeken"
-2,163,40,50,14,1,"Annuleren"
+1,102,40,62,14,1,"Volge&nde zoeken"
+2,166,40,50,14,1,"Annuleren"
 
 [DIALOG 310]
 270,110,1,"Configuratie Markdown-viewer"
 311,7,9,256,10,1,"Houd de weergave-engine &klaar voor directe weergave"
-3001,18,23,248,17,1,"Markdown-bestanden openen dan na de eerste weergave direct; tot het einde van de sessie blijft wat geheugen bezet."
+3001,18,23,245,17,1,"Markdown-bestanden openen dan na de eerste weergave direct; tot het einde van de sessie blijft wat geheugen bezet."
 312,7,45,256,10,1,"&Automatisch vernieuwen"
-3002,18,59,248,25,1,"Elk Markdown Viewer-venster leest het bijbehorende bestand kort nadat het bestand op de schijf is gewijzigd opnieuw in; de leespositie blijft behouden."
+3002,18,59,245,25,1,"Elk Markdown Viewer-venster leest het bijbehorende bestand kort nadat het bestand op de schijf is gewijzigd opnieuw in; de leespositie blijft behouden."
 1,158,89,50,14,0,"OK"
 2,213,89,50,14,1,"Annuleren"
 

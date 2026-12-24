@@ -22,7 +22,7 @@ what DeepL does not cover by Claude, codex and agy with the best one chosen; a l
 **Testing**: saltests (plural rule), Python tests of the tools, `probe/layout549.py` (all dialogs measured), the window probe of 546 with
 the real languages on the hidden desktop and in Windows Sandbox (code pages 1250, 1252)
 **Target Platform**: Windows 11+
-**Constraints**: plug-in interface unchanged; the texts of the eight shipped languages unchanged
+**Constraints**: plug-in interface unchanged; the texts people wrote in the eight shipped languages keep their meaning (FR-014)
 **Scale/Scope**: 3 languages x 22 modules, 8,839 texts each, 262 dialog templates
 
 ## Constitution Check

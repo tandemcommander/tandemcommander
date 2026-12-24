@@ -129,7 +129,7 @@ BEGIN
     LTEXT           "Larger files are shown as plain text.", IDC_STATIC_7, 155, 61, 138, 8
     LTEXT           "&Maximum line length:", IDC_STATIC_8, 7, 77, 90, 8
     EDITTEXT        IDC_CFG_MAXLINE, 110, 75, 40, 12, ES_AUTOHSCROLL | ES_NUMBER
-    LTEXT           "Files with longer lines are shown as plain text.", IDC_STATIC_9, 155, 77, 138, 8
+    LTEXT           "Files with longer lines open as plain text.", IDC_STATIC_9, 155, 77, 143, 8
     LTEXT           "&Viewer limit (MB):", IDC_STATIC_10, 7, 93, 90, 8
     EDITTEXT        IDC_CFG_VIEWLIMIT, 110, 91, 40, 12, ES_AUTOHSCROLL | ES_NUMBER
     LTEXT           "Larger files open in the built-in viewer.", IDC_STATIC_11, 155, 93, 138, 8

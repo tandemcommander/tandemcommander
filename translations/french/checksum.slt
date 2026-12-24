@@ -12,12 +12,12 @@ COMMENT,"Version française"
 [DIALOG 1000]
 344,84,1,"Calcul des checksums"
 1001,5,5,334,54,0,"List1"
-1007,5,68,43,8,1,"Calcul en cours:"
-1006,50,68,105,8,0,"Progress1"
-1002,162,65,55,14,1,"Con&figurer..."
-1003,223,65,58,14,1,"&Sauvegarder..."
+1007,5,68,54,8,1,"Calcul en cours:"
+1006,77,68,84,8,0,"Progress1"
+1002,163,65,55,14,1,"Con&figurer..."
+1003,223,65,55,14,1,"&Sauvegarder..."
 1004,284,65,55,14,1,"&Arrêter"
-1005,5,68,48,8,1,"astuce presse-papier"
+1005,5,68,70,8,1,"astuce presse-papier"
 
 [DIALOG 1001]
 189,109,1,"Configuration du Checksum"
@@ -31,13 +31,13 @@ COMMENT,"Version française"
 2,97,88,50,14,1,"Annuler"
 
 [DIALOG 2000]
-260,84,1,""
-1001,5,5,250,54,0,"List1"
-1007,5,68,35,8,1,"Vérification:"
-1006,42,68,101,8,0,"Progress1"
-2002,5,68,140,8,1,""
-2001,149,65,50,14,1,"&Cibler"
-1004,205,65,50,14,1,"&Arrêt"
+290,84,1,""
+1001,5,5,280,54,0,"List1"
+1007,5,68,41,8,1,"Vérification:"
+1006,48,68,125,8,0,"Progress1"
+2002,5,68,170,8,1,""
+2001,179,65,50,14,1,"&Cibler"
+1004,235,65,50,14,1,"&Arrêt"
 
 [STRINGTABLE 0]
 1,1,"Somme de contrôle"

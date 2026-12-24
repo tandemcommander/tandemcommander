@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\uniso\uniso.atp"
 TEXTVERSION,"1.37 (x64)"
-VERSION,"1,3,7,199"
+VERSION,"1,3,7,200"
 
 [TRANSLATION]
 LANGID,1038
@@ -10,13 +10,13 @@ WEB,"www.tandemcommander.org"
 COMMENT,"Magyar változat"
 
 [DIALOG 1200]
-220,83,1,"UnISO beállítás"
-1201,8,11,208,10,1,"Í&rásvédett attribútum törlése archívumból másoláskor"
-1202,8,23,208,10,1,"Menetek mutatá&sa mappaként (minden menet hozzáférhető)"
-1203,8,35,127,10,1,"&Boot lemez mutatása fájlként"
-3000,2,58,216,1,1,""
-1,108,64,50,14,0,"OK"
-2,163,64,50,14,1,"Mégse"
+228,83,1,"UnISO beállítás"
+1201,8,11,188,10,1,"Í&rásvédett attribútum törlése archívumból másoláskor"
+1202,8,23,211,10,1,"Menetek mutatá&sa mappaként (minden menet hozzáférhető)"
+1203,8,35,108,10,1,"&Boot lemez mutatása fájlként"
+3000,2,58,224,1,1,""
+1,116,64,50,14,0,"OK"
+2,171,64,50,14,1,"Mégse"
 
 [STRINGTABLE 0]
 1000,1,"UnISO-ról”"

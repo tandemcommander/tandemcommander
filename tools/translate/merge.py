@@ -340,7 +340,7 @@ def build_slt(
 
         # Grow controls the translation outgrew, before the accelerator check.
         if section.kind == "DIALOG":
-            changed = fit_dialog(section, kinds, language.folder)  # feature 549, only for its languages
+            changed = fit_dialog(section, kinds, language.folder)  # feature 549; None = nothing can be measured here
             cov.widened += len(widen(section, classes)) if changed is None else changed
 
         # Windows cycles between controls that share an accelerator instead of

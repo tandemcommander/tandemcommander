@@ -27,7 +27,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | Build, signing, installer, winget, CI | 002, 050, 072, 077, 080, 091, 428, 441, 443, 447, 456, 496, 535 |
 | Backlog and project tooling | 242, 243, 247, 265, 342, 344, 371, 411, 412, 414, 415, 419, 426, 429, 435, 437, 438, 439, 470 |
 | Releases and pre-release reviews | 056, 068, 243, 343, 533 |
-| Translations (pipeline, policy, pins) | 038, 039, 055, 409, 462 (Git terminology, access-key clashes), 517 (popup and string identity, menu check); string additions in 084, 101, 106, 123, 420, 421 |
+| Translations (pipeline, policy, pins) | 038, 039, 055, 409, 462 (Git terminology, access-key clashes), 517 (popup and string identity, menu check), 549 (Chinese, Russian, Ukrainian; layout measured with the real fonts, plural rule, Chinese access keys); string additions in 084, 101, 106, 123, 420, 421 |
 | Rebrand, identity | 046 |
 | Encoding: UTF-8 / WTF-8 contracts, names, dialogs, titles | 052, 058, 066, 068, 069, 075, 092, 093, 100, 101, 121, 248, 256, 261, 264, 283, 289, 300, 379, 381, 397, 398, 445, 446, 453, 464, 465, 519, 520, 521, 522, 526, 527, 530, 546 |
 | Long paths, buffers | 088, 095, 097, 098, 121, 251, 259, 270, 274, 276, 280, 286, 291, 293, 295, 298, 299, 301, 304, 305, 311, 315, 380, 386, 389, 392, 468, 469, 498, 516, 518, 523 (whole-program regression suite), 524, 525, 528, 529, 542, 545 |
@@ -10296,3 +10296,16 @@ a few early ones are out of sequence).
     every time and makes a language module again when the tool is newer.
   - From backlog item `help-buttons-lead-nowhere-because-no-manual-is-shipped`. Probe `help548_probe.ps1` 41 rows FAIL before, 65 PASS / 0 FAIL after in
     English, German and Czech dark; `dlgdiff548.py` compares all 2,315 compiled dialogs: 909 lost only the button; two reviews.
+- 549-chinese-russian-ukrainian-on: Simplified Chinese, Russian and Ukrainian were switched off with 1,400 texts missing and more that said something
+  else - now all 11 languages are complete, built and offered. Texts: DeepL with a description of the place, read by codex, corrected and written by Claude,
+  plurals by hand (`--journal` of `translate.merge` keeps every answer: two languages at once ended with HTTP 429 and lost paid characters).
+  **Layout**: `tools/translate/fit.py` measures every text in the font Windows really draws ("MS Shell Dlg" + `DS_SHELLFONT` = Tahoma, on a Chinese
+  Windows SimSun) and moves the controls; it works for every language, since the eight that already shipped had 94 to 296 cut texts each. A text the
+  program writes into a control stands as "dummy" in the template and keeps the room of the English layout; a closed drop-down list gives its width up last. Check new
+  texts with `probe/layout549.py` (compiled dialogs), `probe/lists549.py` (closed lists: name a new one there) and `probe/buffers549.py` (fixed buffers:
+  Cyrillic takes two bytes a letter; one such buffer crashed the first start). **Plurals**: in a Russian or Ukrainian program a Cyrillic plural text takes its form
+  by the last digits (`salplural.h`: 21 as 1, 22 as 2). **Chinese access keys** are `文本(&F)`, made and parted by the tools. A pin of a symbol hits every
+  control of that name (`IDC_STATIC_1`): inherited human texts are corrected in the `.slt`, machine texts by pins; never `sed -i` a `.slt` (CRLF). Romanian
+  got its diacritics back (3,971 texts). Not covered: message boxes and *Cancel* of a property sheet are in the language of Windows; the engine texts of
+  PictView and the section names of PE Viewer are English in every language. From backlog item `chinese-russian-and-ukrainian-are-switched-on-again`.
+  Probes `run549.ps1` (239 windows a language) and `sbx549.ps1` (code pages 1252, 1250); @REVIEWS@.

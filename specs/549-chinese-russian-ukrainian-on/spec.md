@@ -36,6 +36,10 @@
 - Q: "21 files" in Russian and Ukrainian takes the form of "1 file" (21 файл, 22 файла); the program picks the form by "up to 1 / up to 4 / more" and shows "21 файлов". Is that changed? → A: yes, the program picks the form by the rule of the language for these two; other languages keep theirs (autonomous run: item, "plural forms are right")
 - Q: Does the installer offer the three languages, too? → A: Russian and Ukrainian, for which the installer tool brings its texts, are added to its languages; Chinese only if the tool brings them - Romanian is missing there for the same reason (autonomous run: item, conservative)
 - Q: What do readers of the texts correct? → A: another meaning, a wrong or inconsistent term, a text left in English, a grammar error, a broken plural; style is left alone (autonomous run: conservative)
+- Q: 386 texts of the shipped Czech translation (and hundreds in the other seven) have less room than they need. Whose work is that? → A: this item's:
+  "if something is not right, solve it all now within this item, Czech too". What people translated keeps its meaning; a text is shortened only where
+  no room can be made; defects of texts found on the way in a shipped language are corrected here too, whatever their severity (**the maintainer's
+  decision of 2026-12-24**, `CLAUDE.local.md`; it replaces the first form of FR-014 and SC-006)
 - Q: Which plug-ins count? → A: the 21 that are on in `plugins.cfg` (the maintainer's decision, item Decisions)
 
 ## User Scenarios & Testing *(mandatory)*
@@ -141,7 +145,10 @@ Whoever reads the documentation learns the right number of languages.
 - **FR-012**: What the program shows about the origin of a translation MUST stay true.
 - **FR-013**: `README.md`, `CLAUDE.md`, the architecture documents, the comments of `languages.cfg` and the installer MUST name the shipped
   languages right.
-- **FR-014**: The eight languages that ship today MUST NOT change, except where a defect found here is common to all.
+- **FR-014**: The texts of the eight languages that ship today MUST have the room they need, too (FR-008 for all eleven languages): room is made by the
+  layout first; a text is shortened only where no room can be made, and keeps the meaning people gave it. Nothing in their dialogs MUST be lost,
+  covered, moved out of its dialog or out of its row; access keys MUST NOT repeat where they did not before. Defects of their texts found on the
+  way MUST be corrected.
 
 ### Key Entities
 
@@ -156,10 +163,10 @@ Whoever reads the documentation learns the right number of languages.
 - **SC-001**: 0 texts without a translation or a recorded reason in the three languages (before: about 1,370 in each).
 - **SC-002**: 11 of 11 translated languages ship (before: 8), or the closing report names the one that does not and why.
 - **SC-003**: 0 windows with a lost letter in the three languages under both code pages.
-- **SC-004**: 0 dialog texts of the three languages cut or crossing a neighbour where the English or a shipped language does not have the same defect; the
-  common ones are listed.
+- **SC-004**: 0 dialog texts of the three languages (and of English) cut or crossing a neighbour.
 - **SC-005**: 100 % of the texts read against their English; every wrong meaning found is corrected.
-- **SC-006**: the shipped eight languages have the same texts as before, except for the changes named in the fix log.
+- **SC-006**: 0 dialog texts without room at 96, 120, 144 and 192 DPI in each of the eight shipped languages (before: 94 to 296 in each); 0 controls
+  lost, covered, outside or in another order than before; every changed text is named by a pin.
 
 ## Assumptions
 

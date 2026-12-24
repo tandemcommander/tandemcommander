@@ -61,11 +61,13 @@ class Fit(unittest.TestCase):
         def section():
             return Section(kind="DIALOG", number=1, rows=[
                 Row(numbers=[100, 60, 1], text="T"), Row(numbers=[1, 5, 5, 90, 12, 1], text="Довольно длинный флажок"),
-                Row(numbers=[2, 25, 40, 50, 14, 1], text="OK"), Row(numbers=[3, 5, 30, 90, 1, 1], text="")])
-        kinds = fit.Controls([K("check"), K("push"), K("line")])
+                Row(numbers=[2, 25, 40, 50, 14, 1], text="OK"), Row(numbers=[3, 5, 30, 90, 1, 1], text=""),
+                Row(numbers=[4, 104, 5, 30, 12, 1], text="Отложено за пределами окна")])  # a control nobody sees
+        kinds = fit.Controls([K("check"), K("push"), K("line"), K("check")])
         d = fit.lay_out(section(), kinds, FACE)
         self.assertGreater(d.width, 100)
-        self.assertTrue(all(d.fits(b) for b in d.boxes))
+        self.assertTrue(all(d.fits(b) for b in d.boxes[:3]))
+        self.assertEqual((d.boxes[3].x - d.width, d.boxes[3].cx), (4, 30))
         self.assertAlmostEqual(d.boxes[1].x + 25, d.width / 2, delta=1)
         self.assertEqual(d.boxes[2].right, d.width - 5)
         kinds.child = True
@@ -82,9 +84,68 @@ class Fit(unittest.TestCase):
         self.assertEqual((d.boxes[1].right, d.boxes[2].x), (90, 92))
         self.assertLess(d.boxes[0].cx, 70)
 
-    def test_only_its_languages(self):
-        s = Section(kind="DIALOG", number=1, rows=[])
-        self.assertIsNone(fit.fit_dialog(s, {}, "german"))
+    def test_label_alone_in_its_column_starts_further_left(self):
+        s = Section(kind="DIALOG", number=1, rows=[
+            Row(numbers=[200, 60, 1], text="T"), Row(numbers=[1, 5, 5, 40, 8, 1], text="Цвет"),
+            Row(numbers=[2, 110, 5, 40, 8, 1], text="Цвет выбранного текста"), Row(numbers=[3, 152, 3, 44, 14, 1], text="text")])
+        kinds = fit.Controls([K("text"), K("text"), K("push")])
+        kinds.child = True
+        d = fit.lay_out(s, kinds, FACE)
+        self.assertTrue(d.fits(d.boxes[1]))
+        self.assertEqual((d.boxes[0].x, d.boxes[1].right, d.boxes[2].x), (5, 150, 152))
+
+    def test_a_text_that_got_its_room_keeps_it(self):
+        s = Section(kind="DIALOG", number=1, rows=[
+            Row(numbers=[195, 60, 1], text="T"), Row(numbers=[2, 60, 5, 30, 12, 1], text="Versteckt"),
+            Row(numbers=[3, 110, 5, 60, 12, 1], text="Komprimiert"), Row(numbers=[1, 16, 5, 42, 12, 1], text="Schreibgeschützt")])
+        kinds = fit.Controls([K("check"), K("check"), K("check")])
+        kinds.child = True
+        d = fit.lay_out(s, kinds, FACE)
+        self.assertEqual([d.fits(b) for b in d.boxes], [True] * 3)
+
+    def test_controls_on_one_place_do_not_push_each_other(self):
+        _, left, b = dialog([(5, 68, 20, 8, "Проверяется файл:"), (27, 68, 116, 8), (5, 68, 140, 8)],  # the result line
+                            [K("text", True), K("other"), K("text", True)])  # is shown instead of the other two
+        self.assertFalse(left)
+        self.assertGreater(b[1].x, b[0].right)
+        self.assertEqual((b[2].x, b[2].cx), (5, 140))
+
+    def test_what_stands_behind_a_field_stays_behind_it(self):
+        _, left, b = dialog([(5, 5, 90, 12, "Короткий флажок:"), (100, 5, 28, 12), (132, 7, 14, 8, "КБ"),
+                             (5, 20, 90, 12, "Довольно длинный флажок с полем справа:"), (100, 20, 28, 12)],
+                            [K("check"), K("edit"), K("text", True), K("check"), K("edit")], (240, 100))
+        self.assertFalse(left)
+        self.assertEqual(b[1].x, b[4].x)
+        self.assertGreater(b[1].x, 132)
+        self.assertGreaterEqual(b[2].x, b[1].right)
+
+    def test_a_text_of_the_program_keeps_its_room(self):
+        _, left, b = dialog([(3, 20, 60, 8, "Примечание: неопределенный выбор = не учитывается"), (100, 20, 90, 8, "dummy")],
+                            [K("text"), K("right", True)])
+        self.assertEqual([x.row for x in left], [1])
+        self.assertEqual(b[1].cx, 90)
+
+    def test_a_closed_list_gives_up_its_width_last(self):
+        kinds = fit.Controls([K("text"), K("combo", closed="IDC_LIST"), K("edit")])
+        kinds.child = True
+        for text, width in (("Label:", 90), ("A longer label:", 68)):
+            s = Section(kind="DIALOG", number=100, rows=[Row(numbers=[130, 100, 1], text="Title"),
+                                                         Row(numbers=[1, 5, 5, 28, 8, 1], text=text),
+                                                         Row(numbers=[2, 35, 3, 90, 60, 1], text=""),
+                                                         Row(numbers=[3, 35, 20, 90, 12, 1], text="")])
+            d = fit.lay_out(s, kinds, FACE)
+            self.assertGreaterEqual(d.boxes[1].cx, width)
+            self.assertEqual(d.boxes[1].cx < 90, text != "Label:")
+
+    def test_the_name_of_a_closed_list(self):
+        self.assertEqual(fit._kind("    COMBOBOX        IDC_LIST,3,13,136,88,CBS_DROPDOWNLIST | WS_TABSTOP").closed, "IDC_LIST")
+        self.assertEqual(fit._kind("    COMBOBOX        IDC_LIST,3,13,136,88,CBS_DROPDOWN | WS_TABSTOP").closed, "")
+
+    def test_every_language_is_laid_out(self):
+        s = Section(kind="DIALOG", number=1, rows=[Row(numbers=[100, 60, 1], text="T"), Row(numbers=[1, 5, 5, 20, 8, 1], text="Größerer Text")])
+        kinds = fit.Controls([K("text")])
+        self.assertEqual(fit.fit_dialog(s, {1: kinds}, "german"), 1)
+        self.assertGreater(s.rows[1].numbers[3], 20)
 
     def test_kinds_skip_comments(self):
         with tempfile.TemporaryDirectory() as t:
@@ -95,6 +156,18 @@ class Fit(unittest.TestCase):
                                        '*/    CONTROL "",3,\n        "Static",SS_ETCHEDHORZ,1,1,9,1\n    CONTROL "c",4,"Button",'
                                        'BS_AUTOCHECKBOX,1,1,9,9\nEND\n', encoding="utf-8")
             self.assertEqual([k.name for k in fit.load_kinds(p)[10]], ["text", "line", "check"])
+
+    def test_button_with_an_arrow(self):
+        with tempfile.TemporaryDirectory() as t:
+            p = Path(t) / "lang"
+            p.mkdir()
+            (p / "lang.rh").write_text("#define IDD_A 10\n", encoding="utf-8")
+            (p / "lang.rc").write_text('IDD_A DIALOGEX 0, 0, 9, 9\nBEGIN\n    DEFPUSHBUTTON "a, b",IDOK,1,1,9,8\n'
+                                       '    PUSHBUTTON "x",IDB_X,2,1,1,9,8\n    PUSHBUTTON "y",IDB_Y,2,1,1,9,8\nEND\n', encoding="utf-8")
+            (Path(t) / "a.cpp").write_text("OK = new CButton(HWindow, IDOK, BTF_DROPDOWN);\n// new CButton(HWindow, IDB_Y, BTF_DROPDOWN);\n"
+                                           "SalGUI->AttachButton(HWindow, IDB_X, BTF_MORE | BTF_CHECKBOX);\n", encoding="utf-8")
+            self.assertEqual([k.arrow > 0 for k in fit.load_kinds(p)[10]], [True, True, False])
+        self.assertGreater(fit.need_width("Поиск", "push", FACE, 16), fit.need_width("Поиск", "push", FACE))
 
 
 if __name__ == "__main__":

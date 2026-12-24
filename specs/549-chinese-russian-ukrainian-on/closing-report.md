@@ -1,0 +1,82 @@
+# Closing report - 549-chinese-russian-ukrainian-on
+Backlog item: chinese-russian-and-ukrainian-are-switched-on-again - Chinese, Russian and Ukrainian are complete, tested and switched on again
+Outcome: closed
+
+## What changed
+
+- Simplified Chinese, Russian and Ukrainian are built, shipped and offered by the program and its installer: 11 languages, each with all texts of the
+  program and its 21 plug-ins (7,658 texts a language).
+- Texts of all eleven languages were measured in the fonts Windows draws them with; none is cut any more. The eight languages that already shipped had 94 to 296
+  cut texts each (the maintainer's decision of 2026-12-24: corrected here, too). The dialogs are laid out by `tools/translate/fit.py`; some got more room.
+- Russian and Ukrainian numbers take the right form of a word (21 файл, 22 файла, 25 файлов): `src/common/salplural.h`.
+- Chinese access keys have the usual form `文本(&F)`.
+- Buffers that were too small for Cyrillic texts are larger; one of them ended the first start in Russian or Ukrainian with a crash.
+- Romanian texts have their diacritics; typing errors in Romanian, French, Hungarian, German and Spanish are corrected.
+
+### Where the texts come from (7,658 a language)
+
+| | people (inherited) | DeepL | codex | Claude | the better of Claude and codex | pins of earlier features |
+|---|---|---|---|---|---|---|
+@SOURCES@
+
+"codex" are DeepL's texts it corrected as a second reader and texts DeepL left in English. `agy` was at its usage limit the whole day, so two instead of three
+opinions were compared (the decision says "where possible").
+
+### CHANGELOG entry (no `[Unreleased]` section exists - for the maintainer to add)
+
+- **Simplified Chinese, Russian and Ukrainian are back** (feature 549): the program, its 21 plug-ins and the installer are complete in these
+  languages, 11 besides English in all. Numbers take the right form of a word in Russian and Ukrainian, Chinese menus have their access keys in the
+  usual form.
+- **Texts are no longer cut in translated windows** (feature 549): in Czech, German, French, Dutch, Hungarian, Romanian, Slovak and Spanish 94 to 296
+  texts of dialogs, among them the values of drop-down lists, did not fit their place. All windows were measured and laid out again. Romanian has
+  its diacritics.
+
+## Measurements (before / after)
+
+| What | Before | After |
+|---|---|---|
+| texts without a translation: Chinese / Russian / Ukrainian | 1,369 / 1,369 / 1,394 | 0 / 0 / 0 |
+| old translations of another meaning (string slots used again) | 29 | 0 |
+| `probe/layout549.py`, texts that do not fit (257 dialogs, 3,002 controls, 96-192 DPI): Russian / Ukrainian / Chinese in SimSun | 404 / 473 / 96 | 0 |
+| the same: cs / de / fr / nl / hu / ro / sk / es | 151 / 218 / 296 / 190 / 94 / 181 / 182 / 183 | 0 |
+| `probe/lists549.py`, texts of 63 closed lists, 11 languages | 147 found by its first, smaller version | 0 |
+| `probe/buffers549.py`, 789 calls with a fixed buffer | 3 cut, 1 crash | 0 |
+| `probe/dialogs549.py`, the eight languages against the start | - | 0 lost, outside, covered, out of order |
+@WALKS@
+
+Commands: `quickstart.md`, `fix-log.md`.
+
+## Checks
+
+`build.cmd full` and `build.cmd full release`: BUILD SUCCEEDED, 264 language modules, version check OK, menu check 0. `translator.vcxproj` (Release, Win32) from
+scratch: exit 0. `saltests`: 777,698 checks, 0 failed. `check_encoding.py --strict`: TOTAL: 0 finding(s). `check_path_buffers`, `check_help_ways`,
+`check_probe_captures`: 0. `translate.slt --verify`: byte-exact. `test_translate_{fit,accel_zh,match}.py`: OK. The registry was restored after every walk.
+
+## Reviews
+
+@REVIEWS@
+
+## Maintainer decisions
+
+The three languages are on; the gaps come from DeepL; the program and the 21 plug-ins were gone through and what was found is corrected here; what DeepL
+does not cover was written by Claude and codex and the better text taken; no language had to stay off; one feature, never split: followed. The limits of ten
+attempts and ten review rounds are a decision about the procedure; no limit was reached.
+
+## Limits
+
+- Message boxes' own buttons, *Cancel* of a property sheet and Windows' file dialogs are in the language of Windows.
+- The engine texts of PictView and the section names of PE Viewer are English in every language.
+
+## Owed to a person
+
+- One line added to `manual-checks-owed-before-the-next-release`: access keys on a Russian / Ukrainian keyboard, a Chinese input method, a Chinese Windows (SimSun), a real
+  scaling of 150 % / 200 %, the opinion of a native speaker.
+- The CHANGELOG entry above.
+
+## Findings fixed on the way
+
+The table of `fix-log.md` (severity 5 or less, and all defects of texts).
+
+## New Inbox items
+
+@INBOX@
