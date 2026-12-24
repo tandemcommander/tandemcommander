@@ -1,16 +1,16 @@
 ---
 title: Help buttons and commands lead nowhere: the program ships no manual
 type: improvement
-status: open
+status: in-progress
 severity: 4
 area: panels-ui
 source: manual
 who: agent
 created: 2026-12-23
 updated: 2026-12-24
-verified: -
+verified: 2026-12-24 13c1d0fb1
 effort: L
-feature: -
+feature: 548
 related: [plug-in-property-sheets-show-cancel-and-help-in-the-system]
 depends-on: []
 reason: -
@@ -58,3 +58,5 @@ buttons, menu items, links).
 - 2026-12-23 — added to Decisions
 - 2026-12-23 — moved to Next position 4
 - 2026-12-24 — related item change-directory-hides-the-plug-in-option-where-it-does done in feature 547
+- 2026-12-24 — verified at 13c1d0fb1: probe on the build of 13c1d0fb1: 36 rows fail; every Help button opens the box Help Error, commands 2210-2213 too
+- 2026-12-24 — run started, feature 548
