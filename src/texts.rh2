@@ -872,7 +872,6 @@
 #define IDS_FFA_DATE                 10722
 #define IDS_FFA_TIME                 10723
 #define IDS_FFA_NONE                 10725
-#define IDS_FFA_OPTIONS              10726
 
 // Find Files Dialog
 #define IDS_CHANGE_DIRECTORY         10730

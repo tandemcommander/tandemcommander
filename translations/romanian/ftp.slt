@@ -173,12 +173,12 @@ COMMENT,"Versiunea romana"
 2,119,55,50,14,1,"Anulează"
 
 [DIALOG 620]
-243,82,1,"Introdu Nume Utilizator"
-623,9,8,227,8,1,""
-621,9,23,223,8,1,"Nume &utilizator:"
-622,9,33,225,12,1,""
-1,65,60,50,14,0,"OK"
-2,127,60,50,14,1,"Anulează"
+251,82,1,"Introdu Nume Utilizator"
+623,9,8,235,8,1,""
+621,9,23,236,8,1,"Nume &utilizator:"
+622,9,33,233,12,1,""
+1,69,60,50,14,0,"OK"
+2,131,60,50,14,1,"Anulează"
 
 [DIALOG 630]
 328,165,1,"Eroare la Conectarea la Server-ul FTP"

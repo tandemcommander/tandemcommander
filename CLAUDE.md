@@ -222,7 +222,7 @@ Each is one line of a longer story; the number is the feature whose entry in
   `translations/ui-overrides.json`. `PackErrorHandler` shows ids >= 11101 as
   questions.
 - Every text fits its place in all 11 languages: `translate.merge` / `relayout` print what "does not fit" (shorten it or give the dialog
-  room); a text the code writes into a control at run time needs its row in `tools/translate/runtime_texts.tsv`, else
+  room); a control the code writes a text into needs its row in `tools/translate/runtime_texts.tsv` (its texts, or `-` and why), else
   `tools/test_translate_fit.py` fails (549).
 
 ## Working method

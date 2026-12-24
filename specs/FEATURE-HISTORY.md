@@ -10301,8 +10301,8 @@ a few early ones are out of sequence).
   plurals by hand (`--journal` of `translate.merge` keeps every answer: two languages at once ended with HTTP 429 and lost paid characters).
   **Layout**: `tools/translate/fit.py` measures every text in the font Windows really draws ("MS Shell Dlg" + `DS_SHELLFONT` = Tahoma, on a Chinese
   Windows SimSun) and moves the controls; it works for every language, since the eight that already shipped had 94 to 296 cut texts each. A text the
-  program writes into a control at run time is measured when `tools/translate/runtime_texts.tsv` names it - a new `SetDlgItemText(.., LoadStr(..))` needs its row there
-  (`tools/test_translate_fit.py` fails without it); a closed drop-down list gives its width up last. Check new
+  program writes into a control at run time is measured when `tools/translate/runtime_texts.tsv` names it - a control a new call writes into needs its row there
+  (`tools/test_translate_fit.py` fails without it; a control named by a variable it cannot see); a closed drop-down list gives its width up last. Check new
   texts with `probe/layout549.py` (compiled dialogs), `probe/lists549.py` (closed lists: name a new one there) and `probe/buffers549.py` (fixed buffers:
   Cyrillic takes two bytes a letter; one such buffer crashed the first start). **Plurals**: in a Russian or Ukrainian program a Cyrillic plural text takes its form
   by the last digits (`salplural.h`: 21 as 1, 22 as 2). **Chinese access keys** are `文本(&F)`, made and parted by the tools. A pin of a symbol hits every

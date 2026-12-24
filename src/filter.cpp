@@ -429,7 +429,7 @@ BOOL CFilterCriteria::GetAdvancedDescription(char* buffer, int maxLen, BOOL& dir
 
     PrepareForTest();
 
-    lstrcpy(buff, LoadStrU8(IDS_FFA_OPTIONS));
+    buff[0] = 0; // the control stands behind a button or a label "Advanced": the text starts with what is set (feature 549)
 
     if (AttributesMask != 0)
     {

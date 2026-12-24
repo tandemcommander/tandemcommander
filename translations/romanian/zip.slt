@@ -84,7 +84,7 @@ COMMENT,"Versiunea romana"
 
 [DIALOG 126]
 355,94,1,"Spațiu Puțin Liber Pe Disk"
-134,58,9,283,8,1,"Atenție: Spațiul liber pe disc e mai puțin decât mărimea volumului specificat de dvs."
+134,58,9,293,16,1,"Atenție: Spațiul liber pe disc e mai puțin decât mărimea volumului specificat de dvs."
 3000,6,26,47,8,1,"Cale:"
 130,74,26,268,8,1,""
 3001,6,39,47,8,1,"Spațiu Liber:"

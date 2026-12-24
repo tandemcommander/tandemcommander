@@ -175,7 +175,7 @@ COMMENT,"Magyar változat"
 [DIALOG 620]
 243,82,1,"Felhasználói név megadása"
 623,9,8,227,8,1,""
-621,9,23,223,8,1,"&Felhasználónév:"
+621,9,23,230,8,1,"&Felhasználónév:"
 622,9,33,225,12,1,""
 1,65,60,50,14,0,"OK"
 2,127,60,50,14,1,"Mégse"

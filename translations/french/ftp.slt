@@ -173,12 +173,12 @@ COMMENT,"Version française"
 2,127,55,50,14,1,"Annuler"
 
 [DIALOG 620]
-243,82,1,"Saisie du nom d'utilisateur"
-623,9,8,227,8,1,""
-621,9,23,223,8,1,"Nom d'&utilisateur:"
-622,9,33,225,12,1,""
-1,65,60,50,14,0,"OK"
-2,127,60,50,14,1,"Annuler"
+275,82,1,"Saisie du nom d'utilisateur"
+623,9,8,259,8,1,""
+621,9,23,261,8,1,"Nom d'&utilisateur:"
+622,9,33,257,12,1,""
+1,81,60,50,14,0,"OK"
+2,143,60,50,14,1,"Annuler"
 
 [DIALOG 630]
 304,165,1,"Erreur de connexion au serveur FTP"
@@ -193,7 +193,7 @@ COMMENT,"Version française"
 3003,7,132,291,1,1,""
 632,7,137,290,12,1,"&Réessayer et ne plus me demander (pour cette connexion)"
 636,7,149,290,12,1,"&Appliquer à toutes les connexions avec cette erreur"
-634,7,7,290,8,1,""
+634,7,7,292,8,1,""
 635,7,22,292,8,1,"Réponse du serveur:"
 633,5,32,292,18,1,""
 

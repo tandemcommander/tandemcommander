@@ -854,6 +854,12 @@ INT_PTR CRestoreDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         {
             char* beg = strchr(text2, '"');
             char* end = strrchr(text2, '"');
+            if (beg == NULL && (beg = strstr(text2, "\xC2\xAB")) != NULL) // feature 549: Ukrainian puts the name into angle quotation marks
+            {
+                beg++; // the last byte of the mark, as with the one byte of '"'
+                for (char* s = beg; (s = strstr(s, "\xC2\xBB")) != NULL; s++)
+                    end = s;
+            }
             if (beg != NULL && end != NULL && beg < end && end - (beg + 1) < MAX_PATH)
             {
                 char fileName[MAX_PATH];

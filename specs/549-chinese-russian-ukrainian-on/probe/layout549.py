@@ -4,7 +4,7 @@
 
 For each dialog of each module (tandemcommander + plug-ins) the font of the dialog is made at each display scaling, the
 units are computed as Windows does, and each text is compared with its control: one line against the width, a text that
-may wrap against the height it needs (DrawText). OVERLAP: two controls that touch each other here and not in English.
+may wrap (a field of several lines without a scroll bar too) against the height it needs (DrawText). OVERLAP: two controls that touch each other here and not in English.
 The texts the program writes into a control at run time (tools/translate/runtime_texts.tsv) are measured the same way,
 with the strings of the same module; kind RUN:... A finding is counted once per control, with the worst scaling. A control parked outside its window (FTP keeps some that
 nobody sees) is left out; a button the program draws with an arrow (CButton) needs 14 pixels more.
@@ -170,13 +170,21 @@ def judge(d, dpis, face_over, arrows=(), written_now=False):
                     elif mh > H:
                         kind, need, have = 'TALL', mh, H
                 elif ty in (0xB, 0xC) or st & 0xC000:
-                    mw, mh = draw(t, W, 0x20 | np)
+                    mw, mh = draw(t, W, np)
                     if mw > W:
                         kind, need, have = 'WIDE', mw, W
-            elif c == 0x81 and written_now and not st & 4:
-                mw, pad = draw(t, W, 0x20 | 0x800)[0], int(10 * sc)
-                if mw + pad > W:
-                    kind, need, have = 'WIDE', mw + pad, W
+                    elif mh > H and '\n' in t:
+                        kind, need, have = 'TALL', mh, H
+            elif c == 0x81 and written_now:
+                pad = int(10 * sc) if st & 0x800000 else int(6 * sc)
+                if st & 4:  # a field of several lines: with a scroll bar everything can be read
+                    mh = draw(t.replace('\r', ''), W - pad, 0x10 | 0x800 | 0x2000)[1]
+                    if mh > H and not st & 0x200000:
+                        kind, need, have = 'TALL', mh, H
+                else:
+                    mw = draw(t, W, 0x20 | 0x800)[0]
+                    if mw + pad > W:
+                        kind, need, have = 'WIDE', mw + pad, W
             elif c == 0x80:
                 ty = st & 0xF
                 if ty in (0, 1):

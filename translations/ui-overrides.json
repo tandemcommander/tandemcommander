@@ -1104,7 +1104,7 @@
       "IDS_VIEWERFIND_NOTINCP": "Impossible de trouver « %s ». Ce texte contient des caractères que la page de code utilisée pour afficher ce fichier ne peut pas représenter ; si le fichier est au format UTF-8, sélectionnez UTF-8 dans le menu « Convertir ».",
       "IDS_TREE_VIEW_NAME": "Arborescence",
       "IDT_TREE_EXCLUDE": "&Masquer les éléments correspondant à ces masques (par exemple node_modules;.git;*.obj) :",
-      "IDS_TREE_NEWFILE_IN": "Nouveau nom de fichier (dans %s) :",
+      "IDS_TREE_NEWFILE_IN": "Nom du nouveau fichier (dans %s) :",
       "IDS_TREE_LIMITREACHED": "Le développement s’est arrêté après %d éléments. La limite peut être modifiée dans Configuration > Vue arborescente.",
       "IDS_TREE_VIEW": "Arb&orescence",
       "IDS_TREE_SETROOT": "Définir comme &racine de l’arborescence\tCtrl+PgDn",
@@ -1785,7 +1785,6 @@
       "#Focused and Selected": "В фокусе и выделен",
       "#Highlighted part of row": "Подсвеченная часть строки",
       "#Hot Key": "Сочетание клавиш",
-      "#Using Advanced Options: ": "Используются дополнительные параметры: ",
       "#Unable to find appropriate viewer for file \"%s\".\\n\\nSee the Configuration/Viewers and Editors/Viewers page for viewer associations.": "Не удалось найти подходящее средство просмотра для файла \"%s\".\\n\\nЧтобы настроить сопоставление файлов со средствами просмотра, откройте страницу \"Средства просмотра файлов\" в разделе \"Средства просмотра и редакторы\" окна \"Настройка\".",
       "#Unable to find appropriate viewer for file \"%s\".\\n\\nSee the Configuration/Viewers and Editors/Alternate Viewers page for viewer associations.": "Не удалось найти подходящее средство просмотра для файла \"%s\".\\n\\nЧтобы настроить сопоставление файлов с альтернативными средствами просмотра, откройте страницу \"Альтернативные средства просмотра\" в разделе \"Средства просмотра и редакторы\" окна \"Настройка\".",
       "#Unable to find appropriate editor for file \"%s\".\\n\\nSee the Configuration/Viewers and Editors/Editors page for editor associations.": "Не удалось найти подходящий редактор для файла \"%s\".\\n\\nЧтобы настроить сопоставление файлов с редакторами, откройте страницу \"Редакторы\" в разделе \"Средства просмотра и редакторы\" окна \"Настройка\".",
@@ -2028,7 +2027,19 @@
       "IDC_VIEW_RIGHT_SMARTMODE": "&Правая панель (при нефиксированной ширине столбца \"Имя\"; Ctrl+N)",
       "IDC_VIEW_LEFT_SMARTMODE": "&Левая панель (при нефиксированной ширине столбца \"Имя\"; Ctrl+N)",
       "IDC_DRVSPEC_REMOTEACT": "Не обновл&ять при активации Tandem Commander (обновление вручную)",
-      "IDS_PUT_NONE": "- не поддерживается -"
+      "IDS_PUT_NONE": "- не поддерживается -",
+      "IDS_INFODLGFLAG1": "сохранение регистра имен",
+      "IDS_INFODLGFLAG2": "различение регистра имен",
+      "IDS_INFODLGFLAG3": "Unicode в именах файлов",
+      "IDS_INFODLGFLAG4": "списки управления доступом (ACL)",
+      "IDS_INFODLGFLAG5": "сжатие файлов",
+      "IDS_INFODLGFLAG7": "именованные потоки",
+      "IDS_INFODLGFLAG9": "шифрование файлов (EFS)",
+      "IDS_INFODLGFLAG10": "идентификаторы объектов",
+      "IDS_INFODLGFLAG11": "точки повторной обработки",
+      "IDS_INFODLGFLAG12": "разреженные файлы",
+      "IDS_INFODLGFLAG13": "дисковые квоты",
+      "IDS_FFA_NONE": "Без дополнительных параметров"
     },
     "ukrainian": {
       "IDS_UPDATE_HINT_NOTIFYONLY": "Tandem Commander не оновлюється самостійно на цьому комп’ютері. Нові версії встановлює адміністратор комп’ютера.",
@@ -2470,7 +2481,6 @@
       "#Invalid submenu name.\\nEmpty string is not allowed here.": "Неправильна назва підменю.\\nПорожній рядок тут не допускається.",
       "#Invalid options combination.": "Неправильне поєднання параметрів.",
       "#No Advanced Options": "Без розширених параметрів",
-      "#Using Advanced Options: ": "Використовуються розширені параметри: ",
       "#in": "у",
       "#Unable to find appropriate viewer for file \"%s\".\\n\\nSee the Configuration/Viewers and Editors/Viewers page for viewer associations.": "Не вдалося знайти відповідний засіб перегляду для файлу «%s».\\n\\nПрив'язки файлів до засобів перегляду можна налаштувати на сторінці «Конфігурація/Засоби перегляду та редактори/Засоби перегляду».",
       "#Unable to find appropriate viewer for file \"%s\".\\n\\nSee the Configuration/Viewers and Editors/Alternate Viewers page for viewer associations.": "Не вдалося знайти відповідний засіб перегляду для файлу «%s».\\n\\nПрив'язки файлів до засобів перегляду можна налаштувати на сторінці «Конфігурація/Засоби перегляду та редактори/Альтернативні засоби перегляду».",
@@ -2815,7 +2825,10 @@
       "IDC_VIEW_LEFT_SMARTMODE": "&Ліва панель (лише без сталої ширини стовпця «Ім'я»; Ctrl+N ліворуч)",
       "IDC_VIEW_TEXT7": " Звужувати стовпець «Ім'я», щоб менше прокручувати, для вигляду в: ",
       "IDS_COLORLABEL_ACTIVESELECTED": "Активний, вибраний",
-      "IDS_MENU_CMD_FLD_PERSONAL": "&Мої документи"
+      "IDS_MENU_CMD_FLD_PERSONAL": "&Мої документи",
+      "IDS_QUESTION_DIRECTORY": "папку «%s»",
+      "IDS_NEWFILENAME": "Назва нового файлу:",
+      "IDS_TREE_NEWFILE_IN": "Назва нового файлу (у %s):"
     },
     "chinesesimplified": {
       "IDS_UPDATE_HINT_NOTIFYONLY": "Tandem Commander 不会在此计算机上自行更新。新版本由计算机管理员安装。",
@@ -4936,7 +4949,8 @@
       "IDS_PROXYSERVER_USER3": "USER прокси-логин@хост:порт",
       "IDS_PROXYSERVER_USER4": "USER логин@хост:порт прокси-логин",
       "IDS_PROXYSERVER_USER5": "USER логин@прокси-логин@хост:порт",
-      "#again in binary transfer mode (without this unwanted conversion). Or if you know the": "Вы можете снова загрузить файл в бинарном режиме (без преобразования). Если вы уверены, что файл"
+      "#again in binary transfer mode (without this unwanted conversion). Or if you know the": "Вы можете снова загрузить файл в бинарном режиме (без преобразования). Если вы уверены, что файл",
+      "IDS_ENTERPRXHOSTTEXT": "&Адрес прокси-сервера (при необходимости с портом после «:»):"
     },
     "ukrainian": {
       "IDS_PLSTR_BLOCKSINSELFILES": "{!}<%s> блок{ів|0||1|и|4|ів} у <%s> вибран{их файлах|0|ому файлі|1|их файлах}",
@@ -10098,7 +10112,9 @@
       "#&Binary": "&Двійковий",
       "#Binary files differ.": "Двійкові файли відрізняються.",
       "#The comparison in text mode failed because not enough memory is available or the files are too large. You may try binary comparison.": "Порівняння в текстовому режимі завершилося невдачею через недостатню кількість пам'яті або занадто великий розмір файлів. Ви можете спробувати двійкове порівняння.",
-      "IDS_FOCUSEDFRAME": "Рамка навколо поточної відмінності"
+      "IDS_FOCUSEDFRAME": "Рамка навколо поточної відмінності",
+      "IDS_AUTOINPUTENC": ", автоматичне перетворення",
+      "IDS_NOINPUTENC": ", без перетворення"
     },
     "_feature_549": [
       "Plural texts of the three languages written by hand (contracts/plural-rule.md): Russian and Ukrainian need three forms (21 is one, 22 is few, 25 is many), Chinese one form and its measure word.",

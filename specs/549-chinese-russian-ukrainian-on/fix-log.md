@@ -176,3 +176,29 @@ Found on the way and corrected (the maintainer's decision: defects of texts of e
 
 Measured after: `layout549.py` 0 for 11 languages, English and Chinese in SimSun; `lists549.py` 0; relayout "does not fit" 0; `buffers549.py` 789 calls, 0 over; `dialogs549.py` as
 before; `test_translate_{fit,accel_zh,match}.py` OK; `build.cmd full` and `build.cmd full release`: BUILD SUCCEEDED, 264 modules, menu check 0.
+
+### Round 3 (2026-12-24, at c868bcbdb, reject: 1 MUST)
+
+| # | Finding | What was done |
+|---|---|---|
+| M1 MUST (4-5) | Texts the program puts together in a buffer first were not in the table, and fields of several lines were not measured: the flags of a file system in *Drive information* (up to 12 lines of 7), the advanced filter in *Find*, its settings and *Copy*, the encodings in the File Comparator, the address of a proxy server in the FTP Client | every call of the core and the plug-ins that writes into a control was read; 138 more texts are in `runtime_texts.tsv` (327 a language now), a value, a name or a path has a row that says so. `fit.py` and `layout549.py` measure a field of several lines by its height and a text with line ends line by line |
+| S1 SHOULD (4) | 15 texts of eight languages named the address of a forum that does not exist | the address of the English text |
+| N1 NOTE (2) | The test saw only a call that names the control and the string | a second test: each control a call names needs a row. `README.md` of the tools says what no test can see (a control named by a variable) |
+| N2 NOTE (2) | French "tache", "Si n'y a pas" | corrected |
+
+Negative control: the new `layout549.py` on the tree of c868bcbdb finds 6 to 20 texts a language and 5 in English; on the tree now 0. Taking one row out of
+the table fails the test, which names the control.
+
+What it took besides the new layout:
+
+- *Drive information*: the field of the flags has nine lines (the window is 16 units higher); the Russian flags are shorter.
+- The advanced filter: "Using Advanced Options: " in front of it is gone in every language, the text stands behind the button or label *Advanced* (`IDS_FFA_OPTIONS`
+  removed). It was cut in English, too.
+- Shorter texts: the Russian proxy address, two Ukrainian encodings.
+
+Found on the way and corrected: four Dutch texts with "??" in the middle ("bestaan ??of"); the Ukrainian "Rename folder" sentence had the wrong case, "New file name" said
+"new name of the file" (Ukrainian, French); *Undelete* did not shorten a long name in Ukrainian, whose names stand in angle quotation marks (`undelete/dialogs.cpp`).
+
+Measured after: `layout549.py` 0 for 11 languages, English and Chinese in SimSun; `lists549.py` 0 of 693; relayout "does not fit" 0; `buffers549.py` 788 calls, 0 over;
+`dialogs549.py` as before (its ROW: dialog 410 and the line and two buttons of *Drive information*, which moved down on purpose); `test_translate_fit.py` 27 tests OK; `saltests` 777,698
+checks, 0 failed; `build.cmd full` and `build.cmd full release`: BUILD SUCCEEDED, 264 modules, menu check 0.

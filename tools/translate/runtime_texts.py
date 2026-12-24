@@ -10,10 +10,14 @@ reach. The texts are alternatives separated by `` | ``; an alternative is a sum 
     "\\n"                                       a literal text
     IDS_ONE + " " + IDS_TWO                    joined
 
-``-`` in the place of the texts: looked at and left out, the last column says why. The last column ``edge`` = the code
-gives the control the room to the right side of the dialog.
+Several dialogs or controls with the same texts stand in one row, separated by commas. ``-`` in the place of the texts:
+looked at and left out (a name, a number, a text the user typed ...), the last column says why. The last column ``edge`` =
+the code gives the control the room to the right side of the dialog.
 
-:func:`written` finds in the sources what a control gets; the test ``test_every_written_text_is_in_the_table`` compares.
+Two tests compare the table with the sources: ``test_every_written_text_is_in_the_table`` with the calls that name the
+control and the string (:func:`written`), ``test_every_written_control_is_in_the_table`` with every call that names a
+control (:func:`controls`) - what a variable holds there is for a person to look up. A control the code names by a variable
+is found by neither.
 """
 
 from __future__ import annotations
@@ -81,9 +85,10 @@ def entries(module: str) -> tuple[Entry, ...]:
     out = []
     for line in TABLE.read_text(encoding="utf-8").splitlines():
         if line.strip() and not line.startswith("#"):
-            mod, dialog, control, texts, note = (line.split("\t") + [""])[:5]
+            mod, dialogs, names, texts, note = (line.split("\t") + [""])[:5]
             if mod == module:
-                out.append(Entry(mod, dialog, control, () if texts == "-" else _parse(texts), note))
+                parsed = () if texts == "-" else _parse(texts)
+                out += (Entry(mod, d, c, parsed, note) for d in dialogs.split(", ") for c in names.split(", "))
     return tuple(out)
 
 
@@ -110,7 +115,8 @@ def make(alternative: tuple, strings, own: str) -> str:
 @lru_cache(None)
 def symbols(lang_dir: Path) -> dict[str, int]:
     out = {"IDOK": 1, "IDCANCEL": 2}
-    for p in sorted([*lang_dir.glob("*.rh*"), *lang_dir.parent.glob("*.rh*")]):
+    deeper = (p for p in lang_dir.parent.glob("*/*.rh*") if p.parent != lang_dir and p.parent.name not in _FOREIGN)
+    for p in [*sorted(deeper), *sorted([*lang_dir.glob("*.rh*"), *lang_dir.parent.glob("*.rh*")])]:
         out.update((m[1], int(m[2])) for m in _DEFINE.finditer(p.read_text(encoding="utf-8-sig", errors="replace")))
     return out
 
@@ -128,7 +134,7 @@ def for_dialog(module: str, lang_dir: Path, dialog: int) -> dict[int, list[tuple
 # What the sources write
 # ---------------------------------------------------------------------------
 
-_CALL = re.compile(r"\b(?:Sal|Spl)?(?:SetDlgItemText|SetWindowText)(?:U8|W|A)?\s*\(")
+_CALL = re.compile(r"\b(?:Sal|Spl|FTP)?(?:SetDlgItemText|SetWindowText)(?:U8OrAcp|U8|Cp|W|A)?\s*\(")
 
 
 def _arguments(text: str, at: int) -> list[str]:
@@ -161,18 +167,44 @@ def _arguments(text: str, at: int) -> list[str]:
     return [a.strip() for a in out]
 
 
-def written(source_dir: Path, deep: bool) -> set[tuple[str, str]]:
-    """(control, string) of each call that names both: SetDlgItemText*(dlg, IDC_X, LoadStr*(IDS_Y))."""
-    out = set()
+#: Sources that show nothing of a language file: the vendored 7-Zip and the program inside a self-extracting archive.
+_FOREIGN = ("7za", "selfextr")
+
+
+def _sources(source_dir: Path, deep: bool):
     for p in sorted(source_dir.glob("**/*.cpp" if deep else "*.cpp")):
-        text = re.sub(r'"(?:\\.|[^"\\\n])*"|/\*.*?\*/|//[^\n]*', lambda m: m[0] if m[0][0] == '"' else " ",
-                      p.read_text(encoding="utf-8-sig", errors="replace"), flags=re.S)
-        for m in _CALL.finditer(text):
-            a = _arguments(text, m.end() - 1)
-            item = "DlgItem" in m[0]
-            if len(a) != (3 if item else 2):
-                continue
+        if not set(p.relative_to(source_dir).parts) & set(_FOREIGN):
+            yield re.sub(r'"(?:\\.|[^"\\\n])*"|/\*.*?\*/|//[^\n]*', lambda m: m[0] if m[0][0] == '"' else " ",
+                         p.read_text(encoding="utf-8-sig", errors="replace"), flags=re.S)
+
+
+def _calls(text: str):
+    """(control, the text it gets) of each SetDlgItemText*(dlg, IDC_X, ...) and SetWindowText*(GetDlgItem(dlg, IDC_X), ...)."""
+    for m in _CALL.finditer(text):
+        a = _arguments(text, m.end() - 1)
+        item = "DlgItem" in m[0]
+        if len(a) == (3 if item else 2):
             control = a[1] if item else (re.search(r"GetDlgItem\(\s*[^,]+,\s*(\w+)", a[0]) or [""] * 2)[1]
             if re.fullmatch(r"ID\w+", control):
-                out |= {(control, s) for s in re.findall(r"\bIDS_\w+", a[-1]) if "LoadStr" in a[-1]}
+                yield control, a[-1]
+
+
+def written(source_dir: Path, deep: bool) -> set[tuple[str, str]]:
+    """(control, string) of each call that names both: SetDlgItemText*(dlg, IDC_X, LoadStr*(IDS_Y))."""
+    return {(control, s) for text in _sources(source_dir, deep) for control, value in _calls(text) if "LoadStr" in value
+            for s in re.findall(r"\bIDS_\w+", value)}
+
+
+#: The other ways to a text: a message, a control the program draws itself (its SetText gets the text later).
+_OTHER = re.compile(r"\b(?:Sal|Spl)?SendDlgItem(?:Message|Text)\w*\(\s*[^,()]+,\s*(ID\w+),\s*WM_SETTEXT\b|"
+                    r"\b(?:Sal|Spl)?Send(?:Message|Text)\w*\(\s*GetDlgItem\([^,()]+,\s*(ID\w+)\),\s*WM_SETTEXT\b|"
+                    r"\b(?:new CStaticText|AttachStaticText)\(\s*\w+,\s*(ID\w+)")
+
+
+def controls(source_dir: Path, deep: bool) -> set[str]:
+    """Each control a call by name gives a text at run time."""
+    out = set()
+    for text in _sources(source_dir, deep):
+        out |= {control for control, value in _calls(text) if value not in ('""', 'L""')}
+        out |= {m[1] or m[2] or m[3] for m in _OTHER.finditer(text)}
     return out

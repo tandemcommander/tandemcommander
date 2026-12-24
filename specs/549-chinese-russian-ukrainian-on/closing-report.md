@@ -5,7 +5,7 @@ Outcome: closed
 ## What changed
 
 - Simplified Chinese, Russian and Ukrainian are built, shipped and offered by the program and its installer: 11 languages, each with all texts of the
-  program and its 21 plug-ins (7,658 texts a language).
+  program and its 21 plug-ins (7,657 texts a language).
 - Texts of all eleven languages were measured in the fonts Windows draws them with; none is cut any more. The eight languages that already shipped had 94 to 296
   cut texts each (the maintainer's decision of 2026-12-24: corrected here, too). The dialogs are laid out by `tools/translate/fit.py`; some got more room.
 - Russian and Ukrainian numbers take the right form of a word (21 файл, 22 файла, 25 файлов): `src/common/salplural.h`.
@@ -14,17 +14,17 @@ Outcome: closed
 - `tools/translate/rebrand.py`: the word before the name follows it - "de Tandem Commander" (47 French texts said "d'Tandem Commander"), "a Tandem Commander"
   (68 Hungarian texts said "az").
 - One English text is shorter: "(may need manual refresh)" on the *Drives* page.
-- A text the program writes into a dialog while it runs has its room, too: `tools/translate/runtime_texts.tsv` names them, a test finds a new one.
+- A text the program writes into a dialog while it runs has its room, too: `tools/translate/runtime_texts.tsv` names them, two tests find a new one.
 - Romanian texts have their diacritics; about 830 texts of the eight older languages with typing errors are corrected, and 17 English ones.
 - The Help menu of these languages says what the command does (report an issue on GitHub); it still named an official forum.
 
-### Where the texts come from (7,658 a language)
+### Where the texts come from (7,657 a language)
 
 | | people (inherited) | DeepL | codex | Claude | the better of Claude and codex | pins of earlier features |
 |---|---|---|---|---|---|---|
-| Russian | 5,070 | 1,118 | 1,277 | 184 | 7 | 2 |
-| Ukrainian | 7 | 5,318 | 1,904 | 421 | 7 | 1 |
-| Chinese | 5,350 | 1,399 | 858 | 43 | 6 | 2 |
+| Russian | 5,057 | 1,118 | 1,265 | 208 | 7 | 2 |
+| Ukrainian | 7 | 5,313 | 1,893 | 436 | 7 | 1 |
+| Chinese | 5,349 | 1,399 | 853 | 48 | 6 | 2 |
 
 "codex" are DeepL's texts it corrected as a second reader and texts DeepL left in English. `agy` was at its usage limit the whole day, so two instead of three
 opinions were compared (the decision says "where possible").
@@ -49,9 +49,9 @@ opinions were compared (the decision says "where possible").
 | English texts that do not fit at 125 % or 175 % | 10 | 0 |
 | `probe/lists549.py`, texts of 63 closed lists, 11 languages | 147 found by its first, smaller version | 0 |
 | names of the program translated in Spanish, French, Romanian, ... (variables / FTP commands) | 10 / 47 | 0 |
-| texts the program writes at run time (189 a language) that do not fit, ten languages together | about 120 | 0 |
-| `probe/buffers549.py`, 789 calls with a fixed buffer | 3 cut, 1 crash | 0 |
-| `probe/dialogs549.py`, the eight languages against the start | - | 0 lost, outside, covered, out of order (its one ROW a language is dialog 410, moved on purpose) |
+| texts the program writes at run time (327 a language) that do not fit, eleven languages together | about 120, with the texts put together in a buffer 145 more | 0 |
+| `probe/buffers549.py`, 788 calls with a fixed buffer | 3 cut, 1 crash | 0 |
+| `probe/dialogs549.py`, the eight languages against the start | - | 0 lost, outside, covered, out of order (its ROWs are dialogs 410 and 550, changed on purpose) |
 | `probe/run549.ps1`, 239 windows of the program and 21 plug-ins, 11 languages, light and dark, 150 % | 52 cut texts in the first Ukrainian walk, 44 in Czech | 0 cut, 0 lost letters; the rows that say FAIL are explained in `fix-log.md` |
 | `probe/sbx549.ps1`, the same windows, code pages 1252 and 1250, 3 languages | - | 0 lost letters, the same texts on both |
 

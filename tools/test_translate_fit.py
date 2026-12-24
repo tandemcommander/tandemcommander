@@ -240,6 +240,23 @@ class RuntimeTexts(unittest.TestCase):
                     missing.append(f"{m.name}: {control} <- {text}")
         self.assertEqual(missing, [], "add a row to tools/translate/runtime_texts.tsv")
 
+    def test_every_written_control_is_in_the_table(self):
+        """SetDlgItemText(dlg, IDC_X, buffer): what the buffer holds is for a person to look up, so the control needs a row."""
+        missing = []
+        for m in load_enabled_modules():
+            lang = m.rh_path.parent
+            named = runtime_texts.controls(lang.parent, m.name != "salamand") & runtime_texts.symbols(lang).keys()
+            missing += [f"{m.name}: {c}" for c in sorted(named - {e.control for e in runtime_texts.entries(m.name)})]
+        self.assertEqual(missing, [], "add a row to tools/translate/runtime_texts.tsv: the texts, or - and what it is")
+
+    def test_a_control_written_by_a_variable_is_found(self):
+        with tempfile.TemporaryDirectory() as t:
+            (Path(t) / "a.cpp").write_text('SalSetDlgItemTextU8(HWindow, IDC_A, buf); SetWindowTextW(GetDlgItem(HWindow, IDC_B), w);\n'
+                                           'SalSendDlgItemTextU8(Dlg, IDC_C, WM_SETTEXT, 0, buf); Status = new CStaticText(HWindow, IDC_D, 0);\n'
+                                           'SendMessageW(GetDlgItem(HWindow, IDS_E), WM_SETTEXT, 0, (LPARAM)Text); SetDlgItemTextW(HWindow, IDC_F, L"");\n'
+                                           '// SetDlgItemTextW(HWindow, IDC_G, x);\n', encoding="utf-8")
+            self.assertEqual(runtime_texts.controls(Path(t), True), {"IDC_A", "IDC_B", "IDC_C", "IDC_D", "IDS_E"})
+
     def test_a_new_call_is_found(self):
         with tempfile.TemporaryDirectory() as t:
             (Path(t) / "a.cpp").write_text('SetDlgItemTextU8(HWindow, IDC_A, LoadStrU8(IDS_A)); // SetDlgItemText(h, IDC_B, LoadStr(IDS_B));\n'

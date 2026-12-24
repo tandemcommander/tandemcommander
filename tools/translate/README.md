@@ -162,9 +162,13 @@ what stood behind a field stays behind it, two controls on one place (one shown
 instead of the other) leave each other alone, a button with an arrow keeps room
 for it, notes grow downwards and a window of its own gets up to a quarter wider;
 a page of a property sheet keeps its size. A text the program writes into a
-control at run time (`SetDlgItemText*(…, LoadStr*(IDS_X))`) is measured when it
-has its row in `runtime_texts.tsv`; `python tools/test_translate_fit.py` fails
-for a call without one. What still does not fit needs a
+control at run time is measured when it has its row in `runtime_texts.tsv`.
+`python tools/test_translate_fit.py` fails for a call that names the control
+(`SetDlgItemText*(dlg, IDC_X, …)`, `SetWindowText*(GetDlgItem(dlg, IDC_X), …)`,
+`WM_SETTEXT`, `CStaticText`) when the control has no row, or when the string the
+call names is not in it. Which texts a variable holds, and a control named by a
+variable (`IDE_LEFTENC + f`, a stored window handle), nobody finds but a person:
+look when you write such a call. What still does not fit needs a
 shorter text (a pin). `specs/549-chinese-russian-ukrainian-on/probe/layout549.py`
 measures the built modules and must report 0 for every language. Off Windows
 nothing can be measured: the older widening (`layout.py`) estimates the width

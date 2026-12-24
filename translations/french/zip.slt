@@ -98,7 +98,7 @@ COMMENT,"Version française"
 
 [DIALOG 135]
 199,77,1,"Changement de disque"
-136,13,8,173,24,1,""
+136,13,8,182,30,1,""
 3000,13,39,173,8,1,"Appuyer sur OK une fois prêt."
 1,44,57,50,14,0,"OK"
 2,104,57,50,14,1,"Annuler"

@@ -126,7 +126,7 @@ COMMENT,"Deutsche Version"
 
 [DIALOG 142]
 210,132,1,"Datenträger wechseln"
-136,13,8,184,16,1,""
+136,13,8,193,22,1,""
 3000,13,31,184,8,1,"Drücken Sie 'OK' wenn Sie bereit sind."
 125,13,43,135,12,1,"Dateien werden &sequentiell benannt"
 126,13,55,146,12,1,"Datenträgernummer in der &Erweiterung"

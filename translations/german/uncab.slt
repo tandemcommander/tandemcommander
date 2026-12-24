@@ -11,7 +11,7 @@ COMMENT,"Deutsche Version"
 
 [DIALOG 100]
 221,122,1,"Nächstes CAB-Teilarchiv"
-112,12,9,198,32,1,""
+112,12,9,205,38,1,""
 300,12,48,45,8,1,"Datenträger:"
 110,59,48,151,8,1,""
 301,12,59,40,8,1,"CAB-Name:"

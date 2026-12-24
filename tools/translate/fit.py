@@ -52,7 +52,7 @@ ARROW_PIXELS = 16
 class Kind:
     """What a control is: text / right / center (a static with a text), line, check, push, group, edit, combo, other."""
     name: str
-    wraps: bool = False  # a static that breaks its text into lines
+    wraps: bool = False  # a static or a field without a scroll bar that breaks its text into lines
     arrow: int = 0       # a button the program draws with an arrow behind its text: the pixels of that part at 96 DPI
     dummy: bool = False  # its text in the resource is only a place holder
     closed: str = ""     # the name of a drop-down list without an edit: it shows whole texts of the program
@@ -91,7 +91,7 @@ def _kind(stmt: str) -> Kind:
                 return Kind("push" if "BS_PUSHLIKE" in body else "check", "BS_MULTILINE" in body)
             return Kind("push")
         return Kind("other")
-    return {"EDITTEXT": Kind("edit"), "COMBOBOX": Kind("combo", closed=re.split(r"[\s,]+", stmt.strip())[1] if "CBS_DROPDOWNLIST" in stmt else ""),
+    return {"EDITTEXT": Kind("edit", "ES_MULTILINE" in stmt and "WS_VSCROLL" not in stmt), "COMBOBOX": Kind("combo", closed=re.split(r"[\s,]+", stmt.strip())[1] if "CBS_DROPDOWNLIST" in stmt else ""),
             "PUSHBUTTON": Kind("push"), "DEFPUSHBUTTON": Kind("push"), "GROUPBOX": Kind("group")}.get(word) or (Kind("check") if "BOX" in word and word != "LISTBOX" or
                                                      "BUTTON" in word or "STATE" in word else Kind("other"))
 
@@ -195,12 +195,12 @@ def _plain(text: str) -> str:
 
 @lru_cache(None)
 def need_width(text: str, kind: str, faces: tuple[str, ...], more: int = 0) -> int:
-    """Dialog units one line of ``text`` needs, at the worst scaling; ``more`` = further pixels at 96 DPI."""
+    """Dialog units the longest line of ``text`` needs, at the worst scaling; ``more`` = further pixels at 96 DPI."""
     worst = 0
     for face in faces:
         for dpi in DPIS:
             bx, _ = _gdi().use(face, dpi)
-            px = _gdi().draw(_plain(text), 1, 0x20)[0] + -(-(_PAD.get(kind, 0) + more) * dpi // 96)
+            px = max(_gdi().draw(t, 1, 0x20)[0] for t in _plain(text).split("\n")) + -(-(_PAD.get(kind, 0) + more) * dpi // 96)
             worst = max(worst, -(-px * 4 // bx))
     return worst + (1 if kind not in _PAD else 0)
 
@@ -248,6 +248,10 @@ class _Box:
     def high(self) -> int:  # a drop-down list stores the height of its open list
         return min(self.cy, 14) if self.kind.name == "combo" else self.cy
 
+    @property
+    def lines(self) -> bool:  # it has a text of several lines
+        return any("\n" in _plain(t) for t in self.texts)
+
     def beside(self, o: "_Box") -> bool:
         return self.y < o.y + max(o.high, 1) and o.y < self.y + max(self.high, 1)
 
@@ -278,7 +282,7 @@ class _Dialog:
                 b.need = max(need_width(t, kind.name, faces, kind.arrow) for t in texts)
             if kind.name == "edit" or kind.name == "combo":
                 b.floor = -(-cx * closed // 100) if kind.closed else min(cx, max(26 if cx < 60 else 40, cx * 55 // 100))
-                b.floor = min(cx, max(b.floor, b.need))
+                b.floor = cx if kind.wraps else min(cx, max(b.floor, b.need))
             elif not real:
                 b.floor = cx
             elif kind.name in ("text", "right") and not row.text.strip():  # a value the program shows: it may do with less
@@ -388,7 +392,7 @@ class _Dialog:
             if not b.need or b.kind.name == "group" and b.need <= b.cx:
                 continue
             tall = b.kind.wraps and b.cy >= 15  # a text of several lines already in English
-            if b.need <= b.cx or tall and self.fits(b):
+            if self.fits(b):
                 continue
             if tall:
                 self.taller(b)
@@ -403,7 +407,7 @@ class _Dialog:
                 self.grow(b, b.need)
                 if turned:
                     self.mirror()
-                if tall and self.fits(b) or b.need <= b.cx:
+                if tall and self.fits(b) or b.need <= b.cx and not b.lines:
                     break
             if b.kind.name == "text" and not self.fits(b):
                 self.from_field(b)
@@ -412,7 +416,7 @@ class _Dialog:
                 self.mirror()
                 self.grow(b, b.need)
                 self.mirror()
-            if b.kind.wraps and not self.fits(b):
+            if (b.kind.wraps or b.lines) and not self.fits(b):
                 self.taller(b)
         return [b for b in self.boxes if b.need and not self.fits(b)] + self.outside
 
@@ -446,13 +450,13 @@ class _Dialog:
             b.edge, b.span = max(b.edge, b.right), (b.x, b.right)
 
     def fits(self, b: _Box) -> bool:
-        if b.need <= b.cx:
+        if b.need <= b.cx and not b.lines:
             return True
-        return b.kind.wraps and b.cy >= 14 and self.height_of(b) <= b.cy
+        return (b.kind.wraps or b.need <= b.cx) and b.cy >= 14 and self.height_of(b) <= b.cy
 
     def height_of(self, b: _Box) -> int:
         pad = -(-_PAD.get(b.kind.name, 0) * 2 // 3)  # a check box spends a part of its width for the mark
-        return max(need_height(t, b.cx - pad, self.faces) for t in b.texts)
+        return max(need_height(t, b.cx - pad, self.faces) for t in b.texts) + (1 if b.kind.name == "edit" else 0)
 
     def taller(self, b: _Box) -> None:
         h = self.height_of(b)

@@ -904,7 +904,6 @@ STRINGTABLE
  IDS_FFA_DATE, "Date"
  IDS_FFA_TIME, "Time"
  IDS_FFA_NONE, "No Advanced Options"
- IDS_FFA_OPTIONS, "Using Advanced Options: "
 
  IDS_FFA_SECONDS, "{!}second{s|0||1|s}"
  IDS_FFA_MINUTES, "{!}minute{s|0||1|s}"
