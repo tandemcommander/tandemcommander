@@ -242,6 +242,9 @@ Each is one line of a longer story; the number is the feature whose entry in
   shows the maintainer's real screen there, also through PrintWindow; `tools/check_probe_captures.py` fails
   the build for any other way. Look at every picture before committing it: real folders, recent files and
   names of the maintainer are masked too (512, 543).
+  Names of customers and real projects never enter the repository - not in a picture, text, path or commit message; examples use made-up names.
+  The published history was rewritten for it on 2026-12-24: hashes quoted from before that day may point nowhere, and a branch made before it is never
+  pushed. `.git/hooks/pre-push` (local) reads texts and pictures and refuses a push; never go round it (`--no-verify`).
 - Dark list headers are painted by the program (`ThemePaintDarkHeaderItem`, 044 / 049): a header
   format flag (sort arrow, …) is drawn there too, and a probe checks the painted pixels, not only
   the bits (407).

@@ -23,8 +23,8 @@ colours against other captures of the same name and size, then all 2,171 distinc
 
 | Pictures | What shows | Where | Done |
 |---|---|---|---|
-| 14 files, 8 different: `captures_after8/hotkey_*` of 511 | the real screen (wallpaper) in the frame | history of `main`, commit ad3b4d4b7, tag v0.6.1; masked in the tree since 610c4816c | decision |
-| 12 `captures_before/*-window-surface__*` of 512 | the real screen in the frame | commit 0e4a088bd, only in three local `worktree-agent-*` branches | decision |
+| 14 files, 8 different: `captures_after8/hotkey_*` of 511 | the real screen (wallpaper) in the frame | history of `main`, removed from it on 2026-12-24; masked in the tree since 610c4816c | decision |
+| 12 `captures_before/*-window-surface__*` of 512 | the real screen in the frame | only in three local `worktree-agent-*` branches | decision |
 | 6 main windows of 032, 033, 034 | the maintainer's real folders; those of 033 the project folders with names of customers | tree and history | masked |
 | 2 of 039, 3 of 071 | a strip of the window behind the dialog | tree and history | masked |
 | 2 of 458 | the SID of the Windows account | tree and history | masked (review 1) |

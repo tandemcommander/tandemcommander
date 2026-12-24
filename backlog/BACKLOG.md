@@ -13,7 +13,7 @@ procedure: `RELEASE.md`.
 
 Last triaged: 2026-12-24
 
-Go to: [In progress](#in-progress) (0) · [Next](#next) (188) · [Decisions for the maintainer](#decisions-for-the-maintainer) (31) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (94) · [Parked](#parked) (50) · [Rejected](#rejected) (48) · [Legend](#legend)
+Go to: [In progress](#in-progress) (0) · [Next](#next) (188) · [Decisions for the maintainer](#decisions-for-the-maintainer) (31) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (93) · [Parked](#parked) (50) · [Rejected](#rejected) (48) · [Legend](#legend)
 
 ## In progress
 
@@ -448,7 +448,6 @@ Go to: [In progress](#in-progress) (0) · [Next](#next) (188) · [Decisions for 
 | [Find window: deleting a folder together with items inside it shows a Recycle Bin error](items/find-window-deleting-a-folder-with-items-inside-it-shows-an/desc.md) | bug | 3 | file-ops | review:542 | 2026-12-23 |
 | [Permanent delete: a folder replaced by a link while the delete runs is deleted through the link](items/permanent-delete-through-a-folder-replaced-by-a-link/desc.md) | bug | 4 | file-ops | review:542 | 2026-12-23 |
 | [Plug-in windows on their own threads are blurry on a monitor with another scaling](items/plug-in-windows-blurry-on-another-scaling/desc.md) | improvement | 4 | other-plugins | leftover:536 | 2026-12-23 |
-| [Published history still holds pictures of the real screen and of private folders](items/published-history-holds-private-pictures/desc.md) | decision | 5 | privacy-security | leftover:543 | 2026-12-23 |
 | [SFTP: closing a file in the middle of a send loses the session](items/sftp-closing-a-file-in-the-middle-of-a-send-loses-session/desc.md) | bug | 4 | sftp | review:538 | 2026-12-23 |
 | [Small leftovers of the third review of feature 535 (release text, linear-bound check, pin check)](items/small-leftovers-of-review-535/desc.md) | tech-debt | 2 | build-release | review:535 | 2026-12-23 |
 | [Small leftovers of the third review of feature 536 (display scaling)](items/small-leftovers-of-review-536/desc.md) | tech-debt | 3 | panels-ui | review:536 | 2026-12-23 |
