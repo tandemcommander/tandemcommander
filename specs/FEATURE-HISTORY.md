@@ -39,7 +39,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | Git Client plug-in (window, Git engine, operations, Undo, LFS, progress window, New Tab page, sidebar, repository lock, tab order and drag) | 449, 451, 452, 455, 457, 458, 459, 460, 461, 462, 463, 466, 483, 503, 504, 507, 508, 510, 545 |
 | WebView2 viewers (Markdown, Code) | 081, 085, 262, 314, 408, 424, 430, 450, 497 |
 | Privacy and security | 083, 085, 086, 090, 123, 420, 421, 422, 467, 473, 495, 533, 534, 543 |
-| FTP / SFTP | 051, 056, 085, 090, 094, 099, 116, 121, 258, 269, 277, 279, 288, 303, 323, 341, 345, 347, 348, 384, 385, 410, 476, 477, 487, 529, 531, 532, 538, 541 |
+| FTP / SFTP | 051, 056, 085, 090, 094, 099, 116, 121, 258, 269, 277, 279, 288, 303, 323, 341, 345, 347, 348, 384, 385, 410, 476, 477, 487, 529, 531, 532, 538, 541, 550 (dark wait windows) |
 | PictView | 105, 111, 120, 267, 427, 440, 485, 511, 537, 545 |
 | Undelete | 114, 115, 148, 324, 489, 491, 506 |
 | File Comparator, Renamer, Database Viewer, Checksum, Disk Map, RegEdit | 102, 104, 117, 118, 121, 143, 147, 254, 257, 266, 278, 287, 387, 388, 427, 474, 482, 486, 494, 513, 514, 529, 540, 545 |
@@ -10314,3 +10314,12 @@ a few early ones are out of sequence).
   `ui-overrides.json` is not changed comes back at the next merge. Not covered: message boxes and *Cancel* of a property sheet are in the language of Windows; the engine texts of
   PictView and the section names of PE Viewer are English in every language. From backlog item `chinese-russian-and-ukrainian-are-switched-on-again`.
   Probes `run549.ps1` (239 windows a language) and `sbx549.ps1` (code pages 1252, 1250); eight reviews, the last without a MUST.
+- 550-dark-calmer-panel: in the Dark theme everything in a panel was equally bright, the corners of push buttons shone and the FTP wait windows were light - now names are
+  200 and the other columns 142, header and information line 176, icons are drawn with 80 % of their colour and 82 % of their opacity, a button's corner is never
+  brighter than its outline, and the wait windows and a few tooltips and windows of plug-ins are dark. The numbers of the look stand in `themes_palette.h`, the colour of a
+  column is chosen by `PanelColumnInk` (`themes_panel.h`); each part is a commit of its own, so the panel can be taken back alone. Traps: the outline of a themed button is one
+  pixel at every scaling (a band scaled with the DPI recolours its inside); icons are dimmed while they are drawn (`IL_DRAW_DIM` of `CIconList::DrawOnBk`), never in the lists,
+  and pixel by pixel this cost 11 % of the painting time - `SalDrawDimmedIconRow` (`salicondim.h`) does four at once with the same results; `CIconList::Copy` read a narrower
+  source wrongly. On the way: `.ico` files opened by a Store app all showed the icon of the first. Limits: a selected name during quick search has a contrast of 4.35 : 1 (the
+  maintainer's colour); the windows of ZIP, Disk Map, PictView and File Comparator were not seen running. From backlog item `dark-push-buttons-have-too-bright-corners`.
+  Probe `run550.ps1` / `judge550.py`: Dark as specified, Default the same pixel by pixel, painting 5.3 ms before and after; one review without a MUST.

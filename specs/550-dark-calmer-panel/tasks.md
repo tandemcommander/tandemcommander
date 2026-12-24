@@ -48,9 +48,9 @@
 
 ## Phase 6: Polish
 
-- [ ] T024 Full build, encoding guard, saltests, tools/check_probe_captures.py, translator.vcxproj Release|Win32 from scratch
-- [ ] T025 Independent review; record in specs/550-dark-calmer-panel/fix-log.md
-- [ ] T026 CHANGELOG.md, specs/FEATURE-HISTORY.md, closing report, person checks
+- [X] T024 Full build, encoding guard, saltests, tools/check_probe_captures.py, translator.vcxproj Release|Win32 from scratch
+- [X] T025 Independent review; record in specs/550-dark-calmer-panel/fix-log.md
+- [X] T026 CHANGELOG.md, specs/FEATURE-HISTORY.md, closing report, person checks
 
 ## Dependencies
 
