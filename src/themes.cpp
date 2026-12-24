@@ -1909,7 +1909,7 @@ static LRESULT CALLBACK ThemePushRingSubclassProc(HWND hWnd, UINT uMsg, WPARAM w
                 int target = ThemePushRingIndex(true, IsWindowEnabled(hWnd) != FALSE, emphasized != FALSE);
                 COLORREF tc = ThemeSysColor(target);
                 COLORREF fc = ThemeSysColor(COLOR_BTNFACE);
-                ThemeRemapPushRing((DWORD*)bits, w, h, ThemeScaleInset(2, SalDpiOfWindow(hWnd)),
+                ThemeRemapPushRing((DWORD*)bits, w, h, THEME_PUSH_RING_BAND, // the same at every scaling (550)
                                    (GetRValue(fc) + GetGValue(fc) + GetBValue(fc)) / 3,
                                    (GetRValue(tc) + GetGValue(tc) + GetBValue(tc)) / 3, s.Stride);
                 BitBlt(hDC, 0, 0, w, h, memDC, 0, 0, SRCCOPY);

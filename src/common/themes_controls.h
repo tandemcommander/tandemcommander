@@ -218,10 +218,17 @@ inline int ThemePushRingIndex(bool dark, bool enabled, bool defaultOrFocused)
 // one ring pixel's new grey: its coverage between the base (the face around and inside the ring)
 // and the brightest ring pixel of this rendering, applied between the base and the target; pixels
 // not clearly lighter than the base are no ring pixels and are kept
+const int THEME_RING_THRESHOLD = 6;
+
+// whether the brightest neutral pixel of the band is an outline at all
+inline bool ThemeRingFound(int base, int ringMax)
+{
+    return ringMax > base + THEME_RING_THRESHOLD;
+}
+
 inline int ThemeRingRemapValue(int v, int base, int ringMax, int target)
 {
-    const int threshold = 6;
-    if (v <= base + threshold || ringMax <= base + threshold)
+    if (v <= base + THEME_RING_THRESHOLD || !ThemeRingFound(base, ringMax))
         return v;
     if (v > ringMax)
         v = ringMax;
@@ -304,8 +311,45 @@ inline int ThemeRemapDisabledLabel(DWORD* px, int w, int h, RECT skip, int face,
     return changed;
 }
 
+// The width of the ring's band in pixels: Windows leaves the first pixel free and draws the outline in
+// the second one, one pixel wide at every scaling (measured at 96 to 288 dpi, feature 550) - it is not
+// scaled: a wider band recolours the inside of a hot button and reaches for its text.
+const int THEME_PUSH_RING_BAND = 2;
+
+// Feature 550: the arc of the outline's rounded corner continues in the third pixel, outside the band.
+// The offsets from a corner of the pixels it can touch; the next one, (3, 3), is the inside. A label
+// starts three pixels from an edge at the earliest (measured, also in a button smaller than its text),
+// so a pixel in the third row or column is never a pixel of the text.
+const POINT ThemePushRingArc[] = {{2, 2}, {3, 2}, {2, 3}, {4, 2}, {2, 4}};
+
+// a corner pixel brighter than the outline takes the outline's colour, a darker one is kept
+inline int ThemePushRingLimitCorners(DWORD* px, int w, int h, int target, int stride)
+{
+    int changed = 0;
+    for (const POINT& a : ThemePushRingArc)
+    {
+        // in a button too small for four corners the corners would meet: each pixel is asked only by
+        // the nearest one
+        if (2 * a.x >= w || 2 * a.y >= h)
+            continue;
+        for (int corner = 0; corner < 4; corner++)
+        {
+            int x = (corner & 1) ? w - 1 - a.x : a.x;
+            int y = (corner & 2) ? h - 1 - a.y : a.y;
+            DWORD* p = px + y * stride + x;
+            if (ThemeIsNeutralPixel(*p) && ThemePixelGrey(*p) > target)
+            {
+                *p = ((DWORD)target << 16) | ((DWORD)target << 8) | (DWORD)target;
+                changed++;
+            }
+        }
+    }
+    return changed;
+}
+
 // the remap over a native rendering (0x00RRGGBB, top-down, w x h): the neutral pixels of the outer
-// band lighter than the base take the target's brightness by their coverage; the rest is kept.
+// band lighter than the base take the target's brightness by their coverage; the pixels of the corners'
+// arcs inside the band are limited to the target (feature 550); the rest is kept.
 // Returns the number of pixels changed. 'stride' as in ThemeRemapDisabledLabel.
 inline int ThemeRemapPushRing(DWORD* px, int w, int h, int band, int base, int target, int stride = 0)
 {
@@ -329,6 +373,8 @@ inline int ThemeRemapPushRing(DWORD* px, int w, int h, int band, int base, int t
                 ringMax = ThemePixelGrey(p);
         }
     }
+    if (!ThemeRingFound(base, ringMax))
+        return 0; // no ring in this rendering (its corners are no arcs either)
     int changed = 0;
     for (int y = 0; y < h; y++)
     {
@@ -349,7 +395,7 @@ inline int ThemeRemapPushRing(DWORD* px, int w, int h, int band, int base, int t
             }
         }
     }
-    return changed;
+    return changed + ThemePushRingLimitCorners(px, w, h, target, stride);
 }
 
 // ---------------------------------------------------------------------------------------------

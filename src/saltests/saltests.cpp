@@ -34701,9 +34701,98 @@ static void TestDarkControls512()
                         ref++;
                     }
                 }
+                // feature 550: the arcs of the four corners, brighter than the outline -> the outline
+                if (ringMax > 45 + 6)
+                    for (int i = 0; i < W * H; i++)
+                    {
+                        int dx = min(i % W, W - 1 - i % W), dy = min(i / W, H - 1 - i / W);
+                        if (dx >= 2 && dy >= 2 && dx + dy <= 6 && (dx == 2 || dy == 2) &&
+                            ThemeIsNeutralPixel(b[i]) && ThemePixelGrey(b[i]) > 85)
+                        {
+                            b[i] = 0x555555;
+                            ref++;
+                        }
+                    }
                 CHECK(ThemeRemapPushRing(a, W, H, band, 45, 85) == ref);
                 CHECK(memcmp(a, b, sizeof(DWORD) * W * H) == 0);
             }
+    }
+    {
+        // feature 550: the rounded corner of the outline reaches the third pixel. The corner as Windows
+        // draws it in every state (measured, the same at 96 to 288 dpi), 5 x 5 greys from the corner;
+        // the pixel (2,2) is DA on the maintainer's picture and D9 in the theme part - both are covered
+        struct State
+        {
+            const char* Name;
+            int Ring[3];   // (1,1), (2,1), (3,1); (4,1) and the straight outline follow
+            int R4, Line;  // (4,1), the straight outline
+            int A22, A32, A42, Inside;
+            int Target;
+            int W22, W32, W42; // wanted
+        };
+        const State states[] = {
+            {"rest", {0x2D, 0x34, 0x6A}, 0x90, 0x9B, 0x87, 0x72, 0x40, 0x33, 0x55, 0x55, 0x55, 0x40},
+            {"hot", {0x2D, 0x34, 0x6A}, 0x90, 0x9B, 0x87, 0x79, 0x50, 0x45, 0x55, 0x55, 0x55, 0x50},
+            {"pressed", {0x2D, 0x34, 0x6A}, 0x90, 0x9B, 0x87, 0x86, 0x6D, 0x66, 0x55, 0x55, 0x55, 0x55},
+            {"pressed, focused", {0x2D, 0x34, 0x6A}, 0x90, 0x9B, 0x87, 0x86, 0x6D, 0x66, 0x96, 0x87, 0x86, 0x6D},
+            {"disabled", {0x2D, 0x2F, 0x38}, 0x3E, 0x40, 0x3C, 0x3B, 0x36, 0x33, 0x46, 0x3C, 0x3B, 0x36},
+            {"default", {0x2D, 0x3C, 0x9D}, 0xEC, 0xFF, 0xD9, 0xAF, 0x4D, 0x33, 0x96, 0x96, 0x96, 0x4D},
+        };
+        const int sizes[][2] = {{75, 23}, {113, 30}, {12, 11}, {150, 46}, {9, 9}};
+        for (const State& st : states)
+            for (const auto& sz : sizes)
+            {
+                const int W = sz[0], H = sz[1], S = W + 3;
+                std::vector<DWORD> px(S * H, 0xFFFFFF);
+                for (int y = 0; y < H; y++)
+                    for (int x = 0; x < W; x++)
+                    {
+                        int dx = min(x, W - 1 - x), dy = min(y, H - 1 - y);
+                        int lo = min(dx, dy), hi = max(dx, dy);
+                        int v = lo == 0 ? 0x2D : (lo == 1 ? (hi <= 3 ? st.Ring[hi - 1] : (hi == 4 ? st.R4 : st.Line)) : st.Inside);
+                        if (lo == 2 && hi <= 4)
+                            v = hi == 2 ? st.A22 : (hi == 3 ? st.A32 : st.A42);
+                        if (lo == 3) // the label may start here: brighter than everything
+                            v = 0xF0;
+                        px[y * S + x] = v * 0x010101;
+                    }
+                std::vector<DWORD> old = px;
+                ThemeRemapPushRing(px.data(), W, H, THEME_PUSH_RING_BAND, 0x2D, st.Target, S);
+                bool corners = true, limit = true, rest = true, outside = true;
+                for (int y = 0; y < H; y++)
+                    for (int x = 0; x < S; x++)
+                    {
+                        int i = y * S + x;
+                        if (x >= W)
+                        {
+                            outside = outside && px[i] == 0xFFFFFF;
+                            continue;
+                        }
+                        int dx = min(x, W - 1 - x), dy = min(y, H - 1 - y);
+                        int lo = min(dx, dy), hi = max(dx, dy);
+                        if (lo == 2 && hi <= 4)
+                            corners = corners && px[i] == (DWORD)((hi == 2 ? st.W22 : (hi == 3 ? st.W32 : st.W42)) * 0x010101);
+                        else if (lo >= 2)
+                            rest = rest && px[i] == old[i]; // the inside and the label are never touched
+                        if (lo <= 1 || lo == 2 && hi <= 4)
+                            limit = limit && ThemePixelGrey(px[i]) <= st.Target;
+                    }
+                CHECK(corners);
+                CHECK(limit);
+                CHECK(rest);
+                CHECK(outside);
+            }
+        // coloured pixels of a corner are kept, a picture without an outline stays as it is
+        DWORD px[12 * 11];
+        for (DWORD& p : px)
+            p = 0x2D2D2D;
+        px[2 * 12 + 2] = 0xF0F0F0;
+        CHECK(ThemeRemapPushRing(px, 12, 11, THEME_PUSH_RING_BAND, 0x2D, 0x55) == 0 && px[2 * 12 + 2] == 0xF0F0F0);
+        for (int x = 0; x < 12; x++)
+            px[12 + x] = 0x9B9B9B;
+        px[2 * 12 + 3] = 0x0078D7;
+        ThemeRemapPushRing(px, 12, 11, THEME_PUSH_RING_BAND, 0x2D, 0x55);
+        CHECK(px[2 * 12 + 2] == 0x555555 && px[2 * 12 + 3] == 0x0078D7);
     }
     {
         // a disabled checkbox's native label (F-10): #CCCCCC scaled to the grey text, the face and
