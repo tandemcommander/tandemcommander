@@ -92,7 +92,8 @@ Negative control (T022), in a copy of the tree: one call with a plain path (`Del
   beside an empty `dir.` is not seen (Git lists no empty folders): *Stash* with untracked files may remove it; nothing in it can be lost.
 - **Renames**: Git writes a picked change into the new name of a renamed file. A cherry-pick, a revert and a *Pop* are refused when the
   index has a name with a neighbour and the change touches a file that is not in the index. A new file follows only the rename of its
-  whole folder, to a name no state holds: when such a name was seen, the run gets `merge.directoryRenames=false`.
+  whole folder, to a name no state holds: when such a name was seen, the run gets `merge.directoryRenames=false`. That holds for every
+  folder rename of the run, also one without such a name: the new file then stays in the old folder, without a word.
 - **A pull in one step** fetches, is judged, and fetches again: a commit pushed in between is not judged. The program's own pull takes
   two steps when it knows the branch.
 - **A new name the user types** (Registry Editor, export) gets the name Windows gives it, as before: `a.reg ` stands for `a.reg`. Only
@@ -225,6 +226,11 @@ words for the Recycle Bin. `translate.slt --verify`: 306 files byte-exact.
 | NOTE: Registry Editor: an export to a new file `nul` would make a file no other program can open | fixed: refused as a bad path |
 | NOTE: the probe table was behind | brought up to date, with the two rows on the build before |
 
+### Review 6 (4bb440e65, only the commit after review 5): no MUST, no SHOULD, 2 NOTE
+
+Severity 2: folder renames of the whole run are not followed once such a name was seen - recorded under *Renames*. Severity 1: `aux.`
+typed for an existing file `aux` is refused, `aux` works - left. 88 rows of `guard545.py` and ten cases of the reviewer beside raw Git: no loss.
+
 ## Probe before and after
 
 `probe/exact545_sbx.ps1` in Windows Sandbox (Windows 11 26300), Release builds.
@@ -269,7 +275,7 @@ words for the Recycle Bin. `translate.slt --verify`: 306 files byte-exact.
 | R-EXPSPACE | a new name typed with a space at its end: the existing file is asked about | PASS | PASS |
 | R-EXPDOT | the same with a dot | PASS | PASS |
 
-In short: before 23 FAIL of 37, after 0.
+In short: before 23 FAIL of 37, after 0. The whole probe was run again on the final build (4bb440e65): no FAIL.
 
 G-STASHCTL fails before because of the stash defect named in *Findings fixed on the way*.
 

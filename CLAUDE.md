@@ -121,6 +121,8 @@ Each is one line of a longer story; the number is the feature whose entry in
   it would delete permanently is set aside, never destroyed without the user's Yes (518).
 - Windows reads `twin.` and `twin ` as `twin`: a path given to the shell or another program (menu, drag, list file, working folder, e-mail)
   is checked with `SalPathWin32Alters` first - its exact form (`SalExactPathU8Alloc`) or `ShowShellNameRefused`, never the plain path (542).
+  In a shipped plug-in `tools/check_plain_paths.py` fails the build for a file or shell call with a plain path; one that must stay is marked
+  `// plain path: <reason>`. Git cannot be given such a name: a new Git command must be known to `SalGitMoveOf` / `SalGitRunSweepsTracked` (545).
 - A path in the core lives in a heap type (`CSalMaxPathBuffer`, `CSalHeapArray`, `CSalPathBuf`, `CSalHeapString`, checked for NULL),
   never in a fixed or stack buffer; `tools/check_path_buffers.py` fails the build for a new one, `tools/path_buffers.tsv` lists the
   rest. A longer stored value older versions cannot read gets a registry name of its own (525).

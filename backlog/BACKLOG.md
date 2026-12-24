@@ -13,13 +13,12 @@ procedure: `RELEASE.md`.
 
 Last triaged: 2026-12-23
 
-Go to: [In progress](#in-progress) (1) · [Next](#next) (191) · [Decisions for the maintainer](#decisions-for-the-maintainer) (31) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (92) · [Parked](#parked) (50) · [Rejected](#rejected) (48) · [Legend](#legend)
+Go to: [In progress](#in-progress) (0) · [Next](#next) (191) · [Decisions for the maintainer](#decisions-for-the-maintainer) (31) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (92) · [Parked](#parked) (50) · [Rejected](#rejected) (48) · [Legend](#legend)
 
 ## In progress
 
 | # | Item | Type | Sev | Area | Feature |
 |---|---|---|---|---|---|
-| 1 | [PictView and Git Client delete another file when a name ends with a dot or a space](items/plug-ins-delete-or-copy-another-file-when-a-name-ends-with/desc.md) | bug | 7 | data-safety | 545 |
 
 ## Next
 

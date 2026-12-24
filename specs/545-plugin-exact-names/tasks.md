@@ -58,10 +58,10 @@
 ## Phase 7: Polish
 
 - [X] T024 Translations of the new texts (`translations/<language>/<module>.slt`, two-stage refresh)
-- [ ] T025 Probe `specs/545-plugin-exact-names/probe/exact545_sbx.ps1` in Windows Sandbox on the builds before and after
-- [ ] T026 `build.cmd full`, saltests, `check_encoding.py --strict`; results in fix-log
+- [X] T025 Probe `specs/545-plugin-exact-names/probe/exact545_sbx.ps1` in Windows Sandbox on the builds before and after
+- [X] T026 `build.cmd full`, saltests, `check_encoding.py --strict`; results in fix-log
 - [X] T027 A second opinion of an outside helper on the diff, findings checked
-- [ ] T028 `CHANGELOG.md` (*Unreleased*), `specs/FEATURE-HISTORY.md`, a line in `CLAUDE.md` for the new check
+- [X] T028 `CHANGELOG.md` (*Unreleased*), `specs/FEATURE-HISTORY.md`, a line in `CLAUDE.md` for the new check
 
 ## Dependencies
 
