@@ -45,7 +45,7 @@ from .rebrand import find_residue, rebrand
 from .slt import Section, SltFile, load
 from .uicontext import build_contexts, load_symbols
 from .style import house_style
-from .validate import check, duplicate_accelerators, normalize_bracket_accel, repair
+from .validate import ADDRESS, check, duplicate_accelerators, normalize_bracket_accel, repair
 
 DEFAULT_TEMPLATES = "build/tandemcommander/translator/templates"
 
@@ -326,6 +326,10 @@ def build_slt(
             if rebranded != text:
                 cov.rebranded += 1
                 text = rebranded
+
+            # Feature 549: the address a link shows is the one it opens, also one of a predecessor (PictView).
+            if ADDRESS.fullmatch(tpl_row.text):
+                text = tpl_row.text
 
             if kind != SKIP:
                 text = house_style(language.folder, text)

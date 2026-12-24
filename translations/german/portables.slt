@@ -64,7 +64,7 @@ COMMENT,"Deutsche Version"
 19503,1,"Die Datei wurde nicht vollständig übertragen."
 
 [STRINGTABLE 7]
-19504,1,"Ein verknüpfter Ordner (eine Junction oder ein symbolischer Link) wird nicht kopiert; das Element wurde übersprungen."
+19504,1,"Ein verknüpfter Ordner (eine Verbindung oder ein symbolischer Link) wird nicht kopiert; das Element wurde übersprungen."
 19505,1,"Dieser Name darf nicht für eine Datei oder einen Ordner verwendet werden."
 19506,1,"Dieses Gerät ist ein Speicherlaufwerk, das Windows ebenfalls als Datenträger anzeigt; daher könnte es sich bei dem Element am Zielort um genau dieses Element handeln; es wird hier weder ersetzt noch entfernt (verwenden Sie stattdessen den Laufwerksbuchstaben). Das Original wurde beibehalten."
 

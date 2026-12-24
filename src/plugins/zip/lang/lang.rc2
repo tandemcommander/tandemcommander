@@ -112,7 +112,7 @@ STRINGTABLE
   IDS_UNDERCOSTRUCT, "Under construction."
   IDS_NOSFXINSTALLED, "Unable to find any Self-Extractor file.\n\nIf you want to create self-extracting archives, please reinstall the ZIP plugin."
   IDS_UNABLEREADSFXDIR, "Unable to read self-extractors directory: "
-  IDS_UNABLEREADALLSFX, "None of self-extractor files can been loaded."
+  IDS_UNABLEREADALLSFX, "None of self-extractor files can be loaded."
   IDS_UNABLEREADSFX, "Unable to load a self-extractor file: %s\n\nPress OK to continue, Cancel to abort."
   IDS_UNABLEREADSFX2, "Unable to load a default self-extractor file: %s"
   IDS_CORRUPTSFX, "Self-extractor file is corrupted."

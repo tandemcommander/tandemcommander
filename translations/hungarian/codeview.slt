@@ -19,7 +19,7 @@ COMMENT,"Magyar változat"
 2,186,56,50,14,1,"Mégse"
 
 [DIALOG 310]
-324,190,1,"Kódnézegető konfigurációja"
+324,190,1,"Code Viewer beállításai"
 3002,7,9,64,8,1,"&Betűtípus:"
 312,106,7,114,12,1,""
 3003,7,25,97,8,1,"Méret (0 = alapértelme&zett):"
@@ -50,12 +50,12 @@ COMMENT,"Magyar változat"
 
 [STRINGTABLE 0]
 46,1,"Code Viewer"
-47,1,"A bővítményről"
+47,1,"Plugin névjegy"
 
 [STRINGTABLE 1]
 48,1,"Az F3 gomb megnyomására a forráskódot és a konfigurációs fájlokat szintaxiskiemeléssel jeleníti meg."
 49,1,"www.tandemcommander.org"
-50,1,"Kivétel történt a Code Viewer bővítményben. Kérjük, értesítse a fejlesztőket, és ha lehetséges, csatolja a megtekintett fájlt."
+50,1,"Kivétel történt a Code Viewer pluginban. Kérjük, értesítse a fejlesztőket, és ha lehetséges, csatolja a megtekintett fájlt."
 53,1,"Néhány Code Viewer ablak nyitva van. Bezárja őket?"
 55,1,"Érvénytelen szám!"
 
@@ -79,14 +79,14 @@ COMMENT,"Magyar változat"
 2023,1,"N&agyítás\tCtrl++"
 2024,1,"K&icsinyítés\tCtrl+-"
 2025,1,"Nagyítás &visszaállítása\tCtrl+0"
-2026,1,"S&zövegcsomagolás\tF2"
+2026,1,"Hosszú sorok tör&delése\tF2"
 2027,1,"S&orok számozása"
 2028,1,"Szóközök &megjelenítése"
 2030,1,"&Kódolás"
 
 [STRINGTABLE 4]
 2040,1,"Sú&gó"
-2041,1,"&A kódnézegetőről"
+2041,1,"&A Code Viewerről"
 
 [STRINGTABLE 5]
 2100,1,"GitHub Light"
@@ -106,7 +106,7 @@ COMMENT,"Magyar változat"
 2200,1,"A fájl nem nyitható meg."
 2201,1,"Szövegkeresés:"
 2202,1,"Szöveg nem található."
-2203,1,"Kódnézegető"
+2203,1,"Code Viewer"
 2204,1,"A WebView2 futtatókörnyezet nem érhető el. A fájlt helyette egyszerű szövegként nyitjuk meg."
 2205,1,"A szintaxiskiemelés ki van kapcsolva ebben a fájlban: a fájl mérete meghaladja a kiemelés korlátját."
 2206,1,"A szintaxiskiemelés ki van kapcsolva ebben a fájlban: a sorok hosszabbak a korlátnál."
@@ -114,17 +114,17 @@ COMMENT,"Magyar változat"
 
 [STRINGTABLE 7]
 2208,1,"Megnyitás a beépített nézőben"
-2209,1,"A Code Viewer mostantól megnyitja a forrás- és konfigurációs fájlokat. Az Alt+F3 billentyűkombinációval érheti el a beépített nézőt; a fájltípusokat az Opciók > Nézők menüpontban módosíthatja."
-2210,1,"A szintaxiskiemelés leállt ebben a fájlban; egyszerű szöveg jelenítése."
+2209,1,"A Code Viewer mostantól megnyitja a forrás- és konfigurációs fájlokat. Az Alt+F3 billentyűkombinációval érheti el a beépített nézőt; a fájltípusokat a Beállítások > Beállítások... > Nézők oldalon módosíthatja."
+2210,1,"A szintaxiskiemelés leállt ebben a fájlban; egyszerű szöveg megjelenítése."
 2211,1,"Sor száma (vagy sor:oszlop):"
-2212,1,"Ez a fájl%d-bájtos szekvenciát tartalmaz, amelyek a kiválasztott kódolásban érvénytelenek; ezek helyettesítő karakterként jelennek meg."
+2212,1,"Ez a fájl %d olyan bájtsorozatot tartalmaz, amely a kiválasztott kódolásban érvénytelen; ezek helyettesítő karakterként jelennek meg."
 2213,1,"Sima szöveg"
 2214,1,"A Code Viewer alapértelmezett fájltípusai az alkalmazás következő indításakor visszaállnak. A megőrzött bejegyzések változatlanok maradnak."
 2215,1,"Szeretné megnyitni a beépített nézőben?"
 
 [STRINGTABLE 8]
-2300,1,"%d sorok"
-2301,1,"Ln %d, Col %d"
+2300,1,"%d sor"
+2301,1,"%d. sor, %d. oszlop"
 2302,1,"CRLF"
 2303,1,"LF"
 

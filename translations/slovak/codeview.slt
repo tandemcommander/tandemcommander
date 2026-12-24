@@ -19,7 +19,7 @@ COMMENT,"Slovenská verzia"
 2,183,56,50,14,1,"Zrušiť"
 
 [DIALOG 310]
-340,190,1,"Konfigurácia prehliadača kódu"
+340,190,1,"Konfigurácia Code Viewer"
 3002,7,9,64,8,1,"&Písmo:"
 312,98,7,122,12,1,""
 3003,7,25,89,8,1,"&Veľkosť (0 = predvolené):"
@@ -50,13 +50,13 @@ COMMENT,"Slovenská verzia"
 
 [STRINGTABLE 0]
 46,1,"Code Viewer"
-47,1,"O doplnku"
+47,1,"O plugine"
 
 [STRINGTABLE 1]
 48,1,"Po stlačení klávesy F3 zobrazuje zdrojový kód a konfiguračné súbory so zvýraznením syntaxe."
 49,1,"www.tandemcommander.org"
-50,1,"V doplnku Code Viewer došlo k výnimke. Informujte prosím autorov a, ak je to možné, priložte súbor, ktorý ste prezerali."
-53,1,"Niektoré okná prehliadača kódu sú otvorené. Chcete ich zatvoriť?"
+50,1,"V plugine Code Viewer došlo k výnimke. Informujte prosím autorov a, ak je to možné, priložte súbor, ktorý ste prezerali."
+53,1,"Niektoré okná programu Code Viewer sú otvorené. Chcete ich zatvoriť?"
 55,1,"Neplatné číslo!"
 
 [STRINGTABLE 2]
@@ -75,7 +75,7 @@ COMMENT,"Slovenská verzia"
 2016,1,"&Prejsť na riadok...\tCtrl+G"
 2020,1,"Z&obrazenie"
 2021,1,"Farebná &schéma"
-2022,1,"Použiť motív &aplikácie"
+2022,1,"Použiť tému &aplikácie"
 2023,1,"Zväčš&iť\tCtrl++"
 2024,1,"Z&menšiť zobrazenie\tCtrl+-"
 2025,1,"O&bnoviť zväčšenie\tCtrl+0"
@@ -85,8 +85,8 @@ COMMENT,"Slovenská verzia"
 2030,1,"Kódovani&e"
 
 [STRINGTABLE 4]
-2040,1,"&Pomoc"
-2041,1,"O prehli&adači kódu"
+2040,1,"Ná&poveda"
+2041,1,"O progr&ame Code Viewer"
 
 [STRINGTABLE 5]
 2100,1,"GitHub Light"
@@ -106,7 +106,7 @@ COMMENT,"Slovenská verzia"
 2200,1,"Súbor sa nepodarilo otvoriť."
 2201,1,"Vyhľadávanie textu:"
 2202,1,"Text nebol nájdený."
-2203,1,"Prehliadač kódu"
+2203,1,"Code Viewer"
 2204,1,"Runtime WebView2 nie je k dispozícii. Namiesto toho sa súbor otvorí ako čistý text."
 2205,1,"Zvýrazňovanie syntaxe je pre tento súbor vypnuté: súbor je väčší ako limit pre zvýrazňovanie."
 2206,1,"Zvýrazňovanie syntaxe je pre tento súbor vypnuté: obsahuje riadky dlhšie, ako je limit."
@@ -114,7 +114,7 @@ COMMENT,"Slovenská verzia"
 
 [STRINGTABLE 7]
 2208,1,"Otvoriť vo vstavanom prehliadači"
-2209,1,"Program Code Viewer teraz otvára zdrojové a konfiguračné súbory. Stlačte klávesy Alt+F3 pre vstavaný prehliadač; typy súborov môžete zmeniť v ponuke Možnosti > Prehliadače."
+2209,1,"Program Code Viewer teraz otvára zdrojové a konfiguračné súbory. Stlačte klávesy Alt+F3 pre vstavaný prehliadač; typy súborov môžete zmeniť v ponuke Možnosti > Konfigurácia > Prehliadače."
 2210,1,"Zvýrazňovanie syntaxe bolo pre tento súbor vypnuté; zobrazuje sa obyčajný text."
 2211,1,"Číslo riadku (alebo riadok:stĺpec):"
 2212,1,"Tento súbor obsahuje %d sekvencií bajtov, ktoré nie sú platné vo vybranom kódovaní; sú zobrazené ako náhradné znaky."
@@ -123,14 +123,14 @@ COMMENT,"Slovenská verzia"
 2215,1,"Chcete to otvoriť vo vstavanom prehliadači?"
 
 [STRINGTABLE 8]
-2300,1,"%d riadky"
-2301,1,"Ln %d, Col %d"
+2300,1,"Riadkov: %d"
+2301,1,"Riad. %d, stĺ. %d"
 2302,1,"CRLF"
 2303,1,"LF"
 
 [STRINGTABLE 9]
 2304,1,"CR"
-2305,1,"Mixed"
+2305,1,"Zmiešané"
 2306,1,"Žiadne"
 2307,1,"Systémová kódová stránka"
 

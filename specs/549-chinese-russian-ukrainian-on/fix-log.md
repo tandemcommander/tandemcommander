@@ -289,3 +289,32 @@ window, "A&vancé...").
 
 Six of the longer texts did not fit any more (relayout reported them): shortened. Four dialogs had a key twice after the change: another key.
 Added: two tests that read a small source (calls, submenus, `a ? x : y`, windows with pages, own buttons, a check box); 38 tests in all.
+
+### The whole reading before review 8 (2026-12-24, after 22aaf966f)
+
+The maintainer's decision of the day: what nobody has read in full is read whole and at once, for each kind of finding a check over all languages.
+
+What no review had read in full: every kind of text (dialogs, menus, strings, questions) in every language - the rounds before read samples, key words or one kind.
+So all of it was read: 33 readers, three a language, each every line of a third of the about 6,900 different texts of a language against the English; then one more
+reader a language (11) judged each proposal refute-first, gave one name to one thing in the whole language and looked for the same defects in the other two thirds.
+
+6,702 lines applied: severity 5: 22, 4: 164, 3: 1,248, 2: 2,455, 1: 2,813; none of 6. Chinese 215, Russian 122, Ukrainian 198, Czech 486, Slovak 484, Spanish 401,
+Hungarian 574, French 691, German 892, Romanian 1,062, Dutch 1,577 (two thirds of it words written apart). The worst, all in the older languages:
+
+| What | Where | Check for its kind |
+|---|---|---|
+| "Script must begin with "Connect to:"" with the keyword translated: a script written so is refused | FTP, several languages | `validate.check`: `Connect to:` and command-line options stay (`--wait` was `--attendez`, `--asteapta`); a test over all texts |
+| A comment line of the settings file of a self-extracting archive without `;`: the overwrite setting and the icon index after it were lost | ZIP, German | `validate.check`: every line keeps its `;` |
+| An address that is not the one the link opens (e-mail and web of PictView, the release page): `rebrand` rewrote it at each merge | all languages | `merge.py` keeps a text that is only an address; `validate.check` and the test |
+| "case insensitive" as sensitive, "issued by" and "issued to" exchanged, "to archives" as "from archives", "may not" as "need not", the update of an archive "instead of" changes | FTP, Undelete, core | the reading itself |
+| A sentence that sends the user to a command, page or button under a name it does not have | all languages | a script compared every quoted or named label with the label's own text (`Delete and Pack`, *Confirmations*, ...): 230 rows read, corrected |
+
+Eleven English texts were wrong, too: "Ctr+C", "Pres Cancel", "Unable to found", "can been loaded", "want to lost", *File > Open as Text* (the command is *View Source*),
+*Options > Viewers*, *Panel Archivers/Extensions*, 'Launch on Tandem Commander start', "Salamander Directory" twice, "About Salamander DiskMap Plugin".
+
+On the way: a pin of `ui-overrides.json` that was not changed with the text brought about 200 old texts back at the merge; a script compared every corrected line with
+the merged files (0 left) and all pins follow the texts now.
+
+Checks after it (both full builds from this tree): BUILD SUCCEEDED twice, 264 language modules each; saltests 777,698 checks, 0 failed; no control too small in any language;
+no buffer over; `dialogs549` 0 everywhere; `coverage549` exit 0; encoding guard TOTAL 0; the tests of the translation tools OK. Four texts of drop-down lists had become
+wider than their lists (Dutch and French transfer mode, German file name format); shortened, `lists549` 0 of 693.

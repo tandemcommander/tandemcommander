@@ -22,8 +22,8 @@ COMMENT,"Deutsche Version"
 12222,69,23,232,14,1,""
 13001,6,48,302,27,1,"Fensterposition"
 12223,14,58,96,12,1,"Beim &Beenden speichern"
-12224,112,58,190,12,1,"Wie &Position des Tandem Commander Hauptfensters"
-12225,29,85,60,14,1,"CSV Optionen..."
+12224,112,58,190,12,1,"Wie &Position des Tandem-Commander-Hauptfensters"
+12225,29,85,60,14,1,"CSV-Optionen..."
 1,184,85,50,14,0,"OK"
 2,239,85,50,14,1,"Abbrechen"
 
@@ -36,7 +36,7 @@ COMMENT,"Deutsche Version"
 2,225,159,50,14,1,"Abbrechen"
 
 [DIALOG 12250]
-307,137,1,"CSV Optionen"
+307,137,1,"CSV-Optionen"
 13000,6,6,94,101,1,"Trenn&zeichen"
 12264,15,18,60,12,1,"Automatisch"
 12261,15,32,60,12,1,"Tabulator"
@@ -82,9 +82,9 @@ COMMENT,"Deutsche Version"
 2,65,32,50,14,1,"Abbrechen"
 
 [STRINGTABLE 0]
-11089,1,"Datenbank Betrachter"
-11090,1,"Anzeige von dBase, FoxPro und CSV Datenbankdateien."
-11092,1,"Über Plugin"
+11089,1,"Datenbankbetrachter"
+11090,1,"Anzeige von dBase-, FoxPro- und CSV-Datenbankdateien."
+11092,1,"Über das Plugin"
 11101,1,"Es sind schon einige Fenster des Datenbankbetrachters geöffnet. Möchten Sie diese schließen?"
 
 [STRINGTABLE 1]
@@ -93,7 +93,7 @@ COMMENT,"Deutsche Version"
 11112,1,"Die Datei wurde nicht gefunden."
 11113,1,"Fehler beim Lesen der Datenbankdatei. Sie könnte abgeschnitten sein."
 11114,1,"Fehler beim Schreiben der Datenbankdatei."
-11115,1,"Fehler beim Durchsuchen der Datenbankdatei."
+11115,1,"Fehler beim Positionieren in der Datenbankdatei."
 11116,1,"Memodatei nicht verfügbar."
 11117,1,"Memodatei ist defekt."
 
@@ -104,7 +104,7 @@ COMMENT,"Deutsche Version"
 11123,1,"Name"
 11124,1,"Typ"
 11125,1,"Länge"
-11126,1,"Dezimal"
+11126,1,"Dezimalstellen"
 11130,1,"dBase II"
 11131,1,"dBase III"
 11132,1,"dBase IV"
@@ -115,7 +115,7 @@ COMMENT,"Deutsche Version"
 [STRINGTABLE 3]
 11136,1,"Unbekannt"
 11140,1,"Zeichen"
-11141,1,"Nummer"
+11141,1,"Zahl"
 11142,1,"Logisch"
 11143,1,"Datum"
 11144,1,"Memo"
@@ -125,7 +125,7 @@ COMMENT,"Deutsche Version"
 11148,1,"Bild"
 11149,1,"Währung"
 11150,1,"Datum/Zeit"
-11151,1,"Zahl"
+11151,1,"Ganzzahl"
 
 [STRINGTABLE 4]
 11152,1,"Unbekannt"
@@ -196,7 +196,7 @@ COMMENT,"Deutsche Version"
 
 [STRINGTABLE 11]
 11270,1,"&Optionen"
-11271,1,"&CSV Optionen..."
+11271,1,"&CSV-Optionen..."
 11272,1,"&Konfiguration..."
 
 [STRINGTABLE 12]

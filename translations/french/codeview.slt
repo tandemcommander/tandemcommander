@@ -19,7 +19,7 @@ COMMENT,"Version française"
 2,186,56,50,14,1,"Annuler"
 
 [DIALOG 310]
-348,190,1,"Configuration de la visionneuse de code"
+348,190,1,"Configuration du visionneur de code"
 3002,7,9,64,8,1,"&Police :"
 312,90,7,130,12,1,""
 3003,7,25,81,8,1,"Taille (&0 = par défaut) :"
@@ -32,9 +32,9 @@ COMMENT,"Version française"
 3007,7,77,102,8,1,"Longueur &maximale de ligne :"
 317,132,75,26,12,1,""
 3008,160,77,186,8,1,"Fichiers à lignes plus longues : en texte brut."
-3009,7,93,104,8,1,"Limite de la &visionneuse (Mo) :"
+3009,7,93,92,8,1,"Limite du &visionneur (Mo) :"
 316,132,91,26,12,1,""
-3010,160,93,184,16,1,"Les fichiers plus volumineux s’ouvrent dans la visionneuse intégrée."
+3010,160,93,184,16,1,"Les fichiers plus volumineux s’ouvrent dans le visionneur interne."
 311,7,113,334,10,1,"&Garder le moteur de rendu prêt pour un affichage instantané"
 3011,18,127,323,17,1,"Les fichiers s’ouvrent alors instantanément après la première visualisation d’une session, au prix d’une petite quantité de mémoire conservée pendant le reste de la session."
 318,7,150,144,14,1,"&Restaurer les types de fichiers par défaut"
@@ -50,12 +50,12 @@ COMMENT,"Version française"
 
 [STRINGTABLE 0]
 46,1,"Code Viewer"
-47,1,"À propos du plugin"
+47,1,"À propos du module"
 
 [STRINGTABLE 1]
 48,1,"Affiche le code source et les fichiers de configuration avec mise en évidence de la syntaxe lorsque vous appuyez sur F3."
 49,1,"www.tandemcommander.org"
-50,1,"Une exception s'est produite dans le plugin Code Viewer. Merci d'en informer les auteurs et, si possible, de joindre le fichier que vous consultiez."
+50,1,"Une exception s'est produite dans le module Code Viewer. Merci d'en informer les auteurs et, si possible, de joindre le fichier que vous consultiez."
 53,1,"Certaines fenêtres du Code Viewer sont ouvertes. Voulez-vous les fermer ?"
 55,1,"Nombre invalide !"
 
@@ -106,21 +106,21 @@ COMMENT,"Version française"
 2200,1,"Impossible d’ouvrir le fichier."
 2201,1,"Recherche de texte :"
 2202,1,"Texte introuvable."
-2203,1,"Visionneuse de code"
-2204,1,"Le runtime WebView2 n'est pas disponible. On ouvre le fichier en texte brut à la place."
+2203,1,"Visionneur de code"
+2204,1,"Le runtime WebView2 n'est pas disponible. Le fichier est ouvert en texte brut à la place."
 2205,1,"La coloration syntaxique est désactivée pour ce fichier : il dépasse la limite de coloration."
 2206,1,"La coloration syntaxique est désactivée pour ce fichier : il contient des lignes plus longues que la limite."
 2207,1,"Ce fichier n'est pas au format texte et ne peut pas être affiché ici."
 
 [STRINGTABLE 7]
-2208,1,"Ouvrir dans la visionneuse intégrée"
-2209,1,"Code Viewer ouvre désormais les fichiers source et de configuration. Appuyez sur Alt+F3 pour lancer la visionneuse intégrée ; modifiez les types de fichiers dans Options > Visionneuses."
+2208,1,"Ouvrir dans le visionneur interne"
+2209,1,"Code Viewer ouvre désormais les fichiers source et de configuration. Appuyez sur Alt+F3 pour lancer le visionneur interne ; modifiez les types de fichiers dans Options > Configuration > Visionneurs."
 2210,1,"La coloration syntaxique a été désactivée pour ce fichier ; affichage en texte brut."
 2211,1,"Numéro de ligne (ou ligne:colonne) :"
 2212,1,"Ce fichier contient %d séquences d’octets non valides dans l’encodage sélectionné ; elles sont affichées sous forme de caractères de remplacement."
 2213,1,"Texte brut"
 2214,1,"Les types de fichiers par défaut de Code Viewer seront restaurés au prochain démarrage de l'application. Les entrées que vous avez conservées resteront telles quelles."
-2215,1,"Voulez-vous l'ouvrir dans la visionneuse intégrée ?"
+2215,1,"Voulez-vous l'ouvrir dans le visionneur interne ?"
 
 [STRINGTABLE 8]
 2300,1,"%d lignes"
@@ -130,7 +130,7 @@ COMMENT,"Version française"
 
 [STRINGTABLE 9]
 2304,1,"CR"
-2305,1,"Mixed"
+2305,1,"Mixte"
 2306,1,"Aucun"
 2307,1,"Page de codes système"
 

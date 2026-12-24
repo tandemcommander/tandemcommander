@@ -11,11 +11,11 @@ COMMENT,"Version française"
 
 [STRINGTABLE 0]
 11200,1,"Erreur du module TAR"
-11201,1,"Format d'archive non reconnu."
+11201,1,"Format d'archive non reconnu ou non pris en charge."
 11202,1,"Données invalides dans l'en-tête du fichier TAR - archive altérée."
 11203,1,"Contrôle par redondance cyclique négatif du fichier ou de son en-tête - archive altérée."
-11204,1,"Erreur interne : la structure du fichier de données est altérée."
-11205,1,"Signature de bloc inconnue - je passe."
+11204,1,"Erreur interne : la structure de données du fichier est altérée."
+11205,1,"Signature de bloc inconnue - bloc ignoré."
 11206,1,"Le fichier requis n'est pas dans le fichier d'archive."
 11207,1,"Erreur de réservation de mémoire."
 
@@ -25,14 +25,14 @@ COMMENT,"Version française"
 [STRINGTABLE 2]
 11250,1,"Décompresser"
 11251,1,"Extraction "
-11252,1,"On passe "
+11252,1,"Saut de "
 11260,1,"Erreur GZip"
 11261,1,"Extraction impossible : méthode de compression inconnue."
 11262,1,"Ce fichier est chiffré. Or, le chiffrement n'est pas prévu dans les archives GZip."
-11263,1,"Ce fichier est l'un des fichiers d'une archive en comportant plusieurs. Or, les archives GZip n'en comportent qu'un seul."
+11263,1,"Ce fichier fait partie d'une archive en plusieurs parties. Les archives GZip en plusieurs parties ne sont pas prises en charge."
 
 [STRINGTABLE 3]
-11264,1,"Extraction impossible : fanions inconnus dans l'en-tête GZip."
+11264,1,"Extraction impossible : indicateurs inconnus dans l'en-tête GZip."
 11265,1,"Erreur lors de l'ouverture du fichier d'archive: "
 11266,1,"Fin de fichier prématurée."
 11267,1,"Erreur de lecture du fichier d'archive: "
@@ -43,7 +43,7 @@ COMMENT,"Version française"
 11272,1,"Erreur de réservation de mémoire."
 11273,1,"Erreur de CRC."
 11274,1,"Données non prévues dans le flux de décompression, archive altérée."
-11275,1,"Erreur lors de la recherche dans le fichier d'archive: "
+11275,1,"Erreur de positionnement dans le fichier d'archive: "
 
 [STRINGTABLE 4]
 11280,1,"Visionneur RPM"
@@ -59,6 +59,6 @@ COMMENT,"Version française"
 
 [STRINGTABLE 5]
 11299,1,"TAR"
-11300,1,"Feuilleter et extraire les archives Unix."
+11300,1,"Parcourir et extraire les archives Unix."
 11301,1,"À propos du module"
 

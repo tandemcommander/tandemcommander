@@ -66,7 +66,7 @@ COMMENT,"Versión en español"
 1018,1,"desempaquetando: "
 1019,1,"Imposible conseguir puntero de fichero: "
 1020,1,"Imposible grabar a fichero:"
-1021,1,"Imposible disponer puntero a fichero: "
+1021,1,"Imposible situar el puntero de fichero: "
 1022,1,"Imposible terminar la operación por nombre de ruta muy largo."
 1023,1,"Imposible terminar la operación por plantilla muy larga."
 
@@ -88,7 +88,7 @@ COMMENT,"Versión en español"
 1039,1,"saltando fichero"
 
 [STRINGTABLE 3]
-1040,1,"Por favor, inserte un disco con el volumen de cabinet nº %d o localice el fichero cabinet adecuado en el disco.\n\nPulse Aceptar cuando esté preparado."
+1040,1,"Por favor, inserte un disco con el volumen de cabinet nº %d o localice el fichero cabinet adecuado en el disco.\n\nPulse OK cuando esté preparado."
 1041,1,"Error"
 1042,1,"Hojear y extraer archivos CAB."
 1043,1,"Acerca del Plugin"

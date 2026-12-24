@@ -1,19 +1,9 @@
 # Ukrainian translation
 
-> **Currently not shipped.** Feature 039 set `enabled = off` for Ukrainian in
-> `../languages.cfg`, together with Russian and Simplified Chinese, because all
-> three render incorrectly in menus. The defect is recorded in
-> `specs/039-language-build-policy/spec.md` and has not been diagnosed. Nothing
-> here was removed — the translation below is complete and intact, and
-> re-enabling is a one-line change once the rendering is fixed.
->
-> The authoring tools skip disabled languages by default, so
-> `python -m translate.merge --all` will not touch this directory. To work on
-> it deliberately, name it: `python -m translate.merge --language ukrainian`.
+Shipped since feature 549, with Russian and Simplified Chinese (switched off by feature 039 until then).
 
-Added by feature 038. **No human translator has contributed to this language** —
-every string is produced by machine translation from the English original, so
-each `.slt` here is entirely `machine` origin (see the `.origin` sidecars).
+Added by feature 038. **No human translator has contributed to this language**: the texts come from DeepL; feature 549 completed them,
+had every text read twice against the English and corrected what was wrong (`specs/549-chinese-russian-ukrainian-on/closing-report.md`).
 
 Registered in `../languages.cfg` as LANGID **1058** with `origin = machine`,
 which makes the build set a non-empty `SLGIncomplete` in every Ukrainian `.slg`.

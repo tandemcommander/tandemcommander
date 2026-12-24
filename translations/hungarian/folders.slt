@@ -11,7 +11,7 @@ COMMENT,"Magyar változat"
 
 [STRINGTABLE 0]
 1000,1,"Mappák"
-1001,1,"A bővítményről"
+1001,1,"Plugin névjegy"
 1003,1,"Több mappa böngészése, például Asztal, Vezérlőpult, Lomtár stb."
 1004,1,"-\tWindows-mappák"
 

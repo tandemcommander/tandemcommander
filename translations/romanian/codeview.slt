@@ -19,7 +19,7 @@ COMMENT,"Versiunea romana"
 2,186,56,50,14,1,"Anulare"
 
 [DIALOG 310]
-324,190,1,"Configurarea vizualizatorului de cod"
+324,190,1,"Configurare Code Viewer"
 3002,7,9,64,8,1,"&Font:"
 312,102,7,118,12,1,""
 3003,7,25,93,8,1,"Dimensiune (&0 = implicită):"
@@ -77,7 +77,7 @@ COMMENT,"Versiunea romana"
 2021,1,"&Schema de culori"
 2022,1,"&Urmează tema aplicației"
 2023,1,"Măr&ire\tCtrl++"
-2024,1,"&Mărire\tCtrl+-"
+2024,1,"&Micșorare\tCtrl+-"
 2025,1,"&Resetare zoom\tCtrl+0"
 2026,1,"&Încadrare text\tF2"
 2027,1,"&Numere de linie"
@@ -86,7 +86,7 @@ COMMENT,"Versiunea romana"
 
 [STRINGTABLE 4]
 2040,1,"A&jutor"
-2041,1,"Despre vizu&alizatorul de cod"
+2041,1,"&Despre Code Viewer"
 
 [STRINGTABLE 5]
 2100,1,"GitHub Light"
@@ -106,7 +106,7 @@ COMMENT,"Versiunea romana"
 2200,1,"Fișierul nu a putut fi deschis."
 2201,1,"Căutare text:"
 2202,1,"Textul nu a fost găsit."
-2203,1,"Vizualizator de cod"
+2203,1,"Code Viewer"
 2204,1,"Mediul de execuție WebView2 nu este disponibil. Se deschide fișierul ca text simplu în schimb."
 2205,1,"Evidențierea sintaxei este dezactivată pentru acest fișier: este mai mare decât limita de evidențiere."
 2206,1,"Evidențierea sintaxei este dezactivată pentru acest fișier: acesta conține linii mai lungi decât limita."
@@ -114,10 +114,10 @@ COMMENT,"Versiunea romana"
 
 [STRINGTABLE 7]
 2208,1,"Deschide în vizualizatorul încorporat"
-2209,1,"Code Viewer deschide acum fișierele sursă și de configurare. Apăsați Alt+F3 pentru vizualizatorul încorporat; modificați tipurile de fișiere în Opțiuni > Vizualizatoare."
+2209,1,"Code Viewer deschide acum fișierele sursă și de configurare. Apăsați Alt+F3 pentru vizualizatorul încorporat; modificați tipurile de fișiere în Opțiuni > Configurare > Vizualizatori."
 2210,1,"Evidențierea sintaxei a fost oprită pentru acest fișier; se afișează text simplu."
 2211,1,"Număr de linie (sau linie:coloană):"
-2212,1,"Acest fișier conține secvențe de octeți de tip „%d” care nu sunt valide în codificarea selectată; acestea sunt afișate ca caractere de înlocuire."
+2212,1,"Acest fișier conține %d secvențe de octeți care nu sunt valide în codificarea selectată; acestea sunt afișate ca caractere de înlocuire."
 2213,1,"Text simplu"
 2214,1,"Tipurile de fișiere implicite ale Code Viewer vor fi restabilite la următoarea pornire a aplicației. Intrările pe care le-ați păstrat rămân neschimbate."
 2215,1,"Doriți să îl deschideți în vizualizatorul încorporat?"
@@ -130,7 +130,7 @@ COMMENT,"Versiunea romana"
 
 [STRINGTABLE 9]
 2304,1,"CR"
-2305,1,"Mixed"
+2305,1,"Mixt"
 2306,1,"Niciunul"
 2307,1,"Pagina de coduri a sistemului"
 

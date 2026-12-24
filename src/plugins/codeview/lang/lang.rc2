@@ -72,7 +72,7 @@ STRINGTABLE
  IDS_PLAIN_LONG_LINES,    "Syntax highlighting is off for this file: it contains lines longer than the limit."
  IDS_BINARY_NOTICE,       "This file is not text and cannot be shown here."
  IDS_OPEN_BUILTIN,        "Open in Built-in Viewer"
- IDS_FIRSTRUN_HINT,       "Code Viewer now opens source and configuration files. Press Alt+F3 for the built-in viewer; change the file types in Options > Viewers."
+ IDS_FIRSTRUN_HINT,       "Code Viewer now opens source and configuration files. Press Alt+F3 for the built-in viewer; change the file types in Options > Configuration > Viewers."
  IDS_HIGHLIGHT_ABORTED,   "Syntax highlighting was stopped for this file; showing plain text."
  IDS_GOTO_PROMPT,         "Line number (or line:column):"
  IDS_ENCODING_INVALID,    "This file contains %d byte sequences that are not valid in the selected encoding; they are shown as replacement characters."

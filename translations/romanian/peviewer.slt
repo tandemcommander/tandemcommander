@@ -30,9 +30,9 @@ COMMENT,"Versiunea romana"
 10100,1,"Vizualizator Executabil Portabil"
 10101,1,"Nu pot deschide fișierul %s."
 10102,1,"Crearea fișierului temporar a eșuat."
-10103,1,"A apărut o excepție.\n\nFișierul vizualizat: %s\n\nDacă considerați că fișierul vizualizat nu este corupt, vă rugăm atașați acest fișier la un raport pe github.com/tandemcommander/tandemcommander/issues.\nVom reface și fixa defectul vizualizatorului. Mulțumiri pentru cooperare!"
+10103,1,"A apărut o excepție.\n\nFișierul vizualizat: %s\n\nDacă considerați că fișierul vizualizat nu este corupt, vă rugăm atașați acest fișier la un raport pe github.com/tandemcommander/tandemcommander/issues.\nVom reproduce și corecta defectul vizualizatorului. Mulțumiri pentru cooperare!"
 10104,1,"Afișează informații despre fișiere Executabile Portabile cum ar fi EXE, DLL, etc."
 
 [STRINGTABLE 2]
-10118,1,"Nici o secțiune Portabilă Executabilă selectată în configurația plugin-ului nu a fost găsită.\nFolosește meniul Opțiuni > Configurare Plugin >Vizualizator Portabil Executabil\nîn Tandem Commander fereastra principală pentru a seta secțiunile vizibile."
+10118,1,"Nu a fost găsită nici o secțiune Executabil Portabil selectată în configurația plugin-ului.\nFolosiți meniul Opțiuni > Configurare Plugin > Vizualizator Executabil Portabil\nîn fereastra principală Tandem Commander pentru a seta secțiunile vizibile."
 

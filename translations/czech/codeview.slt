@@ -114,7 +114,7 @@ COMMENT,"Česká verze"
 
 [STRINGTABLE 7]
 2208,1,"Otevřít ve vestavěném prohlížeči"
-2209,1,"Program Code Viewer nyní otevírá zdrojové a konfigurační soubory. Stiskněte klávesy Alt+F3 pro spuštění vestavěného prohlížeče; typy souborů můžete změnit v nabídce Možnosti > Prohlížeče."
+2209,1,"Program Code Viewer nyní otevírá zdrojové a konfigurační soubory. Stiskněte klávesy Alt+F3 pro spuštění vestavěného prohlížeče; typy souborů můžete změnit v nabídce Možnosti > Konfigurace > Prohlížeče."
 2210,1,"Zvýrazňování syntaxe bylo pro tento soubor zastaveno; zobrazuje se prostý text."
 2211,1,"Číslo řádku (nebo řádek:sloupec):"
 2212,1,"Tento soubor obsahuje %d sekvencí bajtů, které nejsou platné ve vybraném kódování; jsou zobrazeny jako náhradní znaky."
@@ -123,8 +123,8 @@ COMMENT,"Česká verze"
 2215,1,"Chcete soubor otevřít ve vestavěném prohlížeči?"
 
 [STRINGTABLE 8]
-2300,1,"%d řádky"
-2301,1,"Ln %d, Col %d"
+2300,1,"Řádků: %d"
+2301,1,"Řádek %d, sloupec %d"
 2302,1,"CRLF"
 2303,1,"LF"
 

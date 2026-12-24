@@ -18,7 +18,7 @@ COMMENT,"Versión en español"
 8193,1,"Gestionar dispositivos portátiles."
 
 [STRINGTABLE 2]
-9216,1,"Acerca del complemento"
+9216,1,"Acerca del plugin"
 
 [STRINGTABLE 3]
 10240,1,"Error al cambiar de directorio"

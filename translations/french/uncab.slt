@@ -91,6 +91,6 @@ COMMENT,"Version française"
 1040,1,"Veuillez insérer un disque contenant le volume n°%d du fichier Cabinet, ou indiquez le chemin du fichier Cabinet approprié sur le disque.\n\nAppuyez sur OK lorsque vous êtes prêt(e)."
 1041,1,"Erreur"
 1042,1,"Parcourir et extraire le contenu d'archives CAB."
-1043,1,"A propos du module"
+1043,1,"À propos du module"
 1044,1,"Le fichier Cabinet nomme son volume ou disque suivant par un chemin au lieu d'un simple nom. Le fichier Cabinet a été refusé."
 

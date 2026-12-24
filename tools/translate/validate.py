@@ -18,6 +18,13 @@ File filter          ``Text (*.txt)|*.txt|``     as many parts, the same
                                                  patterns: the program counts
                                                  the parts and saves with the
                                                  suffix of the pattern
+Address              ``www.pictview.com``        a text that is only a web or
+                                                 e-mail address stays: the link
+                                                 opens the English one
+Option, keyword      ``--wait``, ``Connect to:``  as in English: the program
+                                                 compares them literally
+Comment line         ``;Text\\r\\n;Text``         every line keeps its ``;``: the
+                                                 text goes into a settings file
 ===================  ==========================  ==========================
 
 `ImportTextArchive` accepts a translation that dropped a ``%s`` without
@@ -44,6 +51,12 @@ _VARIABLE = re.compile(r"\$\([^()\s]*\)")
 
 #: The filter of a file dialog: ``name|patterns|name|patterns|``.
 _FILTER = re.compile(r"[^|]*\|\*[^|]*\|")
+
+#: A text that is nothing but the address a link opens.
+ADDRESS = re.compile(r"[\w.+-]+@[\w.-]+\.\w+|(?:https?://)?[\w-]+(?:\.[\w-]+)*\.(?:org|com|net)(?:/[\w./-]*)?")
+
+#: What the user types and the program compares literally: options of a command line and the first line of a proxy script.
+_LITERAL = re.compile(r"(?<![\w-])--?[A-Za-z][\w-]*|\bConnect to:")
 
 
 @dataclass
@@ -192,6 +205,15 @@ def repair(english: str, translated: str) -> str:
     return re.sub(r"(?<!&)&(\s+)(?=\S)", "&", translated)
 
 
+def _uncommented(text: str) -> list[str]:
+    """The lines without ``;`` of a text that has comment lines (the settings file of a self-extracting archive)."""
+    lines = [line for line in text.split("\\r\\n") if line.strip()]
+    if not any(line.startswith(";") for line in lines):
+        return []
+    bad = [line for line in lines if not line.startswith(";")]
+    return bad + ([";"] if text.endswith("\\r\\n;") else [])  # it would turn the setting that follows into a comment
+
+
 def check(english: str, translated: str) -> Result:
     """Verify a translation against its English source."""
     r = Result()
@@ -239,6 +261,16 @@ def check(english: str, translated: str) -> Result:
         en_parts, tr_parts = english.split("|"), translated.split("|")
         if len(en_parts) != len(tr_parts) or en_parts[1::2] != tr_parts[1::2]:
             r.fail("filter", f"{en_parts[1::2]} -> {tr_parts[1::2]}")
+
+    if ADDRESS.fullmatch(english) and english != translated:
+        r.fail("address", f"{english} -> {translated}")
+
+    lost = [x for x in _LITERAL.findall(english) if x.lower() not in translated.lower()]
+    if lost:
+        r.fail("literal", f"lost {lost}")
+
+    if _uncommented(translated) and not _uncommented(english):
+        r.fail("comment", f"a line without ';': {_uncommented(translated)}")
 
     if english.startswith(plural.SIGNATURE):
         wrong = plural.problem(english, translated)

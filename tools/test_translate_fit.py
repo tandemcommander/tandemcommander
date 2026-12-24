@@ -401,6 +401,20 @@ void Connect(CSalamanderConnectAbstract* salamander)
         for bad in ("JPEG (*.jpg)|*.jpg;*.jpeg|", "GIF (*.gif)|*.gif|JPEG (*.jpg)|*.jpg ; *.jpeg|", "GIF (*.gif)|*.jpg;*.jpeg|JPEG (*.jpg)|*.gif|"):
             self.assertIn("filter", [p.kind for p in validate.check(english, bad).problems], bad)
 
+    def test_what_the_program_compares_stays_english(self):
+        def kinds(english, text):
+            return [p.kind for p in validate.check(english, text).problems]
+
+        self.assertEqual(kinds("www.pictview.com/salamander", "www.tandemcommander.org"), ["address"])
+        self.assertEqual(kinds("Skip", "Vynechat"), [])
+        self.assertEqual(kinds('Script must begin with "Connect to:".', 'Skript musí začínat "Připojit na:".'), ["literal"])
+        self.assertEqual(kinds("Use --wait with -C.", "Utilisez --attendez avec -c."), ["literal"])
+        self.assertEqual(kinds("Use --wait with -C.", "Utilisez --wait avec -c."), [])
+        english = "\\r\\n;first line\\r\\n;second line\\r\\n"
+        self.assertEqual(kinds(english, "\\r\\n;erste Zeile\\r\\n;zweite Zeile\\r\\n"), [])
+        for bad in ("\\r\\n;erste Zeile\\r\\nzweite Zeile\\r\\n", "\\r\\n;erste Zeile\\r\\nn;zweite Zeile\\r\\n", english + ";"):
+            self.assertEqual(kinds(english, bad), ["comment"], bad)
+
     @unittest.skipUnless(menukeys.DEFAULT_TEMPLATES.is_dir(), "no English texts: build_langs.cmd --export-templates")
     def test_filters_and_keys_of_the_texts(self):
         broken = []
@@ -408,7 +422,7 @@ void Connect(CSalamanderConnectAbstract* salamander)
             english = load(menukeys.DEFAULT_TEMPLATES / f"{m.name}.slt").sections
             for language in sorted(p for p in self.TEXTS.iterdir() if p.is_dir()):
                 for a, b in zip(english, load(language / f"{m.name}.slt").sections):
-                    kinds = {"filter", "plural"} | ({"accelerator-space"} if a.kind != "STRINGTABLE" else set())
+                    kinds = {"filter", "plural", "address", "literal", "comment"} | ({"accelerator-space"} if a.kind != "STRINGTABLE" else set())
                     for x, y in zip(a.rows, b.rows):
                         broken += [f"{language.name}/{m.name} {a.kind} {a.number} {x.numbers[0]}: {p.kind} {p.detail}"
                                    for p in validate.check(x.text, y.text).problems if p.kind in kinds and x.text.strip()]

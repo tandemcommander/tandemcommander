@@ -50,12 +50,12 @@ COMMENT,"Versión en español"
 
 [STRINGTABLE 0]
 46,1,"Code Viewer"
-47,1,"Acerca del complemento"
+47,1,"Acerca del plugin"
 
 [STRINGTABLE 1]
 48,1,"Muestra el código fuente y los archivos de configuración con resaltado de sintaxis al pulsar F3."
 49,1,"www.tandemcommander.org"
-50,1,"Se ha producido una excepción en el complemento Code Viewer. Por favor, avise a los autores y, si puede, adjunte el archivo que estaba viendo."
+50,1,"Se ha producido una excepción en el plugin Code Viewer. Por favor, avise a los autores y, si puede, adjunte el archivo que estaba viendo."
 53,1,"Hay algunas ventanas de Code Viewer abiertas. ¿Quiere cerrarlas?"
 55,1,"¡Número no válido!"
 
@@ -114,12 +114,12 @@ COMMENT,"Versión en español"
 
 [STRINGTABLE 7]
 2208,1,"Abrir en el visor integrado"
-2209,1,"Ahora Code Viewer abre los archivos fuente y de configuración. Pulse Alt+F3 para abrir el visor integrado; cambie los tipos de archivo en Opciones > Visores."
+2209,1,"Ahora Code Viewer abre los archivos fuente y de configuración. Pulse Alt+F3 para abrir el visor integrado; cambie los tipos de archivo en Opciones > Configuración > Visores."
 2210,1,"Se ha desactivado el resaltado de sintaxis para este archivo; se muestra texto sin formato."
 2211,1,"Número de línea (o línea:columna):"
 2212,1,"Este archivo contiene %d secuencias de bytes que no son válidas en la codificación seleccionada; se muestran como caracteres de sustitución."
 2213,1,"Texto sin formato"
-2214,1,"Los tipos de archivo predeterminados de Code Viewer se restablecerán la próxima vez que se inicie la aplicación. Las entradas que hayas conservado se mantendrán tal y como están."
+2214,1,"Los tipos de archivo predeterminados de Code Viewer se restablecerán la próxima vez que se inicie la aplicación. Las entradas que haya conservado se mantendrán tal y como están."
 2215,1,"¿Quiere abrirlo en el visor integrado?"
 
 [STRINGTABLE 8]
@@ -130,7 +130,7 @@ COMMENT,"Versión en español"
 
 [STRINGTABLE 9]
 2304,1,"CR"
-2305,1,"Mixed"
+2305,1,"Mixto"
 2306,1,"Ninguno"
 2307,1,"Página de códigos del sistema"
 

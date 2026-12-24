@@ -18,7 +18,9 @@ Outcome: closed
 - Romanian texts have their diacritics; about 830 texts of the eight older languages with typing errors are corrected, and 17 English ones.
 - 73 texts that were English in the code are translated in all eleven languages: the questions and reasons of the SFTP Client, the errors of PictView,
   the filters of a file dialog of Undelete, one menu item of the Code Viewer.
-- About 800 texts of the older languages that said something else or the opposite, were partly English, or addressed the user informally, are corrected.
+- Every text of all eleven languages was read against the English by one reader and each correction judged by a second: about 7,700 texts corrected in all, most in the
+  eight older languages - from the opposite meaning ("case insensitive" as sensitive) to words written apart; one thing has one name in a language.
+- An address, a command-line option, a keyword and the `;` of a comment line stay as in English; a check refuses a text that changes them.
 - About 110 texts with plural forms were broken ("2 octetss", "5 director oare"). `translate.validate` refuses a text the program cannot read, and a test compares the
   words the forms make with a list that was read (`tools/translate/plural_words.tsv`).
 - PictView's *Save As* and the file dialogs of Markdown Viewer, PictView and ZIP work in French again (spaces in the file patterns); a check compares the filters.

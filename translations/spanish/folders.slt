@@ -11,7 +11,7 @@ COMMENT,"Versión en español"
 
 [STRINGTABLE 0]
 1000,1,"Carpetas"
-1001,1,"Acerca del complemento"
+1001,1,"Acerca del plugin"
 1003,1,"Explora carpetas como el Escritorio, el Panel de control, la Papelera de reciclaje, etc."
 1004,1,"-\tCarpetas de Windows"
 

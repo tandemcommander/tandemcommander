@@ -18,7 +18,7 @@ COMMENT,"Version française"
 8193,1,"Gérer les appareils portables."
 
 [STRINGTABLE 2]
-9216,1,"À propos du plugin"
+9216,1,"À propos du module"
 
 [STRINGTABLE 3]
 10240,1,"Erreur lors du changement de répertoire"
@@ -57,7 +57,7 @@ COMMENT,"Version française"
 19496,1,"La copie n’a pas pu être validée comme étant terminée ; l’original n’a donc pas été supprimé."
 19497,1,"Le nouveau fichier n’a pas pu être écrit, et le fichier d’origine n’a pas pu récupérer son nom ; il est conservé sur l’appareil sous le nom : %s"
 19498,1,"Le nouveau fichier est en place, mais le fichier d’origine n’a pas pu être supprimé ; il est conservé sur l’appareil sous le nom : %s"
-19499,1,"Le fichier d’origine a disparu et le nouveau contenu n’a pas pu en reprendre le nom ; celui-ci a été conservé dans le fichier : %s"
+19499,1,"Le fichier d’origine a disparu et le nouveau contenu n’a pas pu en reprendre le nom ; ce contenu a été laissé dans le fichier : %s"
 19500,1,"Les fichiers ne peuvent être copiés ou déplacés depuis un appareil que vers un dossier situé sur un disque."
 19501,1,"L'original ne peut pas être supprimé : %s"
 19502,1,"Le nom est trop long."

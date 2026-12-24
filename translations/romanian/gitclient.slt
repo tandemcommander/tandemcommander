@@ -707,7 +707,7 @@ COMMENT,"Versiunea romana"
 [STRINGTABLE 42]
 2224,1,"&Checkout"
 2225,1,"Rebase pentru commituri"
-2226,1,"Se creează commit-ul..."
+2226,1,"Se creează commitul..."
 2227,1,"Se face checkout la %s..."
 2228,1,"Se face merge..."
 2229,1,"Se face rebase..."

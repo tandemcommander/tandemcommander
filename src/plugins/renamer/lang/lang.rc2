@@ -272,7 +272,7 @@ STRINGTABLE
   IDS_E_ALTEREDDIR, "Windows and other programs read the name of this folder as a different name, so the command would work with the files of a different folder:\n\n%s\n\nNothing was done. Rename the folder first."
   IDS_ERRLAUNCHEDIT, "Unable to start external editor. Check the Renamer Plugin configuration for external editor settings. "
   IDS_LONGDATA, "Unable to finish operation because of too long data."
-  IDS_EXTEDIT, "When you have finished editing and saved your changes in the external editor, press OK to update names list from edited file.\n\nPres Cancel to return without changing names list."
+  IDS_EXTEDIT, "When you have finished editing and saved your changes in the external editor, press OK to update names list from edited file.\n\nPress Cancel to return without changing names list."
   IDS_CREATEPIPE, "Unable to create pipe: "
   IDS_WRITEPIPE, "Unable to write to the pipe. "
   IDS_EXEFILES, "Executables (*.exe, *.pif, *.com)\t*.exe;*.pif;*.com\tAll Files (*.*)\t*.*\t\t"
@@ -296,6 +296,6 @@ STRINGTABLE
   IDS_EXP_DOSSYSDIR, "DOS System Directory"
   IDS_EXP_ENVVAR, "Environment Variable"
   IDS_EXP_BROWSE, "Browse..."
-  IDS_EXP_SALDIR, "Salamander Directory"
+  IDS_EXP_SALDIR, "Tandem Commander Directory"
   IDS_CFG_CONFLICT, "The configuration is already opened."
 }

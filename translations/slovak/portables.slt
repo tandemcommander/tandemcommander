@@ -18,7 +18,7 @@ COMMENT,"Slovenská verzia"
 8193,1,"Správa prenosných zariadení."
 
 [STRINGTABLE 2]
-9216,1,"O doplnku"
+9216,1,"O plugine"
 
 [STRINGTABLE 3]
 10240,1,"Chyba pri zmene adresára"
@@ -34,7 +34,7 @@ COMMENT,"Slovenská verzia"
 19475,1,"Odstránenie zo zariadenia:\n%s"
 19476,1,"Súbor sa nedá prečítať zo zariadenia: %s"
 19477,1,"Súbor sa nedá zapísať na zariadenie: %s"
-19478,1,"Zložku nie je možné vymenovať: %s"
+19478,1,"Obsah zložky nie je možné vypísať: %s"
 19479,1,"Položku nie je možné odstrániť zo zariadenia: %s"
 19480,1,"Zložku nie je možné vytvoriť na zariadení: %s"
 19481,1,"Položku nie je možné na zariadení premenovať: %s"
@@ -64,7 +64,7 @@ COMMENT,"Slovenská verzia"
 19503,1,"Súbor nebol prenesený v celom rozsahu."
 
 [STRINGTABLE 7]
-19504,1,"Prepojená zložka (križovatka alebo symbolický odkaz) sa nekopíruje; položka bola preskočená."
+19504,1,"Prepojená zložka (spojenie alebo symbolický odkaz) sa nekopíruje; položka bola preskočená."
 19505,1,"Tento názov nemožno použiť pre súbor ani zložku."
 19506,1,"Toto zariadenie je pamäťové médium, ktoré systém Windows zobrazuje aj ako disk, takže položka v cieli môže byť práve táto položka; tu sa nenahrádza ani neodstraňuje (použite radšej písmeno jednotky). Pôvodná položka zostala zachovaná."
 

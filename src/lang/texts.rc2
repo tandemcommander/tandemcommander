@@ -538,9 +538,9 @@ STRINGTABLE
 
  IDS_ERRORCHANGINGDIR, "Error Changing Directory"
 
- IDS_LOSTCHANGEDDATA1, "You have changed only temporary data (use Add or Modify button to change User Menu item).\n\nDo you want to lost these changes?"
+ IDS_LOSTCHANGEDDATA1, "You have changed only temporary data (use Add or Modify button to change User Menu item).\n\nDo you want to lose these changes?"
 
- IDS_LOSTCHANGEDDATA2, "You have changed only temporary data (use Set button to change hot path).\n\nDo you want to lost these changes?"
+ IDS_LOSTCHANGEDDATA2, "You have changed only temporary data (use Set button to change hot path).\n\nDo you want to lose these changes?"
 
  IDS_NAMEALREADYUSEDFORDIR, "This name has already been used for a directory."
  IDS_FILEALREADYEXIST, "File ""%s"" already exists.\n\nDo you want to replace it?"
@@ -1270,7 +1270,7 @@ STRINGTABLE
  IDS_ERRORCREATINGROOTDIR, "The directory is the root directory."
  IDS_ERR_FILEOPEN, "Error querying file properties."
 
- IDS_NOTARCHIVEPATH, "The path specified contains path to a file. The file is not registered archive file (see Configuration/Panel Archivers/Extensions), so Tandem Commander doesn't know how to open it."
+ IDS_NOTARCHIVEPATH, "The path specified contains path to a file. The file is not registered archive file (see Configuration/Archivers/Archives Associations in Panels), so Tandem Commander doesn't know how to open it."
  IDS_PATHNOTFOUND, "The path specified was not found."
  IDS_NOTPLUGINFS, "The path specified contains unknown plugin file system (its name is before ':',\nsee menu Plugins / Plugins Manager for known plugin file systems)."
 
@@ -1560,8 +1560,8 @@ STRINGTABLE
  IDS_SRCPATHUNICODEONLY, "Source path cannot be translated from Unicode to multibyte, so Tandem Commander is not able to work on it."
  IDS_SRCFILESNOTFOUND, "Some files or directories specified in drag&drop or clipboard operation were not found.\n\nDo you want to continue?"
 
- IDS_PLUGINPACKERNOTFOUND, "Unable to found packer for %s plugin (see Packers in Pack Dialog Box page in Configuration)."
- IDS_PLUGINUNPACKERNOTFOUND, "Unable to found unpacker for %s plugin (see Unpackers in Unpack Dialog Box page in Configuration)."
+ IDS_PLUGINPACKERNOTFOUND, "Unable to find packer for %s plugin (see Packers in Pack Dialog Box page in Configuration)."
+ IDS_PLUGINUNPACKERNOTFOUND, "Unable to find unpacker for %s plugin (see Unpackers in Unpack Dialog Box page in Configuration)."
 
  IDS_FILETITLE, "File:"
  IDS_CONFADSLOSS_WARNING_MOVE_FILE, "File contains alternate data streams (ADS). ADS are not supported on target path. Press Yes button to move file without ADS (WARNING: ADS will be lost). Press Skip button to skip moving of this file."

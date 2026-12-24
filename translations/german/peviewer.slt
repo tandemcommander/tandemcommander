@@ -10,7 +10,7 @@ WEB,"www.tandemcommander.org"
 COMMENT,"Deutsche Version"
 
 [DIALOG 8501]
-346,154,1,"PE Dateibetrachter - Konfiguration"
+346,154,1,"PE-Dateibetrachter - Konfiguration"
 1300,7,7,73,8,1,"&Verfügbare Bereiche:"
 8700,7,17,105,130,1,""
 8702,119,17,55,14,1,"Hin&zufügen ->"
@@ -24,15 +24,15 @@ COMMENT,"Deutsche Version"
 8706,289,133,50,14,1,"Stan&dard"
 
 [STRINGTABLE 0]
-1016,1,"Über Plugin"
+1016,1,"Über das Plugin"
 
 [STRINGTABLE 1]
-10100,1,"PE Dateibetrachter"
+10100,1,"PE-Dateibetrachter"
 10101,1,"Fehler beim Öffnen der Datei %s."
 10102,1,"Fehler beim Erzeugen der temporären Datei."
 10103,1,"Ausnahmefehler aufgetreten.\n\nAngesehene Datei: %s\n\nWenn die angezeigte Datei nach Ihrer Meinung nicht defekt ist, fügen Sie die Datei bitte einer Meldung auf github.com/tandemcommander/tandemcommander/issues bei.\nWir werden den Fehler im Betrachter beseitigen. Vielen Dank für die Kooperation!"
-10104,1,"Zeigt Informationen über ausführbare Dateien an (EXE, DLL, usw.)."
+10104,1,"Zeigt Informationen über ausführbare Dateien an (EXE, DLL usw.)."
 
 [STRINGTABLE 2]
-10118,1,"Es wurde kein ausgewählter PE Bereich in der Pluginkonfiguration gefunden.\nGehe zu Optionen > Pluginkonfiguration > PE Dateibetrachter\nim Tandem Commander Hauptfenster, um sichtbare Bereiche einzurichten."
+10118,1,"Es wurde kein ausgewählter PE-Bereich in der Pluginkonfiguration gefunden.\nÖffnen Sie Optionen > Pluginkonfiguration > PE Dateibetrachter\nim Hauptfenster von Tandem Commander, um sichtbare Bereiche einzurichten."
 

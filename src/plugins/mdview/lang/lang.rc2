@@ -64,7 +64,7 @@ STRINGTABLE
  IDS_THEME_FIRST+8,       "Nordic Dark"
  IDS_THEME_FIRST+9,       "High Contrast Black"
 
- IDS_ENCODING_WARN,       "This file is not valid UTF-8; shown using the system code page. Use File > Open as Text for full control."
+ IDS_ENCODING_WARN,       "This file is not valid UTF-8; shown using the system code page. Use File > View Source for full control."
  IDS_LOAD_ERROR,          "The file could not be opened."
  IDS_TOO_LARGE,           "This document is too large to render. Open it as plain text?"
  IDS_FIND_PROMPT,         "Find text:"

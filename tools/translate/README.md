@@ -56,7 +56,7 @@ Only stage 3 runs on every build.
 | `config.py` | Reads `translations/languages.cfg` and `plugins.cfg`; enumerates the (module × language) matrix. `load_languages()` returns **enabled languages only** unless asked otherwise — see the language policy below |
 | `slt.py` | `.slt` reader/writer with byte-exact round-trip; `--verify` mode |
 | `rebrand.py` | Predecessor product/vendor names and legacy URLs → Tandem Commander identity |
-| `validate.py` | Placeholder / accelerator / shortcut-label / plural / file-filter preservation checks |
+| `validate.py` | Placeholder / accelerator / shortcut-label / plural / file-filter preservation checks; an address, a command-line option, `Connect to:` and the `;` of a comment line stay as in English (feature 549) |
 | `translate.py` | Anthropic Batches API driver (`claude-opus-5`) |
 | `match.py` | Entry identity: which template entry a legacy translation belongs to (see *Entry identity* below) |
 | `merge.py` | Orchestrates: template + legacy + machine → committed `.slt` |
