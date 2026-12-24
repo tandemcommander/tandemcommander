@@ -160,7 +160,7 @@ COMMENT,"Česká verze"
 1084,1,"Testuji archiv '%s'..."
 
 [STRINGTABLE 6]
-1090,1,"Obnovit"
+1090,1,"Opakovat"
 1091,1,"Přerušit"
 1095,1,"Chyba při zamykání archivu"
 1096,1,"Nelze přidat 1 nebo více souborů do výpisu. Plná cesta je příliš dlouhá.\nVe výpisu archivu mohou chybět některé adresáře nebo soubory."

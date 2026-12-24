@@ -36,6 +36,7 @@ from .config import (
     load_languages,
 )
 from .fit import fit_dialog, load_kinds, strings_of
+from . import menukeys
 from .layout import dedupe_accelerators, dedupe_bracket_accelerators, load_control_classes, widen
 from .deepl import TARGET_CODES, Client, DeepLError, load_key
 from .match import match, origin_key, section_keys
@@ -347,7 +348,9 @@ def build_slt(
         # of the dialog. Moving the marker to another letter of the same word
         # changes no wording, so it is done automatically; whatever cannot be
         # resolved that way is still reported for a human to reword.
-        if section.kind in ("DIALOG", "MENU", "STRINGTABLE"):
+        # A bundle of strings is no menu: the keys of the menus the code builds
+        # from strings are checked by menukeys, a key set there stays (549).
+        if section.kind in ("DIALOG", "MENU"):
             if bracket_keys:
                 if section.kind == "DIALOG":
                     cov.reaccel += len(dedupe_bracket_accelerators(
@@ -518,6 +521,8 @@ def run(
                     json.dumps(origin, indent=0, sort_keys=True, ensure_ascii=False),
                     encoding="utf-8",
                 )
+                cov.dup_accel += [f"menu {m}: {a} and {b} have the key {k!r}"
+                                  for m, a, b, k in menukeys.doubled(module, language.directory, templates_dir)]
 
     print_report(reports, dry_run)
     if client is not None:
@@ -576,6 +581,12 @@ def print_report(reports: list[Coverage], dry_run: bool) -> None:
         f"controls widened to fit: {total_widen}   "
         f"accelerators reassigned: {total_reaccel}"
     )
+    if any("menu " in d for a in by_lang.values() for d in a.dup_accel):
+        print("\naccess keys twice in a menu (python -m translate.menukeys --free names the free letters):")
+        for agg in by_lang.values():
+            for msg in agg.dup_accel:
+                if "menu " in msg:
+                    print(f"  [{agg.language}] {msg}")
     if any(a.short for a in by_lang.values()):
         print("\ntexts that do not fit their dialog (a shorter wording is needed):")
         for agg in by_lang.values():

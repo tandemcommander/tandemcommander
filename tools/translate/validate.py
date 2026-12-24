@@ -14,6 +14,10 @@ printf placeholder   ``%s %d %u %c %x %ld``      same multiset
 Escape sequence      ``\\n \\r \\t \\\\``            preserved verbatim
 Variable             ``$(FileName:20)``          same multiset: the program
                                                  knows only the English name
+File filter          ``Text (*.txt)|*.txt|``     as many parts, the same
+                                                 patterns: the program counts
+                                                 the parts and saves with the
+                                                 suffix of the pattern
 ===================  ==========================  ==========================
 
 `ImportTextArchive` accepts a translation that dropped a ``%s`` without
@@ -37,6 +41,9 @@ _ESCAPE = re.compile(r"\\[nrt\\\"]")
 
 #: Variables of the program (user menu, Batch Rename, FTP scripts): a translated name would not be recognised.
 _VARIABLE = re.compile(r"\$\([^()\s]*\)")
+
+#: The filter of a file dialog: ``name|patterns|name|patterns|``.
+_FILTER = re.compile(r"[^|]*\|\*[^|]*\|")
 
 
 @dataclass
@@ -227,6 +234,11 @@ def check(english: str, translated: str) -> Result:
     tr_amp = translated.count("&") - 2 * translated.count("&&")
     if en_amp != tr_amp:
         r.fail("accelerator", f"{en_amp} -> {tr_amp}")
+
+    if _FILTER.match(english):
+        en_parts, tr_parts = english.split("|"), translated.split("|")
+        if len(en_parts) != len(tr_parts) or en_parts[1::2] != tr_parts[1::2]:
+            r.fail("filter", f"{en_parts[1::2]} -> {tr_parts[1::2]}")
 
     if english.startswith(plural.SIGNATURE):
         wrong = plural.problem(english, translated)

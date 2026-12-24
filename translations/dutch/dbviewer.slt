@@ -156,8 +156,8 @@ COMMENT,"Nederlandse versie"
 
 [STRINGTABLE 7]
 11200,1,"&Bestand"
-11201,1,"O&penen...\tCtr+O"
-11202,1,"Ver&nieuwen\tCtr+R"
+11201,1,"O&penen...\tCtrl+O"
+11202,1,"Ver&nieuwen\tCtrl+R"
 11203,1,"&Eigenschappen...\tCtrl+F1"
 11204,1,"&Overige bestanden"
 11205,1,"Vori&ge\tBackspace"

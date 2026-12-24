@@ -156,8 +156,8 @@ COMMENT,"Versión en español"
 
 [STRINGTABLE 7]
 11200,1,"&Fichero"
-11201,1,"&Abrir...\tCtr+O"
-11202,1,"&Refrescar\tCtr+R"
+11201,1,"&Abrir...\tCtrl+O"
+11202,1,"&Refrescar\tCtrl+R"
 11203,1,"Prop&iedades...\tCtrl+F1"
 11204,1,"O&tros ficheros"
 11205,1,"A&nterior\tRetroceso"
@@ -165,7 +165,7 @@ COMMENT,"Versión en español"
 11207,1,"An&terior seleccionado\tCtrl+Retroceso"
 11208,1,"S&iguiente seleccionado\tCtrl+Espacio"
 11209,1,"Pri&mero\tMays+Retroceso"
-11210,1,"&Ultimo\tSMays+Espacio"
+11210,1,"&Ultimo\tMays+Espacio"
 11211,1,"Sa&lir\tAlt+F4"
 
 [STRINGTABLE 8]

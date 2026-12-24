@@ -92,8 +92,8 @@ STRINGTABLE
 
  // File
  IDS_MENU_FILE, "&File"
- IDS_MENU_FILE_OPEN, "&Open...\tCtr+O"
- IDS_MENU_FILE_REFRESH, "&Refresh\tCtr+R"
+ IDS_MENU_FILE_OPEN, "&Open...\tCtrl+O"
+ IDS_MENU_FILE_REFRESH, "&Refresh\tCtrl+R"
  IDS_MENU_FILE_PROPERTIES, "Prop&erties...\tCtrl+F1"
  IDS_MENU_FILE_OTHER, "O&ther Files"
  IDS_MENU_FILE_PREV, "&Previous\tBackspace"

@@ -46,7 +46,7 @@ COMMENT,"Versión en español"
 2012,1,"Seleccion&ar todo\tCtrl+A"
 2013,1,"B&uscar...\tCtrl+F"
 2014,1,"Buscar siguie&nte\tF3"
-2015,1,"&Buscar anterior\tShift+F3"
+2015,1,"&Buscar anterior\tMays+F3"
 
 [STRINGTABLE 3]
 2016,1,"&Más ancho"

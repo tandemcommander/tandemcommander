@@ -160,7 +160,7 @@ COMMENT,"Slovenská verzia"
 1084,1,"Testujem archív '%s'..."
 
 [STRINGTABLE 6]
-1090,1,"Obnoviť"
+1090,1,"Opakovať"
 1091,1,"Prerušiť"
 1095,1,"Chyba pri zamykaní archívu"
 1096,1,"Nie je možné pridať 1 alebo viac súborov do výpisu. Plná cesta je príliš dlhá.\nVo výpise archívu môžu chýbať niektoré adresáre alebo súbory."

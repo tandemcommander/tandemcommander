@@ -156,16 +156,16 @@ COMMENT,"Slovenská verzia"
 
 [STRINGTABLE 7]
 11200,1,"&Súbor"
-11201,1,"&Otvoriť...\tCtr+O"
-11202,1,"O&bnoviť\tCtr+R"
+11201,1,"&Otvoriť...\tCtrl+O"
+11202,1,"O&bnoviť\tCtrl+R"
 11203,1,"&Vlastnosti...\tCtrl+F1"
 11204,1,"O&statné súbory"
 11205,1,"&Predchádzajúci\tBackspace"
-11206,1,"&Nasledujúci\tSpace"
+11206,1,"&Nasledujúci\tMedzerník"
 11207,1,"Pre&dchádzajúci vybraný\tCtrl+Backspace"
-11208,1,"Nas&ledujúci vybraný\tCtrl+Space"
+11208,1,"Nas&ledujúci vybraný\tCtrl+Medzerník"
 11209,1,"P&rvý\tShift+Backspace"
-11210,1,"Posl&edný\tShift+Space"
+11210,1,"Posl&edný\tShift+Medzerník"
 11211,1,"&Koniec\tAlt+F4"
 
 [STRINGTABLE 8]

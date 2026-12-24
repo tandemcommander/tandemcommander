@@ -242,7 +242,7 @@ STRINGTABLE
  IDS_ALLFILTER, "All files (*.*)|*.*|"
  IDS_EXEFILTER, "Executables (*.exe, *.pif, *.com)|*.exe;*.pif;*.com|All files (*.*)|*.*|"
  IDS_REGFILTER, "Registry file (*.reg)|*.reg|"
- IDS_ICOFILTER, "Icon files (*exe, *.dll, *.ico)|*.exe;*.dll;*.ico|Programs (*.exe)|*exe|Libraries (*.dll)|*.dll|Icons (*.ico)|*.ico|All files (*.*)|*.*|"
+ IDS_ICOFILTER, "Icon files (*.exe, *.dll, *.ico)|*.exe;*.dll;*.ico|Programs (*.exe)|*.exe|Libraries (*.dll)|*.dll|Icons (*.ico)|*.ico|All files (*.*)|*.*|"
  IDS_PLUGINFILTER, "Plugin files (*.spl)|*.spl|All files (*.*)|*.*|"
 
  IDS_NETWORKERROR, "Network Error"

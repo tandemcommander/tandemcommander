@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from translate import fit, plural, runtime_texts, validate  # noqa: E402
+from translate import fit, menukeys, plural, runtime_texts, validate  # noqa: E402
 from translate.config import load_enabled_modules  # noqa: E402
 from translate.slt import Row, Section, load  # noqa: E402
 
@@ -323,6 +323,48 @@ class Plural(unittest.TestCase):
             if language != "chinesesimplified":  # no forms there, the whole text would be the word
                 broken += [f"{language}: {w}" for w in sorted(made - read[language])]
         self.assertEqual(broken, [], "read the sentences; a right word is added to tools/translate/plural_words.tsv")
+
+
+class Menus(unittest.TestCase):
+    TEXTS = Path(__file__).resolve().parent.parent / "translations"
+
+    def test_the_arrays_of_the_sources(self):
+        source = """/* MENU_TEMPLATE_ITEM Buttons[] = \n{\n  {MNTT_PB, 0\n  {MNTT_IT, IDS_YES\n  {MNTT_IT, IDS_NO\n  {MNTT_PE, 0\n};\n*/
+            MENU_TEMPLATE_ITEM Main[] = {
+                {MNTT_PB, -1, MNTS_A, 0},
+                {MNTT_PB, IDS_LEFT, MNTS_A, CML_LEFT, -1, 0, NULL},
+                {MNTT_IT, IDS_A, MNTS_A}, {MNTT_SP, -1}, {MNTT_IT, IDS_B, MNTS_A},
+                // {MNTT_IT, IDS_C, MNTS_A},
+                {MNTT_PE},
+                {MNTT_IT, IDS_RIGHT, MNTS_A},
+                {MNTT_PE}};"""
+        self.assertEqual(menukeys.arrays(source), [("Buttons", ["IDS_YES", "IDS_NO"]), ("Main", ["IDS_A", "IDS_B"]), ("Main", ["IDS_LEFT", "IDS_RIGHT"])])
+
+    @unittest.skipUnless(menukeys.DEFAULT_TEMPLATES.is_dir(), "no English texts: build_langs.cmd --export-templates")
+    def test_no_key_stands_twice(self):
+        for language in sorted(p for p in self.TEXTS.iterdir() if p.is_dir()):
+            for m in load_enabled_modules():
+                with self.subTest(language=language.name, module=m.name):
+                    self.assertEqual(menukeys.doubled(m, language), [], "python -m translate.menukeys --free")
+
+    def test_a_changed_file_filter_is_refused(self):
+        english = "GIF (*.gif)|*.gif|JPEG (*.jpg)|*.jpg;*.jpeg|"
+        self.assertTrue(validate.check(english, "Obraz GIF (*.gif)|*.gif|Obraz JPEG (*.jpg)|*.jpg;*.jpeg|").ok)
+        for bad in ("JPEG (*.jpg)|*.jpg;*.jpeg|", "GIF (*.gif)|*.gif|JPEG (*.jpg)|*.jpg ; *.jpeg|", "GIF (*.gif)|*.jpg;*.jpeg|JPEG (*.jpg)|*.gif|"):
+            self.assertIn("filter", [p.kind for p in validate.check(english, bad).problems], bad)
+
+    @unittest.skipUnless(menukeys.DEFAULT_TEMPLATES.is_dir(), "no English texts: build_langs.cmd --export-templates")
+    def test_filters_and_keys_of_the_texts(self):
+        broken = []
+        for m in load_enabled_modules():
+            english = load(menukeys.DEFAULT_TEMPLATES / f"{m.name}.slt").sections
+            for language in sorted(p for p in self.TEXTS.iterdir() if p.is_dir()):
+                for a, b in zip(english, load(language / f"{m.name}.slt").sections):
+                    kinds = {"filter", "plural"} | ({"accelerator-space"} if a.kind != "STRINGTABLE" else set())
+                    for x, y in zip(a.rows, b.rows):
+                        broken += [f"{language.name}/{m.name} {a.kind} {a.number} {x.numbers[0]}: {p.kind} {p.detail}"
+                                   for p in validate.check(x.text, y.text).problems if p.kind in kinds and x.text.strip()]
+        self.assertEqual(broken, [])
 
 
 if __name__ == "__main__":

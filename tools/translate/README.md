@@ -56,12 +56,13 @@ Only stage 3 runs on every build.
 | `config.py` | Reads `translations/languages.cfg` and `plugins.cfg`; enumerates the (module × language) matrix. `load_languages()` returns **enabled languages only** unless asked otherwise — see the language policy below |
 | `slt.py` | `.slt` reader/writer with byte-exact round-trip; `--verify` mode |
 | `rebrand.py` | Predecessor product/vendor names and legacy URLs → Tandem Commander identity |
-| `validate.py` | Placeholder / accelerator / shortcut-label preservation checks |
+| `validate.py` | Placeholder / accelerator / shortcut-label / plural / file-filter preservation checks |
 | `translate.py` | Anthropic Batches API driver (`claude-opus-5`) |
 | `match.py` | Entry identity: which template entry a legacy translation belongs to (see *Entry identity* below) |
 | `merge.py` | Orchestrates: template + legacy + machine → committed `.slt` |
 | `style.py` | The writing habits of the people who translated a language (colon, quotes, brackets, `ё`, apostrophe), applied to every translated row of a merge (feature 549) |
 | `fit.py` | Lays the dialogs out after the measured width of their texts (feature 549, see *Room for the texts*) |
+| `menukeys.py` | Access keys that stand twice in a menu the code builds from strings; `python -m translate.menukeys --free` names the free letters (feature 549) |
 | `runtime_texts.py`, `.tsv` | The texts the program writes into the controls of a dialog while it runs, for `fit.py` (feature 549) |
 | `relayout.py` | Refreshes only the geometry of committed files from the templates (`--module <name> --language <folder>`) |
 | `menucheck.py` | Fails when a translated menu gives two popups one caption whose English differs (feature 517) |

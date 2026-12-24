@@ -161,7 +161,7 @@ COMMENT,"Slovenská verzia"
 1037,1,"Nie je možné otvoriť kľúč registra "%ls". "
 
 [STRINGTABLE 4]
-1040,1,"Jeden alebo viac podkľúčov alebo hodnôt nemusí byť na výpise - %s\nPokračovať vo výpise?"
+1040,1,"Jeden alebo viac podkľúčov alebo hodnôt sa nepodarilo vypísať - %s\nPokračovať vo výpise?"
 1041,1,"&Exportovať..."
 1042,1,"Náj&sť..."
 1043,1,"Premenovať kľúč "%s" na"

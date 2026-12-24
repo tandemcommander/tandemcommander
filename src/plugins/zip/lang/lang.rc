@@ -409,7 +409,7 @@ BEGIN
     END
     POPUP "&View"
     BEGIN
-        MENUITEM "Pre&view SFX Dialog Box...\tCtr+V", CM_SFX_PREVIEW
+        MENUITEM "Pre&view SFX Dialog Box...\tCtrl+V", CM_SFX_PREVIEW
     END
     POPUP "&Options"
     BEGIN

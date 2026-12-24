@@ -60,7 +60,7 @@ COMMENT,"Versiunea romana"
 
 [STRINGTABLE 2]
 48,1,"Copie SHA-&512 Checksum în Clipboard\tCtrl+5"
-53,1,"&Elimină obiect\tȘterge"
+53,1,"&Elimină obiect\tDelete"
 54,1,"Fișierul '%s' există deja.\nDoriți să-l suprascrieți?"
 55,1,"Eroare la crearea fișierului."
 56,1,"Fișierele peste care s-a sărit sau au fost anulate în timpul calculării nu au fost salvate."

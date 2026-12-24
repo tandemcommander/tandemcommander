@@ -156,16 +156,16 @@ COMMENT,"Česká verze"
 
 [STRINGTABLE 7]
 11200,1,"&Soubor"
-11201,1,"&Otevřít...\tCtr+O"
-11202,1,"O&bnovit\tCtr+R"
+11201,1,"&Otevřít...\tCtrl+O"
+11202,1,"O&bnovit\tCtrl+R"
 11203,1,"&Vlastnosti...\tCtrl+F1"
 11204,1,"O&statní soubory"
 11205,1,"&Předchozí\tBackspace"
-11206,1,"&Následující\tSpace"
+11206,1,"&Následující\tMezerník"
 11207,1,"Pře&dchozí vybraný\tCtrl+Backspace"
-11208,1,"Nás&ledující vybraný\tCtrl+Space"
+11208,1,"Nás&ledující vybraný\tCtrl+Mezerník"
 11209,1,"P&rvní\tShift+Backspace"
-11210,1,"Posl&ední\tShift+Space"
+11210,1,"Posl&ední\tShift+Mezerník"
 11211,1,"&Konec\tAlt+F4"
 
 [STRINGTABLE 8]

@@ -60,7 +60,7 @@ COMMENT,"Version française"
 
 [STRINGTABLE 2]
 48,1,"Copier la valeur du checksum SHA-&512 dans le presse-papier\tCtrl+5"
-53,1,"&Suppression de l'élément\tSupprimer"
+53,1,"&Suppression de l'élément\tSuppr"
 54,1,"Le fichier '%s' existe déjà.\nVoulez-vous l'écraser?"
 55,1,"Erreur de création de fichier."
 56,1,"Les fichiers ignorés ou annulés pendant le calcul n'ont pas été enregistrés."

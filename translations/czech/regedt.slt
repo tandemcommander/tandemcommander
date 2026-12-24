@@ -161,7 +161,7 @@ COMMENT,"Česká verze"
 1037,1,"Nelze otevřít klíč registru "%ls". "
 
 [STRINGTABLE 4]
-1040,1,"Jeden nebo více podklíčů nebo hodnot nemusí být na výpisu - %s\nPokračovat ve výpisu?"
+1040,1,"Jeden nebo více podklíčů nebo hodnot se nepodařilo vypsat - %s\nPokračovat ve výpisu?"
 1041,1,"&Exportovat..."
 1042,1,"N&ajít..."
 1043,1,"Přejmenovat klíč "%s" na"

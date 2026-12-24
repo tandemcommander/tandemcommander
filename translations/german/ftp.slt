@@ -1310,7 +1310,7 @@ COMMENT,"Deutsche Version"
 10436,1,"Wollen Sie das Herunterladen beenden? Verbindung zum Server wird getrennt. Das könnte unvollständige Dateien zur Folge haben."
 10437,1,"Zeitüberschreitung beim Herunterladen."
 10440,1,"Rohdatenliste"
-10441,1,"Dateien auflisten (*.txt)|*.txt|Alle Dateien (*.*)|*.*|"
+10441,1,"Listingdateien (*.txt)|*.txt|Alle Dateien (*.*)|*.*|"
 10442,1,"Rohdatenliste speichern unter"
 10443,1,"Rohdatenliste kann nicht gespeichert werden.\nFehler: %s"
 
@@ -1461,7 +1461,7 @@ COMMENT,"Deutsche Version"
 10617,1,"Ungültiger leerer Eintrag für eine Spalte im Servertyp."
 10618,1,"Der Spaltenname im Servertyp darf nicht leer sein."
 10619,1,"Die Spaltenbeschreibung im Servertyp darf nicht leer sein."
-10620,1,"Möchten Sie die Spalte wirklich löschen "%s"?"
+10620,1,"Möchten Sie die Spalte "%s" wirklich löschen?"
 10621,1,"Sie haben etwas geändert. Möchten Sie die Änderungen wirklich ignorieren und den Dialog schließen?"
 
 [STRINGTABLE 38]
@@ -1797,7 +1797,7 @@ COMMENT,"Deutsche Version"
 11074,1,"Fehler: Die Datei ist durch einen anderen Vorgang blockiert."
 11085,1,"Sie haben das Home-Verzeichnis als Zielpfad angegeben, aber das Home-Verzeichnis ist für diese FTP-Server\nVerbindung nicht definiert. Bitte geben Sie einen anderen Zielpfad für den FTP-Server an."
 11086,1,"Der angegebene Pfad ist ungültig."
-11087,1,"Dieser Vorgang macht wahrscheinlich keinen Sinn. Alle gewählten Dateien und Verzeichnisse haben den selben Zielnamen (sie würden sich gegenseitig überschreiben.).\nWollen Sie mit diesem Vorgang fortfahren?"
+11087,1,"Dieser Vorgang macht wahrscheinlich keinen Sinn. Alle gewählten Dateien und Verzeichnisse haben denselben Zielnamen (sie würden sich gegenseitig überschreiben).\nWollen Sie mit diesem Vorgang fortfahren?"
 
 [STRINGTABLE 67]
 11100,1,"Kann das Zielverzeichnis nicht anlegen, der Name ist auf diesem Server nicht gültig"
@@ -1825,7 +1825,7 @@ COMMENT,"Deutsche Version"
 
 [STRINGTABLE 69]
 11120,1,"Kann die Quelldatei nach erfolgreicher Übertragung nicht löschen, Systemfehler: %s"
-11121,1,"Fortsetzen wird vom ASCII-Übertragungsmodus nicht unterstützt (Hinweis: Laden Sie die Datei im Binär-Modus hoch wenn sie das Fortsetzen benötigen)"
+11121,1,"Fortsetzen wird vom ASCII-Übertragungsmodus nicht unterstützt (Hinweis: Laden Sie die Datei im Binär-Modus hoch wenn Sie das Fortsetzen benötigen)"
 11122,1,"Kann die Datei nicht fortsetzen da die Größe der Zieldatei unbekannt ist"
 11123,1,"Kann die Datei nicht fortsetzen da die Zieldatei größer als die Quelldatei ist (Datei wurde geändert)"
 11124,1,"Kann die Zieldatei nicht mit alternativem Namen anlegen. Serverantwort:"
@@ -1839,7 +1839,7 @@ COMMENT,"Deutsche Version"
 [STRINGTABLE 71]
 11152,1,"Der Zielname ist für diesen Server nicht gültig."
 11153,1,"Der Zielname wird bereits für ein Verzeichnis oder einen Verzeichnislink benutzt."
-11154,1,"Fortsetzen wird vom ASCII-Übertragungsmodus nicht unterstützt\r\nHinweis: Laden Sie die Datei im Binär-Modus hoch, wenn sie das Fortsetzen benötigen."
+11154,1,"Fortsetzen wird vom ASCII-Übertragungsmodus nicht unterstützt\r\nHinweis: Laden Sie die Datei im Binär-Modus hoch, wenn Sie das Fortsetzen benötigen."
 11155,1,"Kann die Datei nicht fortsetzen da die Zieldatei größer als die Quelldatei ist\r\n(Datei wurde geändert)."
 11156,1,"Kann die Dateigröße in Byte nicht ermitteln um das erfolgreiche Hochladen zu prüfen\r\n(die gesamte Datei wurde gesendet, der Server hat den Empfang aber nicht bestätigt)."
 

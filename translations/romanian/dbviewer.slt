@@ -156,8 +156,8 @@ COMMENT,"Versiunea romana"
 
 [STRINGTABLE 7]
 11200,1,"&Fișier"
-11201,1,"&Deschide...\tCtr+O"
-11202,1,"Reî&mprospătează\tCtr+R"
+11201,1,"&Deschide...\tCtrl+O"
+11202,1,"Reî&mprospătează\tCtrl+R"
 11203,1,"&Proprietăți...\tCtrl+F1"
 11204,1,"A&lte Fișiere"
 11205,1,"&Anterior\tBackspace"

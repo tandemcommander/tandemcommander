@@ -35,18 +35,18 @@ COMMENT,"Version française"
 50,1,"Une exception s'est produite dans le plugin Markdown Viewer. Merci d'en informer les auteurs et, si possible, de joindre le fichier .md que vous étiez en train de consulter."
 53,1,"Certaines fenêtres du visualiseur Markdown sont ouvertes. Voulez-vous les fermer ?"
 55,1,"Nombre invalide !"
-56,1,"Fichiers Markdown (*.md ; *.markdown) | *.md ; *.markdown | Tous les fichiers (*.*) | *.* |"
+56,1,"Fichiers Markdown (*.md;*.markdown)|*.md;*.markdown|Tous les fichiers (*.*)|*.*|"
 
 [STRINGTABLE 2]
 2000,1,"F&ichier"
 2001,1,"Afficher la &source\tCtrl+U"
-2002,1,"&Fermer\tEsc"
+2002,1,"&Fermer\tÉchap"
 2010,1,"Modifi&er"
 2011,1,"&Copier\tCtrl+C"
 2012,1,"&Tout sélectionner\tCtrl+A"
 2013,1,"&Rechercher…\tCtrl+F"
 2014,1,"Rechercher suiva&nt\tF3"
-2015,1,"Recherche &précédente\tShift+F3"
+2015,1,"Recherche &précédente\tMaj+F3"
 
 [STRINGTABLE 3]
 2016,1,"&Plus large"

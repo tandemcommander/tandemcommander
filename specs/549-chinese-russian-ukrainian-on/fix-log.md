@@ -257,3 +257,24 @@ Limit: Romanian says "101 de fișiere" (right: "101 fișiere"); the forms know l
 Measured after it: `build.cmd full` and `build.cmd full release` BUILD SUCCEEDED, 264 modules, menu check 0; `saltests` 777,698 checks, 0 failed; `layout549` {} for all
 eleven languages, English and Chinese in SimSun; `lists549` 0 of 693; `buffers549` 0 over; `coverage549` and `check_encoding` 0; `test_translate_fit` 32 tests OK.
 `dialogs549` found one new double access key (Romanian welcome window, "&Ieșire" beside "&Importă"): now "I&eșire", exit 0.
+
+Walks after it (15, light and dark, `-Points 12`): exit 0, no new cut or lost text against round 4.
+
+### Round 6 (2026-12-24, at 5b2c25057, reject: 5 MUST)
+
+| # | Finding | What was done |
+|---|---|---|
+| M1 MUST (6) | Chinese: *CompuServe GIF* was missing in the list of formats of PictView's *Save As* - lost in this feature, no check saw it | restored; `validate.check` compares the parts and the patterns of a file filter, a test runs it over all texts. Negative control: the text of 5b2c25057 is refused |
+| M2 MUST (6, also on `main`) | French: spaces inside the patterns of five file filters - `PathMatchSpec` finds no `a.jpg`, a saved JPEG gets the name `photo.jpg ` | the patterns of the English text; the same check. It also found `*exe` for `*.exe` in the English text |
+| M3 MUST (4) | Russian and Ukrainian: access keys twice in menus the code builds from strings - `coverage549.py` reads only resources | `tools/translate/menukeys.py` reads the arrays `MENU_TEMPLATE_ITEM` of the sources (142 menus): 99 pairs, 26 of them in the eight older languages; all have a letter of their own, a test keeps it |
+| M4 MUST (4) | Eight texts of another meaning: German "dekomprimieren" for *decrypt*, Dutch "van FTP server" for *to*, German, French, Hungarian "ignore the error" for *pass it to the application*, Czech, Slovak "Obnovit" for *Retry* | corrected |
+| M5 MUST (4) | SFTP settings: *Resume* as a summary or a curriculum vitae in seven languages | corrected |
+| SHOULD (3), NOTE (1-2) | about 150 single texts: wrong words, buttons that do not exist, typing errors | all corrected |
+| NOTE | Names of keys translated as verbs, left English or different within one language | every key has one name in a language: 368 texts. "Ctr+" for "Ctrl+" in three English texts |
+
+Found on the way: `translate.merge` moved access keys inside each bundle of 16 strings - neighbours by chance, no menu - and so undid a key set on purpose; it now
+leaves strings alone and prints what `menukeys` finds.
+
+Measured after it: both full builds BUILD SUCCEEDED, 264 modules; `saltests` 777,698 checks, 0 failed; `layout549` {} everywhere; `lists549`, `buffers549`,
+`coverage549`, `check_encoding` 0; `test_translate_fit` 36 tests OK; `menukeys` 0 (before: 99); `dialogs549` exit 0 after one new double key (French copy
+window, "A&vancé...").
