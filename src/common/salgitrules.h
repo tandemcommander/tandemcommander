@@ -1995,6 +1995,18 @@ inline std::vector<std::string> SalGitCommandArgs(const std::vector<std::string>
     return std::vector<std::string>(args.begin() + i, args.end());
 }
 
+// the run may bring submodules to another state, too (when submodule.recurse is set). Measured: merge and rebase
+// do not. Git keeps to core.protectNTFS there by the submodule's own configuration, or by "-c" of the run
+inline bool SalGitMayEnterSubmodules(const std::vector<std::string>& args)
+{
+    if (args.empty() || (args[0] != "switch" && args[0] != "checkout" && args[0] != "reset" && args[0] != "pull"))
+        return false;
+    for (const std::string& a : args)
+        if (a == "--no-recurse-submodules" || a == "--soft" || a == "--mixed" || a == "--")
+            return false;
+    return true;
+}
+
 // The run brings the work tree to another state (switch, merge, rebase, reset, a stash that comes back ...). With
 // core.protectNTFS switched off Git then removes or overwrites 'twin' for a 'twin.' that goes, changes or comes
 // (measured; with the default Git itself leaves 'twin' alone).

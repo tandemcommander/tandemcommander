@@ -44,6 +44,8 @@ Git, also with its default `core.protectNTFS=true`:
 | `rebase` over a commit that adds `twin.` and a later one that removes it (review 2), `twin` ignored, `core.protectNTFS=false` | `twin` is deleted, also with `--continue` and `--skip` after a stop |
 | `merge --autostash` with `twin.` in the index and `twin` changed, default | error 128; the changes of every file are gone from the work tree and in no stash (only `.git/MERGE_AUTOSTASH` names them) |
 | the same with `core.protectNTFS=false`, and `rebase --autostash` | `twin` is overwritten |
+| `dir./x` in the index or in the target, a file `dir` of the user (review 3), `core.protectNTFS=false`: `stash push`, `reset --hard`, `switch`, `merge` | `dir` is deleted, Git makes a folder of it |
+| `switch`, `pull`, `pull --rebase`, `reset --hard` with `submodule.recurse=true`, a submodule with `core.protectNTFS=false` | the neighbour in the submodule is overwritten; with `-c core.protectNTFS=true` on the run refused by Git, in the submodule too. `merge` and `rebase` do not enter submodules |
 | `git --literal-pathspecs stash push -u` | the untracked files are in the stash and stay in the work tree, too: Git's own `clean :/` is read literally |
 
 Recycle Bin (measured in 542): a folder with `twin.` and `twin` inside is recycled whole; with a lone `dot.` inside 0x80070002,
@@ -53,7 +55,7 @@ nothing touched.
 
 `tools/check_plain_paths.py` looks at every call of a listed function of Windows, the shell and the C library in the sources of
 the 21 shipped plug-ins, their helpers, the shared plug-in code and the shell extension. First run 308 places without a
-judgement, at the end `TOTAL: 0 finding(s), 499 places in 778 files`; the list is `places.md`. Self-test: 63 cases, 0 failed.
+judgement, at the end `TOTAL: 0 finding(s), 500 places in 778 files`; the list is `places.md`. Self-test: 66 cases, 0 failed.
 Known limits: `LoadImage` is looked at only when the call itself says `LR_LOADFROMFILE`; vendored code (7za, exif) is reported, not checked.
 A converter gives a relative path back as it is (only a full path has an exact form); the check does not see that.
 
@@ -81,6 +83,10 @@ Negative control (T022), in a copy of the tree: one call with a plain path (`Del
   own state files. `--autostash` (also from `rebase.autoStash` / `merge.autoStash`) is judged as the stash it is, whatever
   `core.protectNTFS` says. The message names two
   ways out (rename the neighbour, stop tracking the name).
+- **What counts as a neighbour**: the item with the name Windows makes of the path (`GetFullPathNameW`, then its exact form, so a path of
+  more than 260 characters is found, too), and a file or a link that stands where a folder of the name would be. An empty folder `dir`
+  beside an empty `dir.` is not seen (Git lists no empty folders): *Stash* with untracked files may remove it; nothing in it can be lost.
+- **Submodules** are not looked into: a run that may enter them (`submodule.recurse`) is started with `core.protectNTFS` switched on.
 - **Who is held by this**: with `core.protectNTFS=false` and only `twin.` in the repository Git's own checkout makes the file `twin`; from
   then on *Stage All*, *Stash* and a switch to a branch without `twin.` are refused until one of the two ways out is taken. Nothing
   tells that file from one of the user's; refusing is the safe side.
@@ -173,8 +179,67 @@ words for the Recycle Bin. `translate.slt --verify`: 306 files byte-exact.
 | NOTE: the check missed an alias of `std::filesystem`, `using`, a function pointer | fixed, 5 more self-test cases |
 | NOTE: a relative path given to a converter | named in the list and check section |
 
-Measured with `probe/guard545.py` (the plug-in's own start of Git against real Git, 38 rows, half of them with the default of
-`core.protectNTFS`): every row as wanted; ordinary repositories, marked files and a rebase without a neighbour run.
+### Review 3 (047d7f86e): 1 MUST, 2 SHOULD, 4 NOTE
+
+| Finding | Done |
+|---|---|
+| MUST: a user's file `dir` is deleted for `dir./x` (stash, reset --hard, switch, merge, rebase) | fixed: `GcAlteredOnDisk` looks at every folder of the name as Windows reads it |
+| SHOULD: a neighbour whose path has 260 characters or more is not seen when Windows' long paths are off | fixed: looked for by the exact form of the name Windows makes of it |
+| SHOULD: a switch enters a submodule nobody judged (`submodule.recurse`) | fixed: such a run gets `core.protectNTFS=true`, which Git hands on to the submodules |
+| NOTE: an empty `dir` beside an empty `dir.` | named above |
+| NOTE: the check missed `resize`, a second name (reference) of a variable, `IFileOperation` | fixed, 3 more self-test cases |
+| NOTE: one row of `guard545.py` proved nothing | corrected |
+| NOTE: the row G-OPEN shows that the wrong repository is not opened, not the message | as in review 1: the reason is painted text, the picture was looked at |
+
+## Probe before and after
+
+`probe/exact545_sbx.ps1` in Windows Sandbox (Windows 11 26300), Release builds.
+
+| Row | What | 7b407a170 | feature |
+|---|---|---|---|
+| P-DEL | PictView Delete of `dir.\photo.png`, answer Yes | FAIL | PASS |
+| P-DELNO | the same, answer No | FAIL | PASS |
+| P-DELSHIFT | Shift+Delete | FAIL | PASS |
+| P-DELRO | a read-only picture | FAIL | PASS |
+| P-DELCTL | control: `dir\photo.png` | PASS | PASS |
+| P-COPY | Copy To of `dir.\photo.png` | FAIL | PASS |
+| P-COPYTO | Copy To into the folder `t.` | FAIL | PASS |
+| P-COPYOVER | over an existing file, Yes | FAIL | PASS |
+| P-COPYOVERNO | over an existing file, No | FAIL | PASS |
+| P-COPYSELF | onto itself | FAIL | PASS |
+| P-COPYSPACE | a space typed behind the folder | FAIL | PASS |
+| P-COPYCTL | control: `dir\photo.png` | PASS | PASS |
+| G-DISC | Discard of `twin.`, Yes | FAIL | PASS |
+| G-DISCNO | Discard of `twin.`, No | FAIL | PASS |
+| G-DISCDIR | Discard of `dir.\x.txt` | FAIL | PASS |
+| G-DISCCTL | control: `one.txt` | PASS | PASS |
+| G-STAGE | Stage All with `twin.` untracked | FAIL | PASS |
+| G-STAGECTL | control | PASS | PASS |
+| G-STAGETRK | Stage All with `twin.` tracked | FAIL | PASS |
+| G-STASH | Stash with untracked files, `twin.` there | FAIL | PASS |
+| G-STASHCTL | control: `one.txt` leaves the work tree | FAIL | PASS |
+| G-POP | Pop that brings `twin.` | FAIL | PASS |
+| G-POPCTL | control | PASS | PASS |
+| G-PULL | Pull that removes `twin.` | FAIL | PASS |
+| G-PULLCTL | control | PASS | PASS |
+| G-OPEN | Git window for the repository `rep.` | FAIL | PASS |
+| G-OPENCTL | control: `rep` | PASS | PASS |
+| K-VERIFY | Checksum Verify in `dir.` | PASS | PASS |
+| K-VERIFYCTL | control | PASS | PASS |
+| N-CMD | Renamer command in `dir.` | FAIL | PASS |
+| N-CMDCTL | control | PASS | PASS |
+| D-OPEN | Disk Map opens `dir.\run.cmd` | FAIL | PASS |
+| D-OPENCTL | control | PASS | PASS |
+| R-EXP | Registry Editor exports to `dir.\key.reg` | FAIL | PASS |
+| R-EXPCTL | control | PASS | PASS |
+
+In short: before 23 FAIL of 35, after 0.
+
+G-STASHCTL fails before because of the stash defect named in *Findings fixed on the way*.
+
+`probe/guard545.py` (the Git Client's own start of Git against real Git, without the program): 62 rows with `core.protectNTFS` switched off
+and with its default, 0 wrong. The build of review 3 fails 12 of them. Ordinary repositories, marked files and a rebase without a
+neighbour run. The message it shows is Windows' text of error 123, because the plug-in's texts are not loaded there.
 
 ## Checks
 
@@ -182,6 +247,6 @@ Measured with `probe/guard545.py` (the plug-in's own start of Git against real G
 |---|---|
 | `build.cmd` (Debug) | BUILD SUCCEEDED |
 | `build.cmd full release` | BUILD SUCCEEDED |
-| `probe/guard545.py` | 38 rows, 0 wrong |
-| `saltests` | 777,493 checks, 0 failed |
+| `probe/guard545.py` | 62 rows, 0 wrong |
+| `saltests` | 777,498 checks, 0 failed |
 | the source guards | 0 findings each |

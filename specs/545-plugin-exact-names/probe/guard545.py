@@ -54,9 +54,14 @@ def tracked(name,prot,up=True):
     if prot is None: G(d,'config','--unset','core.protectNTFS')
     return d
 rows=[]
+def long_paths(on):
+    # the bit IsLongPathAwareProcess of the process environment block, as Windows sets it from the manifest and LongPathsEnabled
+    f=ctypes.windll.ntdll.RtlGetCurrentPeb; f.restype=ctypes.c_void_p; b=(ctypes.c_ubyte*4).from_address(f())
+    b[3]=b[3]|0x80 if on and AWARE else b[3]&0x7f
+AWARE=ctypes.windll.ntdll.RtlAreLongPathsEnabled()&1
 def row(name,want,d,keep,*a):
     b=get(d,'twin'); r,m=run(d,*a); a2=get(d,'twin'); lost=a2!=b
-    good=(want=='refused')==r.startswith('REFUSED') and not (lost and keep)
+    good=(want=='any' or (want=='refused')==r.startswith('REFUSED')) and not (lost and keep)
     print('%-4s %-44s %-32s twin %s -> %s %s'%('ok' if good else 'BAD',name,r,b,a2,m)); rows.append(good)
 if __name__=='__main__':
     shutil.rmtree('\\\\?\\'+os.path.abspath(B),ignore_errors=True)
@@ -65,7 +70,8 @@ if __name__=='__main__':
         d=replay('rb'+q,p); row('rebase '+q,w,d,1,'rebase','--end-of-options','up')
         d=replay('pr'+q,p); G(d,'config','branch.main.remote','.'); G(d,'config','branch.main.merge','refs/heads/up'); row('pull --rebase '+q,w,d,1,'pull','--rebase')
         for how in('--continue','--skip','--abort'):
-            d=replay('c'+how+q,p,True); G(d,'rebase','up',ok=False); put(d,'one.txt',b'x\n'); G(d,'add','one.txt'); os.environ['GIT_EDITOR']='true'
+            d=replay('c'+how+q,p,True); G(d,'rebase','up',ok=False); put(d,'one.txt',b'x\n'); G(d,'add','one.txt')
+            if how=='--continue': G(d,'commit','-q','-m','c0') # (else Git asks for the message first)
             row('rebase %s %s'%(how,q),w,d,1,'rebase',how)
         d=replay('ap'+q,p,True); G(d,'rebase','--apply','up',ok=False); put(d,'one.txt',b'x\n'); G(d,'add','one.txt'); row('rebase --apply, --continue '+q,w,d,1,'rebase','--continue')
         d=replay('cp'+q,p,True); L=G(d,'rev-list','--reverse','up..main').split(); G(d,'switch','-q','up'); G(d,'cherry-pick',*L,ok=False); put(d,'one.txt',b'x\n'); G(d,'add','one.txt'); row('cherry-pick --continue '+q,w,d,1,'cherry-pick','--continue')
@@ -84,6 +90,29 @@ if __name__=='__main__':
         # MERGE_AUTOSTASH brought back by a commit (made without the program)
         d=tracked('ma'+q,p); T=G(d,'rev-parse','HEAD^{tree}'); dot(d,b'aside'); T2=G(d,'-c','core.protectNTFS=false','write-tree'); G(d,'-c','core.protectNTFS=false','read-tree','HEAD')
         i=G(d,'commit-tree',T,'-p','HEAD','-m','i'); G(d,'update-ref','MERGE_AUTOSTASH',G(d,'commit-tree',T2,'-p','HEAD','-p',i,'-m','w')); row('commit, MERGE_AUTOSTASH has twin. '+q,w,d,1,'commit','--allow-empty','-m','x')
+        # a file where Git makes a folder of 'dir./x' (review 3); raw = what Git does without the guard
+        for name,a,ign in(('stash push',('stash','push'),b'x\n'),('stash push -u',('stash','push','--include-untracked'),b'x\n'),('reset --hard HEAD',('reset','--hard','HEAD'),b'x\n'),
+                          ('reset --hard up',('reset','--hard','up'),b'x\n'),('switch',('switch','up'),b'twi*\n'),('merge',('merge','--no-edit','up'),b'twi*\n')):
+            for raw in((True,False) if p else (False,)):
+                d=base('f%d%s%s'%(raw,name.replace(' ',''),q),p,ign); h=G(d,'hash-object','-w','--stdin',inp=b'x'); idx=('-c','core.protectNTFS=false','update-index','--add','--cacheinfo','100644,%s,twin./x'%h)
+                incoming=a[-1]=='up'
+                if incoming: G(d,'switch','-q','-c','up')
+                G(d,*idx); cm(d,'x')
+                if incoming: G(d,'-c','core.protectNTFS=false','symbolic-ref','HEAD','refs/heads/main'); G(d,'-c','core.protectNTFS=false','read-tree','main')
+                put(d,'twin',b'USER')
+                if raw: subprocess.run([GIT,'-C',d,*a],capture_output=True); rows.append(get(d,'twin')!=b'USER'); print('%-4s raw Git, %-35s twin %s'%('ok' if rows[-1] else 'BAD',name,get(d,'twin')))
+                else: row("'twin./x', %s %s"%(name,q),'refused' if p or not incoming else 'any',d,1,*a)
+        # the neighbour behind a path of more than 260 characters, in a program that is not aware of long paths
+        d=base('lp'+q,p,b'twin*\n'); G(d,'config','core.longpaths','true'); deep='/'.join(['f'*50]*5); G(d,'switch','-q','-c','up'); h=G(d,'hash-object','-w','--stdin',inp=b'dotted')
+        G(d,'-c','core.protectNTFS=false','update-index','--add','--cacheinfo','100644,%s,%s/twin.'%(h,deep)); cm(d,'x'); G(d,'-c','core.protectNTFS=false','symbolic-ref','HEAD','refs/heads/main'); G(d,'read-tree','main')
+        os.makedirs(ex(d,deep.replace('/','\\'))); put(d,deep.replace('/','\\')+'\\twin',b'USER'); long_paths(False)
+        r,m=run(d,'switch','up'); long_paths(True); good=r.startswith('REFUSED')==bool(p) and get(d,deep.replace('/','\\')+'\\twin')==b'USER'; rows.append(good); print('%-4s a long path, switch %s: %s'%('ok' if good else 'BAD',q,r))
+        # a switch that goes into a submodule with a configuration of its own
+        s=new('sm'+q,'false'); put(s,'.gitignore',b'twin*\n'); G(s,'add','.'); s0=cm(s,'s0'); dot(s); s1=cm(s,'s1'); G(s,'-c','core.protectNTFS=false','reset','-q','--soft',s0); undot(s)
+        d=base('su'+q,p); G(d,'-c','protocol.file.allow=always','submodule','add','-q',s,'m'); G(d+'/m','config','core.protectNTFS','false'); cm(d,'sub'); G(s,'update-ref','refs/heads/x',s1); G(d+'/m','fetch','-q','origin','x')
+        G(d,'switch','-q','-c','up'); G(d,'update-index','--cacheinfo','160000,%s,m'%s1); cm(d,'up'); G(d,'switch','-q','main'); G(d,'config','submodule.recurse','true'); put(d+'/m','twin',b'USER')
+        r,m=run(d,'switch','up'); good=get(d+'/m','twin')==b'USER' and r.startswith('ran exit=1'); rows.append(good); print('%-4s submodule.recurse, switch %s: %s %s'%('ok' if good else 'BAD',q,r,m))
+        d2=base('sc'+q,p); G(d2,'config','submodule.recurse','true'); G(d2,'branch','up'); row('control submodule.recurse '+q,'run',d2,1,'switch','up')
         # controls: ordinary repositories
         d=base('ct'+q,p); G(d,'branch','up'); put(d,'n.txt',b'n'); G(d,'add','n.txt'); cm(d,'n'); G(d,'switch','-q','up'); put(d,'u.txt',b'u'); G(d,'add','u.txt'); cm(d,'u'); G(d,'switch','-q','main'); put(d,'one.txt',b'changed'); put(d,'twin',b'USER')
         row('control rebase --autostash '+q,'run',d,1,'rebase','--autostash','--end-of-options','up'); row('control merge '+q,'run',d,1,'merge','--no-edit','up'); G(d,'add','-A'); row('control commit '+q,'run',d,1,'commit','-m','x')

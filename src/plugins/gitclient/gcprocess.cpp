@@ -526,18 +526,54 @@ std::wstring GcRunAlteredName(const CGcRun& run)
     return GcW(SalGitAlteredNameOf(SalGitCommandArgs(args), run.Stdin));
 }
 
-// 545: is there an item under this name of the repository? 'exact' = the item with exactly this name, else the one
-// Git and other programs get for it. An item that may not be read is there
-static bool GcAlteredOnDisk(const std::wstring& dir, const std::string& name, bool exact)
+// 545: is there an item with exactly this name? One that may not be read is there
+static bool GcItemThere(const std::wstring& path, DWORD* attrs)
 {
-    std::wstring p = dir + L"\\" + GcW(name);
-    std::replace(p.begin(), p.end(), L'/', L'\\');
-    // plain path: asks on purpose for the other item Git would use
-    DWORD a = exact ? GetFileAttributesW(GcExact(p).c_str()) : GetFileAttributesW(p.c_str());
-    if (a != INVALID_FILE_ATTRIBUTES)
+    *attrs = GetFileAttributesW(GcExact(path).c_str());
+    if (*attrs != INVALID_FILE_ATTRIBUTES)
         return true;
     DWORD e = GetLastError(); // (ERROR_INVALID_NAME: 'what?.' from another system cannot be here)
     return e != ERROR_FILE_NOT_FOUND && e != ERROR_PATH_NOT_FOUND && e != ERROR_INVALID_NAME;
+}
+
+// 545: is there an item in the way of this name of the repository? 'exact' = the item with exactly this name, else
+// the one Git and other programs get for it - also a file where a folder above it is read as another one: for
+// 'dir./x' Git removes the file 'dir' and makes a folder of it (measured)
+static bool GcAlteredOnDisk(const std::wstring& dir, const std::string& name, bool exact)
+{
+    DWORD a;
+    std::wstring rel = GcW(name);
+    std::replace(rel.begin(), rel.end(), L'/', L'\\');
+    if (exact)
+        return GcItemThere(dir + L"\\" + rel, &a);
+    std::wstring top = dir; // (in the plain form: Windows changes no name behind "\\\\?\\")
+    if (top.compare(0, 8, L"\\\\?\\UNC\\") == 0)
+        top = L"\\" + top.substr(7);
+    else if (top.compare(0, 4, L"\\\\?\\") == 0)
+        top = top.substr(4);
+    for (size_t e = rel.find(L'\\');; e = rel.find(L'\\', e + 1))
+    {
+        bool whole = e == std::wstring::npos;
+        std::wstring part = whole ? rel : rel.substr(0, e);
+        if (whole || SalGitNameAltered(GcU8(part)))
+        {
+            std::wstring p = top + L"\\" + part;
+            // plain path: asks on purpose for the name Windows makes of it (its exact form is then looked for: a
+            // long plain path would be "not found")
+            DWORD n = GetFullPathNameW(p.c_str(), 0, NULL, NULL);
+            std::wstring full(n, L'\0');
+            // plain path: asks on purpose for the name Windows makes of it
+            DWORD got = n != 0 ? GetFullPathNameW(p.c_str(), n, &full[0], NULL) : 0;
+            if (got == 0 || got >= n)
+                return true; // (not known: as if it was there)
+            full.resize(got);
+            if (GcItemThere(full, &a) && (whole || a == INVALID_FILE_ATTRIBUTES || (a & FILE_ATTRIBUTE_DIRECTORY) == 0 ||
+                                          (a & FILE_ATTRIBUTE_REPARSE_POINT) != 0))
+                return true;
+        }
+        if (whole)
+            return false;
+    }
 }
 
 static bool GcReadWhole(const std::wstring& path, size_t limit, std::string* out);
@@ -625,8 +661,9 @@ static CGcResult GcReadGitState(const ASK& ask, const std::wstring& dir, CGcGitS
 // salgitrules.h). A run that takes every file of the work tree or of the index by itself (stage all, stash,
 // reset --hard) first asks Git for the names; one that brings the work tree to another state (switch, merge ...)
 // is judged by the names that differ, and only when core.protectNTFS is switched off - else Git itself leaves the
-// other item alone. TRUE = the run may start; else 'r' says why not
-static bool GcRunNamesOk(const CGcRun& run, CGcResult* r)
+// other item alone. TRUE = the run may start; else 'r' says why not. 'protect': it goes into submodules, whose
+// files are not looked at here - it has to run with core.protectNTFS switched on
+static bool GcRunNamesOk(const CGcRun& run, CGcResult* r, bool* protect)
 {
     std::wstring bad = GcRunAlteredName(run);
     int text = IDS_E_ALTEREDNAME;
@@ -663,6 +700,18 @@ static bool GcRunNamesOk(const CGcRun& run, CGcResult* r)
             *r = l;
             return false;
         };
+        const wchar_t* const on = L"core.protectNTFS=true";
+        if (std::find(run.Config.begin(), run.Config.end(), on) == run.Config.end() && SalGitMayEnterSubmodules(args))
+        {
+            CGcResult c = ask({"config", "--type=bool", "--get", "submodule.recurse"});
+            if (c.Cancelled)
+                return unknown(c);
+            if (!c.Started || !((c.Ok() && SalGitTrimEol(c.Out) == "false") || (c.Exit == 1 && c.Out.empty()))) // (1 = not set)
+            {
+                *protect = true;
+                return true;
+            }
+        }
         if (SalGitRunSweepsUntracked(args))
         {
             CGcResult l = ask({"ls-files", "--others", "--exclude-standard", "-z"});
@@ -1309,8 +1358,15 @@ static CGcResult GcRunRaw(const CGcRun& run)
         r.Cancelled = true;
         return r;
     }
-    if (!GcRunNamesOk(run, &r)) // 545
+    bool protect = false;
+    if (!GcRunNamesOk(run, &r, &protect)) // 545
         return r;
+    if (protect)
+    {
+        CGcRun p = run;
+        p.Config.push_back(L"core.protectNTFS=true"); // (Git hands it on to its runs in the submodules)
+        return GcRunRaw(p);
+    }
     HANDLE job = CreateJobObjectW(NULL, NULL);
     DWORD jobError = job == NULL ? GetLastError() : 0;
 #ifdef _DEBUG

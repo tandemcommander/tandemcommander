@@ -103,7 +103,7 @@ READERS = {"WasWritten", "NoteWritten"}  # Portable Devices
 # files of the C++ library: they take the path as it is written, always a mark - also under another name (an alias of the
 # namespace, 'using'), where the calls themselves are not seen
 STREAM_RE = re.compile(r"(?:\bstd::|(?<![\w:.>]))(?:basic_)?w?(?:[io]?fstream|filebuf)\b|\bstd::filesystem\b(?!::path\b)|"
-                       r"\bnamespace\s+filesystem\b")
+                       r"\bnamespace\s+filesystem\b|\bIFileOperation\b")
 STRINGS = r"(?:std::)?wstring"
 
 MARK_RE = re.compile(r"plain path:\s*(.*?)\s*$")
@@ -305,7 +305,10 @@ class Judge:
             code = temp.sub(r"\1", code)
             found = "exact"
         # changed by a method of its own: what stands behind it is not seen (append only adds behind)
-        if re.search(r"(?<![\w.])(?<!->)%s\s*\.\s*(?:assign|swap|replace|insert|erase)\s*\(" % n, self.code):
+        if re.search(r"(?<![\w.])(?<!->)%s\s*\.\s*(?:assign|swap|replace|insert|erase|resize|pop_back)\s*\(" % n, self.code):
+            return None
+        # another name for the same variable: a change through it is not seen
+        if re.search(r"(?<!const )\b(?:%s|auto)\s*&\s*\w+\s*=\s*%s\s*;" % (STRINGS, n), code):
             return None
         # filled through its address or a copy: the check cannot see what it holds
         if re.search(r"(?<!&)&\s*%s\b(?!\s*(?:\[|->|\.))" % n, code):
@@ -457,6 +460,9 @@ BAD = [
     "void f()\n{\n    std::wstring w = GcExact(p);\n    Fill(w);\n    DeleteFileW(w.c_str());\n}",
     "void f()\n{\n    std::ofstream o(p);\n}", "void f()\n{\n    std::filesystem::remove(p);\n}",
     "namespace fs = std::filesystem;\nvoid f()\n{\n    fs::remove(p);\n}", "using namespace std;\nvoid f()\n{\n    ofstream o(p);\n}",
+    "void f()\n{\n    std::wstring w = GcExact(p);\n    w.resize(3);\n    DeleteFileW(w.c_str());\n}",
+    "void f()\n{\n    std::wstring w = GcExact(p);\n    std::wstring& r = w;\n    r = p;\n    DeleteFileW(w.c_str());\n}",
+    "void f()\n{\n    IFileOperation* o = NULL;\n    o->DeleteItem(i, NULL);\n}",
     "void f()\n{\n    BOOL(WINAPI * del)(LPCWSTR) = DeleteFileW;\n    del(p);\n}", "void f()\n{\n    auto m = &MoveFileExW;\n    m(p, q, 0);\n}",
     "void f()\n{\n    std::wstring w = GcExact(p);\n    w.assign(q);\n    DeleteFileW(w.c_str());\n}",
     "void f()\n{\n    if (GetOpenFileNameW(&ofn))\n        x();\n}",

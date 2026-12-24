@@ -173,6 +173,12 @@ static void TestGitMoves545()
     CHECK(i.size() == 3 && i["a."] == i["c."] && i["a."] == t["twin."]);
     CHECK(alone.size() == 2 && alone.count("a.") == 1 && alone.count("b.") == 1);
 
+    CHECK(SalGitMayEnterSubmodules({"switch", "--no-guess", "--end-of-options", "x"}));
+    CHECK(SalGitMayEnterSubmodules({"pull", "--progress"}) && SalGitMayEnterSubmodules({"reset", "--hard"}));
+    CHECK(!SalGitMayEnterSubmodules({"reset", "--no-recurse-submodules", "--hard", "x"}));
+    CHECK(!SalGitMayEnterSubmodules({"reset", "-q", "--", "."}) && !SalGitMayEnterSubmodules({"merge", "x"}));
+    CHECK(!SalGitMayEnterSubmodules({"rebase", "x"}) && !SalGitMayEnterSubmodules({}));
+
     // the queue of a stopped rebase or cherry-pick
     CHECK(SalGitTodoCommits("pick 0123abcd first\nfixup -C 0123abce x\r\nmerge -C 0123abcf side # t\np 0123abd0") ==
           "0123abcd\n0123abce\n0123abcf\n0123abd0\n");
