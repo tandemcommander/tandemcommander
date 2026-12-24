@@ -131,7 +131,15 @@ static WCHAR* ExportFullPathAlloc(const char* file)
     // stands for the 'a.reg' that is there (486). Only a file with exactly that name is taken as it is typed
     if (full != NULL && GetFileAttributesW(full) == INVALID_FILE_ATTRIBUTES &&
         (GetLastError() == ERROR_FILE_NOT_FOUND || GetLastError() == ERROR_PATH_NOT_FOUND))
+    {
         SalNewNameLikeWindowsW(full);
+        const WCHAR* name = wcsrchr(full, L'\\');
+        if (name != NULL && SalComponentWin32AltersW(name + 1, full + wcslen(full)))
+        {
+            free(full); // a new file 'nul': no other program could open or delete it
+            full = NULL;
+        }
+    }
     return full;
 }
 

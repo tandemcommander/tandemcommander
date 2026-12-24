@@ -2126,7 +2126,7 @@ inline CSalGitMove SalGitMoveOf(const std::vector<std::string>& args)
                 m.Replays.push_back(r);
             else
                 m.Pairs.push_back({r + "^" + parent, r});
-        m.AnyName = resume || revs.empty();
+        m.AnyName = resume || revs.empty() || !m.Replays.empty(); // (a range: renames are not looked for in it)
     }
     else if (cmd == "stash" && args.size() > 1 && (args[1] == "pop" || args[1] == "apply" || args[1] == "branch"))
     {
@@ -2145,7 +2145,8 @@ inline CSalGitMove SalGitMoveOf(const std::vector<std::string>& args)
     return m;
 }
 
-// the files a change ("from" -> "to") modifies or removes; new ones have nothing they could follow
+// the files a change ("from" -> "to") modifies or removes (a new one follows only the rename of its folder: the caller
+// switches that off, merge.directoryRenames)
 inline std::vector<std::string> SalGitChangedFilesArgs(const std::string& from, const std::string& to)
 {
     return {"diff-tree", "-r", "-z", "--no-renames", "--name-only", "--diff-filter=MDT", from, to};

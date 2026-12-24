@@ -159,7 +159,7 @@ static void TestGitMoves545()
     CHECK(MoveOf545({"cherry-pick", "--skip"}) == "*+ >HEAD MERGE_AUTOSTASH^>MERGE_AUTOSTASH");
     CHECK(MoveOf545({"-c", "submodule.recurse=false", "merge", "--abort"}) == "*+ >HEAD MERGE_AUTOSTASH^>MERGE_AUTOSTASH");
     CHECK(MoveOf545({"cherry-pick", "-m", "1", "x", "y"}) == "x^1>x y^1>y");
-    CHECK(MoveOf545({"cherry-pick", "a..b"}) == " [a..b]");
+    CHECK(MoveOf545({"cherry-pick", "a..b"}) == "* [a..b]");
     CHECK(MoveOf545({"revert", "--no-edit", "-m", "2", "x"}) == "x^2>x");
     CHECK(MoveOf545({"revert", "--no-edit", "x"}) == "x^>x");
     CHECK(MoveOf545({"stash", "pop"}) == "stash@{0}^>stash@{0}");

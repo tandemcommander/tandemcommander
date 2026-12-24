@@ -662,9 +662,13 @@ static CGcResult GcReadGitState(const ASK& ask, const std::wstring& dir, CGcGitS
 // reset --hard) first asks Git for the names; one that brings the work tree to another state (switch, merge ...)
 // is judged by the names that differ, and only when core.protectNTFS is switched off - else Git itself leaves the
 // other item alone. TRUE = the run may start; else 'r' says why not. 'protect': it goes into submodules, whose
-// files are not looked at here - it has to run with core.protectNTFS switched on
-static bool GcRunNamesOk(const CGcRun& run, CGcResult* r, bool* protect)
+// files are not looked at here - it has to run with core.protectNTFS switched on. 'noDirRenames': such a name was seen and
+// Git would leave the other item to itself: a new file must not follow the rename of a folder to 'dir.', to a
+// name that is in none of the states
+static bool GcRunNamesOk(const CGcRun& run, CGcResult* r, bool* protect, bool* noDirRenames)
 {
+    if (run.NamesJudged)
+        return true;
     std::wstring bad = GcRunAlteredName(run);
     int text = IDS_E_ALTEREDNAME;
     if (bad.empty() && run.Exe.empty())
@@ -790,6 +794,7 @@ static bool GcRunNamesOk(const CGcRun& run, CGcResult* r, bool* protect)
                     if (e == std::string::npos)
                         e = l->Out.size();
                     std::string n = l->Out.substr(s, e - s);
+                    *noDirRenames = *noDirRenames || SalGitNameAltered(n);
                     if (SalGitNameAltered(n) && GcAlteredOnDisk(dir, n, false))
                         bad = GcW(n);
                     s = e + 1;
@@ -817,6 +822,7 @@ static bool GcRunNamesOk(const CGcRun& run, CGcResult* r, bool* protect)
                     return unknown(l);
             }
             // a name of the index whose neighbour is there, for a change that follows a rename
+            *noDirRenames = *noDirRenames || !index.empty();
             std::string neighbour;
             for (const auto& n : index)
                 if (neighbour.empty() && GcAlteredOnDisk(dir, n.first, false))
@@ -847,6 +853,7 @@ static bool GcRunNamesOk(const CGcRun& run, CGcResult* r, bool* protect)
                 }
                 if (!known)
                     continue;
+                *noDirRenames = *noDirRenames || !side[0].empty() || !side[1].empty();
                 for (const std::string& n : SalGitAlteredChanged(side[0], side[1]))
                     if (GcAlteredOnDisk(dir, n, false))
                     {
@@ -1379,9 +1386,16 @@ static CGcResult GcRunRaw(const CGcRun& run)
         r.Cancelled = true;
         return r;
     }
-    bool protect = false;
-    if (!GcRunNamesOk(run, &r, &protect)) // 545
+    bool protect = false, noDirRenames = false;
+    if (!GcRunNamesOk(run, &r, &protect, &noDirRenames)) // 545
         return r;
+    if (noDirRenames)
+    {
+        CGcRun p = run;
+        p.Config.push_back(L"merge.directoryRenames=false");
+        p.NamesJudged = true;
+        return GcRunRaw(p);
+    }
     if (protect)
     {
         CGcRun p = run;

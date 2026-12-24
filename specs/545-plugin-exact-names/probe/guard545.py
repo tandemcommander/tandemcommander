@@ -115,6 +115,28 @@ if __name__=='__main__':
                     a=['lfs','checkout']
                 G(d,'rm','-q','--cached','a.txt'); os.remove(ex(d,'a.txt')); dot(d,text); cm(d,'renamed'); put(d,'twin',text)
                 row("%s of a file renamed to twin.%s %s"%(name,'' if hit else ': control',q),('refused' if p or name=='lfs checkout' else 'any') if hit else ('run' if p else 'any'),d,1,*a)
+        # a new file that follows the rename of its folder to 'twin.' (review 5); raw = what Git does without the guard
+        for name in('cherry-pick','stash pop','merge','rebase'):
+            for raw in((True,False) if p else (False,)):
+                d=base('dr%s%d%s'%(name.replace(' ',''),raw,q),p,b'x\n'); T=[b''.join(b'%d line %d\n'%(k,i) for i in range(40)) for k in range(3)]; os.makedirs(d+'/old')
+                for k in range(3): put(d,'old\\a%d.txt'%k,T[k])
+                G(d,'add','.'); cm(d,'old'); open(d+'/.git/info/exclude','a').write('b.txt\ntwin*\n')
+                def rename():
+                    G(d,'rm','-q','-r','--cached','old'); shutil.rmtree(d+'/old',ignore_errors=True)
+                    for k in range(3): G(d,'-c','core.protectNTFS=false','update-index','--add','--cacheinfo','100644,%s,twin./a%d.txt'%(G(d,'hash-object','-w','--stdin',inp=T[k]),k))
+                    return cm(d,'renamed')
+                put(d,'old\\b.txt',b'NEW FROM GIT')
+                if name=='stash pop': G(d,'add','-f','old/b.txt'); G(d,'stash','push','-q'); rename(); a=['stash','pop']
+                elif name=='cherry-pick': G(d,'switch','-q','-c','side'); G(d,'add','-f','old/b.txt'); c=cm(d,'b'); G(d,'switch','-q','main'); rename(); a=['cherry-pick',c]
+                else:
+                    G(d,'add','-f','old/b.txt'); c=cm(d,'b'); G(d,'reset','-q','--soft','HEAD~1'); G(d,'rm','-q','--cached','old/b.txt'); u=rename(); G(d,'update-ref','refs/heads/up',u)
+                    G(d,'-c','core.protectNTFS=false','read-tree',c); G(d,'update-ref','HEAD',c); G(d,'checkout-index','-a','-f'); a=['merge','--no-edit','up'] if name=='merge' else ['rebase','up']
+                os.makedirs(d+'/twin',exist_ok=True); put(d,'twin\\b.txt',b'USER')
+                if name in('cherry-pick','stash pop'):
+                    for k in range(3): put(d,'twin\\a%d.txt'%k,T[k])
+                if raw: rr=subprocess.run([GIT,'-C',d,*a],capture_output=True); m='raw Git, exit %d'%rr.returncode
+                else: m=' '.join(run(d,*a))
+                kept=get(d,'twin\\b.txt')==b'USER'; good=kept!=raw; rows.append(good); print('%-4s folder renamed, %s %s: %s; twin\\b.txt %s'%('ok' if good else 'BAD',name,q,m[:70],'kept' if kept else 'overwritten'))
         # the neighbour behind a path of more than 260 characters, in a program that is not aware of long paths
         d=base('lp'+q,p,b'twin*\n'); G(d,'config','core.longpaths','true'); deep='/'.join(['f'*50]*5); G(d,'switch','-q','-c','up'); h=G(d,'hash-object','-w','--stdin',inp=b'dotted')
         G(d,'-c','core.protectNTFS=false','update-index','--add','--cacheinfo','100644,%s,%s/twin.'%(h,deep)); cm(d,'x'); G(d,'-c','core.protectNTFS=false','symbolic-ref','HEAD','refs/heads/main'); G(d,'read-tree','main')

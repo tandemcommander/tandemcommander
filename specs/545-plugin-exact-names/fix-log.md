@@ -47,6 +47,7 @@ Git, also with its default `core.protectNTFS=true`:
 | `dir./x` in the index or in the target, a file `dir` of the user (review 3), `core.protectNTFS=false`: `stash push`, `reset --hard`, `switch`, `merge` | `dir` is deleted, Git makes a folder of it |
 | `switch`, `pull`, `pull --rebase`, `reset --hard` with `submodule.recurse=true`, a submodule with `core.protectNTFS=false` | the neighbour in the submodule is overwritten; with `-c core.protectNTFS=true` on the run refused by Git, in the submodule too. `merge` and `rebase` do not enter submodules |
 | `cherry-pick`, `revert`, `stash pop` of a change to `a.txt` that the current branch renamed to `twin.` (review 4), `core.protectNTFS=false`, `twin` with the same content | the change is written into `twin`; other content is refused by Git |
+| `cherry-pick`, `stash pop`, `merge`, `rebase` of a new `old/b.txt` while the other side renamed `old/` to `dir./` (review 5), `core.protectNTFS=false`, `dir\b.txt` ignored | `dir\b.txt` is overwritten; with `merge.directoryRenames=false` the new file stays in `old/` |
 | `git lfs checkout` with `twin.` in the index | writes `twin` when it is missing or an LFS pointer, whatever `core.protectNTFS` says |
 | `git --literal-pathspecs stash push -u` | the untracked files are in the stash and stay in the work tree, too: Git's own `clean :/` is read literally |
 
@@ -90,7 +91,8 @@ Negative control (T022), in a copy of the tree: one call with a plain path (`Del
   more than 260 characters is found, too), and a file or a link that stands where a folder of the name would be. An empty folder `dir`
   beside an empty `dir.` is not seen (Git lists no empty folders): *Stash* with untracked files may remove it; nothing in it can be lost.
 - **Renames**: Git writes a picked change into the new name of a renamed file. A cherry-pick, a revert and a *Pop* are refused when the
-  index has a name with a neighbour and the change touches a file that is not in the index.
+  index has a name with a neighbour and the change touches a file that is not in the index. A new file follows only the rename of its
+  whole folder, to a name no state holds: when such a name was seen, the run gets `merge.directoryRenames=false`.
 - **A pull in one step** fetches, is judged, and fetches again: a commit pushed in between is not judged. The program's own pull takes
   two steps when it knows the branch.
 - **A new name the user types** (Registry Editor, export) gets the name Windows gives it, as before: `a.reg ` stands for `a.reg`. Only
@@ -100,7 +102,8 @@ Negative control (T022), in a copy of the tree: one call with a plain path (`Del
 - **Submodules** are not looked into: a run that may enter them (`submodule.recurse`) is started with `core.protectNTFS` switched on.
 - **Who is held by this**: with `core.protectNTFS=false` and only `twin.` in the repository Git's own checkout makes the file `twin`; from
   then on *Stage All*, *Stash* and a switch to a branch without `twin.` are refused until one of the two ways out is taken. Nothing
-  tells that file from one of the user's; refusing is the safe side.
+  tells that file from one of the user's; refusing is the safe side. *Checkout LFS Files* and *Pull LFS Content* are refused for every such
+  name with a neighbour, also when the file is not an LFS one.
 - **External programs** get the exact form only where it was measured to work (`regedit /e`); otherwise they are not started.
 
 ## Findings fixed on the way (severity 5 or less, and the maintainer's decision on the code gone through)
@@ -212,6 +215,16 @@ words for the Recycle Bin. `translate.slt --verify`: 306 files byte-exact.
 | NOTE: the check: `std::swap`, five rare forms | swap fixed; the others named as limits |
 | NOTE: the ZIP message, a pull in one step | recorded above |
 
+### Review 5 (a9871bfce, mainly the changes after review 4): no MUST, 1 SHOULD, 4 NOTE
+
+| Finding | Done |
+|---|---|
+| SHOULD: a new file follows the rename of its folder to `dir./` and is written over the ignored `dir\b.txt` | fixed: `merge.directoryRenames=false` for the run; measured beside raw Git |
+| NOTE: a range given to cherry-pick is not looked through for renames (the program gives single commits) | fixed: every such name of the index counts then |
+| NOTE: *Checkout LFS Files* is refused for a file that is not an LFS one | named in *Who is held by this*; the row of `guard545.py` shows the refusal only |
+| NOTE: Registry Editor: an export to a new file `nul` would make a file no other program can open | fixed: refused as a bad path |
+| NOTE: the probe table was behind | brought up to date, with the two rows on the build before |
+
 ## Probe before and after
 
 `probe/exact545_sbx.ps1` in Windows Sandbox (Windows 11 26300), Release builds.
@@ -253,14 +266,16 @@ words for the Recycle Bin. `translate.slt --verify`: 306 files byte-exact.
 | D-OPENCTL | control | PASS | PASS |
 | R-EXP | Registry Editor exports to `dir.\key.reg` | FAIL | PASS |
 | R-EXPCTL | control | PASS | PASS |
+| R-EXPSPACE | a new name typed with a space at its end: the existing file is asked about | PASS | PASS |
+| R-EXPDOT | the same with a dot | PASS | PASS |
 
-In short: before 23 FAIL of 35, after 0.
+In short: before 23 FAIL of 37, after 0.
 
 G-STASHCTL fails before because of the stash defect named in *Findings fixed on the way*.
 
-`probe/guard545.py` (the Git Client's own start of Git against real Git, without the program): 76 rows with `core.protectNTFS` switched off
+`probe/guard545.py` (the Git Client's own start of Git against real Git, without the program): 88 rows with `core.protectNTFS` switched off
 and with its default, 0 wrong. The build of review 3 failed 12 of the 62 rows made for it, the build of
-review 4 five of the new 14. Ordinary repositories, marked files and a rebase without a
+review 4 five of the next 14, the build of review 5 four of the last 12. Ordinary repositories, marked files and a rebase without a
 neighbour run. The message it shows is Windows' text of error 123, because the plug-in's texts are not loaded there.
 
 ## Checks
@@ -269,6 +284,6 @@ neighbour run. The message it shows is Windows' text of error 123, because the p
 |---|---|
 | `build.cmd` (Debug) | BUILD SUCCEEDED |
 | `build.cmd full release` | BUILD SUCCEEDED |
-| `probe/guard545.py` | 76 rows, 0 wrong |
+| `probe/guard545.py` | 88 rows, 0 wrong |
 | `saltests` | 777,509 checks, 0 failed |
 | the source guards | 0 findings each |
