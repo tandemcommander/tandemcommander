@@ -1121,6 +1121,19 @@ void CWaitWindow::Show(BOOL show)
     }
 }
 
+// feature 550: in the Dark theme the background of a wait window is the face of the program's dark
+// dialogs; the brush of the window class is the light system colour and is used only in the Default
+// theme and in High Contrast (returns FALSE: nothing was painted)
+static BOOL EraseWaitWindowDark(HWND hWindow, HDC hDC)
+{
+    if (!SalamanderGeneral->IsDarkThemeActive())
+        return FALSE;
+    RECT r;
+    GetClientRect(hWindow, &r);
+    FillRect(hDC, &r, SalamanderGeneral->GetThemeSysColorBrush(COLOR_BTNFACE)); // the brush is the program's
+    return TRUE;
+}
+
 LRESULT
 CWaitWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
@@ -1190,7 +1203,7 @@ CWaitWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
     case WM_ERASEBKGND:
     {
-        LRESULT ret = CWindow::WindowProc(uMsg, wParam, lParam);
+        LRESULT ret = EraseWaitWindowDark(HWindow, (HDC)wParam) ? TRUE : CWindow::WindowProc(uMsg, wParam, lParam);
         if (Text != NULL)
         {
             HDC dc = (HDC)wParam;
@@ -1206,7 +1219,7 @@ CWaitWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             if (SystemFont != NULL)
                 hOldFont = (HFONT)SelectObject(dc, SystemFont);
             int prevBkMode = SetBkMode(dc, TRANSPARENT);
-            SetTextColor(dc, GetSysColor(COLOR_BTNTEXT));
+            SetTextColor(dc, SalamanderGeneral->GetThemeSysColor(COLOR_BTNTEXT));
             // do not clip so we survive a slight text extension that
             // may occur while calling SetText
             WCHAR* textW = SplU8ToWAlloc(Text); // feature 010: draw UTF-8 texts as UTF-16 (A fallback)
@@ -1222,6 +1235,18 @@ CWaitWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 SelectObject(dc, hOldFont);
         }
         return ret;
+    }
+
+    case WM_CTLCOLORSTATIC: // feature 550: the texts of CListWaitWindow
+    case WM_CTLCOLORDLG:
+    case WM_CTLCOLOREDIT:
+    case WM_CTLCOLORBTN:
+    case WM_CTLCOLORLISTBOX:
+    {
+        INT_PTR themeResult;
+        if (SalamanderGeneral->ThemeHandleCtlColor(uMsg, wParam, lParam, &themeResult))
+            return themeResult;
+        break;
     }
 
     case WM_NCHITTEST:
@@ -1684,8 +1709,8 @@ CListWaitWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     CALL_STACK_MESSAGE4("CListWaitWindow::WindowProc(0x%X, 0x%IX, 0x%IX)", uMsg, wParam, lParam);
     switch (uMsg)
     {
-    case WM_ERASEBKGND:
-        return CWindow::WindowProc(uMsg, wParam, lParam);
+    case WM_ERASEBKGND: // the action's text is a control here, so nothing is drawn over the background
+        return EraseWaitWindowDark(HWindow, (HDC)wParam) ? TRUE : CWindow::WindowProc(uMsg, wParam, lParam);
 
     case WM_TIMER:
     {

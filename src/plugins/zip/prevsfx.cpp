@@ -50,7 +50,7 @@ LRESULT CALLBACK LinkControlProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lPa
 
         GetClientRect(hWnd, &r);
         BeginPaint(hWnd, &ps);
-        HBRUSH DialogBrush = CreateSolidBrush(GetSysColor(COLOR_BTNFACE));
+        HBRUSH DialogBrush = CreateSolidBrush(SalamanderGeneral->GetThemeSysColor(COLOR_BTNFACE));
         if (DialogBrush)
         {
             FillRect(ps.hdc, &r, DialogBrush);
@@ -61,7 +61,8 @@ LRESULT CALLBACK LinkControlProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lPa
         GetObject(hFont, sizeof(lf), &lf);
         lf.lfUnderline = TRUE;
         hFont = CreateFontIndirect(&lf);
-        c = PGC_FONT;
+        // feature 550: the dark blue of the link cannot be read on the dark dialog
+        c = SalamanderGeneral->IsDarkThemeActive() ? SalamanderGeneral->GetThemeSysColor(COLOR_HOTLIGHT) : PGC_FONT;
         format |= DT_RIGHT;
 
         HFONT hOldFont = (HFONT)SelectObject(ps.hdc, hFont);

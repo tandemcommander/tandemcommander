@@ -7,34 +7,10 @@
 #include "Utils.CZString.h"
 #include "Utils.CStringFormatter.h"
 #include "Utils.CZColors.h"
+#include "GUI.ThemeColors.h"
 #include "GUI.ViewConnectorBase.h"
 
 const TCHAR szDirectoryLineClass[] = TEXT("Zar.DM.DirLine.WC");
-
-#ifdef SALAMANDER
-extern CSalamanderGeneralAbstract* SalamanderGeneral; // defined in DiskMapPlugin.cpp
-#endif
-
-// feature 512 (F-27): the path bar's colours follow the program's theme - the system colour in
-// the Default theme, the Dark palette's entry of the same index in Dark (the panels' directory
-// line rule: active COLOR_ACTIVECAPTION, inactive COLOR_INACTIVECAPTION, ...)
-inline COLORREF DirLineSysColor(int index)
-{
-#ifdef SALAMANDER
-    if (SalamanderGeneral != NULL)
-        return SalamanderGeneral->GetThemeSysColor(index);
-#endif
-    return GetSysColor(index);
-}
-
-inline HBRUSH DirLineSysColorBrush(int index)
-{
-#ifdef SALAMANDER
-    if (SalamanderGeneral != NULL)
-        return SalamanderGeneral->GetThemeSysColorBrush(index); // owned by the core
-#endif
-    return GetSysColorBrush(index);
-}
 
 // feature 512 (F-27): DrawEdge paints with the light system 3D colours; in Dark the path bar's
 // edges are the palette's pair - the light side COLOR_BTNHIGHLIGHT, the dark side COLOR_BTNSHADOW

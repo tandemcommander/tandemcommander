@@ -1068,7 +1068,7 @@ COperationDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
     case WM_SYSCOLORCHANGE:
     {
-        DWORD color = GetSysColor(COLOR_WINDOW);
+        DWORD color = SalamanderGeneral->GetThemeSysColor(COLOR_WINDOW); // feature 550: dark in Dark
         ListView_SetBkColor(ConsListView, color);
         ListView_SetBkColor(ItemsListView, color);
         break;

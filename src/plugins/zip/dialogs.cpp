@@ -62,14 +62,14 @@ LRESULT CALLBACK TextControlProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lPa
 
         GetClientRect(hWnd, &r);
         BeginPaint(hWnd, &ps);
-        HBRUSH DialogBrush = CreateSolidBrush(GetSysColor(COLOR_BTNFACE));
+        HBRUSH DialogBrush = CreateSolidBrush(SalamanderGeneral->GetThemeSysColor(COLOR_BTNFACE));
         if (DialogBrush)
         {
             FillRect(ps.hdc, &r, DialogBrush);
             DeleteObject(DialogBrush);
         }
         UINT format = DT_SINGLELINE | DT_BOTTOM | DT_NOPREFIX;
-        DWORD color = GetSysColor(COLOR_BTNTEXT);
+        DWORD color = SalamanderGeneral->GetThemeSysColor(COLOR_BTNTEXT); // feature 550: readable in Dark
         HFONT hCurrentFont = (HFONT)SendMessage(hWnd, WM_GETFONT, 0, 0);
         format |= DT_PATH_ELLIPSIS;
         HFONT hOldFont = (HFONT)SelectObject(ps.hdc, hCurrentFont);
@@ -106,7 +106,7 @@ LRESULT CALLBACK SmallIconProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lPara
         RECT r;
         GetClientRect(hWnd, &r);
 
-        HBRUSH DialogBrush = CreateSolidBrush(GetSysColor(COLOR_BTNFACE));
+        HBRUSH DialogBrush = CreateSolidBrush(SalamanderGeneral->GetThemeSysColor(COLOR_BTNFACE));
         if (DialogBrush)
         {
             FillRect(ps.hdc, &r, DialogBrush);

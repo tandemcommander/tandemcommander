@@ -2869,8 +2869,8 @@ LRESULT CALLBACK ToolTipWindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM l
         HBRUSH brush, oldBrush;
         HPEN pen, oldPen;
         HDC dc = BeginPaint(hwnd, &ps);
-        DWORD color = GetSysColor(COLOR_INFOBK),
-              color2 = GetSysColor(COLOR_INFOTEXT);
+        DWORD color = SalamanderGeneral->GetThemeSysColor(COLOR_INFOBK), // feature 550: dark in Dark
+              color2 = SalamanderGeneral->GetThemeSysColor(COLOR_INFOTEXT);
         LPTSTR toolTipText = (LPTSTR)GetWindowLongPtr(hwnd, GWLP_USERDATA);
 
         SetBkColor(dc, color);

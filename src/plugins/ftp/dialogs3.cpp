@@ -1742,7 +1742,7 @@ MENU_TEMPLATE_ITEM EditServerTypeADCondMenu[] =
 
     case WM_SYSCOLORCHANGE:
     {
-        ListView_SetBkColor(HListView, GetSysColor(COLOR_WINDOW));
+        ListView_SetBkColor(HListView, SalamanderGeneral->GetThemeSysColor(COLOR_WINDOW)); // feature 550: dark in Dark
         break;
     }
     }

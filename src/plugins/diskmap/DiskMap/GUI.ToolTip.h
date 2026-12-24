@@ -4,6 +4,7 @@
 #pragma once
 
 #include "GUI.CFrameWindow.h"
+#include "GUI.ThemeColors.h" // DirLineSysColor: the colours of the program's theme
 #include "TreeMap.FileData.CZDirectory.h"
 #include "Utils.CZString.h"
 #include "Utils.CStringFormatter.h"
@@ -560,8 +561,8 @@ public:
         GetClientRect(this->_hWnd, &oR);
 
         HFONT hfold;
-        SetBkColor(hdc, GetSysColor(COLOR_INFOBK));
-        SetTextColor(hdc, GetSysColor(COLOR_INFOTEXT));
+        SetBkColor(hdc, DirLineSysColor(COLOR_INFOBK)); // feature 550: dark in Dark
+        SetTextColor(hdc, DirLineSysColor(COLOR_INFOTEXT));
 
         //File Name
         hfold = SelectFont(hdc, this->_hftitle);
@@ -574,8 +575,18 @@ public:
         ZExtTextOut(hdc, TT_MARGIN_X + TT_MARGIN_X + 32 + TT_MARGIN_X / 2, TT_MARGIN_Y + 0, ETO_OPAQUE, &rct, this->_stitle, (UINT)this->_stitlelen, NULL);
 
         //Dividing line
+        HGDIOBJ oldPen = NULL;
+#ifdef SALAMANDER
+        if (SalamanderGeneral != NULL && SalamanderGeneral->IsDarkThemeActive()) // feature 550: a black line is lost in Dark
+        {
+            oldPen = SelectObject(hdc, GetStockObject(DC_PEN));
+            SetDCPenColor(hdc, DirLineSysColor(COLOR_GRAYTEXT));
+        }
+#endif
         MoveToEx(hdc, TT_MARGIN_X + TT_MARGIN_X + 32, linepos, NULL);
         LineTo(hdc, oR.right - TT_MARGIN_X, linepos);
+        if (oldPen != NULL)
+            SelectObject(hdc, oldPen);
 
         //File Type
         SelectFont(hdc, this->_hfnormal);
@@ -617,7 +628,7 @@ public:
         //TODO: Detect icon size
         //HACK: Force 32x32 icon - auto size looks awful on high DPI system
         if (this->_hicon)
-            DrawIconEx(hdc, TT_MARGIN_X + 0, TT_MARGIN_Y + iy, this->_hicon, 32, 32, 0, GetSysColorBrush(COLOR_INFOBK), DI_NORMAL);
+            DrawIconEx(hdc, TT_MARGIN_X + 0, TT_MARGIN_Y + iy, this->_hicon, 32, 32, 0, DirLineSysColorBrush(COLOR_INFOBK), DI_NORMAL);
         SelectObject(hdc, hfold);
     }
 

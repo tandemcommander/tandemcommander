@@ -151,7 +151,7 @@ void CPreviewWnd::Paint(HDC hDC)
     pPrintDlg->GetPrinterInfo(PRNINFO_PAGE_RIGHTMARGIN, &pageRightMargin, sz);
     pPrintDlg->GetPrinterInfo(PRNINFO_PAGE_BOTTOMMARGIN, &pageBottomMargin, sz);
 
-    FillRect(hCacheDC, &clientRect, (HBRUSH)(COLOR_BTNFACE + 1));
+    FillRect(hCacheDC, &clientRect, SalamanderGeneral->GetThemeSysColorBrush(COLOR_BTNFACE)); // feature 550: the paper stays white
 
     // size of the custom control in points into which we draw the paper
     int wWidth = clientRect.right - 2 * PREVIEW_MARGIN;

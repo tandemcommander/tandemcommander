@@ -4,6 +4,7 @@
 #pragma once
 
 #include "GUI.CFrameWindow.h"
+#include "GUI.ThemeColors.h" // DirLineSysColorBrush: the colours of the program's theme
 #include "Utils.CZString.h"
 
 #include "System.CLogger.h"
@@ -173,6 +174,11 @@ public:
         this->_x = (rct.left + rct.right - this->_width) / 2;
         this->_y = (rct.top + rct.bottom - this->_height) / 2;
 
+#ifdef SALAMANDER
+        // feature 550: title bar, list and header follow the program's theme at every showing
+        if (SalamanderGeneral != NULL)
+            SalamanderGeneral->ThemeApplyToDialog(this->_hWnd);
+#endif
         MoveWindow(this->_hWnd, this->_x, this->_y, this->_width, this->_height, TRUE);
         this->Show(SW_SHOW);
         SetFocus(this->_hWnd);
@@ -280,6 +286,13 @@ public:
         case WM_APP_LOGUPDATED:
             return this->OnLogUpdated(wParam, lParam), 0;
 
+        case WM_ERASEBKGND: // feature 550: the frame around the list is dark in Dark
+        {
+            RECT r;
+            GetClientRect(hWnd, &r);
+            FillRect((HDC)wParam, &r, DirLineSysColorBrush(COLOR_BTNFACE));
+            return TRUE;
+        }
         case WM_PAINT:
             return this->OnPaint(), 0;
 

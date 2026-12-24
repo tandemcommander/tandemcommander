@@ -45,6 +45,7 @@ LRESULT CALLBACK EditControlProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lPa
     {
     case WM_ERASEBKGND:
     {
+        HBRUSH bkBrush = SalamanderGeneral->GetThemeSysColorBrush(COLOR_WINDOW); // feature 550: dark in Dark
         TEXTMETRIC tm;
         HGDIOBJ hOldFont = SelectObject((HDC)wParam, (HFONT)SendMessage(hWnd, WM_GETFONT, 0, 0));
         GetTextMetrics((HDC)wParam, &tm);
@@ -58,7 +59,7 @@ LRESULT CALLBACK EditControlProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lPa
                         1);
         if (rc.top < rc.bottom)
         {
-            FillRect((HDC)wParam, &rc, (HBRUSH)(COLOR_WINDOW + 1));
+            FillRect((HDC)wParam, &rc, bkBrush);
             rc.bottom = rc.top;
         }
         else
@@ -66,7 +67,7 @@ LRESULT CALLBACK EditControlProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lPa
             rc.top = rc.bottom - (rc.bottom - 1) % tm.tmHeight;
             if (rc.top < rc.bottom)
             {
-                FillRect((HDC)wParam, &rc, (HBRUSH)(COLOR_WINDOW + 1));
+                FillRect((HDC)wParam, &rc, bkBrush);
                 rc.bottom = rc.top;
             }
         }
@@ -74,15 +75,15 @@ LRESULT CALLBACK EditControlProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lPa
         int m = (int)SendMessage(hWnd, EM_GETMARGINS, 0, 0);
         rc.left = 0;
         rc.right = LOWORD(m);
-        FillRect((HDC)wParam, &rc, (HBRUSH)(COLOR_WINDOW + 1));
+        FillRect((HDC)wParam, &rc, bkBrush);
         rc.left = clwidth - HIWORD(m);
         rc.right = clwidth;
-        FillRect((HDC)wParam, &rc, (HBRUSH)(COLOR_WINDOW + 1));
+        FillRect((HDC)wParam, &rc, bkBrush);
         rc.left = 0;
         rc.right = clwidth;
         rc.top = 0;
         rc.bottom = 1;
-        FillRect((HDC)wParam, &rc, (HBRUSH)(COLOR_WINDOW + 1));
+        FillRect((HDC)wParam, &rc, bkBrush);
         return TRUE;
     }
     }

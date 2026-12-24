@@ -547,7 +547,7 @@ CToolTipWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         HDC hDC = (HDC)wParam;
         RECT r;
         GetClientRect(HWindow, &r);
-        FillRect(hDC, &r, (HBRUSH)(COLOR_INFOBK + 1));
+        FillRect(hDC, &r, SG->GetThemeSysColorBrush(COLOR_INFOBK)); // feature 550: no light flash in Dark
         HFONT hOldFont = (HFONT)SelectObject(hDC, EnvFont);
         COLORREF oldTextColor = SetTextColor(hDC, SG->GetThemeSysColor(COLOR_INFOTEXT));
         COLORREF oldBkColor = SetBkColor(hDC, SG->GetThemeSysColor(COLOR_INFOBK));
