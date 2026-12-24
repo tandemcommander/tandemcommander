@@ -21,6 +21,12 @@
 - This item is one feature and is never split; its size or the length of a run is never a reason to stop or split (stop-rules row 5, condition c) - the same as every item planned with this batch (2026-12-23) - binding
 - Stop rules 2 and 3 count ten here, not three: ten honest fix attempts, each different and recorded in `fix-log.md`, and ten review rounds with MUST findings (a stop for no progress only when three reviews in a row repeat the same MUST finding unchanged) - the same as every item planned with this batch (2026-12-23) - not followed (procedure): it decides how the run works, not what is built (SKILL.md step 3.0); the maintainer's instructions for this batch set the same limits, so the run keeps them
 
+### Session 2026-12-24
+
+- Q: How far do the buttons move up when the row is gone? → A: they keep the distance they had from the row above them, now the path field; that distance is the dialog's own (autonomous run: item, "its row leaves no empty gap")
+- Q: Which panel decides when the command is given for the panel that is not active? → A: the active one, as today: a path is sent to the plug-in of the active panel (autonomous run: conservative)
+- Q: What happens to a tick when the dialog comes back in a panel that is no longer a plug-in's? → A: the option is hidden and the tick is dropped (autonomous run: conservative, nothing acts unseen)
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - No dead option on a disk or in an archive (Priority: P1)
