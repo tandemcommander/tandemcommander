@@ -13,13 +13,12 @@ procedure: `RELEASE.md`.
 
 Last triaged: 2026-12-24
 
-Go to: [In progress](#in-progress) (1) · [Next](#next) (188) · [Decisions for the maintainer](#decisions-for-the-maintainer) (31) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (94) · [Parked](#parked) (50) · [Rejected](#rejected) (48) · [Legend](#legend)
+Go to: [In progress](#in-progress) (0) · [Next](#next) (188) · [Decisions for the maintainer](#decisions-for-the-maintainer) (31) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (94) · [Parked](#parked) (50) · [Rejected](#rejected) (48) · [Legend](#legend)
 
 ## In progress
 
 | # | Item | Type | Sev | Area | Feature |
 |---|---|---|---|---|---|
-| 1 | [Chinese, Russian and Ukrainian are complete, tested and switched on again](items/chinese-russian-and-ukrainian-are-switched-on-again/desc.md) | improvement | 4 | translations | 549 |
 
 ## Next
 

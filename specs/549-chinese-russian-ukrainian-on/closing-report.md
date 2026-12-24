@@ -47,7 +47,8 @@ opinions were compared (the decision says "where possible").
   usual form.
 - **Texts are no longer cut in translated windows** (feature 549): in Czech, German, French, Dutch, Hungarian, Romanian, Slovak and Spanish 94 to 296
   texts of dialogs, among them the values of drop-down lists, did not fit their place. All windows were measured and laid out again. Romanian has
-  its diacritics.
+  its diacritics. Every text of the eleven languages was read against the English and about 7,700 were corrected,
+  among them questions and hints that said the opposite.
 
 ## Measurements (before / after)
 
