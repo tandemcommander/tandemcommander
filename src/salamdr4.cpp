@@ -1961,8 +1961,8 @@ BOOL CSalamanderView::InsertStandardColumn(int index, DWORD id)
     {
         CColumn column;
         column.CustomData = 0;
-        lstrcpy(column.Name, LoadStrU8(item->NameResID));
-        lstrcpy(column.Description, LoadStrU8(item->DescResID));
+        SalCopyTextU8(column.Name, _countof(column.Name) - 1, LoadStrU8(item->NameResID));
+        SalCopyTextU8(column.Description, _countof(column.Description) - 1, LoadStrU8(item->DescResID));
         column.GetText = item->GetText;
         column.SupportSorting = item->SupportSorting;
         column.LeftAlignment = item->LeftAlignment;

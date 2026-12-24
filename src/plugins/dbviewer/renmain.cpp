@@ -1403,13 +1403,17 @@ void CRendererWindow::CopySelectionToClipboard()
                 else if (textLen > 0)
                 {
                     char* coded = (char*)malloc(textLen);
-                    if (coded != NULL)
+                    if (coded == NULL) // never a copy without one of the cells
                     {
-                        memcpy(coded, text, textLen);
-                        CodeCharacters(coded, textLen);
-                        iterW += MultiByteToWideChar(CP_ACP, 0, coded, (int)textLen, iterW, room); // code-page content: a cell of an 8-bit database
-                        free(coded);
+                        free(buff);
+                        SalGeneral->SalMessageBox(HWindow, LoadStrU8(IDS_DBFE_OOM),
+                                                  LoadStrU8(IDS_PLUGINNAME), MB_OK | MB_ICONEXCLAMATION);
+                        return;
                     }
+                    memcpy(coded, text, textLen);
+                    CodeCharacters(coded, textLen);
+                    iterW += MultiByteToWideChar(CP_ACP, 0, coded, (int)textLen, iterW, room); // code-page content: a cell of an 8-bit database
+                    free(coded);
                 }
                 if (j < r.right)
                 {

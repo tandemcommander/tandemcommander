@@ -849,8 +849,8 @@ CPluginDataInterface::SetupView(BOOL leftPanel, CSalamanderViewAbstract* view, c
                     break;
                 }
 
-            _tcscpy(column.Name, LoadStrU8(IDS_LISTINFO_PAKEDSIZE));
-            _tcscpy(column.Description, LoadStrU8(IDS_LISTINFO_PAKEDSIZE_DESC));
+            SalCopyTextU8(column.Name, _countof(column.Name), LoadStrU8(IDS_LISTINFO_PAKEDSIZE));
+            SalCopyTextU8(column.Description, _countof(column.Description), LoadStrU8(IDS_LISTINFO_PAKEDSIZE_DESC));
             column.GetText = GetPackedSizeText;
             column.SupportSorting = 0;
             column.LeftAlignment = 0;

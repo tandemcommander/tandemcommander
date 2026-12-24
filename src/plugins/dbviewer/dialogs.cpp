@@ -437,10 +437,12 @@ void CConfigurationDialog::SetFontText()
 
     HDC hDC = GetDC(HWindow);
     SendMessage(hEdit, WM_SETFONT, (WPARAM)HFont, MAKELPARAM(TRUE, 0));
-    char buf[LF_FACESIZE + 200];
+    char faceName[3 * LF_FACESIZE];
+    SplLegacyToU8(logFont.lfFaceName, faceName, _countof(faceName)); // feature 546: LOGFONTA keeps it in the code page
+    char buf[3 * LF_FACESIZE + 600];
     _snprintf_s(buf, _TRUNCATE, LoadStrU8(IDS_FONTDESCRIPTION),
                 MulDiv(-oldHeight, 72, GetDeviceCaps(hDC, LOGPIXELSY)),
-                logFont.lfFaceName,
+                faceName,
                 LoadStrU8(UseCustomFont ? IDS_CUSTOMFONT : IDS_DEFAULTFONT));
     SalSetWindowTextU8(hEdit, buf);
     ReleaseDC(HWindow, hDC);

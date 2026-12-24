@@ -251,8 +251,8 @@ CPluginFSDataInterface::SetupView(BOOL leftPanel, CSalamanderViewAbstract* view,
         int sizeIndex = view->GetColumnsCount();
 
         CColumn column;
-        lstrcpy(column.Name, String<char>::LoadStr(IDS_CONDITION));
-        lstrcpy(column.Description, String<char>::LoadStr(IDS_CONDITIONDESC));
+        SalCopyTextU8(column.Name, _countof(column.Name), String<char>::LoadStr(IDS_CONDITION));
+        SalCopyTextU8(column.Description, _countof(column.Description), String<char>::LoadStr(IDS_CONDITIONDESC));
         column.GetText = GetSzText;
         column.SupportSorting = 0;
         column.LeftAlignment = 1;

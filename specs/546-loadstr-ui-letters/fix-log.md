@@ -55,7 +55,7 @@
 - **Checks**: `check_cp_texts.py` 0 findings (99 marked places, 1,199 files), its self-test 42 / 0 failed, its negative
   control finds a planted text in all 23 parts of the tree; `check_encoding.py --strict` 0; `check_cp_calls.py` OK.
 - **Builds**: `build.cmd full` (Debug), `build.cmd full release portable`: BUILD SUCCEEDED.
-- **saltests**: 777,674 checks, 0 failed (161 of them `--texts546`; the same 161 in Windows Sandbox under 1252 and 1250).
+- **saltests**: 777,684 checks, 0 failed (171 of them `--texts546`; 161, those before review 1, also in Windows Sandbox under 1252 and 1250).
 - **Letters outside the code page, host, ACP 1250** (`ui546_probe.ps1`, English modules changed by `patch_slg.py`, after the
   dialog titles also by `mkfix546.py dialogs`): before 156 rows FAIL (`probe/result_changed_letters_before.txt`), after 0 rows with a lost
   letter, 240 PASS (`result_changed_letters_after.txt`). Every plug-in of the 21 has rows in both.
@@ -76,3 +76,22 @@ place: a title read back from a code-page dialog to be composed (`(C:) Driv? Inf
 `SalGetWindowTextU8` / `SplGetWindowTextU8` read the stored title of such a window.
 
 ## Review
+
+**Round 1** (independent, refute-first): 2 MUST, 0 SHOULD, 4 NOTES. Decisions followed; 294 unbounded copies of a text compared with
+their buffers in all languages; its own probe run 37 PASS / 0 FAIL (build before: 23 FAIL).
+
+| Finding | Severity | Done |
+|---|---|---|
+| MUST: PictView copied the tip of the zoom tool into `buff[255]`; in Russian and Ukrainian (languages that are off) it has 302 / 304 bytes of UTF-8 | 4 | the tip is shown without a copy (`statsbar.cpp`) |
+| MUST (regression): UnISO's information file has UTF-8 sentences now, but the labels of the image were written as their raw bytes; one byte that is not UTF-8 made the viewer read the whole file in the code page | 4 | the labels are converted (`ViewerStrNcpy`, `CLabelU8`); probe row *the information file* |
+| NOTE: names of fonts from `LOGFONTA` stood in UTF-8 sentences | 2 | converted in the four places |
+| NOTE: DB Viewer left a cell out of the clipboard text with low memory | 1 | the message about low memory, no copy |
+| NOTE: names of columns copied without a limit into 30 bytes | 1 | `SalCopyTextU8` (whole letters, unit tests); `AddStrToStr` cuts at whole letters too |
+| NOTE: `CStaticText::SetText` showed a text with a torn last letter in the code page | 1 | the torn letter is dropped, as in the other helpers |
+
+A second opinion was asked of `codex` twice for the whole diff: the first run gave nothing, the second was refused by its content filter.
+Its earlier opinion on the dialog titles found no defect.
+
+Repeated after the fixes: both builds, `saltests` 777,684 / 0, all source checks 0 findings, all four probe groups on fresh trees: 0 rows with
+a lost letter, 0 FAIL. In that run UNISO and VIEW (beside the unit tests, slow machine) met their windows late and left rows NOT DRIVEN;
+repeated alone they passed. The new row: the build before `the information file FAIL not UTF-8, 347 bytes`, now `PASS UTF-8`.

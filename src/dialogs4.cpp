@@ -1999,11 +1999,13 @@ void CCfgPageViewer::LoadControls()
         HANDLES(DeleteObject(HFont));
     HFont = HANDLES(CreateFontIndirect(&logFont));
     SendMessage(hEdit, WM_SETFONT, (WPARAM)HFont, MAKELPARAM(TRUE, 0));
-    char buf[LF_FACESIZE + 200];
+    char buf[3 * LF_FACESIZE + 600];
+    char* faceName = SalLegacyToU8Alloc(LocalViewerLogFont.lfFaceName); // feature 546: LOGFONTA keeps it in the code page
     _snprintf_s(buf, _TRUNCATE, LoadStrU8(IDS_FONTDESCRIPTION),
                 MulDiv(-origHeight, 72, fontDpi),
-                LocalViewerLogFont.lfFaceName,
+                faceName != NULL ? faceName : "",
                 LoadStrU8(LocalUseCustomViewerFont ? IDS_FONTDESCRIPTION_CST : IDS_FONTDESCRIPTION_DEF));
+    free(faceName);
     SalSetWindowTextU8(hEdit, buf);
 }
 

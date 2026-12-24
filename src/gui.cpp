@@ -655,6 +655,12 @@ BOOL CStaticText::SetText(const char* text)
     // feature 063); byte widening remains only as the last resort
     int resW = SalU8ToW(Text, TextLen, TextW, Allocated);
     TextLenW = resW > 0 ? resW - 1 : 0; // SalU8ToW counts the terminator it wrote
+    int torn = TextLenW <= 0 ? SalShownTornTail(Text, TextLen) : 0; // feature 546: as CSalShownText shows it
+    if (torn > 0 && torn < TextLen)
+    {
+        resW = SalU8ToW(Text, TextLen - torn, TextW, Allocated);
+        TextLenW = resW > 0 ? resW - 1 : 0;
+    }
     if (TextLenW <= 0 && TextLen > 0)
         TextLenW = MultiByteToWideChar(CP_ACP, 0, Text, TextLen, TextW, Allocated);
     if (TextLenW <= 0 && TextLen > 0)

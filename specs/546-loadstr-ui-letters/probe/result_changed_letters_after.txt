@@ -287,3 +287,6 @@ FTP        END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0
 FTP        refused connection PASS        texts 1, with such letters 1; lost: 0; missing: 
 FTP        END    NOT DRIVEN  it needs a key of a real keyboard
 Rows: NO LETTER 2, PASS 10, NOT DRIVEN 1
+# after review 1: an image whose volume name has a byte that is not UTF-8
+UNISO      information of an image with a raw name PASS        texts 35, with such letters 1; lost: 0; missing: 
+UNISO      the information file PASS        UTF-8; Volume:                   T?46

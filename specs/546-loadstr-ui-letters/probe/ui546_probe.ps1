@@ -387,6 +387,12 @@ try {
             [Drv098f]::SaveStream($fs.CreateResultImage().ImageStream, ($Root + '\arc\iso\' + $Name + '.iso'))
         } catch { Out ('iso fixture: ' + $_.Exception.Message) }
     }
+    # the same image, its volume name with a byte of an 8-bit code page (sector 16, offset 40)
+    if (-not (Test-Path -LiteralPath ($Root + '\isoraw')) -and (Test-Path -LiteralPath ($Root + '\arc\iso\' + $Name + '.iso'))) {
+        NewDir ($Root + '\isoraw')
+        $b = [IO.File]::ReadAllBytes($Root + '\arc\iso\' + $Name + '.iso'); $b[16 * 2048 + 41] = 0xC1
+        [IO.File]::WriteAllBytes(($Root + '\isoraw\raw.iso'), $b)
+    }
     Make-Master
 
     # ---------------------------------------------------------------- core
@@ -469,7 +475,25 @@ try {
     Archive '7ZIP' '7z' { param($id) Act '7ZIP' 'test' $id { Hot $id '7zip1' } 8 }
     Archive 'TAR' 'tar'
     Archive 'UNCAB' 'cab'
-    Archive 'UNISO' 'iso'
+    Archive 'UNISO' 'iso' {
+        param($id)
+        # the information file of an image whose name has a byte that is not UTF-8: the whole file must be UTF-8,
+        # or the viewer reads the sentences of the program in the code page
+        [void](Do-ChangeDir $id ($Root + '\isoraw')); Start-Sleep -Milliseconds 400; Key $id 0x24; Key $id 0x23
+        $t0 = (Get-Date).AddSeconds(-1)
+        Act 'UNISO' 'information of an image with a raw name' $id { Post-Cmd (Get-Main $id) 742 } 8 @() {
+            param($v)
+            $f = Get-ChildItem -LiteralPath ([IO.Path]::GetTempPath()) -Filter 'iso_dump*.txt' -Recurse -Depth 2 -File -ErrorAction SilentlyContinue |
+                Where-Object { $_.LastWriteTime -ge $t0 } | Sort-Object LastWriteTime | Select-Object -Last 1
+            if (-not $f) { Row 'UNISO' 'the information file' 'NOT DRIVEN' 'the file was not found'; return }
+            $fs = New-Object IO.FileStream($f.FullName, 'Open', 'Read', 'ReadWrite, Delete')
+            try { $b = New-Object byte[] $fs.Length; [void]$fs.Read($b, 0, $b.Length) } finally { $fs.Dispose() }
+            $strict = New-Object Text.UTF8Encoding($false, $true); $txt = $null
+            try { $txt = $strict.GetString($b) } catch { }
+            if ($txt) { $line = @($txt -split "`n" | Where-Object { $_ -match 'Volume: ' })[0]; Row 'UNISO' 'the information file' 'PASS' ('UTF-8; ' + ('' + $line).Trim()) }
+            else { Row 'UNISO' 'the information file' 'FAIL' ('not UTF-8, ' + $b.Length + ' bytes') }
+        }
+    }
     Run-Case 'CHECKSUM' 'sum' {
         param($id)
         Act 'CHECKSUM' 'calculate' $id { Hot $id 'checksum1' } 8 @($NameRx) $null 1500

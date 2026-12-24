@@ -1799,8 +1799,8 @@ CPluginDataInterface::SetupView(BOOL leftPanel, CSalamanderViewAbstract* view, c
         if (Config.ListInfoPackedSize)
         {
             // column for displaying the compressed size
-            lstrcpy(column.Name, LoadStrU8(IDS_LISTINFO_PAKEDSIZE));
-            lstrcpy(column.Description, LoadStrU8(IDS_LISTINFO_PAKEDSIZE_DESC));
+            SalCopyTextU8(column.Name, _countof(column.Name), LoadStrU8(IDS_LISTINFO_PAKEDSIZE));
+            SalCopyTextU8(column.Description, _countof(column.Description), LoadStrU8(IDS_LISTINFO_PAKEDSIZE_DESC));
             column.GetText = GetPackedSizeText;
             column.SupportSorting = 0;
             column.LeftAlignment = 0;
@@ -1815,8 +1815,8 @@ CPluginDataInterface::SetupView(BOOL leftPanel, CSalamanderViewAbstract* view, c
         {
             // column for displaying the method
             sizeIndex = view->GetColumnsCount();
-            lstrcpy(column.Name, LoadStrU8(IDS_LISTINFO_METHOD));
-            lstrcpy(column.Description, LoadStrU8(IDS_LISTINFO_METHOD_DESC));
+            SalCopyTextU8(column.Name, _countof(column.Name), LoadStrU8(IDS_LISTINFO_METHOD));
+            SalCopyTextU8(column.Description, _countof(column.Description), LoadStrU8(IDS_LISTINFO_METHOD_DESC));
             column.GetText = GetMethodText;
             column.SupportSorting = 0;
             column.LeftAlignment = 1;

@@ -2977,11 +2977,13 @@ void CCfgPageAppearance::LoadControls()
     HPanelFont = HANDLES(CreateFontIndirect(&logFont));
 
     SendMessage(hEdit, WM_SETFONT, (WPARAM)HPanelFont, MAKELPARAM(TRUE, 0));
-    char buf[LF_FACESIZE + 200];
+    char buf[3 * LF_FACESIZE + 600];
+    char* faceName = SalLegacyToU8Alloc(logFont.lfFaceName); // feature 546: LOGFONTA keeps it in the code page
     _snprintf_s(buf, _TRUNCATE, LoadStrU8(IDS_FONTDESCRIPTION),
                 MulDiv(-origHeight, 72, fontDpi),
-                logFont.lfFaceName,
+                faceName != NULL ? faceName : "",
                 LoadStrU8(LocalUseCustomPanelFont ? IDS_FONTDESCRIPTION_CST : IDS_FONTDESCRIPTION_DEF));
+    free(faceName);
     SalSetWindowTextU8(hEdit, buf); // composed with localized UTF-8 text (feature 010)
 }
 

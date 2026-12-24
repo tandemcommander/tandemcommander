@@ -64,6 +64,21 @@ inline int SalShownTornTail(const char* text, int len)
     return 0;
 }
 
+// copies a UTF-8 text of the program into a buffer of a fixed size (the name of a column); a longer one ends with a
+// whole letter
+inline void SalCopyTextU8(char* buf, int bufSize, const char* text)
+{
+    size_t len = strlen(text);
+    if (len >= (size_t)bufSize)
+    {
+        len = (size_t)bufSize - 1;
+        while (len > 0 && ((unsigned char)text[len] & 0xC0) == 0x80)
+            len--;
+    }
+    memcpy(buf, text, len);
+    buf[len] = 0;
+}
+
 // strictly UTF-8 (WTF-8) -> UTF-16, terminated, malloc'd; NULL = it is not UTF-8, or low memory
 inline WCHAR* SalShownStrictAlloc(const char* text, int len, int* outLen)
 {

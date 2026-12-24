@@ -2337,6 +2337,11 @@ void AddStrToStr(char* dstStr, int dstBufSize, const char* srcStr)
             }
         }
     }
+    // feature 546: both parts end with a whole letter of UTF-8
+    while (dstStrLen > 0 && (dstStr[dstStrLen] & 0xC0) == 0x80)
+        dstStrLen--;
+    while (l > 0 && (srcStr[l] & 0xC0) == 0x80)
+        l--;
     dstStr[dstStrLen] = 0;
     lstrcpyn(dstStr + dstStrLen + 1, srcStr, l + 1);
 }
@@ -2357,9 +2362,9 @@ BOOL CFilesWindow::BuildColumnsTemplate()
         // so that tests like CFilesWindow::IsExtensionInSeparateColumn work correctly
         CColumn column;
         column.CustomData = 0;
-        lstrcpy(column.Name, LoadStrU8(IDS_COLUMN_NAME_NAME));
+        SalCopyTextU8(column.Name, _countof(column.Name) - 1, LoadStrU8(IDS_COLUMN_NAME_NAME));
         column.Name[strlen(column.Name) + 1] = 0; // two nulls at the end (the text "Ext" is after the name, avoid trouble if searched there)
-        lstrcpy(column.Description, LoadStrU8(IDS_COLUMN_DESC_NAME));
+        SalCopyTextU8(column.Description, _countof(column.Description) - 1, LoadStrU8(IDS_COLUMN_DESC_NAME));
         column.Description[strlen(column.Description) + 1] = 0; // two nulls at the end (the description "Ext" is after the name, avoid trouble if searched there)
         column.GetText = NULL;
         column.SupportSorting = 1;
@@ -2395,8 +2400,8 @@ BOOL CFilesWindow::BuildColumnsTemplate()
         // the Name column (i==0) is always visible
         if (i == 0 || ViewTemplate->Flags & item->Flag)
         {
-            lstrcpy(column.Name, LoadStrU8(item->NameResID));
-            lstrcpy(column.Description, LoadStrU8(item->DescResID));
+            SalCopyTextU8(column.Name, _countof(column.Name) - 1, LoadStrU8(item->NameResID));
+            SalCopyTextU8(column.Description, _countof(column.Description) - 1, LoadStrU8(item->DescResID));
             if (i == 0) // column "Name"
             {
                 if ((ViewTemplate->Flags & VIEW_SHOW_EXTENSION) == 0) // "Ext" is part of the "Name" column, the name and description of the "Ext" column are after the terminating null of the name and description

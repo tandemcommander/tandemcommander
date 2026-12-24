@@ -102,10 +102,12 @@ void CPropPageGeneral::LoadControls(BOOL initCombo)
     SendMessage(hEdit, WM_SETFONT, (WPARAM)HFont, MAKELPARAM(TRUE, 0));
     // feature 131: the description has a buffer of its own; it was printed into the 32 bytes of
     // logFont.lfFaceName (unbounded), which "10 pt. " and a face name of 25 or more characters overran
-    char fontDescr[LF_FACESIZE + 200];
+    char faceName[3 * LF_FACESIZE];
+    SplLegacyToU8(LogFont.lfFaceName, faceName, _countof(faceName)); // feature 546: LOGFONTA keeps it in the code page
+    char fontDescr[3 * LF_FACESIZE + 600];
     _snprintf_s(fontDescr, _TRUNCATE, LoadStrU8(IDS_FONTDESCRIPTION),
                 MulDiv(-LogFont.lfHeight, 72, GetDeviceCaps(hDC, LOGPIXELSY)),
-                LogFont.lfFaceName);
+                faceName);
     SalSetWindowTextU8(hEdit, fontDescr);
 
     // initialize the combo boxes for character selection

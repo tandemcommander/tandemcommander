@@ -225,6 +225,21 @@ static void TestTexts546()
         }
     }
 
+    // ---- a copy into a buffer of a fixed size ----
+    {
+        char name[8];
+        SalCopyTextU8(name, _countof(name), "abc");
+        CHECK(strcmp(name, "abc") == 0);
+        SalCopyTextU8(name, _countof(name), "1234567");
+        CHECK(strcmp(name, "1234567") == 0);
+        for (int size = 1; size <= 8; size++) // whole letters of two and three bytes
+        {
+            memset(name, 'x', sizeof(name));
+            SalCopyTextU8(name, size, "\xC4\x9B\xE6\x97\xA5\xC5\x99\xC4\x9B");
+            int want = size <= 2 ? 0 : size <= 5 ? 2 : size <= 7 ? 5 : 7;
+            CHECK((int)strlen(name) == want);
+        }
+    }
     // ---- the title of a dialog template ----
     {
         // DLGTEMPLATE: 9 words, no menu, no class, the title

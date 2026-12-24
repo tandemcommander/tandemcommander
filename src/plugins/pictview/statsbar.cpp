@@ -158,21 +158,17 @@ void CViewerWindow::SetStatusBarTexts(int ID)
     int imageHeight = Renderer.pvii.Height;
 
     // tip
-    buff[0] = 0;
-    if (ID)
-    {
-        _tcscpy(buff, LoadStrU8(ID));
-    }
-    else
+    if (ID == 0)
     {
         if (Renderer.CurrTool == RT_SELECT)
-            _tcscpy(buff, LoadStrU8(IDS_SB_CAGE));
+            ID = IDS_SB_CAGE;
         if (Renderer.CurrTool == RT_ZOOM)
-            _tcscpy(buff, LoadStrU8(IDS_SB_ZOOM));
+            ID = IDS_SB_ZOOM;
         if (Renderer.CurrTool == RT_HAND)
-            _tcscpy(buff, LoadStrU8(IDS_SB_HAND));
+            ID = IDS_SB_HAND;
     }
-    SafeSetStatusBarText(hStatusBar, 0 | SBT_NOBORDERS, buff);
+    // feature 546: no copy - the tip of the zoom tool has over 300 bytes of UTF-8 in some languages
+    SafeSetStatusBarText(hStatusBar, 0 | SBT_NOBORDERS, ID != 0 ? LoadStrU8(ID) : "");
 
     // cursor
     SafeSetStatusBarIcon(hStatusBar, 1, StatusBar->HCursor);

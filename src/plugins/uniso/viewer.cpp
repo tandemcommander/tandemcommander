@@ -46,9 +46,11 @@ char* ViewerPrintSystemTime(SYSTEMTIME* st)
     return buffer;
 }
 
+// a text of the image for the information file, as UTF-8 like the sentences around it (feature 546): one byte that is
+// not UTF-8 would make the viewer read the whole file in the code page
 char* ViewerStrNcpy(char data[], int count)
 {
-    static char buffer[129]; // 128 chars + ending '\0'
+    char buffer[129]; // 128 chars + ending '\0'
 
     if (count > sizeof(buffer) - 1)
         count = sizeof(buffer) - 1; // we do not want to overwrite memory beyond the buffer
@@ -63,7 +65,9 @@ char* ViewerStrNcpy(char data[], int count)
 
     buffer[idx] = '\0';
 
-    return buffer;
+    static char textU8[3 * _countof(buffer)];
+    SplLegacyToU8(buffer, textU8, _countof(textU8));
+    return textU8;
 }
 
 static char*
@@ -140,13 +144,23 @@ getTrackTypeStr(CISOImage::Track* track)
     return buffer;
 }
 
+// a label of the disc or of a track (CD-Text: raw bytes) as UTF-8, see ViewerStrNcpy
+struct CLabelU8
+{
+    char* Text;
+    CLabelU8(const char* label) { Text = SplLegacyToU8Alloc(label); }
+    ~CLabelU8() { free(Text); }
+    const char* Get() const { return Text != NULL ? Text : ""; }
+};
+
 // one track of the image information: its number, type, size and label, then its file system's details
 void CISOImage::DumpTrackInfo(FILE* outStream, int track)
 {
     CALL_STACK_MESSAGE2("CISOImage::DumpTrackInfo(, %d)", track);
 
     DWORD size = (DWORD)((Tracks[track]->End - Tracks[track]->Start) / 1024);
-    fprintf(outStream, LoadStrU8(*Tracks[track]->GetLabel() ? IDS_INFO_TRACK_TYPE_SIZE_LABEL : IDS_INFO_TRACK_TYPE_SIZE), track + 1, getTrackTypeStr(Tracks[track]), size, Tracks[track]->GetLabel());
+    CLabelU8 label(Tracks[track]->GetLabel());
+    fprintf(outStream, LoadStrU8(*label.Get() ? IDS_INFO_TRACK_TYPE_SIZE_LABEL : IDS_INFO_TRACK_TYPE_SIZE), track + 1, getTrackTypeStr(Tracks[track]), size, label.Get());
     if (OpenTrack(track, TRUE))
     {
         Tracks[track]->FileSystem->DumpInfo(outStream);
@@ -158,7 +172,8 @@ BOOL CISOImage::DumpInfo(FILE* outStream)
     CALL_STACK_MESSAGE1("CISOImage::DumpInfo( )");
 
     // display information about sessions
-    fprintf(outStream, LoadStrU8(*GetLabel() ? IDS_INFO_LABEL_LABEL : IDS_INFO_LABEL), GetLabel());
+    CLabelU8 label(GetLabel());
+    fprintf(outStream, LoadStrU8(*label.Get() ? IDS_INFO_LABEL_LABEL : IDS_INFO_LABEL), label.Get());
     fprintf(outStream, LoadStrU8(IDS_INFO_CNT_SESSIONS), Session.Count);
 
     // feature 370: walk the sessions, not the tracks - each session gets the tracks feature 340's rule
