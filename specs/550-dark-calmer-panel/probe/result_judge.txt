@@ -1,0 +1,143 @@
+DEFAULT default_archive            PASS  0 pixels differ 
+DEFAULT default_brief              PASS  0 pixels differ 
+DEFAULT default_det_cursel         PASS  0 pixels differ 
+DEFAULT default_det_cursor         PASS  0 pixels differ 
+DEFAULT default_dpi120             PASS  0 pixels differ 
+DEFAULT default_dpi120_icons       PASS  0 pixels differ 
+DEFAULT default_dpi144             PASS  0 pixels differ 
+DEFAULT default_dpi144_icons       PASS  0 pixels differ 
+DEFAULT default_full_cursel        PASS  0 pixels differ 
+DEFAULT default_full_cursor        PASS  0 pixels differ 
+DEFAULT default_icons              PASS  0 pixels differ 
+DEFAULT default_live0              PASS  0 pixels differ 
+DEFAULT default_live2              PASS  0 pixels differ 
+DEFAULT default_many               PASS  19363 pixels differ, all of them inside the icons of .ico files (each shows its own)
+DEFAULT default_manyend            PASS  19008 pixels differ, all of them inside the icons of .ico files (each shows its own)
+DEFAULT default_panel              PASS  0 pixels differ 
+DEFAULT default_quick              PASS  0 pixels differ 
+DEFAULT default_sftp               PASS  0 pixels differ 
+DEFAULT default_thumbs             PASS  0 pixels differ 
+DEFAULT default_tiles              PASS  0 pixels differ 
+DEFAULT default_tree               PASS  0 pixels differ 
+column edges [75, 114, 163, 227, 279, 323]
+ROW archive                        PASS  name/ext/columns ((200, 200, 200), (200, 200, 200), (142, 142, 142)), wanted ((200, 200, 200), (200, 200, 200), (142, 142, 142))
+ROW letter                         PASS  name/ext/columns ((200, 200, 200), (200, 200, 200), (142, 142, 142)), wanted ((200, 200, 200), (200, 200, 200), (142, 142, 142))
+ROW picture                        PASS  name/ext/columns ((200, 200, 200), (200, 200, 200), (142, 142, 142)), wanted ((200, 200, 200), (200, 200, 200), (142, 142, 142))
+ROW program                        PASS  name/ext/columns ((200, 200, 200), (200, 200, 200), (142, 142, 142)), wanted ((200, 200, 200), (200, 200, 200), (142, 142, 142))
+ROW sheet                          PASS  name/ext/columns ((200, 200, 200), (200, 200, 200), (142, 142, 142)), wanted ((200, 200, 200), (200, 200, 200), (142, 142, 142))
+ROW hidden                         PASS  name/ext/columns ((200, 200, 200), (200, 200, 200), (142, 142, 142)), wanted ((200, 200, 200), (200, 200, 200), (142, 142, 142))
+ROW Hidden                         PASS  name/ext/columns ((200, 200, 200), None, (142, 142, 142)), wanted ((200, 200, 200), None, (142, 142, 142))
+ROW cursor Alpha                   PASS  name/ext/columns ((232, 232, 232), None, (158, 158, 158)), wanted (None, None, (158, 158, 158))
+ROW selected Beta                  PASS  name/ext/columns ((232, 108, 108), None, (142, 142, 142)), wanted ((232, 108, 108), None, (142, 142, 142))
+ROW selected page                  PASS  name/ext/columns ((232, 108, 108), (200, 200, 200), (142, 142, 142)), wanted ((232, 108, 108), (200, 200, 200), (142, 142, 142))
+ROW cursor+selected Beta           PASS  name/ext/columns ((244, 148, 148), None, (158, 158, 158)), wanted (None, None, (158, 158, 158))
+ROW cursor+selected frame          PASS  the frame has 232,148,148
+ROW cursor frame                   PASS  the frame 219, brightest 232 (name 232)
+ROW coloured by a mask             PASS  0 pixels differ (green in every column, as before)
+ROW quick search                   PASS  columns [(158, 158, 158), (158, 158, 158), (158, 158, 158), (158, 158, 158), (158, 158, 158)], wanted up to 158
+FULLROW archive                    PASS  name/ext/columns ((200, 200, 200), (200, 200, 200), (142, 142, 142)), wanted ((200, 200, 200), (200, 200, 200), (142, 142, 142))
+FULLROW letter                     PASS  name/ext/columns ((200, 200, 200), (200, 200, 200), (142, 142, 142)), wanted ((200, 200, 200), (200, 200, 200), (142, 142, 142))
+FULLROW sheet                      PASS  name/ext/columns ((200, 200, 200), (200, 200, 200), (142, 142, 142)), wanted ((200, 200, 200), (200, 200, 200), (142, 142, 142))
+FULLROW cursor Alpha               PASS  name/ext/columns ((232, 232, 232), (58, 58, 58), (232, 232, 232)), wanted (None, None, (232, 232, 232))
+FULLROW selected Beta              PASS  name/ext/columns ((232, 108, 108), None, (232, 108, 108)), wanted ((232, 108, 108), None, (232, 108, 108))
+FULLROW selected page              PASS  name/ext/columns ((232, 108, 108), (232, 108, 108), (232, 108, 108)), wanted ((232, 108, 108), (232, 108, 108), (232, 108, 108))
+ICONS detailed Hidden              PASS  192 icon pixels, the furthest from the rule 2.4, brightest 143 -> 120
+ICONS detailed archive             PASS  196 icon pixels, the furthest from the rule 2.6, brightest 255 -> 210
+ICONS detailed hidden              PASS  217 icon pixels, the furthest from the rule 2.2, brightest 143 -> 122
+ICONS detailed letter              PASS  218 icon pixels, the furthest from the rule 2.7, brightest 255 -> 214
+ICONS detailed picture             PASS  212 icon pixels, the furthest from the rule 2.6, brightest 255 -> 214
+ICONS detailed program             PASS  218 icon pixels, the furthest from the rule 2.6, brightest 255 -> 214
+ICONS detailed secret              PASS  218 icon pixels, the furthest from the rule 2.7, brightest 255 -> 214
+ICONS detailed sheet               PASS  205 icon pixels, the furthest from the rule 2.6, brightest 255 -> 214
+ICONS archive row 1                PASS  193 icon pixels, the furthest from the rule 2.6, brightest 255 -> 210
+ICONS archive row 2                PASS  218 icon pixels, the furthest from the rule 2.7, brightest 255 -> 214
+ICONS archive row 3                PASS  165 icon pixels, the furthest from the rule 2.6, brightest 253 -> 212
+ICONS archive row 4                PASS  212 icon pixels, the furthest from the rule 2.6, brightest 255 -> 214
+ICONS archive row 5                PASS  205 icon pixels, the furthest from the rule 2.6, brightest 255 -> 214
+ARCHIVE columns                    PASS  brightest [142, 142, 142, 142, 142]
+ICONS sftp row 1                   PASS  193 icon pixels, the furthest from the rule 2.6, brightest 255 -> 210
+ICONS sftp row 2                   PASS  193 icon pixels, the furthest from the rule 2.6, brightest 255 -> 210
+ICONS sftp row 3                   PASS  193 icon pixels, the furthest from the rule 2.6, brightest 255 -> 210
+ICONS sftp row 4                   PASS  193 icon pixels, the furthest from the rule 2.6, brightest 255 -> 210
+ICONS sftp row 5                   PASS  196 icon pixels, the furthest from the rule 2.6, brightest 255 -> 210
+ICONS icons                        PASS  5313 icon pixels, the furthest from the rule 2.7, brightest 255 -> 214
+ICONS icons 2nd line               PASS  2209 icon pixels, the furthest from the rule 2.6, brightest 255 -> 214
+    brightest pixel of 400 icons read in the background, before: 255
+    brightest pixel of 400 icons read in the background, after: 219
+MANY after the reading             PASS  nothing brighter than 219 (full colours: 255)
+THUMBNAIL picture                  PASS  the picture itself is not dimmed
+ICONS thumbs folder                PASS  1280 icon pixels, the furthest from the rule 2.8, brightest 255 -> 210
+ICONS tiles                        PASS  1280 icon pixels, the furthest from the rule 2.8, brightest 255 -> 210
+ICONS tiles, hidden file           PASS  1340 icon pixels, the furthest from the rule 2.4, brightest 143 -> 122
+ICONS brief                        PASS  812 icon pixels, the furthest from the rule 2.7, brightest 255 -> 214
+ICONS tree                         PASS  2227 icon pixels, the furthest from the rule 2.7, brightest 255 -> 214
+ICONS 120 dpi                      PASS  2608 icon pixels, the furthest from the rule 2.8, brightest 255 -> 213
+ICONS 120 dpi, large               PASS  4624 icon pixels, the furthest from the rule 2.8, brightest 255 -> 210
+ICONS 144 dpi                      PASS  3134 icon pixels, the furthest from the rule 2.8, brightest 255 -> 213
+ICONS 144 dpi, large               PASS  5127 icon pixels, the furthest from the rule 2.8, brightest 255 -> 210
+LIVE dark-default-dark             PASS  0 pixels differ 
+LIVE default-dark-default          PASS  0 pixels differ 
+LIVE default -> dark = started dark PASS  0 pixels differ 
+LIVE dark -> default = started default PASS  0 pixels differ 
+HEADER                             PASS  brightest 176, wanted 176 (before 240)
+INFORMATION LINE                   PASS  brightest 176, wanted 176 (before 240)
+ICONS tab                          PASS  193 icon pixels, the furthest from the rule 2.2, brightest 255 -> 217
+TAB, PATH LINE                     PASS  0 pixels differ (the text of the tab and the path line)
+BACKGROUND                         PASS  0 pixels differ 
+BUTTON btn0_core_0_disabled        PASS  outline 46, brightest corner 3C -> 3C, other pixels changed 0
+BUTTON btn0_core_0_hot             PASS  outline 96, brightest corner D9 -> 96, other pixels changed 0
+BUTTON btn0_core_0_pressed         PASS  outline 96, brightest corner 87 -> 87, other pixels changed 0
+BUTTON btn0_core_0_rest            PASS  outline 96, brightest corner D9 -> 96, other pixels changed 0
+BUTTON btn0_core_1_disabled        PASS  outline 46, brightest corner 3C -> 3C, other pixels changed 0
+BUTTON btn0_core_1_hot             PASS  outline 55, brightest corner 87 -> 55, other pixels changed 0
+BUTTON btn0_core_1_pressed         PASS  outline 55, brightest corner 87 -> 55, other pixels changed 0
+BUTTON btn0_core_1_rest            PASS  outline 55, brightest corner 87 -> 55, other pixels changed 0
+BUTTON btn0_ftp_0_disabled         PASS  outline 46, brightest corner 3C -> 3C, other pixels changed 0
+BUTTON btn0_ftp_0_hot              PASS  outline 96, brightest corner D9 -> 96, other pixels changed 0
+BUTTON btn0_ftp_0_pressed          PASS  outline 96, brightest corner 87 -> 87, other pixels changed 0
+BUTTON btn0_ftp_0_rest             PASS  outline 96, brightest corner D9 -> 96, other pixels changed 0
+BUTTON btn120_core_0_disabled      PASS  outline 46, brightest corner 3C -> 3C, other pixels changed 0
+BUTTON btn120_core_0_hot           PASS  outline 96, brightest corner D9 -> 96, other pixels changed 0
+BUTTON btn120_core_0_pressed       PASS  outline 96, brightest corner 87 -> 87, other pixels changed 0
+BUTTON btn120_core_0_rest          PASS  outline 96, brightest corner D9 -> 96, other pixels changed 0
+BUTTON btn120_core_1_disabled      PASS  outline 46, brightest corner 3C -> 3C, other pixels changed 0
+BUTTON btn120_core_1_hot           PASS  outline 55, brightest corner 87 -> 55, other pixels changed 0
+BUTTON btn120_core_1_pressed       PASS  outline 55, brightest corner 87 -> 55, other pixels changed 0
+BUTTON btn120_core_1_rest          PASS  outline 55, brightest corner 87 -> 55, other pixels changed 0
+BUTTON btn144_core_0_disabled      PASS  outline 46, brightest corner 3C -> 3C, other pixels changed 0
+BUTTON btn144_core_0_hot           PASS  outline 96, brightest corner D9 -> 96, other pixels changed 0
+BUTTON btn144_core_0_pressed       PASS  outline 96, brightest corner 87 -> 87, other pixels changed 0
+BUTTON btn144_core_0_rest          PASS  outline 96, brightest corner D9 -> 96, other pixels changed 0
+BUTTON btn144_core_1_disabled      PASS  outline 46, brightest corner 3C -> 3C, other pixels changed 0
+BUTTON btn144_core_1_hot           PASS  outline 55, brightest corner 87 -> 55, other pixels changed 0
+BUTTON btn144_core_1_pressed       PASS  outline 55, brightest corner 87 -> 55, other pixels changed 0
+BUTTON btn144_core_1_rest          PASS  outline 55, brightest corner 87 -> 55, other pixels changed 0
+BUTTON btn192_core_0_disabled      PASS  outline 46, brightest corner 3C -> 3C, other pixels changed 0
+BUTTON btn192_core_0_hot           PASS  outline 96, brightest corner D9 -> 96, other pixels changed 0
+BUTTON btn192_core_0_pressed       PASS  outline 96, brightest corner 87 -> 87, other pixels changed 0
+BUTTON btn192_core_0_rest          PASS  outline 96, brightest corner D9 -> 96, other pixels changed 0
+BUTTON btn192_core_1_disabled      PASS  outline 46, brightest corner 3C -> 3C, other pixels changed 0
+BUTTON btn192_core_1_hot           PASS  outline 55, brightest corner 87 -> 55, other pixels changed 0
+BUTTON btn192_core_1_pressed       PASS  outline 55, brightest corner 87 -> 55, other pixels changed 0
+BUTTON btn192_core_1_rest          PASS  outline 55, brightest corner 87 -> 55, other pixels changed 0
+DEFAULT btn0_core_0_disabled       PASS  0 pixels differ 
+DEFAULT btn0_core_0_hot            PASS  0 pixels differ 
+DEFAULT btn0_core_0_pressed        PASS  0 pixels differ 
+DEFAULT btn0_core_0_rest           PASS  0 pixels differ 
+DEFAULT btn0_core_1_disabled       PASS  0 pixels differ 
+DEFAULT btn0_core_1_hot            PASS  0 pixels differ 
+DEFAULT btn0_core_1_pressed        PASS  0 pixels differ 
+DEFAULT btn0_core_1_rest           PASS  0 pixels differ 
+DEFAULT btn0_core_dialog           PASS  0 pixels differ 
+DEFAULT btn0_ftp_0_disabled        PASS  0 pixels differ 
+DEFAULT btn0_ftp_0_hot             PASS  0 pixels differ 
+DEFAULT btn0_ftp_0_pressed         PASS  0 pixels differ 
+DEFAULT btn0_ftp_0_rest            PASS  0 pixels differ 
+DEFAULT btn0_ftp_dialog            PASS  0 pixels differ 
+    before: dark_login 52 pictures, share of light pixels 0.882 to 0.882, pixels of the texts 10910 to 10910, background (240, 240, 240)
+WAIT dark_login                    PASS  53 pictures, share of light pixels 0.018 to 0.018, pixels of the texts 770 to 770, background (45, 45, 45)
+    before: dark_list 88 pictures, share of light pixels 0.825 to 0.827, pixels of the texts 54986 to 55030, background (240, 240, 240)
+WAIT dark_list                     PASS  87 pictures, share of light pixels 0.006 to 0.007, pixels of the texts 1902 to 1949, background (45, 45, 45)
+DEFAULT default_login              PASS  0 pixels differ (above the texts that change)
+DEFAULT default_list               PASS  0 pixels differ (above the texts that change)
+FAIL rows: 0

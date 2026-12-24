@@ -126,7 +126,7 @@ A person who reads the file list in Dark sees the names first: names are calmer 
 
 **All**
 
-- **FR-014**: The Default theme and High Contrast MUST NOT change by one pixel.
+- **FR-014**: The Default theme and High Contrast MUST NOT change by one pixel. Exception: `.ico` files opened by a Store app show their own icons in every theme (an older fault met on the way, corrected in a commit of its own).
 - **FR-015**: Painting MUST NOT be measurably slower.
 - **FR-016**: No new text, option, stored value or interface change.
 
@@ -137,9 +137,9 @@ A person who reads the file list in Dark sees the names first: names are calmer 
 - **SC-001**: In a real dialog 12 corner pixels per button have the wanted colours and 0 other pixels differ from before (100 %).
 - **SC-002**: 0 corner pixels brighter than the outline in all states at 100, 125, 150 and 200 %.
 - **SC-003**: 0 light background pixels in both FTP wait windows in Dark, also while their texts change; all texts present.
-- **SC-004**: In an ordinary row no text pixel of the other columns has a channel above 142 and none of the name above 200; contrast of every text at least 4.5 : 1.
+- **SC-004**: In an ordinary row no text pixel of the other columns has a channel above 142 and none of the name above 200; contrast of every text at least 4.5 : 1, except the name of a selected item during quick search: the maintainer's colour 232,108,108 on the tint 34,48,63 has 4.35 : 1 (4.93 before).
 - **SC-005**: The icon calculation gives the item's check values in all rows and states.
-- **SC-006**: 0 pixels differ in the Default theme before and after.
+- **SC-006**: 0 pixels differ in the Default theme before and after, apart from the icons of `.ico` files (FR-014).
 - **SC-007**: Painting a full panel takes at most 5 % longer than before, within the spread of the measurement.
 
 ## Assumptions
