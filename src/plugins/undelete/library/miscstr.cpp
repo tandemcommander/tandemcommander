@@ -19,7 +19,7 @@
 
 // ****************************************************************************
 //
-// LoadStr() - helper function for reading strings from resources
+// LoadStrU8() - helper function for reading strings from resources
 //
 
 class C__StrCriticalSection
@@ -45,58 +45,12 @@ wchar_t* String<wchar_t>::StrAct = String<wchar_t>::StringBuffer;
 
 extern HINSTANCE DLLInstance;
 
+// feature 546: the text is UTF-8 (it was loaded in the code page); it is kept until the plug-in is unloaded and
+// must not be modified
 template <>
 char* String<char>::LoadStr(int resID)
 {
-    HANDLES(EnterCriticalSection(&__StrCriticalSection.cs));
-
-    char* ret;
-    static char errorBuff[] = "ERROR LOADING STRING - INSUFFICIENT MEMORY";
-    if (!StringBuffer)
-        ret = errorBuff;
-    else
-    {
-        if (STRBUFSIZE - (StrAct - StringBuffer) < 200)
-            StrAct = StringBuffer;
-
-        HINSTANCE hInstance = HLanguage;
-
-#ifdef _DEBUG
-        // ensure it is not called before handle is initialized
-        if (hInstance == NULL)
-            TRACE_E("LoadStr: hInstance == NULL");
-#endif // _DEBUG
-
-    RELOAD:
-        int size = LoadStringA(hInstance, resID, StrAct, STRBUFSIZE - (int)(StrAct - StringBuffer));
-        // size contains number of copied characters without terminator
-        //    DWORD error = GetLastError();
-        if (size != 0 /* || error == NO_ERROR*/) // error is NO_ERROR even if string doesn't exist, we cannot use it
-        {
-            if (SalLoadStrMayBeCut(STRBUFSIZE - (int)(StrAct - StringBuffer), size, StrAct > StringBuffer)) // feature 464
-            {
-                // if string was placed exactly on the buffer end, it could be incomplete
-                // we will read it again to the beginning of buffer
-                StrAct = StringBuffer;
-                goto RELOAD;
-            }
-            else
-            {
-                ret = StrAct;
-                StrAct += size + 1;
-            }
-        }
-        else
-        {
-            TRACE_E("Error in LoadStr(" << resID << ")." /*"): " << GetErrorText(error)*/);
-            static char errorBuff2[] = "ERROR LOADING STRING";
-            ret = errorBuff2;
-        }
-    }
-
-    HANDLES(LeaveCriticalSection(&__StrCriticalSection.cs));
-
-    return ret;
+    return (char*)SplLoadStrU8(SalamanderGeneral, HLanguage, resID);
 }
 
 template <>
@@ -142,7 +96,7 @@ wchar_t* String<wchar_t>::LoadStr(int resID)
         }
         else
         {
-            TRACE_E("Error in LoadStr(" << resID << ")." /*"): " << GetErrorText(error)*/);
+            TRACE_E("Error in LoadStrU8(" << resID << ")." /*"): " << GetErrorText(error)*/);
             static wchar_t errorBuff2[] = L"ERROR LOADING STRING";
             ret = errorBuff2;
         }
@@ -431,7 +385,7 @@ BOOL String<char>::SysError(int title, int error, ...)
         }
     }
     HWND hParent = GetParentHWND();
-    SalamanderGeneral->SalMessageBox(hParent, buf, LoadStr(title), MB_OK | MB_ICONERROR);
+    SalamanderGeneral->SalMessageBox(hParent, buf, String<char>::LoadStr(title), MB_OK | MB_ICONERROR);
     return FALSE;
 }
 
@@ -446,7 +400,7 @@ BOOL String<char>::Error(int title, int error, ...)
     FormatResU8(buf, sizeof(buf), error, arglist); // feature 114: UTF-8, bounded
     va_end(arglist);
     HWND hParent = GetParentHWND();
-    SalamanderGeneral->SalMessageBox(hParent, buf, LoadStr(title), MB_OK | MB_ICONERROR);
+    SalamanderGeneral->SalMessageBox(hParent, buf, String<char>::LoadStr(title), MB_OK | MB_ICONERROR);
     return FALSE;
 }
 

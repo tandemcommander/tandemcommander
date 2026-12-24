@@ -16,7 +16,7 @@ void SetDlgItemTextU8(HWND hDlg, int idCtrl, const char* u8Text)
     if (w != NULL)
         SetWindowTextW(hCtrl, w);
     else
-        SetWindowTextA(hCtrl, u8Text != NULL ? u8Text : "");
+        SalSetWindowTextU8(hCtrl, u8Text != NULL ? u8Text : "");
     free(w);
 }
 

@@ -100,10 +100,10 @@ CWelcomeMsgDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 free(bufW);
             }
             else
-                SetWindowText(HWindow, buf);
+                SalSetWindowTextU8(HWindow, buf);
         }
         if (RawListing)
-            SetWindowText(HWindow, LoadStr(IDS_RAWLISTINGTITLE));
+            SalSetWindowTextU8(HWindow, LoadStrU8(IDS_RAWLISTINGTITLE));
         else
             ShowWindow(GetDlgItem(HWindow, IDB_SAVEMSGAS), SW_HIDE);
 
@@ -119,7 +119,7 @@ CWelcomeMsgDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 free(textW);
             }
             else
-                SetDlgItemText(HWindow, IDE_WELCOMEMSG, Text);
+                SalSetDlgItemTextU8(HWindow, IDE_WELCOMEMSG, Text);
         }
         else
         {
@@ -135,7 +135,7 @@ CWelcomeMsgDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     free(textW);
                 }
                 else
-                    SetDlgItemText(HWindow, IDE_WELCOMEMSG, t);
+                    SalSetDlgItemTextU8(HWindow, IDE_WELCOMEMSG, t);
                 free(t);
             }
         }
@@ -182,7 +182,7 @@ CWelcomeMsgDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         EditBorderHeight = r1.bottom - (r2.bottom - r2.top);
 
         // put a resize grip into the bottom-right corner of the window
-        SizeBox = CreateWindowEx(0,
+        SizeBox = SalCreateWindowExU8(0,
                                  "scrollbar",
                                  "",
                                  WS_CHILDWINDOW | WS_CLIPSIBLINGS | WS_CLIPCHILDREN | WS_VISIBLE |
@@ -299,20 +299,14 @@ void CWelcomeMsgDlg::OnSaveTextAs()
     memset(&ofn, 0, sizeof(OPENFILENAME));
     ofn.lStructSize = sizeof(OPENFILENAME);
     ofn.hwndOwner = HWindow;
-    char* s = LoadStr(IDS_RAWLISTINGFILTER);
-    ofn.lpstrFilter = s;
-    while (*s != 0) // create the double-null-terminated list
-    {
-        if (*s == '|')
-            *s = 0;
-        s++;
-    }
+    char filter[1024];
+    ofn.lpstrFilter = SalFileFilterU8(LoadStrU8(IDS_RAWLISTINGFILTER), filter, _countof(filter));
     ofn.lpstrFile = fileName;
     ofn.nMaxFile = MAX_PATH;
     ofn.lpstrInitialDir = initDir;
     ofn.lpstrDefExt = "txt";
     ofn.nFilterIndex = 1;
-    ofn.lpstrTitle = LoadStr(IDS_RAWLISTSAVEASTITLE);
+    ofn.lpstrTitle = LoadStrU8(IDS_RAWLISTSAVEASTITLE);
     ofn.Flags = OFN_PATHMUSTEXIST | OFN_LONGNAMES | OFN_NOCHANGEDIR | OFN_OVERWRITEPROMPT |
                 OFN_NOTESTFILECREATE | OFN_HIDEREADONLY;
 
@@ -324,7 +318,7 @@ void CWelcomeMsgDlg::OnSaveTextAs()
     {
         HCURSOR oldCur = SetCursor(LoadCursor(NULL, IDC_WAIT));
 
-        s = strrchr(fileName, '\\');
+        char* s = strrchr(fileName, '\\');
         if (s != NULL)
         {
             memcpy(initDir, fileName, s - fileName);
@@ -360,7 +354,7 @@ void CWelcomeMsgDlg::OnSaveTextAs()
                 // feature 134: GetErrorText is UTF-8 - the sentence is loaded as UTF-8 too
                 _snprintf_s(buf, _TRUNCATE, LoadStrU8(IDS_RAWLISTSAVEERROR), SalamanderGeneral->GetErrorText(err));
                 SplU8TrimTornTail(buf);
-                SalamanderGeneral->SalMessageBox(HWindow, buf, LoadStr(IDS_FTPERRORTITLE),
+                SalamanderGeneral->SalMessageBox(HWindow, buf, LoadStrU8(IDS_FTPERRORTITLE),
                                                  MB_OK | MB_ICONEXCLAMATION);
                 FTPDeleteFileU8(fileName); // delete the file if an error occurred
             }
@@ -371,7 +365,7 @@ void CWelcomeMsgDlg::OnSaveTextAs()
             SetCursor(oldCur);
             _snprintf_s(buf, _TRUNCATE, LoadStrU8(IDS_RAWLISTSAVEERROR), SalamanderGeneral->GetErrorText(err)); // feature 134: see above
             SplU8TrimTornTail(buf);
-            SalamanderGeneral->SalMessageBox(HWindow, buf, LoadStr(IDS_FTPERRORTITLE),
+            SalamanderGeneral->SalMessageBox(HWindow, buf, LoadStrU8(IDS_FTPERRORTITLE),
                                              MB_OK | MB_ICONEXCLAMATION);
         }
 
@@ -465,7 +459,7 @@ void CLogsDlg::LoadLog(int updateUID)
         if (actLogUID != -1)
             Logs.SetLogToEdit(edit, actLogUID, FALSE);
         else
-            SetWindowText(edit, "");
+            SalSetWindowTextU8(edit, "");
     }
 }
 
@@ -511,7 +505,7 @@ CLogsDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         LineHeight = r2.bottom - r2.top;
 
         // put a resize grip into the bottom-right corner of the window
-        SizeBox = CreateWindowEx(0,
+        SizeBox = SalCreateWindowExU8(0,
                                  "scrollbar",
                                  "",
                                  WS_CHILDWINDOW | WS_CLIPSIBLINGS | WS_CLIPCHILDREN | WS_VISIBLE |
@@ -1027,7 +1021,7 @@ HWND CWaitWindow::Create(DWORD showTime)
         if (textW != NULL)
             DrawTextW(dc, textW, -1, &tR, DT_CALCRECT | DT_LEFT | DT_NOPREFIX);
         else
-            DrawText(dc, Text, -1, &tR, DT_CALCRECT | DT_LEFT | DT_NOPREFIX);
+            SalDrawTextU8(dc, Text, -1, &tR, DT_CALCRECT | DT_LEFT | DT_NOPREFIX);
         if (tR.right + 2 * WAITWINDOW_HMARGIN > parW)
         {
             tR.right = parW - 2 * WAITWINDOW_HMARGIN;
@@ -1035,7 +1029,7 @@ HWND CWaitWindow::Create(DWORD showTime)
             if (textW != NULL)
                 DrawTextW(dc, textW, -1, &tR, DT_CALCRECT | DT_LEFT | DT_NOPREFIX | DT_WORDBREAK);
             else
-                DrawText(dc, Text, -1, &tR, DT_CALCRECT | DT_LEFT | DT_NOPREFIX | DT_WORDBREAK);
+                SalDrawTextU8(dc, Text, -1, &tR, DT_CALCRECT | DT_LEFT | DT_NOPREFIX | DT_WORDBREAK);
             NeedWrap = TRUE;
         }
         if (textW != NULL)
@@ -1053,7 +1047,7 @@ HWND CWaitWindow::Create(DWORD showTime)
 
     CreateEx(WS_EX_DLGMODALFRAME /*| WS_EX_TOOLWINDOW*/,
              SAVEBITS_CLASSNAME,
-             Caption == NULL ? LoadStr(IDS_FTPPLUGINTITLE) : Caption,
+             Caption == NULL ? LoadStrU8(IDS_FTPPLUGINTITLE) : Caption,
              WS_BORDER | WS_OVERLAPPED | (ShowCloseButton ? WS_SYSMENU : 0),
              0, 0, width, height,
              HParent,
@@ -1219,7 +1213,7 @@ CWaitWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 free(textW);
             }
             else
-                DrawText(dc, Text, (int)strlen(Text), &r, DT_LEFT | DT_NOPREFIX | DT_NOCLIP | (NeedWrap ? DT_WORDBREAK : 0));
+                SalDrawTextU8(dc, Text, (int)strlen(Text), &r, DT_LEFT | DT_NOPREFIX | DT_NOCLIP | (NeedWrap ? DT_WORDBREAK : 0));
             SetBkMode(dc, prevBkMode);
             if (hOldFont != NULL)
                 SelectObject(dc, hOldFont);
@@ -1321,7 +1315,7 @@ void CListWaitWindow::SetText(const char* text)
             free(textW);
         }
         else
-            SendDlgItemMessage(HWindow, IDT_ACTION, WM_SETTEXT, 0, (LPARAM)Text);
+            SalSendDlgItemTextU8(HWindow, IDT_ACTION, WM_SETTEXT, 0, Text);
     }
 }
 
@@ -1412,7 +1406,7 @@ HWND CListWaitWindow::Create(DWORD showTime)
 
     CreateEx(WS_EX_DLGMODALFRAME /*| WS_EX_TOOLWINDOW*/,
              SAVEBITS_CLASSNAME,
-             Caption == NULL ? LoadStr(IDS_FTPPLUGINTITLE) : Caption,
+             Caption == NULL ? LoadStrU8(IDS_FTPPLUGINTITLE) : Caption,
              WS_BORDER | WS_OVERLAPPED | (ShowCloseButton ? WS_SYSMENU : 0),
              0, 0, 0, 0,
              HParent,
@@ -1465,7 +1459,7 @@ HWND CListWaitWindow::Create(DWORD showTime)
                 free(textW);
             }
             else
-                SendDlgItemMessage(HWindow, IDT_ACTION, WM_SETTEXT, 0, (LPARAM)Text);
+                SalSendDlgItemTextU8(HWindow, IDT_ACTION, WM_SETTEXT, 0, Text);
         }
         if (PathOnFTPText != NULL && Path != NULL)
         {
@@ -1554,11 +1548,11 @@ void CListWaitWindow::RefreshTimeAndStatusAndProgress(BOOL fromTimer)
             DataConnection->SetAsciiTrModeForBinFileHowToSolve(asciiTrForBinFileHowToSolve);
             if (asciiTrForBinFileHowToSolve != 3)
             { // use the binary mode or cancel viewing, forcibly abort the download (if that fails, the user must press ESC to interrupt the control connection; we no longer handle that automatically, it should almost never be necessary)
-                SetText(LoadStr(IDS_LISTWNDDOWNLFILEABORTING));
+                SetText(LoadStrU8(IDS_LISTWNDDOWNLFILEABORTING));
                 if (DataConnection->IsTransfering(NULL) || DataConnection->IsFlushingDataToDisk())
                 {
                     DataConnection->CancelConnectionAndFlushing(); // close the "data connection", the system will attempt a "graceful" shutdown (we will not know the result)
-                    Logs.LogMessage(DataConnection->GetLogUID(), LoadStr(IDS_LOGMSGDATACONTERMINATED), -1, TRUE);
+                    Logs.LogMessage(DataConnection->GetLogUID(), LoadStrU8(IDS_LOGMSGDATACONTERMINATED), -1, TRUE);
                 }
                 *Aborted = TRUE;
             }

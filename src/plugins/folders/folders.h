@@ -272,6 +272,6 @@ public:
 extern HINSTANCE DLLInstance; // handle to the SPL - language-independent resources
 extern HINSTANCE HLanguage;   // handle to the SLG - language-dependent resources
 
-char* LoadStr(int resID);
+const char* LoadStrU8(int resID); // UTF-8, valid until the plug-in unloads (feature 546)
 
 #define SAL_ARRAYSIZE(x) (sizeof(x) / sizeof(x[0]))

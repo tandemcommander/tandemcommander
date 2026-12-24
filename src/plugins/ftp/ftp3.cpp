@@ -316,7 +316,7 @@ void CFTPServerList::AddNamesToListbox(HWND list)
             free(nameW);
         }
         else
-            SendMessage(list, LB_ADDSTRING, 0, (LPARAM)name);
+            SalSendTextU8(list, LB_ADDSTRING, 0, name);
     }
 }
 
@@ -432,7 +432,7 @@ BOOL FTPProtectPassword(HWND parent, const char* plainPassword, BYTE** encrypted
     if (ok && *savePassword)
     {
         *savePassword = FALSE;
-        SalamanderGeneral->SalMessageBox(parent, LoadStr(IDS_PASSWORD_NOTPROTECTED), LoadStr(IDS_FTPERRORTITLE),
+        SalamanderGeneral->SalMessageBox(parent, LoadStrU8(IDS_PASSWORD_NOTPROTECTED), LoadStrU8(IDS_FTPERRORTITLE),
                                          MB_OK | MB_ICONEXCLAMATION);
     }
     return ok;

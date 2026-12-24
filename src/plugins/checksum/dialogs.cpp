@@ -152,11 +152,11 @@ void CSFVMD5Dialog::InitList(int columns[], int widths[], int numcols, SHashInfo
     {
         LVCOLUMN lvc;
         lvc.mask = LVCF_TEXT | LVCF_WIDTH | LVCF_FMT;
-        lvc.pszText = LoadStr(columns[j]);
+        lvc.pszText = (char*)LoadStrU8(columns[j]);
         lvc.cchTextMax = (int)_tcslen(lvc.pszText);
         lvc.cx = widths[j];
         lvc.fmt = (j == 1) ? LVCFMT_RIGHT : 0;
-        ListView_InsertColumn(hList, j, &lvc);
+        SalListViewInsertColumnU8(hList, j, &lvc);
     }
     if (pHashInfo)
     {
@@ -166,11 +166,11 @@ void CSFVMD5Dialog::InitList(int columns[], int widths[], int numcols, SHashInfo
             {
                 LVCOLUMN lvc;
                 lvc.mask = LVCF_TEXT | LVCF_WIDTH | LVCF_FMT;
-                lvc.pszText = LoadStr(pHashInfo[k].idColumnHeader);
+                lvc.pszText = (char*)LoadStrU8(pHashInfo[k].idColumnHeader);
                 lvc.cchTextMax = (int)_tcslen(lvc.pszText);
                 lvc.cx = widths[numcols + k];
                 lvc.fmt = 0;
-                ListView_InsertColumn(hList, numcols + l, &lvc);
+                SalListViewInsertColumnU8(hList, numcols + l, &lvc);
                 l++;
             }
     }
@@ -258,7 +258,7 @@ void CSFVMD5Dialog::UpdateClosesUnattended()
 void CSFVMD5Dialog::OnThreadEnd()
 {
     CALL_STACK_MESSAGE1("CSFVMD5Dialog::OnThreadEnd()");
-    SetDlgItemText(HWindow, IDC_BUTTON_CLOSE, LoadStr(IDS_CLOSE));
+    SalSetDlgItemTextU8(HWindow, IDC_BUTTON_CLOSE, LoadStrU8(IDS_CLOSE));
     ShowWindow(GetDlgItem(HWindow, IDC_LABEL), SW_HIDE);
     ShowWindow(GetDlgItem(HWindow, IDC_PROGRESS), SW_HIDE);
     bThreadRunning = FALSE;
@@ -305,13 +305,7 @@ void CSFVMD5Dialog::GetItemText(int row, int col, char* text, int textMax)
 {
     CALL_STACK_MESSAGE_NONE // frequently called function
         // CALL_STACK_MESSAGE4("CSFVMD5Dialog::GetItemText(%d, %d, , %d)", row, col, textMax);
-        LVITEM lvi;
-    lvi.mask = LVIF_TEXT;
-    lvi.iItem = row;
-    lvi.iSubItem = col;
-    lvi.pszText = text;
-    lvi.cchTextMax = textMax;
-    ListView_GetItem(hList, &lvi);
+        SalListViewGetItemTextU8(hList, row, col, text, textMax);
 }
 
 void CSFVMD5Dialog::IncreaseProgress(const CQuadWord& delta)
@@ -698,7 +692,7 @@ BOOL CCalculateDialog::AddDir(char (&path)[3 * MAX_PATH], size_t root, BOOL* ign
                     }
                     else
                     {
-                        SalamanderGeneral->SalMessageBox(HWindow, LoadStr(IDS_TOOLONGNAME), LoadStr(IDS_PLUGINNAME),
+                        SalamanderGeneral->SalMessageBox(HWindow, LoadStrU8(IDS_TOOLONGNAME), LoadStrU8(IDS_PLUGINNAME),
                                                          MB_OK | MB_ICONEXCLAMATION);
                         ret = FALSE;
                     }
@@ -710,7 +704,7 @@ BOOL CCalculateDialog::AddDir(char (&path)[3 * MAX_PATH], size_t root, BOOL* ign
         }
         else
         {
-            if (SalamanderGeneral->DialogError(HWindow, BUTTONS_RETRYCANCEL, path, LoadStr(IDS_ERRORREADINGDIR),
+            if (SalamanderGeneral->DialogError(HWindow, BUTTONS_RETRYCANCEL, path, LoadStrU8(IDS_ERRORREADINGDIR),
                                                NULL) == DIALOG_RETRY)
                 again = TRUE;
             else
@@ -784,7 +778,7 @@ BOOL CCalculateDialog::GetFileList()
         }
         else
         {
-            SalamanderGeneral->SalMessageBox(HWindow, LoadStr(IDS_TOOLONGNAME), LoadStr(IDS_PLUGINNAME),
+            SalamanderGeneral->SalMessageBox(HWindow, LoadStrU8(IDS_TOOLONGNAME), LoadStrU8(IDS_PLUGINNAME),
                                              MB_OK | MB_ICONEXCLAMATION);
             ret = FALSE;
         }
@@ -837,7 +831,7 @@ unsigned CCalculateThread::Body()
                     delete pCalculators[nCalculators];
                 TRACE_E("Could not initialize " << dialog->HashInfo[ii].sRegID);
                 if (dialog->FileList.Count > 0)
-                    dialog->SetItemTextAndIcon(0, 2, LoadStr(IDS_CANCELED));
+                    dialog->SetItemTextAndIcon(0, 2, LoadStrU8(IDS_CANCELED));
                 TRACE_I("End");
                 PostMessage(dialog->HWindow, WM_USER_ENDWORK, 0, 0);
                 return 0;
@@ -870,7 +864,7 @@ unsigned CCalculateThread::Body()
             break;
         if (skip)
         {
-            dialog->SetItemTextAndIcon(i, 2, LoadStr(IDS_SKIPPED));
+            dialog->SetItemTextAndIcon(i, 2, LoadStrU8(IDS_SKIPPED));
             // advance progress by the size of the skipped file
             WIN32_FIND_DATAW fd;
             memset(&fd, 0, sizeof(fd));
@@ -907,7 +901,7 @@ unsigned CCalculateThread::Body()
                 nr = 0; // read error
                 if (skippedReadError)
                 {
-                    dialog->SetItemTextAndIcon(i, 2, LoadStr(IDS_SKIPPED));
+                    dialog->SetItemTextAndIcon(i, 2, LoadStrU8(IDS_SKIPPED));
                     // advance progress by the size of the skipped file
                     WIN32_FIND_DATAW fd;
                     memset(&fd, 0, sizeof(fd));
@@ -969,7 +963,7 @@ unsigned CCalculateThread::Body()
         else
         {
             if (*Terminate)
-                dialog->SetItemTextAndIcon(i, 2, LoadStr(IDS_CANCELED));
+                dialog->SetItemTextAndIcon(i, 2, LoadStrU8(IDS_CANCELED));
         }
     }
 
@@ -1018,13 +1012,12 @@ void CCalculateDialog::DeleteItem(int index)
     UpdateClosesUnattended(); // (an emptied list holds nothing)
 }
 
-// resource (ANSI) string -> UTF-16
+// a text of the language module (UTF-8) -> UTF-16
 static void ResStrToW(const char* str, WCHAR* buf, int bufChars)
 {
     if (bufChars <= 0)
         return;
-    if (MultiByteToWideChar(CP_ACP, 0, str, -1, buf, bufChars) == 0)
-        buf[0] = 0;
+    lstrcpynW(buf, CSalShownText(str).Text, bufChars);
 }
 
 BOOL CCalculateDialog::AskSaveFileName(char* buffer, int bufferSize, const char* title)
@@ -1070,7 +1063,7 @@ BOOL CCalculateDialog::AskSaveFileName(char* buffer, int bufferSize, const char*
     // save dialog: the names/paths are UTF-8 -> use the W common dialog
     OPENFILENAMEW ofn;
     WCHAR wFile[2 * MAX_PATH];
-    WCHAR wFilter[MAX_PATH];
+    WCHAR wFilter[1000];
     WCHAR wTitle[MAX_PATH];
     WCHAR wExt[MAX_PATH];
     if (SplU8ToW(buffer, wFile, SizeOf(wFile)) == 0)
@@ -1084,7 +1077,7 @@ BOOL CCalculateDialog::AskSaveFileName(char* buffer, int bufferSize, const char*
     ofn.hwndOwner = HWindow;
     ofn.hInstance = HLanguage;
     ofn.nFilterIndex = 1; // 1-based index
-    char filter[MAX_PATH];
+    char filter[3000]; // UTF-8: a translated name and mask of every type
     filter[0] = 0;
     int j, ind;
     for (j = 0, ind = 0; j < HT_COUNT; j++)
@@ -1093,7 +1086,7 @@ BOOL CCalculateDialog::AskSaveFileName(char* buffer, int bufferSize, const char*
             ind++;
             if (HashInfo[j].Type == Config.HashType)
                 ofn.nFilterIndex = ind; // 1-based index
-            strcat(filter, LoadStr(HashInfo[j].idSaveAsFilter));
+            strcat(filter, LoadStrU8(HashInfo[j].idSaveAsFilter));
         }
     ResStrToW(filter, wFilter, SizeOf(wFilter));
     WCHAR* w = wFilter;
@@ -1172,7 +1165,7 @@ BOOL CCalculateDialog::AskSaveFileName(char* buffer, int bufferSize, const char*
             name[0] = 0;
         _snprintf_s(text, _TRUNCATE, LoadStrU8(IDS_SAVE_OVERWRITE), name); // feature 130: 'name' is UTF-8
         SplU8TrimTornTail(text);
-        int res = SalamanderGeneral->SalMessageBox(HWindow, text, LoadStr(IDS_SAVE_TITLE),
+        int res = SalamanderGeneral->SalMessageBox(HWindow, text, LoadStrU8(IDS_SAVE_TITLE),
                                                    MB_YESNOCANCEL | MB_ICONQUESTION);
         if (res == IDYES)
             break; // overwrite
@@ -1194,7 +1187,7 @@ void CCalculateDialog::SaveHashes()
     CALL_STACK_MESSAGE1("CCalculateDialog::SaveHashes()");
 
     char filename[3 * MAX_PATH]; // UTF-8 path (up to 3 bytes per character)
-    if (AskSaveFileName(filename, SizeOf(filename), LoadStr(IDS_SAVE_TITLE)))
+    if (AskSaveFileName(filename, SizeOf(filename), LoadStrU8(IDS_SAVE_TITLE)))
     {
         FILE* f;
         // 'filename' is UTF-8 -> create via the W CRT API (Unicode + long paths); binary mode:
@@ -1245,7 +1238,7 @@ void CCalculateDialog::SaveHashes()
             char name[3 * MAX_PATH], hash[HASH_MAX_SIZE];
             lstrcpyn(name, FileList[i]->Name, SizeOf(name));
             GetItemText(i, colInd, hash, SizeOf(hash)); // hashes are ASCII
-            if (!hash[0] || !strcmp(hash, LoadStr(IDS_CANCELED)) || !strcmp(hash, LoadStr(IDS_SKIPPED)))
+            if (!hash[0] || !strcmp(hash, LoadStrU8(IDS_CANCELED)) || !strcmp(hash, LoadStrU8(IDS_SKIPPED)))
             { // Skip canceled / skipped files with empty hash/CRC
                 warn = TRUE;
                 continue;
@@ -1292,8 +1285,8 @@ void CCalculateDialog::SaveHashes()
         SalamanderGeneral->PostChangeOnPathNotification(filename, FALSE);
 
         if (warn)
-            SalamanderGeneral->SalMessageBox(HWindow, LoadStr(IDS_SKIPPEDFILES),
-                                             LoadStr(IDS_SAVE_TITLE), MB_ICONINFORMATION);
+            SalamanderGeneral->SalMessageBox(HWindow, LoadStrU8(IDS_SKIPPEDFILES),
+                                             LoadStrU8(IDS_SAVE_TITLE), MB_ICONINFORMATION);
     }
 }
 
@@ -1308,12 +1301,6 @@ void CCalculateDialog::OnContextMenu(int x, int y, eHASH_TYPE forceCopyHash)
         return;
 
     char checksum[HASH_MAX_SIZE];
-    LVITEM lvi;
-
-    lvi.mask = LVIF_TEXT;
-    lvi.iItem = focIndex;
-    lvi.pszText = checksum;
-    lvi.cchTextMax = SizeOf(checksum);
 
     // A better approach would loading a menu template from the language file
     MENU_ITEM_INFO mii;
@@ -1344,12 +1331,11 @@ MENU_TEMPLATE_ITEM CalculateDialogMenu[] =
     {
         if (HashInfo[i].bCalculate)
         {
-            lvi.iSubItem = 2 + j;
-            ListView_GetItem(hList, &lvi);
-            if (checksum[0] && strcmp(checksum, LoadStr(IDS_CANCELED)) && strcmp(checksum, LoadStr(IDS_SKIPPED)))
+            GetItemText(focIndex, 2 + j, checksum, SizeOf(checksum)); // UTF-8, as the texts it is compared with
+            if (checksum[0] && strcmp(checksum, LoadStrU8(IDS_CANCELED)) && strcmp(checksum, LoadStrU8(IDS_SKIPPED)))
             { // Check if the values have been calculated
                 mii.ID = ++j;
-                mii.String = LoadStr(HashInfo[i].idContextMenu);
+                mii.String = (char*)LoadStrU8(HashInfo[i].idContextMenu);
                 popup->InsertItem(-1, TRUE, &mii);
                 if (forceCopyHash != HT_COUNT && forceCopyHash == i)
                     forcedHashIndex = mii.ID;
@@ -1365,7 +1351,7 @@ MENU_TEMPLATE_ITEM CalculateDialogMenu[] =
 
     mii.Mask = MENU_MASK_TYPE | MENU_MASK_STRING | MENU_MASK_ID | MENU_MASK_STATE;
     mii.Type = MENU_TYPE_STRING;
-    mii.String = LoadStr(IDS_REMOVEITEM);
+    mii.String = (char*)LoadStrU8(IDS_REMOVEITEM);
     mii.ID = CM_REMOVEITEM;
     mii.State = bThreadRunning ? MENU_STATE_GRAYED : 0;
     popup->InsertItem(-1, TRUE, &mii);
@@ -1381,8 +1367,7 @@ MENU_TEMPLATE_ITEM CalculateDialogMenu[] =
     }
     else if ((id >= 1) && (id <= HT_COUNT))
     {
-        lvi.iSubItem = 2 + id - 1;
-        ListView_GetItem(hList, &lvi);
+        GetItemText(focIndex, 2 + id - 1, checksum, SizeOf(checksum));
         WCHAR* checksumW = SplDisplayTextToWAlloc(checksum); // feature 527: the clipboard gets UTF-16
         if (checksumW != NULL)
             SalamanderGeneral->CopyTextToClipboardW(checksumW, -1, FALSE, NULL);
@@ -1461,7 +1446,7 @@ INT_PTR CCalculateDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         CGUIHyperLinkAbstract* hl;
         hl = SalamanderGUI->AttachHyperLink(HWindow, IDC_LABEL_HINT, STF_DOTUNDERLINE);
         if (hl != NULL)
-            hl->SetActionShowHint(LoadStr(IDS_HINT));
+            hl->SetActionShowHint(LoadStrU8(IDS_HINT));
         ShowWindow(GetDlgItem(HWindow, IDC_LABEL_HINT), SW_HIDE);
 
         PostMessage(HWindow, WM_USER_STARTWORK, 0, 0);
@@ -1546,8 +1531,8 @@ INT_PTR CCalculateDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
         case IDC_BUTTON_CONFIGURE:
             if (IDOK == OnConfiguration(HWindow))
-                SalamanderGeneral->SalMessageBox(HWindow, LoadStr(IDS_CONFIG_CHANGES_EFFECT),
-                                                 LoadStr(IDS_PLUGINNAME), MB_ICONINFORMATION | MB_OK);
+                SalamanderGeneral->SalMessageBox(HWindow, LoadStrU8(IDS_CONFIG_CHANGES_EFFECT),
+                                                 LoadStrU8(IDS_PLUGINNAME), MB_ICONINFORMATION | MB_OK);
             break;
         }
         break;
@@ -1601,7 +1586,7 @@ INT_PTR CCalculateDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                             // while the worker thread runs: calculated data are acknowledged only up to ScrollIndex,
                             // ScrollIndex itself is calculating / verifying, items after it remain unprocessed (even if they might already be done)
                             if (index == ScrollIndex && col == 2)
-                                SetDispInfoText(plvdi, LoadStr(IDS_CALCULATING));
+                                SetDispInfoText(plvdi, LoadStrU8(IDS_CALCULATING));
                             else if (plvdi->item.cchTextMax > 0)
                                 plvdi->item.pszText[0] = 0;
                         }
@@ -2049,7 +2034,7 @@ unsigned CVerifyThread::Body()
         TRACE_E("CVerifyThread::Body(): Could not instantiate calculator");
         TRACE_I("End");
         if (dialog->fileList.Count > 0)
-            dialog->SetItemTextAndIcon(0, 2, LoadStr(IDS_CANCELED));
+            dialog->SetItemTextAndIcon(0, 2, LoadStrU8(IDS_CANCELED));
         dialog->bCanceled = TRUE;
         PostMessage(dialog->HWindow, WM_USER_ENDWORK, 0, 0);
         return 0;
@@ -2078,13 +2063,13 @@ unsigned CVerifyThread::Body()
         if (!SafeOpenCreateFile(info->fileName, GENERIC_READ, FILE_SHARE_READ, OPEN_EXISTING, FILE_FLAG_SEQUENTIAL_SCAN,
                                 &hFile, &skip, &silent, dialog->HWindow, Terminate))
         {
-            dialog->SetItemTextAndIcon(i, 2, LoadStr(IDS_CANCELED));
+            dialog->SetItemTextAndIcon(i, 2, LoadStrU8(IDS_CANCELED));
             dialog->bCanceled = TRUE;
             break;
         }
         if (skip)
         {
-            dialog->SetItemTextAndIcon(i, 2, LoadStr(IDS_SKIPPED));
+            dialog->SetItemTextAndIcon(i, 2, LoadStrU8(IDS_SKIPPED));
             // advance progress by the size of the skipped file
             dialog->IncreaseProgress(info->size + CQuadWord(FILE_SIZE_FIX, 0));
             dialog->nSkipped++; // used only from the thread + from the main thread when it is not running -> no sync
@@ -2122,12 +2107,12 @@ unsigned CVerifyThread::Body()
             int len = pCalculator->GetDigest(digest, SizeOf(digest));
             BOOL ok = (len > 0) && !memcmp(info->digest, digest, len);
 
-            dialog->SetItemTextAndIcon(i, 2, LoadStr(ok ? IDS_OK : IDS_CORRUPT), ok ? 3 : 2);
+            dialog->SetItemTextAndIcon(i, 2, LoadStrU8(ok ? IDS_OK : IDS_CORRUPT), ok ? 3 : 2);
             if (!ok)
                 dialog->nCorrupt++; // used only from the thread + from the main thread when it is not running -> no sync
         }
         else
-            dialog->SetItemTextAndIcon(i, 2, LoadStr(IDS_CANCELED));
+            dialog->SetItemTextAndIcon(i, 2, LoadStrU8(IDS_CANCELED));
     }
 
     delete pCalculator;
@@ -2142,22 +2127,22 @@ void CVerifyDialog::OnThreadEnd()
     ShowWindow(GetDlgItem(HWindow, IDC_LABEL_RESULT), SW_SHOW);
     char text[200];
     if (bCanceled)
-        strcpy(text, LoadStr(IDS_CANCELED));
+        strcpy(text, LoadStrU8(IDS_CANCELED));
     else
     {
         if (!nMissing && !nSkipped && !nCorrupt)
         {
             if (fileList.Count)                   // while the worker thread runs, the array is not modified
-                strcpy(text, LoadStr(IDS_ALLOK)); // number of items does not change = no synchronization needed
+                strcpy(text, LoadStrU8(IDS_ALLOK)); // number of items does not change = no synchronization needed
             else
-                strcpy(text, LoadStr(IDS_NOFILES));
+                strcpy(text, LoadStrU8(IDS_NOFILES));
         }
         else
         {
-            sprintf(text, LoadStr(IDS_RESULT), nCorrupt, nMissing, nSkipped);
+            sprintf(text, LoadStrU8(IDS_RESULT), nCorrupt, nMissing, nSkipped);
         }
     }
-    SetDlgItemText(HWindow, IDC_LABEL_RESULT, text);
+    SalSetDlgItemTextU8(HWindow, IDC_LABEL_RESULT, text);
     CSFVMD5Dialog::OnThreadEnd();
 }
 
@@ -2181,7 +2166,7 @@ INT_PTR CVerifyDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         nMissing = nCorrupt = nSkipped = 0;
         bCanceled = FALSE;
         ModelessQueue.Add(new CWindowQueueItem(HWindow));
-        SetWindowText(HWindow, LoadStr(IDS_VERIFYTITLE)); // provisional title (avoid empty caption if an error pops up)
+        SalSetWindowTextU8(HWindow, LoadStrU8(IDS_VERIFYTITLE)); // provisional title (avoid empty caption if an error pops up)
 
         PostMessage(HWindow, WM_USER_STARTWORK, 0, 0);
         break;
@@ -2195,7 +2180,7 @@ INT_PTR CVerifyDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         }
         else
         {
-            SetWindowText(HWindow, LoadStr(pHashInfo->idVerifyTitle));
+            SalSetWindowTextU8(HWindow, LoadStrU8(pHashInfo->idVerifyTitle));
             bTerminateThread = FALSE;
             hThread = NULL;
             iThreadID = 0;
@@ -2240,7 +2225,7 @@ INT_PTR CVerifyDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             // feature 149: a path that does not fit the focus buffer is refused, never cut (a cut path
             // would be another file's or folder's)
             if (strlen(fileList[i]->fileName) >= SizeOf(Focus_Path))
-                SalamanderGeneral->SalMessageBox(HWindow, LoadStr(IDS_TOOLONGNAME), LoadStr(IDS_VERIFYTITLE), MB_ICONINFORMATION);
+                SalamanderGeneral->SalMessageBox(HWindow, LoadStrU8(IDS_TOOLONGNAME), LoadStrU8(IDS_VERIFYTITLE), MB_ICONINFORMATION);
             else if (SalamanderGeneral->SalamanderIsNotBusy(NULL))
             {
                 lstrcpyn(Focus_Path, fileList[i]->fileName, SizeOf(Focus_Path));
@@ -2249,7 +2234,7 @@ INT_PTR CVerifyDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 Focus_Path[0] = 0; // after 0.5 seconds we no longer want the focus (handles hitting the start of Salamander's BUSY mode)
             }
             else
-                SalamanderGeneral->SalMessageBox(HWindow, LoadStr(IDS_BUSY), LoadStr(IDS_VERIFYTITLE), MB_ICONINFORMATION);
+                SalamanderGeneral->SalMessageBox(HWindow, LoadStrU8(IDS_BUSY), LoadStrU8(IDS_VERIFYTITLE), MB_ICONINFORMATION);
 
             break;
         }
@@ -2314,7 +2299,7 @@ INT_PTR CVerifyDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                                 // while the worker thread runs: calculated data are acknowledged only up to ScrollIndex,
                                 // ScrollIndex itself is calculating / verifying, items after it remain unprocessed (even if they might already be done)
                                 if (index == ScrollIndex)
-                                    SetDispInfoText(plvdi, LoadStr(IDS_VERIFYING));
+                                    SetDispInfoText(plvdi, LoadStrU8(IDS_VERIFYING));
                             }
                             else
                             {
@@ -2324,7 +2309,7 @@ INT_PTR CVerifyDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                         }
                         else
                         {
-                            SetDispInfoText(plvdi, LoadStr(IDS_MISSING));
+                            SetDispInfoText(plvdi, LoadStrU8(IDS_MISSING));
                         }
                         break;
                     }
@@ -2523,7 +2508,7 @@ BOOL OpenVerifyDialog(HWND parent)
         if (!_tcsicmp(fd->Ext, Config.HashInfo[i].sSaveAsExt + 1))
             bFound = true;
     if (!bFound)
-        if (SalamanderGeneral->SalMessageBox(parent, LoadStr(IDS_BADEXT), LoadStr(IDS_VERIFYTITLE),
+        if (SalamanderGeneral->SalMessageBox(parent, LoadStrU8(IDS_BADEXT), LoadStrU8(IDS_VERIFYTITLE),
                                              MSGBOXEX_YESNO | MSGBOXEX_ICONQUESTION | MSGBOXEX_DEFBUTTON2 |
                                                  MSGBOXEX_ESCAPEENABLED) == IDNO)
             return FALSE;
@@ -2546,7 +2531,7 @@ BOOL OpenVerifyDialog(HWND parent)
         }
         else
         {
-            SalamanderGeneral->SalMessageBox(parent, LoadStr(IDS_TOOLONGNAME), LoadStr(IDS_VERIFYTITLE),
+            SalamanderGeneral->SalMessageBox(parent, LoadStrU8(IDS_TOOLONGNAME), LoadStrU8(IDS_VERIFYTITLE),
                                              MB_OK | MB_ICONEXCLAMATION);
         }
 

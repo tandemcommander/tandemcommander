@@ -206,7 +206,7 @@ void CRendererWindow::SetTitle()
             _sntprintf_s(colors, _TRUNCATE, LoadStrU8(id), nColors);
         }
         SplU8TrimTornTail(colors);
-        // "<Clipboard>" and the like are LoadStr() texts kept in FileName (compared with LoadStr()
+        // "<Clipboard>" and the like are LoadStrU8() texts kept in FileName (compared with LoadStrU8()
         // elsewhere): code page -> UTF-8 here; a real name is UTF-8 and stays as it is
         char* fnameU8 = SplLegacyToU8Alloc(fname);
         if (fnameU8 != NULL)
@@ -222,14 +222,14 @@ void CRendererWindow::SetTitle()
             free(fnameU8);
     }
     else
-        _tcscpy(buff, LoadStr(IDS_PLUGINNAME));
+        _tcscpy(buff, LoadStrU8(IDS_PLUGINNAME));
 
     // set as UTF-16 so non-ASCII file names survive; the A call is the fallback
     WCHAR* buffW = SplU8ToWAlloc(buff);
     if (buffW != NULL)
         SplSetWindowTitleW(Viewer->HWindow, buffW); // feature 100: exact also on the code-page viewer window
     else
-        SetWindowTextA(Viewer->HWindow, buff);
+        SalSetWindowTextU8(Viewer->HWindow, buff);
     free(buffW);
     free(buff);
 }
@@ -511,7 +511,7 @@ void CRendererWindow::ShowOpenError(LPCTSTR name, PVCODE code)
     if (errText != NULL)
     {
         _sntprintf_s(errText, errSize, _TRUNCATE, errFmt, shownName, pvErr);
-        SalamanderGeneral->SalMessageBox(HWindow, errText, LoadStr(IDS_ERRORTITLE), MB_ICONEXCLAMATION);
+        SalamanderGeneral->SalMessageBox(HWindow, errText, LoadStrU8(IDS_ERRORTITLE), MB_ICONEXCLAMATION);
         free(errText);
     }
     if (nameU8 != NULL)
@@ -565,7 +565,7 @@ static BOOL ProbePasteBitmap(HBITMAP* out)
 BOOL CRendererWindow::PasteFromClipboard()
 {
     CALL_STACK_MESSAGE1("CRendererWindow::PasteFromClipboard()");
-    LPCTSTR title = LoadStr(IDS_CLIPBOARD_TITLE);
+    LPCTSTR title = LoadStrU8(IDS_CLIPBOARD_TITLE);
 
     PVCODE code = PVC_OK;
     HBITMAP hCopy = NULL;
@@ -1558,20 +1558,20 @@ void CRendererWindow::UpdatePipetteTooltip()
 
         if (GetRGBAtCursor(posInImg.x, posInImg.y, &rgb, &ind))
         {
-            _stprintf(toolTipText, LoadStr(G.PipetteInHex ? IDS_RGBXY_HEX : IDS_RGBXY),
+            _stprintf(toolTipText, LoadStrU8(G.PipetteInHex ? IDS_RGBXY_HEX : IDS_RGBXY),
                       posInImg.x, posInImg.y, rgb.rgbRed, rgb.rgbGreen, rgb.rgbBlue);
 
             _ASSERTE(_tcslen(toolTipText) < SizeOf(toolTipText));
             if (pvii.Colors <= 256)
             {
-                _stprintf(toolTipText + _tcslen(toolTipText), LoadStr(IDS_INDEX), ind);
+                _stprintf(toolTipText + _tcslen(toolTipText), LoadStrU8(IDS_INDEX), ind);
                 _ASSERTE(_tcslen(toolTipText) < SizeOf(toolTipText));
             }
         }
     }
     else
     {
-        _stprintf(toolTipText, LoadStr(G.PipetteInHex ? IDS_RGB_HEX : IDS_RGB),
+        _stprintf(toolTipText, LoadStrU8(G.PipetteInHex ? IDS_RGB_HEX : IDS_RGB),
                   rgb.rgbBlue, rgb.rgbGreen, rgb.rgbRed);
     }
 
@@ -1587,7 +1587,7 @@ void CRendererWindow::UpdatePipetteTooltip()
         _TrackMouseEvent(&tme);
     }
 
-    GetTextExtentPoint32(dc, toolTipText, (int)_tcslen(toolTipText), &size);
+    SalGetTextExtentPoint32U8(dc, toolTipText, (int)_tcslen(toolTipText), &size);
     MoveWindow(PipWindow, pos.x + 2, pos.y + 2, size.cx + 7, size.cy + 3, TRUE);
     ShowWindow(PipWindow, SW_SHOW);
     InvalidateRect(PipWindow, NULL, FALSE);
@@ -1886,7 +1886,7 @@ LRESULT CRendererWindow::OnPaint()
             if ((code != PVC_OK) && (code != PVC_CANCELED))
             {
                 SalamanderGeneral->SalMessageBox(HWindow, PVW32DLL.PVGetErrorText(code),
-                                                 LoadStr(IDS_ERROR_CALLING_PVW32_DLL), MB_ICONEXCLAMATION);
+                                                 LoadStrU8(IDS_ERROR_CALLING_PVW32_DLL), MB_ICONEXCLAMATION);
                 if (code == PVC_OUT_OF_MEMORY)
                 { /* Image decompressed partially, let's display it */
                     ImageLoaded = TRUE;
@@ -2888,7 +2888,7 @@ LRESULT CALLBACK ToolTipWindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM l
         DeleteObject(brush);
         SetTextColor(dc, color2);
         if (toolTipText)
-            TextOut(dc, /*ttr.left+1, ttr.top+*/ 3, 1, toolTipText, (int)_tcslen(toolTipText));
+            SalTextOutU8(dc, /*ttr.left+1, ttr.top+*/ 3, 1, toolTipText, (int)_tcslen(toolTipText));
 
         EndPaint(hwnd, &ps);
         SetFocus(GetParent(hwnd));
@@ -2914,9 +2914,9 @@ void GetInfo(TCHAR (&buffer)[101], HANDLE file)
     FileTimeToSystemTime(&ft, &st);
 
     TCHAR date[50], time[50];
-    if (GetTimeFormat(LOCALE_USER_DEFAULT, 0, &st, NULL, time, 50) == 0)
+    if (SalGetTimeFormatU8(LOCALE_USER_DEFAULT, 0, &st, NULL, time, 50) == 0)
         _stprintf(time, _T("%u:%02u:%02u"), st.wHour, st.wMinute, st.wSecond);
-    if (GetDateFormat(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &st, NULL, date, 50) == 0)
+    if (SalGetDateFormatU8(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &st, NULL, date, 50) == 0)
         _stprintf(date, _T("%u.%u.%u"), st.wDay, st.wMonth, st.wYear);
 
     TCHAR number[50];
@@ -3071,8 +3071,8 @@ BOOL CRendererWindow::RenameFileInternal(LPCTSTR oldPath, LPCTSTR oldName, TCHAR
         // the name component must fit 'newName'; the path itself may be of any length
         if (nameCut || _tcslen(finalName) >= SizeOf(newName))
         {
-            SalamanderGeneral->SalMessageBox(HWindow, LoadStr(IDS_TOOLONGNAME),
-                                             LoadStr(IDS_ERRORRENAMINGFILE),
+            SalamanderGeneral->SalMessageBox(HWindow, LoadStrU8(IDS_TOOLONGNAME),
+                                             LoadStrU8(IDS_ERRORRENAMINGFILE),
                                              MB_OK | MB_ICONEXCLAMATION);
             return FALSE;
         }
@@ -3190,7 +3190,7 @@ BOOL CRendererWindow::RenameFileInternal(LPCTSTR oldPath, LPCTSTR oldName, TCHAR
                                 char* msg = (char*)malloc(msgSize);
                                 if (msg != NULL)
                                     sprintf_s(msg, msgSize, "%s\n\n%s", errText, tmp);
-                                SalamanderGeneral->SalMessageBox(HWindow, msg != NULL ? msg : tmp, LoadStr(IDS_ERRORRENAMINGFILE),
+                                SalamanderGeneral->SalMessageBox(HWindow, msg != NULL ? msg : tmp, LoadStrU8(IDS_ERRORRENAMINGFILE),
                                                                  MB_OK | MB_ICONEXCLAMATION);
                                 free(msg);
                                 err = ERROR_SUCCESS; // reported
@@ -3244,7 +3244,7 @@ BOOL CRendererWindow::RenameFileInternal(LPCTSTR oldPath, LPCTSTR oldName, TCHAR
                         char* msg = (char*)malloc(msgSize);
                         if (msg != NULL)
                             sprintf_s(msg, msgSize, "%s\n\n%s", errText, leftAt);
-                        SalamanderGeneral->SalMessageBox(HWindow, msg != NULL ? msg : leftAt, LoadStr(IDS_ERRORRENAMINGFILE),
+                        SalamanderGeneral->SalMessageBox(HWindow, msg != NULL ? msg : leftAt, LoadStrU8(IDS_ERRORRENAMINGFILE),
                                                          MB_OK | MB_ICONEXCLAMATION);
                         free(msg);
                         free(leftAt);
@@ -3350,7 +3350,7 @@ BOOL CRendererWindow::RenameFileInternal(LPCTSTR oldPath, LPCTSTR oldName, TCHAR
 
                 if (err != ERROR_SUCCESS)
                     SalamanderGeneral->SalMessageBox(HWindow, SalamanderGeneral->GetErrorText(err),
-                                                     LoadStr(IDS_ERRORRENAMINGFILE),
+                                                     LoadStrU8(IDS_ERRORRENAMINGFILE),
                                                      MB_OK | MB_ICONEXCLAMATION);
             }
             free(changedPath);
@@ -3361,7 +3361,7 @@ BOOL CRendererWindow::RenameFileInternal(LPCTSTR oldPath, LPCTSTR oldName, TCHAR
     }
     else
         SalamanderGeneral->SalMessageBox(HWindow, SalamanderGeneral->GetErrorText(ERROR_INVALID_NAME),
-                                         LoadStr(IDS_ERRORRENAMINGFILE),
+                                         LoadStrU8(IDS_ERRORRENAMINGFILE),
                                          MB_OK | MB_ICONEXCLAMATION);
     return renamed;
 }
@@ -3607,7 +3607,7 @@ void CRendererWindow::OnRetakeFile(int op, CShownFileAfter after, const char* ne
         if (!samePath && TakeBackIfSame(FileName))
             break;
         SalamanderGeneral->Free(FileName);
-        FileName = SalamanderGeneral->DupStr(LoadStr(IDS_DELETED_TITLE));
+        FileName = SalamanderGeneral->DupStr(LoadStrU8(IDS_DELETED_TITLE));
         SetTitle();
         break;
 
@@ -3789,7 +3789,7 @@ void CRendererWindow::ShowFileOpError(DWORD err, const char* pathU8, int caption
     char* text = (char*)malloc(size);
     if (text != NULL)
         sprintf_s(text, size, "%s\n\n%s", errText, pathU8);
-    SalamanderGeneral->SalMessageBox(HWindow, text != NULL ? text : errText, LoadStr(captionID), MB_OK | MB_ICONEXCLAMATION);
+    SalamanderGeneral->SalMessageBox(HWindow, text != NULL ? text : errText, LoadStrU8(captionID), MB_OK | MB_ICONEXCLAMATION);
     free(text);
 }
 
@@ -3841,7 +3841,7 @@ void CRendererWindow::CopyExactFile(const char* dstNameU8)
         int match = SalGetFileIdentityW(wSrc, FALSE, &a) && SalGetFileIdentityW(wDst, FALSE, &b) ? SalFileIdMatch(a, b) : simUnknown;
         if (match == simEqual || match == simUnknown && SalNameOrderEqualCI(FileName, -1, dstNameU8, -1))
         {
-            SalamanderGeneral->SalMessageBox(HWindow, LoadStr(IDS_COPYTO_ITSELF), LoadStr(IDS_ERRORCOPYINGFILE),
+            SalamanderGeneral->SalMessageBox(HWindow, LoadStrU8(IDS_COPYTO_ITSELF), LoadStrU8(IDS_ERRORCOPYINGFILE),
                                              MB_OK | MB_ICONEXCLAMATION);
             free(wSrc);
             free(wDst);
@@ -3980,7 +3980,7 @@ void CRendererWindow::DeleteExactFile(BOOL toRecycle)
     WCHAR* wName = SplU8ToWExtAlloc(FileName);
     char* question = FormatPathAlloc(LoadStrU8(toRecycle ? IDS_DELETE_NOTRECYCLED : IDS_DELETE_PERMANENTLY), FileName);
     if (name != NULL && wName != NULL && question != NULL &&
-        SalamanderGeneral->SalMessageBox(HWindow, question, LoadStr(IDS_PLUGINNAME),
+        SalamanderGeneral->SalMessageBox(HWindow, question, LoadStrU8(IDS_PLUGINNAME),
                                          MB_YESNO | MB_DEFBUTTON2 | MB_ICONQUESTION) == IDYES)
     {
         CShownFileRelease rel; // feature 111: every viewer window showing the file lets it go
@@ -4018,10 +4018,10 @@ void CRendererWindow::DeleteExactFile(BOOL toRecycle)
 
 void CRendererWindow::SetDeletedTitle()
 {
-    if (_tcscmp(FileName, LoadStr(IDS_DELETED_TITLE)) != 0) // this window had no decoder to let go
+    if (_tcscmp(FileName, LoadStrU8(IDS_DELETED_TITLE)) != 0) // this window had no decoder to let go
     {
         SalamanderGeneral->Free(FileName);
-        FileName = SalamanderGeneral->DupStr(LoadStr(IDS_DELETED_TITLE));
+        FileName = SalamanderGeneral->DupStr(LoadStrU8(IDS_DELETED_TITLE));
         SetTitle();
     }
 }
@@ -4196,14 +4196,14 @@ LRESULT CRendererWindow::OnCommand(WPARAM wParam, LPARAM lParam, BOOL* closingVi
     case CMD_FILE_NEXTSELFILE:
     case CMD_FILE_LAST:
     {
-        if (FileName == NULL || *FileName != '<' || _tcscmp(FileName, LoadStr(IDS_DELETED_TITLE)) == 0)
+        if (FileName == NULL || *FileName != '<' || _tcscmp(FileName, LoadStrU8(IDS_DELETED_TITLE)) == 0)
         {
             BOOL ok = FALSE;
             BOOL srcBusy = FALSE;
             BOOL noMoreFiles = FALSE;
             CSalMaxPathBuffer fileName; // feature 088: a full name can be as long as SAL_MAX_PATH_UTF8 - never a MAX_PATH stack array
             LPCTSTR reallyOpenedFileName, openedFileName = FileName;
-            BOOL deletedFile = FileName != NULL && _tcscmp(FileName, LoadStr(IDS_DELETED_TITLE)) == 0;
+            BOOL deletedFile = FileName != NULL && _tcscmp(FileName, LoadStrU8(IDS_DELETED_TITLE)) == 0;
             if (deletedFile)
                 openedFileName = NULL;
             int enumFilesCurrentIndex = EnumFilesCurrentIndex;
@@ -4328,7 +4328,7 @@ LRESULT CRendererWindow::OnCommand(WPARAM wParam, LPARAM lParam, BOOL* closingVi
                 Viewer->ToggleFullScreen();
 
             if (strlen(FileName) >= SizeOf(Focus_Path)) // feature 150: refused, never cut
-                SalamanderGeneral->SalMessageBox(HWindow, LoadStr(IDS_TOOLONGNAME), LoadStr(IDS_PLUGINNAME), MB_ICONINFORMATION);
+                SalamanderGeneral->SalMessageBox(HWindow, LoadStrU8(IDS_TOOLONGNAME), LoadStrU8(IDS_PLUGINNAME), MB_ICONINFORMATION);
             else
             {
                 lstrcpyn(Focus_Path, FileName, SizeOf(Focus_Path));
@@ -4338,7 +4338,7 @@ LRESULT CRendererWindow::OnCommand(WPARAM wParam, LPARAM lParam, BOOL* closingVi
             }
         }
         else
-            SalamanderGeneral->SalMessageBox(HWindow, LoadStr(IDS_SAL_IS_BUSY), LoadStr(IDS_PLUGINNAME), MB_ICONINFORMATION);
+            SalamanderGeneral->SalMessageBox(HWindow, LoadStrU8(IDS_SAL_IS_BUSY), LoadStrU8(IDS_PLUGINNAME), MB_ICONINFORMATION);
         return 0;
     }
 
@@ -4725,7 +4725,7 @@ LRESULT CRendererWindow::OnCommand(WPARAM wParam, LPARAM lParam, BOOL* closingVi
                     }
                     _sntprintf_s(errBuff, _TRUNCATE, LoadStrU8(IDS_PRINTING_FAILED), errTmp);
                     SplU8TrimTornTail(errBuff);
-                    SalamanderGeneral->SalMessageBox(HWindow, errBuff, LoadStr(IDS_ERRORTITLE), MB_ICONSTOP);
+                    SalamanderGeneral->SalMessageBox(HWindow, errBuff, LoadStrU8(IDS_ERRORTITLE), MB_ICONSTOP);
                 }
             }
         }
@@ -5264,7 +5264,7 @@ LRESULT CRendererWindow::OnCommand(WPARAM wParam, LPARAM lParam, BOOL* closingVi
         CanHideCursor = FALSE;
 
         SalamanderGeneral->SalMessageBox(HWindow,
-                                         LoadStr(IDS_CAPTURECANCELED), LoadStr(IDS_PLUGINNAME),
+                                         LoadStrU8(IDS_CAPTURECANCELED), LoadStrU8(IDS_PLUGINNAME),
                                          MB_ICONINFORMATION | MB_OK);
 
         CanHideCursor = oldCanHideCursor;
@@ -5452,7 +5452,7 @@ LRESULT CRendererWindow::OnCommand(WPARAM wParam, LPARAM lParam, BOOL* closingVi
         //          ScreenToClient(HWindow, &pos);
         //          GetClientRect(HWindow, &rc);
         //          rgb = GetPixel(dc, pos.x, pos.y);
-        //          _stprintf(toolTipText, LoadStr(G.PipetteInHex ? IDS_RGB_HEX : IDS_RGB),
+        //          _stprintf(toolTipText, LoadStrU8(G.PipetteInHex ? IDS_RGB_HEX : IDS_RGB),
         //           GetRValue(rgb), GetGValue(rgb), GetBValue(rgb));
         //          show = PtInRect(&rc, pos) ? SW_SHOW : SW_HIDE;
         //          ClientToScreen(HWindow, &pos);
@@ -5460,7 +5460,7 @@ LRESULT CRendererWindow::OnCommand(WPARAM wParam, LPARAM lParam, BOOL* closingVi
         //          GetTextExtentPoint32(dc, toolTipText, _tcslen(toolTipText), &size);
         //          ReleaseDC(HWindow, dc);
 
-        PipWindow = CreateWindow(TIP_WINDOW_CLASSNAME, _T(""), WS_POPUP,
+        PipWindow = SalCreateWindowExU8(0, TIP_WINDOW_CLASSNAME, "", WS_POPUP,
                                  pos.x + 2, pos.y + 2, /*size.cx+*/ 7, /*size.cy+*/ 3,
                                  HWindow, NULL, DLLInstance, (LPVOID)toolTipText); //lParam
         ShowWindow(PipWindow, SW_SHOW /*show*/);
@@ -5545,7 +5545,7 @@ LRESULT CRendererWindow::OnCommand(WPARAM wParam, LPARAM lParam, BOOL* closingVi
                 if (code != PVC_OK)
                 {
                     SalamanderGeneral->SalMessageBox(HWindow, PVW32DLL.PVGetErrorText(code),
-                                                     LoadStr(IDS_ERROR_CALLING_PVW32_DLL), MB_ICONEXCLAMATION);
+                                                     LoadStrU8(IDS_ERROR_CALLING_PVW32_DLL), MB_ICONEXCLAMATION);
                 }
                 InvalidateCage(&SelectRect);
                 FreeComment();
@@ -5559,8 +5559,8 @@ LRESULT CRendererWindow::OnCommand(WPARAM wParam, LPARAM lParam, BOOL* closingVi
             }
             else
             {
-                SalamanderGeneral->SalMessageBox(HWindow, LoadStr(IDS_SELECT_REGION),
-                                                 LoadStr(IDS_PLUGINNAME), MB_ICONSTOP);
+                SalamanderGeneral->SalMessageBox(HWindow, LoadStrU8(IDS_SELECT_REGION),
+                                                 LoadStrU8(IDS_PLUGINNAME), MB_ICONSTOP);
             }
         }
         return 0;

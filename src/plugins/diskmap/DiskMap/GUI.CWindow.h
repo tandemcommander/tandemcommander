@@ -20,7 +20,7 @@ protected:
 
     HWND MyCreateWindow(DWORD dwExStyle, LPCTSTR lpClassName, LPCTSTR lpWindowName, DWORD dwStyle, int x, int y, int nWidth, int nHeight, HMENU hMenu)
     {
-        return CreateWindowEx(
+        return SalCreateWindowExU8(
             dwExStyle,
             lpClassName,
             lpWindowName,

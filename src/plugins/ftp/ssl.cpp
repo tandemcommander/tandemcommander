@@ -362,7 +362,7 @@ static bool ViewCertificate(HWND hParent, BYTE* pCertData, int CertDataLen, BYTE
     if (!pCertContext)
     {
         const char* errStr = SalamanderGeneral->GetErrorText(GetLastError());
-        SalamanderGeneral->SalMessageBox(hParent, errStr, LoadStr(IDS_FTPPLUGINTITLE), MB_OK | MB_ICONSTOP);
+        SalamanderGeneral->SalMessageBox(hParent, errStr, LoadStrU8(IDS_FTPPLUGINTITLE), MB_OK | MB_ICONSTOP);
         return false;
     }
 
@@ -391,7 +391,7 @@ static bool ViewCertificate(HWND hParent, BYTE* pCertData, int CertDataLen, BYTE
             CertFreeCertificateContext(pCertContext);
             if (hCertStore)
                 CertCloseStore(hCertStore, CERT_CLOSE_STORE_FORCE_FLAG);
-            SalamanderGeneral->SalMessageBox(hParent, errStr, LoadStr(IDS_FTPPLUGINTITLE), MB_OK | MB_ICONSTOP);
+            SalamanderGeneral->SalMessageBox(hParent, errStr, LoadStrU8(IDS_FTPPLUGINTITLE), MB_OK | MB_ICONSTOP);
             return false;
         }
     }
@@ -915,7 +915,7 @@ INT_PTR CCertificateErrDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lPara
             free(errorStrW);
         }
         else
-            SetDlgItemText(HWindow, IDT_CERTIFICATE_ERROR, ErrorStr);
+            SalSetDlgItemTextU8(HWindow, IDT_CERTIFICATE_ERROR, ErrorStr);
         break;
     }
     case WM_COMMAND:

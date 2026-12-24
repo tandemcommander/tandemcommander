@@ -379,7 +379,7 @@ protected:
             HFONT hfold = SelectFont(refDC, hfnormal);
 
             SIZE sz;
-            GetTextExtentPoint32(refDC, TEXT("..."), 3, &sz); //obtain the width of "..." and character height
+            SalGetTextExtentPoint32U8(refDC, TEXT("..."), 3, &sz); //obtain the width of "..." and character height
             titleheight = sz.cy + 5;
 
             SelectFont(refDC, hfold);

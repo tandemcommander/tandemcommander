@@ -430,7 +430,7 @@ BOOL InitDialogs()
 
     if (!InitializeWinLib("FILECOMP", DLLInstance))
         return FALSE;
-    SetWinLibStrings(LoadStr(IDS_INVALIDNUMBER), LoadStr(IDS_PLUGINNAME));
+    SetWinLibStrings(LoadStrU8(IDS_INVALIDNUMBER), LoadStrU8(IDS_PLUGINNAME));
     SetupWinLibHelp(HTMLHelpCallback);
     SetupWinLibTheme(SG); // feature 036: dark theme for WinLib dialogs
     if (!CWindow::RegisterUniversalClass(

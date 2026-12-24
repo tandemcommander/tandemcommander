@@ -41,9 +41,9 @@ BOOL WINAPI DllMain(HINSTANCE hinstDLL, DWORD fdwReason, LPVOID lpvReserved)
 // ---------------------------------------------------------------------------
 // strings
 
-char* LoadStr(int resID)
+const char* LoadStrU8(int resID)
 {
-    return SalamanderGeneral->LoadStr(HLanguage, resID);
+    return SplLoadStrU8(SalamanderGeneral, HLanguage, resID);
 }
 
 static SRWLOCK GcStrLock = SRWLOCK_INIT;
@@ -401,7 +401,7 @@ CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbs
 
     if (SalamanderVersion < LAST_VERSION_OF_SALAMANDER)
     {
-        MessageBoxA(salamander->GetParentWindow(), REQUIRE_LAST_VERSION_OF_SALAMANDER, PluginNameEN, MB_OK | MB_ICONERROR);
+        SalWinMessageBoxU8(salamander->GetParentWindow(), REQUIRE_LAST_VERSION_OF_SALAMANDER, PluginNameEN, MB_OK | MB_ICONERROR);
         return NULL;
     }
 
@@ -416,10 +416,10 @@ CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbs
 
     // 452: no help file (no SetHelpFileName): Help > Git Documentation names Git's own
 
-    salamander->SetBasicPluginData(LoadStr(IDS_PLUGINNAME), FUNCTION_CONFIGURATION | FUNCTION_LOADSAVECONFIGURATION,
-                                   VERSINFO_VERSION_NO_PLATFORM, VERSINFO_COPYRIGHT, LoadStr(IDS_PLUGIN_DESCRIPTION),
+    salamander->SetBasicPluginData(LoadStrU8(IDS_PLUGINNAME), FUNCTION_CONFIGURATION | FUNCTION_LOADSAVECONFIGURATION,
+                                   VERSINFO_VERSION_NO_PLATFORM, VERSINFO_COPYRIGHT, LoadStrU8(IDS_PLUGIN_DESCRIPTION),
                                    "GITCLIENT", NULL, NULL);
-    salamander->SetPluginHomePageURL(LoadStr(IDS_PLUGIN_HOME));
+    salamander->SetPluginHomePageURL(LoadStrU8(IDS_PLUGIN_HOME));
     return &PluginInterface;
 }
 
@@ -541,14 +541,14 @@ MENU_TEMPLATE_ITEM PluginMenu[] =
 };
 */
     // Ctrl+Shift+G: free since the browser-like Go to Shortcut moved to Ctrl+Shift+L (449)
-    salamander->AddMenuItem(0, LoadStr(IDS_PM_OPEN), SALHOTKEY('G', HOTKEYF_CONTROL | HOTKEYF_SHIFT), GC_MENUCMD_OPEN, FALSE,
+    salamander->AddMenuItem(0, LoadStrU8(IDS_PM_OPEN), SALHOTKEY('G', HOTKEYF_CONTROL | HOTKEYF_SHIFT), GC_MENUCMD_OPEN, FALSE,
                             MENU_EVENT_TRUE, MENU_EVENT_TRUE, MENU_SKILLLEVEL_ALL);
-    salamander->AddMenuItem(-1, LoadStr(IDS_PM_OPENREPO), 0, GC_MENUCMD_OPENNEW, FALSE, MENU_EVENT_TRUE, MENU_EVENT_TRUE,
+    salamander->AddMenuItem(-1, LoadStrU8(IDS_PM_OPENREPO), 0, GC_MENUCMD_OPENNEW, FALSE, MENU_EVENT_TRUE, MENU_EVENT_TRUE,
                             MENU_SKILLLEVEL_ALL);
     salamander->AddMenuItem(-1, NULL, 0, 0, FALSE, 0, 0, MENU_SKILLLEVEL_ALL);
-    salamander->AddMenuItem(-1, LoadStr(IDS_PM_CLONE), 0, GC_MENUCMD_CLONE, FALSE, MENU_EVENT_TRUE, MENU_EVENT_TRUE,
+    salamander->AddMenuItem(-1, LoadStrU8(IDS_PM_CLONE), 0, GC_MENUCMD_CLONE, FALSE, MENU_EVENT_TRUE, MENU_EVENT_TRUE,
                             MENU_SKILLLEVEL_ALL);
-    salamander->AddMenuItem(-1, LoadStr(IDS_PM_INIT), 0, GC_MENUCMD_INIT, FALSE, MENU_EVENT_TRUE, MENU_EVENT_TRUE,
+    salamander->AddMenuItem(-1, LoadStrU8(IDS_PM_INIT), 0, GC_MENUCMD_INIT, FALSE, MENU_EVENT_TRUE, MENU_EVENT_TRUE,
                             MENU_SKILLLEVEL_ALL);
 
     HBITMAP hBmp = (HBITMAP)HANDLES(LoadImageW(DLLInstance, MAKEINTRESOURCEW(IDB_PLUGINICO), IMAGE_BITMAP, 16, 16, LR_DEFAULTCOLOR));

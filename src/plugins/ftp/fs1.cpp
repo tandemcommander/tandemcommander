@@ -60,7 +60,7 @@ BOOL InitFS()
         return FALSE;
     SetupWinLibHelp(HTMLHelpCallback);
     SetupWinLibTheme(SalamanderGeneral); // feature 036: dark theme for WinLib dialogs
-    SetWinLibStrings(LoadStr(IDS_INVALIDNUMBER), LoadStr(IDS_FTPPLUGINTITLE));
+    SetWinLibStrings(LoadStrU8(IDS_INVALIDNUMBER), LoadStrU8(IDS_FTPPLUGINTITLE));
 
     AtomObject2 = GlobalAddAtom("object handle2"); // atom for CSetWaitCursorWindow
     if (AtomObject2 == 0)
@@ -187,7 +187,7 @@ void ReleaseFS()
         FTPDiskThread->Terminate();
         GetAsyncKeyState(VK_ESCAPE); // initialize GetAsyncKeyState - see help
         HWND waitWndParent = SalamanderGeneral->GetMsgBoxParent();
-        SalamanderGeneral->CreateSafeWaitWindow(LoadStr(IDS_CLOSINGDISKTHREAD), LoadStr(IDS_FTPPLUGINTITLE),
+        SalamanderGeneral->CreateSafeWaitWindow(LoadStrU8(IDS_CLOSINGDISKTHREAD), LoadStrU8(IDS_FTPPLUGINTITLE),
                                                 2000, TRUE, waitWndParent);
         while (1)
         {
@@ -202,8 +202,8 @@ void ReleaseFS()
 
                 SalamanderGeneral->ShowSafeWaitWindow(FALSE);
                 if (SalamanderGeneral->SalMessageBox(SalamanderGeneral->GetMsgBoxParent(),
-                                                     LoadStr(IDS_CANCELDISKTHREAD),
-                                                     LoadStr(IDS_FTPPLUGINTITLE),
+                                                     LoadStrU8(IDS_CANCELDISKTHREAD),
+                                                     LoadStrU8(IDS_FTPPLUGINTITLE),
                                                      MB_YESNO | MSGBOXEX_ESCAPEENABLED |
                                                          MB_ICONQUESTION) == IDYES)
                 {
@@ -606,8 +606,8 @@ void CPluginInterfaceForFS::ExecuteChangeDrivePostCommand(int panel, int postCmd
             GlobalShowLogUID = fs->GetLogUID();
             if (GlobalShowLogUID == -1 || !Logs.HasLogWithUID(GlobalShowLogUID))
             {
-                SalamanderGeneral->ShowMessageBox(LoadStr(IDS_FSHAVENOLOG),
-                                                  LoadStr(IDS_FTPERRORTITLE), MSGBOX_ERROR);
+                SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_FSHAVENOLOG),
+                                                  LoadStrU8(IDS_FTPERRORTITLE), MSGBOX_ERROR);
             }
             else                                                              // open the Logs window with the selected log GlobalShowLogUID
                 SalamanderGeneral->PostMenuExtCommand(FTPCMD_SHOWLOGS, TRUE); // will run later in "sal-idle"
@@ -701,7 +701,7 @@ void CPluginInterfaceForFS::ExecuteOnFS(int panel, CPluginFSInterfaceAbstract* p
                 !FTPServerPathFits(fs->IsFTPS(), fs->User, fs->Host, fs->Port, newPath) ||
                 !fs->MakeUserPart(newUserPart, FTP_USERPART_SIZE, newPath))
             {
-                SalamanderGeneral->ShowMessageBox(LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_FTPERRORTITLE), MSGBOX_ERROR);
+                SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_TOOLONGPATH), LoadStrU8(IDS_FTPERRORTITLE), MSGBOX_ERROR);
             }
             else
             {

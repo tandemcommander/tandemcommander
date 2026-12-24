@@ -67,13 +67,13 @@ const char* err(DWORD error);
     (EnterMessagesModul(), __Handles.__MessagesStrStream << __FILE__ << " " << __LINE__ << ":\n\n" \
                                                          << str, \
      __Handles.__Messages) \
-        .MessageBox(((parent) == NULL) ? __MessagesParent : (parent), __MessagesStringBuf.c_str(), __MessagesTitle, (buttons))
+        .ShowBox(((parent) == NULL) ? __MessagesParent : (parent), __MessagesStringBuf.c_str(), __MessagesTitle, (buttons))
 
 #define MESSAGE_T(str, buttons) \
     (EnterMessagesModul(), __Handles.__MessagesStrStream << __FILE__ << " " << __LINE__ << ":\n\n" \
                                                          << str, \
      __Handles.__Messages) \
-        .MessageBoxT(__MessagesStringBuf.c_str(), \
+        .ShowBoxT(__MessagesStringBuf.c_str(), \
                      __MessagesTitle, (buttons))
 
 /** zobrazi messagebox se zadanym textem a ikonou chyby, neni v novem
@@ -134,11 +134,12 @@ struct C__MessageBoxData
 int CALLBACK __MessagesMessageBoxThreadF(C__MessageBoxData* data)
 { // nesmi cekat na odezvu volajiciho threadu, protoze ten nebude reagovat
     // proto je parent==NULL -> zadne disablovani oken atd.
+#pragma warning(suppress : 4995) // code-page call: a developer message in English
     data->Return = MessageBox(NULL, data->Text, data->Caption, data->Type | MB_SETFOREGROUND);
     return 0;
 }
 
-int C__Messages::MessageBoxT(LPCTSTR lpText, LPCTSTR lpCaption, UINT uType)
+int C__Messages::ShowBoxT(LPCTSTR lpText, LPCTSTR lpCaption, UINT uType)
 {
     __Handles.__MessagesStrStream.flush(); // flushnuti do bufferu (v lpText)
 
@@ -176,7 +177,7 @@ int C__Messages::MessageBoxT(LPCTSTR lpText, LPCTSTR lpCaption, UINT uType)
     return data.Return;
 }
 
-int C__Messages::MessageBox(HWND hWnd, LPCTSTR lpText, LPCTSTR lpCaption, UINT uType)
+int C__Messages::ShowBox(HWND hWnd, LPCTSTR lpText, LPCTSTR lpCaption, UINT uType)
 {
     __Handles.__MessagesStrStream.flush(); // flushnuti do bufferu (v lpText)
 
@@ -191,6 +192,7 @@ int C__Messages::MessageBox(HWND hWnd, LPCTSTR lpText, LPCTSTR lpCaption, UINT u
 
     if (!IsWindow(hWnd))
         hWnd = NULL;
+#pragma warning(suppress : 4995) // code-page call: a developer message in English
     int ret = ::MessageBox(hWnd, txt, lpCaption, uType);
 
     if (message != NULL)
@@ -221,6 +223,7 @@ const char* err(DWORD error)
 {
     wsprintf(__ErrorBuffer, "(%d) ", error);
     int len = (int)strlen(__ErrorBuffer);
+#pragma warning(suppress : 4995) // code-page call: the text of a developer message
     FormatMessage(SAL_FM_SYSTEM_FLAGS, // feature 180: texts with inserts too
                   NULL,
                   error,

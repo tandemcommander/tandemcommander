@@ -65,7 +65,7 @@ void HistoryComboBox(HWND hWindow, CTransferInfo& ti, int ctrlID, char* Text,
             if (!whole)
             {
                 Text[0] = 0;
-                SalGeneral->SalMessageBox(hWindow, LoadStr(IDS_TEXTTOOLONG), LoadStr(IDS_PLUGINNAME),
+                SalGeneral->SalMessageBox(hWindow, LoadStrU8(IDS_TEXTTOOLONG), LoadStrU8(IDS_PLUGINNAME),
                                           MB_OK | MB_ICONEXCLAMATION);
                 ti.ErrorOn(ctrlID);
                 return;
@@ -185,7 +185,7 @@ void CGoToDialog::Transfer(CTransferInfo& ti)
         if (ti.Type == ttDataToWindow)
         {
             wsprintf(buff, _T("%d"), (*pRecord) + 1);
-            SendMessage(hWnd, WM_SETTEXT, 0, (LPARAM)buff);
+            SalSendTextU8(hWnd, WM_SETTEXT, 0, buff);
         }
         else
         {
@@ -280,7 +280,7 @@ void CCSVOptionsDialog::MyTransfer(CTransferInfo& ti, CCSVConfig* cfg)
             buff[0] = cfg->ValueSeparatorChar;
             buff[1] = 0;
             SendMessageA(sepEdit, EM_LIMITTEXT, 1, 0);
-            SendMessageA(sepEdit, WM_SETTEXT, 0, (LPARAM)buff);
+            SendMessageA(sepEdit, WM_SETTEXT, 0, (LPARAM)buff); // code-page text: one byte of the file's code page
             SendMessageA(sepEdit, EM_SETSEL, 0, -1); // as EditLine did
         }
         else
@@ -293,7 +293,7 @@ void CCSVOptionsDialog::MyTransfer(CTransferInfo& ti, CCSVConfig* cfg)
             {
                 if (cfg->ValueSeparator == 5) // "Other" is chosen: the separator it names is refused
                 {
-                    SalGeneral->SalMessageBox(HWindow, LoadStr(IDS_TEXTTOOLONG), LoadStr(IDS_PLUGINNAME),
+                    SalGeneral->SalMessageBox(HWindow, LoadStrU8(IDS_TEXTTOOLONG), LoadStrU8(IDS_PLUGINNAME),
                                               MB_OK | MB_ICONEXCLAMATION);
                     ti.ErrorOn(IDE_CSV_OTHER);
                     return;
@@ -438,11 +438,11 @@ void CConfigurationDialog::SetFontText()
     HDC hDC = GetDC(HWindow);
     SendMessage(hEdit, WM_SETFONT, (WPARAM)HFont, MAKELPARAM(TRUE, 0));
     char buf[LF_FACESIZE + 200];
-    _snprintf_s(buf, _TRUNCATE, LoadStr(IDS_FONTDESCRIPTION),
+    _snprintf_s(buf, _TRUNCATE, LoadStrU8(IDS_FONTDESCRIPTION),
                 MulDiv(-oldHeight, 72, GetDeviceCaps(hDC, LOGPIXELSY)),
                 logFont.lfFaceName,
-                LoadStr(UseCustomFont ? IDS_CUSTOMFONT : IDS_DEFAULTFONT));
-    SetWindowText(hEdit, buf);
+                LoadStrU8(UseCustomFont ? IDS_CUSTOMFONT : IDS_DEFAULTFONT));
+    SalSetWindowTextU8(hEdit, buf);
     ReleaseDC(HWindow, hDC);
 }
 
@@ -477,8 +477,8 @@ MENU_TEMPLATE_ITEM ConfigurationDialogMenu[] =
 */
             HMENU hMenu = CreatePopupMenu();
             BOOL cstFont = UseCustomFont;
-            InsertMenu(hMenu, 0xFFFFFFFF, cstFont ? 0 : MF_CHECKED | MF_BYCOMMAND | MF_STRING, 1, LoadStr(IDS_USEDEFAULTFONT));
-            InsertMenu(hMenu, 0xFFFFFFFF, cstFont ? MF_CHECKED : 0 | MF_BYCOMMAND | MF_STRING, 2, LoadStr(IDS_USECUSTOMFONT));
+            SalInsertMenuU8(hMenu, 0xFFFFFFFF, cstFont ? 0 : MF_CHECKED | MF_BYCOMMAND | MF_STRING, 1, LoadStrU8(IDS_USEDEFAULTFONT));
+            SalInsertMenuU8(hMenu, 0xFFFFFFFF, cstFont ? MF_CHECKED : 0 | MF_BYCOMMAND | MF_STRING, 2, LoadStrU8(IDS_USECUSTOMFONT));
 
             TPMPARAMS tpmPar;
             tpmPar.cbSize = sizeof(tpmPar);
@@ -546,7 +546,7 @@ void CColumnsDialog::SetLVTexts(int index)
     // name
     if (!Renderer->Database.GetIsUnicode())
     {
-        ListView_SetItemText(HListView, index, 0, column->Name);
+        SalListViewSetItemTextU8(HListView, index, 0, column->Name);
     }
     else
     {
@@ -554,7 +554,7 @@ void CColumnsDialog::SetLVTexts(int index)
     }
 
     // type
-    ListView_SetItemText(HListView, index, 1, column->Type);
+    SalListViewSetItemTextU8(HListView, index, 1, column->Type);
 
     // len - handed over as UTF-16 (feature 522), the program's text is UTF-8 (feature 527)
     WCHAR lenW[SAL_SHORTTEXT_U8];
@@ -573,7 +573,7 @@ void CColumnsDialog::SetLVTexts(int index)
     if (column->Decimals != -1)
         sprintf(buff, "%d", column->Decimals);
     // encoding-check: allow utf8-to-legacy-sink - a number printed with %d - ASCII (255)
-    ListView_SetItemText(HListView, index, 3, buff);
+    SalListViewSetItemTextU8(HListView, index, 3, buff);
 
     // visibility
     UINT state = INDEXTOSTATEIMAGEMASK((column->Visible ? 2 : 1));
@@ -595,7 +595,7 @@ void CColumnsDialog::Transfer(CTransferInfo& ti)
             lvi.iSubItem = 0;
             lvi.state = 0;
             lvi.pszText = emptyBuff;
-            ListView_InsertItem(HListView, &lvi);
+            SalListViewInsertItemU8(HListView, &lvi);
 
             SetLVTexts(i);
         }
@@ -628,7 +628,7 @@ void CColumnsDialog::Validate(CTransferInfo& ti)
     }
     if (!visible)
     {
-        SalGeneral->SalMessageBox(HWindow, LoadStr(IDS_NOVISIBLE_FIELD), LoadStr(IDS_PLUGINNAME),
+        SalGeneral->SalMessageBox(HWindow, LoadStrU8(IDS_NOVISIBLE_FIELD), LoadStrU8(IDS_PLUGINNAME),
                                   MB_OK | MB_ICONEXCLAMATION);
         ti.ErrorOn(IDC_COL_LV);
     }
@@ -719,29 +719,29 @@ CColumnsDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         // populate the list view with the Name column
         LVCOLUMN lvc;
         lvc.mask = LVCF_TEXT | LVCF_WIDTH | LVCF_FMT;
-        lvc.pszText = LoadStr(IDS_COLUMNS_NAME);
+        lvc.pszText = (char*)LoadStrU8(IDS_COLUMNS_NAME);
         lvc.cx = r.right - 2 * colWidth - (int)(colWidth / 1.4) - GetSystemMetrics(SM_CXVSCROLL);
         lvc.fmt = LVCFMT_LEFT;
         lvc.iSubItem = 0;
-        ListView_InsertColumn(HListView, 0, &lvc);
+        SalListViewInsertColumnU8(HListView, 0, &lvc);
 
         lvc.mask |= LVCF_SUBITEM;
-        lvc.pszText = LoadStr(IDS_COLUMNS_TYPE);
+        lvc.pszText = (char*)LoadStrU8(IDS_COLUMNS_TYPE);
         lvc.cx = colWidth;
         lvc.iSubItem = 1;
-        ListView_InsertColumn(HListView, 1, &lvc);
+        SalListViewInsertColumnU8(HListView, 1, &lvc);
 
         lvc.mask |= LVCF_SUBITEM;
-        lvc.pszText = LoadStr(IDS_COLUMNS_LENGTH);
+        lvc.pszText = (char*)LoadStrU8(IDS_COLUMNS_LENGTH);
         lvc.cx = colWidth;
         lvc.iSubItem = 2;
-        ListView_InsertColumn(HListView, 2, &lvc);
+        SalListViewInsertColumnU8(HListView, 2, &lvc);
 
         lvc.mask |= LVCF_SUBITEM;
-        lvc.pszText = LoadStr(IDS_COLUMNS_DECIMALS);
+        lvc.pszText = (char*)LoadStrU8(IDS_COLUMNS_DECIMALS);
         lvc.cx = (int)(colWidth / 1.4);
         lvc.iSubItem = 3;
-        ListView_InsertColumn(HListView, 3, &lvc);
+        SalListViewInsertColumnU8(HListView, 3, &lvc);
         GetClientRect(HWindow, &r);
         MinDlgW = PrevDlgW = r.right;
         MinDlgH = PrevDlgH = r.bottom;
@@ -894,7 +894,7 @@ void CFindDialog::Transfer(CTransferInfo& ti)
           }
           strcpy(buf, hexBuf);
         }
-        SendMessage(GetDlgItem(HWindow, IDC_FINDTEXT), WM_SETTEXT, 0, (LPARAM)buf);
+        SalSendTextU8(GetDlgItem(HWindow, IDC_FINDTEXT), WM_SETTEXT, 0, buf);
       }
     }
   }

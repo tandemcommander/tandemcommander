@@ -44,7 +44,7 @@ public:
     CSendCmdUserIfaceWaitWnd(HWND parent) : WaitWnd(parent, TRUE) {}
 
     virtual void Init(HWND parent, const char* logCmd, const char* waitWndText);
-    virtual void BeforeAborting() { WaitWnd.SetText(LoadStr(IDS_ABORTINGCOMMAND)); }
+    virtual void BeforeAborting() { WaitWnd.SetText(LoadStrU8(IDS_ABORTINGCOMMAND)); }
     virtual void AfterWrite(BOOL aborting, DWORD showTime) { WaitWnd.Create(showTime); }
     virtual BOOL GetWindowClosePressed() { return WaitWnd.GetWindowClosePressed(); }
     virtual BOOL HandleESC(HWND parent, BOOL isSend, BOOL allowCmdAbort);
@@ -88,8 +88,8 @@ BOOL CSendCmdUserIfaceWaitWnd::HandleESC(HWND parent, BOOL isSend, BOOL allowCmd
 {
     WaitWnd.Show(FALSE);
     BOOL esc = SalamanderGeneral->SalMessageBox(parent,
-                                                LoadStr(isSend ? (allowCmdAbort ? IDS_SENDCOMMANDESC : IDS_SENDCOMMANDESC2) : IDS_ABORTCOMMANDESC),
-                                                LoadStr(IDS_FTPPLUGINTITLE),
+                                                LoadStrU8(isSend ? (allowCmdAbort ? IDS_SENDCOMMANDESC : IDS_SENDCOMMANDESC2) : IDS_ABORTCOMMANDESC),
+                                                LoadStrU8(IDS_FTPPLUGINTITLE),
                                                 MB_YESNO | MSGBOXEX_ESCAPEENABLED | MB_ICONQUESTION) == IDYES;
     if (!esc)
     {
@@ -335,7 +335,7 @@ BOOL CControlConnectionSocket::SendFTPCommand(HWND parent, const char* ftpCmd, c
                                 state = sfcsDone;
                                 isCanceled = TRUE;
                                 allBytesWritten = TRUE;                                               // no longer important now, the socket will be closed
-                                Logs.LogMessage(logUID, LoadStr(IDS_LOGMSGACTIONCANCELED), -1, TRUE); // ESC (cancel) to the log
+                                Logs.LogMessage(logUID, LoadStrU8(IDS_LOGMSGACTIONCANCELED), -1, TRUE); // ESC (cancel) to the log
                             }
                         }
                         break;
@@ -661,7 +661,7 @@ BOOL CControlConnectionSocket::SendFTPCommand(HWND parent, const char* ftpCmd, c
             if (canRetry == NULL || donotRetry) // "retry" is not possible or useful
             {
                 *s = 0;
-                SalamanderGeneral->SalMessageBox(parent, buf, LoadStr(IDS_FTPERRORTITLE),
+                SalamanderGeneral->SalMessageBox(parent, buf, LoadStrU8(IDS_FTPERRORTITLE),
                                                  MB_OK | MB_ICONEXCLAMATION);
             }
             else
@@ -695,7 +695,7 @@ BOOL CControlConnectionSocket::SendFTPCommand(HWND parent, const char* ftpCmd, c
                 char msg[500 + 3 * 300];
                 _snprintf_s(msg, _TRUNCATE, LoadStrU8(opFatalErrorTextID), CFTPU8Piece(e).Text);
                 SplU8TrimTornTail(msg);
-                SalamanderGeneral->SalMessageBox(parent, msg, LoadStr(IDS_FTPERRORTITLE),
+                SalamanderGeneral->SalMessageBox(parent, msg, LoadStrU8(IDS_FTPERRORTITLE),
                                                  MB_OK | MB_ICONEXCLAMATION);
             }
             else
@@ -826,14 +826,14 @@ BOOL CControlConnectionSocket::GetCurrentWorkingPath(HWND parent, char* path, in
                 CloseSocket(NULL); // close the socket (if it is open); the system will attempt a "graceful" shutdown (we will not learn the result)
                 Logs.SetIsConnected(logUID, IsConnected());
                 Logs.RefreshListOfLogsInLogsDlg(); // "connection inactive" notification
-                Logs.LogMessage(logUID, LoadStr(IDS_LOGMSGFATALERROR), -1, TRUE);
+                Logs.LogMessage(logUID, LoadStrU8(IDS_LOGMSGFATALERROR), -1, TRUE);
 
                 ReleaseKeepAlive(); // on error release keep-alive (cannot be used without an established connection)
 
                 // feature 134: the reply (any encoding) as UTF-8 in a UTF-8 sentence; bounded
                 _snprintf_s(errBuf, _TRUNCATE, LoadStrU8(IDS_GETCURWORKPATHERROR), CFTPU8Piece(replyBuf).Text);
                 SplU8TrimTornTail(errBuf);
-                SalamanderGeneral->SalMessageBox(parent, errBuf, LoadStr(IDS_FTPERRORTITLE),
+                SalamanderGeneral->SalMessageBox(parent, errBuf, LoadStrU8(IDS_FTPERRORTITLE),
                                                  MB_OK | MB_ICONEXCLAMATION);
             }
         }
@@ -993,7 +993,7 @@ BOOL CControlConnectionSocket::SendChangeWorkingPath(BOOL notInPanel, BOOL leftP
                 CloseSocket(NULL); // close the socket (if it is open); the system will attempt a "graceful" shutdown (we will not learn the result)
                 Logs.SetIsConnected(logUID, IsConnected());
                 Logs.RefreshListOfLogsInLogsDlg(); // "connection inactive" notification
-                Logs.LogMessage(logUID, LoadStr(IDS_LOGMSGFATALERROR2), -1, TRUE);
+                Logs.LogMessage(logUID, LoadStrU8(IDS_LOGMSGFATALERROR2), -1, TRUE);
 
                 ReleaseKeepAlive(); // on error release keep-alive (cannot be used without an established connection)
 
@@ -1228,7 +1228,7 @@ BOOL CControlConnectionSocket::ChangeWorkingPath(BOOL notInPanel, BOOL leftPanel
             }
             if (!ret || mode == 2)
             {
-                SalamanderGeneral->SalMessageBox(parent, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_FTPERRORTITLE),
+                SalamanderGeneral->SalMessageBox(parent, LoadStrU8(IDS_TOOLONGPATH), LoadStrU8(IDS_FTPERRORTITLE),
                                                  MB_OK | MB_ICONEXCLAMATION);
             }
             if (!ret)
@@ -1455,7 +1455,7 @@ BOOL CControlConnectionSocket::ChangeWorkingPath(BOOL notInPanel, BOOL leftPanel
                 *totalAttemptNum = attemptNum;
             if (errBuf[0] != 0) // if we have an error message, display it here
             {
-                SalamanderGeneral->SalMessageBox(parent, errBuf, LoadStr(IDS_FTPERRORTITLE),
+                SalamanderGeneral->SalMessageBox(parent, errBuf, LoadStrU8(IDS_FTPERRORTITLE),
                                                  MB_OK | MB_ICONEXCLAMATION);
             }
         }
@@ -1571,9 +1571,9 @@ void CControlConnectionSocket::GiveConnectionToWorker(CFTPWorker* newWorker, HWN
                 ResetBuffersAndEvents(); // clear the event queue (it should contain only ccsevNewBytesRead)
 
                 // inform the log that the "control connection" has been handed to the worker (and is thus "inactive")
-                Logs.LogMessage(logUID, LoadStr(IDS_LOGMSGCONINWORKER), -1, TRUE);
+                Logs.LogMessage(logUID, LoadStrU8(IDS_LOGMSGCONINWORKER), -1, TRUE);
                 Logs.SetIsConnected(logUID, IsConnected());
-                Logs.LogMessage(workerLogUID, LoadStr(IDS_LOGMSGWORKERUSECON), -1, TRUE);
+                Logs.LogMessage(workerLogUID, LoadStrU8(IDS_LOGMSGWORKERUSECON), -1, TRUE);
                 Logs.SetIsConnected(workerLogUID, newWorker->IsConnected());
                 Logs.RefreshListOfLogsInLogsDlg();
             }
@@ -1644,9 +1644,9 @@ void CControlConnectionSocket::GetConnectionFromWorker(CFTPWorker* workerWithCon
             workerWithCon->ResetBuffersAndEvents(); // clear the event queue (it should contain only ccsevNewBytesRead)
 
             // inform the log that the "control connection" has been taken from the worker (and is therefore "active" again)
-            Logs.LogMessage(logUID, LoadStr(IDS_LOGMSGCONFROMWORKER), -1, TRUE);
+            Logs.LogMessage(logUID, LoadStrU8(IDS_LOGMSGCONFROMWORKER), -1, TRUE);
             Logs.SetIsConnected(logUID, IsConnected());
-            Logs.LogMessage(workerLogUID, LoadStr(IDS_LOGMSGWORKERRETCON), -1, TRUE);
+            Logs.LogMessage(workerLogUID, LoadStrU8(IDS_LOGMSGWORKERRETCON), -1, TRUE);
             Logs.SetIsConnected(workerLogUID, workerWithCon->IsConnected());
             Logs.RefreshListOfLogsInLogsDlg(); // "connection active" notification
         }

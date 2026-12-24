@@ -44,8 +44,8 @@ void CRendererWindow::PaintTopMargin(HDC hDC, HRGN hUpdateRgn, const RECT* clipR
             SelectClipRgn(hDC, hUpdateRgn);
             r.left = x;
             r.right = x + RowHeight - 1;
-            ExtTextOut(hDC, x + LeftTextMargin, TopTextMargin, ETO_OPAQUE,
-                       &r, "", 0, NULL);
+            ExtTextOutW(hDC, x + LeftTextMargin, TopTextMargin, ETO_OPAQUE,
+                       &r, NULL, 0, NULL);
             // draw separator lines
             MoveToEx(hDC, r.left, r.bottom, NULL);
             LineTo(hDC, r.right, r.bottom);
@@ -98,8 +98,8 @@ void CRendererWindow::PaintTopMargin(HDC hDC, HRGN hUpdateRgn, const RECT* clipR
                             CodeCharacters(textBuffer, textLen);
                         }
 
-                        ExtTextOutA(hDC, x + LeftTextMargin, TopTextMargin, ETO_OPAQUE,
-                                    &r, textBuffer, (UINT)textLen, NULL);
+#pragma warning(suppress : 4995) // code-page call: a column name of the database, read in the code page of the file
+                        ExtTextOutA(hDC, x + LeftTextMargin, TopTextMargin, ETO_OPAQUE, &r, textBuffer, (UINT)textLen, NULL);
                     }
                     else
                     {
@@ -134,7 +134,7 @@ void CRendererWindow::PaintTopMargin(HDC hDC, HRGN hUpdateRgn, const RECT* clipR
         r.right = Width;
         r.bottom++;
         SetBkColor(hDC, SalGeneral->GetThemeSysColor(COLOR_WINDOW));
-        ExtTextOut(hDC, 0, 0, ETO_OPAQUE, &r, "", 0, NULL);
+        ExtTextOutW(hDC, 0, 0, ETO_OPAQUE, &r, NULL, 0, NULL);
     }
 
     SelectObject(hDC, hOldPen);
@@ -189,7 +189,7 @@ void CRendererWindow::PaintBody(HDC hDC, HRGN hUpdateRgn, const RECT* clipRect, 
                     SelectClipRgn(hDC, hUpdateRgn);
                     r.left = 0;
                     r.right = RowHeight - 1;
-                    ExtTextOut(hDC, 0, r.top, ETO_OPAQUE, &r, "", 0, NULL);
+                    ExtTextOutW(hDC, 0, r.top, ETO_OPAQUE, &r, NULL, 0, NULL);
                     if (fetchedIndex != i)
                     {
                         if (!Database.FetchRecord(HWindow, i))
@@ -256,6 +256,7 @@ void CRendererWindow::PaintBody(HDC hDC, HRGN hUpdateRgn, const RECT* clipRect, 
                             SIZE sz;
                             LPCSTR text;
                             LPCWSTR textW;
+                            const char* uiText = NULL; // a text of the program (UTF-8), feature 546
 
                             if (!Database.GetIsUnicode())
                             {
@@ -270,7 +271,12 @@ void CRendererWindow::PaintBody(HDC hDC, HRGN hUpdateRgn, const RECT* clipRect, 
                                 }
 
                                 // measure the text width
-                                GetTextExtentPoint32A(hDC, textBuffer, (int)textLen, &sz);
+                                uiText = Database.GetCellUIText(column);
+                                if (uiText != NULL)
+                                    SalGetTextExtentPoint32U8(hDC, uiText, (int)strlen(uiText), &sz);
+                                else
+#pragma warning(suppress : 4995) // code-page call: a cell of the database, read in the code page of the file
+                                    GetTextExtentPoint32A(hDC, textBuffer, (int)textLen, &sz);
                             }
                             else
                             {
@@ -290,9 +296,11 @@ void CRendererWindow::PaintBody(HDC hDC, HRGN hUpdateRgn, const RECT* clipRect, 
                                 SetTextColor(hDC, selectionTextColor);
                                 inSelection = TRUE;
                             }
-                            if (!Database.GetIsUnicode())
-                                ExtTextOutA(hDC, x + LeftTextMargin + xOffset, r.top + TopTextMargin,
-                                            ETO_OPAQUE | ETO_CLIPPED, &r, textBuffer, (UINT)textLen, NULL);
+                            if (uiText != NULL)
+                                SalExtTextOutU8(hDC, x + LeftTextMargin + xOffset, r.top + TopTextMargin, ETO_OPAQUE | ETO_CLIPPED, &r, uiText, (UINT)strlen(uiText));
+                            else if (!Database.GetIsUnicode())
+#pragma warning(suppress : 4995) // code-page call: a cell of the database, read in the code page of the file
+                                ExtTextOutA(hDC, x + LeftTextMargin + xOffset, r.top + TopTextMargin, ETO_OPAQUE | ETO_CLIPPED, &r, textBuffer, (UINT)textLen, NULL);
                             else
                                 ExtTextOutW(hDC, x + LeftTextMargin + xOffset, r.top + TopTextMargin,
                                             ETO_OPAQUE | ETO_CLIPPED, &r, textW, (UINT)textLen, NULL);
@@ -340,7 +348,7 @@ void CRendererWindow::PaintBody(HDC hDC, HRGN hUpdateRgn, const RECT* clipRect, 
                 r2.left = x;
                 r2.right = Width;
                 r2.bottom++;
-                ExtTextOut(hDC, 0, 0, ETO_OPAQUE, &r2, "", 0, NULL);
+                ExtTextOutW(hDC, 0, 0, ETO_OPAQUE, &r2, NULL, 0, NULL);
             }
         }
 
@@ -358,7 +366,7 @@ void CRendererWindow::PaintBody(HDC hDC, HRGN hUpdateRgn, const RECT* clipRect, 
         r.left = 0;
         r.right = Width;
         r.bottom = Height;
-        ExtTextOut(hDC, 0, 0, ETO_OPAQUE, &r, "", 0, NULL);
+        ExtTextOutW(hDC, 0, 0, ETO_OPAQUE, &r, NULL, 0, NULL);
     }
 
     SelectObject(hDC, hOldPen);

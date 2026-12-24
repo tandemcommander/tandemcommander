@@ -138,7 +138,7 @@ void CConfigPageServers::MoveItem(HWND list, int fromIndex, int toIndex)
                 free(typeNameW);
             }
             else
-                SendMessage(list, LB_INSERTSTRING, toIndex, (LPARAM)typeName);
+                SalSendTextU8(list, LB_INSERTSTRING, toIndex, typeName);
             SendMessage(list, LB_SETTOPINDEX, topIndex, 0);
             SendMessage(list, LB_SETCURSEL, toIndex, 0);
             SendMessage(list, WM_SETREDRAW, TRUE, 0);
@@ -171,20 +171,14 @@ void CConfigPageServers::OnExportServer(CServerType* serverType)
     memset(&ofn, 0, sizeof(OPENFILENAME));
     ofn.lStructSize = sizeof(OPENFILENAME);
     ofn.hwndOwner = HWindow;
-    char* s = LoadStr(IDS_SRVTYPEFILEFILTER);
-    ofn.lpstrFilter = s;
-    while (*s != 0) // create a double-null-terminated list
-    {
-        if (*s == '|')
-            *s = 0;
-        s++;
-    }
+    char filter[1024];
+    ofn.lpstrFilter = SalFileFilterU8(LoadStrU8(IDS_SRVTYPEFILEFILTER), filter, _countof(filter));
     ofn.lpstrFile = fileName;
     ofn.nMaxFile = MAX_PATH;
     ofn.lpstrInitialDir = ImpExpInitDir;
     ofn.lpstrDefExt = "str";
     ofn.nFilterIndex = 1;
-    ofn.lpstrTitle = LoadStr(IDS_SRVTYPESAVEASTITLE);
+    ofn.lpstrTitle = LoadStrU8(IDS_SRVTYPESAVEASTITLE);
     ofn.Flags = OFN_PATHMUSTEXIST | OFN_LONGNAMES | OFN_NOCHANGEDIR | OFN_OVERWRITEPROMPT |
                 OFN_NOTESTFILECREATE | OFN_HIDEREADONLY;
 
@@ -196,7 +190,7 @@ void CConfigPageServers::OnExportServer(CServerType* serverType)
     {
         HCURSOR oldCur = SetCursor(LoadCursor(NULL, IDC_WAIT));
 
-        s = strrchr(fileName, '\\');
+        char* s = strrchr(fileName, '\\');
         if (s != NULL)
         {
             memcpy(ImpExpInitDir, fileName, s - fileName);
@@ -221,7 +215,7 @@ void CConfigPageServers::OnExportServer(CServerType* serverType)
                 // feature 134: GetErrorText is UTF-8 - the sentence is loaded as UTF-8 too
                 _snprintf_s(buf, _TRUNCATE, LoadStrU8(IDS_SRVTYPEEXPORTERROR), SalamanderGeneral->GetErrorText(err));
                 SplU8TrimTornTail(buf);
-                SalamanderGeneral->SalMessageBox(HWindow, buf, LoadStr(IDS_FTPERRORTITLE),
+                SalamanderGeneral->SalMessageBox(HWindow, buf, LoadStrU8(IDS_FTPERRORTITLE),
                                                  MB_OK | MB_ICONEXCLAMATION);
                 FTPDeleteFileU8(fileName); // delete the file if there was an error
             }
@@ -232,7 +226,7 @@ void CConfigPageServers::OnExportServer(CServerType* serverType)
             SetCursor(oldCur);
             _snprintf_s(buf, _TRUNCATE, LoadStrU8(IDS_SRVTYPEEXPORTERROR), SalamanderGeneral->GetErrorText(err)); // feature 134: see above
             SplU8TrimTornTail(buf);
-            SalamanderGeneral->SalMessageBox(HWindow, buf, LoadStr(IDS_FTPERRORTITLE),
+            SalamanderGeneral->SalMessageBox(HWindow, buf, LoadStrU8(IDS_FTPERRORTITLE),
                                              MB_OK | MB_ICONEXCLAMATION);
         }
         // announce the change on the path (our file was added)
@@ -254,14 +248,8 @@ void CConfigPageServers::OnImportServer()
         memset(&ofn, 0, sizeof(OPENFILENAME));
         ofn.lStructSize = sizeof(OPENFILENAME);
         ofn.hwndOwner = HWindow;
-        char* s = LoadStr(IDS_SRVTYPEFILEFILTER);
-        ofn.lpstrFilter = s;
-        while (*s != 0) // create a double-null-terminated list
-        {
-            if (*s == '|')
-                *s = 0;
-            s++;
-        }
+        char filter[1024];
+        ofn.lpstrFilter = SalFileFilterU8(LoadStrU8(IDS_SRVTYPEFILEFILTER), filter, _countof(filter));
         ofn.lpstrFile = fileName;
         ofn.nMaxFile = MAX_PATH;
         ofn.nFilterIndex = 1;
@@ -277,7 +265,7 @@ void CConfigPageServers::OnImportServer()
         {
             HCURSOR oldCur = SetCursor(LoadCursor(NULL, IDC_WAIT));
 
-            s = strrchr(fileName, '\\');
+            char* s = strrchr(fileName, '\\');
             if (s != NULL)
             {
                 memcpy(ImpExpInitDir, fileName, s - fileName);
@@ -306,7 +294,7 @@ void CConfigPageServers::OnImportServer()
                                     typeNameU8, sizeof(typeNameU8));
                         _snprintf_s(buf, _TRUNCATE, LoadStrU8(IDS_SRVTYPEOVERWRITE), typeNameU8);
                         SplU8TrimTornTail(buf);
-                        if (SalamanderGeneral->SalMessageBox(HWindow, buf, LoadStr(IDS_FTPPLUGINTITLE),
+                        if (SalamanderGeneral->SalMessageBox(HWindow, buf, LoadStrU8(IDS_FTPPLUGINTITLE),
                                                              MB_YESNO | MSGBOXEX_ESCAPEENABLED |
                                                                  MB_ICONQUESTION | MB_DEFBUTTON2) == IDYES)
                         {
@@ -342,7 +330,7 @@ void CConfigPageServers::OnImportServer()
                         _snprintf_s(buf, _TRUNCATE, LoadStrU8(IDS_SRVTYPEIMPORTERROR), SalamanderGeneral->GetErrorText(err));
                     }
                     SplU8TrimTornTail(buf);
-                    SalamanderGeneral->SalMessageBox(HWindow, buf, LoadStr(IDS_FTPERRORTITLE),
+                    SalamanderGeneral->SalMessageBox(HWindow, buf, LoadStrU8(IDS_FTPERRORTITLE),
                                                      MB_OK | MB_ICONEXCLAMATION);
                 }
             }
@@ -352,7 +340,7 @@ void CConfigPageServers::OnImportServer()
                 SetCursor(oldCur);
                 _snprintf_s(buf, _TRUNCATE, LoadStrU8(IDS_SRVTYPEIMPORTERROR), SalamanderGeneral->GetErrorText(err)); // feature 134: see above
                 SplU8TrimTornTail(buf);
-                SalamanderGeneral->SalMessageBox(HWindow, buf, LoadStr(IDS_FTPERRORTITLE),
+                SalamanderGeneral->SalMessageBox(HWindow, buf, LoadStrU8(IDS_FTPERRORTITLE),
                                                  MB_OK | MB_ICONEXCLAMATION);
             }
         }
@@ -463,7 +451,7 @@ CConfigPageServers::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     params.HParent = HWindow;
                     params.Flags = MSGBOXEX_YESNO | MSGBOXEX_ESCAPEENABLED |
                                    MSGBOXEX_ICONQUESTION | MSGBOXEX_SILENT;
-                    params.Caption = LoadStr(IDS_FTPPLUGINTITLE);
+                    params.Caption = LoadStrU8(IDS_FTPPLUGINTITLE);
                     params.Text = buf;
                     if (SalamanderGeneral->SalMessageBoxEx(&params) == IDYES)
                     {
@@ -513,7 +501,7 @@ CConfigPageServers::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                                 // feature 134: the name was just typed (UTF-8) - the message is loaded as UTF-8
                                 _snprintf_s(buf, _TRUNCATE, LoadStrU8(IDS_SRVTYPENOTUNIQUE), name + 1);
                                 SplU8TrimTornTail(buf);
-                                SalamanderGeneral->SalMessageBox(HWindow, buf, LoadStr(IDS_FTPERRORTITLE),
+                                SalamanderGeneral->SalMessageBox(HWindow, buf, LoadStrU8(IDS_FTPERRORTITLE),
                                                                  MB_OK | MB_ICONEXCLAMATION);
                                 continue; // let the user change the name
                             }
@@ -681,8 +669,8 @@ void CEditServerTypeDlg::Validate(CTransferInfo& ti)
         BOOL errResID = 0;
         if (!ValidateSrvTypeColumns(&ColumnsData, &errResID))
         {
-            SalamanderGeneral->SalMessageBox(HWindow, LoadStr(errResID),
-                                             LoadStr(IDS_FTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+            SalamanderGeneral->SalMessageBox(HWindow, LoadStrU8(errResID),
+                                             LoadStrU8(IDS_FTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
             ti.ErrorOn(IDL_SRVTYPECOLUMNS);
         }
     }
@@ -702,8 +690,8 @@ void CEditServerTypeDlg::Validate(CTransferInfo& ti)
             if (errorResID != -1) // some "reasonable" error was found, report it
             {
                 char buf[300];
-                sprintf(buf, LoadStr(IDS_STPAR_UNABLECOMPPARSER), LoadStr(errorResID));
-                SalamanderGeneral->SalMessageBox(HWindow, buf, LoadStr(IDS_FTPERRORTITLE),
+                sprintf(buf, LoadStrU8(IDS_STPAR_UNABLECOMPPARSER), LoadStrU8(errorResID));
+                SalamanderGeneral->SalMessageBox(HWindow, buf, LoadStrU8(IDS_FTPERRORTITLE),
                                                  MB_OK | MB_ICONEXCLAMATION);
                 // mark the error location in the parsing rules text
                 SendDlgItemMessage(HWindow, IDE_PARSINGRULES, EM_SETSEL, (WPARAM)errorPos,
@@ -846,9 +834,9 @@ void CEditServerTypeDlg::InitColumns()
     int i;
     for (i = 0; i < 6; i++) // create columns
     {
-        lvc.pszText = LoadStr(header[i]);
+        lvc.pszText = (char*)LoadStrU8(header[i]);
         lvc.iSubItem = i;
-        ListView_InsertColumn(HListView, i, &lvc);
+        SalListViewInsertColumnU8(HListView, i, &lvc);
         //    ListView_SetColumnWidth(HListView, i, LVSCW_AUTOSIZE_USEHEADER);  // set the widths later in SetColumnWidths()
     }
 }
@@ -888,10 +876,10 @@ void CEditServerTypeDlg::RefreshListView(BOOL onlySet, int selIndex)
             lvi.iItem = i;
             lvi.iSubItem = 0;
             lvi.pszText = HandleNULLStr(col->ID);
-            ListView_InsertItem(HListView, &lvi);
+            SalListViewInsertItemU8(HListView, &lvi);
         }
         else
-            ListView_SetItemText(HListView, i, 0, HandleNULLStr(col->ID));
+            SalListViewSetItemTextU8(HListView, i, 0, HandleNULLStr(col->ID));
 
         // checkbox visible
         // unfortunately this is not available in the header: ListView_SetCheckState(HListView, i, col->Visible != FALSE);
@@ -905,12 +893,12 @@ void CEditServerTypeDlg::RefreshListView(BOOL onlySet, int selIndex)
             LoadStdColumnStrName(bufName, STC_NAME_MAX_SIZE, col->NameID);
         else
             _snprintf_s(bufName, _TRUNCATE, "\"%s\"", HandleNULLStr(col->NameStr));
-        ListView_SetItemText(HListView, i, 1, bufName);
+        SalListViewSetItemTextU8(HListView, i, 1, bufName);
 
         // column type
         char bufType[100];
         GetColumnTypeName(bufType, 100, col->Type);
-        ListView_SetItemText(HListView, i, 2, bufType);
+        SalListViewSetItemTextU8(HListView, i, 2, bufType);
 
         // column empty value
         char* emptyVal;
@@ -934,7 +922,7 @@ void CEditServerTypeDlg::RefreshListView(BOOL onlySet, int selIndex)
             free(emptyValW);
         }
         else
-            ListView_SetItemText(HListView, i, 3, emptyVal);
+            SalListViewSetItemTextU8(HListView, i, 3, emptyVal);
 
         // column description
         char bufDescr[STC_DESCR_MAX_SIZE + 2];
@@ -942,11 +930,11 @@ void CEditServerTypeDlg::RefreshListView(BOOL onlySet, int selIndex)
             LoadStdColumnStrDescr(bufDescr, STC_DESCR_MAX_SIZE, col->DescrID);
         else
             _snprintf_s(bufDescr, _TRUNCATE, "\"%s\"", HandleNULLStr(col->DescrStr));
-        ListView_SetItemText(HListView, i, 4, bufDescr);
+        SalListViewSetItemTextU8(HListView, i, 4, bufDescr);
 
         // column alignment
         char emptyBuff[] = "";
-        ListView_SetItemText(HListView, i, 5, col->Type >= stctFirstGeneral ? LoadStr(col->LeftAlignment ? IDS_SRVTYPECOL_ALIGNLEFT : IDS_SRVTYPECOL_ALIGNRIGHT) : emptyBuff);
+        SalListViewSetItemTextU8(HListView, i, 5, col->Type >= stctFirstGeneral ? LoadStrU8(col->LeftAlignment ? IDS_SRVTYPECOL_ALIGNLEFT : IDS_SRVTYPECOL_ALIGNRIGHT) : emptyBuff);
     }
 
     int count = ListView_GetItemCount(HListView);
@@ -1063,7 +1051,7 @@ CEditRulesControlWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     SendMessage(HWindow, WM_PASTE, 0, 0);
                     break;
                 case CM_STRM_DELETE:
-                    SendMessage(HWindow, EM_REPLACESEL, TRUE, (LPARAM) "");
+                    SalSendTextU8(HWindow, EM_REPLACESEL, TRUE, "");
                     break;
                 case CM_STRM_SELECTALL:
                     SendMessage(HWindow, EM_SETSEL, 0, -1);
@@ -1337,7 +1325,7 @@ CEditRulesControlWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                         char strBuf[200];
                         sprintf(strBuf, "%s%s%s%s%s", (commaBefore ? "," : ""), (spaceBefore ? " " : ""),
                                 str, (commaAfter ? "," : ""), (spaceAfter ? " " : ""));
-                        SendMessage(HWindow, EM_REPLACESEL, TRUE, (LPARAM)strBuf);
+                        SalSendTextU8(HWindow, EM_REPLACESEL, TRUE, strBuf);
                     }
                 }
             }
@@ -1432,8 +1420,8 @@ CEditServerTypeDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
             if (change)
             {
-                if (SalamanderGeneral->SalMessageBox(HWindow, LoadStr(IDS_SRVTYPE_EXITCONF),
-                                                     LoadStr(IDS_FTPPLUGINTITLE),
+                if (SalamanderGeneral->SalMessageBox(HWindow, LoadStrU8(IDS_SRVTYPE_EXITCONF),
+                                                     LoadStrU8(IDS_FTPPLUGINTITLE),
                                                      MB_YESNO | MSGBOXEX_ESCAPEENABLED |
                                                          MB_ICONQUESTION | MB_DEFBUTTON2) != IDYES)
                 {
@@ -1481,9 +1469,9 @@ MENU_TEMPLATE_ITEM EditServerTypeADCondMenu[] =
                 while (*r != 0)
                 {
                     if (*r != -1)
-                        AppendMenu(menu, MF_STRING, (UINT_PTR)index, LoadStr(*r));
+                        SalAppendMenuU8(menu, MF_STRING, (UINT_PTR)index, LoadStrU8(*r));
                     else
-                        AppendMenu(menu, MF_SEPARATOR, NULL, NULL);
+                        SalAppendMenuU8(menu, MF_SEPARATOR, NULL, NULL);
                     index++;
                     s++;
                     r++;
@@ -1504,8 +1492,7 @@ MENU_TEMPLATE_ITEM EditServerTypeADCondMenu[] =
                         {
                             DWORD start;
                             SendDlgItemMessage(HWindow, IDE_AUTODETECTCOND, EM_GETSEL, (WPARAM)&start, NULL);
-                            SendDlgItemMessage(HWindow, IDE_AUTODETECTCOND, EM_REPLACESEL, TRUE,
-                                               (LPARAM)(start == 0 && (*s)[0] == ' ' ? *s + 1 : *s));
+                            SalSendDlgItemTextU8(HWindow, IDE_AUTODETECTCOND, EM_REPLACESEL, TRUE, (start == 0 && (*s)[0] == ' ' ? *s + 1 : *s));
                             break;
                         }
                         index++;
@@ -1541,13 +1528,13 @@ MENU_TEMPLATE_ITEM EditServerTypeADCondMenu[] =
             if (i > 0 && i < ColumnsData.Count)
             {
                 char buf[200 + STC_ID_MAX_SIZE];
-                sprintf(buf, LoadStr(IDS_SRVTYPECOL_REMOVECONF), HandleNULLStr(ColumnsData[i]->ID));
+                sprintf(buf, LoadStrU8(IDS_SRVTYPECOL_REMOVECONF), HandleNULLStr(ColumnsData[i]->ID));
                 MSGBOXEX_PARAMS params;
                 memset(&params, 0, sizeof(params));
                 params.HParent = HWindow;
                 params.Flags = MSGBOXEX_YESNO | MSGBOXEX_ESCAPEENABLED |
                                MSGBOXEX_ICONQUESTION | MSGBOXEX_SILENT;
-                params.Caption = LoadStr(IDS_FTPPLUGINTITLE);
+                params.Caption = LoadStrU8(IDS_FTPPLUGINTITLE);
                 params.Text = buf;
                 if (SalamanderGeneral->SalMessageBoxEx(&params) == IDYES)
                 {
@@ -1649,8 +1636,8 @@ MENU_TEMPLATE_ITEM EditServerTypeADCondMenu[] =
                 if (errorResID != -1) // a "reasonable" error was found; report it
                 {
                     char buf[300];
-                    sprintf(buf, LoadStr(IDS_STPAR_UNABLECOMPPARSER), LoadStr(errorResID));
-                    SalamanderGeneral->SalMessageBox(HWindow, buf, LoadStr(IDS_FTPERRORTITLE),
+                    sprintf(buf, LoadStrU8(IDS_STPAR_UNABLECOMPPARSER), LoadStrU8(errorResID));
+                    SalamanderGeneral->SalMessageBox(HWindow, buf, LoadStrU8(IDS_FTPERRORTITLE),
                                                      MB_OK | MB_ICONEXCLAMATION);
                     // mark the error location in the parsing rules text
                     SendDlgItemMessage(HWindow, IDE_PARSINGRULES, EM_SETSEL, (WPARAM)errorPos,

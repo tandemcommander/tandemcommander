@@ -38,8 +38,8 @@ COperationDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     case WM_INITDIALOG:
     {
         BOOL preventSystemFromSettingFocus = FALSE;
-        SalGetDlgItemTextCp(HWindow, IDB_PAUSERESUME, PauseButtonPauseText, 50); // feature 465: terminated
-        SalGetDlgItemTextCp(HWindow, IDB_OPCONSPAUSERESUME, ConPauseButtonPauseText, 50);
+        SplGetWindowTextU8(GetDlgItem(HWindow, IDB_PAUSERESUME), PauseButtonPauseText, _countof(PauseButtonPauseText));
+        SplGetWindowTextU8(GetDlgItem(HWindow, IDB_OPCONSPAUSERESUME), ConPauseButtonPauseText, _countof(ConPauseButtonPauseText));
         LastFocusedControl = GetDlgItem(HWindow, IDB_SHOWDETAILS);
         CFTPOperationType operType = Oper->GetOperationType();
         if (operType == fotCopyDownload || operType == fotMoveDownload)
@@ -258,7 +258,7 @@ COperationDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         ShowOnlyErrYOffset = p.y;
 
         // insert a marker for resizing the window in the bottom-right corner
-        SizeBox = CreateWindowEx(0,
+        SizeBox = SalCreateWindowExU8(0,
                                  "scrollbar",
                                  "",
                                  WS_CHILDWINDOW | WS_CLIPSIBLINGS | WS_CLIPCHILDREN | WS_VISIBLE |
@@ -578,7 +578,7 @@ COperationDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 {
                     HWND focus = GetForegroundWindow() == HWindow ? GetFocus() : NULL;
                     DlgWillCloseIfOpFinWithSkips = FALSE;
-                    int res = SalamanderGeneral->SalMessageBox(HWindow, LoadStr(state == opstInProgress ? IDS_OPERDLGCONFIRMCANCEL : IDS_OPERDLGCONFIRMCLOSE),
+                    int res = SalamanderGeneral->SalMessageBox(HWindow, LoadStrU8(state == opstInProgress ? IDS_OPERDLGCONFIRMCANCEL : IDS_OPERDLGCONFIRMCLOSE),
                                                                TitleText != NULL ? TitleText : "",
                                                                MB_YESNO | MSGBOXEX_ESCAPEENABLED |
                                                                    MB_ICONQUESTION);
@@ -713,7 +713,7 @@ COperationDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     int index = ListView_GetNextItem(ConsListView, -1, LVIS_FOCUSED);
                     if (index >= 0)
                     {
-                        sprintf(buf, LoadStr(IDS_WANTTOSTOPCON), WorkersList->GetWorkerID(index));
+                        sprintf(buf, LoadStrU8(IDS_WANTTOSTOPCON), WorkersList->GetWorkerID(index));
                         HWND focus = GetForegroundWindow() == HWindow ? GetFocus() : NULL;
                         DlgWillCloseIfOpFinWithSkips = FALSE;
                         int res = SalamanderGeneral->SalMessageBox(HWindow, buf,
@@ -774,17 +774,6 @@ COperationDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             LPNMHDR nmh = (LPNMHDR)lParam;
             switch (nmh->code)
             {
-            case LVN_GETDISPINFO:
-            {
-                int index = ((NMLVDISPINFO*)lParam)->item.iItem;
-                if (ShowOnlyErrors && index >= 0 && index < ErrorsIndexes.Count)
-                    index = ErrorsIndexes[index];
-                Queue->GetListViewDataFor(index, (NMLVDISPINFO*)lParam, ItemsTextBuf[ItemsActTextBuf], OPERDLG_ITEMSTEXTBUFSIZE);
-                if (++ItemsActTextBuf > 2)
-                    ItemsActTextBuf = 0;
-                return FALSE; // continue processing
-            }
-
             case LVN_GETDISPINFOW:
             { // feature 010: the listview runs with the Unicode format; ask the
                 // data layer through an A-shaped request and convert the UTF-8 text
@@ -850,15 +839,6 @@ COperationDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 LPNMHDR nmh = (LPNMHDR)lParam;
                 switch (nmh->code)
                 {
-                case LVN_GETDISPINFO:
-                {
-                    WorkersList->GetListViewDataFor(((NMLVDISPINFO*)lParam)->item.iItem, (NMLVDISPINFO*)lParam,
-                                                    ConsTextBuf[ConsActTextBuf], OPERDLG_CONSTEXTBUFSIZE);
-                    if (++ConsActTextBuf > 2)
-                        ConsActTextBuf = 0;
-                    return FALSE; // continue processing
-                }
-
                 case LVN_GETDISPINFOW:
                 { // feature 010: see the IDL_OPERATIONS LVN_GETDISPINFOW comment
                     NMLVDISPINFOW* lvdiW = (NMLVDISPINFOW*)lParam;
@@ -1320,7 +1300,7 @@ void COperationDlg::SetupCloseButton(BOOL flashTitle)
     switch (state)
     {
     case opstInProgress:
-        SetDlgItemText(HWindow, IDCANCEL, LoadStr(IDS_OPERDLGCLOSEBUTTON2));
+        SalSetDlgItemTextU8(HWindow, IDCANCEL, LoadStrU8(IDS_OPERDLGCLOSEBUTTON2));
         break;
 
     case opstFinishedWithSkips:
@@ -1356,7 +1336,7 @@ void COperationDlg::SetupCloseButton(BOOL flashTitle)
         // break is intentionally omitted here;
     case opstFinishedWithErrors:
     {
-        SetDlgItemText(HWindow, IDCANCEL, LoadStr(IDS_OPERDLGCLOSEBUTTON1));
+        SalSetDlgItemTextU8(HWindow, IDCANCEL, LoadStrU8(IDS_OPERDLGCLOSEBUTTON1));
         if (flashTitle)
         {
             HWND wnd = GetForegroundWindow();

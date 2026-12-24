@@ -182,7 +182,7 @@ BOOL CCommentDialog::OnInit(WPARAM wParam, LPARAM lParam)
 
     OrigEditControlProc = (WNDPROC)SetWindowLongPtr(CommentHWnd, GWLP_WNDPROC, (LONG_PTR)EditControlProc);
 
-    SetDlgItemText(Dlg, IDC_COMMENT, PackObject->Comment);
+    SalSendDlgItemTextCp(Dlg, IDC_COMMENT, WM_SETTEXT, 0, PackObject->Comment); // read back in the code page
     SendDlgItemMessage(Dlg, IDC_COMMENT, EM_SETLIMITTEXT, MAX_ZIPCOMMENT - 1, 0);
 
     // the archive name is UTF-8 and may be a long path -> heap + W title
@@ -213,7 +213,7 @@ BOOL CCommentDialog::OnInit(WPARAM wParam, LPARAM lParam)
             mi.cbSize = sizeof(mi);
             mi.fMask = MIIM_STATE;
             mi.fState = MFS_DISABLED;
-            SetMenuItemInfo(menu, CM_SAVE, FALSE, &mi);
+            SalSetMenuItemInfoU8(menu, CM_SAVE, FALSE, &mi);
         }
     }
     // set a thin frame
@@ -240,7 +240,7 @@ BOOL CCommentDialog::OnCancel()
     CALL_STACK_MESSAGE1("CCommentDialog::OnCancel()");
     if (!PackObject->MultiVol && SendMessage(CommentHWnd, EM_GETMODIFY, 0, 0))
     {
-        switch (SalamanderGeneral->SalMessageBox(Dlg, LoadStr(IDS_COMMENTMODIFIED), LoadStr(IDS_PLUGINNAME), MB_YESNOCANCEL | MB_ICONEXCLAMATION))
+        switch (SalamanderGeneral->SalMessageBox(Dlg, LoadStrU8(IDS_COMMENTMODIFIED), LoadStrU8(IDS_PLUGINNAME), MB_YESNOCANCEL | MB_ICONEXCLAMATION))
         {
         case IDYES:
             if (!Save())
@@ -267,7 +267,7 @@ BOOL CCommentDialog::Save()
     char* typed = (char*)malloc(MAX_ZIPCOMMENT);
     if (typed == NULL)
     {
-        SalamanderGeneral->SalMessageBox(Dlg, LoadStr(IDS_LOWMEM), LoadStr(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
+        SalamanderGeneral->SalMessageBox(Dlg, LoadStrU8(IDS_LOWMEM), LoadStrU8(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
         return FALSE;
     }
     if (!ZipGetDlgFieldCp(Dlg, IDC_COMMENT, typed, MAX_ZIPCOMMENT))
@@ -281,7 +281,7 @@ BOOL CCommentDialog::Save()
     if (ret)
     {
         if (ret != IDS_NODISPLAY)
-            SalamanderGeneral->SalMessageBox(Dlg, LoadStr(ret), LoadStr(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
+            SalamanderGeneral->SalMessageBox(Dlg, LoadStrU8(ret), LoadStrU8(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
         return FALSE;
     }
     SendMessage(CommentHWnd, EM_SETMODIFY, FALSE, 0);
@@ -362,7 +362,7 @@ CWaitForDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 BOOL CWaitForDialog::OnInit(WPARAM wParam, LPARAM lParam)
 {
     CALL_STACK_MESSAGE3("CWaitForDialog::OnInit(0x%IX, 0x%IX)", wParam, lParam);
-    SetDlgItemText(Dlg, IDC_FILENAME, WaitFor);
+    SalSetDlgItemTextU8(Dlg, IDC_FILENAME, WaitFor);
     SendDlgItemMessage(Dlg, IDC_FILENAME, EM_SETLIMITTEXT, MAX_PATH - 1, 0);
 
     CenterDlgToParent();
@@ -504,12 +504,12 @@ BOOL LoadSfxLangs(HWND dlg, char* selectedSfxFile, bool isConfig)
     for (i = 0; i < SfxLanguages->Count; i++)
     {
         lang = (*SfxLanguages)[i];
-        if (GetLocaleInfo(MAKELCID(MAKELANGID(lang->LangID, SUBLANG_NEUTRAL), SORT_DEFAULT), LOCALE_SLANGUAGE, langName, 128))
+        if (SalGetLocaleInfoU8(MAKELCID(MAKELANGID(lang->LangID, SUBLANG_NEUTRAL), SORT_DEFAULT), LOCALE_SLANGUAGE, langName, 128))
         {
             char* c = strchr(langName, ' ');
             if (c)
                 *c = 0;
-            index = (int)SendDlgItemMessage(dlg, IDC_LANGUAGE, CB_ADDSTRING, 0, (LPARAM)langName);
+            index = (int)SalSendDlgItemTextU8(dlg, IDC_LANGUAGE, CB_ADDSTRING, 0, langName);
             if (index != CB_ERR && index != CB_ERRSPACE)
             {
                 SendDlgItemMessage(dlg, IDC_LANGUAGE, CB_SETITEMDATA, index, (LPARAM)lang);
@@ -523,7 +523,7 @@ BOOL LoadSfxLangs(HWND dlg, char* selectedSfxFile, bool isConfig)
     }
 
     if (!*selLang ||
-        SendDlgItemMessage(dlg, IDC_LANGUAGE, CB_SELECTSTRING, -1, (LPARAM)selLang) == CB_ERR)
+        SalSendDlgItemTextU8(dlg, IDC_LANGUAGE, CB_SELECTSTRING, -1, selLang) == CB_ERR)
     {
         SendDlgItemMessage(dlg, IDC_LANGUAGE, CB_SETCURSEL, 0, 0);
     }
@@ -546,16 +546,14 @@ BOOL LoadLangChache(HWND parent)
         int le = GetLastError();
         if (le == ERROR_FILE_NOT_FOUND || le == ERROR_NO_MORE_FILES)
         {
-            SalamanderGeneral->SalMessageBox(parent, LoadStr(IDS_NOSFXINSTALLED), LoadStr(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
+            SalamanderGeneral->SalMessageBox(parent, LoadStrU8(IDS_NOSFXINSTALLED), LoadStrU8(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
         }
         else
         {
             char buffer[512];
-            lstrcpy(buffer, LoadStr(IDS_UNABLEREADSFXDIR));
-            FormatMessage(FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS, NULL, le,
-                          MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT), buffer + lstrlen(buffer),
-                          512 - lstrlen(buffer), NULL);
-            SalamanderGeneral->SalMessageBox(parent, buffer, LoadStr(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
+            lstrcpy(buffer, LoadStrU8(IDS_UNABLEREADSFXDIR));
+            SalSystemErrorTextU8(le, buffer + lstrlen(buffer), 512 - lstrlen(buffer));
+            SalamanderGeneral->SalMessageBox(parent, buffer, LoadStrU8(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
         }
         return FALSE;
     }
@@ -563,7 +561,7 @@ BOOL LoadLangChache(HWND parent)
     SfxLanguages = new TIndirectArray2<CSfxLang>(8);
     if (!SfxLanguages)
     {
-        SalamanderGeneral->SalMessageBox(parent, LoadStr(IDS_LOWMEM), LoadStr(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
+        SalamanderGeneral->SalMessageBox(parent, LoadStrU8(IDS_LOWMEM), LoadStrU8(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
         return FALSE;
     }
 
@@ -590,7 +588,7 @@ BOOL LoadLangChache(HWND parent)
                 if (r == IDS_LOWMEM)
                 {
                     SfxLanguages->Destroy();
-                    SalamanderGeneral->SalMessageBox(parent, LoadStr(IDS_LOWMEM), LoadStr(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
+                    SalamanderGeneral->SalMessageBox(parent, LoadStrU8(IDS_LOWMEM), LoadStrU8(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
                     break;
                 }
                 else
@@ -598,7 +596,7 @@ BOOL LoadLangChache(HWND parent)
                     char err[512];
                     _snprintf_s(err, _TRUNCATE, LoadStrU8(r), file); // feature 130: 'file' is UTF-8
                     SplU8TrimTornTail(err);
-                    if (SalamanderGeneral->SalMessageBox(parent, err, LoadStr(IDS_ERROR), MB_OKCANCEL | MB_ICONEXCLAMATION) != IDOK)
+                    if (SalamanderGeneral->SalMessageBox(parent, err, LoadStrU8(IDS_ERROR), MB_OKCANCEL | MB_ICONEXCLAMATION) != IDOK)
                     {
                         SfxLanguages->Destroy();
                         break;
@@ -612,11 +610,9 @@ BOOL LoadLangChache(HWND parent)
         if (!ret && le != ERROR_NO_MORE_FILES)
         {
             char buffer[512];
-            lstrcpy(buffer, LoadStr(IDS_UNABLEREADSFXDIR));
-            FormatMessage(FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS, NULL, le,
-                          MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT), buffer + lstrlen(buffer),
-                          512 - lstrlen(buffer), NULL);
-            SalamanderGeneral->SalMessageBox(parent, buffer, LoadStr(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
+            lstrcpy(buffer, LoadStrU8(IDS_UNABLEREADSFXDIR));
+            SalSystemErrorTextU8(le, buffer + lstrlen(buffer), 512 - lstrlen(buffer));
+            SalamanderGeneral->SalMessageBox(parent, buffer, LoadStrU8(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
             break;
         }
     } while (ret);
@@ -626,7 +622,7 @@ BOOL LoadLangChache(HWND parent)
     {
         delete SfxLanguages;
         SfxLanguages = NULL;
-        SalamanderGeneral->SalMessageBox(parent, LoadStr(IDS_UNABLEREADALLSFX), LoadStr(IDS_ERROR),
+        SalamanderGeneral->SalMessageBox(parent, LoadStrU8(IDS_UNABLEREADALLSFX), LoadStrU8(IDS_ERROR),
                                          MB_OK | MB_ICONEXCLAMATION);
         return FALSE;
     }

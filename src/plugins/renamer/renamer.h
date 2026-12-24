@@ -115,5 +115,4 @@ public:
 extern HINSTANCE DLLInstance; // handle to the SPL - language-independent resources
 extern HINSTANCE HLanguage;   // handle to the SLG - language-dependent resources
 
-char* LoadStr(int resID);
 const char* LoadStrU8(int resID); // feature 130: UTF-8, valid until the plug-in unloads

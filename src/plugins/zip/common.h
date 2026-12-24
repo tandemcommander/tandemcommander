@@ -337,11 +337,13 @@ extern HINSTANCE HLanguage;   // handle of the SLG - language-dependent resource
 extern const CConfiguration DefConfig;
 extern CConfiguration Config;
 
-char* LoadStr(int resID);
 WCHAR* LoadStrW(int resID);
 // feature 130: the text as UTF-8 - for a template that meets a file name or another UTF-8 text
 // (then every other piece of the sentence and its sink must be UTF-8 too)
 const char* LoadStrU8(int resID);
+// feature 546: a text of the program that is STORED with the user's texts kept in the code page (the settings
+// of the self-extractor, its settings file): in the code page, cut only at a whole letter
+void LoadStrCpBuf(int resID, char* buf, int bufSize);
 // feature 130: opens the core's progress dialog with the title 'titleID' (a template with one
 // %s) + 'name' (UTF-8), composed as UTF-8
 void OpenProgressDialogU8(CSalamanderForOperationsAbstract* salamander, int titleID,
@@ -361,7 +363,7 @@ void SplitPath2(const char* pathToSplit, char* path, char* name, char* ext);
 bool Atod(const char* string, char* decSep, double* val);
 DWORD ExpandSfxSettings(CSfxSettings* settings, void* buffer, DWORD size);
 DWORD PackSfxSettings(CSfxSettings* settings, char*& buffer, DWORD& size);
-char* FormatMessage(char* buffer, int errorID, int lastError);
+char* ErrorTextU8(char* buffer, int errorID, int lastError);
 LPTSTR StrNChr(LPCTSTR lpStart, int nChar, char wMatch);
 LPTSTR StrRChr(LPCTSTR lpStart, LPCTSTR lpEnd, char wMatch);
 LPTSTR TrimTralingSpaces(LPTSTR lpString);

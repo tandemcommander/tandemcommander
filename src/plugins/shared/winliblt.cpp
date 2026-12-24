@@ -38,6 +38,7 @@
 
 #include "winliblt.h"
 #include "splunicode.h" // feature 104: WTF-8 conversions in CTransferInfo::EditLine
+#include "../../common/saltextu8.h" // feature 546: texts shown with the wide functions
 
 #ifdef _MSC_VER
 #ifndef itoa
@@ -51,7 +52,7 @@ char CWINDOW_CLASSNAME2[100] = ""; // nema CS_VREDRAW | CS_HREDRAW
 ATOM AtomObject = 0; // "property" okna s ukazatelem na objekt (pouzivane ve WindowsManageru)
 CWindowsManager WindowsManager;
 
-char WinLibStrings[WLS_COUNT][101] = {
+char WinLibStrings[WLS_COUNT][512] = { // UTF-8 (feature 546)
     "Invalid number!",
     "Error"};
 
@@ -65,8 +66,8 @@ static CSalamanderGeneralAbstract* WinLibThemeProvider = NULL;
 
 void SetWinLibStrings(const char* invalidNumber, const char* error)
 {
-    lstrcpyn(WinLibStrings[WLS_INVALID_NUMBER], invalidNumber, 100);
-    lstrcpyn(WinLibStrings[WLS_ERROR], error, 100);
+    lstrcpyn(WinLibStrings[WLS_INVALID_NUMBER], invalidNumber, _countof(WinLibStrings[0]));
+    lstrcpyn(WinLibStrings[WLS_ERROR], error, _countof(WinLibStrings[0]));
 }
 
 void SetupWinLibHelp(FWinLibLTHelpCallback helpCallback)
@@ -79,7 +80,7 @@ static int WinLibLTThemeMessageBox(HWND hParent, LPCTSTR lpText, LPCTSTR lpCapti
 {
     if (WinLibThemeProvider != NULL)
         return WinLibThemeProvider->SalMessageBox(hParent, lpText, lpCaption, uType);
-    return MessageBox(hParent, lpText, lpCaption, uType);
+    return SalWinMessageBoxU8(hParent, lpText, lpCaption, uType);
 }
 
 void SetupWinLibTheme(CSalamanderGeneralAbstract* salamander)
@@ -163,7 +164,7 @@ HWND CWindow::CreateEx(DWORD dwExStyle,        // extended window style
                        HINSTANCE hinst,        // handle of application instance
                        LPVOID lpvParam)        // ukazatel na objekt vytvareneho okna
 {
-    HWND hWnd = CreateWindowEx(dwExStyle,
+    HWND hWnd = SalCreateWindowExU8(dwExStyle, // feature 546: the title is UTF-8
                                lpszClassName,
                                lpszWindowName,
                                dwStyle,
@@ -300,6 +301,8 @@ void CWindow::DetachWindow()
 LRESULT
 CWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
+    if (uMsg >= 0xC000 && uMsg == SalSetTextWMessage() && !UnicodeWnd) // feature 546: a text for a code-page subclass
+        return SalOnSetTextW(DefWndProc, HWindow, wParam, lParam);
     switch (uMsg)
     {
     case WM_HELP:
@@ -843,6 +846,7 @@ CPropSheetPage::CreatePropSheetPage()
     psp.lParam = (LPARAM)this;
     psp.pfnCallback = NULL;
     psp.pcRefParent = NULL;
+#pragma warning(suppress : 4995) // code-page call: no shipped plug-in gives a title here
     return CreatePropertySheetPage(&psp);
 }
 
@@ -1031,13 +1035,14 @@ CPropertyDialog::Execute()
 {
     if (Count > 0)
     {
-        PROPSHEETHEADER psh;
-        psh.dwSize = sizeof(PROPSHEETHEADER);
+        CSalShownText caption(Caption); // feature 546: UTF-8
+        PROPSHEETHEADERW psh;
+        psh.dwSize = sizeof(psh);
         psh.dwFlags = Flags;
         psh.hwndParent = Parent;
         psh.hInstance = Modul;
         psh.hIcon = Icon;
-        psh.pszCaption = Caption;
+        psh.pszCaption = caption.Text;
         psh.nPages = Count;
         if (StartPage < 0 || StartPage >= Count)
             StartPage = 0;
@@ -1055,7 +1060,7 @@ CPropertyDialog::Execute()
             At(i)->ParentDialog = this;
         }
         psh.pfnCallback = Callback;
-        INT_PTR ret = PropertySheet(&psh);
+        INT_PTR ret = PropertySheetW(&psh);
         delete pages;
         return ret;
     }
@@ -1268,7 +1273,7 @@ void CTransferInfo::EditLine(int ctrlID, char* buffer, DWORD bufferSize, BOOL se
         {
             // feature 005: plugin narrow buffers carry UTF-8 (interface 104);
             // standard controls are Unicode windows, so cross as UTF-16.
-            // Invalid UTF-8 falls back to the legacy A path (code-page text).
+            // Invalid UTF-8 is read in the code page (SalSendTextU8).
             // feature 104: WTF-8 (SplU8ToWAlloc), so a name with an unpaired
             // surrogate is shown as itself instead of as code-page mojibake
             WCHAR* w = SplU8ToWAlloc(buffer);
@@ -1278,17 +1283,9 @@ void CTransferInfo::EditLine(int ctrlID, char* buffer, DWORD bufferSize, BOOL se
             // unchanged value never blocks the dialog (review S1); EditLine still refuses it when
             // it is read back and does not fit
             WinLibSetTextLimit(HWindow, w != NULL ? bufferSize : 0);
-            if (w != NULL)
-            {
-                SendMessageW(HWindow, EM_LIMITTEXT, bufferSize - 1, 0);
-                SendMessageW(HWindow, WM_SETTEXT, 0, (LPARAM)w);
-                free(w);
-                if (select)
-                    SendMessage(HWindow, EM_SETSEL, 0, -1);
-                break;
-            }
-            SendMessage(HWindow, EM_LIMITTEXT, bufferSize - 1, 0);
-            SendMessage(HWindow, WM_SETTEXT, 0, (LPARAM)buffer);
+            free(w);
+            SendMessageW(HWindow, EM_LIMITTEXT, bufferSize - 1, 0);
+            SalSendTextU8(HWindow, WM_SETTEXT, 0, buffer);
             if (select)
                 SendMessage(HWindow, EM_SETSEL, 0, -1);
             break;
@@ -1361,7 +1358,7 @@ void CTransferInfo::EditLine(int ctrlID, double& value, char* format, BOOL selec
         {
             SendMessage(HWindow, EM_LIMITTEXT, 30, 0);
             _snprintf_s(buff, _TRUNCATE, format, value);
-            SendMessage(HWindow, WM_SETTEXT, 0, (LPARAM)buff);
+            SendMessage(HWindow, WM_SETTEXT, 0, (LPARAM)buff); // code-page text: the digits of a number
             if (select)
                 SendMessage(HWindow, EM_SETSEL, 0, -1);
             break;
@@ -1429,7 +1426,7 @@ void CTransferInfo::EditLine(int ctrlID, int& value, BOOL select)
         case ttDataToWindow:
         {
             SendMessage(HWindow, EM_LIMITTEXT, 15, 0);
-            SendMessage(HWindow, WM_SETTEXT, 0, (LPARAM)itoa(value, buff, 10));
+            SendMessage(HWindow, WM_SETTEXT, 0, (LPARAM)itoa(value, buff, 10)); // code-page text: the digits of a number
             if (select)
                 SendMessage(HWindow, EM_SETSEL, 0, -1);
             break;

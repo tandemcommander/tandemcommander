@@ -82,11 +82,6 @@ BOOL WINAPI DllMain(HINSTANCE hinstDLL, DWORD fdwReason, LPVOID lpvReserved)
 }
 #endif //SSZIP
 
-char* LoadStr(int resID)
-{
-    return SalamanderGeneral->LoadStr(HLanguage, resID);
-}
-
 WCHAR* LoadStrW(int resID)
 {
     return SalamanderGeneral->LoadStrW(HLanguage, resID);
@@ -95,6 +90,15 @@ WCHAR* LoadStrW(int resID)
 const char* LoadStrU8(int resID)
 {
     return SplLoadStrU8(SalamanderGeneral, HLanguage, resID);
+}
+
+void LoadStrCpBuf(int resID, char* buf, int bufSize)
+{
+    CSalShownText text(LoadStrU8(resID));
+    int whole;
+    SalWToCpBuf(CP_ACP, text.Text, text.Len, buf, bufSize, &whole);
+    if (!whole)
+        TRACE_E("LoadStrCpBuf: the text does not fit, ID = " << resID);
 }
 
 void OpenProgressDialogU8(CSalamanderForOperationsAbstract* salamander, int titleID,
@@ -1108,8 +1112,8 @@ int CZipCommon::FindEOCentrDirSig(BOOL* success)
                             if (Read(ZipFile, Comment, EOCentrDir.CommentLen, NULL, NULL))
                             {
                                 if (SalamanderGeneral->ShowMessageBox(
-                                        LoadStr(IDS_ERRREADCOMMENT),
-                                        LoadStr(IDS_PLUGINNAME),
+                                        LoadStrU8(IDS_ERRREADCOMMENT),
+                                        LoadStrU8(IDS_PLUGINNAME),
                                         MSGBOX_EX_ERROR) != IDOK)
                                 {
                                     error = IDS_NODISPLAY;
@@ -1175,8 +1179,8 @@ int CZipCommon::FindEOCentrDirSig(BOOL* success)
                                 bool skipAll = true;
                                 if (Read(ZipFile, Comment, EOCentrDir.CommentLen, NULL, &skipAll))
                                 {
-                                    if (SalamanderGeneral->ShowMessageBox(LoadStr(IDS_ERRREADCOMMENT),
-                                                                          LoadStr(IDS_PLUGINNAME), MSGBOX_EX_ERROR) != IDOK)
+                                    if (SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_ERRREADCOMMENT),
+                                                                          LoadStrU8(IDS_PLUGINNAME), MSGBOX_EX_ERROR) != IDOK)
                                     {
                                         error = IDS_NODISPLAY;
                                     }
@@ -2519,13 +2523,13 @@ void GetInfo(char* buffer, FILETIME* lastWrite, QWORD size)
     if (GetTimeFormatW(LOCALE_USER_DEFAULT, 0, &st, NULL, timeW, 50) == 0 ||
         SplWToU8(timeW, time, 50) <= 0)
     {
-        if (GetTimeFormat(LOCALE_USER_DEFAULT, 0, &st, NULL, time, 50) == 0)
+        if (SalGetTimeFormatU8(LOCALE_USER_DEFAULT, 0, &st, NULL, time, 50) == 0)
             sprintf(time, "%u:%02u:%02u", st.wHour, st.wMinute, st.wSecond);
     }
     if (GetDateFormatW(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &st, NULL, dateW, 50) == 0 ||
         SplWToU8(dateW, date, 50) <= 0)
     {
-        if (GetDateFormat(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &st, NULL, date, 50) == 0)
+        if (SalGetDateFormatU8(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &st, NULL, date, 50) == 0)
             sprintf(date, "%u.%u.%u", st.wDay, st.wMonth, st.wYear);
     }
     sprintf(buffer, "%s, %s, %s", SalamanderGeneral->NumberToStr(number, CQuadWord().SetUI64(size)), date, time);
@@ -2735,17 +2739,15 @@ DWORD PackSfxSettings(CSfxSettings* settings, char*& buffer, DWORD& size)
     return stored;
 }
 
-char* FormatMessage(char* buffer, int errorID, int lastError)
+char* ErrorTextU8(char* buffer, int errorID, int lastError)
 {
-    CALL_STACK_MESSAGE3("FormatMessage(, %d, %d)", errorID, lastError);
+    CALL_STACK_MESSAGE3("ErrorTextU8(, %d, %d)", errorID, lastError);
     // feature 131: 'buffer' has at least 512 bytes (every caller gives 1,024) - the resource text is
     // bounded by it too (it was copied without a limit and the rest could come out negative)
-    lstrcpyn(buffer, LoadStr(errorID), 512);
+    lstrcpyn(buffer, LoadStrU8(errorID), 512);
     int len = lstrlen(buffer);
     if (lastError && len < 511)
-        ::FormatMessage(FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS, NULL, lastError,
-                        MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT), buffer + len,
-                        512 - len, NULL);
+        SalSystemErrorTextU8(lastError, buffer + len, 512 - len);
     return buffer;
 }
 

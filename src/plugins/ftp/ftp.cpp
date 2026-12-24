@@ -249,7 +249,7 @@ BOOL WINAPI DllMain(HINSTANCE hinstDLL, DWORD fdwReason, LPVOID lpvReserved)
         initCtrls.dwICC = ICC_BAR_CLASSES | ICC_LISTVIEW_CLASSES;
         if (!InitCommonControlsEx(&initCtrls))
         {
-            MessageBox(NULL, "InitCommonControlsEx failed!", "Error", MB_OK | MB_ICONERROR);
+            SalWinMessageBoxU8(NULL, "InitCommonControlsEx failed!", "Error", MB_OK | MB_ICONERROR);
             return FALSE; // DLL cannot be loaded
         }
 
@@ -263,11 +263,6 @@ BOOL WINAPI DllMain(HINSTANCE hinstDLL, DWORD fdwReason, LPVOID lpvReserved)
 // ****************************************************************************
 // LoadStr
 //
-
-char* LoadStr(int resID)
-{
-    return SalamanderGeneral->LoadStr(HLanguage, resID);
-}
 
 const char* LoadStrU8(int resID)
 {
@@ -301,7 +296,7 @@ CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbs
     // this plugin is made for the current version of Salamander and higher - perform a check
     if (SalamanderVersion < LAST_VERSION_OF_SALAMANDER)
     { // reject older versions
-        MessageBox(salamander->GetParentWindow(), REQUIRE_LAST_VERSION_OF_SALAMANDER,
+        SalWinMessageBoxU8(salamander->GetParentWindow(), REQUIRE_LAST_VERSION_OF_SALAMANDER,
                    "FTP Client" /* do not translate */, MB_OK | MB_ICONERROR);
         return NULL;
     }
@@ -345,12 +340,12 @@ CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbs
     }
 
     // set the basic information about the plugin
-    salamander->SetBasicPluginData(LoadStr(IDS_PLUGINNAME),
+    salamander->SetBasicPluginData(LoadStrU8(IDS_PLUGINNAME),
                                    FUNCTION_CONFIGURATION | FUNCTION_LOADSAVECONFIGURATION |
                                        FUNCTION_FILESYSTEM,
                                    VERSINFO_VERSION_NO_PLATFORM,
                                    VERSINFO_COPYRIGHT,
-                                   LoadStr(IDS_PLUGINDESCR),
+                                   LoadStrU8(IDS_PLUGINDESCR),
                                    "FTP", NULL, "ftp");
 
     salamander->SetPluginHomePageURL("www.tandemcommander.org");
@@ -386,9 +381,9 @@ void CPluginInterface::About(HWND parent)
     _snprintf_s(buf, _TRUNCATE,
                 "%s " VERSINFO_VERSION "\n\n" VERSINFO_COPYRIGHT "\n\n"
                 "%s",
-                LoadStr(IDS_FTPPLUGINTITLE),
-                LoadStr(IDS_PLUGINDESCR));
-    SalamanderGeneral->SalMessageBox(parent, buf, LoadStr(IDS_ABOUTPLUGINTITLE), MB_OK | MB_ICONINFORMATION);
+                LoadStrU8(IDS_FTPPLUGINTITLE),
+                LoadStrU8(IDS_PLUGINDESCR));
+    SalamanderGeneral->SalMessageBox(parent, buf, LoadStrU8(IDS_ABOUTPLUGINTITLE), MB_OK | MB_ICONINFORMATION);
 }
 
 BOOL CPluginInterface::Release(HWND parent, BOOL force)
@@ -403,8 +398,8 @@ BOOL CPluginInterface::Release(HWND parent, BOOL force)
     if (force ||
         FTPOperationsList.IsEmpty() ||
         !unattended &&
-            SalamanderGeneral->SalMessageBox(parent, LoadStr(IDS_CANCELEXISTINGOPER),
-                                             LoadStr(IDS_FTPPLUGINTITLE),
+            SalamanderGeneral->SalMessageBox(parent, LoadStrU8(IDS_CANCELEXISTINGOPER),
+                                             LoadStrU8(IDS_FTPPLUGINTITLE),
                                              MB_YESNO | MB_ICONQUESTION | MSGBOXEX_ESCAPEENABLED) == IDYES)
     { // any cancellation of all operations is performed in ReleaseFS()
         ret = TRUE;
@@ -832,7 +827,7 @@ void CPluginInterface::SaveConfiguration(HWND parent, HKEY regKey, CSalamanderRe
             if (!passwordManager->IsMasterPasswordSet())
             {
                 // we do not know the master password, ask the user
-                SalamanderGeneral->SalMessageBox(parent, LoadStr(IDS_PASSWORD_UNSECURED), LoadStr(IDS_FTPPLUGINTITLE), MB_OK | MB_ICONEXCLAMATION);
+                SalamanderGeneral->SalMessageBox(parent, LoadStrU8(IDS_PASSWORD_UNSECURED), LoadStrU8(IDS_FTPPLUGINTITLE), MB_OK | MB_ICONEXCLAMATION);
                 passwordManager->AskForMasterPassword(parent);
             }
             if (passwordManager->IsMasterPasswordSet()) // if we already know the master password, we can encrypt
@@ -935,7 +930,7 @@ void CPluginInterface::Connect(HWND parent, CSalamanderConnectAbstract* salamand
                                                IMAGE_BITMAP, 16, 16, LR_DEFAULTCOLOR));
     salamander->SetBitmapWithIcons(hBmp);
     HANDLES(DeleteObject(hBmp));
-    salamander->SetChangeDriveMenuItem(LoadStr(IDS_FTPCHNGDRVITEM), 0);
+    salamander->SetChangeDriveMenuItem(LoadStrU8(IDS_FTPCHNGDRVITEM), 0);
     salamander->SetPluginIcon(0);
     salamander->SetPluginMenuAndToolbarIcon(0);
 
@@ -963,41 +958,41 @@ MENU_TEMPLATE_ITEM PluginMenu[] =
 };
 */
 
-    salamander->AddMenuItem(-1, LoadStr(IDS_CONNECTFTPSERVER), SALHOTKEY('F', HOTKEYF_CONTROL | HOTKEYF_SHIFT),
+    salamander->AddMenuItem(-1, LoadStrU8(IDS_CONNECTFTPSERVER), SALHOTKEY('F', HOTKEYF_CONTROL | HOTKEYF_SHIFT),
                             FTPCMD_CONNECTFTPSERVER, FALSE, MENU_EVENT_TRUE, MENU_EVENT_TRUE, MENU_SKILLLEVEL_ALL);
-    salamander->AddMenuItem(-1, LoadStr(IDS_ORGBOOKMARKSCMD), 0, FTPCMD_ORGANIZEBOOKMARKS, FALSE,
+    salamander->AddMenuItem(-1, LoadStrU8(IDS_ORGBOOKMARKSCMD), 0, FTPCMD_ORGANIZEBOOKMARKS, FALSE,
                             MENU_EVENT_TRUE, MENU_EVENT_TRUE, MENU_SKILLLEVEL_ALL);
-    salamander->AddMenuItem(-1, LoadStr(IDS_SHOWLOGS), 0, FTPCMD_SHOWLOGS, FALSE,
+    salamander->AddMenuItem(-1, LoadStrU8(IDS_SHOWLOGS), 0, FTPCMD_SHOWLOGS, FALSE,
                             MENU_EVENT_TRUE, MENU_EVENT_TRUE,
                             MENU_SKILLLEVEL_INTERMEDIATE | MENU_SKILLLEVEL_ADVANCED);
     salamander->AddMenuItem(-1, NULL, 0, 0, FALSE, 0, 0, MENU_SKILLLEVEL_ALL); // separator
-    salamander->AddMenuItem(-1, LoadStr(IDS_DISCONNECT), SALHOTKEY_HINT,
+    salamander->AddMenuItem(-1, LoadStrU8(IDS_DISCONNECT), SALHOTKEY_HINT,
                             FTPCMD_DISCONNECT_F12, FALSE, MENU_EVENT_TRUE, MENU_EVENT_TRUE, MENU_SKILLLEVEL_ALL);
-    salamander->AddMenuItem(-1, LoadStr(IDS_SHOWCERT), 0, FTPCMD_SHOWCERT, TRUE,
+    salamander->AddMenuItem(-1, LoadStrU8(IDS_SHOWCERT), 0, FTPCMD_SHOWCERT, TRUE,
                             0, 0, MENU_SKILLLEVEL_ALL);
     // start of the Transfer Mode submenu
-    salamander->AddSubmenuStart(-1, LoadStr(IDS_MENUTRANSFERMODE), FTPCMD_TRMODESUBMENU, FALSE,
+    salamander->AddSubmenuStart(-1, LoadStrU8(IDS_MENUTRANSFERMODE), FTPCMD_TRMODESUBMENU, FALSE,
                                 MENU_EVENT_THIS_PLUGIN_FS, MENU_EVENT_TRUE, MENU_SKILLLEVEL_ALL);
-    salamander->AddMenuItem(-1, LoadStr(IDS_MENUTRMODEAUTO), 0, FTPCMD_TRMODEAUTO, TRUE,
+    salamander->AddMenuItem(-1, LoadStrU8(IDS_MENUTRMODEAUTO), 0, FTPCMD_TRMODEAUTO, TRUE,
                             0, 0, MENU_SKILLLEVEL_ALL);
-    salamander->AddMenuItem(-1, LoadStr(IDS_MENUTRMODEASCII), 0, FTPCMD_TRMODEASCII, TRUE,
+    salamander->AddMenuItem(-1, LoadStrU8(IDS_MENUTRMODEASCII), 0, FTPCMD_TRMODEASCII, TRUE,
                             0, 0, MENU_SKILLLEVEL_ALL);
-    salamander->AddMenuItem(-1, LoadStr(IDS_MENUTRMODEBINARY), 0, FTPCMD_TRMODEBINARY, TRUE,
+    salamander->AddMenuItem(-1, LoadStrU8(IDS_MENUTRMODEBINARY), 0, FTPCMD_TRMODEBINARY, TRUE,
                             0, 0, MENU_SKILLLEVEL_ALL);
     salamander->AddSubmenuEnd();
     // end of the Transfer Mode submenu
-    salamander->AddMenuItem(-1, LoadStr(IDS_REFRESHPATH), 0, FTPCMD_REFRESHPATH, FALSE,
+    salamander->AddMenuItem(-1, LoadStrU8(IDS_REFRESHPATH), 0, FTPCMD_REFRESHPATH, FALSE,
                             MENU_EVENT_THIS_PLUGIN_FS, MENU_EVENT_TRUE, MENU_SKILLLEVEL_ALL);
     salamander->AddMenuItem(-1, NULL, 0, 0, FALSE, 0, 0, MENU_SKILLLEVEL_ALL); // separator
-    salamander->AddMenuItem(-1, LoadStr(IDS_ADDBOOKMARK), 0, FTPCMD_ADDBOOKMARK, FALSE,
+    salamander->AddMenuItem(-1, LoadStrU8(IDS_ADDBOOKMARK), 0, FTPCMD_ADDBOOKMARK, FALSE,
                             MENU_EVENT_THIS_PLUGIN_FS, MENU_EVENT_TRUE, MENU_SKILLLEVEL_ALL);
-    salamander->AddMenuItem(-1, LoadStr(IDS_SENDFTPCOMMAND), 0, FTPCMD_SENDFTPCOMMAND, FALSE,
+    salamander->AddMenuItem(-1, LoadStrU8(IDS_SENDFTPCOMMAND), 0, FTPCMD_SENDFTPCOMMAND, FALSE,
                             MENU_EVENT_THIS_PLUGIN_FS, MENU_EVENT_TRUE,
                             MENU_SKILLLEVEL_INTERMEDIATE | MENU_SKILLLEVEL_ADVANCED);
-    salamander->AddMenuItem(-1, LoadStr(IDS_SHOWRAWLISTING), 0, FTPCMD_SHOWRAWLISTING, FALSE,
+    salamander->AddMenuItem(-1, LoadStrU8(IDS_SHOWRAWLISTING), 0, FTPCMD_SHOWRAWLISTING, FALSE,
                             MENU_EVENT_THIS_PLUGIN_FS, MENU_EVENT_TRUE,
                             MENU_SKILLLEVEL_ADVANCED);
-    salamander->AddMenuItem(-1, LoadStr(IDS_LISTHIDDENFILES), 0, FTPCMD_LISTHIDDENFILES, TRUE,
+    salamander->AddMenuItem(-1, LoadStrU8(IDS_LISTHIDDENFILES), 0, FTPCMD_LISTHIDDENFILES, TRUE,
                             0, 0, MENU_SKILLLEVEL_ALL);
 }
 
@@ -1133,8 +1128,8 @@ void CPluginInterface::PasswordManagerEvent(HWND parent, int event)
     if (!allPasswordsDecrypted)
     {
         // if at least one password could not be decrypted, inform the user about it
-        SalamanderGeneral->SalMessageBox(parent, LoadStr(IDS_CANNOT_DECRYPT_SOMEPASSWORDS),
-                                         LoadStr(IDS_FTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+        SalamanderGeneral->SalMessageBox(parent, LoadStrU8(IDS_CANNOT_DECRYPT_SOMEPASSWORDS),
+                                         LoadStrU8(IDS_FTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
     }
 }
 
@@ -1785,8 +1780,8 @@ BOOL CFTPServer::EnsurePasswordCanBeDecrypted(HWND hParent)
         // verify that this is the correct master password for this password
         if (!passwordManager->DecryptPassword(EncryptedPassword, EncryptedPasswordSize, NULL))
         {
-            int ret = SalamanderGeneral->SalMessageBox(hParent, LoadStr(IDS_CANNOT_DECRYPT_PASSWORD_DELETE),
-                                                       LoadStr(IDS_FTPERRORTITLE), MB_YESNO | MSGBOXEX_ESCAPEENABLED | MB_DEFBUTTON2 | MB_ICONEXCLAMATION);
+            int ret = SalamanderGeneral->SalMessageBox(hParent, LoadStrU8(IDS_CANNOT_DECRYPT_PASSWORD_DELETE),
+                                                       LoadStrU8(IDS_FTPERRORTITLE), MB_YESNO | MSGBOXEX_ESCAPEENABLED | MB_DEFBUTTON2 | MB_ICONEXCLAMATION);
             if (ret == IDNO)
                 return FALSE; // failed to decrypt the password
 

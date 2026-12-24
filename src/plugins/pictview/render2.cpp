@@ -246,7 +246,7 @@ void CRendererWindow::ScreenCapture()
     OpenImageFile(CAPTURE, -1, hBitmap);
 
     SalamanderGeneral->Free(FileName);
-    FileName = SalamanderGeneral->DupStr(LoadStr(IDS_CAPTURE_TITLE));
+    FileName = SalamanderGeneral->DupStr(LoadStrU8(IDS_CAPTURE_TITLE));
 
     // when entering this function the window was minimized, now restore it to its original position
     Viewer->UpdateEnablers();
@@ -326,8 +326,8 @@ PVCODE CRendererWindow::InitiatePageLoad(void)
     }
     else
     {
-        SalamanderGeneral->SalMessageBox(HWindow, (PVC_UNKNOWN_FILE_STRUCT == result) ? LoadStr(IDS_UNSUPPORTED_IMAGE_TYPE) : PVW32DLL.PVGetErrorText(result),
-                                         LoadStr(IDS_ERROR_CALLING_PVW32_DLL), MB_ICONEXCLAMATION);
+        SalamanderGeneral->SalMessageBox(HWindow, (PVC_UNKNOWN_FILE_STRUCT == result) ? LoadStrU8(IDS_UNSUPPORTED_IMAGE_TYPE) : PVW32DLL.PVGetErrorText(result),
+                                         LoadStrU8(IDS_ERROR_CALLING_PVW32_DLL), MB_ICONEXCLAMATION);
     }
     return result;
 } /* CRendererWindow::InitiatePageLoad */
@@ -523,7 +523,7 @@ static void WpShowError(HWND parent, int code, DWORD err)
         lstrcpyn(detail, PVW32DLL.PVGetErrorText(code), SizeOf(detail));
     char msg[1200];
     FormatSaveErrorU8(msg, SizeOf(msg), detail);
-    SalamanderGeneral->SalMessageBox(parent, msg, LoadStr(IDS_ERRORTITLE), MB_ICONEXCLAMATION | MB_OK);
+    SalamanderGeneral->SalMessageBox(parent, msg, LoadStrU8(IDS_ERRORTITLE), MB_ICONEXCLAMATION | MB_OK);
 }
 
 // writes what the window shows into %LOCALAPPDATA%\Tandem Commander\PictView_Wallpaper.bmp (the

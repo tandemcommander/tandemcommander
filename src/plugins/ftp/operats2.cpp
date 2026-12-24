@@ -380,10 +380,10 @@ void CFTPOperation::SendHeaderToLog(int logUID)
 
         SYSTEMTIME st;
         GetLocalTime(&st);
-        if (GetDateFormat(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &st, NULL, timeBuf, 50) == 0)
+        if (SalGetDateFormatU8(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &st, NULL, timeBuf, 50) == 0)
             sprintf(timeBuf, "%u.%u.%u", st.wDay, st.wMonth, st.wYear);
         strcat(timeBuf, " - ");
-        if (GetTimeFormat(LOCALE_USER_DEFAULT, 0, &st, NULL, timeBuf + strlen(timeBuf), 50) == 0)
+        if (SalGetTimeFormatU8(LOCALE_USER_DEFAULT, 0, &st, NULL, timeBuf + strlen(timeBuf), 50) == 0)
             sprintf(timeBuf + strlen(timeBuf), "%u:%02u:%02u", st.wHour, st.wMinute, st.wSecond);
         char timeU8[3 * 100]; // the date and time come from the A calls = code page
         FTPTextToU8(timeBuf, timeU8, _countof(timeU8));
@@ -708,8 +708,8 @@ BOOL CFTPOperation::InitOperDlg(COperationDlg* dlg)
         if (Type == fotCopyDownload || Type == fotMoveDownload ||
             Type == fotCopyUpload || Type == fotMoveUpload)
         {
-            SetDlgItemText(dlg->HWindow, IDT_OPSOURCETITLE, LoadStr(IDS_OPERDLGSRCPATH));
-            SetDlgItemText(dlg->HWindow, IDT_OPTARGETTITLE, LoadStr(IDS_OPERDLGTGTPATH));
+            SalSetDlgItemTextU8(dlg->HWindow, IDT_OPSOURCETITLE, LoadStrU8(IDS_OPERDLGSRCPATH));
+            SalSetDlgItemTextU8(dlg->HWindow, IDT_OPTARGETTITLE, LoadStrU8(IDS_OPERDLGTGTPATH));
             dlg->Target->SetPathSeparator(TgtPathSeparator);
             if (!dlg->Source->SetText(SourcePath) ||
                 !dlg->Target->SetText(TargetPath))
@@ -717,7 +717,7 @@ BOOL CFTPOperation::InitOperDlg(COperationDlg* dlg)
         }
         else // move + ch-attrs
         {
-            SetDlgItemText(dlg->HWindow, IDT_OPSOURCETITLE, LoadStr(IDS_OPERDLGPATH));
+            SalSetDlgItemTextU8(dlg->HWindow, IDT_OPSOURCETITLE, LoadStrU8(IDS_OPERDLGPATH));
             if (!dlg->Source->SetText(SourcePath))
                 ok = FALSE;
         }
@@ -910,7 +910,7 @@ BOOL CFTPOperation::PrepareNextScriptCmd(char* buf, int bufSize, char* logBuf, i
             if (proxyScriptParams.NeedAccount)
                 resID = IDS_WORKERUNKNOWNACCOUNT;
             if (resID != 0)
-                lstrcpyn(errDescrBuf, LoadStr(resID), 300);
+                lstrcpyn(errDescrBuf, LoadStrU8(resID), 300);
         }
         else
         {
@@ -2196,10 +2196,10 @@ void CFTPQueueItem::GetProblemDescr(char* buf, int bufSize)
         switch (ProblemID)
         {
         case ITEMPR_OK:
-            _snprintf_s(buf, bufSize, _TRUNCATE, LoadStr(IDS_OPERDOPPR_OK));
+            _snprintf_s(buf, bufSize, _TRUNCATE, LoadStrU8(IDS_OPERDOPPR_OK));
             break;
         case ITEMPR_LOWMEM:
-            _snprintf_s(buf, bufSize, _TRUNCATE, LoadStr(IDS_OPERDOPPR_LOWMEM));
+            _snprintf_s(buf, bufSize, _TRUNCATE, LoadStrU8(IDS_OPERDOPPR_LOWMEM));
             break;
 
         case ITEMPR_CANNOTCREATETGTFILE:
@@ -2215,7 +2215,7 @@ void CFTPQueueItem::GetProblemDescr(char* buf, int bufSize)
             if (WinError != NO_ERROR)
                 FTPGetErrorText(WinError, errBuf, 300);
             else
-                lstrcpyn(errBuf, LoadStr(IDS_UNKNOWNERROR), 300);
+                lstrcpyn(errBuf, LoadStrU8(IDS_UNKNOWNERROR), 300);
             char* s = errBuf + strlen(errBuf); // orizneme EOL a '.'
             while (--s >= errBuf && (*s == '\r' || *s == '\n' || *s == '.'))
                 ;
@@ -2251,24 +2251,24 @@ void CFTPQueueItem::GetProblemDescr(char* buf, int bufSize)
                 resID = IDS_OPERDOPPR_UPLCANTDELSRCDISKFILE;
                 break;
             }
-            _snprintf_s(buf, bufSize, _TRUNCATE, LoadStr(resID), errBuf);
+            _snprintf_s(buf, bufSize, _TRUNCATE, LoadStrU8(resID), errBuf);
             break;
         }
 
         case ITEMPR_TGTFILEALREADYEXISTS:
-            _snprintf_s(buf, bufSize, _TRUNCATE, LoadStr(IDS_OPERDOPPR_TGTFILEEXISTS));
+            _snprintf_s(buf, bufSize, _TRUNCATE, LoadStrU8(IDS_OPERDOPPR_TGTFILEEXISTS));
             break;
         case ITEMPR_TGTDIRALREADYEXISTS:
-            _snprintf_s(buf, bufSize, _TRUNCATE, LoadStr(IDS_OPERDOPPR_TGTDIREXISTS));
+            _snprintf_s(buf, bufSize, _TRUNCATE, LoadStrU8(IDS_OPERDOPPR_TGTDIREXISTS));
             break;
 
         case ITEMPR_RETRYONCREATFILE:
         case ITEMPR_RETRYONRESUMFILE:
-            _snprintf_s(buf, bufSize, _TRUNCATE, LoadStr(IDS_OPERDOPPR_TRANSFERFAILED));
+            _snprintf_s(buf, bufSize, _TRUNCATE, LoadStrU8(IDS_OPERDOPPR_TRANSFERFAILED));
             break;
 
         case ITEMPR_ASCIITRFORBINFILE:
-            _snprintf_s(buf, bufSize, _TRUNCATE, LoadStr(IDS_OPERDOPPR_ASCIITRBINFILE));
+            _snprintf_s(buf, bufSize, _TRUNCATE, LoadStrU8(IDS_OPERDOPPR_ASCIITRBINFILE));
             break;
 
         case ITEMPR_UNKNOWNATTRS:
@@ -2301,30 +2301,30 @@ void CFTPQueueItem::GetProblemDescr(char* buf, int bufSize)
         }
 
         case ITEMPR_INVALIDPATHTODIR:
-            _snprintf_s(buf, bufSize, _TRUNCATE, LoadStr(IDS_OPERDOPPR_INVALIDPATHTODIR));
+            _snprintf_s(buf, bufSize, _TRUNCATE, LoadStrU8(IDS_OPERDOPPR_INVALIDPATHTODIR));
             break;
 
         case ITEMPR_INVALIDPATHTOLINK:
-            _snprintf_s(buf, bufSize, _TRUNCATE, LoadStr(IDS_OPERDOPPR_INVALIDPATHTOLINK));
+            _snprintf_s(buf, bufSize, _TRUNCATE, LoadStrU8(IDS_OPERDOPPR_INVALIDPATHTOLINK));
             break;
 
         case ITEMPR_UNABLETOCWD:
         case ITEMPR_UNABLETOCWDONLYPATH:
         {
-            _snprintf_s(buf, bufSize, _TRUNCATE, LoadStr(IDS_OPERDOPPR_UNABLETOCWD));
+            _snprintf_s(buf, bufSize, _TRUNCATE, LoadStrU8(IDS_OPERDOPPR_UNABLETOCWD));
             addErrAllocDescr = TRUE;
             break;
         }
 
         case ITEMPR_UNABLETOPWD:
         {
-            _snprintf_s(buf, bufSize, _TRUNCATE, LoadStr(IDS_OPERDOPPR_UNABLETOPWD));
+            _snprintf_s(buf, bufSize, _TRUNCATE, LoadStrU8(IDS_OPERDOPPR_UNABLETOPWD));
             addErrAllocDescr = TRUE;
             break;
         }
 
         case ITEMPR_DIREXPLENDLESSLOOP:
-            _snprintf_s(buf, bufSize, _TRUNCATE, LoadStr(IDS_OPERDOPPR_DIREXPLENDLESSLOOP));
+            _snprintf_s(buf, bufSize, _TRUNCATE, LoadStrU8(IDS_OPERDOPPR_DIREXPLENDLESSLOOP));
             break;
 
         case ITEMPR_LISTENFAILURE:
@@ -2332,12 +2332,12 @@ void CFTPQueueItem::GetProblemDescr(char* buf, int bufSize)
             if (WinError != NO_ERROR)
                 FTPGetErrorText(WinError, errBuf, 300);
             else
-                lstrcpyn(errBuf, LoadStr(IDS_UNKNOWNERROR), 300);
+                lstrcpyn(errBuf, LoadStrU8(IDS_UNKNOWNERROR), 300);
             char* s = errBuf + strlen(errBuf); // orizneme EOL a '.'
             while (--s >= errBuf && (*s == '\r' || *s == '\n' || *s == '.'))
                 ;
             *(s + 1) = 0;
-            _snprintf_s(buf, bufSize, _TRUNCATE, LoadStr(IDS_OPERDOPPR_LISTENFAILURE), errBuf);
+            _snprintf_s(buf, bufSize, _TRUNCATE, LoadStrU8(IDS_OPERDOPPR_LISTENFAILURE), errBuf);
             break;
         }
 
@@ -2349,7 +2349,7 @@ void CFTPQueueItem::GetProblemDescr(char* buf, int bufSize)
             if (ErrAllocDescr != NULL)
             {
                 _snprintf_s(buf, bufSize, _TRUNCATE,
-                            LoadStr(ProblemID == ITEMPR_INCOMPLETELISTING ? IDS_OPERDOPPR_INCOMPLLISTING2 : ProblemID == ITEMPR_INCOMPLETEDOWNLOAD ? IDS_OPERDOPPR_INCOMPLDOWNLOAD2
+                            LoadStrU8(ProblemID == ITEMPR_INCOMPLETELISTING ? IDS_OPERDOPPR_INCOMPLLISTING2 : ProblemID == ITEMPR_INCOMPLETEDOWNLOAD ? IDS_OPERDOPPR_INCOMPLDOWNLOAD2
                                                                                                         : ProblemID == ITEMPR_INCOMPLETEUPLOAD     ? IDS_OPERDOPPR_INCOMPLUPLOAD2
                                                                                                                                                    : IDS_OPERDOPPR_UPLCANTLISTTGTPATH2));
                 addErrAllocDescr = TRUE;
@@ -2363,14 +2363,14 @@ void CFTPQueueItem::GetProblemDescr(char* buf, int bufSize)
                     if (ProblemID == ITEMPR_UPLOADCANNOTLISTTGTPATH)
                         errBuf[0] = 0;
                     else
-                        lstrcpyn(errBuf, LoadStr(IDS_UNKNOWNERROR), 300);
+                        lstrcpyn(errBuf, LoadStrU8(IDS_UNKNOWNERROR), 300);
                 }
                 char* s = errBuf + strlen(errBuf); // orizneme EOL a '.'
                 while (--s >= errBuf && (*s == '\r' || *s == '\n' || *s == '.'))
                     ;
                 *(s + 1) = 0;
                 _snprintf_s(buf, bufSize, _TRUNCATE,
-                            LoadStr(ProblemID == ITEMPR_INCOMPLETELISTING ? IDS_OPERDOPPR_INCOMPLLISTING1 : ProblemID == ITEMPR_INCOMPLETEDOWNLOAD ? IDS_OPERDOPPR_INCOMPLDOWNLOAD1
+                            LoadStrU8(ProblemID == ITEMPR_INCOMPLETELISTING ? IDS_OPERDOPPR_INCOMPLLISTING1 : ProblemID == ITEMPR_INCOMPLETEDOWNLOAD ? IDS_OPERDOPPR_INCOMPLDOWNLOAD1
                                                                                                         : ProblemID == ITEMPR_INCOMPLETEUPLOAD     ? IDS_OPERDOPPR_INCOMPLUPLOAD1
                                                                                                         : errBuf[0] == 0                           ? IDS_OPERDOPPR_UPLCANTLISTTGTPATH
                                                                                                                                                    : IDS_OPERDOPPR_UPLCANTLISTTGTPATH3),
@@ -2380,22 +2380,22 @@ void CFTPQueueItem::GetProblemDescr(char* buf, int bufSize)
         }
 
         case ITEMPR_UNABLETOPARSELISTING:
-            _snprintf_s(buf, bufSize, _TRUNCATE, LoadStr(IDS_OPERDOPPR_UNABLETOPARSELISTING));
+            _snprintf_s(buf, bufSize, _TRUNCATE, LoadStrU8(IDS_OPERDOPPR_UNABLETOPARSELISTING));
             break;
 
         case ITEMPR_DIRISHIDDEN:
-            _snprintf_s(buf, bufSize, _TRUNCATE, LoadStr(IDS_OPERDOPPR_DIRISHIDDEN));
+            _snprintf_s(buf, bufSize, _TRUNCATE, LoadStrU8(IDS_OPERDOPPR_DIRISHIDDEN));
             break;
         case ITEMPR_DIRISNOTEMPTY:
-            _snprintf_s(buf, bufSize, _TRUNCATE, LoadStr(IDS_OPERDOPPR_DIRISNOTEMPTY));
+            _snprintf_s(buf, bufSize, _TRUNCATE, LoadStrU8(IDS_OPERDOPPR_DIRISNOTEMPTY));
             break;
         case ITEMPR_FILEISHIDDEN:
-            _snprintf_s(buf, bufSize, _TRUNCATE, LoadStr(IDS_OPERDOPPR_FILEISHIDDEN));
+            _snprintf_s(buf, bufSize, _TRUNCATE, LoadStrU8(IDS_OPERDOPPR_FILEISHIDDEN));
             break;
 
         case ITEMPR_UNABLETORESOLVELNK:
         {
-            _snprintf_s(buf, bufSize, _TRUNCATE, LoadStr(IDS_OPERDOPPR_UNABLETORESOLVELNK));
+            _snprintf_s(buf, bufSize, _TRUNCATE, LoadStrU8(IDS_OPERDOPPR_UNABLETORESOLVELNK));
             addErrAllocDescr = TRUE;
             break;
         }
@@ -2404,30 +2404,30 @@ void CFTPQueueItem::GetProblemDescr(char* buf, int bufSize)
         case ITEMPR_UNABLETODELSRCFILE:
         {
             _snprintf_s(buf, bufSize, _TRUNCATE,
-                        LoadStr(ProblemID == ITEMPR_UNABLETODELETEFILE ? IDS_OPERDOPPR_UNABLETODELFILE : IDS_OPERDOPPR_UNABLETODELSRCFILE));
+                        LoadStrU8(ProblemID == ITEMPR_UNABLETODELETEFILE ? IDS_OPERDOPPR_UNABLETODELFILE : IDS_OPERDOPPR_UNABLETODELSRCFILE));
             addErrAllocDescr = TRUE;
             break;
         }
 
         case ITEMPR_UNABLETODELETEDIR:
         {
-            _snprintf_s(buf, bufSize, _TRUNCATE, LoadStr(IDS_OPERDOPPR_UNABLETODELDIR));
+            _snprintf_s(buf, bufSize, _TRUNCATE, LoadStrU8(IDS_OPERDOPPR_UNABLETODELDIR));
             addErrAllocDescr = TRUE;
             break;
         }
 
         case ITEMPR_UNABLETOCHATTRS:
         {
-            _snprintf_s(buf, bufSize, _TRUNCATE, LoadStr(IDS_OPERDOPPR_UNABLETOCHATTRS));
+            _snprintf_s(buf, bufSize, _TRUNCATE, LoadStrU8(IDS_OPERDOPPR_UNABLETOCHATTRS));
             addErrAllocDescr = TRUE;
             break;
         }
 
         case ITEMPR_UNABLETORESUME:
-            _snprintf_s(buf, bufSize, _TRUNCATE, LoadStr(IDS_OPERDOPPR_UNABLETORESUME));
+            _snprintf_s(buf, bufSize, _TRUNCATE, LoadStrU8(IDS_OPERDOPPR_UNABLETORESUME));
             break;
         case ITEMPR_RESUMETESTFAILED:
-            _snprintf_s(buf, bufSize, _TRUNCATE, LoadStr(IDS_OPERDOPPR_RESUMETESTFAILED));
+            _snprintf_s(buf, bufSize, _TRUNCATE, LoadStrU8(IDS_OPERDOPPR_RESUMETESTFAILED));
             break;
 
         case ITEMPR_UPLOADCANNOTCREATETGTDIR:
@@ -2435,30 +2435,30 @@ void CFTPQueueItem::GetProblemDescr(char* buf, int bufSize)
             if (ErrAllocDescr == NULL)
             {
                 _snprintf_s(buf, bufSize, _TRUNCATE,
-                            LoadStr(WinError == ERROR_ALREADY_EXISTS ? IDS_OPERDOPPR_UPLCANTCRTGTDIRFILEEX : IDS_OPERDOPPR_UPLCANTCRTGTDIRINV));
+                            LoadStrU8(WinError == ERROR_ALREADY_EXISTS ? IDS_OPERDOPPR_UPLCANTCRTGTDIRFILEEX : IDS_OPERDOPPR_UPLCANTCRTGTDIRINV));
             }
             else
             {
-                _snprintf_s(buf, bufSize, _TRUNCATE, LoadStr(IDS_OPERDOPPR_UPLCANTCRTGTDIR));
+                _snprintf_s(buf, bufSize, _TRUNCATE, LoadStrU8(IDS_OPERDOPPR_UPLCANTCRTGTDIR));
                 addErrAllocDescr = TRUE;
             }
             break;
         }
 
         case ITEMPR_UPLOADTGTDIRALREADYEXISTS:
-            _snprintf_s(buf, bufSize, _TRUNCATE, LoadStr(IDS_OPERDOPPR_UPLTGTDIREXISTS));
+            _snprintf_s(buf, bufSize, _TRUNCATE, LoadStrU8(IDS_OPERDOPPR_UPLTGTDIREXISTS));
             break;
 
         case ITEMPR_UPLOADCRDIRAUTORENFAILED:
         {
-            _snprintf_s(buf, bufSize, _TRUNCATE, LoadStr(IDS_OPERDOPPR_UPLCRDIRAUTORENFAILED));
+            _snprintf_s(buf, bufSize, _TRUNCATE, LoadStrU8(IDS_OPERDOPPR_UPLCRDIRAUTORENFAILED));
             addErrAllocDescr = TRUE;
             break;
         }
 
         case ITEMPR_UPLOADFILEAUTORENFAILED:
         {
-            _snprintf_s(buf, bufSize, _TRUNCATE, LoadStr(IDS_OPERDOPPR_UPLFILEAUTORENFAILED));
+            _snprintf_s(buf, bufSize, _TRUNCATE, LoadStrU8(IDS_OPERDOPPR_UPLFILEAUTORENFAILED));
             addErrAllocDescr = TRUE;
             break;
         }
@@ -2468,39 +2468,39 @@ void CFTPQueueItem::GetProblemDescr(char* buf, int bufSize)
             if (ErrAllocDescr == NULL)
             {
                 _snprintf_s(buf, bufSize, _TRUNCATE,
-                            LoadStr(WinError == ERROR_ALREADY_EXISTS ? IDS_OPERDOPPR_UPLCANTCRTGTFILEDIREX : IDS_OPERDOPPR_UPLCANTCRTGTFILEINV));
+                            LoadStrU8(WinError == ERROR_ALREADY_EXISTS ? IDS_OPERDOPPR_UPLCANTCRTGTFILEDIREX : IDS_OPERDOPPR_UPLCANTCRTGTFILEINV));
             }
             else
             {
-                _snprintf_s(buf, bufSize, _TRUNCATE, LoadStr(IDS_OPERDOPPR_UPLCANTCRTGTFILE));
+                _snprintf_s(buf, bufSize, _TRUNCATE, LoadStrU8(IDS_OPERDOPPR_UPLCANTCRTGTFILE));
                 addErrAllocDescr = TRUE;
             }
             break;
         }
 
         case ITEMPR_UPLOADTGTFILEALREADYEXISTS:
-            _snprintf_s(buf, bufSize, _TRUNCATE, LoadStr(IDS_OPERDOPPR_UPLTGTFILEEXISTS));
+            _snprintf_s(buf, bufSize, _TRUNCATE, LoadStrU8(IDS_OPERDOPPR_UPLTGTFILEEXISTS));
             break;
         case ITEMPR_SRCFILEINUSE:
-            _snprintf_s(buf, bufSize, _TRUNCATE, LoadStr(IDS_OPERDOPPR_SRCFILEINUSE));
+            _snprintf_s(buf, bufSize, _TRUNCATE, LoadStrU8(IDS_OPERDOPPR_SRCFILEINUSE));
             break;
         case ITEMPR_TGTFILEINUSE:
-            _snprintf_s(buf, bufSize, _TRUNCATE, LoadStr(IDS_OPERDOPPR_TGTFILEINUSE));
+            _snprintf_s(buf, bufSize, _TRUNCATE, LoadStrU8(IDS_OPERDOPPR_TGTFILEINUSE));
             break;
         case ITEMPR_UPLOADASCIIRESUMENOTSUP:
-            _snprintf_s(buf, bufSize, _TRUNCATE, LoadStr(IDS_OPERDOPPR_UPLASCIIRESNOTSUP));
+            _snprintf_s(buf, bufSize, _TRUNCATE, LoadStrU8(IDS_OPERDOPPR_UPLASCIIRESNOTSUP));
             break;
         case ITEMPR_UPLOADUNABLETORESUMEUNKSIZ:
-            _snprintf_s(buf, bufSize, _TRUNCATE, LoadStr(IDS_OPERDOPPR_UPUNABLERESUNKSIZ));
+            _snprintf_s(buf, bufSize, _TRUNCATE, LoadStrU8(IDS_OPERDOPPR_UPUNABLERESUNKSIZ));
             break;
         case ITEMPR_UPLOADUNABLETORESUMEBIGTGT:
-            _snprintf_s(buf, bufSize, _TRUNCATE, LoadStr(IDS_OPERDOPPR_UPUNABLERESBIGTGT));
+            _snprintf_s(buf, bufSize, _TRUNCATE, LoadStrU8(IDS_OPERDOPPR_UPUNABLERESBIGTGT));
             break;
         case ITEMPR_SKIPPEDBYUSER:
-            _snprintf_s(buf, bufSize, _TRUNCATE, LoadStr(IDS_OPERDOPPR_SKIPPEDBYUSER));
+            _snprintf_s(buf, bufSize, _TRUNCATE, LoadStrU8(IDS_OPERDOPPR_SKIPPEDBYUSER));
             break;
         case ITEMPR_UPLOADTESTIFFINISHEDNOTSUP:
-            _snprintf_s(buf, bufSize, _TRUNCATE, LoadStr(IDS_OPERDOPPR_UPLTESTIFFINNOTSUP));
+            _snprintf_s(buf, bufSize, _TRUNCATE, LoadStrU8(IDS_OPERDOPPR_UPLTESTIFFINNOTSUP));
             break;
 
         default:

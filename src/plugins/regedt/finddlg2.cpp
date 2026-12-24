@@ -241,8 +241,8 @@ void CFindDialog::UpdateListViewItems()
 
         // write the item count above the list view
         char buff[50];
-        SalPrintf(buff, 50, LoadStr(IDS_FOUNDITEMS2), count);
-        SetWindowText(GetDlgItem(HWindow, IDC_FOUND_FILES), buff);
+        SalPrintf(buff, 50, LoadStrU8(IDS_FOUNDITEMS2), count);
+        SalSetWindowTextU8(GetDlgItem(HWindow, IDC_FOUND_FILES), buff);
 
         /*
     // if we are minimized, display the item count in the caption
@@ -252,11 +252,11 @@ void CFindDialog::UpdateListViewItems()
       if (SearchInProgress)
       {
         _snprintf_s(buf, _TRUNCATE, MINIMIZED_FINDING_CAPTION, FoundFilesListView->GetCount(),
-                    LoadStr(IDS_FF_NAME), LoadStr(IDS_FF_NAMED), SearchForData[0]->MasksGroup.GetMasksString());
+                    LoadStrU8(IDS_FF_NAME), LoadStrU8(IDS_FF_NAMED), SearchForData[0]->MasksGroup.GetMasksString());
       }
       else
-        lstrcpy(buf, LoadStr(IDS_FF_NAME));
-      SetWindowText(HWindow, buf);
+        lstrcpy(buf, LoadStrU8(IDS_FF_NAME));
+      SalSetWindowTextU8(HWindow, buf);
     }
     */
 
@@ -323,7 +323,7 @@ void CFindDialog::StartSearch()
     ListView_SetItemCountEx(List->HWindow, 0, 0);
     List->ResetSort(); // feature 407: the search order again, no sort arrow
     UpdateWindow(List->HWindow);
-    SetWindowText(GetDlgItem(HWindow, IDC_FOUND_FILES), LoadStr(IDS_FOUNDITEMS1));
+    SalSetWindowTextU8(GetDlgItem(HWindow, IDC_FOUND_FILES), LoadStrU8(IDS_FOUNDITEMS1));
     FoundVisibleCount = 0;
     NextUpdate = GetTickCount();
 
@@ -415,7 +415,7 @@ void CFindDialog::StartSearch()
     {
         SearchInProgress = TRUE;
         Stopped = FALSE;
-        SetWindowText(GetDlgItem(HWindow, IDOK), LoadStr(IDS_STOP));
+        SalSetWindowTextU8(GetDlgItem(HWindow, IDOK), LoadStrU8(IDS_STOP));
         SetTimer(HWindow, IDT_REFRESH_LISTVIEW, 500, NULL);
         //UpdateStatusText();
         EnableControls(FALSE);
@@ -425,7 +425,7 @@ void CFindDialog::StartSearch()
 
     /*
   SearchInProgress = FALSE;
-  SetWindowText( GetDlgItem(HWindow, IDOK), LoadStr(IDS_START));
+  SalSetWindowTextU8(GetDlgItem(HWindow, IDOK), LoadStrU8(IDS_START));
   UpdateListViewItems();
   //UpdateStatusText();
   //EnableControls(TRUE);
@@ -597,7 +597,7 @@ void CFindDialog::Validate(CTransferInfoEx& ti)
   
   if (strlen(buffer) == 0)
   {
-    SG->SalMessageBox(HWindow, LoadStr(IDS_EMPTY), LoadStr(IDS_ERROR), MB_ICONEXCLAMATION);
+    SG->SalMessageBox(HWindow, LoadStrU8(IDS_EMPTY), LoadStrU8(IDS_ERROR), MB_ICONEXCLAMATION);
     ti.ErrorOn(IDC_PATTERN);
   }
   */
@@ -613,7 +613,7 @@ void CFindDialog::Validate(CTransferInfoEx& ti)
         DWORD need = WStrToStr(NULL, 0, buffer);
         if (need == 0 || need > MAX_KEYNAME)
         {
-            SG->SalMessageBox(GetParent(), LoadStr(IDS_LONGDATA), LoadStr(IDS_ERROR), MB_OK);
+            SG->SalMessageBox(GetParent(), LoadStrU8(IDS_LONGDATA), LoadStrU8(IDS_ERROR), MB_OK);
             ti.ErrorOn(IDC_PATTERN);
             return;
         }
@@ -625,13 +625,13 @@ void CFindDialog::Validate(CTransferInfoEx& ti)
         int hexLen;
         if (!ValidateHexString(buffer, &hexLen))
         {
-            SG->SalMessageBox(GetParent(), LoadStr(IDS_BADHEXSTRING), LoadStr(IDS_ERROR), MB_OK);
+            SG->SalMessageBox(GetParent(), LoadStrU8(IDS_BADHEXSTRING), LoadStrU8(IDS_ERROR), MB_OK);
             ti.ErrorOn(IDC_PATTERN);
             return;
         }
         if (hexLen > MAX_KEYNAME) // feature 191: the bytes the search keeps (a quoted letter makes 2)
         {
-            SG->SalMessageBox(GetParent(), LoadStr(IDS_LONGDATA), LoadStr(IDS_ERROR), MB_OK);
+            SG->SalMessageBox(GetParent(), LoadStrU8(IDS_LONGDATA), LoadStrU8(IDS_ERROR), MB_OK);
             ti.ErrorOn(IDC_PATTERN);
             return;
         }
@@ -644,7 +644,7 @@ void CFindDialog::Validate(CTransferInfoEx& ti)
     ti.EditLine(IDC_MINTIME, buffer, MAX_KEYNAME);
     if (strlen(buffer) && !ValidateTimeString(buffer))
     {
-        SG->SalMessageBox(GetParent(), LoadStr(IDS_BADTIMEFORMAT), LoadStr(IDS_ERROR), MB_OK);
+        SG->SalMessageBox(GetParent(), LoadStrU8(IDS_BADTIMEFORMAT), LoadStrU8(IDS_ERROR), MB_OK);
         ti.ErrorOn(IDC_MINTIME);
         return;
     }
@@ -652,7 +652,7 @@ void CFindDialog::Validate(CTransferInfoEx& ti)
     ti.EditLine(IDC_MAXTIME, buffer, MAX_KEYNAME);
     if (strlen(buffer) && !ValidateTimeString(buffer))
     {
-        SG->SalMessageBox(GetParent(), LoadStr(IDS_BADTIMEFORMAT), LoadStr(IDS_ERROR), MB_OK);
+        SG->SalMessageBox(GetParent(), LoadStrU8(IDS_BADTIMEFORMAT), LoadStrU8(IDS_ERROR), MB_OK);
         ti.ErrorOn(IDC_MAXTIME);
         return;
     }
@@ -723,7 +723,7 @@ void CFindDialog::Transfer(CTransferInfoEx& ti)
         {
             if (!ValidateTimeString(buffer) || !ParseTimeString(buffer, MinTime, FALSE))
             {
-                SG->SalMessageBox(GetParent(), LoadStr(IDS_BADTIMEFORMAT), LoadStr(IDS_ERROR), MB_OK);
+                SG->SalMessageBox(GetParent(), LoadStrU8(IDS_BADTIMEFORMAT), LoadStrU8(IDS_ERROR), MB_OK);
                 ti.ErrorOn(IDC_MINTIME);
                 return;
             }
@@ -735,7 +735,7 @@ void CFindDialog::Transfer(CTransferInfoEx& ti)
         {
             if (!ValidateTimeString(buffer) || !ParseTimeString(buffer, MaxTime, TRUE))
             {
-                SG->SalMessageBox(GetParent(), LoadStr(IDS_BADTIMEFORMAT), LoadStr(IDS_ERROR), MB_OK);
+                SG->SalMessageBox(GetParent(), LoadStrU8(IDS_BADTIMEFORMAT), LoadStrU8(IDS_ERROR), MB_OK);
                 ti.ErrorOn(IDC_MAXTIME);
                 return;
             }
@@ -972,7 +972,7 @@ CFindDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                             Error(HWindow, IDS_LONGNAME);
                         }
                         else if (!InterfaceForMenuExt.PostFocusCommand(path, name))
-                            SG->SalMessageBox(HWindow, LoadStr(IDS_BUSY), LoadStr(IDS_PLUGINNAME),
+                            SG->SalMessageBox(HWindow, LoadStrU8(IDS_BUSY), LoadStrU8(IDS_PLUGINNAME),
                                               MB_ICONINFORMATION);
                     }
                     else
@@ -1177,7 +1177,7 @@ CFindDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         // the search has finished
         SearchInProgress = FALSE;
         SG->SetWindowClosesUnattended(HWindow, TRUE); // feature 121: see WM_INITDIALOG
-        SetWindowText(GetDlgItem(HWindow, IDOK), LoadStr(IDS_START));
+        SalSetWindowTextU8(GetDlgItem(HWindow, IDOK), LoadStrU8(IDS_START));
         CloseHandle(CancelEvent); // we will not need it anymore
         UpdateListViewItems();
         //UpdateStatusText();
@@ -1205,7 +1205,7 @@ CFindDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
       char buffer[MAX_PATTERN];
       SendMessage(GetDlgItem(HWindow, IDC_PATTERN), WM_GETTEXT, MAX_PATTERN, (LPARAM)buffer);
       SendMessage(GetDlgItem(HWindow, IDC_PATTERN), CB_RESETCONTENT, 0, 0);
-      SendMessage(GetDlgItem(HWindow, IDC_PATTERN), WM_SETTEXT, 0, (LPARAM)buffer);
+      SalSendTextU8(GetDlgItem(HWindow, IDC_PATTERN), WM_SETTEXT, 0, buffer);
       break;
     }
     */

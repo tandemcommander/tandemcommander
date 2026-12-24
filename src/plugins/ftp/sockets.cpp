@@ -32,8 +32,8 @@ BOOL InitSockets(HWND parent)
     {
         char buf[500];
         char errBuf[300];
-        sprintf(buf, LoadStr(IDS_WINSOCKETSERROR), FTPGetErrorText(err, errBuf, 300));
-        MessageBox(parent, buf, LoadStr(IDS_FTPPLUGINTITLE), MB_OK | MB_ICONERROR);
+        sprintf(buf, LoadStrU8(IDS_WINSOCKETSERROR), FTPGetErrorText(err, errBuf, 300));
+        SalWinMessageBoxU8(parent, buf, LoadStrU8(IDS_FTPPLUGINTITLE), MB_OK | MB_ICONERROR);
         return FALSE;
     }
 
@@ -1051,14 +1051,14 @@ BOOL CSocket::GetProxyTimeoutDescr(char* buf, int bufSize)
     case ssSocks5_ListenWaitForLogin:
     case ssHTTP1_1_Listen:
     {
-        lstrcpyn(buf, LoadStr(IDS_OPENPROXYSRVCONTIMEOUT), bufSize);
+        lstrcpyn(buf, LoadStrU8(IDS_OPENPROXYSRVCONTIMEOUT), bufSize);
         ret = TRUE;
         break;
     }
 
     case ssSocks4_WaitForIP:
     {
-        lstrcpyn(buf, LoadStr(IDS_GETIPTIMEOUT), bufSize);
+        lstrcpyn(buf, LoadStrU8(IDS_GETIPTIMEOUT), bufSize);
         ret = TRUE;
         break;
     }
@@ -3145,7 +3145,7 @@ CSocketsThread::Body()
     hiddenWinCls.lpszClassName = SOCKETSWINDOW_CLASSNAME;
     if (RegisterClass(&hiddenWinCls) != 0)
     {
-        HWindow = CreateWindow(SOCKETSWINDOW_CLASSNAME, "HiddenSocketsWindow", 0, CW_USEDEFAULT,
+        HWindow = SalCreateWindowExU8(0, SOCKETSWINDOW_CLASSNAME, "HiddenSocketsWindow", 0, CW_USEDEFAULT,
                                CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, NULL, NULL, DLLInstance, 0);
         if (HWindow != NULL)
         {

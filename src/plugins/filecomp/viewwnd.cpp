@@ -230,7 +230,7 @@ CFileViewWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             RECT r;
             GetClientRect(HWindow, &r);
             SetBkColor(dc, LineColors[LC_NORMAL].BkColor);
-            ExtTextOut(dc, 0, 0, ETO_OPAQUE /*| ETO_CLIPPED*/, &r, NULL, 0, NULL);
+            ExtTextOutW(dc, 0, 0, ETO_OPAQUE /*| ETO_CLIPPED*/, &r, NULL, 0, NULL);
             EndPaint(HWindow, &ps);
         }
         return 0;
@@ -713,7 +713,7 @@ BOOL CTextFileViewWindowBase::RebuildScript(
                 while (PeekMessage(&msg, NULL, WM_KEYFIRST, WM_KEYLAST, PM_REMOVE))
                     ;
                 cancel = TRUE;
-                //SG->SalMessageBox(GetParent(HWindow), LoadStr(IDS_CANCELED), LoadStr(IDS_DIFF), MB_ICONINFORMATION);
+                //SG->SalMessageBox(GetParent(HWindow), LoadStrU8(IDS_CANCELED), LoadStrU8(IDS_DIFF), MB_ICONINFORMATION);
                 return FALSE;
             }
         }
@@ -738,7 +738,7 @@ BOOL CTextFileViewWindowBase::RebuildScript(
                 while (PeekMessage(&msg, NULL, WM_KEYFIRST, WM_KEYLAST, PM_REMOVE))
                     ;
                 cancel = TRUE;
-                //SG->SalMessageBox(GetParent(HWindow), LoadStr(IDS_CANCELED), LoadStr(IDS_DIFF), MB_ICONINFORMATION);
+                //SG->SalMessageBox(GetParent(HWindow), LoadStrU8(IDS_CANCELED), LoadStrU8(IDS_DIFF), MB_ICONINFORMATION);
                 return FALSE;
             }
             counter = 1000;

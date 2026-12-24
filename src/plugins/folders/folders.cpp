@@ -54,9 +54,9 @@ BOOL WINAPI DllMain(HINSTANCE hinstDLL, DWORD fdwReason, LPVOID lpvReserved)
     return TRUE; // DLL can be loaded
 }
 
-char* LoadStr(int resID)
+const char* LoadStrU8(int resID)
 {
-    return SalamanderGeneral->LoadStr(HLanguage, resID);
+    return SplLoadStrU8(SalamanderGeneral, HLanguage, resID);
 }
 
 int WINAPI SalamanderPluginGetReqVer()
@@ -76,7 +76,7 @@ CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbs
     // this plugin is built for the current Salamander version and newer - verify it
     if (SalamanderVersion < LAST_VERSION_OF_SALAMANDER)
     { // reject older versions
-        MessageBox(salamander->GetParentWindow(),
+        SalWinMessageBoxU8(salamander->GetParentWindow(),
                    REQUIRE_LAST_VERSION_OF_SALAMANDER,
                    "Folders" /* do not translate */, MB_OK | MB_ICONERROR);
         return NULL;
@@ -95,15 +95,15 @@ CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbs
 
     if (!InitializeWinLib("Folders" /* do not translate */, DLLInstance))
         return NULL;
-    SetWinLibStrings("Invalid number!", LoadStr(IDS_PLUGINNAME));
+    SetWinLibStrings("Invalid number!", LoadStrU8(IDS_PLUGINNAME));
     SetupWinLibTheme(SalamanderGeneral); // feature 036: dark theme for WinLib dialogs
 
     // set the basic plugin information
-    salamander->SetBasicPluginData(LoadStr(IDS_PLUGINNAME),
+    salamander->SetBasicPluginData(LoadStrU8(IDS_PLUGINNAME),
                                    FUNCTION_FILESYSTEM,
                                    VERSINFO_VERSION_NO_PLATFORM,
                                    VERSINFO_COPYRIGHT,
-                                   LoadStr(IDS_PLUGIN_DESCRIPTION),
+                                   LoadStrU8(IDS_PLUGIN_DESCRIPTION),
                                    "FOLDERS" /* do not translate */, NULL, "fld");
 
     salamander->SetPluginHomePageURL("www.tandemcommander.org");
@@ -128,9 +128,9 @@ void CPluginInterface::About(HWND parent)
     _snprintf_s(buf, _TRUNCATE,
                 "%s " VERSINFO_VERSION "\n\n" VERSINFO_COPYRIGHT "\n\n"
                 "%s",
-                LoadStr(IDS_PLUGINNAME),
-                LoadStr(IDS_PLUGIN_DESCRIPTION));
-    SalamanderGeneral->SalMessageBox(parent, buf, LoadStr(IDS_ABOUT), MB_OK | MB_ICONINFORMATION);
+                LoadStrU8(IDS_PLUGINNAME),
+                LoadStrU8(IDS_PLUGIN_DESCRIPTION));
+    SalamanderGeneral->SalMessageBox(parent, buf, LoadStrU8(IDS_ABOUT), MB_OK | MB_ICONINFORMATION);
 }
 
 BOOL CPluginInterface::Release(HWND parent, BOOL force)

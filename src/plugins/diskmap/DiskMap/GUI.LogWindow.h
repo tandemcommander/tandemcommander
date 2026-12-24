@@ -58,7 +58,7 @@ protected:
         RECT rct;
         GetClientRect(this->_hWnd, &rct);
 
-        this->_hWndListView = CreateWindowEx(
+        this->_hWndListView = SalCreateWindowExU8(
             WS_EX_CLIENTEDGE | WS_EX_NOPARENTNOTIFY,
             WC_LISTVIEW, TEXT(""),
             WS_CHILDWINDOW | WS_GROUP | WS_TABSTOP | WS_VISIBLE |
@@ -108,17 +108,17 @@ protected:
             lvc.cx = 90;
             lvc.pszText = const_cast<TCHAR*>(CZResourceString::GetString(IDS_DISKMAP_LOG_HTYPE));
             lvc.iSubItem = 0;
-            ListView_InsertColumn(this->_hWndListView, 0, &lvc);
+            SalListViewInsertColumnU8(this->_hWndListView, 0, &lvc);
 
             lvc.cx = 125;
             lvc.pszText = const_cast<TCHAR*>(CZResourceString::GetString(IDS_DISKMAP_LOG_HTEXT));
             lvc.iSubItem = 1;
-            ListView_InsertColumn(this->_hWndListView, 1, &lvc);
+            SalListViewInsertColumnU8(this->_hWndListView, 1, &lvc);
 
             lvc.cx = 250;
             lvc.pszText = const_cast<TCHAR*>(CZResourceString::GetString(IDS_DISKMAP_LOG_HFILE));
             lvc.iSubItem = 2;
-            ListView_InsertColumn(this->_hWndListView, 2, &lvc);
+            SalListViewInsertColumnU8(this->_hWndListView, 2, &lvc);
 
             ListView_SetItemCountEx(this->_hWndListView, 0, LVSICF_NOINVALIDATEALL);
         }

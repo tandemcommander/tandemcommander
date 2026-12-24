@@ -584,7 +584,7 @@ public:
     void InitWnd(const char* fileName, const char* host, const char* path,
                  CFTPServerPathType pathType);
     virtual void Init(HWND parent, const char* logCmd, const char* waitWndText) {}
-    virtual void BeforeAborting() { WaitWnd.SetText(LoadStr(IDS_ABORTINGCOMMAND)); }
+    virtual void BeforeAborting() { WaitWnd.SetText(LoadStrU8(IDS_ABORTINGCOMMAND)); }
     virtual void AfterWrite(BOOL aborting, DWORD showTime);
     virtual BOOL GetWindowClosePressed() { return WaitWnd.GetWindowClosePressed(); }
     virtual BOOL HandleESC(HWND parent, BOOL isSend, BOOL allowCmdAbort);

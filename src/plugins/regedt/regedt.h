@@ -599,7 +599,7 @@ extern HINSTANCE DLLInstance; // handle to SPL - language-independent resources
 extern HINSTANCE HLanguage;   // handle to SLG - language-dependent resources
 extern BOOL WindowsVistaAndLater;
 
-char* LoadStr(int resID);
+const char* LoadStrU8(int resID); // UTF-8, valid until the plug-in unloads (feature 546)
 LPWSTR LoadStrW(int resID);
 // the text 'resID' as UTF-8, for texts handed to the panel (information line, names): TRUE when
 // 'buf' holds the whole text; FALSE when it does not fit into 'bufSize' bytes - 'buf' is then an

@@ -26,7 +26,7 @@ void HistoryComboBox(HWND hWindow, CTransferInfo& ti, int ctrlID, char* Text,
                 free(textW);
             }
             else
-                SendMessage(hwnd, WM_SETTEXT, 0, (LPARAM)Text);
+                SalSendTextU8(hwnd, WM_SETTEXT, 0, Text);
         }
         else
         {
@@ -114,7 +114,7 @@ void HistoryComboBox(HWND hWindow, CTransferInfo& ti, int ctrlID, char* Text,
                     free(itemW);
                 }
                 else
-                    SendMessage(hwnd, CB_ADDSTRING, 0, (LPARAM)history[i]);
+                    SalSendTextU8(hwnd, CB_ADDSTRING, 0, history[i]);
             }
             else
                 break;
@@ -146,8 +146,8 @@ void CSendFTPCommandDlg::Validate(CTransferInfo& ti)
         ti.EditLine(IDC_FTPCOMMAND, cmd, FTPCOMMAND_MAX_SIZE);
     if (cmd[0] == 0)
     {
-        SalamanderGeneral->SalMessageBox(HWindow, LoadStr(IDS_CMDMAYNOTBEEMPTY),
-                                         LoadStr(IDS_FTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+        SalamanderGeneral->SalMessageBox(HWindow, LoadStrU8(IDS_CMDMAYNOTBEEMPTY),
+                                         LoadStrU8(IDS_FTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
         ti.ErrorOn(secret ? IDE_FTPCOMMAND_PASSWD : IDC_FTPCOMMAND);
     }
 }
@@ -422,8 +422,8 @@ void CConnectAdvancedDlg::Validate(CTransferInfo& ti)
         return; // an error has already occurred
     if (port <= 0 || port >= 65536)
     {
-        SalamanderGeneral->SalMessageBox(HWindow, LoadStr(IDS_PORTISUSHORT),
-                                         LoadStr(IDS_FTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+        SalamanderGeneral->SalMessageBox(HWindow, LoadStrU8(IDS_PORTISUSHORT),
+                                         LoadStrU8(IDS_FTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
         ti.ErrorOn(IDC_CONNECTTOPORT);
         return;
     }
@@ -439,8 +439,8 @@ void CConnectAdvancedDlg::Validate(CTransferInfo& ti)
             return; // an error has already occurred
         if (ti.IsGood() && maxConcCon <= 0)
         {
-            SalamanderGeneral->SalMessageBox(HWindow, LoadStr(IDS_MUSTBEGRTHANZERO),
-                                             LoadStr(IDS_FTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+            SalamanderGeneral->SalMessageBox(HWindow, LoadStrU8(IDS_MUSTBEGRTHANZERO),
+                                             LoadStrU8(IDS_FTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
             ti.ErrorOn(IDE_MAXCONCURRENTCON);
             return;
         }
@@ -460,8 +460,8 @@ void CConnectAdvancedDlg::Validate(CTransferInfo& ti)
                 return; // an error has already occurred
             if (num <= 0)
             {
-                SalamanderGeneral->SalMessageBox(HWindow, LoadStr(IDS_MUSTBEGRTHANZERO),
-                                                 LoadStr(IDS_FTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                SalamanderGeneral->SalMessageBox(HWindow, LoadStrU8(IDS_MUSTBEGRTHANZERO),
+                                                 LoadStrU8(IDS_FTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
                 ti.ErrorOn(arr[i]);
                 return;
             }
@@ -472,22 +472,22 @@ void CConnectAdvancedDlg::Validate(CTransferInfo& ti)
         ti.EditLine(IDE_KEEPALIVESTOPAFTER, stop);
         if (every > 10000)
         {
-            SalamanderGeneral->SalMessageBox(HWindow, LoadStr(IDS_KAEVERYTOOBIG),
-                                             LoadStr(IDS_FTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+            SalamanderGeneral->SalMessageBox(HWindow, LoadStrU8(IDS_KAEVERYTOOBIG),
+                                             LoadStrU8(IDS_FTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
             ti.ErrorOn(IDE_KEEPALIVEEVERY);
             return;
         }
         if (stop > 10000)
         {
-            SalamanderGeneral->SalMessageBox(HWindow, LoadStr(IDS_KASTOPTOOBIG),
-                                             LoadStr(IDS_FTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+            SalamanderGeneral->SalMessageBox(HWindow, LoadStrU8(IDS_KASTOPTOOBIG),
+                                             LoadStrU8(IDS_FTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
             ti.ErrorOn(IDE_KEEPALIVESTOPAFTER);
             return;
         }
         if (stop * 60 < every)
         {
-            SalamanderGeneral->SalMessageBox(HWindow, LoadStr(IDS_KAEVERYGRTHSTOP),
-                                             LoadStr(IDS_FTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+            SalamanderGeneral->SalMessageBox(HWindow, LoadStrU8(IDS_KAEVERYGRTHSTOP),
+                                             LoadStrU8(IDS_FTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
             ti.ErrorOn(IDE_KEEPALIVESTOPAFTER);
             return;
         }
@@ -505,8 +505,8 @@ void CConnectAdvancedDlg::Validate(CTransferInfo& ti)
             return; // an error has already occurred
         if (ti.IsGood() && srvSpeedLimit <= 0)
         {
-            SalamanderGeneral->SalMessageBox(HWindow, LoadStr(IDS_MUSTBEGRTHANZERO),
-                                             LoadStr(IDS_FTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+            SalamanderGeneral->SalMessageBox(HWindow, LoadStrU8(IDS_MUSTBEGRTHANZERO),
+                                             LoadStrU8(IDS_FTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
             ti.ErrorOn(IDE_SRVSPEEDLIMIT);
             return;
         }
@@ -516,15 +516,15 @@ void CConnectAdvancedDlg::Validate(CTransferInfo& ti)
     // before Transfer writes anything back to the bookmark
     if (ti.IsGood() && !SalWindowTextFitsCp(GetDlgItem(HWindow, IDC_LISTCOMMAND), FTPCOMMAND_MAX_SIZE))
     {
-        SalamanderGeneral->SalMessageBox(HWindow, LoadStr(IDS_TEXTTOOLONG), LoadStr(IDS_FTPERRORTITLE),
+        SalamanderGeneral->SalMessageBox(HWindow, LoadStrU8(IDS_TEXTTOOLONG), LoadStrU8(IDS_FTPERRORTITLE),
                                          MB_OK | MB_ICONEXCLAMATION);
         ti.ErrorOn(IDC_LISTCOMMAND);
         return;
     }
     if (ti.IsGood() && SendDlgItemMessage(HWindow, IDC_LISTCOMMAND, WM_GETTEXTLENGTH, 0, 0) == 0)
     {
-        SalamanderGeneral->SalMessageBox(HWindow, LoadStr(IDS_CMDMAYNOTBEEMPTY),
-                                         LoadStr(IDS_FTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+        SalamanderGeneral->SalMessageBox(HWindow, LoadStrU8(IDS_CMDMAYNOTBEEMPTY),
+                                         LoadStrU8(IDS_FTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
         ti.ErrorOn(IDC_LISTCOMMAND);
         return;
     }
@@ -554,7 +554,7 @@ void CConnectAdvancedDlg::Transfer(CTransferInfo& ti)
         if (ti.Type == ttDataToWindow)
         {
             SendMessage(combo, CB_RESETCONTENT, 0, 0);
-            SendMessage(combo, CB_ADDSTRING, 0, (LPARAM)LoadStr(IDS_SRVTYPEAUTODETECT));
+            SalSendTextU8(combo, CB_ADDSTRING, 0, LoadStrU8(IDS_SRVTYPEAUTODETECT));
             int index;
             Config.LockServerTypeList()->AddNamesToCombo(combo, Server->ServerType, index);
             Config.UnlockServerTypeList();
@@ -587,7 +587,7 @@ void CConnectAdvancedDlg::Transfer(CTransferInfo& ti)
             int i;
             for (i = 0; resIDs[i] != -1; i++)
             {
-                SendMessage(combo, CB_ADDSTRING, 0, (LPARAM)LoadStr(resIDs[i]));
+                SalSendTextU8(combo, CB_ADDSTRING, 0, LoadStrU8(resIDs[i]));
             }
             if (Server->TransferMode < 0)
                 Server->TransferMode = 0;
@@ -609,12 +609,12 @@ void CConnectAdvancedDlg::Transfer(CTransferInfo& ti)
         if (ti.Type == ttDataToWindow)
         {
             SendMessage(combo, CB_RESETCONTENT, 0, 0);
-            SendMessage(combo, CB_ADDSTRING, 0, (LPARAM)LIST_CMD_TEXT);
-            SendMessage(combo, CB_ADDSTRING, 0, (LPARAM)NLST_CMD_TEXT);
-            SendMessage(combo, CB_ADDSTRING, 0, (LPARAM)LIST_a_CMD_TEXT);
+            SalSendTextU8(combo, CB_ADDSTRING, 0, LIST_CMD_TEXT);
+            SalSendTextU8(combo, CB_ADDSTRING, 0, NLST_CMD_TEXT);
+            SalSendTextU8(combo, CB_ADDSTRING, 0, LIST_a_CMD_TEXT);
             SendMessage(combo, CB_LIMITTEXT, FTPCOMMAND_MAX_SIZE - 1, 0); // feature 465: with its terminator
             if (Server->ListCommand != NULL)
-                SendMessage(combo, WM_SETTEXT, 0, (LPARAM)Server->ListCommand);
+                SalSendTextU8(combo, WM_SETTEXT, 0, Server->ListCommand);
             else
                 SendMessage(combo, CB_SETCURSEL, 0, 0); // select the LIST_CMD_TEXT text
         }
@@ -627,7 +627,7 @@ void CConnectAdvancedDlg::Transfer(CTransferInfo& ti)
             SalGetWindowTextCp(combo, listCmd, FTPCOMMAND_MAX_SIZE, &whole);
             if (!whole)
             {
-                SalamanderGeneral->SalMessageBox(HWindow, LoadStr(IDS_TEXTTOOLONG), LoadStr(IDS_FTPERRORTITLE),
+                SalamanderGeneral->SalMessageBox(HWindow, LoadStrU8(IDS_TEXTTOOLONG), LoadStrU8(IDS_FTPERRORTITLE),
                                                  MB_OK | MB_ICONEXCLAMATION);
                 ti.ErrorOn(IDC_LISTCOMMAND);
                 return;
@@ -665,7 +665,7 @@ void CConnectAdvancedDlg::Transfer(CTransferInfo& ti)
             int i;
             for (i = 0; strID[i] != -1; i++)
             {
-                SendMessage(combo, CB_ADDSTRING, 0, (LPARAM)LoadStr(strID[i]));
+                SalSendTextU8(combo, CB_ADDSTRING, 0, LoadStrU8(strID[i]));
             }
             // verify that KeepAliveCommand stays within bounds (perhaps only a direct registry edit could break it)
             if (Config.KeepAliveCommand >= i)
@@ -685,8 +685,8 @@ void CConnectAdvancedDlg::Transfer(CTransferInfo& ti)
             case 0: // UNCHECKED
             {
                 SendMessage(combo, CB_SETCURSEL, -1, 0);
-                SetDlgItemText(HWindow, IDE_KEEPALIVEEVERY, "");
-                SetDlgItemText(HWindow, IDE_KEEPALIVESTOPAFTER, "");
+                SalSetDlgItemTextU8(HWindow, IDE_KEEPALIVEEVERY, "");
+                SalSetDlgItemTextU8(HWindow, IDE_KEEPALIVESTOPAFTER, "");
                 break;
             }
 
@@ -1002,8 +1002,8 @@ void CRenameDlg::Validate(CTransferInfo& ti)
     ti.EditLine(IDE_NAME, buf, ServerTypes ? SERVERTYPE_MAX_SIZE - 1 : BOOKMARKNAME_MAX_SIZE);
     if (buf[0] == 0)
     {
-        SalamanderGeneral->SalMessageBox(HWindow, LoadStr(IDS_MAYNOTBEEMPTY),
-                                         LoadStr(IDS_FTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+        SalamanderGeneral->SalMessageBox(HWindow, LoadStrU8(IDS_MAYNOTBEEMPTY),
+                                         LoadStrU8(IDS_FTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
         ti.ErrorOn(IDE_NAME);
     }
 }
@@ -1022,12 +1022,12 @@ CRenameDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     if (uMsg == WM_INITDIALOG)
     {
         if (ServerTypes)
-            SetWindowText(HWindow, LoadStr(NewServer ? IDS_SRVTYPENEWTITLE : IDS_SRVTYPERENAMETITLE));
+            SalSetWindowTextU8(HWindow, LoadStrU8(NewServer ? IDS_SRVTYPENEWTITLE : IDS_SRVTYPERENAMETITLE));
         char buf[BOOKMSRVTYPE_MAX_SIZE + 200];
         if (AddBookmark)
         {
-            SetWindowText(HWindow, LoadStr(IDS_ADDBOOKMARKTITLE));
-            SetDlgItemText(HWindow, IDT_SUBJECT, LoadStr(IDS_ADDBOOKMARKTEXT));
+            SalSetWindowTextU8(HWindow, LoadStrU8(IDS_ADDBOOKMARKTITLE));
+            SalSetDlgItemTextU8(HWindow, IDT_SUBJECT, LoadStrU8(IDS_ADDBOOKMARKTEXT));
         }
         else
         {
@@ -1046,7 +1046,7 @@ CRenameDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     free(bufW);
                 }
                 else
-                    SetDlgItemText(HWindow, IDT_SUBJECT, buf);
+                    SalSetDlgItemTextU8(HWindow, IDT_SUBJECT, buf);
             }
             else // new
             {
@@ -1072,7 +1072,7 @@ CRenameDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                         free(bufW);
                     }
                     else
-                        SetDlgItemText(HWindow, IDC_COPYFOCUSEDSRV, text);
+                        SalSetDlgItemTextU8(HWindow, IDC_COPYFOCUSEDSRV, text);
                 }
                 else // new server type + empty list = need to hide/disable the "copy from" checkbox
                 {
@@ -1081,7 +1081,7 @@ CRenameDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 if (!ServerTypes && !CopyDataFromFocusedServer)
                     Name[0] = 0; // empty name for a new server (it will be set in Transfer())
                 if (ServerTypes)
-                    SetDlgItemText(HWindow, IDT_NEWNAME, LoadStr(IDS_SRVTYPENEWSUBJECT));
+                    SalSetDlgItemTextU8(HWindow, IDT_NEWNAME, LoadStrU8(IDS_SRVTYPENEWSUBJECT));
             }
         }
     }
@@ -1101,7 +1101,7 @@ static void FTPSetDlgItemTextU8(HWND dlg, int ctrlID, const char* text)
         free(textW);
     }
     else
-        SetDlgItemText(dlg, ctrlID, text);
+        SalSetDlgItemTextU8(dlg, ctrlID, text);
 }
 
 //
@@ -1126,8 +1126,8 @@ void CEnterStrDlg::Validate(CTransferInfo& ti)
 {
     if (!AllowEmpty && SendDlgItemMessage(HWindow, IDE_STRING, WM_GETTEXTLENGTH, 0, 0) == 0)
     {
-        SalamanderGeneral->SalMessageBox(HWindow, LoadStr(IDS_MAYNOTBEEMPTY),
-                                         LoadStr(IDS_FTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+        SalamanderGeneral->SalMessageBox(HWindow, LoadStrU8(IDS_MAYNOTBEEMPTY),
+                                         LoadStrU8(IDS_FTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
         ti.ErrorOn(IDE_STRING);
     }
 }
@@ -1149,9 +1149,9 @@ CEnterStrDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         if (!HideChars)
             SendDlgItemMessage(HWindow, IDE_STRING, EM_SETPASSWORDCHAR, NULL, 0);
         if (Title != NULL)
-            SetWindowText(HWindow, Title);
+            SalSetWindowTextU8(HWindow, Title);
         if (Text != NULL)
-            SetDlgItemText(HWindow, IDT_STRING, Text);
+            SalSetDlgItemTextU8(HWindow, IDT_STRING, Text);
         if (ConnectingToAs != NULL)
             FTPSetDlgItemTextU8(HWindow, IDT_CONNECTINGTOAS, ConnectingToAs); // feature 134: host and user are UTF-8
     }
@@ -1189,8 +1189,8 @@ void CLoginErrorDlg::Validate(CTransferInfo& ti)
 {
     if (SendDlgItemMessage(HWindow, IDE_USERNAME, WM_GETTEXTLENGTH, 0, 0) == 0)
     {
-        SalamanderGeneral->SalMessageBox(HWindow, LoadStr(IDS_MAYNOTBEEMPTY),
-                                         LoadStr(IDS_FTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+        SalamanderGeneral->SalMessageBox(HWindow, LoadStrU8(IDS_MAYNOTBEEMPTY),
+                                         LoadStrU8(IDS_FTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
         ti.ErrorOn(IDE_USERNAME);
     }
 }
@@ -1249,20 +1249,20 @@ CLoginErrorDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     if (uMsg == WM_INITDIALOG)
     {
         if (Title != NULL)
-            SetWindowText(HWindow, Title);
+            SalSetWindowTextU8(HWindow, Title);
 
         // feature 134: the reply is the server's bytes (or a composed error text): wide when it is
         // valid UTF-8, else through the code page as before; the "connecting to" line holds the host
         if (ServerReply != NULL)
             FTPSetDlgItemTextU8(HWindow, IDE_SERVERREPLY, ServerReply);
         else
-            SetDlgItemText(HWindow, IDE_SERVERREPLY, ServerReply);
+            SalSetDlgItemTextU8(HWindow, IDE_SERVERREPLY, ServerReply);
         if (ConnectingTo != NULL)
             FTPSetDlgItemTextU8(HWindow, IDT_CONNECTINGTO, ConnectingTo);
         if (RetryWithoutAskingText != NULL)
-            SetDlgItemText(HWindow, IDC_RETRYWITHOUTASK, RetryWithoutAskingText);
+            SalSetDlgItemTextU8(HWindow, IDC_RETRYWITHOUTASK, RetryWithoutAskingText);
         if (ErrorTitle != NULL)
-            SetDlgItemText(HWindow, IDT_ERRORTITLE, ErrorTitle);
+            SalSetDlgItemTextU8(HWindow, IDT_ERRORTITLE, ErrorTitle);
 
         if (HideApplyToAll)
         {
@@ -1342,15 +1342,15 @@ void CConfigPageAdvanced::Validate(CTransferInfo& ti)
             return; // an error has already occurred
         if (gzthzero[i] && num <= 0)
         {
-            SalamanderGeneral->SalMessageBox(HWindow, LoadStr(IDS_MUSTBEGRTHANZERO),
-                                             LoadStr(IDS_FTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+            SalamanderGeneral->SalMessageBox(HWindow, LoadStrU8(IDS_MUSTBEGRTHANZERO),
+                                             LoadStrU8(IDS_FTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
             ti.ErrorOn(arr[i]);
             return;
         }
         if (!gzthzero[i] && num < 0)
         {
-            SalamanderGeneral->SalMessageBox(HWindow, LoadStr(IDS_MUSTBEPOSITIVE),
-                                             LoadStr(IDS_FTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+            SalamanderGeneral->SalMessageBox(HWindow, LoadStrU8(IDS_MUSTBEPOSITIVE),
+                                             LoadStrU8(IDS_FTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
             ti.ErrorOn(arr[i]);
             return;
         }
@@ -1361,8 +1361,8 @@ void CConfigPageAdvanced::Validate(CTransferInfo& ti)
         return; // an error has already occurred
     if (num < 100 || num > 1 * 1024 * 1024)
     {
-        SalamanderGeneral->SalMessageBox(HWindow, LoadStr(IDS_INVALIDMEMCACHESIZE),
-                                         LoadStr(IDS_FTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+        SalamanderGeneral->SalMessageBox(HWindow, LoadStrU8(IDS_INVALIDMEMCACHESIZE),
+                                         LoadStrU8(IDS_FTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
         ti.ErrorOn(IDE_MEMCACHESIZELIMIT);
         return;
     }
@@ -1372,8 +1372,8 @@ void CConfigPageAdvanced::Validate(CTransferInfo& ti)
         return; // an error has already occurred
     if (num < 0 || num > 1024 * 1024 * 1024)
     {
-        SalamanderGeneral->SalMessageBox(HWindow, LoadStr(IDS_INVALIDRESUMEOVERLAP),
-                                         LoadStr(IDS_FTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+        SalamanderGeneral->SalMessageBox(HWindow, LoadStrU8(IDS_INVALIDRESUMEOVERLAP),
+                                         LoadStrU8(IDS_FTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
         ti.ErrorOn(IDE_RESUMEOVERLAP);
         return;
     }
@@ -1431,8 +1431,8 @@ void CConfigPageLogs::Validate(CTransferInfo& ti)
                     return; // an error has already occurred
                 if (num < 0 || (!canBeZero[i] && num == 0))
                 {
-                    SalamanderGeneral->SalMessageBox(HWindow, LoadStr(canBeZero[i] ? IDS_MUSTBEPOSITIVE : IDS_MUSTBEGRTHANZERO),
-                                                     LoadStr(IDS_FTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                    SalamanderGeneral->SalMessageBox(HWindow, LoadStrU8(canBeZero[i] ? IDS_MUSTBEPOSITIVE : IDS_MUSTBEGRTHANZERO),
+                                                     LoadStrU8(IDS_FTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
                     ti.ErrorOn(arr[i]);
                     return;
                 }
@@ -1552,8 +1552,8 @@ void CProxyServerDlg::Validate(CTransferInfo& ti)
     ti.EditLine(IDE_PRXSRV_NAME, proxyName, 200);
     if (!TmpFTPProxyServerList->IsProxyNameOK(Proxy, proxyName))
     {
-        SalamanderGeneral->SalMessageBox(HWindow, LoadStr(IDS_INVPROXYNAME),
-                                         LoadStr(IDS_FTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+        SalamanderGeneral->SalMessageBox(HWindow, LoadStrU8(IDS_INVPROXYNAME),
+                                         LoadStrU8(IDS_FTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
         ti.ErrorOn(IDE_PRXSRV_NAME);
         return;
     }
@@ -1595,8 +1595,8 @@ void CProxyServerDlg::Validate(CTransferInfo& ti)
         ti.EditLine(IDE_PRXSRV_ADDRESS, proxyHost, HOST_MAX_SIZE);
         if (strchr(proxyHost, ':') != NULL)
         {
-            SalamanderGeneral->SalMessageBox(HWindow, LoadStr(IDS_INVPROXYADDRESS),
-                                             LoadStr(IDS_FTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+            SalamanderGeneral->SalMessageBox(HWindow, LoadStrU8(IDS_INVPROXYADDRESS),
+                                             LoadStrU8(IDS_FTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
             ti.ErrorOn(IDE_PRXSRV_ADDRESS);
             return;
         }
@@ -1607,8 +1607,8 @@ void CProxyServerDlg::Validate(CTransferInfo& ti)
             return; // an error has already occurred
         if (port <= 0 || port >= 65536)
         {
-            SalamanderGeneral->SalMessageBox(HWindow, LoadStr(IDS_PORTISUSHORT),
-                                             LoadStr(IDS_FTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+            SalamanderGeneral->SalMessageBox(HWindow, LoadStrU8(IDS_PORTISUSHORT),
+                                             LoadStrU8(IDS_FTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
             ti.ErrorOn(IDE_PRXSRV_PORT);
             return;
         }
@@ -1623,7 +1623,7 @@ void CProxyServerDlg::Validate(CTransferInfo& ti)
         if (!ProcessProxyScript(proxyScript, &errPos, -1, NULL, NULL, NULL, NULL, NULL, errDescr, &proxyHostNeeded))
         {
             SalamanderGeneral->SalMessageBox(HWindow, errDescr,
-                                             LoadStr(IDS_FTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                                             LoadStrU8(IDS_FTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
             // highlight the error location in the script text
             SendDlgItemMessage(HWindow, IDE_PRXSRV_SCRIPT, EM_SETSEL, (WPARAM)(errPos - proxyScript),
                                (LPARAM)(errPos - proxyScript));
@@ -1635,8 +1635,8 @@ void CProxyServerDlg::Validate(CTransferInfo& ti)
     }
     if (proxyHostNeeded && proxyHost[0] == 0)
     {
-        SalamanderGeneral->SalMessageBox(HWindow, LoadStr(IDS_EMPTYPROXYADDRESS),
-                                         LoadStr(IDS_FTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+        SalamanderGeneral->SalMessageBox(HWindow, LoadStrU8(IDS_EMPTYPROXYADDRESS),
+                                         LoadStrU8(IDS_FTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
         ti.ErrorOn(IDE_PRXSRV_ADDRESS);
         return;
     }
@@ -1647,8 +1647,8 @@ void CProxyServerDlg::Validate(CTransferInfo& ti)
         ti.EditLine(IDE_PRXSRV_USER, proxyUser, USER_MAX_SIZE);
         if (proxyUser[0] == 0)
         {
-            SalamanderGeneral->SalMessageBox(HWindow, LoadStr(IDS_EMPTYUSERFORTRANSPRX),
-                                             LoadStr(IDS_FTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+            SalamanderGeneral->SalMessageBox(HWindow, LoadStrU8(IDS_EMPTYUSERFORTRANSPRX),
+                                             LoadStrU8(IDS_FTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
             ti.ErrorOn(IDE_PRXSRV_USER);
             return;
         }
@@ -1710,7 +1710,7 @@ void CProxyServerDlg::Transfer(CTransferInfo& ti)
 
             int type = fpstSocks4 - 1;
             while (type != fpstOwnScript)
-                SendMessage(combo, CB_ADDSTRING, 0, (LPARAM)GetProxyTypeName((CFTPProxyServerType)++type));
+                SalSendTextU8(combo, CB_ADDSTRING, 0, GetProxyTypeName((CFTPProxyServerType)++type));
 
             SendMessage(combo, CB_SETCURSEL, proxyType, 0);
         }
@@ -1800,7 +1800,7 @@ void CProxyServerDlg::Transfer(CTransferInfo& ti)
             if (!FTPConvertPassword(&proxyEncryptedPassword, &proxyEncryptedPasswordSize))
             {
                 saveProxyPassword = FALSE;
-                SalamanderGeneral->SalMessageBox(HWindow, LoadStr(IDS_PASSWORD_NOTPROTECTED), LoadStr(IDS_FTPERRORTITLE),
+                SalamanderGeneral->SalMessageBox(HWindow, LoadStrU8(IDS_PASSWORD_NOTPROTECTED), LoadStrU8(IDS_FTPERRORTITLE),
                                                  MB_OK | MB_ICONEXCLAMATION);
             }
         }
@@ -1837,13 +1837,13 @@ void CProxyServerDlg::EnableControls(BOOL initScriptText, BOOL initProxyPort)
         type = fpstSocks4;
     if (initScriptText)
     {
-        SetWindowText(edit, type == fpstOwnScript ? "Connect to:" : GetProxyScriptText((CFTPProxyServerType)type, TRUE));
+        SalSetWindowTextU8(edit, type == fpstOwnScript ? "Connect to:" : GetProxyScriptText((CFTPProxyServerType)type, TRUE));
     }
     if (initProxyPort)
     {
         char num[20];
         HWND portEdit = GetDlgItem(HWindow, IDE_PRXSRV_PORT);
-        SetWindowText(portEdit, _itoa(GetProxyDefaultPort((CFTPProxyServerType)type), num, 10));
+        SalSetWindowTextU8(portEdit, _itoa(GetProxyDefaultPort((CFTPProxyServerType)type), num, 10));
     }
 
     DWORD style = GetWindowLong(edit, GWL_STYLE);
@@ -1962,7 +1962,7 @@ CProxyScriptControlWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     SendMessage(HWindow, WM_PASTE, 0, 0);
                     break;
                 case CM_PSS_DELETE:
-                    SendMessage(HWindow, EM_REPLACESEL, TRUE, (LPARAM) "");
+                    SalSendTextU8(HWindow, EM_REPLACESEL, TRUE, "");
                     break;
                 case CM_PSS_SELECTALL:
                     SendMessage(HWindow, EM_SETSEL, 0, -1);
@@ -2027,7 +2027,7 @@ CProxyScriptControlWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                             if (*str == '\n')
                                 str++;
                         }
-                        SendMessage(HWindow, EM_REPLACESEL, TRUE, (LPARAM)str);
+                        SalSendTextU8(HWindow, EM_REPLACESEL, TRUE, str);
                     }
                 }
             }
@@ -2094,16 +2094,16 @@ CProxyServerDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         CSalamanderPasswordManagerAbstract* passwordManager = SalamanderGeneral->GetSalamanderPasswordManager();
         // if the user uses the password manager, change the "it is not secure" message
         if (passwordManager->IsUsingMasterPassword())
-            SetDlgItemText(HWindow, IDC_PRXSRV_SAVEPASSWD_HINT, LoadStr(IDS_SAVEPASSWORD_PROTECTED));
+            SalSetDlgItemTextU8(HWindow, IDC_PRXSRV_SAVEPASSWD_HINT, LoadStrU8(IDS_SAVEPASSWORD_PROTECTED));
         else if (!SalamanderGeneral->IsPortableEdition()) // feature 531
-            SetDlgItemText(HWindow, IDC_PRXSRV_SAVEPASSWD_HINT, LoadStr(IDS_SAVEPASSWORD_ACCOUNT));
+            SalSetDlgItemTextU8(HWindow, IDC_PRXSRV_SAVEPASSWD_HINT, LoadStrU8(IDS_SAVEPASSWORD_ACCOUNT));
 
         // disable select-all on focus and ensure a custom context menu for the script variables edit
         CProxyScriptControlWindow* wnd = new CProxyScriptControlWindow(HWindow, IDE_PRXSRV_SCRIPT);
         if (wnd != NULL && wnd->HWindow == NULL)
             delete wnd; // attaching failed - it will not deallocate itself
         if (Edit)
-            SetWindowText(HWindow, LoadStr(IDS_EDITPROXYSRVTITLE));
+            SalSetWindowTextU8(HWindow, LoadStrU8(IDS_EDITPROXYSRVTITLE));
         break;
     }
 
@@ -2200,8 +2200,8 @@ CProxyServerDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
         case CM_CLEARPASSWORD:
         {
-            int ret = SalamanderGeneral->SalMessageBox(HWindow, LoadStr(IDS_CLEARPASSWORD_CONFIRMATION),
-                                                       LoadStr(IDS_FTPPLUGINTITLE), MB_YESNO | MSGBOXEX_ESCAPEENABLED | /*MB_DEFBUTTON2 | */ MSGBOXEX_ICONQUESTION | MSGBOXEX_SILENT);
+            int ret = SalamanderGeneral->SalMessageBox(HWindow, LoadStrU8(IDS_CLEARPASSWORD_CONFIRMATION),
+                                                       LoadStrU8(IDS_FTPPLUGINTITLE), MB_YESNO | MSGBOXEX_ESCAPEENABLED | /*MB_DEFBUTTON2 | */ MSGBOXEX_ICONQUESTION | MSGBOXEX_SILENT);
             if (ret == IDYES)
             {
                 // the user wanted to delete the password
@@ -2230,8 +2230,8 @@ CProxyServerDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 if (!passwordManager->IsUsingMasterPassword() ||
                     Proxy->ProxyEncryptedPassword != NULL && !passwordManager->DecryptPassword(Proxy->ProxyEncryptedPassword, Proxy->ProxyEncryptedPasswordSize, &proxyPlainPassword))
                 {
-                    int ret = SalamanderGeneral->SalMessageBox(HWindow, LoadStr(IDS_CANNOT_DECRYPT_PASSWORD_DELETE),
-                                                               LoadStr(IDS_FTPERRORTITLE), MB_YESNO | MSGBOXEX_ESCAPEENABLED | MB_DEFBUTTON2 | MB_ICONEXCLAMATION);
+                    int ret = SalamanderGeneral->SalMessageBox(HWindow, LoadStrU8(IDS_CANNOT_DECRYPT_PASSWORD_DELETE),
+                                                               LoadStrU8(IDS_FTPERRORTITLE), MB_YESNO | MSGBOXEX_ESCAPEENABLED | MB_DEFBUTTON2 | MB_ICONEXCLAMATION);
                     if (ret == IDNO)
                         break;
                     // the user wanted to delete the password

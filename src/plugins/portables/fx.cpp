@@ -204,7 +204,7 @@ namespace Fx
 
         GetPluginName(name);
         GetPluginDescription(description);
-        caption.LoadString(IDS_FX_ABOUT);
+        FxLoadString(caption, IDS_FX_ABOUT);
 
         message.Format(TEXT("%s ") TEXT(VERSINFO_VERSION) TEXT("\n\n")
                            TEXT(VERSINFO_COPYRIGHT) TEXT("\n\n")
@@ -381,13 +381,13 @@ namespace Fx
     void WINAPI CFxPluginInterface::GetPluginName(CFxString& name) const
     {
         // Load the name from the language module.
-        name.LoadString(IDS_FX_PLUGIN_NAME);
+        FxLoadString(name, IDS_FX_PLUGIN_NAME);
     }
 
     void WINAPI CFxPluginInterface::GetPluginDescription(CFxString& description) const
     {
         // Load the description from the language module.
-        description.LoadString(IDS_FX_PLUGIN_DESCRIPTION);
+        FxLoadString(description, IDS_FX_PLUGIN_DESCRIPTION);
     }
 
     void WINAPI CFxPluginInterface::GetPluginConfigKey(CFxString& key) const
@@ -784,17 +784,31 @@ namespace Fx
         return pixelSize;
     }
 
+    bool WINAPI FxLoadString(CFxString& text, UINT id)
+    {
+        text.Empty();
+        PCWSTR res = nullptr; // the text inside the resource, without a terminator
+        int len = LoadStringW(FxGetLangInstance(), id, (PWSTR)&res, 0);
+        if (len <= 0)
+            return false;
+        char* textU8 = SplWToU8Alloc(ATL::CStringW(res, len));
+        if (textU8 != nullptr)
+            text = textU8;
+        free(textU8);
+        return textU8 != nullptr;
+    }
+
     bool WINAPI FxGetWin32ErrorDescription(HRESULT hr, CFxString& text)
     {
-        PTSTR szMessage = nullptr;
+        PWSTR szMessage = nullptr; // feature 546: UTF-16, the result is UTF-8
         DWORD dwLangId = 0U;
 
-        if (FormatMessage(
+        if (FormatMessageW(
                 FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS,
                 nullptr,
                 hr,
                 dwLangId,
-                (PTSTR)&szMessage,
+                (LPWSTR)&szMessage,
                 0,
                 nullptr) == 0)
         {
@@ -803,8 +817,10 @@ namespace Fx
             return false;
         }
 
-        text = szMessage;
+        char* textU8 = SplWToU8Alloc(szMessage);
         LocalFree(szMessage);
+        text = textU8 != nullptr ? textU8 : "";
+        free(textU8);
 
         int nLen = text.GetLength();
         while (nLen > 0 && (text[nLen - 1] == '\r' || text[nLen - 1] == '\n'))
@@ -823,7 +839,7 @@ namespace Fx
 
         if (HRESULT_FACILITY(hr) == __FX_HRFACILITY)
         {
-            found = !!text.LoadString(IDS_FX_ERRDESCRIPTION_BASE + HRESULT_CODE(hr));
+            found = !!FxLoadString(text, IDS_FX_ERRDESCRIPTION_BASE + HRESULT_CODE(hr));
         }
         else
         {

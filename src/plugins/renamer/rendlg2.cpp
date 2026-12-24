@@ -121,14 +121,14 @@ void CRenamerDialog::Rename(BOOL validate)
             }
             if (validate)
             {
-                SG->SalMessageBox(HWindow, LoadStr(IDS_VALIDATEOK),
-                                  LoadStr(IDS_PLUGINNAME), MB_ICONINFORMATION);
+                SG->SalMessageBox(HWindow, LoadStrU8(IDS_VALIDATEOK),
+                                  LoadStrU8(IDS_PLUGINNAME), MB_ICONINFORMATION);
             }
             else
             {
                 delete[] script;
-                SG->SalMessageBox(HWindow, LoadStr(IDS_NOTTODO),
-                                  LoadStr(IDS_PLUGINNAME), MB_ICONINFORMATION);
+                SG->SalMessageBox(HWindow, LoadStrU8(IDS_NOTTODO),
+                                  LoadStrU8(IDS_PLUGINNAME), MB_ICONINFORMATION);
             }
             return;
         }
@@ -148,8 +148,8 @@ void CRenamerDialog::Rename(BOOL validate)
         NotRenamedFiles.DestroyMembers();
         if (Errors || count < SourceFiles.Count)
         {
-            SG->SalMessageBox(HWindow, LoadStr(IDS_SOMEERRORS),
-                              LoadStr(IDS_PLUGINNAME), MB_ICONINFORMATION);
+            SG->SalMessageBox(HWindow, LoadStrU8(IDS_SOMEERRORS),
+                              LoadStrU8(IDS_PLUGINNAME), MB_ICONINFORMATION);
             int i;
             for (i = 0; i < SourceFiles.Count; i++)
                 if (SourceFiles[i]->State == 0)
@@ -262,7 +262,7 @@ BOOL CRenamerDialog::BuildScript(CRenameScriptEntry*& script, int& count,
     Progress = new CProgressDialog(HWindow);
     Progress->Create();
     EnableWindow(HWindow, FALSE);
-    Progress->SetText(LoadStr(IDS_PREPARING));
+    Progress->SetText(LoadStrU8(IDS_PREPARING));
     Progress->EmptyMessageLoop();
 
     // create the helper script
@@ -570,7 +570,7 @@ void CRenamerDialog::ExecuteScript(CRenameScriptEntry* script, int count)
             SkipAllDirChangeCase = SkipAllCreateDir = FALSE;
     SkipAllSameFile = FALSE; // feature 103
 
-    Progress->SetText(LoadStr(IDS_RENAMING));
+    Progress->SetText(LoadStrU8(IDS_RENAMING));
 
     // perform the rename
     BOOL blocked = FALSE;
@@ -640,7 +640,7 @@ void CRenamerDialog::Undo()
     Progress = new CProgressDialog(HWindow);
     Progress->Create();
     EnableWindow(HWindow, FALSE);
-    Progress->SetText(LoadStr(IDS_UNDOING));
+    Progress->SetText(LoadStrU8(IDS_UNDOING));
     Progress->EmptyMessageLoop();
 
     int total = UndoStack.Count;

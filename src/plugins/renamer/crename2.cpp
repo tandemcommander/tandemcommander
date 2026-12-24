@@ -372,7 +372,7 @@ public:
         SYSTEMTIME st;
         char buf[100];
         GetSystemTime(&st);
-        if (!GetTimeFormat(LOCALE_USER_DEFAULT, 0, &st, fmt, buf, 100))
+        if (!SalGetTimeFormatU8(LOCALE_USER_DEFAULT, 0, &st, fmt, buf, 100))
         {
             error = IDS_EXP_INVALIDTIMEFMT;
             errorPos1 = argStart;
@@ -391,7 +391,7 @@ public:
 
         SYSTEMTIME st;
         FileTimeToSystemTime(&p->File->LastWrite, &st);
-        int l = GetTimeFormat(LOCALE_USER_DEFAULT, 0, &st,
+        int l = SalGetTimeFormatU8(LOCALE_USER_DEFAULT, 0, &st,
                               Format, string, (int)(end - string)) -
                 1;
         if (l > 0)
@@ -449,7 +449,7 @@ public:
         SYSTEMTIME st;
         char buf[100];
         GetSystemTime(&st);
-        if (!GetDateFormat(LOCALE_USER_DEFAULT, 0, &st, fmt, buf, 100))
+        if (!SalGetDateFormatU8(LOCALE_USER_DEFAULT, 0, &st, fmt, buf, 100))
         {
             error = IDS_EXP_INVALIDDATEFMT;
             errorPos1 = argStart;
@@ -468,7 +468,7 @@ public:
 
         SYSTEMTIME st;
         FileTimeToSystemTime(&p->File->LastWrite, &st);
-        int l = GetDateFormat(LOCALE_USER_DEFAULT, 0, &st,
+        int l = SalGetDateFormatU8(LOCALE_USER_DEFAULT, 0, &st,
                               Format, string, (int)(end - string)) -
                 1;
         if (l > 0)

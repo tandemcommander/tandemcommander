@@ -25,7 +25,7 @@ BOOL CALLBACK SubClassedProgressDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPA
         case WM_7ZIP_PROGRESS:
             if (!Salamander->ProgressSetSize(*(CQuadWord*)lParam, CQuadWord(-1, -1), TRUE))
             { // Canceled by the user
-                Salamander->ProgressDialogAddText(LoadStr(IDS_CANCELING_OPERATION), FALSE);
+                Salamander->ProgressDialogAddText(LoadStrU8(IDS_CANCELING_OPERATION), FALSE);
                 Salamander->ProgressEnableCancel(FALSE);
                 return E_ABORT;
             }
@@ -64,7 +64,7 @@ BOOL CALLBACK SubClassedProgressDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPA
             CDialogErrorParams* dep = (CDialogErrorParams*)lParam;
 
             return SalamanderGeneral->DialogError(hWnd, dep->Flags, dep->FileName,
-                                                  dep->Error, LoadStr(IDS_PACK_UPDATE_ERROR));
+                                                  dep->Error, LoadStrU8(IDS_PACK_UPDATE_ERROR));
         }
 
         case WM_7ZIP_PASSWORD:

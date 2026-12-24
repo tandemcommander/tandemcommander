@@ -194,8 +194,8 @@ Z7_COM7F_IMF(CArchiveUpdateCallback::GetStream(UInt32 index,
             MSGBOXEX_PARAMS mbep;
             ZeroMemory(&mbep, sizeof(mbep));
             mbep.HParent = hProgWnd;
-            mbep.Caption = LoadStr(IDS_PLUGINNAME);
-            mbep.Text = LoadStr(IDS_INSUFFICIENT_MEMORY);
+            mbep.Caption = LoadStrU8(IDS_PLUGINNAME);
+            mbep.Text = (char*)LoadStrU8(IDS_INSUFFICIENT_MEMORY);
             mbep.Flags = MSGBOXEX_ICONEXCLAMATION;
             SendMessage(hProgWnd, WM_7ZIP, WM_7ZIP_SHOWMBOXEX, (LPARAM)&mbep);
             throw E_FAIL;

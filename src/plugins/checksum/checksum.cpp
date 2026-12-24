@@ -64,11 +64,6 @@ BOOL WINAPI DllMain(HINSTANCE hinstDLL, DWORD fdwReason, LPVOID lpvReserved)
     return TRUE; // DLL can be loaded
 }
 
-char* LoadStr(int resID)
-{
-    return SalamanderGeneral->LoadStr(HLanguage, resID);
-}
-
 // feature 130: the text as UTF-8, for a sentence that holds a file name or another UTF-8 text
 const char* LoadStrU8(int resID)
 {
@@ -103,7 +98,7 @@ CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbs
     // this plugin is designed for the current Salamander version and newer - verify that
     if (SalamanderVersion < LAST_VERSION_OF_SALAMANDER)
     { // reject older versions
-        MessageBox(salamander->GetParentWindow(),
+        SalWinMessageBoxU8(salamander->GetParentWindow(),
                    REQUIRE_LAST_VERSION_OF_SALAMANDER,
                    "Checksum" /* do not translate! */, MB_OK | MB_ICONERROR);
         return NULL;
@@ -129,11 +124,11 @@ CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbs
     SetupWinLibTheme(SalamanderGeneral); // feature 036: dark theme for WinLib dialogs
 
     // set the basic information about the plugin
-    salamander->SetBasicPluginData(LoadStr(IDS_PLUGINNAME),
+    salamander->SetBasicPluginData(LoadStrU8(IDS_PLUGINNAME),
                                    FUNCTION_CONFIGURATION | FUNCTION_LOADSAVECONFIGURATION,
                                    VERSINFO_VERSION_NO_PLATFORM,
                                    VERSINFO_COPYRIGHT,
-                                   LoadStr(IDS_PLUGIN_DESCRIPTION),
+                                   LoadStrU8(IDS_PLUGIN_DESCRIPTION),
                                    "Checksum" /* do not translate! */);
 
     salamander->SetPluginHomePageURL("www.tandemcommander.org");
@@ -152,9 +147,9 @@ void CPluginInterface::About(HWND parent)
     _snprintf_s(buf, _TRUNCATE,
                 "%s " VERSINFO_VERSION "\n\n" VERSINFO_COPYRIGHT "\n\n"
                 "%s",
-                LoadStr(IDS_PLUGINNAME),
-                LoadStr(IDS_PLUGIN_DESCRIPTION));
-    SalamanderGeneral->SalMessageBox(parent, buf, LoadStr(IDS_ABOUTTITLE), MB_OK | MB_ICONINFORMATION);
+                LoadStrU8(IDS_PLUGINNAME),
+                LoadStrU8(IDS_PLUGIN_DESCRIPTION));
+    SalamanderGeneral->SalMessageBox(parent, buf, LoadStrU8(IDS_ABOUTTITLE), MB_OK | MB_ICONINFORMATION);
 }
 
 BOOL CPluginInterface::Release(HWND parent, BOOL force)
@@ -241,8 +236,8 @@ OnConfiguration(HWND hParent)
 
     if (bInConfiguration)
     {
-        SalamanderGeneral->SalMessageBox(hParent, LoadStr(IDS_CONFIG_CONFLICT),
-                                         LoadStr(IDS_PLUGINNAME), MB_ICONINFORMATION | MB_OK);
+        SalamanderGeneral->SalMessageBox(hParent, LoadStrU8(IDS_CONFIG_CONFLICT),
+                                         LoadStrU8(IDS_PLUGINNAME), MB_ICONINFORMATION | MB_OK);
         return IDCANCEL;
     }
 
@@ -274,9 +269,9 @@ MENU_TEMPLATE_ITEM PluginMenu[] =
 };
 */
 
-    salamander->AddMenuItem(-1, LoadStr(IDS_MENU_VERIFY), SALHOTKEY('V', HOTKEYF_CONTROL | HOTKEYF_SHIFT), CMD_VERIFY, FALSE, MENU_EVENT_TRUE,
+    salamander->AddMenuItem(-1, LoadStrU8(IDS_MENU_VERIFY), SALHOTKEY('V', HOTKEYF_CONTROL | HOTKEYF_SHIFT), CMD_VERIFY, FALSE, MENU_EVENT_TRUE,
                             MENU_EVENT_FILE_FOCUSED | MENU_EVENT_DISK, MENU_SKILLLEVEL_ALL);
-    salamander->AddMenuItem(-1, LoadStr(IDS_MENU_CALCULATE), 0, CMD_CALCULATE, FALSE, MENU_EVENT_FILE_FOCUSED | MENU_EVENT_FILES_SELECTED | MENU_EVENT_DIR_FOCUSED | MENU_EVENT_DIRS_SELECTED, MENU_EVENT_DISK, MENU_SKILLLEVEL_ALL);
+    salamander->AddMenuItem(-1, LoadStrU8(IDS_MENU_CALCULATE), 0, CMD_CALCULATE, FALSE, MENU_EVENT_FILE_FOCUSED | MENU_EVENT_FILES_SELECTED | MENU_EVENT_DIR_FOCUSED | MENU_EVENT_DIRS_SELECTED, MENU_EVENT_DISK, MENU_SKILLLEVEL_ALL);
 
     // set the plugin icon
     HBITMAP hBmp = (HBITMAP)LoadImageW(DLLInstance, MAKEINTRESOURCEW(IDB_CHECKSUM),

@@ -52,13 +52,13 @@ BOOL CPreviewWindow::InitColumns()
     int i;
     for (i = 0; header[i] != -1; i++) // create the columns
     {
-        lvc.pszText = (LPSTR)LoadStr(header[i]);
+        lvc.pszText = (LPSTR)LoadStrU8(header[i]);
         lvc.iSubItem = i;
         if (i == 2)
             lvc.fmt = LVCFMT_RIGHT;
         if (i == 5)
             lvc.fmt = LVCFMT_LEFT;
-        if (ListView_InsertColumn(HWindow, i, &lvc) == -1)
+        if (SalListViewInsertColumnU8(HWindow, i, &lvc) == -1)
             return FALSE;
     }
 
@@ -221,7 +221,7 @@ const char* CPreviewWindow::GetItemText(int index, int subItem)
                 // int pos = SendDlgItemMessage(RenamerDialog->HWindow, IDE_MANUAL, EM_LINEINDEX, index, 0);
                 // if (pos < 0)
                 // {
-                //   SalPrintf(NewNameCache, MAX_PATH, LoadStr(IDS_GENERICERR), LoadStr(IDS_MISLINES));
+                //   SalPrintf(NewNameCache, MAX_PATH, LoadStrU8(IDS_GENERICERR), LoadStrU8(IDS_MISLINES));
                 // }
                 // else
                 // {
@@ -229,7 +229,7 @@ const char* CPreviewWindow::GetItemText(int index, int subItem)
 
                 //   if (l >= MAX_PATH)
                 //   {
-                //     SalPrintf(NewNameCache, MAX_PATH, LoadStr(IDS_GENERICERR), LoadStr(IDS_EXP_SMALLBUFFER));
+                //     SalPrintf(NewNameCache, MAX_PATH, LoadStrU8(IDS_GENERICERR), LoadStrU8(IDS_EXP_SMALLBUFFER));
                 //   }
                 //   else
                 //   {
@@ -241,7 +241,7 @@ const char* CPreviewWindow::GetItemText(int index, int subItem)
                 // feature 282 (review 1): with the folder part longer than the longest path - the
                 // same refusal as the rename's (GetManualModeNewName)
                 if (l == -1 || (l >= 0 && !RenNameFitsPath(RenamerOptions.Spec, item, Root, RootLen, NewNameCache, l)))
-                    SalPrintf(NewNameCache, MAX_PATH, LoadStr(IDS_GENERICERR), LoadStr(IDS_EXP_SMALLBUFFER));
+                    SalPrintf(NewNameCache, MAX_PATH, LoadStrU8(IDS_GENERICERR), LoadStrU8(IDS_EXP_SMALLBUFFER));
                 else // a missing line (fewer lines than files) is an empty name, as before
                     NewNameValid = ValidateFileName(NewNameCache, l < 0 ? 0 : l, RenamerOptions.Spec, NULL, NULL);
                 //  }
@@ -250,7 +250,7 @@ const char* CPreviewWindow::GetItemText(int index, int subItem)
             else
             {
                 if (TransferError)
-                    strcpy(NewNameCache, LoadStr(IDS_TRANSFERERROR));
+                    strcpy(NewNameCache, LoadStrU8(IDS_TRANSFERERROR));
                 else
                 {
                     if (Renamer.IsGood())
@@ -260,7 +260,7 @@ const char* CPreviewWindow::GetItemText(int index, int subItem)
                         {
                             // feature 529: the expression's own error, as the rename shows it
                             int err = Renamer.GetExecError() != 0 ? Renamer.GetExecError() : IDS_EXP_SMALLBUFFER;
-                            SalPrintf(NewNameCache, MAX_PATH, LoadStr(IDS_GENERICERR), LoadStr(err));
+                            SalPrintf(NewNameCache, MAX_PATH, LoadStrU8(IDS_GENERICERR), LoadStrU8(err));
                         }
                         else
                         {
@@ -291,7 +291,7 @@ const char* CPreviewWindow::GetItemText(int index, int subItem)
                             et = IDS_GENERICERR;
                             break;
                         }
-                        SalPrintf(NewNameCache, MAX_PATH, LoadStr(et), LoadStr(error));
+                        SalPrintf(NewNameCache, MAX_PATH, LoadStrU8(et), LoadStrU8(error));
                     }
                 }
             }
@@ -351,7 +351,7 @@ const char* CPreviewWindow::GetItemText(int index, int subItem)
         // TODO: what time do we get from Salamander? what time do we get from FindXXFile?
         SYSTEMTIME st;
         FileTimeToSystemTime(&item->LastWrite, &st);
-        if (!GetDateFormat(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &st, NULL, TextBuffer, 100))
+        if (!SalGetDateFormatU8(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &st, NULL, TextBuffer, 100))
             SalPrintf(TextBuffer, 100, "%u.%u.%u", st.wDay, st.wMonth, st.wYear);
         ret = TextBuffer;
         break;
@@ -361,7 +361,7 @@ const char* CPreviewWindow::GetItemText(int index, int subItem)
     {
         SYSTEMTIME st;
         FileTimeToSystemTime(&item->LastWrite, &st);
-        if (!GetTimeFormat(LOCALE_USER_DEFAULT, 0, &st, NULL, TextBuffer, 100))
+        if (!SalGetTimeFormatU8(LOCALE_USER_DEFAULT, 0, &st, NULL, TextBuffer, 100))
             SalPrintf(TextBuffer, 100, "%d:%d:%d", st.wHour, st.wMinute, st.wSecond);
         ret = TextBuffer;
         break;
@@ -705,9 +705,9 @@ void CPreviewWindow::SetItemCount(int count, DWORD flags, int state)
             RECT cl;
             GetClientRect(HWindow, &cl);
 
-            Static = ::CreateWindow(
+            Static = SalCreateWindowExU8(0,
                 "Static",
-                LoadStr(message),
+                LoadStrU8(message),
                 SS_LEFT | WS_VISIBLE | WS_CHILD, // style
                 4, 4 + hr.bottom - hr.top, cl.right - 4, cl.bottom - (hr.bottom - hr.top) - 4,
                 HWindow,
@@ -721,7 +721,7 @@ void CPreviewWindow::SetItemCount(int count, DWORD flags, int state)
         else
         {
             if (State != state)
-                SetWindowText(Static, LoadStr(message));
+                SalSetWindowTextU8(Static, LoadStrU8(message));
         }
     }
     else

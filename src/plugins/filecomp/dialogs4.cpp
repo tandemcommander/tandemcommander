@@ -37,14 +37,14 @@ void CPropPageGeneral::Validate(CTransferInfo& ti)
     ti.EditLine(IDE_CONTEXT, i);
     if (i < 0)
     {
-        SG->SalMessageBox(HWindow, LoadStr(IDS_POSITIVEVALUE), LoadStr(IDS_ERROR), MB_ICONERROR);
+        SG->SalMessageBox(HWindow, LoadStrU8(IDS_POSITIVEVALUE), LoadStrU8(IDS_ERROR), MB_ICONERROR);
         ti.ErrorOn(IDE_CONTEXT);
         return;
     }
     ti.EditLine(IDE_TABSIZE, i);
     if (i <= 0)
     {
-        SG->SalMessageBox(HWindow, LoadStr(IDS_POSITIVEVALUE), LoadStr(IDS_ERROR), MB_ICONERROR);
+        SG->SalMessageBox(HWindow, LoadStrU8(IDS_POSITIVEVALUE), LoadStrU8(IDS_ERROR), MB_ICONERROR);
         ti.ErrorOn(IDE_TABSIZE);
         return;
     }
@@ -103,10 +103,10 @@ void CPropPageGeneral::LoadControls(BOOL initCombo)
     // feature 131: the description has a buffer of its own; it was printed into the 32 bytes of
     // logFont.lfFaceName (unbounded), which "10 pt. " and a face name of 25 or more characters overran
     char fontDescr[LF_FACESIZE + 200];
-    _snprintf_s(fontDescr, _TRUNCATE, LoadStr(IDS_FONTDESCRIPTION),
+    _snprintf_s(fontDescr, _TRUNCATE, LoadStrU8(IDS_FONTDESCRIPTION),
                 MulDiv(-LogFont.lfHeight, 72, GetDeviceCaps(hDC, LOGPIXELSY)),
                 LogFont.lfFaceName);
-    SetWindowText(hEdit, fontDescr);
+    SalSetWindowTextU8(hEdit, fontDescr);
 
     // initialize the combo boxes for character selection
     HWND whiteSpace = GetDlgItem(HWindow, IDC_WHITESPACE);
@@ -120,7 +120,7 @@ void CPropPageGeneral::LoadControls(BOOL initCombo)
         for (i = 1; i < 256; i++)
         {
             sprintf(buf, "%-3d - %c", i, (char)i);
-            SendMessage(whiteSpace, CB_ADDSTRING, 0, (LPARAM)buf);
+            SalSendTextU8(whiteSpace, CB_ADDSTRING, 0, buf);
         }
         SendMessage(whiteSpace, WM_SETREDRAW, TRUE, 0);
     }
@@ -247,7 +247,7 @@ int CALLBACK CenterCallback(HWND HWindow, UINT uMsg, LPARAM lParam)
 
 CConfigurationDialog::CConfigurationDialog(HWND parent, CConfiguration* configuration,
                                            SALCOLOR* colors, CCompareOptions* options, DWORD* changeFlag)
-    : CPropertyDialog(parent, HLanguage, LoadStr(IDS_CONFIGURATIONTITLE),
+    : CPropertyDialog(parent, HLanguage, LoadStrU8(IDS_CONFIGURATIONTITLE),
                       LastCfgPage, PSH_HASHELP | PSH_NOAPPLYNOW | PSH_USECALLBACK, NULL, &LastCfgPage,
                       CenterCallback),
       Page1(configuration, changeFlag),

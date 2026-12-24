@@ -184,7 +184,7 @@ static void SetDlgInt(HWND hDlg, int id, int v)
 {
     char b[24];
     _itoa_s(v, b, 10);
-    SetDlgItemTextA(hDlg, id, b);
+    SalSetDlgItemTextU8(hDlg, id, b);
 }
 
 static int GetDlgInt(HWND hDlg, int id, int def)
@@ -249,8 +249,8 @@ static INT_PTR CALLBACK CfgDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lP
             // away, so pressing Cancel afterwards still re-added every default
             // mask at the next start -- a change the user had just refused.
             pendingRestoreTypes = TRUE;
-            SalamanderGeneral->SalMessageBox(hDlg, LoadStr(IDS_RESTORE_TYPES_DONE),
-                                             LoadStr(IDS_PLUGINNAME), MB_OK | MB_ICONINFORMATION);
+            SalamanderGeneral->SalMessageBox(hDlg, LoadStrU8(IDS_RESTORE_TYPES_DONE),
+                                             LoadStrU8(IDS_PLUGINNAME), MB_OK | MB_ICONINFORMATION);
             return TRUE;
         }
         if (LOWORD(wParam) == IDOK)

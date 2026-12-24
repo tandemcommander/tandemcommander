@@ -668,7 +668,7 @@ void CFTPWorker::HandleEventInConnectingState(CFTPWorkerEvent event, BOOL& sendQ
                     RefreshCopiesOfUIDAndMsg(); // refresh the UID+Msg copies (they changed)
                     if (!getHostByAddressRes)
                     { // no chance of success -> report an error
-                        _snprintf_s(ErrorDescr, _TRUNCATE, LoadStr(IDS_WORKERGETIPERROR),
+                        _snprintf_s(ErrorDescr, _TRUNCATE, LoadStrU8(IDS_WORKERGETIPERROR),
                                     GetWorkerErrorTxt(NO_ERROR, errBuf, 50 + FTP_MAX_PATH));
                         CorrectErrorDescr();
                         SubState = fwssConReconnect;
@@ -718,7 +718,7 @@ void CFTPWorker::HandleEventInConnectingState(CFTPWorkerEvent event, BOOL& sendQ
 
                 case fweConTimeout:
                 {
-                    lstrcpyn(ErrorDescr, LoadStr(IDS_GETIPTIMEOUT), FTPWORKER_ERRDESCR_BUFSIZE);
+                    lstrcpyn(ErrorDescr, LoadStrU8(IDS_GETIPTIMEOUT), FTPWORKER_ERRDESCR_BUFSIZE);
                     CorrectErrorDescr();
                     SubState = fwssConReconnect;
                     run = TRUE;
@@ -747,10 +747,10 @@ void CFTPWorker::HandleEventInConnectingState(CFTPWorkerEvent event, BOOL& sendQ
                 {
                     SYSTEMTIME st;
                     GetLocalTime(&st);
-                    if (GetDateFormat(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &st, NULL, errBuf, 50) == 0)
+                    if (SalGetDateFormatU8(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &st, NULL, errBuf, 50) == 0)
                         sprintf(errBuf, "%u.%u.%u", st.wDay, st.wMonth, st.wYear);
                     strcat(errBuf, " - ");
-                    if (GetTimeFormat(LOCALE_USER_DEFAULT, 0, &st, NULL, errBuf + strlen(errBuf), 50) == 0)
+                    if (SalGetTimeFormatU8(LOCALE_USER_DEFAULT, 0, &st, NULL, errBuf + strlen(errBuf), 50) == 0)
                         sprintf(errBuf + strlen(errBuf), "%u:%02u:%02u", st.wHour, st.wMinute, st.wSecond);
                     Oper->GetConnectLogMsg(TRUE, buf, 700 + FTP_MAX_PATH, ConnectAttemptNumber, errBuf);
                     Logs.LogMessage(LogUID, buf, -1);
@@ -784,7 +784,7 @@ void CFTPWorker::HandleEventInConnectingState(CFTPWorkerEvent event, BOOL& sendQ
                 }
                 else
                 {
-                    _snprintf_s(ErrorDescr, _TRUNCATE, LoadStr(IDS_WORKEROPENCONERR),
+                    _snprintf_s(ErrorDescr, _TRUNCATE, LoadStrU8(IDS_WORKEROPENCONERR),
                                 GetWorkerErrorTxt(error, errBuf, 50 + FTP_MAX_PATH));
                     CorrectErrorDescr();
                     SubState = fwssConReconnect;
@@ -835,7 +835,7 @@ void CFTPWorker::HandleEventInConnectingState(CFTPWorkerEvent event, BOOL& sendQ
                     // because we are already in CSocket::SocketCritSect, this call is also allowed
                     // from CFTPWorker::WorkerCritSect (no deadlock risk)
                     if (!GetProxyTimeoutDescr(ErrorDescr, FTPWORKER_ERRDESCR_BUFSIZE))
-                        lstrcpyn(ErrorDescr, LoadStr(IDS_OPENCONTIMEOUT), FTPWORKER_ERRDESCR_BUFSIZE);
+                        lstrcpyn(ErrorDescr, LoadStrU8(IDS_OPENCONTIMEOUT), FTPWORKER_ERRDESCR_BUFSIZE);
                     CorrectErrorDescr();
                     SubState = fwssConReconnect;
                     run = TRUE;
@@ -967,7 +967,7 @@ void CFTPWorker::HandleEventInConnectingState(CFTPWorkerEvent event, BOOL& sendQ
                     {
                         if (ProxyScriptLastCmdReply == -1) // the script does not contain any command to send to the server, e.g. because commands were skipped due to optional variables
                         {
-                            lstrcpyn(ErrorDescr, LoadStr(IDS_INCOMPLETEPRXSCR2), FTPWORKER_ERRDESCR_BUFSIZE);
+                            lstrcpyn(ErrorDescr, LoadStrU8(IDS_INCOMPLETEPRXSCR2), FTPWORKER_ERRDESCR_BUFSIZE);
                             CorrectErrorDescr();
                             fail = TRUE;
                         }
@@ -975,7 +975,7 @@ void CFTPWorker::HandleEventInConnectingState(CFTPWorkerEvent event, BOOL& sendQ
                         {
                             if (FTP_DIGIT_1(ProxyScriptLastCmdReply) == FTP_D1_SUCCESS) // e.g. 230 User logged in, proceed
                             {
-                                Logs.LogMessage(LogUID, LoadStr(IDS_LOGMSGLOGINSUCCESS), -1, TRUE);
+                                Logs.LogMessage(LogUID, LoadStrU8(IDS_LOGMSGLOGINSUCCESS), -1, TRUE);
                                 NextInitCmd = 0;                                                             // send the first init-ftp command
                                 SubState = Oper->GetCompressData() ? fwssConSendMODEZ : fwssConSendInitCmds; // we are logged in, now send the initial FTP commands
                                 run = TRUE;
@@ -1061,7 +1061,7 @@ void CFTPWorker::HandleEventInConnectingState(CFTPWorkerEvent event, BOOL& sendQ
                                         if (UnverifiedCertificate != NULL)
                                             UnverifiedCertificate->Release();
                                         UnverifiedCertificate = unverifiedCert;
-                                        lstrcpyn(ErrorDescr, LoadStr(IDS_SSLNEWUNVERIFIEDCERT), FTPWORKER_ERRDESCR_BUFSIZE);
+                                        lstrcpyn(ErrorDescr, LoadStrU8(IDS_SSLNEWUNVERIFIEDCERT), FTPWORKER_ERRDESCR_BUFSIZE);
                                         failed = TRUE;
                                     }
                                     else
@@ -1074,7 +1074,7 @@ void CFTPWorker::HandleEventInConnectingState(CFTPWorkerEvent event, BOOL& sendQ
                                 else
                                 {
                                     if (errBuf[0] == 0)
-                                        lstrcpyn(ErrorDescr, LoadStr(errID), FTPWORKER_ERRDESCR_BUFSIZE);
+                                        lstrcpyn(ErrorDescr, LoadStrU8(errID), FTPWORKER_ERRDESCR_BUFSIZE);
                                     else
                                     {
                                         // feature 134: the text of EncryptSocket (another file: an OpenSSL text
@@ -1090,7 +1090,7 @@ void CFTPWorker::HandleEventInConnectingState(CFTPWorkerEvent event, BOOL& sendQ
                             }
                             else
                             {
-                                lstrcpyn(ErrorDescr, LoadStr(errID), FTPWORKER_ERRDESCR_BUFSIZE);
+                                lstrcpyn(ErrorDescr, LoadStrU8(errID), FTPWORKER_ERRDESCR_BUFSIZE);
                                 failed = TRUE;
                             }
                             break;
@@ -1109,7 +1109,7 @@ void CFTPWorker::HandleEventInConnectingState(CFTPWorkerEvent event, BOOL& sendQ
                     }
                     else
                     {
-                        lstrcpyn(ErrorDescr, LoadStr(SubState == fwssConWaitForAUTHCmdRes ? IDS_SSL_ERR_CONTRENCUNSUP : IDS_SSL_ERR_DATAENCUNSUP), FTPWORKER_ERRDESCR_BUFSIZE);
+                        lstrcpyn(ErrorDescr, LoadStrU8(SubState == fwssConWaitForAUTHCmdRes ? IDS_SSL_ERR_CONTRENCUNSUP : IDS_SSL_ERR_DATAENCUNSUP), FTPWORKER_ERRDESCR_BUFSIZE);
                         failed = TRUE;
                     }
                     if (failed)
@@ -1163,7 +1163,7 @@ void CFTPWorker::HandleEventInConnectingState(CFTPWorkerEvent event, BOOL& sendQ
                         // NOTE: Probably cannot happen because CompresData was set to FALSE in main connection
                         replyCode = 200; // Emulate Full success
                         Oper->SetCompressData(FALSE);
-                        Logs.LogMessage(LogUID, LoadStr(IDS_MODEZ_LOG_UNSUPBYSERVER), -1);
+                        Logs.LogMessage(LogUID, LoadStrU8(IDS_MODEZ_LOG_UNSUPBYSERVER), -1);
                     }
                     break;
                 }

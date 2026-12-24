@@ -22,7 +22,7 @@ BOOL FileErrorL(int lastError, HWND parent, const char* fileName, int error,
     CALL_STACK_MESSAGE1("FileError()");
 
     char buffer[1024];
-    strcpy(buffer, LoadStr(error));
+    strcpy(buffer, LoadStrU8(error));
     int len = int(strlen(buffer));
     if (lastError != NO_ERROR)
         SG->GetErrorText(lastError, buffer + len, 1024 - len);
@@ -41,16 +41,16 @@ BOOL FileErrorL(int lastError, HWND parent, const char* fileName, int error,
     if (retry)
     {
         if (skip)
-            ret = SG->DialogError(parent, BUTTONS_RETRYSKIPCANCEL, fileName, buffer, LoadStr(title));
+            ret = SG->DialogError(parent, BUTTONS_RETRYSKIPCANCEL, fileName, buffer, LoadStrU8(title));
         else
-            ret = SG->DialogError(parent, BUTTONS_RETRYCANCEL, fileName, buffer, LoadStr(title));
+            ret = SG->DialogError(parent, BUTTONS_RETRYCANCEL, fileName, buffer, LoadStrU8(title));
     }
     else
     {
         if (skip)
-            ret = SG->DialogError(parent, BUTTONS_SKIPCANCEL, fileName, buffer, LoadStr(title));
+            ret = SG->DialogError(parent, BUTTONS_SKIPCANCEL, fileName, buffer, LoadStrU8(title));
         else
-            ret = SG->DialogError(parent, BUTTONS_OK, fileName, buffer, LoadStr(title));
+            ret = SG->DialogError(parent, BUTTONS_OK, fileName, buffer, LoadStrU8(title));
     }
 
     switch (ret)

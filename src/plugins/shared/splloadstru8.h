@@ -159,8 +159,8 @@ inline CSplLoadStrU8Cache& SplLoadStrU8CacheGet()
 }
 
 // The text 'resID' of the language module 'module' as UTF-8; 'gen' is the plug-in's
-// CSalamanderGeneralAbstract. Valid until the plug-in is unloaded. With low memory the
-// code-page text of LoadStr() is returned, as before the change.
+// CSalamanderGeneralAbstract. Valid until the plug-in is unloaded. With low memory a short
+// English text is returned (LoadStr() would give a text of the code page, feature 546).
 template <class GEN>
 inline const char* SplLoadStrU8(GEN* gen, HINSTANCE module, int resID)
 {
@@ -172,7 +172,7 @@ inline const char* SplLoadStrU8(GEN* gen, HINSTANCE module, int resID)
         if (textW != NULL)
             text = cache.Add(module, resID, textW);
     }
-    return text != NULL ? text : gen->LoadStr(module, resID);
+    return text != NULL ? text : "ERROR LOADING STRING";
 }
 
 // A text that is UTF-8 already or code-page text (FormatMessageA, strerror, a LoadStr() text,

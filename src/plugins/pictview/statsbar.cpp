@@ -98,11 +98,11 @@ void CViewerWindow::SetupStatusBarItems()
     HDC hDC = GetDC(hStatusBar);
     HFONT hOldFont = (HFONT)SelectObject(hDC, hFont);
     TCHAR buff[255];
-    _stprintf(buff, LoadStr(IDS_SB_WH), Renderer.pvii.Width, Renderer.pvii.Height);
-    GetTextExtentPoint32(hDC, buff, (int)_tcslen(buff), &sz);
+    _stprintf(buff, LoadStrU8(IDS_SB_WH), Renderer.pvii.Width, Renderer.pvii.Height);
+    SalGetTextExtentPoint32U8(hDC, buff, (int)_tcslen(buff), &sz);
     whSize = sz.cx + ICON_MARGIN;
-    _stprintf(buff, LoadStr(IDS_SB_RGB), 255, 255, 255);
-    GetTextExtentPoint32(hDC, buff, (int)_tcslen(buff), &sz);
+    _stprintf(buff, LoadStrU8(IDS_SB_RGB), 255, 255, 255);
+    SalGetTextExtentPoint32U8(hDC, buff, (int)_tcslen(buff), &sz);
     rgbSize = max(whSize, sz.cx) + ICON_MARGIN + 10; // the bottom-right corner overwrites us
     SelectObject(hDC, hOldFont);
     ReleaseDC(hStatusBar, hDC);
@@ -127,21 +127,15 @@ void SafeSetStatusBarText(HWND hStatusBar, int part, LPCTSTR text)
 {
     // if there is already text in the status bar, do not blink unnecessarily
     // feature 465: SB_GETTEXT has no size - the text is measured first and read wide
-    TCHAR buff[500];
-    buff[0] = 0;
+    // feature 546: compared and shown as UTF-16 ('text' is UTF-8)
+    WCHAR buffW[500];
+    buffW[0] = 0;
     LRESULT ret = SendMessageW(hStatusBar, SB_GETTEXTLENGTHW, part & 0xff, 0);
     if (LOWORD(ret) < 500)
-    {
-        WCHAR buffW[500];
-        buffW[0] = 0;
         SendMessageW(hStatusBar, SB_GETTEXTW, part & 0xff, (LPARAM)buffW);
-        SalWToCpBuf(CP_ACP, buffW, -1, buff, 500, NULL);
-    }
-    if (_tcscmp(buff, text) != NULL || HIWORD(ret) != (part & 0xffffff00))
-    {
-        lstrcpyn(buff, text, 500);
-        SendMessage(hStatusBar, SB_SETTEXT, part, (LPARAM)buff);
-    }
+    CSalShownText shown(text);
+    if (wcscmp(buffW, shown.Text) != 0 || HIWORD(ret) != (part & 0xffffff00))
+        SendMessageW(hStatusBar, SB_SETTEXTW, part, (LPARAM)shown.Text);
 }
 
 void SafeSetStatusBarIcon(HWND hStatusBar, int part, HICON hIcon)
@@ -167,16 +161,16 @@ void CViewerWindow::SetStatusBarTexts(int ID)
     buff[0] = 0;
     if (ID)
     {
-        _tcscpy(buff, LoadStr(ID));
+        _tcscpy(buff, LoadStrU8(ID));
     }
     else
     {
         if (Renderer.CurrTool == RT_SELECT)
-            _tcscpy(buff, LoadStr(IDS_SB_CAGE));
+            _tcscpy(buff, LoadStrU8(IDS_SB_CAGE));
         if (Renderer.CurrTool == RT_ZOOM)
-            _tcscpy(buff, LoadStr(IDS_SB_ZOOM));
+            _tcscpy(buff, LoadStrU8(IDS_SB_ZOOM));
         if (Renderer.CurrTool == RT_HAND)
-            _tcscpy(buff, LoadStr(IDS_SB_HAND));
+            _tcscpy(buff, LoadStrU8(IDS_SB_HAND));
     }
     SafeSetStatusBarText(hStatusBar, 0 | SBT_NOBORDERS, buff);
 
@@ -196,7 +190,7 @@ void CViewerWindow::SetStatusBarTexts(int ID)
         if (pt.x >= 0 && pt.x < imageWidth && pt.y >= 0 && pt.y < imageHeight)
             validCursor = TRUE;
         if (validCursor)
-            _stprintf(buff, LoadStr(IDS_SB_XY), pt.x, pt.y);
+            _stprintf(buff, LoadStrU8(IDS_SB_XY), pt.x, pt.y);
         else
             buff[0] = 0;
         SafeSetStatusBarText(hStatusBar, 1, buff);
@@ -223,14 +217,14 @@ void CViewerWindow::SetStatusBarTexts(int ID)
         sizeWidth = imageWidth;
         sizeHeight = imageHeight;
     }
-    _stprintf(buff, LoadStr(IDS_SB_WH), sizeWidth, sizeHeight);
+    _stprintf(buff, LoadStrU8(IDS_SB_WH), sizeWidth, sizeHeight);
     SafeSetStatusBarText(hStatusBar, 2, buff);
 
     // anchor
     if (IsCageValid(&Renderer.TmpCageRect))
     {
         SafeSetStatusBarIcon(hStatusBar, 3, StatusBar->HAnchor);
-        _stprintf(buff, LoadStr(IDS_SB_XY), Renderer.TmpCageRect.left, Renderer.TmpCageRect.top);
+        _stprintf(buff, LoadStrU8(IDS_SB_XY), Renderer.TmpCageRect.left, Renderer.TmpCageRect.top);
         SafeSetStatusBarText(hStatusBar, 3, buff);
     }
     else
@@ -243,7 +237,7 @@ void CViewerWindow::SetStatusBarTexts(int ID)
 
             Renderer.ClientToPicture(&clientPt);
             if (Renderer.GetRGBAtCursor(clientPt.x, clientPt.y, &rgb, &ind)) // feature 120: nothing when unread
-                _stprintf(buff, LoadStr(IDS_SB_RGB), rgb.rgbRed, rgb.rgbGreen, rgb.rgbBlue);
+                _stprintf(buff, LoadStrU8(IDS_SB_RGB), rgb.rgbRed, rgb.rgbGreen, rgb.rgbBlue);
             else
                 buff[0] = 0;
         }
@@ -262,7 +256,7 @@ void CViewerWindow::InitProgressBar()
         return;
     }
     SendMessage(StatusBar->HWindow, SB_GETRECT, 1, (LPARAM)&r);
-    StatusBar->hProgBar = CreateWindowEx(0, PROGRESS_CLASS, NULL,
+    StatusBar->hProgBar = SalCreateWindowExU8(0, PROGRESS_CLASS, NULL,
                                          PBS_SMOOTH | WS_CHILD | WS_VISIBLE, r.left, r.top,
                                          r.right - r.left, r.bottom - r.top,
                                          StatusBar->HWindow, NULL, DLLInstance, NULL);

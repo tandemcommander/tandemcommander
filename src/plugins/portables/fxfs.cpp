@@ -937,7 +937,7 @@ namespace Fx
     void WINAPI CFxPluginFSInterface::ShowChangePathError(PCTSTR path, PCTSTR error)
     {
         CFxString title, message;
-        title.LoadString(IDS_FX_CHANGEPATHERRORTITLE);
+        FxLoadString(title, IDS_FX_CHANGEPATHERRORTITLE);
         CFxString fullPath;
         PTSTR fullPathBuffer = fullPath.GetBuffer(MAX_PATH);
         SalamanderGeneral->GetPluginFSName(fullPathBuffer, 0);
@@ -945,8 +945,8 @@ namespace Fx
         fullPath.AppendChar(TEXT(':'));
         fullPath.Append(path);
         fullPath = FxPathForMessage(fullPath); // feature 528
-        // feature 130: the path is UTF-8; the template and the error text (FormatMessageA or a
-        // resource text, both code page) join it as UTF-8, or the box showed the path garbled
+        // feature 130: the path is UTF-8; the template and the error text (of an
+        // older source it may be code-page text) join it as UTF-8, or the box showed the path garbled
         char* errorU8 = SplLegacyToU8Alloc(error);
         message.Format(SplLoadStrU8(SalamanderGeneral, FxGetLangInstance(), IDS_FX_CHANGEPATHERRORFMT),
                        fullPath.GetString(), errorU8 != NULL ? errorU8 : error);

@@ -66,7 +66,7 @@ struct CCS
 BOOL InitLCUtils(CSalamanderPluginEntryAbstract* salamander, const char* pluginName);
 void ReleaseLCUtils();
 
-char* LoadStr(int resID);
+const char* LoadStrU8(int resID); // UTF-8, valid until the plug-in unloads; defined by the plug-in (feature 546)
 
 BOOL ErrorHelper(HWND parent, const char* message, int lastError, va_list arglist);
 BOOL Error(HWND parent, int error, ...);

@@ -124,4 +124,5 @@ public:
     // len is set to the row length
     const char* GetCellText(const CDatabaseColumn* column, size_t* textLen);
     const wchar_t* GetCellTextW(const CDatabaseColumn* column, size_t* textLen);
+    const char* GetCellUIText(const CDatabaseColumn* column); // a text of the program (UTF-8) or NULL (feature 546)
 };

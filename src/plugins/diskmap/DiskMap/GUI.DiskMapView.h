@@ -97,8 +97,8 @@ protected:
             CZResourceString info2(IDS_DISKMAP_ABORT_FOOTER);
             SIZE sz1;
             SIZE sz2;
-            GetTextExtentPoint32(hdc, info1.GetString(), (int)info1.GetLength(), &sz1);
-            GetTextExtentPoint32(hdc, info2.GetString(), (int)info2.GetLength(), &sz2);
+            SalGetTextExtentPoint32U8(hdc, info1.GetString(), (int)info1.GetLength(), &sz1);
+            SalGetTextExtentPoint32U8(hdc, info2.GetString(), (int)info2.GetLength(), &sz2);
 
             int w = (8 + 1) * 24 + 3; // from LoadAnimation
             int x = (rect.left + rect.right - w) / 2;
@@ -107,7 +107,7 @@ protected:
             SetTextColor(hdc, RGB(255, 255, 255));
             SetBkColor(hdc, RGB(0, 0, 0));
 
-            ExtTextOut(hdc, x, y, 0, NULL, info1.GetString(), (UINT)info1.GetLength(), NULL);
+            ZExtTextOut(hdc, x, y, 0, NULL, info1.GetString(), (UINT)info1.GetLength(), NULL);
 
             y += sz1.cy + 2;
 
@@ -123,7 +123,7 @@ protected:
 
             y += 6;
 
-            ExtTextOut(hdc, x + w - sz2.cx, y, 0, NULL, info2.GetString(), (UINT)info2.GetLength(), NULL);
+            ZExtTextOut(hdc, x + w - sz2.cx, y, 0, NULL, info2.GetString(), (UINT)info2.GetLength(), NULL);
 
             SelectFont(hdc, ofont);
             DeleteFont(hfnormal);
@@ -137,7 +137,7 @@ protected:
         static int slen = 0;
         double tf = (double)(lt2.QuadPart - lt1.QuadPart) / lf.QuadPart;
         slen = _stprintf(sbuff, TEXT("WM_PAINT - 1: t1=%1.8lg   t2=%1.8f   f=%I64d"), tf, tf, lf.QuadPart);
-        TextOut(hdc, 0, 60, sbuff, slen);
+        SalTextOutU8(hdc, 0, 60, sbuff, slen);
 #endif
     }
 

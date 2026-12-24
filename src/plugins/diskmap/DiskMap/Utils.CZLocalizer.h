@@ -17,7 +17,7 @@ protected:
     //friend class CZResourceString;
 
     //CZResourceString *_strings[IDS_DISKMAP_LAST - IDS_DISKMAP_FIRST + 1];
-    TCHAR _buffer[100 * COUNT_IDS_DISKMAP]; //buffer for all strings... assume 100 characters per string ≈ 2 KB in total
+    TCHAR _buffer[300 * COUNT_IDS_DISKMAP]; //buffer for all strings (UTF-8, feature 546: up to 3 bytes per letter)... assume 100 letters per string
     TCHAR const* _start[COUNT_IDS_DISKMAP]; //start of each string
     size_t _length[COUNT_IDS_DISKMAP];      //length of each string
     TCHAR* _freepos;                        //pointer to free space

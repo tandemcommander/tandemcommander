@@ -76,7 +76,7 @@ CBZip::~CBZip()
   {
     int ret = BZ2_bzDecompressEnd(BZStream);
     if (ret != BZ_OK)
-      SalamanderGeneral->ShowMessageBox(LoadStr(IDS_ERR_INTERNAL), LoadStr(IDS_GZERR_TITLE),
+      SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_ERR_INTERNAL), LoadStrU8(IDS_GZERR_TITLE),
                                         MSGBOX_ERROR);
     free(BZStream);
   }
@@ -142,6 +142,6 @@ void bz_internal_error(int errcode);
 
 void bz_internal_error(int errcode)
 {
-  SalamanderGeneral->ShowMessageBox(LoadStr(IDS_ERR_INTERNAL), LoadStr(IDS_GZERR_TITLE),
+  SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_ERR_INTERNAL), LoadStrU8(IDS_GZERR_TITLE),
                                     MSGBOX_ERROR);
 }

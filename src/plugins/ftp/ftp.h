@@ -218,7 +218,6 @@ void ReleaseFS();
 
 // loads from this SPL module's resources a string with ID 'resID', returns a pointer to
 // the string (stored in a global cyclic buffer)
-char* LoadStr(int resID);
 
 // feature 134: the same text as UTF-8 - for a sentence that holds a name, a path, a server
 // reply or an error text (they are UTF-8, or are made UTF-8 with FTPTextToU8). Valid until the

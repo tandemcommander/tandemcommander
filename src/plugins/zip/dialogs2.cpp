@@ -297,7 +297,7 @@ void CAdvancedSEDialog::ResetValueControls()
         }
     }
     SendDlgItemMessage(Dlg, IDC_TARGETDIR, EM_SETLIMITTEXT, 2 * MAX_PATH - 1, 0);
-    SendDlgItemMessage(Dlg, IDC_TARGETDIR, WM_SETTEXT, 0, (LPARAM)TmpSfxSettings.TargetDir);
+    SalSendDlgItemTextCp(Dlg, IDC_TARGETDIR, WM_SETTEXT, 0, TmpSfxSettings.TargetDir);
     if (lstrcmpi(TmpSfxSettings.TargetDir, SFX_TDTEMP))
         EnableWindow(GetDlgItem(Dlg, IDC_REMOVE), FALSE);
     if (!(TmpSfxSettings.Flags & SE_NOTALLOWCHANGE))
@@ -345,7 +345,7 @@ void CAdvancedSEDialog::ResetValueControls()
     else
         SendDlgItemMessage(Dlg, IDC_REQSADMIN, BM_SETCHECK, (WPARAM)BST_UNCHECKED, 0);
     SendDlgItemMessage(Dlg, IDC_EXECUTE, EM_SETLIMITTEXT, SE_MAX_COMMANDLINE - 1, 0);
-    SendDlgItemMessage(Dlg, IDC_EXECUTE, WM_SETTEXT, 0, (LPARAM)TmpSfxSettings.Command);
+    SalSendDlgItemTextCp(Dlg, IDC_EXECUTE, WM_SETTEXT, 0, TmpSfxSettings.Command);
 }
 
 void CAdvancedSEDialog::EndDialog(int result)
@@ -415,7 +415,7 @@ BOOL CAdvancedSEDialog::OnSpecDir(WORD wNotifyCode, WORD wID, HWND hwndCtl)
         SpecDirMenu = LoadMenu(HLanguage, MAKEINTRESOURCE(IDM_SPECDIR));
     if (!SpecDirMenu)
     {
-        SalamanderGeneral->SalMessageBox(Dlg, LoadStr(IDS_ERRLOADMENU), LoadStr(IDS_ERROR),
+        SalamanderGeneral->SalMessageBox(Dlg, LoadStrU8(IDS_ERRLOADMENU), LoadStrU8(IDS_ERROR),
                                          MB_OK | MB_ICONEXCLAMATION);
         return TRUE;
     }
@@ -456,7 +456,7 @@ BOOL CAdvancedSEDialog::OnSpecDirMenu(WORD itemID)
         string = SFX_TDREGVAL;
         break;
     }
-    SendDlgItemMessage(Dlg, IDC_TARGETDIR, EM_REPLACESEL, TRUE, (LPARAM)string);
+    SalSendDlgItemTextCp(Dlg, IDC_TARGETDIR, EM_REPLACESEL, TRUE, string);
     if (itemID == CM_ENVVAR || itemID == CM_REGENTRY)
     {
         DWORD start, end;
@@ -623,8 +623,8 @@ BOOL CAdvancedSEDialog::OnChangeIcon(WORD wNotifyCode, WORD wID, HWND hwndCtl)
     {
         char buffer[1024];
         int e = GetLastError();
-        SalamanderGeneral->SalMessageBox(Dlg, FormatMessage(buffer, errorID, e),
-                                         LoadStr(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
+        SalamanderGeneral->SalMessageBox(Dlg, ErrorTextU8(buffer, errorID, e),
+                                         LoadStrU8(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
     }
     if (Shell32DLL)
         FreeLibrary(Shell32DLL);
@@ -734,19 +734,19 @@ BOOL CAdvancedSEDialog::GetSettings(CSfxSettings* sfxSettings)
         switch (LOWORD(ret))
         {
         case 1:
-            SalamanderGeneral->SalMessageBox(Dlg, LoadStr(IDS_BADTEMP), LoadStr(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
+            SalamanderGeneral->SalMessageBox(Dlg, LoadStrU8(IDS_BADTEMP), LoadStrU8(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
             break;
 
         case 2:
-            SalamanderGeneral->SalMessageBox(Dlg, LoadStr(IDS_MISBAR), LoadStr(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
+            SalamanderGeneral->SalMessageBox(Dlg, LoadStrU8(IDS_MISBAR), LoadStrU8(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
             break;
 
         case 3:
-            SalamanderGeneral->SalMessageBox(Dlg, LoadStr(IDS_BADVAR), LoadStr(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
+            SalamanderGeneral->SalMessageBox(Dlg, LoadStrU8(IDS_BADVAR), LoadStrU8(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
             break;
 
         case 4:
-            SalamanderGeneral->SalMessageBox(Dlg, LoadStr(IDS_BADKEY), LoadStr(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
+            SalamanderGeneral->SalMessageBox(Dlg, LoadStrU8(IDS_BADKEY), LoadStrU8(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
             break;
         }
         SendDlgItemMessage(Dlg, IDC_TARGETDIR, EM_SETSEL, HIWORD(ret), HIWORD(ret));
@@ -880,14 +880,14 @@ BOOL CAdvancedSEDialog::InitMenu()
     Accel = LoadAccelerators(DLLInstance, MAKEINTRESOURCE(IDA_SFXACCELS));
     if (!Accel)
     {
-        SalamanderGeneral->SalMessageBox(Dlg, LoadStr(IDS_ERRLOADACCELS), LoadStr(IDS_ERROR),
+        SalamanderGeneral->SalMessageBox(Dlg, LoadStrU8(IDS_ERRLOADACCELS), LoadStrU8(IDS_ERROR),
                                          MB_OK | MB_ICONEXCLAMATION);
         return FALSE;
     }
     Menu = LoadMenu(HLanguage, MAKEINTRESOURCE(IDM_SFXMENU));
     if (!Menu)
     {
-        SalamanderGeneral->SalMessageBox(Dlg, LoadStr(IDS_ERRLOADMENU), LoadStr(IDS_ERROR),
+        SalamanderGeneral->SalMessageBox(Dlg, LoadStrU8(IDS_ERRLOADMENU), LoadStrU8(IDS_ERROR),
                                          MB_OK | MB_ICONEXCLAMATION);
         return FALSE;
     }
@@ -901,7 +901,7 @@ BOOL CAdvancedSEDialog::InitMenu()
         mi.cbSize = sizeof(mi);
         mi.fMask = MIIM_STATE;
         mi.fState = MFS_DISABLED;
-        SetMenuItemInfo(Menu, CM_SFX_LASTUSED, FALSE, &mi);
+        SalSetMenuItemInfoU8(Menu, CM_SFX_LASTUSED, FALSE, &mi);
     }
 
     // ensure the window keeps the correct size even after adding the menu
@@ -930,7 +930,7 @@ BOOL CAdvancedSEDialog::CreateFavoritesMenu()
         mi.cbSize = sizeof(mi);
         mi.fMask = MIIM_SUBMENU;
         mi.hSubMenu = NULL;
-        SetMenuItemInfo(Menu, CM_SFX_FAVORITIES, FALSE, &mi);
+        SalSetMenuItemInfoU8(Menu, CM_SFX_FAVORITIES, FALSE, &mi);
         DestroyMenu(FavoritiesMenu);
     }
     FavoritiesMenu = CreatePopupMenu();
@@ -947,9 +947,9 @@ BOOL CAdvancedSEDialog::CreateFavoritesMenu()
         mi.fType = MFT_STRING;
         mi.fState = MFS_DISABLED;
         mi.wID = CM_SFX_FAVORITE;
-        mi.dwTypeData = LoadStr(IDS_EMPTY);
+        mi.dwTypeData = (char*)LoadStrU8(IDS_EMPTY);
         mi.cch = lstrlen(mi.dwTypeData);
-        InsertMenuItem(FavoritiesMenu, 0, TRUE, &mi);
+        SalInsertMenuItemInfoU8(FavoritiesMenu, 0, TRUE, &mi);
     }
     else
     {
@@ -986,23 +986,23 @@ BOOL CAdvancedSEDialog::CreateFavoritesMenu()
             {
                 mi.dwTypeData = fav->Name;
                 mi.cch = lstrlen(mi.dwTypeData);
-                InsertMenuItem(FavoritiesMenu, i, TRUE, &mi);
+                SalInsertMenuItemInfoU8(FavoritiesMenu, i, TRUE, &mi);
             }
         }
         memset(&mi, 0, sizeof(mi));
         mi.cbSize = sizeof(mi);
         mi.fMask = MIIM_TYPE;
         mi.fType = MFT_SEPARATOR;
-        InsertMenuItem(FavoritiesMenu, Favorities.Count /*i++*/, TRUE, &mi);
+        SalInsertMenuItemInfoU8(FavoritiesMenu, Favorities.Count /*i++*/, TRUE, &mi);
 
         memset(&mi, 0, sizeof(mi));
         mi.cbSize = sizeof(mi);
         mi.fMask = MIIM_TYPE | MIIM_ID;
         mi.fType = MFT_STRING;
         mi.wID = CM_SFX_MANAGE;
-        mi.dwTypeData = LoadStr(IDS_MANAGE);
+        mi.dwTypeData = (char*)LoadStrU8(IDS_MANAGE);
         mi.cch = lstrlen(mi.dwTypeData);
-        InsertMenuItem(FavoritiesMenu, Favorities.Count + 1 /*i*/, TRUE, &mi);
+        SalInsertMenuItemInfoU8(FavoritiesMenu, Favorities.Count + 1 /*i*/, TRUE, &mi);
     }
 
     // assign the submenu to the 'Favorities' item
@@ -1010,7 +1010,7 @@ BOOL CAdvancedSEDialog::CreateFavoritesMenu()
     mi.cbSize = sizeof(mi);
     mi.fMask = MIIM_SUBMENU;
     mi.hSubMenu = FavoritiesMenu;
-    SetMenuItemInfo(Menu, CM_SFX_FAVORITIES, FALSE, &mi);
+    SalSetMenuItemInfoU8(Menu, CM_SFX_FAVORITIES, FALSE, &mi);
 
     return TRUE;
 }
@@ -1032,11 +1032,11 @@ BOOL CAdvancedSEDialog::OnImport()
     memset(&ofn, 0, sizeof(OPENFILENAME));
     ofn.lStructSize = sizeof(OPENFILENAME);
     ofn.hwndOwner = Dlg;
-    char buf[128];
+    char buf[500];
     sprintf(buf, "%s%c*.set%c"
                  "%s%c%s%c",
-            LoadStr(IDS_SETTINGSFILE), 0, 0,
-            LoadStr(IDS_ALLFILES), 0, "*.*", 0);
+            LoadStrU8(IDS_SETTINGSFILE), 0, 0,
+            LoadStrU8(IDS_ALLFILES), 0, "*.*", 0);
     ofn.lpstrFilter = buf;
     ofn.nFilterIndex = 1;
     // feature 521: the Unicode dialog with UTF-8 names (splfiledlg.h) - the code-page dialog gave
@@ -1060,7 +1060,7 @@ BOOL CAdvancedSEDialog::OnImport()
         {
             if (ret == ERR_LOWMEM)
             {
-                SalamanderGeneral->SalMessageBox(Dlg, LoadStr(IDS_LOWMEM), LoadStr(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
+                SalamanderGeneral->SalMessageBox(Dlg, LoadStrU8(IDS_LOWMEM), LoadStrU8(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
             }
             return TRUE;
         }
@@ -1068,7 +1068,7 @@ BOOL CAdvancedSEDialog::OnImport()
         char* buffer = (char*)malloc((unsigned)file->Size + 1);
         if (!buffer)
         {
-            SalamanderGeneral->SalMessageBox(Dlg, LoadStr(IDS_LOWMEM), LoadStr(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
+            SalamanderGeneral->SalMessageBox(Dlg, LoadStrU8(IDS_LOWMEM), LoadStrU8(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
         }
         else
         {
@@ -1118,7 +1118,7 @@ BOOL CAdvancedSEDialog::OnImport()
                         SplLegacyToU8(settings.SfxFile, sfxFileU8, (int)sizeof(sfxFileU8));
                         _snprintf_s(err, _TRUNCATE, LoadStrU8(IDS_NOLANGFILE), sfxFileU8);
                         SplU8TrimTornTail(err);
-                        SalamanderGeneral->SalMessageBox(Dlg, err, LoadStr(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
+                        SalamanderGeneral->SalMessageBox(Dlg, err, LoadStrU8(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
                     }
                     else
                     {
@@ -1183,7 +1183,7 @@ BOOL CAdvancedSEDialog::OnImport()
                         break;
                     }
 
-                    SalamanderGeneral->SalMessageBox(Dlg, LoadStr(errID), LoadStr(IDS_ERROR),
+                    SalamanderGeneral->SalMessageBox(Dlg, LoadStrU8(errID), LoadStrU8(IDS_ERROR),
                                                      MB_OK | MB_ICONEXCLAMATION);
                 }
             }
@@ -1214,8 +1214,8 @@ BOOL CAdvancedSEDialog::OnExport()
     memset(&ofn, 0, sizeof(OPENFILENAME));
     ofn.lStructSize = sizeof(OPENFILENAME);
     ofn.hwndOwner = Dlg;
-    char buf[128];
-    sprintf(buf, "%s%c*.set%c", LoadStr(IDS_SETTINGSFILE), 0, 0);
+    char buf[500];
+    sprintf(buf, "%s%c*.set%c", LoadStrU8(IDS_SETTINGSFILE), 0, 0);
     ofn.lpstrFilter = buf;
     ofn.nFilterIndex = 1;
     // feature 521: the Unicode dialog with UTF-8 names (splfiledlg.h) - the code-page service gave
@@ -1233,7 +1233,7 @@ BOOL CAdvancedSEDialog::OnExport()
     {
         // test whether it already exists
         if (SalamanderGeneral->SalGetFileAttributes(fileNameU8) == 0xFFFFFFFF ||
-            SalamanderGeneral->SalMessageBox(Dlg, LoadStr(IDS_EXPORTOVEWRITE), LoadStr(IDS_PLUGINNAME),
+            SalamanderGeneral->SalMessageBox(Dlg, LoadStrU8(IDS_EXPORTOVEWRITE), LoadStrU8(IDS_PLUGINNAME),
                                              MB_YESNO | MB_ICONQUESTION) == IDYES)
         {
             CFile* file;
@@ -1244,7 +1244,7 @@ BOOL CAdvancedSEDialog::OnExport()
             {
                 if (ret == ERR_LOWMEM)
                 {
-                    SalamanderGeneral->SalMessageBox(Dlg, LoadStr(IDS_LOWMEM), LoadStr(IDS_ERROR),
+                    SalamanderGeneral->SalMessageBox(Dlg, LoadStrU8(IDS_LOWMEM), LoadStrU8(IDS_ERROR),
                                                      MB_OK | MB_ICONEXCLAMATION);
                 }
                 return TRUE;
@@ -1298,8 +1298,8 @@ BOOL CAdvancedSEDialog::OnPreview()
     if (!SalamanderGeneral->SalGetTempFileName(NULL, "Sal", tmpName, TRUE, &e))
     {
         char buffer[1024];
-        SalamanderGeneral->SalMessageBox(Dlg, FormatMessage(buffer, IDS_ERRGETTEMP, e),
-                                         LoadStr(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
+        SalamanderGeneral->SalMessageBox(Dlg, ErrorTextU8(buffer, IDS_ERRGETTEMP, e),
+                                         LoadStrU8(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
     }
 
     int ret = PackObject->CreateCFile(&PackObject->TempFile, tmpName, GENERIC_WRITE, FILE_SHARE_READ,
@@ -1309,7 +1309,7 @@ BOOL CAdvancedSEDialog::OnPreview()
     {
         if (ret == ERR_LOWMEM)
         {
-            SalamanderGeneral->SalMessageBox(Dlg, LoadStr(IDS_LOWMEM), LoadStr(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
+            SalamanderGeneral->SalMessageBox(Dlg, LoadStrU8(IDS_LOWMEM), LoadStrU8(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
         }
         return TRUE;
     }
@@ -1320,7 +1320,7 @@ BOOL CAdvancedSEDialog::OnPreview()
     if (ret)
     {
         if (ret != IDS_NODISPLAY)
-            SalamanderGeneral->SalMessageBox(Dlg, LoadStr(ret), LoadStr(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
+            SalamanderGeneral->SalMessageBox(Dlg, LoadStrU8(ret), LoadStrU8(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
         DeleteFileU8(tmpName);
         return TRUE;
     }
@@ -1332,8 +1332,8 @@ BOOL CAdvancedSEDialog::OnPreview()
         CPreviewInitData data;
         data.Settings = &settings;
         data.About = PackOptions->About;
-        data.AboutButton1 = LoadStr(IDS_SFXABOUTBTN1);
-        data.AboutButton2 = LoadStr(IDS_SFXABOUTBTN2);
+        data.AboutButton1 = (char*)LoadStrU8(IDS_SFXABOUTBTN1);
+        data.AboutButton2 = (char*)LoadStrU8(IDS_SFXABOUTBTN2);
         data.LargeIcon = LargeIcon;
         data.SmallIcon = SmallIcon;
         data.SfxHInstance = sfxHInstance;
@@ -1389,19 +1389,19 @@ BOOL CAdvancedSEDialog::OnResetValues()
 
     if (!DefLanguage)
     {
-        //MessageBox(Dlg, LoadStr(IDS_NODEFSFX), LoadStr(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
+        //MessageBox(Dlg, LoadStrU8(IDS_NODEFSFX), LoadStrU8(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
         TRACE_E("Neni naloudena DefLanguage pro sfx advanced dialog a je volano reset values.");
     }
     else
     {
         CurrentSfxLang = DefLanguage;
         char langName[128];
-        if (GetLocaleInfo(MAKELCID(MAKELANGID(DefLanguage->LangID, SUBLANG_NEUTRAL), SORT_DEFAULT), LOCALE_SLANGUAGE, langName, 128))
+        if (SalGetLocaleInfoU8(MAKELCID(MAKELANGID(DefLanguage->LangID, SUBLANG_NEUTRAL), SORT_DEFAULT), LOCALE_SLANGUAGE, langName, 128))
         {
             char* c = strchr(langName, ' ');
             if (c)
                 *c = 0;
-            if (SendDlgItemMessage(Dlg, IDC_LANGUAGE, CB_SELECTSTRING, -1, (LPARAM)langName) == CB_ERR)
+            if (SalSendDlgItemTextU8(Dlg, IDC_LANGUAGE, CB_SELECTSTRING, -1, langName) == CB_ERR)
             {
                 SendDlgItemMessage(Dlg, IDC_LANGUAGE, CB_SETCURSEL, 0, 0);
             }
@@ -1458,8 +1458,8 @@ BOOL CAdvancedSEDialog::OnResetValues()
         {
             char buffer[1024];
             int e = GetLastError();
-            SalamanderGeneral->SalMessageBox(Dlg, FormatMessage(buffer, errorID, e),
-                                             LoadStr(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
+            SalamanderGeneral->SalMessageBox(Dlg, ErrorTextU8(buffer, errorID, e),
+                                             LoadStrU8(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
         }
     }
 
@@ -1500,7 +1500,7 @@ BOOL CAdvancedSEDialog::OnAddFavorite()
 
     if (!newFav)
     {
-        SalamanderGeneral->SalMessageBox(Dlg, LoadStr(IDS_LOWMEM), LoadStr(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
+        SalamanderGeneral->SalMessageBox(Dlg, LoadStrU8(IDS_LOWMEM), LoadStrU8(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
         return TRUE;
     }
 
@@ -1534,7 +1534,7 @@ BOOL CAdvancedSEDialog::OnAddFavorite()
     if (!Favorities.Add(newFav))
     {
         delete newFav;
-        SalamanderGeneral->SalMessageBox(Dlg, LoadStr(IDS_LOWMEM), LoadStr(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
+        SalamanderGeneral->SalMessageBox(Dlg, LoadStrU8(IDS_LOWMEM), LoadStrU8(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
         return TRUE;
     }
     // sorting happens in CreateFavoritiesMenu
@@ -1565,21 +1565,21 @@ BOOL CAdvancedSEDialog::OnAddFavorite()
 BOOL CAdvancedSEDialog::OnRenameFavorite()
 {
     CALL_STACK_MESSAGE1("CAdvancedSEDialog::OnRenameFavorite()");
-    SalamanderGeneral->SalMessageBox(Dlg, LoadStr(IDS_UNDERCOSTRUCT), LoadStr(IDS_PLUGINNAME), MB_OK | MB_ICONINFORMATION);
+    SalamanderGeneral->SalMessageBox(Dlg, LoadStrU8(IDS_UNDERCOSTRUCT), LoadStrU8(IDS_PLUGINNAME), MB_OK | MB_ICONINFORMATION);
     return TRUE;
 }
 
 BOOL CAdvancedSEDialog::OnDeleteteFavorite()
 {
     CALL_STACK_MESSAGE1("CAdvancedSEDialog::OnDeleteteFavorite()");
-    SalamanderGeneral->SalMessageBox(Dlg, LoadStr(IDS_UNDERCOSTRUCT), LoadStr(IDS_PLUGINNAME), MB_OK | MB_ICONINFORMATION);
+    SalamanderGeneral->SalMessageBox(Dlg, LoadStrU8(IDS_UNDERCOSTRUCT), LoadStrU8(IDS_PLUGINNAME), MB_OK | MB_ICONINFORMATION);
     return TRUE;
 }
 
 BOOL CAdvancedSEDialog::OnRemoveAllFavorities()
 {
     CALL_STACK_MESSAGE1("CAdvancedSEDialog::OnRemoveAllFavorities()");
-    SalamanderGeneral->SalMessageBox(Dlg, LoadStr(IDS_UNDERCOSTRUCT), LoadStr(IDS_PLUGINNAME), MB_OK | MB_ICONINFORMATION);
+    SalamanderGeneral->SalMessageBox(Dlg, LoadStrU8(IDS_UNDERCOSTRUCT), LoadStrU8(IDS_PLUGINNAME), MB_OK | MB_ICONINFORMATION);
     return TRUE;
 }
 
@@ -1662,18 +1662,18 @@ BOOL CAdvancedSEDialog::LoadFavSettings(CSfxSettings* sfxSettings)
         SplLegacyToU8(sfxSettings->SfxFile, sfxFileU8, (int)sizeof(sfxFileU8));
         _snprintf_s(err, _TRUNCATE, LoadStrU8(IDS_NOLANGFILE), sfxFileU8);
         SplU8TrimTornTail(err);
-        SalamanderGeneral->SalMessageBox(Dlg, err, LoadStr(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
+        SalamanderGeneral->SalMessageBox(Dlg, err, LoadStrU8(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
         return FALSE;
     }
 
     char langName[128];
-    if (GetLocaleInfo(MAKELCID(MAKELANGID(lang->LangID, SUBLANG_NEUTRAL), SORT_DEFAULT), LOCALE_SLANGUAGE, langName, 128))
+    if (SalGetLocaleInfoU8(MAKELCID(MAKELANGID(lang->LangID, SUBLANG_NEUTRAL), SORT_DEFAULT), LOCALE_SLANGUAGE, langName, 128))
     {
         char* c = strchr(langName, ' ');
         if (c)
             *c = 0;
         CurrentSfxLang = lang;
-        SendDlgItemMessage(Dlg, IDC_LANGUAGE, CB_SELECTSTRING, -1, (LPARAM)langName);
+        SalSendDlgItemTextU8(Dlg, IDC_LANGUAGE, CB_SELECTSTRING, -1, langName);
     }
 
     TmpSfxSettings.Flags = sfxSettings->Flags;
@@ -1739,8 +1739,8 @@ BOOL CAdvancedSEDialog::LoadFavSettings(CSfxSettings* sfxSettings)
     {
         char buffer[1024];
         int err = GetLastError();
-        SalamanderGeneral->SalMessageBox(Dlg, FormatMessage(buffer, errorID, err),
-                                         LoadStr(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
+        SalamanderGeneral->SalMessageBox(Dlg, ErrorTextU8(buffer, errorID, err),
+                                         LoadStrU8(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
     }
     return TRUE;
 }
@@ -1824,24 +1824,24 @@ BOOL CSfxTextsDialog::OnInit(WPARAM wParam, LPARAM lParam)
 
     //!note: below we rely strictly on the order
     int i = 0;
-    SendDlgItemMessage(Dlg, IDC_MBOXBUTTONS, CB_ADDSTRING, 0, (LPARAM)LoadStr(IDS_MBOK));
+    SalSendDlgItemTextU8(Dlg, IDC_MBOXBUTTONS, CB_ADDSTRING, 0, LoadStrU8(IDS_MBOK));
     SendDlgItemMessage(Dlg, IDC_MBOXBUTTONS, CB_SETITEMDATA, i++, (LPARAM)MB_OK);
-    SendDlgItemMessage(Dlg, IDC_MBOXBUTTONS, CB_ADDSTRING, 0, (LPARAM)LoadStr(IDS_MBOKCANCEL));
+    SalSendDlgItemTextU8(Dlg, IDC_MBOXBUTTONS, CB_ADDSTRING, 0, LoadStrU8(IDS_MBOKCANCEL));
     SendDlgItemMessage(Dlg, IDC_MBOXBUTTONS, CB_SETITEMDATA, i++, MB_OKCANCEL);
-    SendDlgItemMessage(Dlg, IDC_MBOXBUTTONS, CB_ADDSTRING, 0, (LPARAM)LoadStr(IDS_MBYESNO));
+    SalSendDlgItemTextU8(Dlg, IDC_MBOXBUTTONS, CB_ADDSTRING, 0, LoadStrU8(IDS_MBYESNO));
     SendDlgItemMessage(Dlg, IDC_MBOXBUTTONS, CB_SETITEMDATA, i++, MB_YESNO);
-    SendDlgItemMessage(Dlg, IDC_MBOXBUTTONS, CB_ADDSTRING, 0, (LPARAM)LoadStr(IDS_MBAGREEDISAGREE));
+    SalSendDlgItemTextU8(Dlg, IDC_MBOXBUTTONS, CB_ADDSTRING, 0, LoadStrU8(IDS_MBAGREEDISAGREE));
     SendDlgItemMessage(Dlg, IDC_MBOXBUTTONS, CB_SETITEMDATA, i++, SE_MBAGREEDISAGREE);
     i = 0;
-    SendDlgItemMessage(Dlg, IDC_MBOXICON, CB_ADDSTRING, 0, (LPARAM)LoadStr(IDS_MBNOICON));
+    SalSendDlgItemTextU8(Dlg, IDC_MBOXICON, CB_ADDSTRING, 0, LoadStrU8(IDS_MBNOICON));
     SendDlgItemMessage(Dlg, IDC_MBOXICON, CB_SETITEMDATA, i++, (LPARAM)0);
-    SendDlgItemMessage(Dlg, IDC_MBOXICON, CB_ADDSTRING, 0, (LPARAM)LoadStr(IDS_MBEXCLAMATION));
+    SalSendDlgItemTextU8(Dlg, IDC_MBOXICON, CB_ADDSTRING, 0, LoadStrU8(IDS_MBEXCLAMATION));
     SendDlgItemMessage(Dlg, IDC_MBOXICON, CB_SETITEMDATA, i++, MB_ICONEXCLAMATION);
-    SendDlgItemMessage(Dlg, IDC_MBOXICON, CB_ADDSTRING, 0, (LPARAM)LoadStr(IDS_MBINFORMATION));
+    SalSendDlgItemTextU8(Dlg, IDC_MBOXICON, CB_ADDSTRING, 0, LoadStrU8(IDS_MBINFORMATION));
     SendDlgItemMessage(Dlg, IDC_MBOXICON, CB_SETITEMDATA, i++, MB_ICONINFORMATION);
-    SendDlgItemMessage(Dlg, IDC_MBOXICON, CB_ADDSTRING, 0, (LPARAM)LoadStr(IDS_MBQUESTION));
+    SalSendDlgItemTextU8(Dlg, IDC_MBOXICON, CB_ADDSTRING, 0, LoadStrU8(IDS_MBQUESTION));
     SendDlgItemMessage(Dlg, IDC_MBOXICON, CB_SETITEMDATA, i++, MB_ICONQUESTION);
-    SendDlgItemMessage(Dlg, IDC_MBOXICON, CB_ADDSTRING, 0, (LPARAM)LoadStr(IDS_LONGMESSAGE));
+    SalSendDlgItemTextU8(Dlg, IDC_MBOXICON, CB_ADDSTRING, 0, LoadStrU8(IDS_LONGMESSAGE));
     SendDlgItemMessage(Dlg, IDC_MBOXICON, CB_SETITEMDATA, i++, SE_LONGMESSAGE);
 
     ResetControls(SfxSettings->MBoxStyle, SfxSettings->MBoxTitle, SfxSettings->MBoxText,
@@ -1914,17 +1914,17 @@ void CSfxTextsDialog::ResetControls(UINT mboxStyle, const char* mboxTitle, const
     }
     SendDlgItemMessage(Dlg, IDC_MBOXICON, CB_SETCURSEL, i, 0);
     SendDlgItemMessage(Dlg, IDC_MBOXTEXT, EM_SETLIMITTEXT, SE_MAX_MBOXTEXT, 0);
-    SendDlgItemMessage(Dlg, IDC_MBOXTEXT, WM_SETTEXT, 0, (LPARAM)mboxText);
+    SalSendDlgItemTextCp(Dlg, IDC_MBOXTEXT, WM_SETTEXT, 0, mboxText);
     SendDlgItemMessage(Dlg, IDC_MBOXTITLE, EM_SETLIMITTEXT, SE_MAX_TITLE - 1, 0);
-    SendDlgItemMessage(Dlg, IDC_MBOXTITLE, WM_SETTEXT, 0, (LPARAM)mboxTitle);
+    SalSendDlgItemTextCp(Dlg, IDC_MBOXTITLE, WM_SETTEXT, 0, mboxTitle);
     SendDlgItemMessage(Dlg, IDC_TEXT, EM_SETLIMITTEXT, SE_MAX_TEXT - 1, 0);
-    SendDlgItemMessage(Dlg, IDC_TEXT, WM_SETTEXT, 0, (LPARAM)text);
+    SalSendDlgItemTextCp(Dlg, IDC_TEXT, WM_SETTEXT, 0, text);
     SendDlgItemMessage(Dlg, IDC_TITLE, EM_SETLIMITTEXT, SE_MAX_TITLE - 1, 0);
-    SendDlgItemMessage(Dlg, IDC_TITLE, WM_SETTEXT, 0, (LPARAM)title);
+    SalSendDlgItemTextCp(Dlg, IDC_TITLE, WM_SETTEXT, 0, title);
     SendDlgItemMessage(Dlg, IDC_BUTTONTEXT, EM_SETLIMITTEXT, SE_MAX_EXTRBTN - 1, 0);
-    SendDlgItemMessage(Dlg, IDC_BUTTONTEXT, WM_SETTEXT, 0, (LPARAM)button);
-    SendDlgItemMessage(Dlg, IDE_VENDOR, WM_SETTEXT, 0, (LPARAM)vendor);
-    SendDlgItemMessage(Dlg, IDE_WWW, WM_SETTEXT, 0, (LPARAM)www);
+    SalSendDlgItemTextCp(Dlg, IDC_BUTTONTEXT, WM_SETTEXT, 0, button);
+    SalSendDlgItemTextCp(Dlg, IDE_VENDOR, WM_SETTEXT, 0, vendor);
+    SalSendDlgItemTextCp(Dlg, IDE_WWW, WM_SETTEXT, 0, www);
 }
 
 BOOL CSfxTextsDialog::OnOK(WORD wNotifyCode, WORD wID, HWND hwndCtl)
@@ -1970,7 +1970,7 @@ BOOL CSfxTextsDialog::OnOK(WORD wNotifyCode, WORD wID, HWND hwndCtl)
             {
                 if ((int)ui < 0)
                 {
-                    SalamanderGeneral->SalMessageBox(Dlg, LoadStr(IDS_BADMSGBOXTYPE), LoadStr(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
+                    SalamanderGeneral->SalMessageBox(Dlg, LoadStrU8(IDS_BADMSGBOXTYPE), LoadStrU8(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
                     return TRUE;
                 }
             }
@@ -1983,7 +1983,7 @@ BOOL CSfxTextsDialog::OnOK(WORD wNotifyCode, WORD wID, HWND hwndCtl)
     char* mboxText = SalGetWindowTextCpAlloc(GetDlgItem(Dlg, IDC_MBOXTEXT));
     if (mboxText == NULL)
     {
-        SalamanderGeneral->SalMessageBox(Dlg, LoadStr(IDS_LOWMEM), LoadStr(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
+        SalamanderGeneral->SalMessageBox(Dlg, LoadStrU8(IDS_LOWMEM), LoadStrU8(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
         return TRUE;
     }
     if (settings.MBoxText != NULL)
@@ -1993,7 +1993,7 @@ BOOL CSfxTextsDialog::OnOK(WORD wNotifyCode, WORD wID, HWND hwndCtl)
         return TRUE;
     if (!lstrlen(settings.MBoxTitle) && lstrlen(settings.MBoxText))
     {
-        SalamanderGeneral->SalMessageBox(Dlg, LoadStr(IDS_ERRBADMBOXTITLE), LoadStr(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
+        SalamanderGeneral->SalMessageBox(Dlg, LoadStrU8(IDS_ERRBADMBOXTITLE), LoadStrU8(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
         return TRUE;
     }
 
@@ -2001,7 +2001,7 @@ BOOL CSfxTextsDialog::OnOK(WORD wNotifyCode, WORD wID, HWND hwndCtl)
         return TRUE;
     if (!lstrlen(settings.Title))
     {
-        SalamanderGeneral->SalMessageBox(Dlg, LoadStr(IDS_ERRBADTITLE), LoadStr(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
+        SalamanderGeneral->SalMessageBox(Dlg, LoadStrU8(IDS_ERRBADTITLE), LoadStrU8(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
         return TRUE;
     }
     if (!ZipGetDlgFieldCp(Dlg, IDC_TEXT, settings.Text, SE_MAX_TEXT) ||
@@ -2009,7 +2009,7 @@ BOOL CSfxTextsDialog::OnOK(WORD wNotifyCode, WORD wID, HWND hwndCtl)
         return TRUE;
     if (!lstrlen(settings.ExtractBtnText))
     {
-        SalamanderGeneral->SalMessageBox(Dlg, LoadStr(IDS_BADBUTTONTEXT), LoadStr(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
+        SalamanderGeneral->SalMessageBox(Dlg, LoadStrU8(IDS_BADBUTTONTEXT), LoadStrU8(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
         return TRUE;
     }
     if (!ZipGetDlgFieldCp(Dlg, IDE_VENDOR, settings.Vendor, SE_MAX_VENDOR) ||
@@ -2114,7 +2114,7 @@ static void AddFavoriteNameToListBox(HWND wnd, const char* name)
         free(nameW);
     }
     else
-        SendMessageA(wnd, LB_ADDSTRING, 0, (LPARAM)name);
+        SalSendTextU8(wnd, LB_ADDSTRING, 0, name);
 }
 
 BOOL CManageFavoritiesDialog::OnInit(WPARAM wParam, LPARAM lParam)
@@ -2205,7 +2205,7 @@ BOOL CManageFavoritiesDialog::OnRemoveFavorite()
         SplLegacyToU8(Favorities[i]->Name, nameU8, (int)sizeof(nameU8));
         _snprintf_s(buf, _TRUNCATE, LoadStrU8(IDS_REMOVEWARN), nameU8);
         SplU8TrimTornTail(buf);
-        if (SalamanderGeneral->SalMessageBox(Dlg, buf, LoadStr(IDS_REMOVEWARNTITLE), MB_YESNO) == IDYES)
+        if (SalamanderGeneral->SalMessageBox(Dlg, buf, LoadStrU8(IDS_REMOVEWARNTITLE), MB_YESNO) == IDYES)
         {
             SendDlgItemMessage(Dlg, IDC_FAVORITIES, LB_DELETESTRING, i, 0);
             Favorities.Delete(i);
@@ -2229,8 +2229,8 @@ BOOL CManageFavoritiesDialog::OnRemoveAllFavorities()
 {
     CALL_STACK_MESSAGE1("CManageFavoritiesDialog::OnRemoveAllFavorities()");
     if (Favorities.Count &&
-        SalamanderGeneral->SalMessageBox(Dlg, LoadStr(IDS_REMOVEALLWARN),
-                                         LoadStr(IDS_REMOVEWARNTITLE), MB_YESNO) == IDYES)
+        SalamanderGeneral->SalMessageBox(Dlg, LoadStrU8(IDS_REMOVEALLWARN),
+                                         LoadStrU8(IDS_REMOVEWARNTITLE), MB_YESNO) == IDYES)
     {
         SendDlgItemMessage(Dlg, IDC_FAVORITIES, LB_RESETCONTENT, 0, 0);
         Favorities.Destroy();

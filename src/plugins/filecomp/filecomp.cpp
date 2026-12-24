@@ -63,7 +63,7 @@ const char* LoadStrU8(int resID)
     {
     }
     ReleaseSRWLockExclusive(&LoadStrU8Lock);
-    return ret != NULL ? ret : LoadStr(resID); // low memory: the code-page form, as before
+    return ret != NULL ? ret : LoadStrU8(resID); // low memory: the code-page form, as before
 }
 
 void ReleaseLoadStrU8()
@@ -170,7 +170,7 @@ BOOL ErrorU8(HWND parent, int resID, const char* name, DWORD lastError)
         text = AppendSystemErrorU8(text, lastError);
     if (parent == HWND(-1))
         parent = GetCurrentThreadId() == MainThreadID ? SG->GetMsgBoxParent() : NULL;
-    SG->SalMessageBox(parent, text != NULL ? text : LoadStrU8(IDS_LOWMEM), LoadStr(IDS_SPLERROR),
+    SG->SalMessageBox(parent, text != NULL ? text : LoadStrU8(IDS_LOWMEM), LoadStrU8(IDS_SPLERROR),
                       MB_OK | MB_ICONERROR | (parent == NULL && AlwaysOnTop ? MB_TOPMOST : 0));
     free(text);
     return FALSE;
@@ -185,7 +185,7 @@ void SetWindowTitleU8(HWND hWnd, const char* text)
         free(w);
     }
     else
-        SetWindowTextA(hWnd, text); // not UTF-8 (cannot happen since feature 102): never blank
+        SalSetWindowTextU8(hWnd, text); // not UTF-8 (cannot happen since feature 102): never blank
 }
 
 const char* CONFIG_VERSION = "Version";
@@ -260,11 +260,11 @@ CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbs
     }
 
     // set basic metadata about the plugin
-    salamander->SetBasicPluginData(LoadStr(IDS_PLUGINNAME),
+    salamander->SetBasicPluginData(LoadStrU8(IDS_PLUGINNAME),
                                    FUNCTION_LOADSAVECONFIGURATION | FUNCTION_CONFIGURATION,
                                    VERSINFO_VERSION_NO_PLATFORM,
                                    VERSINFO_COPYRIGHT,
-                                   LoadStr(IDS_PLUGIN_DESCRIPTION),
+                                   LoadStrU8(IDS_PLUGIN_DESCRIPTION),
                                    "File Comparator" /* do not translate! */);
 
     salamander->SetPluginHomePageURL("www.tandemcommander.org");
@@ -290,9 +290,9 @@ void CPluginInterface::About(HWND parent)
     _snprintf_s(buf, _TRUNCATE,
                 "%s " VERSINFO_VERSION "\n\n" VERSINFO_COPYRIGHT "\n\n"
                 "%s",
-                LoadStr(IDS_PLUGINNAME),
-                LoadStr(IDS_PLUGIN_DESCRIPTION));
-    SG->SalMessageBox(parent, buf, LoadStr(IDS_ABOUT), MB_OK | MB_ICONINFORMATION);
+                LoadStrU8(IDS_PLUGINNAME),
+                LoadStrU8(IDS_PLUGIN_DESCRIPTION));
+    SG->SalMessageBox(parent, buf, LoadStrU8(IDS_ABOUT), MB_OK | MB_ICONINFORMATION);
 }
 
 void WINAPI
@@ -670,7 +670,7 @@ MENU_TEMPLATE_ITEM PluginMenu[] =
   {MNTT_PE, 0
 };
 */
-    salamander->AddMenuItem(-1, LoadStr(IDS_COMPAREFILES), SALHOTKEY('C', HOTKEYF_CONTROL | HOTKEYF_SHIFT), MID_COMPAREFILES, FALSE,
+    salamander->AddMenuItem(-1, LoadStrU8(IDS_COMPAREFILES), SALHOTKEY('C', HOTKEYF_CONTROL | HOTKEYF_SHIFT), MID_COMPAREFILES, FALSE,
                             MENU_EVENT_DISK, 0, MENU_SKILLLEVEL_ALL);
     // assign the plugin icon
     HBITMAP hBmp = (HBITMAP)LoadImageW(DLLInstance, MAKEINTRESOURCEW(IDB_FILECOMP),
@@ -984,7 +984,7 @@ CFilecompThread::Body()
         }
         wnd = win->CreateEx(AlwaysOnTop ? WS_EX_TOPMOST : 0,
                             MAINWINDOW_CLASSNAME,
-                            LoadStr(IDS_PLUGINNAME),
+                            LoadStrU8(IDS_PLUGINNAME),
                             WS_OVERLAPPEDWINDOW | WS_VISIBLE | (wp.showCmd == SW_SHOWMAXIMIZED ? WS_MAXIMIZE : 0),
                             wp.rcNormalPosition.left,
                             wp.rcNormalPosition.top,

@@ -95,11 +95,6 @@ static const char* HK_FINGERPRINT = "Fingerprint";
 // LoadStr / entry
 // ---------------------------------------------------------------------------
 
-char* LoadStr(int resID)
-{
-    return SalamanderGeneral->LoadStr(HLanguage, resID);
-}
-
 const char* LoadStrU8(int resID) // feature 130, see sftp.h
 {
     return SplLoadStrU8(SalamanderGeneral, HLanguage, resID);
@@ -132,7 +127,7 @@ CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbs
 
     if (SalamanderVersion < LAST_VERSION_OF_SALAMANDER)
     {
-        MessageBox(salamander->GetParentWindow(), REQUIRE_LAST_VERSION_OF_SALAMANDER,
+        SalWinMessageBoxU8(salamander->GetParentWindow(), REQUIRE_LAST_VERSION_OF_SALAMANDER,
                    "SFTP Client" /* do not translate */, MB_OK | MB_ICONERROR);
         return NULL;
     }
@@ -146,15 +141,15 @@ CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbs
 
     if (!InitSSH())
     {
-        MessageBox(salamander->GetParentWindow(), "Cannot initialize the SSH/Winsock subsystem.",
+        SalWinMessageBoxU8(salamander->GetParentWindow(), "Cannot initialize the SSH/Winsock subsystem.",
                    "SFTP Client", MB_OK | MB_ICONERROR);
         return NULL;
     }
 
-    salamander->SetBasicPluginData(LoadStr(IDS_PLUGINNAME),
+    salamander->SetBasicPluginData(LoadStrU8(IDS_PLUGINNAME),
                                    FUNCTION_CONFIGURATION | FUNCTION_LOADSAVECONFIGURATION | FUNCTION_FILESYSTEM,
                                    VERSINFO_VERSION_NO_PLATFORM, VERSINFO_COPYRIGHT,
-                                   LoadStr(IDS_PLUGINDESCR), "SFTP", NULL, "sftp");
+                                   LoadStrU8(IDS_PLUGINDESCR), "SFTP", NULL, "sftp");
 
     SalamanderGeneral->SetPluginUsesPasswordManager();
     SalamanderGeneral->GetPluginFSName(AssignedFSName, 0);
@@ -538,8 +533,8 @@ static void SaveServer(CSalamanderRegistryAbstract* reg, HKEY key, const CSFTPSe
 void WINAPI CPluginInterface::About(HWND parent)
 {
     char buf[1000];
-    _snprintf_s(buf, _TRUNCATE, LoadStr(IDS_ABOUT), VERSINFO_VERSION, VERSINFO_COPYRIGHT);
-    SalamanderGeneral->SalMessageBox(parent, buf, LoadStr(IDS_ABOUTPLUGINTITLE), MB_OK | MB_ICONINFORMATION);
+    _snprintf_s(buf, _TRUNCATE, LoadStrU8(IDS_ABOUT), VERSINFO_VERSION, VERSINFO_COPYRIGHT);
+    SalamanderGeneral->SalMessageBox(parent, buf, LoadStrU8(IDS_ABOUTPLUGINTITLE), MB_OK | MB_ICONINFORMATION);
 }
 
 // feature 053: delete a quick-connect subtree left behind by an older version.
@@ -746,17 +741,17 @@ void WINAPI CPluginInterface::Configuration(HWND parent)
 
 void WINAPI CPluginInterface::Connect(HWND parent, CSalamanderConnectAbstract* salamander)
 {
-    salamander->SetChangeDriveMenuItem(LoadStr(IDS_SFTPCHNGDRVITEM), 0);
+    salamander->SetChangeDriveMenuItem(LoadStrU8(IDS_SFTPCHNGDRVITEM), 0);
     salamander->SetPluginIcon(0);
     salamander->SetPluginMenuAndToolbarIcon(0);
 
-    salamander->AddMenuItem(-1, LoadStr(IDS_MENU_CONNECT), SALHOTKEY('S', HOTKEYF_CONTROL | HOTKEYF_SHIFT),
+    salamander->AddMenuItem(-1, LoadStrU8(IDS_MENU_CONNECT), SALHOTKEY('S', HOTKEYF_CONTROL | HOTKEYF_SHIFT),
                             SFTPCMD_CONNECT, FALSE, MENU_EVENT_TRUE, 0, MENU_SKILLLEVEL_ALL);
-    salamander->AddMenuItem(-1, LoadStr(IDS_MENU_ORGANIZEBOOKMARKS), 0, SFTPCMD_ORGANIZEBOOKMARKS, FALSE,
+    salamander->AddMenuItem(-1, LoadStrU8(IDS_MENU_ORGANIZEBOOKMARKS), 0, SFTPCMD_ORGANIZEBOOKMARKS, FALSE,
                             MENU_EVENT_TRUE, 0, MENU_SKILLLEVEL_ALL);
-    salamander->AddMenuItem(-1, LoadStr(IDS_MENU_CREATESYMLINK), 0, SFTPCMD_CREATESYMLINK, FALSE,
+    salamander->AddMenuItem(-1, LoadStrU8(IDS_MENU_CREATESYMLINK), 0, SFTPCMD_CREATESYMLINK, FALSE,
                             MENU_EVENT_THIS_PLUGIN_FS, 0, MENU_SKILLLEVEL_ALL);
-    salamander->AddMenuItem(-1, LoadStr(IDS_MENU_SHOWLOGS), 0, SFTPCMD_SHOWLOGS, FALSE,
+    salamander->AddMenuItem(-1, LoadStrU8(IDS_MENU_SHOWLOGS), 0, SFTPCMD_SHOWLOGS, FALSE,
                             MENU_EVENT_TRUE, 0, MENU_SKILLLEVEL_ALL);
 
     // feature 053: Connect() runs after LoadConfiguration, on the main thread, and
@@ -820,7 +815,7 @@ BOOL WINAPI CPluginInterfaceForMenuExt::ExecuteMenuItem(CSalamanderForOperations
         // handled contextually by the active FS
         SalamanderGeneral->SalMessageBox(parent,
                                          "Select the SFTP panel and use the Create Symbolic Link command from there.",
-                                         LoadStr(IDS_PLUGINNAME), MB_OK | MB_ICONINFORMATION);
+                                         LoadStrU8(IDS_PLUGINNAME), MB_OK | MB_ICONINFORMATION);
         return FALSE;
     }
     case SFTPCMD_DEFERREDCD:

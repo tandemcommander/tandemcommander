@@ -25,8 +25,7 @@ BOOL Error(HWND hParent, int lastErr, int title, int error, ...)
     {
         char sysErr[512];
         sysErr[0] = 0;
-        FormatMessage(FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS, NULL, lastErr,
-                      MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT), sysErr, sizeof(sysErr), NULL);
+        SalSystemErrorTextU8(lastErr, sysErr, sizeof(sysErr));
         size_t l = strlen(buf);
         if (l + 2 < sizeof(buf))
         {
@@ -34,7 +33,7 @@ BOOL Error(HWND hParent, int lastErr, int title, int error, ...)
             SplLegacyToU8(sysErr, buf + l, (int)(sizeof(buf) - l)); // code page -> UTF-8
         }
     }
-    SalamanderGeneral->SalMessageBox(hParent, buf, LoadStr(title), MSGBOXEX_OK | MSGBOXEX_ICONEXCLAMATION);
+    SalamanderGeneral->SalMessageBox(hParent, buf, LoadStrU8(title), MSGBOXEX_OK | MSGBOXEX_ICONEXCLAMATION);
 
     return FALSE;
 }
@@ -56,10 +55,9 @@ BOOL SafeReadFile(HANDLE hFile, LPVOID lpBuffer, DWORD nBytesToRead, DWORD* pnBy
                           // whose thread waits for this one), the read fails as cancelled
         int lastErr = GetLastError();
         char error[1024];
-        FormatMessage(FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS, NULL, lastErr,
-                      MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT), error, 1024, NULL);
+        SalSystemErrorTextU8(lastErr, error, 1024);
         DWORD buttons = skippedReadError == NULL ? BUTTONS_RETRYCANCEL : BUTTONS_RETRYSKIPCANCEL;
-        int result = SalamanderGeneral->DialogError(parent, buttons, fileName, error, LoadStr(IDS_READERROR));
+        int result = SalamanderGeneral->DialogError(parent, buttons, fileName, error, LoadStrU8(IDS_READERROR));
         switch (result)
         {
         case DIALOG_CANCEL:
@@ -86,10 +84,9 @@ BOOL SafeWriteFile(HANDLE hFile, LPVOID lpBuffer, DWORD nBytesToWrite, DWORD* pn
     {
         int lastErr = GetLastError();
         char error[1024];
-        FormatMessage(FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS, NULL, lastErr,
-                      MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT), error, 1024, NULL);
+        SalSystemErrorTextU8(lastErr, error, 1024);
         if (SalamanderGeneral->DialogError(parent, BUTTONS_RETRYCANCEL, fileName, error,
-                                           LoadStr(IDS_WRITEERROR)) != DIALOG_RETRY)
+                                           LoadStrU8(IDS_WRITEERROR)) != DIALOG_RETRY)
             return FALSE;
     }
     return TRUE;
@@ -119,11 +116,10 @@ BOOL SafeOpenCreateFile(LPCTSTR fileName, DWORD desiredAccess, DWORD shareMode, 
         }
         int lastErr = GetLastError();
         char error[1024];
-        strcpy(error, LoadStr(IDS_ERROROPENING));
+        strcpy(error, LoadStrU8(IDS_ERROROPENING));
         strcat(error, ": ");
         size_t l = strlen(error);
-        FormatMessage(FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS, NULL, lastErr,
-                      MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT), error + l, (DWORD)(1024 - l), NULL);
+        SalSystemErrorTextU8(lastErr, error + l, (DWORD)(1024 - l));
         int result;
         if (skip == NULL)
             result = SalamanderGeneral->DialogError(parent, BUTTONS_RETRYCANCEL, fileName, error, NULL);

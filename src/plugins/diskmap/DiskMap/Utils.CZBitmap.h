@@ -258,7 +258,7 @@ public:
                 SetStretchBltMode(hdc, STRETCH_DELETESCANS);
                 res = StretchBlt(hdc, x, y, w, h, dc, 0, 0, this->_width, this->_height, SRCCOPY);
 #ifdef _DEBUG
-                TextOut(hdc, 8, 30, TEXT("StretchBlt"), 10);
+                SalTextOutU8(hdc, 8, 30, TEXT("StretchBlt"), 10);
 #endif
                 this->DeleteDC();
             }

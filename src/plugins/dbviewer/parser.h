@@ -78,6 +78,11 @@ public:
     virtual const char* GetCellText(DWORD index, size_t* textLen) = 0;
     virtual const wchar_t* GetCellTextW(DWORD index, size_t* textLen) = 0;
 
+    // feature 546: called after FetchRecord; a cell whose text is not data of the file but a text of the
+    // program (Yes / No of a logical field) as UTF-8, NULL for any other cell. GetCellText gives the same
+    // text in the code page (for searching)
+    virtual const char* GetCellUIText(DWORD index) { return NULL; }
+
     // called after FetchRecord and returns TRUE if the row is marked as deleted
     virtual BOOL IsRecordDeleted() = 0;
 
@@ -126,6 +131,7 @@ public:
     virtual CParserStatusEnum FetchRecord(DWORD index);
     virtual const char* GetCellText(DWORD index, size_t* textLen);
     virtual const wchar_t* GetCellTextW(DWORD index, size_t* textLen);
+    virtual const char* GetCellUIText(DWORD index);
     virtual BOOL IsRecordDeleted();
 
 private:

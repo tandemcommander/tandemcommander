@@ -32,7 +32,7 @@ const char* CONFIG_SHOWFOLDERS = "Highlight Folders";
 const char* CONFIG_SHOWTOOLTIP = "Display Tooltip";
 const char* CONFIG_PATHFORMAT = "Tooltip Path Format";
 
-char* LoadStr(int resID);
+const char* LoadStrU8(int resID); // UTF-8, valid until the plug-in unloads (feature 546)
 
 TCHAR szPluginWebsite[] = TEXT("www.tandemcommander.org"); // original domain not running: http://salamander.diskmap.net
 
@@ -163,13 +163,13 @@ public:
         MSGBOXEX_PARAMS msgpars;
         memset(&msgpars, 0, sizeof(msgpars));
         msgpars.HParent = parent;
-        msgpars.Caption = LoadStr(IDS_PLUGIN_NAME);
-        msgpars.Text = LoadStr(IDS_CLOSE_CONFIRMATION);
+        msgpars.Caption = LoadStrU8(IDS_PLUGIN_NAME);
+        msgpars.Text = LoadStrU8(IDS_CLOSE_CONFIRMATION);
         msgpars.Flags = MSGBOXEX_YESNO | MSGBOXEX_ICONQUESTION | MSGBOXEX_DEFBUTTON1 | MSGBOXEX_ESCAPEENABLED | MSGBOXEX_SILENT;
         msgpars.HIcon = NULL;
         msgpars.ContextHelpId = 0;
         msgpars.HelpCallback = NULL;
-        msgpars.CheckBoxText = LoadStr(IDS_CLOSE_CONFIRMATION_CHECKBOX);
+        msgpars.CheckBoxText = LoadStrU8(IDS_CLOSE_CONFIRMATION_CHECKBOX);
         msgpars.CheckBoxValue = &checkstate;
         msgpars.AliasBtnNames = NULL; //TODO: better buttons texts
         BOOL ret = (SalamanderGeneral->SalMessageBoxEx(&msgpars) == DIALOG_YES);
@@ -245,47 +245,9 @@ void DiskMapLoopStateChanged(HWND hWnd, BOOL inLoop, BOOL declare)
 
 // ****************************************************************************
 
-char* LoadStr(int resID)
+const char* LoadStrU8(int resID)
 {
-    static char buffer[5000]; // buffer for many strings
-    static char* act = buffer;
-
-    //HANDLES(EnterCriticalSection(&__StrCriticalSection.cs));
-
-    if (5000 - (act - buffer) < 200)
-        act = buffer;
-
-RELOAD:
-    int size = LoadString(HLanguage, resID, act, 5000 - (int)(act - buffer));
-    // size contains the number of copied characters without the terminator
-    //  DWORD error = GetLastError();
-    char* ret;
-    if (size != 0 /* || error == NO_ERROR*/) // error is NO_ERROR even when the string does not exist - unusable
-    {
-        if (SalLoadStrMayBeCut(5000 - (int)(act - buffer), size, act > buffer)) // feature 464
-        {
-            // if the string was exactly at the end of the buffer, it could
-            // have been truncated; if we can move the window
-            // to the beginning of the buffer, load the string again
-            act = buffer;
-            goto RELOAD;
-        }
-        else
-        {
-            ret = act;
-            act += size + 1;
-        }
-    }
-    else
-    {
-        //TRACE_E("Error in LoadStr(" << resID << ")." /*"): " << GetErrorText(error)*/);
-        static char errorBuff[] = "ERROR LOADING STRING";
-        ret = errorBuff;
-    }
-
-    //HANDLES(LeaveCriticalSection(&__StrCriticalSection.cs));
-
-    return ret;
+    return SplLoadStrU8(SalamanderGeneral, HLanguage, resID);
 }
 
 int WINAPI SalamanderPluginGetReqVer()
@@ -315,7 +277,7 @@ CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbs
     // this plugin is made for the current Salamander version and higher - perform a check
     if (SalamanderVersion < LAST_VERSION_OF_SALAMANDER)
     { // reject older versions
-        MessageBox(salamander->GetParentWindow(), REQUIRE_LAST_VERSION_OF_SALAMANDER, PLUGIN_NAME_EN, MB_OK | MB_ICONERROR);
+        SalWinMessageBoxU8(salamander->GetParentWindow(), REQUIRE_LAST_VERSION_OF_SALAMANDER, PLUGIN_NAME_EN, MB_OK | MB_ICONERROR);
         return NULL;
     }
 #else  // OPENSAL_VERSION
@@ -347,9 +309,9 @@ CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbs
 
     if (!CMainWindow::RegisterClass())
     {
-        MessageBox(salamander->GetParentWindow(),
+        SalWinMessageBoxU8(salamander->GetParentWindow(),
                    TEXT("RegisterClassEx() failed"),
-                   LoadStr(IDS_PLUGIN_NAME), MB_OK | MB_ICONERROR);
+                   LoadStrU8(IDS_PLUGIN_NAME), MB_OK | MB_ICONERROR);
         return NULL;
     }
 
@@ -357,10 +319,10 @@ CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbs
 
     // set basic information about the plugin
     salamander->SetBasicPluginData(
-        LoadStr(IDS_PLUGIN_NAME),
+        LoadStrU8(IDS_PLUGIN_NAME),
         FUNCTION_LOADSAVECONFIGURATION, //no functions :-P
         VERSINFO_VERSION_NO_PLATFORM, VERSINFO_COPYRIGHT,
-        LoadStr(IDS_PLUGIN_DESCRIPTION),
+        LoadStrU8(IDS_PLUGIN_DESCRIPTION),
         PLUGIN_FILE, //regKeyName
         NULL,        //extensions
         NULL         //fsName
@@ -381,10 +343,10 @@ void WINAPI CPluginInterface::About(HWND parent)
     _sntprintf(buf, 1000,
                "%s " VERSINFO_VERSION "\n\n" VERSINFO_COPYRIGHT "\n\n"
                "%s",
-               LoadStr(IDS_PLUGIN_NAME),
-               LoadStr(IDS_PLUGIN_DESCRIPTION));
+               LoadStrU8(IDS_PLUGIN_NAME),
+               LoadStrU8(IDS_PLUGIN_DESCRIPTION));
     buf[999] = TEXT('\0');
-    SalamanderGeneral->SalMessageBox(parent, buf, LoadStr(IDS_PLUGIN_ABOUT), MB_OK | MB_ICONINFORMATION);
+    SalamanderGeneral->SalMessageBox(parent, buf, LoadStrU8(IDS_PLUGIN_ABOUT), MB_OK | MB_ICONINFORMATION);
 }
 
 void WINAPI CPluginInterface::Connect(HWND parent, CSalamanderConnectAbstract* salamander)
@@ -419,7 +381,7 @@ MENU_TEMPLATE_ITEM PluginMenu[] =
     //('eventMask' & 'state_or') != 0 && ('eventMask' & 'state_and') == 'state_and',
     salamander->AddMenuItem(
         -1,                                              //icon
-        LoadStr(IDS_PLUGIN_MENU),                        //text
+        LoadStrU8(IDS_PLUGIN_MENU),                        //text
         SALHOTKEY('D', HOTKEYF_CONTROL | HOTKEYF_SHIFT), //hotkey
         MENUCMD_OPEN,                                    //id
         FALSE,                                           //callGetState
@@ -536,7 +498,7 @@ unsigned int WINAPI WindowThreadBody(void* param)
     if (window->Create(data->Left, data->Top, data->Width, data->Height, data->AlwaysOnTop) == NULL)
     {
         //TRACE_I("Notcreated");
-        MessageBoxA(NULL, "DiskMap window could not be created", PLUGIN_NAME_EN, 0);
+        SalWinMessageBoxU8(NULL, "DiskMap window could not be created", PLUGIN_NAME_EN, 0);
 
         // free the window memory
         delete window;

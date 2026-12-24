@@ -264,8 +264,8 @@ void CPluginDataInterface::SetupView(BOOL leftPanel, CSalamanderViewAbstract* vi
         CColumn column;
 
         // add the Type/Date column
-        strcpy(column.Name, LoadStr(IDS_TYPE));
-        strcpy(column.Description, LoadStr(IDS_TYPE));
+        strcpy(column.Name, LoadStrU8(IDS_TYPE));
+        strcpy(column.Description, LoadStrU8(IDS_TYPE));
         column.GetText = GetTypeText;
         column.SupportSorting = 0;
         column.LeftAlignment = 1;
@@ -276,8 +276,8 @@ void CPluginDataInterface::SetupView(BOOL leftPanel, CSalamanderViewAbstract* vi
         view->InsertColumn(i++, &column);
 
         // add the Data/Time column
-        strcpy(column.Name, LoadStr(IDS_DATA));
-        strcpy(column.Description, LoadStr(IDS_DATA));
+        strcpy(column.Name, LoadStrU8(IDS_DATA));
+        strcpy(column.Description, LoadStrU8(IDS_DATA));
         column.GetText = GetDataText;
         column.SupportSorting = 0;
         column.LeftAlignment = 1;
@@ -288,8 +288,8 @@ void CPluginDataInterface::SetupView(BOOL leftPanel, CSalamanderViewAbstract* vi
         view->InsertColumn(i++, &column);
 
         // add the Size column
-        strcpy(column.Name, LoadStr(IDS_SIZE));
-        strcpy(column.Description, LoadStr(IDS_SIZE));
+        strcpy(column.Name, LoadStrU8(IDS_SIZE));
+        strcpy(column.Description, LoadStrU8(IDS_SIZE));
         column.GetText = GetSizeText;
         column.SupportSorting = 1;
         column.LeftAlignment = 0;

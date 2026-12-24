@@ -20,7 +20,7 @@ void ShowError(int errorID)
     int err = GetLastError();
     // feature 130: GetErrorText() is UTF-8, so is the text in front of it
     _snprintf_s(txtbuf, _TRUNCATE, "%s%s", LoadStrU8(errorID), SalamanderGeneral->GetErrorText(err));
-    SalamanderGeneral->ShowMessageBox(txtbuf, LoadStr(IDS_GZERR_TITLE), MSGBOX_ERROR);
+    SalamanderGeneral->ShowMessageBox(txtbuf, LoadStrU8(IDS_GZERR_TITLE), MSGBOX_ERROR);
 }
 
 CDEBArchive::CDEBArchive(const char* fileName, CSalamanderForOperationsAbstract* salamander)
@@ -227,7 +227,7 @@ BOOL CDEBArchive::UnpackArchive(const char* targetPath, const char* archiveRoot,
         return FALSE;
     // check free space; assume TestFreeSpace reports an appropriate message
     if (!SalamanderGeneral->TestFreeSpace(SalamanderGeneral->GetMsgBoxParent(),
-                                          targetPath, totalSize, LoadStr(IDS_TARERR_HEADER)))
+                                          targetPath, totalSize, LoadStrU8(IDS_TARERR_HEADER)))
         return FALSE;
 
     // and perform the actual extraction by name
@@ -256,7 +256,7 @@ BOOL CDEBArchive::UnpackArchive(const char* targetPath, const char* archiveRoot,
     }
     else
     {
-        SalamanderGeneral->ShowMessageBox(LoadStr(IDS_ERR_MEMORY), LoadStr(IDS_GZERR_TITLE), MSGBOX_ERROR);
+        SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_ERR_MEMORY), LoadStrU8(IDS_GZERR_TITLE), MSGBOX_ERROR);
     }
     return ret;
 }
@@ -317,7 +317,7 @@ BOOL CDEBArchive::UnpackWholeArchive(const char* mask, const char* targetPath)
     }
     else
     {
-        SalamanderGeneral->ShowMessageBox(LoadStr(IDS_ERR_MEMORY), LoadStr(IDS_GZERR_TITLE), MSGBOX_ERROR);
+        SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_ERR_MEMORY), LoadStrU8(IDS_GZERR_TITLE), MSGBOX_ERROR);
     }
     return ret;
 }

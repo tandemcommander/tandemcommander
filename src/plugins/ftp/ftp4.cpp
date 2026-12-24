@@ -155,7 +155,7 @@ BOOL LoadStdColumnStrName(char* buf, int bufSize, int id)
     if (bufSize > 0)
     {
         if (resID != -1)
-            lstrcpyn(buf, LoadStr(resID), bufSize);
+            lstrcpyn(buf, LoadStrU8(resID), bufSize);
         else
         {
             TRACE_E("LoadStdColumnStrName: unknown ID: " << id);
@@ -287,7 +287,7 @@ BOOL LoadStdColumnStrDescr(char* buf, int bufSize, int id)
     if (bufSize > 0)
     {
         if (resID != -1)
-            lstrcpyn(buf, LoadStr(resID), bufSize);
+            lstrcpyn(buf, LoadStrU8(resID), bufSize);
         else
         {
             TRACE_E("LoadStdColumnStrDescr: unknown ID: " << id);
@@ -336,7 +336,7 @@ BOOL GetColumnTypeName(char* buf, int bufSize, CSrvTypeColumnTypes type)
     if (bufSize > 0)
     {
         if (resID != -1)
-            lstrcpyn(buf, LoadStr(resID), bufSize);
+            lstrcpyn(buf, LoadStrU8(resID), bufSize);
         else
         {
             TRACE_E("GetColumnTypeName: unknown type: " << (int)type);

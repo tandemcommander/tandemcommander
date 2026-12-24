@@ -104,8 +104,8 @@ CZipRepair::RepeairArchive()
   LocalHeader = (CLocalFileHeader *) malloc( MAX_HEADER_SIZE);
   if (LocalHeader ) return IDS_LOWMEM;
 
-  SalCalls->OpenProgressDialog(LoadStr(IDS_EXTRPROGTITLE), TRUE, NULL, FALSE);
-  SalCalls->ProgressDialogAddText(LoadStr(IDS_REPAIRING));
+  SalCalls->OpenProgressDialog(LoadStrU8(IDS_EXTRPROGTITLE), TRUE, NULL, FALSE);
+  SalCalls->ProgressDialogAddText(LoadStrU8(IDS_REPAIRING));
 
   ErrorID = DoRepairFiles();
   if (ErrorID) DeleteFile(TempFile);

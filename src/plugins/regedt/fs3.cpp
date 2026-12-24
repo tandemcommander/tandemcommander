@@ -92,7 +92,7 @@ BOOL TestKey(int root, LPWSTR key)
         }
         else
         {
-            SG->SalMessageBox(GetParent(), LoadStr(IDS_CANNOTRENAME), LoadStr(IDS_RENAMEKEY), MB_OK);
+            SG->SalMessageBox(GetParent(), LoadStrU8(IDS_CANNOTRENAME), LoadStrU8(IDS_RENAMEKEY), MB_OK);
             return FALSE;
         }
     }
@@ -146,8 +146,8 @@ BOOL CPluginFSInterface::QuickRenameEx(const char* fsName, int mode, HWND parent
                        pluginData->Name, -1,
                        keyName, -1) == CSTR_EQUAL)
     {
-        SG->SalMessageBox(GetParent(), LoadStr(isDir ? IDS_SAMECASEKEY : IDS_SAMECASEVAL),
-                          LoadStr(isDir ? IDS_RENAMEKEY : IDS_RENAMEVAL), MB_OK);
+        SG->SalMessageBox(GetParent(), LoadStrU8(isDir ? IDS_SAMECASEKEY : IDS_SAMECASEVAL),
+                          LoadStrU8(isDir ? IDS_RENAMEKEY : IDS_RENAMEVAL), MB_OK);
         return FALSE;
     }
 
@@ -162,7 +162,7 @@ BOOL CPluginFSInterface::QuickRenameEx(const char* fsName, int mode, HWND parent
         // ensure the path does not contain disallowed characters
         if (keyName[wcscspn(keyName, L"\\")] != L'\0')
         {
-            SG->SalMessageBox(GetParent(), LoadStr(IDS_SYNTAX), LoadStr(IDS_RENAMEKEY), MB_OK);
+            SG->SalMessageBox(GetParent(), LoadStrU8(IDS_SYNTAX), LoadStrU8(IDS_RENAMEKEY), MB_OK);
             return FALSE;
         }
 
@@ -183,7 +183,7 @@ BOOL CPluginFSInterface::QuickRenameEx(const char* fsName, int mode, HWND parent
             return FALSE;
 
         GetAsyncKeyState(VK_ESCAPE); // initialize GetAsyncKeyState - see the help
-        SG->CreateSafeWaitWindow(LoadStr(IDS_MOVEPROGRESS), LoadStr(IDS_PLUGINNAME), 500, TRUE, SG->GetMainWindowHWND());
+        SG->CreateSafeWaitWindow(LoadStrU8(IDS_MOVEPROGRESS), LoadStrU8(IDS_PLUGINNAME), 500, TRUE, SG->GetMainWindowHWND());
 
         // stack for enumerated subkey names
         // (subkeys must be enumerated all at once
@@ -197,7 +197,7 @@ BOOL CPluginFSInterface::QuickRenameEx(const char* fsName, int mode, HWND parent
     }
     else
     {
-        SG->CreateSafeWaitWindow(LoadStr(IDS_MOVEPROGRESS), LoadStr(IDS_PLUGINNAME), 500, TRUE, SG->GetMainWindowHWND());
+        SG->CreateSafeWaitWindow(LoadStrU8(IDS_MOVEPROGRESS), LoadStrU8(IDS_PLUGINNAME), 500, TRUE, SG->GetMainWindowHWND());
 
         success = CopyOrMoveValue(CurrentKeyRoot, CurrentKeyName, pluginData->Name,
                                   CurrentKeyRoot, CurrentKeyName, keyName, TRUE,
@@ -329,7 +329,7 @@ BOOL CPluginFSInterface::CreateDirEx(const char* fsName, int mode, HWND parent, 
 
         if (disp == REG_OPENED_EXISTING_KEY)
         {
-            SG->SalMessageBox(parent, LoadStr(IDS_KEYEXISTS), LoadStr(IDS_PLUGINNAME), MB_ICONINFORMATION);
+            SG->SalMessageBox(parent, LoadStrU8(IDS_KEYEXISTS), LoadStrU8(IDS_PLUGINNAME), MB_ICONINFORMATION);
             RegCloseKey(hKey);
             continue;
         }
@@ -687,7 +687,7 @@ BOOL CPluginFSInterface::Delete(const char* fsName, int mode, HWND parent, int p
     BOOL skipAllErrors = FALSE; // skip all errors
 
     GetAsyncKeyState(VK_ESCAPE); // initialize GetAsyncKeyState - see the help
-    SG->CreateSafeWaitWindow(LoadStr(IDS_DELETEPROGRESS), LoadStr(IDS_PLUGINNAME), 500, TRUE, SG->GetMainWindowHWND());
+    SG->CreateSafeWaitWindow(LoadStrU8(IDS_DELETEPROGRESS), LoadStrU8(IDS_PLUGINNAME), 500, TRUE, SG->GetMainWindowHWND());
 
     while (1)
     {
@@ -715,7 +715,7 @@ BOOL CPluginFSInterface::Delete(const char* fsName, int mode, HWND parent, int p
                     {
                         char nameU8[3 * MAX_KEYNAME]; // names of the panel have less than MAX_KEYNAME characters
                         WStrToU8(nameU8, sizeof(nameU8), pd->Name);
-                        switch (SG->DialogError(parent, BUTTONS_SKIPCANCEL, nameU8, LoadStr(IDS_LONGNAME), LoadStr(IDS_DELKEY)))
+                        switch (SG->DialogError(parent, BUTTONS_SKIPCANCEL, nameU8, LoadStrU8(IDS_LONGNAME), LoadStrU8(IDS_DELKEY)))
                         {
                         case DIALOG_SKIPALL:
                             skipAllErrors = TRUE;
@@ -764,7 +764,7 @@ BOOL CPluginFSInterface::Delete(const char* fsName, int mode, HWND parent, int p
                     LoadStrU8(IDS_CONFIRNNONEMPTYDELETE, templ, _countof(templ));
                     _snprintf_s(buf, _TRUNCATE, templ, f->Name);
                     SplU8TrimTornTail(buf); // a very long key name is cut for the question - at a whole character
-                    switch (SG->SalMessageBox(parent, buf, LoadStr(IDS_QUESTION), MB_ICONQUESTION | MB_YESNOCANCEL))
+                    switch (SG->SalMessageBox(parent, buf, LoadStrU8(IDS_QUESTION), MB_ICONQUESTION | MB_YESNOCANCEL))
                     {
                     case IDYES:
                         break;
@@ -810,7 +810,7 @@ BOOL CPluginFSInterface::Delete(const char* fsName, int mode, HWND parent, int p
                                 GetCurrentPathEx(fullName + l, _countof(fullName) - l);
                                 SG->SalPathAppend(fullName, f->Name, _countof(fullName));
                                 int res = SG->DialogError(parent, BUTTONS_RETRYSKIPCANCEL, fullName,
-                                                          SG->GetErrorText(ret), LoadStr(IDS_DELVAL));
+                                                          SG->GetErrorText(ret), LoadStrU8(IDS_DELVAL));
                                 switch (res)
                                 {
                                 case DIALOG_RETRY:
@@ -1246,7 +1246,7 @@ BOOL CPluginFSInterface::EditNewFile()
             LoadStrU8(IDS_REPLACEVAL, templ, _countof(templ));
             _snprintf_s(buf, sizeof(buf), _TRUNCATE, templ, fullNameA);
 
-            if (SG->SalMessageBox(GetParent(), buf, LoadStr(IDS_QUESTION), MB_ICONQUESTION | MB_YESNOCANCEL) != IDYES)
+            if (SG->SalMessageBox(GetParent(), buf, LoadStrU8(IDS_QUESTION), MB_ICONQUESTION | MB_YESNOCANCEL) != IDYES)
             {
                 RegCloseKey(hKey);
                 continue;

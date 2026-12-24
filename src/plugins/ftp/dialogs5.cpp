@@ -311,9 +311,9 @@ void COperationDlg::SetDlgTitle(int progressValue, const char* state)
         }
         else
         {
-            changed = !SalGetWindowTextCp(HWindow, txt2, 500) || strcmp(text, txt2) != 0; // feature 465: terminated
+            changed = !SplGetWindowTextU8(HWindow, txt2, _countof(txt2)) || strcmp(text, txt2) != 0;
             if (changed)
-                SetWindowText(HWindow, text);
+                SalSetWindowTextU8(HWindow, text);
         }
         if (changed)
         {
@@ -775,17 +775,17 @@ void COperationDlg::InitColumns()
     int i;
     for (i = 0; i < 3; i++) // create columns
     {
-        lvc.pszText = LoadStr(header[i]);
+        lvc.pszText = (char*)LoadStrU8(header[i]);
         lvc.iSubItem = i;
-        ListView_InsertColumn(ConsListView, i, &lvc);
+        SalListViewInsertColumnU8(ConsListView, i, &lvc);
     }
     int header2[2] = {IDS_OPERDLGOPERS_DESCR, IDS_OPERDLGOPERS_STATUS};
     int j;
     for (j = 0; j < 2; j++) // create columns
     {
-        lvc.pszText = LoadStr(header2[j]);
+        lvc.pszText = (char*)LoadStrU8(header2[j]);
         lvc.iSubItem = j;
-        ListView_InsertColumn(ItemsListView, j, &lvc);
+        SalListViewInsertColumnU8(ItemsListView, j, &lvc);
     }
     if (ConsImageList != NULL)
         ListView_SetImageList(ConsListView, ConsImageList, LVSIL_SMALL);
@@ -1040,7 +1040,7 @@ void COperationDlg::EnablePauseButton()
     if (PauseButtonIsResume != showResume)
     {
         PauseButtonIsResume = showResume;
-        SetWindowText(button, PauseButtonIsResume ? LoadStr(IDS_OPERDLGRESUMEBUTTON) : PauseButtonPauseText);
+        SalSetWindowTextU8(button, PauseButtonIsResume ? LoadStrU8(IDS_OPERDLGRESUMEBUTTON) : PauseButtonPauseText);
     }
     PauseButtonIsEnabled = someIsWorking;
     if ((IsWindowEnabled(button) != 0) != someIsWorking)
@@ -1076,7 +1076,7 @@ void COperationDlg::EnablePauseConButton(int index)
     if (ConPauseButtonIsResume != showResume)
     {
         ConPauseButtonIsResume = showResume;
-        SetWindowText(button, ConPauseButtonIsResume ? LoadStr(IDS_OPERDLGRESUMECONBUTTON) : ConPauseButtonPauseText);
+        SalSetWindowTextU8(button, ConPauseButtonIsResume ? LoadStrU8(IDS_OPERDLGRESUMECONBUTTON) : ConPauseButtonPauseText);
     }
     if ((IsWindowEnabled(button) != 0) != isWorking)
     {
@@ -1119,8 +1119,8 @@ void COperationDlg::EnableRetryItem(int index)
 
 void COperationDlg::ToggleSimpleLook()
 {
-    char text[100];
-    SalGetDlgItemTextCp(HWindow, IDB_SHOWDETAILS, text, 100); // feature 465: terminated
+    char text[300];
+    SplGetWindowTextU8(GetDlgItem(HWindow, IDB_SHOWDETAILS), text, _countof(text));
     SimpleLook = !SimpleLook;
     char c = SimpleLook ? '>' : '<';
     int len = (int)strlen(text);
@@ -1129,7 +1129,7 @@ void COperationDlg::ToggleSimpleLook()
         text[len - 1] = c;
         text[len - 2] = c;
     }
-    SetDlgItemText(HWindow, IDB_SHOWDETAILS, text);
+    SalSetDlgItemTextU8(HWindow, IDB_SHOWDETAILS, text);
     ShowControlsAndChangeSize(SimpleLook);
 }
 
@@ -1377,8 +1377,8 @@ void COperationDlg::SolveErrorOnConnection(int index)
                                        &retryLoginWithoutAsking,
                                        &proxyUsed, proxyScriptParams.ProxyUser, USER_MAX_SIZE,
                                        proxyScriptParams.ProxyPassword, PASSWORD_MAX_SIZE);
-            CLoginErrorDlg dlg(HWindow, errBuf, &proxyScriptParams, LoadStr(IDS_SOLVEERRSUBJECT),
-                               NULL, LoadStr(IDS_SOLVEERRRETRY), LoadStr(IDS_SOLVEERRREPLY),
+            CLoginErrorDlg dlg(HWindow, errBuf, &proxyScriptParams, LoadStrU8(IDS_SOLVEERRSUBJECT),
+                               NULL, LoadStrU8(IDS_SOLVEERRRETRY), LoadStrU8(IDS_SOLVEERRREPLY),
                                TRUE, FALSE, proxyUsed);
             dlg.RetryWithoutAsking = retryLoginWithoutAsking;
             CurrentFlashWnd = SalamanderGeneral->GetWndToFlash(HWindow);

@@ -113,8 +113,6 @@
 #pragma deprecated(DlgDirSelectExA, DlgDirSelectComboBoxExA)
 #pragma deprecated(RegLoadKeyA, RegSaveKeyA, RegSaveKeyExA, RegRestoreKeyA, RegReplaceKeyA, RegLoadAppKeyA)
 
-#ifdef SAL_NOCPTEXTS
 #include "salnocptexts.h" // feature 546: texts shown or fetched through the code page
-#endif
 
 #pragma warning(error : 4995)

@@ -74,11 +74,11 @@ void CFTPWorker::OpenActDataCon(CFTPWorkerSubState waitForListen, char* errBuf, 
                 while (s > errBuf && (*(s - 1) == '\n' || *(s - 1) == '\r'))
                     s--;
                 *s = 0; // trim newline characters from the error text
-                _snprintf_s(ErrorDescr, _TRUNCATE, LoadStr(IDS_PROXYERRUNABLETOCON2), errBuf);
+                _snprintf_s(ErrorDescr, _TRUNCATE, LoadStrU8(IDS_PROXYERRUNABLETOCON2), errBuf);
             }
             else
-                _snprintf_s(ErrorDescr, _TRUNCATE, LoadStr(IDS_PROXYERRUNABLETOCON));
-            _snprintf_s(errBuf, 50 + FTP_MAX_PATH, _TRUNCATE, LoadStr(IDS_LOGMSGDATCONERROR), ErrorDescr);
+                _snprintf_s(ErrorDescr, _TRUNCATE, LoadStrU8(IDS_PROXYERRUNABLETOCON));
+            _snprintf_s(errBuf, 50 + FTP_MAX_PATH, _TRUNCATE, LoadStrU8(IDS_LOGMSGDATCONERROR), ErrorDescr);
             lstrcpyn(ErrorDescr, errBuf, FTPWORKER_ERRDESCR_BUFSIZE); // we want the error text to contain "data con. err.:"
             CorrectErrorDescr();
 
@@ -174,7 +174,7 @@ void CFTPWorker::WaitForListen(CFTPWorkerEvent event, BOOL& handleShouldStop, ch
 
                     // Prepare the error (timeout) text into 'ErrorDescr'
                     if (errBuf[0] == 0)
-                        lstrcpyn(ErrorDescr, LoadStr(IDS_PROXYERROPENACTDATA), FTPWORKER_ERRDESCR_BUFSIZE);
+                        lstrcpyn(ErrorDescr, LoadStrU8(IDS_PROXYERROPENACTDATA), FTPWORKER_ERRDESCR_BUFSIZE);
                     else
                     {
                         // feature 134: the proxy error text is UTF-8 (it may hold the host name) -
@@ -212,7 +212,7 @@ void CFTPWorker::WaitForListen(CFTPWorkerEvent event, BOOL& handleShouldStop, ch
                 WorkerDataConState = wdcsDoesNotExist;
             }
             if (errBuf[0] == 0)
-                lstrcpyn(ErrorDescr, LoadStr(IDS_PREPACTDATACONTIMEOUT), FTPWORKER_ERRDESCR_BUFSIZE);
+                lstrcpyn(ErrorDescr, LoadStrU8(IDS_PREPACTDATACONTIMEOUT), FTPWORKER_ERRDESCR_BUFSIZE);
             else
             {
                 char prxErrU8[3 * FTP_ERRTEXT_SIZE]; // feature 134: UTF-8 as a whole, see above
@@ -297,7 +297,7 @@ void CFTPWorker::WaitForPASVRes(CFTPWorkerEvent event, char* reply, int replySiz
         else // passive mode is not supported; try active mode instead
         {
             Oper->SetUsePassiveMode(FALSE);
-            Logs.LogMessage(LogUID, LoadStr(IDS_LOGMSGPASVNOTSUPPORTED), -1);
+            Logs.LogMessage(LogUID, LoadStrU8(IDS_LOGMSGPASVNOTSUPPORTED), -1);
 
             if (ShouldStop)
             {
@@ -861,7 +861,7 @@ void CFTPWorker::HandleEventInWorkingState2(CFTPWorkerEvent event, BOOL& sendQui
                                 WorkerDataCon = NULL;
                                 HANDLES(EnterCriticalSection(&WorkerCritSect));
                                 WorkerDataConState = wdcsDoesNotExist;
-                                Logs.LogMessage(LogUID, LoadStr(IDS_LOGMSGDATACONNOTOPENED), -1, TRUE);
+                                Logs.LogMessage(LogUID, LoadStrU8(IDS_LOGMSGDATACONNOTOPENED), -1, TRUE);
                                 Queue->UpdateItemState(CurItem, sqisWaiting, ITEMPR_OK, NO_ERROR, NULL, Oper); // at least this worker will go look for new work, so some worker will certainly handle this item (no need to post "new work available")
                                 lookForNewWork = TRUE;
                                 break;
@@ -1071,7 +1071,7 @@ void CFTPWorker::HandleEventInWorkingState2(CFTPWorkerEvent event, BOOL& sendQui
                                     else
                                     {
                                         if (sslErrorOccured != SSLCONERR_NOERROR)
-                                            lstrcpyn(errText, LoadStr(IDS_ERRDATACONSSLCONNECTERROR), FTP_REPLYTEXT_SIZE);
+                                            lstrcpyn(errText, LoadStrU8(IDS_ERRDATACONSSLCONNECTERROR), FTP_REPLYTEXT_SIZE);
                                         else
                                         {
                                             errText[0] = 0;
@@ -1087,7 +1087,7 @@ void CFTPWorker::HandleEventInWorkingState2(CFTPWorkerEvent event, BOOL& sendQui
                                                 lstrcpyn(errText, errBuf, FTP_REPLYTEXT_SIZE);
 
                                             if (errText[0] == 0 && decomprErr)
-                                                lstrcpyn(errText, LoadStr(IDS_ERRDATACONDECOMPRERROR), FTP_REPLYTEXT_SIZE);
+                                                lstrcpyn(errText, LoadStrU8(IDS_ERRDATACONDECOMPRERROR), FTP_REPLYTEXT_SIZE);
                                         }
 
                                         // Item error; record this state into it.
@@ -1313,7 +1313,7 @@ void CFTPWorker::HandleEventInWorkingState2(CFTPWorkerEvent event, BOOL& sendQui
                                     {
                                         if (needSimpleListing) // unknown listing format
                                         {                      // write "Unknown Server Type" to the log
-                                            lstrcpyn(errText, LoadStr(listingServerType[0] == 0 ? IDS_LOGMSGUNKNOWNSRVTYPE : IDS_LOGMSGUNKNOWNSRVTYPE2),
+                                            lstrcpyn(errText, LoadStrU8(listingServerType[0] == 0 ? IDS_LOGMSGUNKNOWNSRVTYPE : IDS_LOGMSGUNKNOWNSRVTYPE2),
                                                      FTP_REPLYTEXT_SIZE - 1);
                                             Logs.LogMessage(LogUID, errText, -1, TRUE);
 

@@ -869,6 +869,14 @@ BOOL CZipPack::ExportLongString(CFile* outFile, const char* string)
     return TRUE;
 }
 
+// feature 546: the settings file is text in the code page (the import reads it so and older versions too):
+// the comments go there in the code page as before, never as UTF-8 next to the user's code-page texts
+static void AppendSFXComment(char* buf, int size, int resID)
+{
+    int used = (int)strlen(buf);
+    LoadStrCpBuf(resID, buf + used, size - used);
+}
+
 BOOL CZipPack::WriteSFXComment(CFile* outFile, CSfxSettingsComments comment)
 {
     char buf[3000];
@@ -876,109 +884,109 @@ BOOL CZipPack::WriteSFXComment(CFile* outFile, CSfxSettingsComments comment)
     switch (comment)
     {
     case SFX_COMMENT_HEAD:
-        strcat(buf, LoadStr(IDS_SFX_COMMENT_HEAD1));
-        strcat(buf, LoadStr(IDS_SFX_COMMENT_HEAD2));
-        strcat(buf, LoadStr(IDS_SFX_COMMENT_HEAD3));
-        strcat(buf, LoadStr(IDS_SFX_COMMENT_HEAD4));
+        AppendSFXComment(buf, sizeof(buf), IDS_SFX_COMMENT_HEAD1);
+        AppendSFXComment(buf, sizeof(buf), IDS_SFX_COMMENT_HEAD2);
+        AppendSFXComment(buf, sizeof(buf), IDS_SFX_COMMENT_HEAD3);
+        AppendSFXComment(buf, sizeof(buf), IDS_SFX_COMMENT_HEAD4);
         break;
 
     case SFX_COMMENT_VERSION:
-        strcat(buf, LoadStr(IDS_SFX_COMMENT_VERSION));
+        AppendSFXComment(buf, sizeof(buf), IDS_SFX_COMMENT_VERSION);
         break;
 
     case SFX_COMMENT_TARGDIR:
-        strcat(buf, LoadStr(IDS_SFX_COMMENT_TARGDIR1));
-        strcat(buf, LoadStr(IDS_SFX_COMMENT_TARGDIR2));
-        strcat(buf, LoadStr(IDS_SFX_COMMENT_TARGDIR3));
-        strcat(buf, LoadStr(IDS_SFX_COMMENT_TARGDIR4));
-        strcat(buf, LoadStr(IDS_SFX_COMMENT_TARGDIR5));
+        AppendSFXComment(buf, sizeof(buf), IDS_SFX_COMMENT_TARGDIR1);
+        AppendSFXComment(buf, sizeof(buf), IDS_SFX_COMMENT_TARGDIR2);
+        AppendSFXComment(buf, sizeof(buf), IDS_SFX_COMMENT_TARGDIR3);
+        AppendSFXComment(buf, sizeof(buf), IDS_SFX_COMMENT_TARGDIR4);
+        AppendSFXComment(buf, sizeof(buf), IDS_SFX_COMMENT_TARGDIR5);
         break;
 
     case SFX_COMMENT_ALLOWCHANGE:
-        strcat(buf, LoadStr(IDS_SFX_COMMENT_ALLOWCHANGE));
+        AppendSFXComment(buf, sizeof(buf), IDS_SFX_COMMENT_ALLOWCHANGE);
         break;
 
     case SFX_COMMENT_REMOVE:
-        strcat(buf, LoadStr(IDS_SFX_COMMENT_REMOVE1));
-        strcat(buf, LoadStr(IDS_SFX_COMMENT_REMOVE2));
+        AppendSFXComment(buf, sizeof(buf), IDS_SFX_COMMENT_REMOVE1);
+        AppendSFXComment(buf, sizeof(buf), IDS_SFX_COMMENT_REMOVE2);
         break;
 
     case SFX_COMMENT_AUTO:
-        strcat(buf, LoadStr(IDS_SFX_COMMENT_AUTO));
+        AppendSFXComment(buf, sizeof(buf), IDS_SFX_COMMENT_AUTO);
         break;
 
     case SFX_COMMENT_SUMMARY:
-        strcat(buf, LoadStr(IDS_SFX_COMMENT_SUMMARY));
+        AppendSFXComment(buf, sizeof(buf), IDS_SFX_COMMENT_SUMMARY);
         break;
 
     case SFX_COMMENT_HIDE:
-        strcat(buf, LoadStr(IDS_SFX_COMMENT_HIDE));
+        AppendSFXComment(buf, sizeof(buf), IDS_SFX_COMMENT_HIDE);
         break;
 
     case SFX_COMMENT_OVERWRITE:
-        strcat(buf, LoadStr(IDS_SFX_COMMENT_OVERWRITE));
+        AppendSFXComment(buf, sizeof(buf), IDS_SFX_COMMENT_OVERWRITE);
         break;
 
     case SFX_COMMENT_AUTODIR:
-        strcat(buf, LoadStr(IDS_SFX_COMMENT_AUTODIR));
+        AppendSFXComment(buf, sizeof(buf), IDS_SFX_COMMENT_AUTODIR);
         break;
 
     case SFX_COMMENT_COMMAND:
-        strcat(buf, LoadStr(IDS_SFX_COMMENT_COMMAND));
+        AppendSFXComment(buf, sizeof(buf), IDS_SFX_COMMENT_COMMAND);
         break;
 
     case SFX_COMMENT_PACKAGE:
-        strcat(buf, LoadStr(IDS_SFX_COMMENT_PACKAGE));
+        AppendSFXComment(buf, sizeof(buf), IDS_SFX_COMMENT_PACKAGE);
         break;
 
     case SFX_COMMENT_MBUT:
-        strcat(buf, LoadStr(IDS_SFX_COMMENT_MBUT));
+        AppendSFXComment(buf, sizeof(buf), IDS_SFX_COMMENT_MBUT);
         break;
 
     case SFX_COMMENT_MICO:
-        strcat(buf, LoadStr(IDS_SFX_COMMENT_MICO));
+        AppendSFXComment(buf, sizeof(buf), IDS_SFX_COMMENT_MICO);
         break;
 
     case SFX_COMMENT_MBOX:
-        strcat(buf, LoadStr(IDS_SFX_COMMENT_MBOX));
+        AppendSFXComment(buf, sizeof(buf), IDS_SFX_COMMENT_MBOX);
         break;
 
     case SFX_COMMENT_TEXT:
-        strcat(buf, LoadStr(IDS_SFX_COMMENT_TEXT));
+        AppendSFXComment(buf, sizeof(buf), IDS_SFX_COMMENT_TEXT);
         break;
 
     case SFX_COMMENT_TITLE:
-        strcat(buf, LoadStr(IDS_SFX_COMMENT_TITLE));
+        AppendSFXComment(buf, sizeof(buf), IDS_SFX_COMMENT_TITLE);
         break;
 
     case SFX_COMMENT_BUTTON:
-        strcat(buf, LoadStr(IDS_SFX_COMMENT_BUTTON));
+        AppendSFXComment(buf, sizeof(buf), IDS_SFX_COMMENT_BUTTON);
         break;
 
     case SFX_COMMENT_VENDOR:
-        strcat(buf, LoadStr(IDS_SFX_COMMENT_VENDOR));
+        AppendSFXComment(buf, sizeof(buf), IDS_SFX_COMMENT_VENDOR);
         break;
 
     case SFX_COMMENT_WWW:
-        strcat(buf, LoadStr(IDS_SFX_COMMENT_WWW));
+        AppendSFXComment(buf, sizeof(buf), IDS_SFX_COMMENT_WWW);
         break;
 
     case SFX_COMMENT_ICOFILE:
-        strcat(buf, LoadStr(IDS_SFX_COMMENT_ICOFILE));
+        AppendSFXComment(buf, sizeof(buf), IDS_SFX_COMMENT_ICOFILE);
         break;
 
     case SFX_COMMENT_ICOINDEX:
-        strcat(buf, LoadStr(IDS_SFX_COMMENT_ICOINDEX));
+        AppendSFXComment(buf, sizeof(buf), IDS_SFX_COMMENT_ICOINDEX);
         break;
 
     case SFX_COMMENT_WAITFOR:
-        strcat(buf, LoadStr(IDS_SFX_COMMENT_WAITFOR1));
-        strcat(buf, LoadStr(IDS_SFX_COMMENT_WAITFOR2));
-        strcat(buf, LoadStr(IDS_SFX_COMMENT_WAITFOR3));
+        AppendSFXComment(buf, sizeof(buf), IDS_SFX_COMMENT_WAITFOR1);
+        AppendSFXComment(buf, sizeof(buf), IDS_SFX_COMMENT_WAITFOR2);
+        AppendSFXComment(buf, sizeof(buf), IDS_SFX_COMMENT_WAITFOR3);
         break;
 
     case SFX_COMMENT_REQUIRESADMIN:
-        strcat(buf, LoadStr(IDS_SFX_COMMENT_REQUIRESADMIN));
+        AppendSFXComment(buf, sizeof(buf), IDS_SFX_COMMENT_REQUIRESADMIN);
         break;
     }
 

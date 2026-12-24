@@ -24,7 +24,6 @@ extern HICON SFTPIcon;
 extern HICON SFTPLogIcon;
 
 // loads a localized string from the .slg module
-char* LoadStr(int resID);
 
 #include "splloadstru8.h"
 

@@ -162,7 +162,7 @@ static void ThumbWriteFailed(HWND hProgress, const char* name, const char* reaso
     *flags |= FL_SKIP;
     if (*flags & FL_WRITE_SKIP_ALL)
         return;
-    switch (SalamanderGeneral->DialogError(hProgress, BUTTONS_SKIPCANCEL, name, reason, LoadStr(IDS_ERRORTITLE)))
+    switch (SalamanderGeneral->DialogError(hProgress, BUTTONS_SKIPCANCEL, name, reason, LoadStrU8(IDS_ERRORTITLE)))
     {
     case DIALOG_SKIPALL:
         *flags |= FL_WRITE_SKIP_ALL;
@@ -424,7 +424,7 @@ void UpdateThumbnails(CSalamanderForOperationsAbstract* Salamander)
     fileCnt = fileEnum.GetFileCount();
     if (fileCnt)
     {
-        Salamander->OpenProgressDialog(LoadStr(IDS_REGENERATE_THUMBNAIL_TITLE), TRUE, NULL, TRUE);
+        Salamander->OpenProgressDialog(LoadStrU8(IDS_REGENERATE_THUMBNAIL_TITLE), TRUE, NULL, TRUE);
         Salamander->ProgressSetTotalSize(CQuadWord(0, 100), CQuadWord(0, fileCnt));
         hProgress = Salamander->ProgressGetHWND();
     }
@@ -451,7 +451,7 @@ void UpdateThumbnails(CSalamanderForOperationsAbstract* Salamander)
             if (!(flags & FL_NON_IMG_SKIP_ALL))
             {
                 switch (SalamanderGeneral->DialogError(hProgress, BUTTONS_SKIPCANCEL,
-                                                       pFile->Name, LoadStr(IDS_TOOLONGNAME), LoadStr(IDS_ERRORTITLE)))
+                                                       pFile->Name, LoadStrU8(IDS_TOOLONGNAME), LoadStrU8(IDS_ERRORTITLE)))
                 {
                 case DIALOG_SKIPALL:
                     flags |= FL_NON_IMG_SKIP_ALL;
@@ -477,9 +477,9 @@ void UpdateThumbnails(CSalamanderForOperationsAbstract* Salamander)
         {
             if (!(flags & FL_NON_IMG_SKIP_ALL))
             {
-                _snprintf_s(msg, _TRUNCATE, LoadStr(IDS_ERROR_OPENING_CONTINUE), code, PVW32DLL.PVGetErrorText(code));
+                _snprintf_s(msg, _TRUNCATE, LoadStrU8(IDS_ERROR_OPENING_CONTINUE), code, PVW32DLL.PVGetErrorText(code));
                 switch (SalamanderGeneral->DialogError(hProgress, BUTTONS_SKIPCANCEL,
-                                                       str ? str + 1 : path, msg, LoadStr(IDS_ERRORTITLE)))
+                                                       str ? str + 1 : path, msg, LoadStrU8(IDS_ERRORTITLE)))
                 {
                 case DIALOG_SKIPALL:
                     flags |= FL_NON_IMG_SKIP_ALL;
@@ -497,7 +497,7 @@ void UpdateThumbnails(CSalamanderForOperationsAbstract* Salamander)
             if (!(flags & FL_NON_JPEG_ALL))
             {
                 switch (SalamanderGeneral->DialogError(hProgress, BUTTONS_SKIPCANCEL,
-                                                       str ? str + 1 : path, LoadStr(IDS_NOT_JPEG_FILE), LoadStr(IDS_ERRORTITLE)))
+                                                       str ? str + 1 : path, LoadStrU8(IDS_NOT_JPEG_FILE), LoadStrU8(IDS_ERRORTITLE)))
                 {
                 case DIALOG_SKIPALL:
                     flags |= FL_NON_JPEG_ALL;
@@ -519,7 +519,7 @@ void UpdateThumbnails(CSalamanderForOperationsAbstract* Salamander)
             else if (!(flags & FL_JFXX_ALL))
             {
                 switch (SalamanderGeneral->DialogQuestion(hProgress, fileCnt > 1 ? BUTTONS_YESALLSKIPCANCEL : BUTTONS_YESNOCANCEL,
-                                                          str ? str + 1 : path, LoadStr(IDS_NOT_EXIF_CREATE_JFXX), LoadStr(IDS_ERRORTITLE)))
+                                                          str ? str + 1 : path, LoadStrU8(IDS_NOT_EXIF_CREATE_JFXX), LoadStrU8(IDS_ERRORTITLE)))
                 {
                 case DIALOG_ALL:
                     flags |= FL_JFXX_ALL;
@@ -690,7 +690,7 @@ void UpdateThumbnails(CSalamanderForOperationsAbstract* Salamander)
                                     // always shown, also after "Skip all": it names the file that now holds
                                     // the picture. feature 142: Cancel ends the command (it was ignored).
                                     if (SalamanderGeneral->DialogError(hProgress, BUTTONS_SKIPCANCEL, newFile,
-                                                                       SalamanderGeneral->GetErrorText(repErr), LoadStr(IDS_ERRORTITLE)) == DIALOG_CANCEL)
+                                                                       SalamanderGeneral->GetErrorText(repErr), LoadStrU8(IDS_ERRORTITLE)) == DIALOG_CANCEL)
                                         flags |= FL_CANCEL;
                                     flags |= FL_SKIP;
                                     break;
@@ -724,7 +724,7 @@ void UpdateThumbnails(CSalamanderForOperationsAbstract* Salamander)
                                         ret = SalamanderGeneral->SalGetFileAttributes(path); // 0xFFFFFFFF on error
                                         if ((ret != 0xFFFFFFFF) && (ret & FILE_ATTRIBUTE_READONLY))
                                         {
-                                            _tcscpy(errBuff, LoadStr(IDS_READ_ONLY_MODIFY));
+                                            _tcscpy(errBuff, LoadStrU8(IDS_READ_ONLY_MODIFY));
                                             btns = BUTTONS_YESALLSKIPCANCEL;
                                         }
                                     }
@@ -732,12 +732,12 @@ void UpdateThumbnails(CSalamanderForOperationsAbstract* Salamander)
                                     if (btns == BUTTONS_YESALLSKIPCANCEL)
                                     {
                                         ret = SalamanderGeneral->DialogQuestion(hProgress, btns,
-                                                                                str ? str + 1 : path, errBuff, LoadStr(IDS_ERRORTITLE));
+                                                                                str ? str + 1 : path, errBuff, LoadStrU8(IDS_ERRORTITLE));
                                     }
                                     else
                                     {
                                         ret = SalamanderGeneral->DialogError(hProgress, btns,
-                                                                             str ? str + 1 : path, errBuff, LoadStr(IDS_ERRORTITLE));
+                                                                             str ? str + 1 : path, errBuff, LoadStrU8(IDS_ERRORTITLE));
                                     }
                                     switch (ret)
                                     {
@@ -782,8 +782,8 @@ void UpdateThumbnails(CSalamanderForOperationsAbstract* Salamander)
             }
             else if (code != PVC_CANCELED)
             {
-                _snprintf_s(msg, _TRUNCATE, LoadStr(IDS_SAVEERROR), PVW32DLL.PVGetErrorText(code));
-                SalamanderGeneral->ShowMessageBox(msg, LoadStr(IDS_ERRORTITLE), MSGBOX_ERROR);
+                _snprintf_s(msg, _TRUNCATE, LoadStrU8(IDS_SAVEERROR), PVW32DLL.PVGetErrorText(code));
+                SalamanderGeneral->ShowMessageBox(msg, LoadStrU8(IDS_ERRORTITLE), MSGBOX_ERROR);
             }
             free(pd.wfd.Buffer);
             Salamander->ProgressSetSize(CQuadWord(0, 100), CQuadWord(0, pd.ind + 1), FALSE /*update now*/);
@@ -802,21 +802,21 @@ void UpdateThumbnails(CSalamanderForOperationsAbstract* Salamander)
         {
             if (processed)
             {
-                TCHAR fmt[128];
+                TCHAR fmt[500];
                 CQuadWord cnts[2] = {CQuadWord(processed, 0), CQuadWord(fileCnt - processed, 0)};
-                SalamanderGeneral->ExpandPluralString(fmt, sizeof(fmt), LoadStr(IDS_N_OF_N_FILES_PROCESSED), 2, cnts);
+                SalamanderGeneral->ExpandPluralString(fmt, sizeof(fmt), LoadStrU8(IDS_N_OF_N_FILES_PROCESSED), 2, cnts);
                 _snprintf_s(msg, _TRUNCATE, fmt, processed, fileCnt);
             }
             else
             {
-                lstrcpyn(msg, LoadStr(IDS_NO_FILES_FOUND), SizeOf(msg));
+                lstrcpyn(msg, LoadStrU8(IDS_NO_FILES_FOUND), SizeOf(msg));
             }
-            SalamanderGeneral->ShowMessageBox(msg, LoadStr(IDS_PLUGINNAME), MSGBOX_INFO);
+            SalamanderGeneral->ShowMessageBox(msg, LoadStrU8(IDS_PLUGINNAME), MSGBOX_INFO);
         }
     }
     else
     {
-        SalamanderGeneral->ShowMessageBox(LoadStr(IDS_NO_FILES_FOUND), LoadStr(IDS_PLUGINNAME), MSGBOX_INFO);
+        SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_NO_FILES_FOUND), LoadStrU8(IDS_PLUGINNAME), MSGBOX_INFO);
     }
 }
 

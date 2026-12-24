@@ -32,7 +32,7 @@ void WINAPI GetTextFromGeneralDateColumn()
         GlobalGeneralDateTimeStruct.wMonth = date->Month;
         GlobalGeneralDateTimeStruct.wYear = date->Year;
         int len;
-        if ((len = GetDateFormat(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &GlobalGeneralDateTimeStruct,
+        if ((len = SalGetDateFormatU8(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &GlobalGeneralDateTimeStruct,
                                  NULL, TransferBuffer, TRANSFER_BUFFER_MAX)) == 0)
         {
             len = 1 + sprintf(TransferBuffer, "%u.%u.%u", GlobalGeneralDateTimeStruct.wDay,
@@ -54,7 +54,7 @@ void WINAPI GetTextFromGeneralTimeColumn()
         GlobalGeneralDateTimeStruct.wSecond = time->Second;
         GlobalGeneralDateTimeStruct.wMilliseconds = time->Millisecond;
         int len;
-        if ((len = GetTimeFormat(LOCALE_USER_DEFAULT, 0, &GlobalGeneralDateTimeStruct,
+        if ((len = SalGetTimeFormatU8(LOCALE_USER_DEFAULT, 0, &GlobalGeneralDateTimeStruct,
                                  NULL, TransferBuffer, TRANSFER_BUFFER_MAX)) == 0)
         {
             len = 1 + sprintf(TransferBuffer, "%u:%02u:%02u", GlobalGeneralDateTimeStruct.wHour,
@@ -412,12 +412,12 @@ BOOL CFTPListingPluginDataInterface::GetInfoLineContent(int panel, const CFileDa
                 beg = s;
                 if (Columns->At(i)->Type == stctDate)
                 {
-                    if (GetDateFormat(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &st, NULL, buf, 1000) == 0)
+                    if (SalGetDateFormatU8(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &st, NULL, buf, 1000) == 0)
                         sprintf(buf, "%u.%u.%u", st.wDay, st.wMonth, st.wYear);
                 }
                 else
                 {
-                    if (GetDateFormat(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &st, NULL, buf, 1000) == 0)
+                    if (SalGetDateFormatU8(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &st, NULL, buf, 1000) == 0)
                         sprintf(buf, "%u.%u.%u", st.wDay, st.wMonth, st.wYear);
                 }
                 AddLegacyStrAux(s, end, buf);
@@ -458,7 +458,7 @@ BOOL CFTPListingPluginDataInterface::GetInfoLineContent(int panel, const CFileDa
                     GlobalGeneralDateTimeStruct.wDay = date->Day;
                     GlobalGeneralDateTimeStruct.wMonth = date->Month;
                     GlobalGeneralDateTimeStruct.wYear = date->Year;
-                    if (GetDateFormat(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &GlobalGeneralDateTimeStruct,
+                    if (SalGetDateFormatU8(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &GlobalGeneralDateTimeStruct,
                                       NULL, buf, 1000) == 0)
                     {
                         sprintf(buf, "%u.%u.%u", GlobalGeneralDateTimeStruct.wDay,
@@ -485,7 +485,7 @@ BOOL CFTPListingPluginDataInterface::GetInfoLineContent(int panel, const CFileDa
                     GlobalGeneralDateTimeStruct.wMinute = time->Minute;
                     GlobalGeneralDateTimeStruct.wSecond = time->Second;
                     GlobalGeneralDateTimeStruct.wMilliseconds = time->Millisecond;
-                    if (GetTimeFormat(LOCALE_USER_DEFAULT, 0, &GlobalGeneralDateTimeStruct,
+                    if (SalGetTimeFormatU8(LOCALE_USER_DEFAULT, 0, &GlobalGeneralDateTimeStruct,
                                       NULL, buf, 1000) == 0)
                     {
                         sprintf(buf, "%u:%02u:%02u", GlobalGeneralDateTimeStruct.wHour,
@@ -639,8 +639,8 @@ BOOL CPluginFSInterface::Delete(const char* fsName, int mode, HWND parent, int p
     CFTPListingPluginDataInterface* dataIface = (CFTPListingPluginDataInterface*)SalamanderGeneral->GetPanelPluginData(panel);
     if (dataIface != NULL && (void*)dataIface == (void*)&SimpleListPluginDataInterface)
     {
-        SalamanderGeneral->SalMessageBox(parent, LoadStr(IDS_NEEDPARSEDLISTING),
-                                         LoadStr(IDS_FTPPLUGINTITLE), MB_OK | MB_ICONINFORMATION);
+        SalamanderGeneral->SalMessageBox(parent, LoadStrU8(IDS_NEEDPARSEDLISTING),
+                                         LoadStrU8(IDS_FTPPLUGINTITLE), MB_OK | MB_ICONINFORMATION);
         cancelOrError = TRUE; // cancel the operation
         return TRUE;
     }
@@ -942,8 +942,8 @@ BOOL CPluginFSInterface::CopyOrMoveFromFSEx(BOOL copy, int mode, const char* fsN
     CFTPListingPluginDataInterface* dataIface = (CFTPListingPluginDataInterface*)SalamanderGeneral->GetPanelPluginData(panel);
     if (dataIface != NULL && (void*)dataIface == (void*)&SimpleListPluginDataInterface)
     {
-        SalamanderGeneral->SalMessageBox(parent, LoadStr(IDS_NEEDPARSEDLISTING),
-                                         LoadStr(IDS_FTPPLUGINTITLE), MB_OK | MB_ICONINFORMATION);
+        SalamanderGeneral->SalMessageBox(parent, LoadStrU8(IDS_NEEDPARSEDLISTING),
+                                         LoadStrU8(IDS_FTPPLUGINTITLE), MB_OK | MB_ICONINFORMATION);
         cancelOrHandlePath = TRUE; // cancel the operation
         return TRUE;
     }
@@ -970,7 +970,7 @@ BOOL CPluginFSInterface::CopyOrMoveFromFSEx(BOOL copy, int mode, const char* fsN
         char** history;
         int historyCount;
         SalamanderGeneral->GetStdHistoryValues(SALHIST_COPYMOVETGT, &history, &historyCount);
-        CCopyMoveDlg dlg(parent, targetPath, targetPathSize, LoadStr(copy ? IDS_COPYTITLE : IDS_MOVETITLE),
+        CCopyMoveDlg dlg(parent, targetPath, targetPathSize, LoadStrU8(copy ? IDS_COPYTITLE : IDS_MOVETITLE),
                          subject, history, historyCount, copy ? IDD_COPYMOVEDLG : IDH_MOVEDLG);
         INT_PTR res = dlg.Execute();
         UpdateWindow(SalamanderGeneral->GetMainWindowHWND()); // so the user does not have to watch the rest of the dialog for the whole operation
@@ -1004,7 +1004,7 @@ BOOL CPluginFSInterface::CopyOrMoveFromFSEx(BOOL copy, int mode, const char* fsN
             {                                                   // add a trailing backslash so it is a path in every case ('mode'==5 always provides a path)
                 SalamanderGeneral->SalPathAddBackslash(targetPath, targetPathSize);
             }
-            lstrcpyn(subject, LoadStr(IDS_FTPERRORTITLE), MAX_PATH + 200);
+            lstrcpyn(subject, LoadStrU8(IDS_FTPERRORTITLE), MAX_PATH + 200);
             if (SalamanderGeneral->SalParsePath(parent, targetPath, type, isDir, secondPart,
                                                 subject, NULL, FALSE,
                                                 NULL, NULL, NULL, targetPathSize))
@@ -1015,8 +1015,8 @@ BOOL CPluginFSInterface::CopyOrMoveFromFSEx(BOOL copy, int mode, const char* fsN
                 {
                     if (*secondPart != 0) // this should probably never happen
                     {
-                        SalamanderGeneral->SalMessageBox(parent, LoadStr(IDS_DRAGDROP_TGTNOTEXIST),
-                                                         LoadStr(IDS_FTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                        SalamanderGeneral->SalMessageBox(parent, LoadStrU8(IDS_DRAGDROP_TGTNOTEXIST),
+                                                         LoadStrU8(IDS_FTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
                     }
                     else
                         ok = TRUE;
@@ -1025,8 +1025,8 @@ BOOL CPluginFSInterface::CopyOrMoveFromFSEx(BOOL copy, int mode, const char* fsN
 
                 default: // archive or FS, just report "not supported"
                 {
-                    SalamanderGeneral->SalMessageBox(parent, LoadStr(IDS_DRAGDROP_TGTARCORFS),
-                                                     LoadStr(IDS_FTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                    SalamanderGeneral->SalMessageBox(parent, LoadStrU8(IDS_DRAGDROP_TGTARCORFS),
+                                                     LoadStrU8(IDS_FTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
                     break;
                 }
                 }
@@ -1150,8 +1150,8 @@ BOOL CPluginFSInterface::CopyOrMoveFromFSEx(BOOL copy, int mode, const char* fsN
                                         char mbrName[3 * MAX_PATH];
                                         if (!FTPAS400CutFileNamePart(mbrName, sizeof(mbrName), f->Name))
                                         {
-                                            SalamanderGeneral->SalMessageBox(SalamanderGeneral->GetMsgBoxParent(), LoadStr(IDS_TOOLONGPATH),
-                                                                             LoadStr(IDS_FTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                                            SalamanderGeneral->SalMessageBox(SalamanderGeneral->GetMsgBoxParent(), LoadStrU8(IDS_TOOLONGPATH),
+                                                                             LoadStrU8(IDS_FTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
                                             ok = FALSE;
                                             break;
                                         }
@@ -1162,8 +1162,8 @@ BOOL CPluginFSInterface::CopyOrMoveFromFSEx(BOOL copy, int mode, const char* fsN
                                     }
                                     if (strlen(targetName) >= sizeof(targetName) - 1)
                                     {
-                                        SalamanderGeneral->SalMessageBox(SalamanderGeneral->GetMsgBoxParent(), LoadStr(IDS_TOOLONGPATH),
-                                                                         LoadStr(IDS_FTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                                        SalamanderGeneral->SalMessageBox(SalamanderGeneral->GetMsgBoxParent(), LoadStrU8(IDS_TOOLONGPATH),
+                                                                         LoadStrU8(IDS_FTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
                                         ok = FALSE;
                                         break;
                                     }

@@ -10,7 +10,6 @@
 // [0, 0] - for open viewer windows: Salamander regenerated fonts, lists should call SetFont()
 #define WM_USER_SETTINGCHANGE WM_APP + 3248
 
-char* LoadStr(int resID);
 const char* LoadStrU8(int resID); // feature 130: UTF-8, valid until the plug-in unloads
 
 // generic Salamander interface - valid from plugin start until shutdown

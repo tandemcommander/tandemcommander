@@ -66,11 +66,6 @@ BOOL WINAPI DllMain(HINSTANCE hinstDLL, DWORD fdwReason, LPVOID lpvReserved)
     return TRUE; // DLL can be loaded
 }
 
-char* LoadStr(int resID)
-{
-    return SalamanderGeneral->LoadStr(HLanguage, resID);
-}
-
 // feature 130: the text as UTF-8, for a sentence that holds a file name or another UTF-8 text
 const char* LoadStrU8(int resID)
 {
@@ -94,7 +89,7 @@ CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbs
     // this plugin is built for the current Salamander version and higher - verify it
     if (salamander->GetVersion() < LAST_VERSION_OF_SALAMANDER)
     { // we reject older versions
-        MessageBox(salamander->GetParentWindow(),
+        SalWinMessageBoxU8(salamander->GetParentWindow(),
                    REQUIRE_LAST_VERSION_OF_SALAMANDER,
                    "UnCAB" /* neprekladat! */, MB_OK | MB_ICONERROR);
         return NULL;
@@ -115,7 +110,7 @@ CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbs
   GetLocalTime(&st);
   if (st.wYear == 2001 && st.wMonth > 2 || st.wYear > 2001)
   {
-    SalamanderGeneral->ShowMessageBox(LoadStr(IDS_EXPIRE), LoadStr(IDS_PLUGINNAME), MSGBOX_INFO);
+    SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_EXPIRE), LoadStrU8(IDS_PLUGINNAME), MSGBOX_INFO);
     return NULL;
   }
   */
@@ -124,12 +119,12 @@ CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbs
         return NULL;
 
     // set the basic plugin information
-    salamander->SetBasicPluginData(LoadStr(IDS_PLUGINNAME),
+    salamander->SetBasicPluginData(LoadStrU8(IDS_PLUGINNAME),
                                    FUNCTION_PANELARCHIVERVIEW | FUNCTION_CUSTOMARCHIVERUNPACK |
                                        FUNCTION_CONFIGURATION | FUNCTION_LOADSAVECONFIGURATION,
                                    VERSINFO_VERSION_NO_PLATFORM,
                                    VERSINFO_COPYRIGHT,
-                                   LoadStr(IDS_PLUGIN_DESCRIPTION),
+                                   LoadStrU8(IDS_PLUGIN_DESCRIPTION),
                                    "UnCAB" /* neprekladat! */, "cab");
 
     salamander->SetPluginHomePageURL("www.tandemcommander.org");
@@ -180,7 +175,7 @@ void SetDlgItemTextU8OrAcp(HWND dlg, int id, const char* text)
     if (w != NULL)
         SetDlgItemTextW(dlg, id, w);
     else
-        SetDlgItemTextA(dlg, id, text != NULL ? text : ""); // not UTF-8: code-page text
+        SalSetDlgItemTextU8(dlg, id, text != NULL ? text : ""); // not UTF-8: code-page text
     free(w);
 }
 
@@ -365,9 +360,9 @@ void CPluginInterface::About(HWND parent)
     _snprintf_s(buf, _TRUNCATE,
                 "%s " VERSINFO_VERSION "\n\n" VERSINFO_COPYRIGHT "\n\n"
                 "%s",
-                LoadStr(IDS_PLUGINNAME),
-                LoadStr(IDS_PLUGIN_DESCRIPTION));
-    SalamanderGeneral->SalMessageBox(parent, buf, LoadStr(IDS_ABOUT), MB_OK | MB_ICONINFORMATION);
+                LoadStrU8(IDS_PLUGINNAME),
+                LoadStrU8(IDS_PLUGIN_DESCRIPTION));
+    SalamanderGeneral->SalMessageBox(parent, buf, LoadStrU8(IDS_ABOUT), MB_OK | MB_ICONINFORMATION);
 }
 
 void CPluginInterface::LoadConfiguration(HWND parent, HKEY regKey, CSalamanderRegistryAbstract* registry)
@@ -541,12 +536,12 @@ BOOL CPluginInterfaceForArchiver::UnpackArchive(CSalamanderForOperationsAbstract
     _snprintf_s(title, _TRUNCATE, LoadStrU8(IDS_EXTRPROGTITLE), CurrentCAB); // feature 130: the name is UTF-8; the core sets the title wide
     SplU8TrimTornTail(title);
     Salamander->OpenProgressDialog(title, TRUE, NULL, FALSE);
-    Salamander->ProgressDialogAddText(LoadStr(IDS_PREPAREDATA), FALSE);
+    Salamander->ProgressDialogAddText(LoadStrU8(IDS_PREPAREDATA), FALSE);
 
     ret = MakeFilesList(Files, next, nextParam, targetDir);
     if (ret && Files.Count)
     {
-        Salamander->ProgressDialogAddText(LoadStr(IDS_EXTRACTFILES), FALSE);
+        Salamander->ProgressDialogAddText(LoadStrU8(IDS_EXTRACTFILES), FALSE);
         Salamander->ProgressSetTotalSize(CQuadWord(-1, -1), ProgressTotal);
         while (!Abort)
         {
@@ -781,12 +776,12 @@ BOOL CPluginInterfaceForArchiver::UnpackWholeArchive(CSalamanderForOperationsAbs
     _snprintf_s(title, _TRUNCATE, LoadStrU8(IDS_EXTRPROGTITLE), CurrentCAB); // feature 130: the name is UTF-8; the core sets the title wide
     SplU8TrimTornTail(title);
     Salamander->OpenProgressDialog(title, FALSE, NULL, FALSE);
-    Salamander->ProgressDialogAddText(LoadStr(IDS_PREPAREDATA), FALSE);
+    Salamander->ProgressDialogAddText(LoadStrU8(IDS_PREPAREDATA), FALSE);
 
     ret = ConstructMaskArray(Masks, mask);
     if (ret && Masks.Count)
     {
-        Salamander->ProgressDialogAddText(LoadStr(IDS_EXTRACTFILES), FALSE);
+        Salamander->ProgressDialogAddText(LoadStrU8(IDS_EXTRACTFILES), FALSE);
         //Salamander->ProgressSetTotalSize(CQuadWord(-1, -1), ProgressTotal); // FIXME: ProgressTotal is not computed; then the second progress can be enabled
         while (!Abort)
         {
@@ -869,15 +864,14 @@ BOOL CPluginInterfaceForArchiver::Error(int error, ...)
     *buf = 0;
     va_list arglist;
     va_start(arglist, error);
-    vsprintf(buf, LoadStr(error), arglist);
+    vsprintf(buf, LoadStrU8(error), arglist);
     va_end(arglist);
     if (lastErr != ERROR_SUCCESS)
     {
         int l = lstrlen(buf);
-        FormatMessage(FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS, NULL, lastErr,
-                      MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT), buf + l, 1024 - l, NULL);
+        SalSystemErrorTextU8(lastErr, buf + l, 1024 - l);
     }
-    SalamanderGeneral->ShowMessageBox(buf, LoadStr(IDS_PLUGINNAME), MSGBOX_ERROR);
+    SalamanderGeneral->ShowMessageBox(buf, LoadStrU8(IDS_PLUGINNAME), MSGBOX_ERROR);
 
     return FALSE;
 }
@@ -978,7 +972,7 @@ BOOL CPluginInterfaceForArchiver::MakeFilesList(TIndirectArray2<char>& files, Sa
         }
     }
     return errorOccured != SALENUM_CANCEL && // test whether no error occurred and the user did not wish to cancel the operation (Cancel button)
-           SalamanderGeneral->TestFreeSpace(SalamanderGeneral->GetMsgBoxParent(), targetDir, ProgressTotal, LoadStr(IDS_PLUGINNAME));
+           SalamanderGeneral->TestFreeSpace(SalamanderGeneral->GetMsgBoxParent(), targetDir, ProgressTotal, LoadStrU8(IDS_PLUGINNAME));
 }
 
 BOOL CPluginInterfaceForArchiver::ConstructMaskArray(TIndirectArray2<char>& maskArray, const char* masks)
@@ -1005,7 +999,7 @@ BOOL CPluginInterfaceForArchiver::ConstructMaskArray(TIndirectArray2<char>& mask
             }
             if (dest == buffer + MAX_PATH - 1)
             {
-                SalamanderGeneral->ShowMessageBox(LoadStr(IDS_TOOLONGMASK), LoadStr(IDS_PLUGINNAME), MSGBOX_ERROR);
+                SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_TOOLONGMASK), LoadStrU8(IDS_PLUGINNAME), MSGBOX_ERROR);
                 return FALSE;
             }
             *dest++ = *sour++;
@@ -1022,14 +1016,14 @@ BOOL CPluginInterfaceForArchiver::ConstructMaskArray(TIndirectArray2<char>& mask
             newMask = new char[newMaskLen + 1];
             if (!newMask)
             {
-                SalamanderGeneral->ShowMessageBox(LoadStr(IDS_LOWMEM), LoadStr(IDS_PLUGINNAME), MSGBOX_ERROR);
+                SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_LOWMEM), LoadStrU8(IDS_PLUGINNAME), MSGBOX_ERROR);
                 return FALSE;
             }
             SalamanderGeneral->PrepareMask(newMask, dest);
             if (!maskArray.Add(newMask))
             {
                 delete newMask;
-                SalamanderGeneral->ShowMessageBox(LoadStr(IDS_LOWMEM), LoadStr(IDS_PLUGINNAME), MSGBOX_ERROR);
+                SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_LOWMEM), LoadStrU8(IDS_PLUGINNAME), MSGBOX_ERROR);
                 return FALSE;
             }
         }
@@ -1103,7 +1097,7 @@ BOOL CPluginInterfaceForArchiver::ListFile(char* fileName, DWORD size, WORD date
     fileData.Name = SalamanderGeneral->DupStr(name);
     if (!fileData.Name)
     {
-        SalamanderGeneral->ShowMessageBox(LoadStr(IDS_LOWMEM), LoadStr(IDS_PLUGINNAME), MSGBOX_ERROR);
+        SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_LOWMEM), LoadStrU8(IDS_PLUGINNAME), MSGBOX_ERROR);
         if (slash)
             *slash = '\\';
         return FALSE;
@@ -1148,7 +1142,7 @@ BOOL CPluginInterfaceForArchiver::ListFile(char* fileName, DWORD size, WORD date
         }
         else
         {
-            SalamanderGeneral->ShowMessageBox(LoadStr(IDS_LIST), LoadStr(IDS_PLUGINNAME), MSGBOX_ERROR);
+            SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_LIST), LoadStrU8(IDS_PLUGINNAME), MSGBOX_ERROR);
             ret = FALSE;
         }
     }
@@ -1237,7 +1231,7 @@ CPluginInterfaceForArchiver::UnpackFile(char* fileName, DWORD size, WORD date, W
         ret = NULL;
         if (Silent & SF_LONGNAMES)
             return 0;
-        switch (SalamanderGeneral->DialogError(SalamanderGeneral->GetMsgBoxParent(), BUTTONS_SKIPCANCEL, fileName, LoadStr(IDS_TOOLONGNAME), NULL))
+        switch (SalamanderGeneral->DialogError(SalamanderGeneral->GetMsgBoxParent(), BUTTONS_SKIPCANCEL, fileName, LoadStrU8(IDS_TOOLONGNAME), NULL))
         {
         case DIALOG_SKIPALL:
             Silent |= SF_LONGNAMES;
@@ -1443,9 +1437,8 @@ CPluginInterfaceForArchiver::Open(char* pszFile, int oflag, int pmode)
             return (INT_PTR)ret; //sucess
         }
         char buf[1024];
-        lstrcpy(buf, LoadStr(IDS_UNABLECREATE));
-        FormatMessage(FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS, NULL,
-                      GetLastError(), MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT), buf + lstrlen(buf), 1024 - lstrlen(buf), NULL);
+        lstrcpy(buf, LoadStrU8(IDS_UNABLECREATE));
+        SalSystemErrorTextU8(GetLastError(), buf + lstrlen(buf), 1024 - lstrlen(buf));
         if (SalamanderGeneral->DialogError(SalamanderGeneral->GetMsgBoxParent(), BUTTONS_RETRYCANCEL, pszFile, buf, NULL) != DIALOG_RETRY)
         {
             Abort = TRUE;
@@ -1471,9 +1464,8 @@ UINT CPluginInterfaceForArchiver::Read(INT_PTR hf, void* pv, UINT cb)
         pos = SetFilePointer(file->Handle, 0, NULL, FILE_CURRENT);
         if (pos != 0xFFFFFFFF)
             break;
-        lstrcpy(buf, LoadStr(IDS_UNABLEGETFIELPOS));
-        FormatMessage(FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS, NULL,
-                      GetLastError(), MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT), buf + lstrlen(buf), 1024 - lstrlen(buf), NULL);
+        lstrcpy(buf, LoadStrU8(IDS_UNABLEGETFIELPOS));
+        SalSystemErrorTextU8(GetLastError(), buf + lstrlen(buf), 1024 - lstrlen(buf));
 
         if (Silent & SF_IOERRORS && file->Flags & FF_EXTRFILE)
             return -1;
@@ -1503,9 +1495,8 @@ UINT CPluginInterfaceForArchiver::Read(INT_PTR hf, void* pv, UINT cb)
             IOError = FALSE;
             return read; //success
         }
-        lstrcpy(buf, LoadStr(IDS_UNABLEREAD));
-        FormatMessage(FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS, NULL,
-                      GetLastError(), MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT), buf + lstrlen(buf), 1024 - lstrlen(buf), NULL);
+        lstrcpy(buf, LoadStrU8(IDS_UNABLEREAD));
+        SalSystemErrorTextU8(GetLastError(), buf + lstrlen(buf), 1024 - lstrlen(buf));
 
         if (Silent & SF_IOERRORS && file->Flags & FF_EXTRFILE)
             return -1;
@@ -1554,14 +1545,13 @@ UINT CPluginInterfaceForArchiver::Write(INT_PTR hf, void* pv, UINT cb)
         pos = SetFilePointer(file->Handle, 0, NULL, FILE_CURRENT);
         if (pos != 0xFFFFFFFF)
             break;
-        lstrcpy(buf, LoadStr(IDS_UNABLEGETFIELPOS));
-        FormatMessage(FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS, NULL,
-                      GetLastError(), MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT), buf + lstrlen(buf), 1024 - lstrlen(buf), NULL);
+        lstrcpy(buf, LoadStrU8(IDS_UNABLEGETFIELPOS));
+        SalSystemErrorTextU8(GetLastError(), buf + lstrlen(buf), 1024 - lstrlen(buf));
 
         if (Silent & SF_IOERRORS && file->Flags & FF_EXTRFILE)
         {
             if (Action != CA_UNPACK_ONE_FILE)
-                Salamander->ProgressDialogAddText(LoadStr(IDS_SKIPPING), TRUE);
+                Salamander->ProgressDialogAddText(LoadStrU8(IDS_SKIPPING), TRUE);
             file->Flags |= FF_SKIPFILE;
             if (Action != CA_UNPACK_ONE_FILE && !Salamander->ProgressAddSize(cb, TRUE))
             {
@@ -1585,7 +1575,7 @@ UINT CPluginInterfaceForArchiver::Write(INT_PTR hf, void* pv, UINT cb)
             if (file->Flags & FF_EXTRFILE)
             {
                 if (Action != CA_UNPACK_ONE_FILE)
-                    Salamander->ProgressDialogAddText(LoadStr(IDS_SKIPPING), TRUE);
+                    Salamander->ProgressDialogAddText(LoadStrU8(IDS_SKIPPING), TRUE);
                 file->Flags |= FF_SKIPFILE;
                 if (Action != CA_UNPACK_ONE_FILE && !Salamander->ProgressAddSize(cb, TRUE))
                 {
@@ -1616,14 +1606,13 @@ UINT CPluginInterfaceForArchiver::Write(INT_PTR hf, void* pv, UINT cb)
             return written; // sucess
         }
 
-        lstrcpy(buf, LoadStr(IDS_UNABLEWRITE));
-        FormatMessage(FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS, NULL,
-                      GetLastError(), MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT), buf + lstrlen(buf), 1024 - lstrlen(buf), NULL);
+        lstrcpy(buf, LoadStrU8(IDS_UNABLEWRITE));
+        SalSystemErrorTextU8(GetLastError(), buf + lstrlen(buf), 1024 - lstrlen(buf));
 
         if (Silent & SF_IOERRORS && file->Flags & FF_EXTRFILE)
         {
             if (Action != CA_UNPACK_ONE_FILE)
-                Salamander->ProgressDialogAddText(LoadStr(IDS_SKIPPING), TRUE);
+                Salamander->ProgressDialogAddText(LoadStrU8(IDS_SKIPPING), TRUE);
             file->Flags |= FF_SKIPFILE;
             if (Action != CA_UNPACK_ONE_FILE && !Salamander->ProgressAddSize(cb, TRUE))
             {
@@ -1647,7 +1636,7 @@ UINT CPluginInterfaceForArchiver::Write(INT_PTR hf, void* pv, UINT cb)
             if (file->Flags & FF_EXTRFILE)
             {
                 if (Action != CA_UNPACK_ONE_FILE)
-                    Salamander->ProgressDialogAddText(LoadStr(IDS_SKIPPING), TRUE);
+                    Salamander->ProgressDialogAddText(LoadStrU8(IDS_SKIPPING), TRUE);
                 file->Flags |= FF_SKIPFILE;
                 if (Action != CA_UNPACK_ONE_FILE && !Salamander->ProgressAddSize(cb, TRUE))
                 {
@@ -1696,9 +1685,8 @@ long CPluginInterfaceForArchiver::SafeSeek(CFile* file, DWORD distance, DWORD me
         pos = SetFilePointer(file->Handle, distance, NULL, method);
         if (pos != 0xFFFFFFFF)
             return pos - file->cabOffset; //success
-        lstrcpy(buf, LoadStr(IDS_UNABLESEEK));
-        FormatMessage(FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS, NULL,
-                      GetLastError(), MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT), buf + lstrlen(buf), 1024 - lstrlen(buf), NULL);
+        lstrcpy(buf, LoadStrU8(IDS_UNABLESEEK));
+        SalSystemErrorTextU8(GetLastError(), buf + lstrlen(buf), 1024 - lstrlen(buf));
 
         if (Silent & SF_IOERRORS && file->Flags & FF_EXTRFILE)
         {
@@ -1944,9 +1932,9 @@ void GetInfo(char* buffer, FILETIME* lastWrite, unsigned size)
     FileTimeToSystemTime(&ft, &st);
 
     char date[50], time[50], number[50];
-    if (GetTimeFormat(LOCALE_USER_DEFAULT, 0, &st, NULL, time, 50) == 0)
+    if (SalGetTimeFormatU8(LOCALE_USER_DEFAULT, 0, &st, NULL, time, 50) == 0)
         sprintf(time, "%u:%02u:%02u", st.wHour, st.wMinute, st.wSecond);
-    if (GetDateFormat(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &st, NULL, date, 50) == 0)
+    if (SalGetDateFormatU8(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &st, NULL, date, 50) == 0)
         sprintf(date, "%u.%u.%u", st.wDay, st.wMonth, st.wYear);
     sprintf(buffer, "%s, %s, %s", SalamanderGeneral->NumberToStr(number, CQuadWord(size, 0)), date, time);
 }

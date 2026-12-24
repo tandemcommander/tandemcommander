@@ -80,7 +80,7 @@ BOOL CTwain::InitTwain(CViewerWindow* viewer)
     if (HTwainDLL == NULL)
     {
         SalamanderGeneral->SalMessageBox(HParent,
-                                         LoadStr(IDS_TWAIN_OPEN), LoadStr(IDS_PLUGINNAME),
+                                         LoadStrU8(IDS_TWAIN_OPEN), LoadStrU8(IDS_PLUGINNAME),
                                          MB_ICONEXCLAMATION | MB_OK);
         return FALSE;
     }
@@ -91,7 +91,7 @@ BOOL CTwain::InitTwain(CViewerWindow* viewer)
         FreeLibrary(HTwainDLL);
         HTwainDLL = NULL;
         SalamanderGeneral->SalMessageBox(HParent,
-                                         LoadStr(IDS_TWAIN_OPEN), LoadStr(IDS_PLUGINNAME),
+                                         LoadStrU8(IDS_TWAIN_OPEN), LoadStrU8(IDS_PLUGINNAME),
                                          MB_ICONEXCLAMATION | MB_OK);
         return FALSE;
     }
@@ -201,7 +201,7 @@ CTwain::CallTwainProc(TW_IDENTITY* origin,
             break;
         }
         SalamanderGeneral->SalMessageBox(HParent,
-                                         LoadStr(resID), LoadStr(IDS_TWAIN_ERROR),
+                                         LoadStrU8(resID), LoadStrU8(IDS_TWAIN_ERROR),
                                          MB_ICONEXCLAMATION | MB_OK);
     }
     return ret_val;

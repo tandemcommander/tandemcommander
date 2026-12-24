@@ -942,23 +942,10 @@ BOOL FTPHasTheSameRootPath(const char* p1, const char* p2, int userLength)
 
 char* FTPGetErrorText(int err, char* buf, int bufSize)
 {
-    int l = 0;
-    if (bufSize > 20)
-        l = sprintf(buf, "(%d) ", err);
-    if (FormatMessage(SAL_FM_SYSTEM_FLAGS, // feature 180: texts with inserts too
-                      NULL,
-                      err,
-                      MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT),
-                      buf + l,
-                      bufSize - l,
-                      SalFmInsertsA()) == 0 ||
-        bufSize > l && *(buf + l) == 0)
-    {
-        char txt[100];
-        sprintf(txt, "System error %d, text description is not available.", err);
-        lstrcpyn(buf, txt, bufSize);
-    }
-    return buf;
+    // feature 546: the core's service gives the same text ("(5) Access is denied.") as UTF-8
+    if (buf == NULL || bufSize <= 0)
+        return buf;
+    return SalamanderGeneral->GetErrorText(err, buf, bufSize);
 }
 
 // determine whether the text 'text' contains the string 'sub' (letter case does not matter)

@@ -532,9 +532,9 @@ int CXDVDFS::UnpackFile(CSalamanderForOperationsAbstract* salamander, const char
                 if (silent == 0)
                 {
                     char error[1024];
-                    sprintf(error, LoadStr(IDS_ERROR_READING_SECTOR), block);
+                    sprintf(error, LoadStrU8(IDS_ERROR_READING_SECTOR), block);
                     int userAction = SalamanderGeneral->DialogError(SalamanderGeneral->GetMsgBoxParent(), BUTTONS_SKIPCANCEL,
-                                                                    fileData->Name, error, LoadStr(IDS_READERROR));
+                                                                    fileData->Name, error, LoadStrU8(IDS_READERROR));
 
                     switch (userAction)
                     {
@@ -557,7 +557,7 @@ int CXDVDFS::UnpackFile(CSalamanderForOperationsAbstract* salamander, const char
 
             if (!salamander->ProgressAddSize(nbytes, TRUE)) // delayedPaint==TRUE, so we do not slow things down
             {
-                salamander->ProgressDialogAddText(LoadStr(IDS_CANCELING_OPERATION), FALSE);
+                salamander->ProgressDialogAddText(LoadStrU8(IDS_CANCELING_OPERATION), FALSE);
                 salamander->ProgressEnableCancel(FALSE);
 
                 ret = UNPACK_CANCEL;

@@ -591,13 +591,13 @@ public:
         //DISKMAP = 7chars
         // - = 3chars
         CZResourceString titleprefix(IDS_DISKMAP_TITLEPREFIX);
-        // feature 130: the prefix is code-page text (LoadStringA), the path is UTF-8. A prefix
+        // feature 130: the prefix was code-page text (UTF-8 since feature 546), the path is UTF-8. A prefix
         // with a letter outside ASCII (German "DiskMap – ") made the mixture invalid UTF-8 and
         // the whole title - the path with it - went through the code page. Composed wide; the
         // buffer is as long as the text (the 16 bytes reserved before were too few for the
         // Spanish prefix and the path was left out).
         WCHAR prefixW[200];
-        if (MultiByteToWideChar(CP_ACP, 0, titleprefix.GetString(), -1, prefixW, _countof(prefixW)) == 0)
+        if (SplU8ToW(titleprefix.GetString(), prefixW, _countof(prefixW)) == 0)
             prefixW[0] = 0;
         WCHAR* pathW = SplU8ToWAlloc(this->_path->GetString());
         size_t titleSize = wcslen(prefixW) + (pathW != NULL ? wcslen(pathW) : 0) + 1;

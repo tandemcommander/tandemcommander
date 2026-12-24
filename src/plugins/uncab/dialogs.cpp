@@ -157,8 +157,8 @@ BOOL CNextVolumeDialog::OnInit(WPARAM wParam, LPARAM lParam)
 {
     CALL_STACK_MESSAGE3("CNextVolumeDialog::OnInit(0x%IX, 0x%IX)", wParam, lParam);
     char buf[1024];
-    sprintf(buf, LoadStr(IDS_NEXTVOLTEXT), CabNumber);
-    SendDlgItemMessage(Dlg, IDC_TEXT, WM_SETTEXT, 0, (LPARAM)buf);
+    sprintf(buf, LoadStrU8(IDS_NEXTVOLTEXT), CabNumber);
+    SalSendDlgItemTextU8(Dlg, IDC_TEXT, WM_SETTEXT, 0, buf);
     // VolumeName/VolumePath/DiskName are UTF-8 (interface 104). feature 104: the controls
     // are Unicode windows (comctl32 6, also in a dialog made by the -A API), so the names
     // are set as UTF-16 - the former round trip through the code page showed '?' or a
@@ -184,7 +184,7 @@ BOOL CNextVolumeDialog::OnBrowse(WORD wNotifyCode, WORD wID, HWND hwndCtl)
     // (before, a Browse also stored the code-page form in VolumePath directly).
     char initDir[MAX_PATH * 3];
     GetDlgItemTextU8(Dlg, IDC_FILENAME, initDir, sizeof(initDir));                   // empty when it does not fit
-    WCHAR* fmtW = SplFileDlgDetail::CodePageToWAlloc(LoadStr(IDS_BROWSEFOLDERTEXT)); // "%s" = the cabinet's name
+    WCHAR* fmtW = SplFileDlgDetail::CodePageToWAlloc(LoadStrU8(IDS_BROWSEFOLDERTEXT)); // "%s" = the cabinet's name
     WCHAR* nameW = SplU8ToWAlloc(VolumeName);
     WCHAR comment[1024];
     comment[0] = 0;
@@ -192,7 +192,7 @@ BOOL CNextVolumeDialog::OnBrowse(WORD wNotifyCode, WORD wID, HWND hwndCtl)
         _snwprintf_s(comment, _TRUNCATE, fmtW, nameW != NULL ? nameW : L"");
     free(fmtW);
     free(nameW);
-    WCHAR* titleW = SplFileDlgDetail::CodePageToWAlloc(LoadStr(IDS_BROWSEARCHIVETITLE));
+    WCHAR* titleW = SplFileDlgDetail::CodePageToWAlloc(LoadStrU8(IDS_BROWSEARCHIVETITLE));
     char picked[MAX_PATH * 3];
     if (SplBrowseForFolderU8(Dlg, NULL, titleW, comment, picked, sizeof(picked), FALSE, initDir))
         SetDlgItemTextU8OrAcp(Dlg, IDC_FILENAME, picked);
@@ -211,7 +211,7 @@ BOOL CNextVolumeDialog::OnOK(WORD wNotifyCode, WORD wID, HWND hwndCtl)
     char path[CB_MAX_CAB_PATH];
     if (GetDlgItemTextU8(Dlg, IDC_FILENAME, path, CB_MAX_CAB_PATH - 1) == 0)
     {
-        SplShowNameTooLong(Dlg, LoadStr(IDS_ERROR));
+        SplShowNameTooLong(Dlg, LoadStrU8(IDS_ERROR));
         return TRUE;
     }
     lstrcpyn(VolumePath, path, CB_MAX_CAB_PATH);
@@ -227,15 +227,15 @@ BOOL CNextVolumeDialog::OnOK(WORD wNotifyCode, WORD wID, HWND hwndCtl)
     {
         char buffer[SAL_SHORTTEXT_U8]; // feature 527: UTF-8
         SalamanderGeneral->SalMessageBox(Dlg, SalamanderGeneral->GetGFNErrorTextU8(err, buffer, _countof(buffer)),
-                                         LoadStr(IDS_ERROR), MB_OK | MB_ICONERROR);
+                                         LoadStrU8(IDS_ERROR), MB_OK | MB_ICONERROR);
         return TRUE;
     }
 
     DWORD attr = SalamanderGeneral->SalGetFileAttributes(fullName);
     if (attr == 0xFFFFFFFF || (attr & FILE_ATTRIBUTE_DIRECTORY))
     {
-        SalamanderGeneral->SalMessageBox(Dlg, LoadStr(IDS_NOTFOUND),
-                                         LoadStr(IDS_ERROR), MB_OK | MB_ICONERROR);
+        SalamanderGeneral->SalMessageBox(Dlg, LoadStrU8(IDS_NOTFOUND),
+                                         LoadStrU8(IDS_ERROR), MB_OK | MB_ICONERROR);
         return TRUE;
     }
 

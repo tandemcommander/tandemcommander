@@ -398,6 +398,10 @@ namespace Fx
     /// Converts SALICONSIZE_nn definition into actual pixel size.
     int WINAPI FxSalIconSizeToPixelSize(int size);
 
+    // feature 546: the text 'id' of the language module as UTF-8 (CString::LoadString gives the code page);
+    // FALSE (and an empty text) when the module does not have it
+    bool WINAPI FxLoadString(CFxString& text, UINT id);
+
     bool WINAPI FxGetWin32ErrorDescription(HRESULT hr, CFxString& text);
     bool WINAPI FxGetErrorDescription(HRESULT hr, CFxString& text, bool useDefaultIfNotFound = true);
 

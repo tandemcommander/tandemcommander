@@ -2012,7 +2012,7 @@ BOOL ProcessProxyScript(const char* script, const char** execPoint, int lastCmdR
     if (errCode != 0 || scriptParams == NULL || !scriptParams->NeedUserInput())
         *execPoint = s;
     if (errCode != 0 && errDescrBuf != NULL) // error text not yet in the buffer, text resource ID stored in errCode
-        lstrcpyn(errDescrBuf, LoadStr(errCode), 300);
+        lstrcpyn(errDescrBuf, LoadStrU8(errCode), 300);
     return errCode == 0;
 }
 
@@ -2175,37 +2175,37 @@ const char* GetProxyTypeName(CFTPProxyServerType type)
     switch (type)
     {
     case fpstSocks4:
-        return LoadStr(IDS_PROXYSERVER_SOCKS4);
+        return LoadStrU8(IDS_PROXYSERVER_SOCKS4);
     case fpstSocks4A:
-        return LoadStr(IDS_PROXYSERVER_SOCKS4A);
+        return LoadStrU8(IDS_PROXYSERVER_SOCKS4A);
     case fpstSocks5:
-        return LoadStr(IDS_PROXYSERVER_SOCKS5);
+        return LoadStrU8(IDS_PROXYSERVER_SOCKS5);
     case fpstHTTP1_1:
-        return LoadStr(IDS_PROXYSERVER_HTTP11);
+        return LoadStrU8(IDS_PROXYSERVER_HTTP11);
     case fpstFTP_SITE_host_colon_port:
-        return LoadStr(IDS_PROXYSERVER_SITE1);
+        return LoadStrU8(IDS_PROXYSERVER_SITE1);
     case fpstFTP_SITE_host_space_port:
-        return LoadStr(IDS_PROXYSERVER_SITE2);
+        return LoadStrU8(IDS_PROXYSERVER_SITE2);
     case fpstFTP_SITE_user_host_colon_port:
-        return LoadStr(IDS_PROXYSERVER_SITE3);
+        return LoadStrU8(IDS_PROXYSERVER_SITE3);
     case fpstFTP_SITE_user_host_space_port:
-        return LoadStr(IDS_PROXYSERVER_SITE4);
+        return LoadStrU8(IDS_PROXYSERVER_SITE4);
     case fpstFTP_OPEN_host_port:
-        return LoadStr(IDS_PROXYSERVER_OPEN);
+        return LoadStrU8(IDS_PROXYSERVER_OPEN);
     case fpstFTP_transparent:
-        return LoadStr(IDS_PROXYSERVER_TRANSPAR);
+        return LoadStrU8(IDS_PROXYSERVER_TRANSPAR);
     case fpstFTP_USER_user_host_colon_port:
-        return LoadStr(IDS_PROXYSERVER_USER1);
+        return LoadStrU8(IDS_PROXYSERVER_USER1);
     case fpstFTP_USER_user_host_space_port:
-        return LoadStr(IDS_PROXYSERVER_USER2);
+        return LoadStrU8(IDS_PROXYSERVER_USER2);
     case fpstFTP_USER_fireuser_host:
-        return LoadStr(IDS_PROXYSERVER_USER3);
+        return LoadStrU8(IDS_PROXYSERVER_USER3);
     case fpstFTP_USER_user_host_fireuser:
-        return LoadStr(IDS_PROXYSERVER_USER4);
+        return LoadStrU8(IDS_PROXYSERVER_USER4);
     case fpstFTP_USER_user_fireuser_host:
-        return LoadStr(IDS_PROXYSERVER_USER5);
+        return LoadStrU8(IDS_PROXYSERVER_USER5);
     case fpstOwnScript:
-        return LoadStr(IDS_PROXYSERVER_USERDEF);
+        return LoadStrU8(IDS_PROXYSERVER_USERDEF);
     default:
         TRACE_E("GetProxyTypeName(): unknown proxy server type!");
         return "";
@@ -2683,9 +2683,9 @@ void CFTPProxyServerList::InitCombo(HWND combo, int focusProxyUID, BOOL addDefau
 {
     HANDLES(EnterCriticalSection(&ProxyServerListCS));
     SendMessage(combo, CB_RESETCONTENT, 0, 0);
-    SendMessage(combo, CB_ADDSTRING, 0, (LPARAM)LoadStr(IDS_PROXYSERVER_NOTUSED));
+    SalSendTextU8(combo, CB_ADDSTRING, 0, LoadStrU8(IDS_PROXYSERVER_NOTUSED));
     if (addDefault)
-        SendMessage(combo, CB_ADDSTRING, 0, (LPARAM)LoadStr(IDS_PROXYSERVER_DEFAULT));
+        SalSendTextU8(combo, CB_ADDSTRING, 0, LoadStrU8(IDS_PROXYSERVER_DEFAULT));
     int focusIndex = addDefault ? 1 : 0;
     if (focusProxyUID == -1 && addDefault)
         focusIndex = 0;
@@ -2693,7 +2693,7 @@ void CFTPProxyServerList::InitCombo(HWND combo, int focusProxyUID, BOOL addDefau
     for (i = 0; i < Count; i++) // fill the combo-box list
     {
         CFTPProxyServer* proxy = At(i);
-        FTPSendListTextMsg(combo, CB_ADDSTRING, 0, proxy->ProxyName); // feature 134: wide - a typed name is UTF-8
+        FTPSendListTextMsg(combo, CB_ADDSTRING, 0, proxy->ProxyName); // encoding-check: allow utf8-to-legacy-sink - the helper sends the wide message (134)
         if (focusProxyUID >= 0 && proxy->ProxyUID == focusProxyUID)
             focusIndex = i + (addDefault ? 2 : 1);
     }
@@ -2873,7 +2873,7 @@ void CFTPProxyServerList::DeleteProxyServer(HWND parent, HWND combo, BOOL addDef
             _snprintf_s(buf, _TRUNCATE, LoadStrU8(IDS_WANTDELPRXSRV), nameU8);
             SplU8TrimTornTail(buf);
             BOOL del = (SalamanderGeneral->SalMessageBox(parent, buf,
-                                                         LoadStr(IDS_FTPPLUGINTITLE),
+                                                         LoadStrU8(IDS_FTPPLUGINTITLE),
                                                          MB_YESNO | MSGBOXEX_ESCAPEENABLED |
                                                              MB_ICONQUESTION) == IDYES);
             if (del && index >= 0 && index < Count)
@@ -3055,8 +3055,8 @@ BOOL CFTPProxyServerList::EnsurePasswordCanBeDecrypted(HWND hParent, int proxySe
         // verify that this is the correct master password for this password
         if (!passwordManager->DecryptPassword(s->ProxyEncryptedPassword, s->ProxyEncryptedPasswordSize, NULL))
         {
-            int ret = SalamanderGeneral->SalMessageBox(hParent, LoadStr(IDS_CANNOT_DECRYPT_PASSWORD_DELETE),
-                                                       LoadStr(IDS_FTPERRORTITLE), MB_YESNO | MSGBOXEX_ESCAPEENABLED | MB_DEFBUTTON2 | MB_ICONEXCLAMATION);
+            int ret = SalamanderGeneral->SalMessageBox(hParent, LoadStrU8(IDS_CANNOT_DECRYPT_PASSWORD_DELETE),
+                                                       LoadStrU8(IDS_FTPERRORTITLE), MB_YESNO | MSGBOXEX_ESCAPEENABLED | MB_DEFBUTTON2 | MB_ICONEXCLAMATION);
             if (ret == IDNO)
                 return FALSE; // failed to decrypt the password
 

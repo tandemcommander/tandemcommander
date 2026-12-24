@@ -946,9 +946,9 @@ BOOL CFoundFilesListView::InitColumns()
     int i;
     for (i = 0; i < 7; i++) // create the columns
     {
-        lvc.pszText = (LPSTR)LoadStr(header[i]);
+        lvc.pszText = (LPSTR)LoadStrU8(header[i]);
         lvc.iSubItem = i;
-        if (ListView_InsertColumn(HWindow, i, &lvc) == -1)
+        if (SalListViewInsertColumnU8(HWindow, i, &lvc) == -1)
             return FALSE;
     }
 
@@ -1107,7 +1107,7 @@ CComboboxEdit::ReplaceText(const char *text)
 {
   // we have to revive the selection because the dumb combobox forgot it
   SendMessage(HWindow, EM_SETSEL, SelStart, SelEnd);
-  SendMessage(HWindow, EM_REPLACESEL, TRUE, (LPARAM)text);
+  SalSendTextU8(HWindow, EM_REPLACESEL, TRUE, text);
 }
 
   */
@@ -1534,7 +1534,7 @@ BOOL CFindThread::ScanKeyAux(int root, LPWSTR key, BOOL& skip, BOOL& skipAllErro
                 char nameA[3 * MAX_KEYNAME]; // UTF-8 name shown in the error dialog
                 WStrToU8(nameA, sizeof(nameA), name);
 
-                int res = SG->DialogError(GetParent(), BUTTONS_SKIPCANCEL, nameA, LoadStr(IDS_LONGNAME), LoadStr(IDS_SEARCHERROR));
+                int res = SG->DialogError(GetParent(), BUTTONS_SKIPCANCEL, nameA, LoadStrU8(IDS_LONGNAME), LoadStrU8(IDS_SEARCHERROR));
                 switch (res)
                 {
                 case DIALOG_SKIPALL:

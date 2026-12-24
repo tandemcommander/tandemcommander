@@ -63,7 +63,7 @@ BOOL CPluginInterfaceForMenuExt::ExecuteMenuItem(CSalamanderForOperationsAbstrac
 
     case MID_UNDO:
     {
-        SG->ShowMessageBox("Undo", LoadStr(IDS_PLUGINNAME), MSGBOX_INFO);
+        SG->ShowMessageBox("Undo", LoadStrU8(IDS_PLUGINNAME), MSGBOX_INFO);
         break;
     }
     }

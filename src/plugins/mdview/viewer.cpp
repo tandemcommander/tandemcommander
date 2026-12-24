@@ -93,7 +93,7 @@ BOOL InitViewer()
 {
     if (!InitializeWinLib(PluginNameEN, DLLInstance))
         return FALSE;
-    SetWinLibStrings(LoadStr(IDS_INVALID_NUM), LoadStr(IDS_PLUGINNAME));
+    SetWinLibStrings(LoadStrU8(IDS_INVALID_NUM), LoadStrU8(IDS_PLUGINNAME));
     SetupWinLibTheme(SalamanderGeneral); // feature 036: dark theme for WinLib dialogs
 
     ACCEL acc[] = {
@@ -503,46 +503,46 @@ void CViewerWindow::BuildMenu()
     HMENU bar = CreateMenu();
 
     HMENU file = CreatePopupMenu();
-    AppendMenuA(file, MF_STRING, CM_FILE_OPENTEXT, LoadStr(IDS_MENU_FILE_OPENTEXT));
-    AppendMenuA(file, MF_SEPARATOR, 0, NULL);
-    AppendMenuA(file, MF_STRING, CM_FILE_CLOSE, LoadStr(IDS_MENU_FILE_CLOSE));
-    AppendMenuA(bar, MF_POPUP, (UINT_PTR)file, LoadStr(IDS_MENU_FILE));
+    SalAppendMenuU8(file, MF_STRING, CM_FILE_OPENTEXT, LoadStrU8(IDS_MENU_FILE_OPENTEXT));
+    SalAppendMenuU8(file, MF_SEPARATOR, 0, NULL);
+    SalAppendMenuU8(file, MF_STRING, CM_FILE_CLOSE, LoadStrU8(IDS_MENU_FILE_CLOSE));
+    SalAppendMenuU8(bar, MF_POPUP, (UINT_PTR)file, LoadStrU8(IDS_MENU_FILE));
 
     HMENU edit = CreatePopupMenu();
-    AppendMenuA(edit, MF_STRING, CM_EDIT_FIND, LoadStr(IDS_MENU_EDIT_FIND));
-    AppendMenuA(edit, MF_STRING, CM_EDIT_FINDNEXT, LoadStr(IDS_MENU_EDIT_FINDNEXT));
-    AppendMenuA(edit, MF_STRING, CM_EDIT_FINDPREV, LoadStr(IDS_MENU_EDIT_FINDPREV));
-    AppendMenuA(bar, MF_POPUP, (UINT_PTR)edit, LoadStr(IDS_MENU_EDIT));
+    SalAppendMenuU8(edit, MF_STRING, CM_EDIT_FIND, LoadStrU8(IDS_MENU_EDIT_FIND));
+    SalAppendMenuU8(edit, MF_STRING, CM_EDIT_FINDNEXT, LoadStrU8(IDS_MENU_EDIT_FINDNEXT));
+    SalAppendMenuU8(edit, MF_STRING, CM_EDIT_FINDPREV, LoadStrU8(IDS_MENU_EDIT_FINDPREV));
+    SalAppendMenuU8(bar, MF_POPUP, (UINT_PTR)edit, LoadStrU8(IDS_MENU_EDIT));
 
     HMENU view = CreatePopupMenu();
     HSchemeMenu = CreatePopupMenu();
     for (int i = 0; i < MdThemeCount; i++)
-        AppendMenuA(HSchemeMenu, MF_STRING, CM_SCHEME_FIRST + i, LoadStr(MdThemes[i].nameStrId));
-    AppendMenuA(HSchemeMenu, MF_SEPARATOR, 0, NULL);
-    AppendMenuA(HSchemeMenu, MF_STRING, CM_VIEW_FOLLOWSYS, LoadStr(IDS_MENU_VIEW_FOLLOWSYS));
-    AppendMenuA(view, MF_POPUP, (UINT_PTR)HSchemeMenu, LoadStr(IDS_MENU_VIEW_SCHEME));
+        SalAppendMenuU8(HSchemeMenu, MF_STRING, CM_SCHEME_FIRST + i, LoadStrU8(MdThemes[i].nameStrId));
+    SalAppendMenuU8(HSchemeMenu, MF_SEPARATOR, 0, NULL);
+    SalAppendMenuU8(HSchemeMenu, MF_STRING, CM_VIEW_FOLLOWSYS, LoadStrU8(IDS_MENU_VIEW_FOLLOWSYS));
+    SalAppendMenuU8(view, MF_POPUP, (UINT_PTR)HSchemeMenu, LoadStrU8(IDS_MENU_VIEW_SCHEME));
     // feature 314: the width of the text column; item order = MdPageWidth values
     static const int widthStrIds[MDPW_COUNT] = {IDS_MENU_VIEW_WIDTH_NORMAL, IDS_MENU_VIEW_WIDTH_WIDE,
                                                 IDS_MENU_VIEW_WIDTH_WIDER, IDS_MENU_VIEW_WIDTH_FULL};
     HWidthMenu = CreatePopupMenu();
     for (int i = 0; i < MDPW_COUNT; i++)
-        AppendMenuA(HWidthMenu, MF_STRING, CM_VIEW_WIDTH_FIRST + i, LoadStr(widthStrIds[i]));
-    AppendMenuA(view, MF_POPUP, (UINT_PTR)HWidthMenu, LoadStr(IDS_MENU_VIEW_PAGEWIDTH));
-    AppendMenuA(view, MF_SEPARATOR, 0, NULL);
-    AppendMenuA(view, MF_STRING, CM_VIEW_ZOOMIN, LoadStr(IDS_MENU_VIEW_ZOOMIN));
-    AppendMenuA(view, MF_STRING, CM_VIEW_ZOOMOUT, LoadStr(IDS_MENU_VIEW_ZOOMOUT));
-    AppendMenuA(view, MF_STRING, CM_VIEW_ZOOMRESET, LoadStr(IDS_MENU_VIEW_ZOOMRESET));
-    AppendMenuA(view, MF_SEPARATOR, 0, NULL);
-    AppendMenuA(view, MF_STRING, CM_VIEW_REMOTEIMG, LoadStr(IDS_MENU_VIEW_REMOTEIMG));
+        SalAppendMenuU8(HWidthMenu, MF_STRING, CM_VIEW_WIDTH_FIRST + i, LoadStrU8(widthStrIds[i]));
+    SalAppendMenuU8(view, MF_POPUP, (UINT_PTR)HWidthMenu, LoadStrU8(IDS_MENU_VIEW_PAGEWIDTH));
+    SalAppendMenuU8(view, MF_SEPARATOR, 0, NULL);
+    SalAppendMenuU8(view, MF_STRING, CM_VIEW_ZOOMIN, LoadStrU8(IDS_MENU_VIEW_ZOOMIN));
+    SalAppendMenuU8(view, MF_STRING, CM_VIEW_ZOOMOUT, LoadStrU8(IDS_MENU_VIEW_ZOOMOUT));
+    SalAppendMenuU8(view, MF_STRING, CM_VIEW_ZOOMRESET, LoadStrU8(IDS_MENU_VIEW_ZOOMRESET));
+    SalAppendMenuU8(view, MF_SEPARATOR, 0, NULL);
+    SalAppendMenuU8(view, MF_STRING, CM_VIEW_REMOTEIMG, LoadStrU8(IDS_MENU_VIEW_REMOTEIMG));
     // feature 430: read the file again; the global Automatic refresh (checked)
-    AppendMenuA(view, MF_SEPARATOR, 0, NULL);
-    AppendMenuA(view, MF_STRING, CM_VIEW_REFRESH, LoadStr(IDS_MENU_VIEW_REFRESH));
-    AppendMenuA(view, MF_STRING, CM_VIEW_AUTOREFRESH, LoadStr(IDS_MENU_VIEW_AUTOREFRESH));
-    AppendMenuA(bar, MF_POPUP, (UINT_PTR)view, LoadStr(IDS_MENU_VIEW));
+    SalAppendMenuU8(view, MF_SEPARATOR, 0, NULL);
+    SalAppendMenuU8(view, MF_STRING, CM_VIEW_REFRESH, LoadStrU8(IDS_MENU_VIEW_REFRESH));
+    SalAppendMenuU8(view, MF_STRING, CM_VIEW_AUTOREFRESH, LoadStrU8(IDS_MENU_VIEW_AUTOREFRESH));
+    SalAppendMenuU8(bar, MF_POPUP, (UINT_PTR)view, LoadStrU8(IDS_MENU_VIEW));
 
     HMENU help = CreatePopupMenu();
-    AppendMenuA(help, MF_STRING, CM_HELP_ABOUT, LoadStr(IDS_MENU_HELP_ABOUT));
-    AppendMenuA(bar, MF_POPUP, (UINT_PTR)help, LoadStr(IDS_MENU_HELP));
+    SalAppendMenuU8(help, MF_STRING, CM_HELP_ABOUT, LoadStrU8(IDS_MENU_HELP_ABOUT));
+    SalAppendMenuU8(bar, MF_POPUP, (UINT_PTR)help, LoadStrU8(IDS_MENU_HELP));
 
     SetMenu(HWindow, bar);
     if (DarkMenus)
@@ -812,7 +812,7 @@ void CViewerWindow::ShowReloadError(DWORD err)
         else
             text += tpl[i];
     }
-    SalamanderGeneral->SalMessageBox(HWindow, text.c_str(), LoadStr(IDS_WINDOW_TITLE), MB_OK | MB_ICONWARNING);
+    SalamanderGeneral->SalMessageBox(HWindow, text.c_str(), LoadStrU8(IDS_WINDOW_TITLE), MB_OK | MB_ICONWARNING);
     ErrorBoxOpen = false;
     DoReloadWait(ReloadWait.BoxClosed()); // a change while the box was open is read now
 }
@@ -1207,7 +1207,7 @@ void CViewerWindow::DoFind(BOOL forward, BOOL prompt)
     }
     if (Html.matchCount <= 0)
     {
-        SalamanderGeneral->SalMessageBox(HWindow, LoadStr(IDS_NOT_FOUND), LoadStr(IDS_WINDOW_TITLE),
+        SalamanderGeneral->SalMessageBox(HWindow, LoadStrU8(IDS_NOT_FOUND), LoadStrU8(IDS_WINDOW_TITLE),
                                          MB_OK | MB_ICONINFORMATION);
         return;
     }
@@ -1234,8 +1234,8 @@ void CViewerWindow::EngineFailed()
     // runtime being present. We cannot safely open the internal text viewer from
     // this worker thread (ViewFileInPluginViewer is main-thread-only), so report
     // and close.
-    SalamanderGeneral->SalMessageBox(HWindow, LoadStr(IDS_ENGINE_UNAVAILABLE),
-                                     LoadStr(IDS_WINDOW_TITLE), MB_OK | MB_ICONWARNING);
+    SalamanderGeneral->SalMessageBox(HWindow, LoadStrU8(IDS_ENGINE_UNAVAILABLE),
+                                     LoadStrU8(IDS_WINDOW_TITLE), MB_OK | MB_ICONWARNING);
     DestroyWindow(HWindow);
 }
 
@@ -1430,8 +1430,8 @@ void CViewerWindow::ActivateLink(const std::wstring& uri)
         full += rel;
         std::wstring msg = full + L"\n\n";
         char* u8 = SplWToU8Alloc(msg.c_str());
-        SalamanderGeneral->SalMessageBox(HWindow, u8 ? u8 : LoadStr(IDS_LINK_BLOCKED),
-                                         LoadStr(IDS_WINDOW_TITLE), MB_OK | MB_ICONINFORMATION);
+        SalamanderGeneral->SalMessageBox(HWindow, u8 ? u8 : LoadStrU8(IDS_LINK_BLOCKED),
+                                         LoadStrU8(IDS_WINDOW_TITLE), MB_OK | MB_ICONINFORMATION);
         if (u8)
             free(u8);
         return;
@@ -1472,8 +1472,8 @@ void CViewerWindow::ActivateLink(const std::wstring& uri)
         ShellExecuteW(HWindow, L"open", uri.c_str(), NULL, NULL, SW_SHOWNORMAL);
     }
     else
-        SalamanderGeneral->SalMessageBox(HWindow, LoadStr(IDS_LINK_BLOCKED),
-                                         LoadStr(IDS_WINDOW_TITLE), MB_OK | MB_ICONWARNING);
+        SalamanderGeneral->SalMessageBox(HWindow, LoadStrU8(IDS_LINK_BLOCKED),
+                                         LoadStrU8(IDS_WINDOW_TITLE), MB_OK | MB_ICONWARNING);
 }
 
 void CViewerWindow::OpenViewedFile(const char* name, BOOL setLock)

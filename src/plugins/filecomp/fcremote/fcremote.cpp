@@ -46,29 +46,30 @@ Concatenate(const char* string1, const char* string2)
     return ret;
 }
 
-const char*
-LoadStr(int resID)
+// the program has English texts only; UTF-16 for MessageBoxW (feature 546)
+const WCHAR*
+TextW(int resID)
 {
-    const char* ret;
+    const WCHAR* ret;
     switch (resID)
     {
     case IDS_SPLERROR:
-        ret = "File Comparator - Error";
+        ret = L"File Comparator - Error";
         break;
     case IDS_INVALIDARGS:
-        ret = "Invalid arguments. Usage:\n\tfcremote.exe [options] first second\nOptions are:\n\t-w\tWait until File Comparator closes.\n\t--wait\tWait until File Comparator closes.";
+        ret = L"Invalid arguments. Usage:\n\tfcremote.exe [options] first second\nOptions are:\n\t-w\tWait until File Comparator closes.\n\t--wait\tWait until File Comparator closes.";
         break;
     case IDS_MSGERR:
-        ret = "Cannot send message to File Comparator plugin.";
+        ret = L"Cannot send message to File Comparator plugin.";
         break;
     case IDS_LAUNCHSAL:
-        ret = "Unable to launch Tandem Commander.";
+        ret = L"Unable to launch Tandem Commander.";
         break;
     case IDS_MSGERR2:
-        ret = "Cannot send message to File Comparator plugin. Ensure 'Load plugin on Tandem Commander start' option is set in File Comparator configuration.";
+        ret = L"Cannot send message to File Comparator plugin. Ensure 'Load plugin on Tandem Commander start' option is set in File Comparator configuration.";
         break;
     default:
-        ret = "ERROR LOADING STRING";
+        ret = L"ERROR LOADING STRING";
     }
     return ret;
 }
@@ -263,7 +264,7 @@ int RemoteCompareFiles(HINSTANCE hInstance, const WCHAR* lpCmdLine)
 
     if (!argOK)
     {
-        MessageBox(NULL, LoadStr(IDS_INVALIDARGS), LoadStr(IDS_SPLERROR), MB_OK | MB_ICONERROR);
+        MessageBoxW(NULL, TextW(IDS_INVALIDARGS), TextW(IDS_SPLERROR), MB_OK | MB_ICONERROR);
         FcFree(path1);
         FcFree(path2);
         return -1;
@@ -277,7 +278,7 @@ int RemoteCompareFiles(HINSTANCE hInstance, const WCHAR* lpCmdLine)
         msg = (CRCMessage*)FcAlloc(msgSize);
     if (msg == NULL)
     {
-        MessageBox(NULL, LoadStr(IDS_MSGERR), LoadStr(IDS_SPLERROR), MB_OK | MB_ICONERROR);
+        MessageBoxW(NULL, TextW(IDS_MSGERR), TextW(IDS_SPLERROR), MB_OK | MB_ICONERROR);
         FcFree(path1);
         FcFree(path2);
         return -1;
@@ -310,7 +311,7 @@ int RemoteCompareFiles(HINSTANCE hInstance, const WCHAR* lpCmdLine)
             if (oldBuffer != NULL)
             {
                 CloseHandle(oldBuffer);
-                MessageBox(NULL, LoadStr(IDS_MSGERR), LoadStr(IDS_SPLERROR), MB_OK | MB_ICONERROR);
+                MessageBoxW(NULL, TextW(IDS_MSGERR), TextW(IDS_SPLERROR), MB_OK | MB_ICONERROR);
                 break;
             }
             if (firstTry)
@@ -354,13 +355,13 @@ int RemoteCompareFiles(HINSTANCE hInstance, const WCHAR* lpCmdLine)
                 }
                 if (!launched)
                 {
-                    MessageBox(NULL, LoadStr(IDS_LAUNCHSAL), LoadStr(IDS_SPLERROR), MB_OK | MB_ICONERROR);
+                    MessageBoxW(NULL, TextW(IDS_LAUNCHSAL), TextW(IDS_SPLERROR), MB_OK | MB_ICONERROR);
                     break;
                 }
                 firstTry = FALSE;
                 continue; // try again with Salamander already running
             }
-            MessageBox(NULL, LoadStr(IDS_MSGERR2), LoadStr(IDS_SPLERROR), MB_OK | MB_ICONERROR);
+            MessageBoxW(NULL, TextW(IDS_MSGERR2), TextW(IDS_SPLERROR), MB_OK | MB_ICONERROR);
             break;
         }
 
@@ -384,7 +385,7 @@ int RemoteCompareFiles(HINSTANCE hInstance, const WCHAR* lpCmdLine)
         AllowSetForegroundWindow(ASFW_ANY);
         if (!mc.SendMessage(&msg->Header, 5000))
         {
-            MessageBox(NULL, LoadStr(IDS_MSGERR), LoadStr(IDS_SPLERROR), MB_OK | MB_ICONERROR);
+            MessageBoxW(NULL, TextW(IDS_MSGERR), TextW(IDS_SPLERROR), MB_OK | MB_ICONERROR);
             break; // feature 102: -w does not wait for a message that was never delivered
         }
         ret = 0;

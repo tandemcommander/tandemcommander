@@ -51,7 +51,7 @@ class CPackDialog : public CDlgRoot
     CConfiguration* Config;
     CExtendedOptions* PackOptions;
     //unsigned            CustomVolSize;//in KB
-    char DecimalSeparator[5];
+    char DecimalSeparator[16]; // UTF-8 (feature 546)
     int DecimalSeparatorLen;
     //unsigned            Units;
     const char* ZipFile;

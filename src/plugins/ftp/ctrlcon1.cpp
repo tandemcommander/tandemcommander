@@ -438,12 +438,12 @@ enum CStartCtrlConStates // states of the automaton for CControlConnectionSocket
 
 const char* GetFatalErrorTxt(int fatalErrorTextID, char* errBuf)
 {
-    return fatalErrorTextID == -1 ? errBuf : LoadStr(fatalErrorTextID);
+    return fatalErrorTextID == -1 ? errBuf : LoadStrU8(fatalErrorTextID);
 }
 
 const char* GetOperationFatalErrorTxt(int opFatalError, char* errBuf)
 {
-    char* e;
+    const char* e;
     if (opFatalError != NO_ERROR)
     {
         if (opFatalError != -1)
@@ -452,7 +452,7 @@ const char* GetOperationFatalErrorTxt(int opFatalError, char* errBuf)
             e = errBuf;
     }
     else
-        e = LoadStr(IDS_UNKNOWNERROR);
+        e = LoadStrU8(IDS_UNKNOWNERROR);
     return e;
 }
 
@@ -670,7 +670,7 @@ BOOL CControlConnectionSocket::StartControlConnection(HWND parent, char* user, i
     {
         if (proxyScriptParams.NeedUserInput()) // should theoretically not happen
         {                                      // only proxyScriptParams->NeedProxyHost can be TRUE (otherwise ProcessProxyScript would return an error)
-            strcpy(errBuf, LoadStr(IDS_PROXYSRVADREMPTY));
+            strcpy(errBuf, LoadStrU8(IDS_PROXYSRVADREMPTY));
             lstrcpyn(errBuf, errBuf2, 300);
             opFatalError = -1; // error is directly in errBuf
             opFatalErrorTextID = IDS_ERRINPROXYSCRIPT;
@@ -727,8 +727,8 @@ RETRY_LABEL:
                     case ccsevESC:
                     {
                         waitWnd.Show(FALSE);
-                        if (SalamanderGeneral->SalMessageBox(parent, LoadStr(IDS_GETIPESC),
-                                                             LoadStr(IDS_FTPPLUGINTITLE),
+                        if (SalamanderGeneral->SalMessageBox(parent, LoadStrU8(IDS_GETIPESC),
+                                                             LoadStrU8(IDS_FTPPLUGINTITLE),
                                                              MB_YESNO | MSGBOXEX_ESCAPEENABLED |
                                                                  MB_ICONQUESTION) == IDYES)
                         { // cancel
@@ -786,10 +786,10 @@ RETRY_LABEL:
 
             SYSTEMTIME st;
             GetLocalTime(&st);
-            if (GetDateFormat(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &st, NULL, errBuf, 50) == 0)
+            if (SalGetDateFormatU8(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &st, NULL, errBuf, 50) == 0)
                 sprintf(errBuf, "%u.%u.%u", st.wDay, st.wMonth, st.wYear);
             strcat(errBuf, " - ");
-            if (GetTimeFormat(LOCALE_USER_DEFAULT, 0, &st, NULL, errBuf + strlen(errBuf), 50) == 0)
+            if (SalGetTimeFormatU8(LOCALE_USER_DEFAULT, 0, &st, NULL, errBuf + strlen(errBuf), 50) == 0)
                 sprintf(errBuf + strlen(errBuf), "%u:%02u:%02u", st.wHour, st.wMinute, st.wSecond);
             // feature 134: the log header is UTF-8 as a whole (LoadStrU8) - the date and time of
             // the A calls above (code page), the proxy type name (a LoadStr text) and the names
@@ -863,7 +863,7 @@ RETRY_LABEL:
                 _snprintf_s(connectingToAs, _TRUNCATE, LoadStrU8(IDS_CONNECTINGTOAS2),
                             CFTPU8Name(proxyScriptParams.ProxyHost).Text, CFTPU8Name(proxyScriptParams.ProxyUser).Text);
                 SplU8TrimTornTail(connectingToAs);
-                if (CEnterStrDlg(parent, LoadStr(IDS_ENTERPRXPASSTITLE), LoadStr(IDS_ENTERPRXPASSTEXT),
+                if (CEnterStrDlg(parent, LoadStrU8(IDS_ENTERPRXPASSTITLE), LoadStrU8(IDS_ENTERPRXPASSTEXT),
                                  proxyScriptParams.ProxyPassword, PASSWORD_MAX_SIZE, TRUE,
                                  connectingToAs, FALSE)
                         .Execute() != IDCANCEL)
@@ -909,8 +909,8 @@ RETRY_LABEL:
                     case ccsevESC:
                     {
                         waitWnd.Show(FALSE);
-                        if (SalamanderGeneral->SalMessageBox(parent, LoadStr(IDS_OPENCONESC),
-                                                             LoadStr(IDS_FTPPLUGINTITLE),
+                        if (SalamanderGeneral->SalMessageBox(parent, LoadStrU8(IDS_OPENCONESC),
+                                                             LoadStrU8(IDS_FTPPLUGINTITLE),
                                                              MB_YESNO | MSGBOXEX_ESCAPEENABLED |
                                                                  MB_ICONQUESTION) == IDYES)
                         { // cancel
@@ -1151,8 +1151,8 @@ RETRY_LABEL:
                                 memset(&params, 0, sizeof(params));
                                 params.HParent = parent;
                                 params.Flags = MB_YESNOCANCEL | MB_ICONQUESTION;
-                                params.Caption = LoadStr(IDS_FTPPLUGINTITLE);
-                                params.Text = LoadStr(IDS_WAITRETRESC);
+                                params.Caption = LoadStrU8(IDS_FTPPLUGINTITLE);
+                                params.Text = (char*)LoadStrU8(IDS_WAITRETRESC);
                                 char aliasBtnNames[300];
                                 /* used by the script export_mnu.py, which generates salmenu.mnu for Translator
    we let the message box buttons resolve hotkey collisions by simulating that this is a menu
@@ -1166,9 +1166,9 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
 };
 */
                                 sprintf(aliasBtnNames, "%d\t%s\t%d\t%s\t%d\t%s",
-                                        DIALOG_YES, LoadStr(IDS_WAITRETRESCABORTBTN),
-                                        DIALOG_NO, LoadStr(IDS_WAITRETRESCRETRYBTN),
-                                        DIALOG_CANCEL, LoadStr(IDS_WAITRETRESCWAITBTN));
+                                        DIALOG_YES, LoadStrU8(IDS_WAITRETRESCABORTBTN),
+                                        DIALOG_NO, LoadStrU8(IDS_WAITRETRESCRETRYBTN),
+                                        DIALOG_CANCEL, LoadStrU8(IDS_WAITRETRESCWAITBTN));
                                 params.AliasBtnNames = aliasBtnNames;
                                 int msgRes = SalamanderGeneral->SalMessageBoxEx(&params);
                                 if (msgRes == IDYES)
@@ -1223,7 +1223,7 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
 
         case sccsServerReady: // now connected, read the message from the server (expect "220 Service ready for new user")
         {
-            waitWnd.SetText(LoadStr(IDS_WAITINGFORLOGIN));
+            waitWnd.SetText(LoadStrU8(IDS_WAITINGFORLOGIN));
             waitWnd.Create(GetWaitTime(showWaitWndTime));
 
             DWORD start = GetTickCount();
@@ -1242,8 +1242,8 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                 case ccsevESC:
                 {
                     waitWnd.Show(FALSE);
-                    if (SalamanderGeneral->SalMessageBox(parent, LoadStr(IDS_WAITFORLOGESC),
-                                                         LoadStr(IDS_FTPPLUGINTITLE),
+                    if (SalamanderGeneral->SalMessageBox(parent, LoadStrU8(IDS_WAITFORLOGESC),
+                                                         LoadStrU8(IDS_FTPPLUGINTITLE),
                                                          MB_YESNO | MSGBOXEX_ESCAPEENABLED |
                                                              MB_ICONQUESTION) == IDYES)
                     { // cancel
@@ -1402,7 +1402,7 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                         if (proxyScriptParams.NeedProxyHost)
                         {
                         ENTER_PROXYHOST_AGAIN:
-                            if (CEnterStrDlg(parent, LoadStr(IDS_ENTERPRXHOSTTITLE), LoadStr(IDS_ENTERPRXHOSTTEXT),
+                            if (CEnterStrDlg(parent, LoadStrU8(IDS_ENTERPRXHOSTTITLE), LoadStrU8(IDS_ENTERPRXHOSTTEXT),
                                              proxyScriptParams.ProxyHost, HOST_MAX_SIZE, FALSE, NULL, FALSE)
                                     .Execute() == IDCANCEL)
                             {
@@ -1424,7 +1424,7 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                                     }
                                     if (*s != 0 || portNum < 1 || portNum > 65535)
                                     {
-                                        SalamanderGeneral->SalMessageBox(parent, LoadStr(IDS_PORTISUSHORT), LoadStr(IDS_FTPERRORTITLE),
+                                        SalamanderGeneral->SalMessageBox(parent, LoadStrU8(IDS_PORTISUSHORT), LoadStrU8(IDS_FTPERRORTITLE),
                                                                          MB_OK | MB_ICONEXCLAMATION);
                                         goto ENTER_PROXYHOST_AGAIN;
                                     }
@@ -1447,7 +1447,7 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                             _snprintf_s(connectingToAs, _TRUNCATE, LoadStrU8(IDS_CONNECTINGTOAS2),
                                         CFTPU8Name(proxyScriptParams.ProxyHost).Text, CFTPU8Name(proxyScriptParams.ProxyUser).Text);
                             SplU8TrimTornTail(connectingToAs);
-                            if (CEnterStrDlg(parent, LoadStr(IDS_ENTERPRXPASSTITLE), LoadStr(IDS_ENTERPRXPASSTEXT),
+                            if (CEnterStrDlg(parent, LoadStrU8(IDS_ENTERPRXPASSTITLE), LoadStrU8(IDS_ENTERPRXPASSTEXT),
                                              proxyScriptParams.ProxyPassword, PASSWORD_MAX_SIZE, TRUE,
                                              connectingToAs, FALSE)
                                     .Execute() == IDCANCEL)
@@ -1490,7 +1490,7 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                             _snprintf_s(connectingToAs, _TRUNCATE, LoadStrU8(IDS_CONNECTINGTOAS2), CFTPU8Name(proxyScriptParams.Host).Text,
                                         CFTPU8Name(proxyScriptParams.User).Text);
                             SplU8TrimTornTail(connectingToAs);
-                            if (CEnterStrDlg(parent, LoadStr(IDS_ENTERPASSTITLE), LoadStr(IDS_ENTERPASSTEXT),
+                            if (CEnterStrDlg(parent, LoadStrU8(IDS_ENTERPASSTITLE), LoadStrU8(IDS_ENTERPASSTEXT),
                                              proxyScriptParams.Password, PASSWORD_MAX_SIZE, TRUE,
                                              connectingToAs, TRUE)
                                     .Execute() == IDCANCEL)
@@ -1513,7 +1513,7 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                             _snprintf_s(connectingToAs, _TRUNCATE, LoadStrU8(IDS_CONNECTINGTOAS2), CFTPU8Name(proxyScriptParams.Host).Text,
                                         CFTPU8Name(proxyScriptParams.User).Text);
                             SplU8TrimTornTail(connectingToAs);
-                            if (CEnterStrDlg(parent, LoadStr(IDS_ENTERACCTTITLE), LoadStr(IDS_ENTERACCTTEXT),
+                            if (CEnterStrDlg(parent, LoadStrU8(IDS_ENTERACCTTITLE), LoadStrU8(IDS_ENTERACCTTEXT),
                                              proxyScriptParams.Account, ACCOUNT_MAX_SIZE, TRUE,
                                              connectingToAs, FALSE)
                                     .Execute() == IDCANCEL)
@@ -1601,8 +1601,8 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                                     case ccsevESC:
                                     {
                                         waitWnd.Show(FALSE);
-                                        if (SalamanderGeneral->SalMessageBox(parent, LoadStr(IDS_SENDCOMMANDESC2),
-                                                                             LoadStr(IDS_FTPPLUGINTITLE),
+                                        if (SalamanderGeneral->SalMessageBox(parent, LoadStrU8(IDS_SENDCOMMANDESC2),
+                                                                             LoadStrU8(IDS_FTPPLUGINTITLE),
                                                                              MB_YESNO | MSGBOXEX_ESCAPEENABLED |
                                                                                  MB_ICONQUESTION) == IDYES)
                                         { // cancel
@@ -1651,7 +1651,7 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                                                     // Server does not support compression -> ignore the error, disable compression, and continue
                                                     replyCode = 200; // Emulate Full success
                                                     CompressData = FALSE;
-                                                    Logs.LogMessage(logUID, LoadStr(IDS_MODEZ_LOG_UNSUPBYSERVER), -1);
+                                                    Logs.LogMessage(logUID, LoadStrU8(IDS_MODEZ_LOG_UNSUPBYSERVER), -1);
                                                 }
                                                 if (FTP_DIGIT_1(replyCode) == FTP_D1_SUCCESS ||      // e.g. 230 User logged in, proceed
                                                     FTP_DIGIT_1(replyCode) == FTP_D1_PARTIALSUCCESS) // e.g. 331 User name okay, need password
@@ -1695,8 +1695,8 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                                                             {
                                                                 // 534 comes after PROT when data connection encryption is requested but not supported
                                                                 // 530 comes after AUTH when AUTH is not recognized
-                                                                SalamanderGeneral->SalMessageBox(parent, LoadStr((SSLInitSequence == sslisAUTH) ? IDS_SSL_ERR_CONTRENCUNSUP : IDS_SSL_ERR_DATAENCUNSUP),
-                                                                                                 LoadStr(IDS_FTPPLUGINTITLE), MB_OK | MB_ICONSTOP);
+                                                                SalamanderGeneral->SalMessageBox(parent, LoadStrU8((SSLInitSequence == sslisAUTH) ? IDS_SSL_ERR_CONTRENCUNSUP : IDS_SSL_ERR_DATAENCUNSUP),
+                                                                                                 LoadStrU8(IDS_FTPPLUGINTITLE), MB_OK | MB_ICONSTOP);
                                                                 state = sccsDone;
                                                                 allBytesWritten = TRUE;      // no longer important, the socket is going to be closed
                                                                 SSLInitSequence = sslisNone; // do not attempt to load OpenSSL libs
@@ -1864,7 +1864,7 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                                                                     unverifiedCert->ShowCertificate(parent);
                                                                     if (unverifiedCert->CheckCertificate(errBuf, 300))
                                                                     { // the server certificate is already trusted (the user probably imported it manually)
-                                                                        Logs.LogMessage(logUID, LoadStr(IDS_SSL_LOG_CERTVERIFIED), -1, TRUE);
+                                                                        Logs.LogMessage(logUID, LoadStrU8(IDS_SSL_LOG_CERTVERIFIED), -1, TRUE);
                                                                         dlgRes = -1; // only to terminate the loop
                                                                         unverifiedCert->SetVerified(true);
                                                                         SetCertificate(unverifiedCert);
@@ -2017,7 +2017,7 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
             }
             fatalErrLogMsg = TRUE;
             *s = 0;
-            SalamanderGeneral->SalMessageBox(parent, buf, LoadStr(IDS_FTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+            SalamanderGeneral->SalMessageBox(parent, buf, LoadStrU8(IDS_FTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
             state = sccsDone;
             break;
         }
@@ -2046,7 +2046,7 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                 f = formatBuf;
             _snprintf_s(buf, _TRUNCATE, f, eU8.Text); // feature 131: bounded
             SplU8TrimTornTail(buf);
-            SalamanderGeneral->SalMessageBox(parent, buf, LoadStr(IDS_FTPERRORTITLE),
+            SalamanderGeneral->SalMessageBox(parent, buf, LoadStrU8(IDS_FTPERRORTITLE),
                                              MB_OK | MB_ICONEXCLAMATION);
             state = sccsDone;
             break;
@@ -2062,7 +2062,7 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
     }
 
     if (actionCanceled)
-        Logs.LogMessage(logUID, LoadStr(IDS_LOGMSGACTIONCANCELED), -1, TRUE); // ESC (cancel) to the log
+        Logs.LogMessage(logUID, LoadStrU8(IDS_LOGMSGACTIONCANCELED), -1, TRUE); // ESC (cancel) to the log
 
     // drop the wait cursor over the parent
     if (winParent != NULL)
@@ -2087,7 +2087,7 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
 
     if (ret) // we are successfully connected to the FTP server
     {
-        Logs.LogMessage(logUID, LoadStr(IDS_LOGMSGLOGINSUCCESS), -1, TRUE);
+        Logs.LogMessage(logUID, LoadStrU8(IDS_LOGMSGLOGINSUCCESS), -1, TRUE);
 
         if (useWelcomeMessage && welcomeMessage.Length > 0)
         { // display the "welcome message"
@@ -2245,9 +2245,9 @@ BOOL CControlConnectionSocket::ReconnectIfNeeded(BOOL notInPanel, BOOL leftPanel
                 memset(&params, 0, sizeof(params));
                 params.HParent = parent;
                 params.Flags = MSGBOXEX_YESNO | MSGBOXEX_ESCAPEENABLED | MSGBOXEX_ICONQUESTION | MSGBOXEX_HINT;
-                params.Caption = LoadStr(IDS_FTPPLUGINTITLE);
-                params.Text = LoadStr(IDS_RECONNECTTOSRV);
-                params.CheckBoxText = LoadStr(IDS_ALWAYSRECONNECT);
+                params.Caption = LoadStrU8(IDS_FTPPLUGINTITLE);
+                params.Text = (char*)LoadStrU8(IDS_RECONNECTTOSRV);
+                params.CheckBoxText = LoadStrU8(IDS_ALWAYSRECONNECT);
                 params.CheckBoxValue = &Config.AlwaysReconnect;
                 reconnectToSrv = SalamanderGeneral->SalMessageBoxEx(&params) == IDYES;
                 if (userRejectsReconnect != NULL)

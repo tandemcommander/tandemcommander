@@ -220,14 +220,8 @@ void CRendererWindow::OnFileOpen()
     memset(&ofn, 0, sizeof(OPENFILENAME));
     ofn.lStructSize = sizeof(OPENFILENAME);
     ofn.hwndOwner = HWindow;
-    char* s = LoadStr(IDS_VIEWERFILTER);
-    ofn.lpstrFilter = s;
-    while (*s != 0) // create a double-null-terminated list
-    {
-        if (*s == '|')
-            *s = 0;
-        s++;
-    }
+    char filter[1024];
+    ofn.lpstrFilter = SalFileFilterU8(LoadStrU8(IDS_VIEWERFILTER), filter, _countof(filter));
     ofn.lpstrFile = file;
     ofn.nMaxFile = _countof(file);
     ofn.nFilterIndex = 1;
@@ -304,7 +298,7 @@ void CRendererWindow::SetViewerTitle()
     if (titleW != NULL)
         SplSetWindowTitleW(GetParent(HWindow), titleW); // feature 100: exact also on the code-page viewer window
     else
-        SetWindowTextA(GetParent(HWindow), title);
+        SalSetWindowTextU8(GetParent(HWindow), title);
     free(titleW);
     free(title);
 }
@@ -747,7 +741,7 @@ void CRendererWindow::CreateGraphics()
     LeftTextMargin = 3;
 
     SIZE sz;
-    GetTextExtentPoint32(hDC, "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz",
+    SalGetTextExtentPoint32U8(hDC, "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz",
                          52, &sz);
     CharAvgWidth = (sz.cx / 26 + 1) / 2;
 
@@ -1358,7 +1352,12 @@ void CRendererWindow::CopySelectionToClipboard()
             const CDatabaseColumn* column = Database.GetVisibleColumn(j);
             size_t textLen;
             if (!bUnicode)
+            {
                 Database.GetCellText(column, &textLen);
+                const char* uiText = Database.GetCellUIText(column);
+                if (uiText != NULL)
+                    textLen = strlen(uiText); // UTF-16 units are never more than the bytes
+            }
             else
                 Database.GetCellTextW(column, &textLen);
             size += (DWORD)textLen;
@@ -1370,16 +1369,17 @@ void CRendererWindow::CopySelectionToClipboard()
     }
 
     // allocate the required space
-    char* buff = (char*)malloc(size * (!bUnicode ? 1 : 2));
+    // feature 546: always UTF-16 - the cells of an 8-bit database may stand beside a text of the program
+    // (Yes / No of a logical field) with letters outside the code page
+    LPWSTR buff = (LPWSTR)malloc((size + 1) * sizeof(WCHAR));
     if (buff == NULL)
     {
-        SalGeneral->SalMessageBox(HWindow, LoadStr(IDS_DBFE_OOM),
-                                  LoadStr(IDS_PLUGINNAME), MB_OK | MB_ICONEXCLAMATION);
+        SalGeneral->SalMessageBox(HWindow, LoadStrU8(IDS_DBFE_OOM),
+                                  LoadStrU8(IDS_PLUGINNAME), MB_OK | MB_ICONEXCLAMATION);
         return;
     }
     // naladujeme do nej data
-    char* iter = buff;
-    LPWSTR iterW = (LPWSTR)buff;
+    LPWSTR iterW = buff;
     int k;
     for (k = r.top; k <= r.bottom; k++)
     {
@@ -1396,12 +1396,24 @@ void CRendererWindow::CopySelectionToClipboard()
             if (!bUnicode)
             {
                 const char* text = Database.GetCellText(column, &textLen);
-                memcpy(iter, text, textLen);
-                CodeCharacters(iter, textLen);
-                iter += textLen;
+                int room = (int)(size - (iterW - buff));
+                const char* uiText = Database.GetCellUIText(column);
+                if (uiText != NULL)
+                    iterW += MultiByteToWideChar(CP_UTF8, 0, uiText, (int)strlen(uiText), iterW, room);
+                else if (textLen > 0)
+                {
+                    char* coded = (char*)malloc(textLen);
+                    if (coded != NULL)
+                    {
+                        memcpy(coded, text, textLen);
+                        CodeCharacters(coded, textLen);
+                        iterW += MultiByteToWideChar(CP_ACP, 0, coded, (int)textLen, iterW, room); // code-page content: a cell of an 8-bit database
+                        free(coded);
+                    }
+                }
                 if (j < r.right)
                 {
-                    *iter++ = '\t'; // separator
+                    *iterW++ = '\t'; // separator
                 }
             }
             else
@@ -1417,23 +1429,12 @@ void CRendererWindow::CopySelectionToClipboard()
         }
         if (k < r.bottom)
         {
-            if (!bUnicode)
-            {
-                *iter++ = '\r'; // eol
-                *iter++ = '\n';
-            }
-            else
-            {
-                *iterW++ = '\r'; // eol
-                *iterW++ = '\n';
-            }
+            *iterW++ = '\r'; // eol
+            *iterW++ = '\n';
         }
     }
 
-    if (!bUnicode)
-        SalGeneral->CopyTextToClipboard(buff, size, FALSE, HWindow); // code-page content: the cells of an 8-bit database
-    else
-        SalGeneral->CopyTextToClipboardW((LPWSTR)buff, size, FALSE, HWindow);
+    SalGeneral->CopyTextToClipboardW(buff, (int)(iterW - buff), FALSE, HWindow);
     free(buff);
 } /* CRendererWindow::CopySelectionToClipboard */
 

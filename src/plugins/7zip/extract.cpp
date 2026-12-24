@@ -647,11 +647,11 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
 };
 */
         _stprintf(btnBuffer, _T("%d\t%s\t%d\t%s"),
-                  DIALOG_YES, LoadStr(IDS_BTN_DELETE),
-                  //      DIALOG_ALL, LoadStr(IDS_BTN_DELETE_ALL),
-                  DIALOG_NO, LoadStr(IDS_BTN_KEEP)
-                  //      DIALOG_SKIPALL, LoadStr(IDS_BTN_KEEP_ALL)
-                  //  DIALOG_CANCEL, LoadStr(IDS_BTN_)
+                  DIALOG_YES, LoadStrU8(IDS_BTN_DELETE),
+                  //      DIALOG_ALL, LoadStrU8(IDS_BTN_DELETE_ALL),
+                  DIALOG_NO, LoadStrU8(IDS_BTN_KEEP)
+                  //      DIALOG_SKIPALL, LoadStrU8(IDS_BTN_KEEP_ALL)
+                  //  DIALOG_CANCEL, LoadStrU8(IDS_BTN_)
         );
         //buffer: "1\t&Start\t2\tE&xit"
 
@@ -663,7 +663,7 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
         MSGBOXEX_PARAMS mbep;
         ZeroMemory(&mbep, sizeof(mbep));
         mbep.HParent = hProgWnd;
-        mbep.Caption = LoadStr(IDS_PLUGINNAME);
+        mbep.Caption = LoadStrU8(IDS_PLUGINNAME);
         mbep.Text = msg != NULL ? msg : msgFmt;
         mbep.Flags = MSGBOXEX_ICONEXCLAMATION | MSGBOXEX_YESNOCANCEL;
         mbep.AliasBtnNames = btnBuffer;
@@ -734,8 +734,8 @@ LRESULT CExtractCallbackImp::Error(int resID, ...)
 
     ZeroMemory(&mbep, sizeof(mbep));
     mbep.HParent = hProgWnd;
-    mbep.Caption = LoadStr(IDS_PLUGINNAME);
-    mbep.Text = msg != NULL ? msg : LoadStr(IDS_INSUFFICIENT_MEMORY);
+    mbep.Caption = LoadStrU8(IDS_PLUGINNAME);
+    mbep.Text = msg != NULL ? msg : LoadStrU8(IDS_INSUFFICIENT_MEMORY);
     mbep.Flags = MSGBOXEX_ICONHAND | MSGBOXEX_OK;
 
     LRESULT res = SendMessage(hProgWnd, WM_7ZIP, WM_7ZIP_SHOWMBOXEX, (LPARAM)&mbep);

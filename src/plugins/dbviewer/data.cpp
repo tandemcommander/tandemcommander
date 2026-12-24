@@ -109,6 +109,7 @@ BOOL CDatabase::Open(const char* fileName)
                 // compute the column width from the number of characters in the column
                 // if the column header is wider, use that instead
                 if (!IsUnicode)
+#pragma warning(suppress : 4995) // code-page call: a column name of the database, drawn in the code page of the file
                     GetTextExtentPoint32A(hDC, column.Name, (int)strlen(column.Name), &sz);
                 else
                     GetTextExtentPoint32W(hDC, (LPWSTR)column.Name, (int)wcslen((LPWSTR)column.Name), &sz);
@@ -156,8 +157,8 @@ BOOL CDatabase::Open(const char* fileName)
             {
                 Close();
                 ret = FALSE;
-                SalGeneral->SalMessageBox(Renderer->HWindow, LoadStr(IDS_NOVALIDCOLUMN),
-                                          LoadStr(IDS_PLUGINNAME), MB_OK | MB_ICONEXCLAMATION);
+                SalGeneral->SalMessageBox(Renderer->HWindow, LoadStrU8(IDS_NOVALIDCOLUMN),
+                                          LoadStrU8(IDS_PLUGINNAME), MB_OK | MB_ICONEXCLAMATION);
             }
         }
         else
@@ -174,8 +175,8 @@ BOOL CDatabase::Open(const char* fileName)
         if (Parser)
             Parser->ShowParserError(Renderer->HWindow, psOOM);
         else
-            SalGeneral->SalMessageBox(Renderer->HWindow, LoadStr(IDS_DBFE_OOM),
-                                      LoadStr(IDS_PLUGINNAME), MB_OK | MB_ICONEXCLAMATION);
+            SalGeneral->SalMessageBox(Renderer->HWindow, LoadStrU8(IDS_DBFE_OOM),
+                                      LoadStrU8(IDS_PLUGINNAME), MB_OK | MB_ICONEXCLAMATION);
     }
 
     return ret;
@@ -328,6 +329,12 @@ CDatabase::GetCellText(const CDatabaseColumn* column, size_t* textLen)
         return FALSE;
     }
     return Parser->GetCellText(column->OriginalIndex, textLen);
+}
+
+const char*
+CDatabase::GetCellUIText(const CDatabaseColumn* column)
+{
+    return Parser != NULL ? Parser->GetCellUIText(column->OriginalIndex) : NULL;
 }
 
 const wchar_t*

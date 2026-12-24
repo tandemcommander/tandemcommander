@@ -34,9 +34,9 @@ BOOL CPluginFSInterface::TryCloseOrDetach(BOOL forceClose, BOOL canDetach, BOOL&
                     memset(&params, 0, sizeof(params));
                     params.HParent = SalamanderGeneral->GetMsgBoxParent();
                     params.Flags = MSGBOXEX_YESNOCANCEL | MSGBOXEX_ICONQUESTION | MSGBOXEX_SILENT | MSGBOXEX_HINT;
-                    params.Caption = LoadStr(IDS_FTPPLUGINTITLE);
-                    params.Text = LoadStr(IDS_CLOSECONINPANEL);
-                    params.CheckBoxText = LoadStr(IDS_ALWAYSNOTCLOSE);
+                    params.Caption = LoadStrU8(IDS_FTPPLUGINTITLE);
+                    params.Text = (char*)LoadStrU8(IDS_CLOSECONINPANEL);
+                    params.CheckBoxText = LoadStrU8(IDS_ALWAYSNOTCLOSE);
                     params.CheckBoxValue = &Config.AlwaysNotCloseCon;
                     char buffer[100];
                     /* used by the export_mnu.py script that generates salmenu.mnu for the Translator
@@ -49,8 +49,8 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
   {MNTT_PE, 0
 };
 */
-                    sprintf(buffer, "%d\t%s\t%d\t%s", DIALOG_YES, LoadStr(IDS_DISCONNECTBUTTON),
-                            DIALOG_NO, LoadStr(IDS_KEEPCONBUTTON));
+                    sprintf(buffer, "%d\t%s\t%d\t%s", DIALOG_YES, LoadStrU8(IDS_DISCONNECTBUTTON),
+                            DIALOG_NO, LoadStrU8(IDS_KEEPCONBUTTON));
                     params.AliasBtnNames = buffer;
                     res = SalamanderGeneral->SalMessageBoxEx(&params);
                     // redraw the main window (so the user does not stare at the rest of the dialog during the entire disconnect)
@@ -73,9 +73,9 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                     params.HParent = SalamanderGeneral->GetMsgBoxParent();
                     params.Flags = MSGBOXEX_YESNO | MSGBOXEX_ESCAPEENABLED |
                                    MSGBOXEX_ICONQUESTION | MSGBOXEX_SILENT | MSGBOXEX_HINT;
-                    params.Caption = LoadStr(IDS_FTPPLUGINTITLE);
-                    params.Text = LoadStr(IDS_WANTDISCONNECT);
-                    params.CheckBoxText = LoadStr(IDS_ALWAYSCLOSE);
+                    params.Caption = LoadStrU8(IDS_FTPPLUGINTITLE);
+                    params.Text = (char*)LoadStrU8(IDS_WANTDISCONNECT);
+                    params.CheckBoxText = LoadStrU8(IDS_ALWAYSCLOSE);
                     params.CheckBoxValue = &Config.AlwaysDisconnect;
                     res = SalamanderGeneral->SalMessageBoxEx(&params);
                     // redraw the main window (so the user does not stare at the rest of the dialog during the entire disconnect)
@@ -92,8 +92,8 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                                     /*
         // "no path on the FTP server is accessible, disconnect?"
         close = ret = (SalamanderGeneral->SalMessageBox(SalamanderGeneral->GetMsgBoxParent(),
-                                                        LoadStr(IDS_NOPATHACCESSINPANEL),
-                                                        LoadStr(IDS_FTPPLUGINTITLE),
+                                                        LoadStrU8(IDS_NOPATHACCESSINPANEL),
+                                                        LoadStrU8(IDS_FTPPLUGINTITLE),
                                                         MB_YESNO | MSGBOXEX_ESCAPEENABLED |
                                                         MSGBOXEX_ICONQUESTION) == IDYES);
         // redraw the main window (so the user does not stare at the rest of the dialog during the entire disconnect)
@@ -119,7 +119,7 @@ void CPluginFSInterface::Event(int event, DWORD param)
     case FSE_DETACHED:
     {
         if (ControlConnection != NULL)
-            ControlConnection->LogMessage(LoadStr(IDS_LOGMSGDETACHED), -1, TRUE);
+            ControlConnection->LogMessage(LoadStrU8(IDS_LOGMSGDETACHED), -1, TRUE);
         Logs.RefreshListOfLogsInLogsDlg();
         IsDetached = TRUE;
         break;
@@ -145,7 +145,7 @@ void CPluginFSInterface::Event(int event, DWORD param)
 
     case FSE_ATTACHED:
         if (ControlConnection != NULL)
-            ControlConnection->LogMessage(LoadStr(IDS_LOGMSGATTACHED), -1, TRUE);
+            ControlConnection->LogMessage(LoadStrU8(IDS_LOGMSGATTACHED), -1, TRUE);
         // break;  // should not be here
     case FSE_OPENED:
     {
@@ -204,7 +204,7 @@ void CPluginFSInterface::Event(int event, DWORD param)
             {
                 bShow = TRUE;
                 bLocked = cert->IsVerified();
-                pToolTip = LoadStr(bLocked ? IDS_SSL_SECURITY_OK : IDS_SSL_SECURITY_UNVERIFIED);
+                pToolTip = LoadStrU8(bLocked ? IDS_SSL_SECURITY_OK : IDS_SSL_SECURITY_UNVERIFIED);
                 cert->Release();
             }
         }
@@ -875,7 +875,7 @@ void CPluginFSInterface::SendUserFTPCommand(HWND parent)
                     FTPTextToU8(ftpReplyBuf, replyU8, sizeof(replyU8));
                     _snprintf_s(errBuf, _TRUNCATE, LoadStrU8(IDS_CHANGEWORKPATHERROR), CFTPShownPath(Path).Text, replyU8);
                     SplU8TrimTornTail(errBuf);
-                    SalamanderGeneral->SalMessageBox(parent, errBuf, LoadStr(IDS_FTPERRORTITLE),
+                    SalamanderGeneral->SalMessageBox(parent, errBuf, LoadStrU8(IDS_FTPERRORTITLE),
                                                      MB_OK | MB_ICONEXCLAMATION);
                     ok = FALSE;
                 }
@@ -914,7 +914,7 @@ void CPluginFSInterface::SendUserFTPCommand(HWND parent)
                             }
                             else // feature 528: the panel cannot hold the path - it stays where it was
                             {
-                                SalamanderGeneral->SalMessageBox(parent, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_FTPERRORTITLE),
+                                SalamanderGeneral->SalMessageBox(parent, LoadStrU8(IDS_TOOLONGPATH), LoadStrU8(IDS_FTPERRORTITLE),
                                                                  MB_OK | MB_ICONEXCLAMATION);
                             }
                         }
@@ -1087,8 +1087,8 @@ void CPluginFSInterface::ContextMenu(const char* fsName, HWND parent, int menuX,
                         GlobalShowLogUID = GetLogUID();
                         if (GlobalShowLogUID == -1 || !Logs.HasLogWithUID(GlobalShowLogUID))
                         {
-                            SalamanderGeneral->ShowMessageBox(LoadStr(IDS_FSHAVENOLOG),
-                                                              LoadStr(IDS_FTPERRORTITLE), MSGBOX_ERROR);
+                            SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_FSHAVENOLOG),
+                                                              LoadStrU8(IDS_FTPERRORTITLE), MSGBOX_ERROR);
                         }
                         else                                                              // open the Logs window with the selected log GlobalShowLogUID
                             SalamanderGeneral->PostMenuExtCommand(FTPCMD_SHOWLOGS, TRUE); // runs later in "sal-idle"
@@ -1208,9 +1208,9 @@ void CPluginFSInterface::ToggleListHiddenFiles(HWND parent)
         memset(&params, 0, sizeof(params));
         params.HParent = parent;
         params.Flags = MSGBOXEX_OK | MSGBOXEX_ICONINFORMATION | MSGBOXEX_HINT;
-        params.Caption = LoadStr(IDS_FTPPLUGINTITLE);
-        params.Text = LoadStr(IDS_HINTLISTHIDDENFILES);
-        params.CheckBoxText = LoadStr(IDS_DONOTSHOWHINTLISTHF);
+        params.Caption = LoadStrU8(IDS_FTPPLUGINTITLE);
+        params.Text = (char*)LoadStrU8(IDS_HINTLISTHIDDENFILES);
+        params.CheckBoxText = LoadStrU8(IDS_DONOTSHOWHINTLISTHF);
         int doNotShowHint = !Config.HintListHiddenFiles;
         params.CheckBoxValue = &doNotShowHint;
         SalamanderGeneral->SalMessageBoxEx(&params);
@@ -1262,11 +1262,11 @@ void CSimpleListPluginDataInterface::SetupView(BOOL leftPanel, CSalamanderViewAb
                                TransferPluginDataIface, TransferActCustomData);
 
     // rename the standard Name column to Line
-    view->SetColumnName(0, LoadStr(IDS_LINENUMCOLUMN), LoadStr(IDS_LINENUMCOLUMNDESC));
+    view->SetColumnName(0, LoadStrU8(IDS_LINENUMCOLUMN), LoadStrU8(IDS_LINENUMCOLUMNDESC));
 
     CColumn column;
-    lstrcpyn(column.Name, LoadStr(IDS_RAWLISTCOLUMN), COLUMN_NAME_MAX);
-    lstrcpyn(column.Description, LoadStr(IDS_RAWLISTCOLUMNDESC), COLUMN_DESCRIPTION_MAX);
+    lstrcpyn(column.Name, LoadStrU8(IDS_RAWLISTCOLUMN), COLUMN_NAME_MAX);
+    lstrcpyn(column.Description, LoadStrU8(IDS_RAWLISTCOLUMNDESC), COLUMN_DESCRIPTION_MAX);
     column.GetText = GetRowText;
     column.SupportSorting = 0;
     column.LeftAlignment = 1;

@@ -245,7 +245,7 @@ CHistogramWindow::CHistogramWindow(CViewerWindow* viewer, LPDWORD* data)
 void CHistogramWindow::Show()
 {
     CreateEx(/*WS_EX_TOOLWINDOW*/ 0,
-             CWINDOW_CLASSNAME, LoadStr(IDS_HIST_HISTOGRAM),
+             CWINDOW_CLASSNAME, LoadStrU8(IDS_HIST_HISTOGRAM),
              WS_POPUP | WS_CLIPCHILDREN | WS_CAPTION | WS_SYSMENU | WS_THICKFRAME,
              0, 0, 100, 100, Viewer->HWindow, NULL,
              DLLInstance, this);
@@ -299,7 +299,7 @@ BOOL CHistogramWindow::Init()
     TLBI_ITEM_INFO2 tii;
     tii.Mask = TLBI_MASK_ID | TLBI_MASK_TEXT | TLBI_MASK_STYLE;
     tii.Style = TLBI_STYLE_DROPDOWN | TLBI_STYLE_WHOLEDROPDOWN | TLBI_STYLE_SHOWTEXT;
-    tii.Text = LoadStr(IDS_HIST_LUMINOSITY);
+    tii.Text = (char*)LoadStrU8(IDS_HIST_LUMINOSITY);
     tii.ID = cmdChannel;
     Toolbar->InsertItem2(0xFFFFFFFF, TRUE, &tii);
 
@@ -412,7 +412,7 @@ void CHistogramWindow::UpdateToolbar()
 {
     TLBI_ITEM_INFO2 tii;
     tii.Mask = TLBI_MASK_TEXT;
-    tii.Text = LoadStr(IDS_HIST_LUMINOSITY + Histogram.GetChannel());
+    tii.Text = (char*)LoadStrU8(IDS_HIST_LUMINOSITY + Histogram.GetChannel());
     Toolbar->SetItemInfo2(cmdChannel, FALSE, &tii);
     Toolbar->CheckItem(cmdOtherChannels, FALSE, Histogram.GetShowOtherChannels());
 }
@@ -520,26 +520,26 @@ CHistogramWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         TOOLBAR_TOOLTIP* tt = (TOOLBAR_TOOLTIP*)lParam;
         if (tt->ID == cmdOtherChannels)
         {
-            _tcscpy(tt->Buffer, LoadStr(IDS_HIST_TIP_OTHERCHANELS));
+            _tcscpy(tt->Buffer, LoadStrU8(IDS_HIST_TIP_OTHERCHANELS));
             return TRUE;
         }
         else
             switch (Histogram.GetChannel())
             {
             case CHistogramControl::Luminosity:
-                _tcscpy(tt->Buffer, LoadStr(IDS_HIST_TIP_LUMINOSITY));
+                _tcscpy(tt->Buffer, LoadStrU8(IDS_HIST_TIP_LUMINOSITY));
                 return TRUE;
             case CHistogramControl::RGBSum:
-                _tcscpy(tt->Buffer, LoadStr(IDS_HIST_TIP_RGBSUM));
+                _tcscpy(tt->Buffer, LoadStrU8(IDS_HIST_TIP_RGBSUM));
                 return TRUE;
             case CHistogramControl::Red:
-                _tcscpy(tt->Buffer, LoadStr(IDS_HIST_TIP_RED));
+                _tcscpy(tt->Buffer, LoadStrU8(IDS_HIST_TIP_RED));
                 return TRUE;
             case CHistogramControl::Green:
-                _tcscpy(tt->Buffer, LoadStr(IDS_HIST_TIP_GREEN));
+                _tcscpy(tt->Buffer, LoadStrU8(IDS_HIST_TIP_GREEN));
                 return TRUE;
             case CHistogramControl::Blue:
-                _tcscpy(tt->Buffer, LoadStr(IDS_HIST_TIP_BLUE));
+                _tcscpy(tt->Buffer, LoadStrU8(IDS_HIST_TIP_BLUE));
                 return TRUE;
             }
         break;

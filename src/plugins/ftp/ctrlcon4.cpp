@@ -130,12 +130,12 @@ BOOL CSendCmdUserIfaceForListAndDownload::HandleESC(HWND parent, BOOL isSend, BO
 
     WaitWnd.Show(FALSE);
     BOOL esc = SalamanderGeneral->SalMessageBox(parent,
-                                                LoadStr(!AlreadyAborted ? (offerAbort ? (ForDownload ? IDS_LISTWNDDOWNLFILESENDCMDESC : IDS_LISTWNDSENDCOMMANDESC) : (ForDownload ? IDS_LISTWNDDOWNLFILESENDCMDESC2 : IDS_LISTWNDSENDCOMMANDESC2)) : IDS_LISTWNDABORTCOMMANDESC),
-                                                LoadStr(IDS_FTPPLUGINTITLE),
+                                                LoadStrU8(!AlreadyAborted ? (offerAbort ? (ForDownload ? IDS_LISTWNDDOWNLFILESENDCMDESC : IDS_LISTWNDSENDCOMMANDESC) : (ForDownload ? IDS_LISTWNDDOWNLFILESENDCMDESC2 : IDS_LISTWNDSENDCOMMANDESC2)) : IDS_LISTWNDABORTCOMMANDESC),
+                                                LoadStrU8(IDS_FTPPLUGINTITLE),
                                                 MB_YESNO | MSGBOXEX_ESCAPEENABLED | MB_ICONQUESTION) == IDYES;
     if (esc)
     {
-        WaitWnd.SetText(LoadStr(ForDownload ? IDS_LISTWNDDOWNLFILEABORTING : IDS_LISTWNDABORTINGCOMMAND));
+        WaitWnd.SetText(LoadStrU8(ForDownload ? IDS_LISTWNDDOWNLFILEABORTING : IDS_LISTWNDABORTINGCOMMAND));
         if (!offerAbort)
             AlreadyAborted = TRUE;
         if (!AlreadyAborted)
@@ -144,7 +144,7 @@ BOOL CSendCmdUserIfaceForListAndDownload::HandleESC(HWND parent, BOOL isSend, BO
                 DataConnection->IsFlushingDataToDisk()) // there is nothing left to flush; avoid logging nonsense too often (it can still happen, never mind)
             {
                 DataConnection->CancelConnectionAndFlushing(); // close the "data connection"; the system attempts a "graceful" shutdown (we will not learn the result)
-                Logs.LogMessage(LogUID, LoadStr(IDS_LOGMSGDATACONTERMINATED), -1, TRUE);
+                Logs.LogMessage(LogUID, LoadStrU8(IDS_LOGMSGDATACONTERMINATED), -1, TRUE);
             }
             AlreadyAborted = TRUE;
             if (!allowCmdAbort)
@@ -186,7 +186,7 @@ BOOL CSendCmdUserIfaceForListAndDownload::IsTimeout(DWORD* start, DWORD serverTi
         if (DataConnection->GetProxyTimeoutDescr(errText, 300))
         {
             if (errBufSize > 0) // (all resource text: GetProxyTimeoutDescr gives a LoadStr text - right as it is)
-                _snprintf_s(errBuf, errBufSize, _TRUNCATE, LoadStr(IDS_LOGMSGDATCONERROR), errText);
+                _snprintf_s(errBuf, errBufSize, _TRUNCATE, LoadStrU8(IDS_LOGMSGDATCONERROR), errText);
             *errorTextID = -1; // the description is directly in 'errBuf'
         }
         else
@@ -257,7 +257,7 @@ void CSendCmdUserIfaceForListAndDownload::HandleDataConTimeout(DWORD* start)
         if (!DataConnection->IsTransfering(&trFinished) && !trFinished &&
             DataConnection->IsConnected()) // the connection has not been established yet and the socket is open
         {
-            Logs.LogMessage(LogUID, LoadStr(IDS_LOGMSGDATACONNOTOPENED), -1, TRUE);
+            Logs.LogMessage(LogUID, LoadStrU8(IDS_LOGMSGDATACONNOTOPENED), -1, TRUE);
         }
         DatConCancelled = TRUE;
         DataConnection->CancelConnectionAndFlushing(); // stop waiting for data; we have been waiting too long (a timeout occurred)
@@ -268,18 +268,18 @@ void CSendCmdUserIfaceForListAndDownload::HandleESCWhenWaitingForFinish(HWND par
 {
     WaitWnd.Show(FALSE);
     BOOL esc = SalamanderGeneral->SalMessageBox(parent,
-                                                LoadStr(ForDownload ? IDS_LISTWNDDOWNLFILESENDCMDESC : IDS_LISTWNDSENDCOMMANDESC),
-                                                LoadStr(IDS_FTPPLUGINTITLE),
+                                                LoadStrU8(ForDownload ? IDS_LISTWNDDOWNLFILESENDCMDESC : IDS_LISTWNDSENDCOMMANDESC),
+                                                LoadStrU8(IDS_FTPPLUGINTITLE),
                                                 MB_YESNO | MSGBOXEX_ESCAPEENABLED | MB_ICONQUESTION) == IDYES;
     if (esc)
     {
-        // WaitWnd.SetText(LoadStr(IDS_LISTWNDABORTINGCOMMAND)); // unnecessary, the window will not be shown again
+        // WaitWnd.SetText(LoadStrU8(IDS_LISTWNDABORTINGCOMMAND)); // unnecessary, the window will not be shown again
                 // while the user decides whether to abort, the data connection may finish (hence the
                 // "listing may be incomplete" message); then it makes sense to ignore the abort
         if (DataConnection->IsTransfering(NULL) || DataConnection->IsFlushingDataToDisk())
         {
             DataConnection->CancelConnectionAndFlushing(); // close the "data connection"; the system attempts a "graceful" shutdown (we will not learn the result)
-            Logs.LogMessage(LogUID, LoadStr(IDS_LOGMSGDATACONTERMINATED), -1, TRUE);
+            Logs.LogMessage(LogUID, LoadStrU8(IDS_LOGMSGDATACONTERMINATED), -1, TRUE);
             AlreadyAborted = TRUE;
         }
     }
@@ -415,7 +415,7 @@ BOOL CControlConnectionSocket::ListWorkingPath(HWND parent, const char* path, ch
                         UsePassiveMode = usePassiveModeAux = FALSE; // try it again in the active mode (PORT)
                         HANDLES(LeaveCriticalSection(&SocketCritSect));
 
-                        Logs.LogMessage(logUID, LoadStr(IDS_LOGMSGPASVNOTSUPPORTED), -1);
+                        Logs.LogMessage(logUID, LoadStrU8(IDS_LOGMSGPASVNOTSUPPORTED), -1);
                     }
                 }
                 else // error -> connection closed
@@ -519,7 +519,7 @@ BOOL CControlConnectionSocket::ListWorkingPath(HWND parent, const char* path, ch
                             _snprintf_s(errBuf, _TRUNCATE, LoadStrU8(IDS_LISTPATHERROR), CFTPShownPath(path).Text, CFTPU8Piece(replyBuf).Text);
                             SplU8TrimTornTail(errBuf);
                             // if the user answers IDNO, we stop - the path cannot be listed -> a path change is required
-                            ret = SalamanderGeneral->SalMessageBox(parent, errBuf, LoadStr(IDS_FTPERRORTITLE),
+                            ret = SalamanderGeneral->SalMessageBox(parent, errBuf, LoadStrU8(IDS_FTPERRORTITLE),
                                                                    MB_YESNO | MSGBOXEX_ESCAPEENABLED |
                                                                        MB_ICONQUESTION | MB_DEFBUTTON2) == IDYES;
                             if (!ret)
@@ -559,7 +559,7 @@ BOOL CControlConnectionSocket::ListWorkingPath(HWND parent, const char* path, ch
                                     sslReuseErr)
                                 {                                                                       // we need to perform a reconnect
                                     CloseControlConnection(parent);                                     // close the current control connection
-                                    lstrcpyn(retryMsgBuf, LoadStr(IDS_ERRDATACONSSLCONNECTERROR), 300); // set the error text for the reconnect wait window
+                                    lstrcpyn(retryMsgBuf, LoadStrU8(IDS_ERRDATACONSSLCONNECTERROR), 300); // set the error text for the reconnect wait window
                                     retryMsgAux = retryMsgBuf;
                                     sslErrReconnect = TRUE;
                                     fastSSLErrReconnect = sslErrorOccured == SSLCONERR_UNVERIFIEDCERT || sslReuseErr;
@@ -585,13 +585,13 @@ BOOL CControlConnectionSocket::ListWorkingPath(HWND parent, const char* path, ch
                                             trModeHint = err == WSAETIMEDOUT || sslErrorOccured != SSLCONERR_NOERROR;
                                         if (sslErrorOccured != SSLCONERR_NOERROR)
                                         {
-                                            lstrcpyn(replyBuf, LoadStr(IDS_ERRDATACONSSLCONNECTERROR), 700);
+                                            lstrcpyn(replyBuf, LoadStrU8(IDS_ERRDATACONSSLCONNECTERROR), 700);
                                             strcat(replyBuf, "\r\n");
                                         }
                                         else
                                         {
                                             if (noDataTrTimeout)
-                                                lstrcpyn(replyBuf, LoadStr(IDS_ERRDATACONNODATATRTIMEOUT), 700);
+                                                lstrcpyn(replyBuf, LoadStrU8(IDS_ERRDATACONNODATATRTIMEOUT), 700);
                                             else
                                             {
                                                 if (err != NO_ERROR)
@@ -602,9 +602,9 @@ BOOL CControlConnectionSocket::ListWorkingPath(HWND parent, const char* path, ch
                                                 else
                                                 {
                                                     if (userIface.GetDatConCancelled())
-                                                        lstrcpyn(replyBuf, LoadStr(IDS_ERRDATACONNOTOPENED), 700);
+                                                        lstrcpyn(replyBuf, LoadStrU8(IDS_ERRDATACONNOTOPENED), 700);
                                                     else
-                                                        lstrcpyn(replyBuf, LoadStr(IDS_UNKNOWNERROR), 700);
+                                                        lstrcpyn(replyBuf, LoadStrU8(IDS_UNKNOWNERROR), 700);
                                                 }
                                             }
                                         }
@@ -614,7 +614,7 @@ BOOL CControlConnectionSocket::ListWorkingPath(HWND parent, const char* path, ch
                                                 CFTPU8Piece(replyBuf).Text);
                                     SplU8TrimTornTail(errBuf);
                                     SalamanderGeneral->SalMessageBox(parent, errBuf,
-                                                                     LoadStr(IDS_FTPERRORTITLE),
+                                                                     LoadStrU8(IDS_FTPERRORTITLE),
                                                                      MB_OK | MB_ICONEXCLAMATION);
                                 }
                             }
@@ -706,7 +706,7 @@ BOOL CControlConnectionSocket::ListWorkingPath(HWND parent, const char* path, ch
                         {
                             _snprintf_s(errBuf, _TRUNCATE, LoadStrU8(IDS_CHANGEWORKPATHERROR), CFTPShownPath(path).Text, CFTPU8Piece(replyBuf).Text); // feature 134
                             SplU8TrimTornTail(errBuf);
-                            SalamanderGeneral->SalMessageBox(parent, errBuf, LoadStr(IDS_FTPERRORTITLE),
+                            SalamanderGeneral->SalMessageBox(parent, errBuf, LoadStrU8(IDS_FTPERRORTITLE),
                                                              MB_OK | MB_ICONEXCLAMATION);
                             ret = FALSE; // stop - the path cannot be listed -> a path change is required
 
@@ -730,8 +730,8 @@ BOOL CControlConnectionSocket::ListWorkingPath(HWND parent, const char* path, ch
                 }
                 else // reconnect failed; end with an error (incomplete listing)
                 {
-                    SalamanderGeneral->SalMessageBox(parent, LoadStr(IDS_UNABLETOREADLIST),
-                                                     LoadStr(IDS_FTPERRORTITLE),
+                    SalamanderGeneral->SalMessageBox(parent, LoadStrU8(IDS_UNABLETOREADLIST),
+                                                     LoadStrU8(IDS_FTPERRORTITLE),
                                                      MB_OK | MB_ICONEXCLAMATION);
                     break;
                 }
@@ -756,11 +756,11 @@ BOOL CControlConnectionSocket::ListWorkingPath(HWND parent, const char* path, ch
             ok = FALSE;
 
             // display the "list can be incomplete" message; the user has not been warned yet
-            lstrcpyn(errBuf, LoadStr(IDS_UNABLETOREADLIST), _countof(errBuf));
+            lstrcpyn(errBuf, LoadStrU8(IDS_UNABLETOREADLIST), _countof(errBuf));
             int len = (int)strlen(errBuf);
-            _snprintf_s(errBuf + len, _countof(errBuf) - len, _TRUNCATE, LoadStr(IDS_UNABLETOREADLISTSUFFIX),
-                        LoadStr(IDS_ERRDATACONDECOMPRERROR));
-            SalamanderGeneral->SalMessageBox(parent, errBuf, LoadStr(IDS_FTPERRORTITLE),
+            _snprintf_s(errBuf + len, _countof(errBuf) - len, _TRUNCATE, LoadStrU8(IDS_UNABLETOREADLISTSUFFIX),
+                        LoadStrU8(IDS_ERRDATACONDECOMPRERROR));
+            SalamanderGeneral->SalMessageBox(parent, errBuf, LoadStrU8(IDS_FTPERRORTITLE),
                                              MB_OK | MB_ICONEXCLAMATION);
         }
 
@@ -889,7 +889,7 @@ void CControlConnectionSocket::WaitForEndOfKeepAlive(HWND parent, int waitWndTim
 
         // show a wait window to indicate we are waiting for the keep-alive command to finish
         CWaitWindow waitWnd(parent, TRUE);
-        waitWnd.SetText(LoadStr(IDS_FINISHINGKEEPALIVECMD));
+        waitWnd.SetText(LoadStrU8(IDS_FINISHINGKEEPALIVECMD));
         DWORD start = GetTickCount();
         DWORD waitTime = start - startTime;
         waitWnd.Create(waitTime < (DWORD)waitWndTime ? waitWndTime - waitTime : 0);
@@ -914,12 +914,12 @@ void CControlConnectionSocket::WaitForEndOfKeepAlive(HWND parent, int waitWndTim
             case ccsevESC:
             {
                 waitWnd.Show(FALSE);
-                if (SalamanderGeneral->SalMessageBox(parent, LoadStr(IDS_KEEPALIVECMDESC),
-                                                     LoadStr(IDS_FTPPLUGINTITLE),
+                if (SalamanderGeneral->SalMessageBox(parent, LoadStrU8(IDS_KEEPALIVECMDESC),
+                                                     LoadStrU8(IDS_FTPPLUGINTITLE),
                                                      MB_YESNO | MSGBOXEX_ESCAPEENABLED |
                                                          MB_ICONQUESTION) == IDYES)
                 { // cancel
-                    Logs.LogMessage(logUID, LoadStr(IDS_LOGMSGACTIONCANCELED), -1, TRUE);
+                    Logs.LogMessage(logUID, LoadStrU8(IDS_LOGMSGACTIONCANCELED), -1, TRUE);
                     ReleaseKeepAlive(); // release the keep-alive
                     CloseSocket(NULL);  // close the connection
                     Logs.SetIsConnected(logUID, IsConnected());
@@ -961,7 +961,7 @@ void CControlConnectionSocket::WaitForEndOfKeepAlive(HWND parent, int waitWndTim
 
                 if (isTimeout)
                 {
-                    Logs.LogMessage(logUID, LoadStr(IDS_LOGMSGKEEPALIVECMDTIMEOUT), -1, TRUE);
+                    Logs.LogMessage(logUID, LoadStrU8(IDS_LOGMSGKEEPALIVECMDTIMEOUT), -1, TRUE);
                     ReleaseKeepAlive(); // release the keep-alive
                     CloseSocket(NULL);  // close the connection
                     Logs.SetIsConnected(logUID, IsConnected());
@@ -1101,7 +1101,7 @@ void CControlConnectionSocket::SetupNextKeepAliveTimer()
         else
         {
             KeepAliveMode = kamNone;                                         // do not perform keep-alive anymore (protecting the connection is no longer useful)
-            Logs.LogMessage(LogUID, LoadStr(IDS_LOGMSGKASTOPPED), -1, TRUE); // notify the user that the keep-alive mode has stopped
+            Logs.LogMessage(LogUID, LoadStrU8(IDS_LOGMSGKASTOPPED), -1, TRUE); // notify the user that the keep-alive mode has stopped
         }
     }
     else
@@ -1257,7 +1257,7 @@ void CControlConnectionSocket::ReceiveTimer(DWORD id, void* param)
                     { // failed to open the "listen" socket for receiving the data connection from
                         // the server (a local operation, so this should almost never happen); it can also be
                         // an error when connecting to the proxy server
-                        Logs.LogMessage(logUID, LoadStr(listenError ? IDS_LOGMSGOPENACTDATACONERROR : IDS_LOGMSGOPENACTDATACONERROR2), -1, TRUE);
+                        Logs.LogMessage(logUID, LoadStrU8(listenError ? IDS_LOGMSGOPENACTDATACONERROR : IDS_LOGMSGOPENACTDATACONERROR2), -1, TRUE);
                     }
                     else
                         waitForListen = TRUE;
@@ -1274,7 +1274,7 @@ void CControlConnectionSocket::ReceiveTimer(DWORD id, void* param)
             }
 
             if (ftpCmd[0] != 0 || waitForListen)
-                Logs.LogMessage(logUID, LoadStr(IDS_LOGMSGKEEPALIVE), -1, TRUE);
+                Logs.LogMessage(logUID, LoadStrU8(IDS_LOGMSGKEEPALIVE), -1, TRUE);
             if (ftpCmd[0] != 0)
                 SendKeepAliveCmd(logUID, ftpCmd); // send the keep-alive command
             else

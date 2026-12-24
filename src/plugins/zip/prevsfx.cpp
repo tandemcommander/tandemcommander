@@ -44,7 +44,7 @@ LRESULT CALLBACK LinkControlProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lPa
     {
         RECT r;
         PAINTSTRUCT ps;
-        char txt[MAX_PATH];
+        WCHAR txt[MAX_PATH];
         DWORD c;
         UINT format = DT_SINGLELINE | DT_BOTTOM | DT_NOPREFIX;
 
@@ -67,8 +67,8 @@ LRESULT CALLBACK LinkControlProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lPa
         HFONT hOldFont = (HFONT)SelectObject(ps.hdc, hFont);
         SetTextColor(ps.hdc, c);
         int prevBkMode = SetBkMode(ps.hdc, TRANSPARENT);
-        int len = SalGetWindowTextCp(hWnd, txt, MAX_PATH); // feature 465: the bytes written, terminated
-        DrawText(ps.hdc, txt, len, &r, format);
+        int len = GetWindowTextW(hWnd, txt, MAX_PATH);
+        DrawTextW(ps.hdc, txt, len, &r, format);
         SetBkMode(ps.hdc, prevBkMode);
         SelectObject(ps.hdc, hOldFont);
         DeleteObject(hFont);
@@ -132,7 +132,7 @@ INT_PTR WINAPI SfxPreviewDlgProc(HWND dlg, UINT uMsg, WPARAM wParam, LPARAM lPar
             SendMessage(dlg, WM_SETICON, ICON_BIG, (LPARAM)data->SmallIcon);
         if (data->LargeIcon)
             SendMessage(GetDlgItem(dlg, IDC_ANIMATION), STM_SETICON, (WPARAM)data->LargeIcon, 0);
-        SetWindowText(dlg, data->Settings->Title);
+        SalSetWindowTextCp(dlg, data->Settings->Title); // the settings are kept in the code page
         // feature 521: the current folder as UTF-16 (only shown, never used as a name); empty when
         // it cannot be read or does not fit (never cut)
         WCHAR path[MAX_PATH];
@@ -140,21 +140,21 @@ INT_PTR WINAPI SfxPreviewDlgProc(HWND dlg, UINT uMsg, WPARAM wParam, LPARAM lPar
         if (pathLen == 0 || pathLen >= MAX_PATH)
             path[0] = 0;
         SetDlgItemTextW(dlg, IDC_PATH, path);
-        SetDlgItemText(dlg, IDOK, data->Settings->ExtractBtnText);
-        SetDlgItemText(dlg, IDC_ABOUT, data->AboutButton1);
-        SetDlgItemText(dlg, IDC_VENDOR, data->Settings->Vendor);
-        SetDlgItemText(dlg, IDC_WEBLINK, data->Settings->WWW);
+        SalSendDlgItemTextCp(dlg, IDOK, WM_SETTEXT, 0, data->Settings->ExtractBtnText);
+        SalSetDlgItemTextU8(dlg, IDC_ABOUT, data->AboutButton1);
+        SalSendDlgItemTextCp(dlg, IDC_VENDOR, WM_SETTEXT, 0, data->Settings->Vendor);
+        SalSendDlgItemTextCp(dlg, IDC_WEBLINK, WM_SETTEXT, 0, data->Settings->WWW);
         ShowWindow(GetDlgItem(dlg, IDC_FILE), SW_HIDE);
         ShowWindow(GetDlgItem(dlg, IDC_PROGRESS), SW_HIDE);
         ShowWindow(GetDlgItem(dlg, IDC_FILENAME), SW_HIDE);
-        SetDlgItemText(dlg, IDC_TEXT, data->Settings->Text);
+        SalSendDlgItemTextCp(dlg, IDC_TEXT, WM_SETTEXT, 0, data->Settings->Text);
         LONG style = GetWindowLong(GetDlgItem(dlg, IDC_WEBLINK), GWL_STYLE);
         if (style)
         {
             style = style | SS_NOTIFY;
             SetWindowLong(GetDlgItem(dlg, IDC_WEBLINK), GWL_STYLE, style);
         }
-        SetDlgItemText(dlg, IDC_ABOUTTEXT, data->About);
+        SalSendDlgItemTextCp(dlg, IDC_ABOUTTEXT, WM_SETTEXT, 0, data->About);
         SalamanderGeneral->MultiMonCenterWindow(dlg, NULL, FALSE); // center it relative to the desktop
         SetFocus(GetDlgItem(dlg, IDOK));
 
@@ -195,13 +195,13 @@ INT_PTR WINAPI SfxPreviewDlgProc(HWND dlg, UINT uMsg, WPARAM wParam, LPARAM lPar
                 if (aboutShowed)
                 {
                     SetWindowPos(dlg, 0, 0, 0, dlgWinWidth, dlgWinHeigth, SWP_NOMOVE | SWP_NOZORDER);
-                    SetDlgItemText(dlg, IDC_ABOUT, data->AboutButton1);
+                    SalSetDlgItemTextU8(dlg, IDC_ABOUT, data->AboutButton1);
                     aboutShowed = false;
                 }
                 else
                 {
                     SetWindowPos(dlg, 0, 0, 0, dlgWinWidth, dlgWinAboutHeigth, SWP_NOMOVE | SWP_NOZORDER);
-                    SetDlgItemText(dlg, IDC_ABOUT, data->AboutButton2);
+                    SalSetDlgItemTextU8(dlg, IDC_ABOUT, data->AboutButton2);
                     aboutShowed = true;
                 }
                 processingCommand = false;

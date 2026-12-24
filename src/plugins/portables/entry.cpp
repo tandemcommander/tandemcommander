@@ -78,7 +78,7 @@ SalamanderPluginEntry(
     if (SalamanderVersion < LAST_VERSION_OF_SALAMANDER)
     {
         // Reject older versions.
-        MessageBox(
+        SalWinMessageBoxU8(
             salamander->GetParentWindow(),
             REQUIRE_LAST_VERSION_OF_SALAMANDER,
             invariantName,

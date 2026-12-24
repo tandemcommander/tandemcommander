@@ -14,7 +14,6 @@ extern CSalamanderGeneralAbstract* SalamanderGeneral;
 // interface for convenient work with files
 extern CSalamanderSafeFileAbstract* SalamanderSafeFile;
 
-char* LoadStr(int resID);
 // feature 130: the text as UTF-8 (valid until the plug-in unloads) - for a sentence that
 // holds a file name or GetErrorText(), which are UTF-8
 const char* LoadStrU8(int resID);

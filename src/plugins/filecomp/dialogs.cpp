@@ -158,7 +158,7 @@ void CCompareFilesDialog::Validate(CTransferInfo& ti)
         if (!*buffer)
         {
             free(buffer);
-            SG->SalMessageBox(HWindow, LoadStr(IDS_MISSINGPATH), LoadStr(IDS_ERROR), MB_ICONERROR);
+            SG->SalMessageBox(HWindow, LoadStrU8(IDS_MISSINGPATH), LoadStrU8(IDS_ERROR), MB_ICONERROR);
             ti.ErrorOn(IDE_PATH1 + i);
             return;
         }
@@ -166,7 +166,7 @@ void CCompareFilesDialog::Validate(CTransferInfo& ti)
         if (strlen(buffer) >= FC_NAME_SIZE || !FileExists(buffer))
         {
             char* text = SprintfAlloc(LoadStrU8(IDS_FILEDOESNOTEXIST), buffer); // feature 102: UTF-8 template and name
-            SG->SalMessageBox(HWindow, text != NULL ? text : LoadStrU8(IDS_LOWMEM), LoadStr(IDS_ERROR), MB_ICONERROR);
+            SG->SalMessageBox(HWindow, text != NULL ? text : LoadStrU8(IDS_LOWMEM), LoadStrU8(IDS_ERROR), MB_ICONERROR);
             free(text);
             free(buffer);
             ti.ErrorOn(IDE_PATH1 + i);

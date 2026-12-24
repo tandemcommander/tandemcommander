@@ -845,7 +845,7 @@ int CHFS::UnpackFile(CSalamanderForOperationsAbstract* salamander, const char* s
         {
             int textID = contentKind == SAL_HFSFILE_RESOURCE_ONLY ? IDS_ERR_HFS_FILE_RSRC_ONLY : IDS_ERR_HFS_FILE_COMPRESSED;
             int userAction = SalamanderGeneral->DialogError(SalamanderGeneral->GetMsgBoxParent(), BUTTONS_SKIPCANCEL,
-                                                            fileData->Name, LoadStrU8(textID), LoadStr(IDS_ERROR));
+                                                            fileData->Name, LoadStrU8(textID), LoadStrU8(IDS_ERROR));
             if (userAction == DIALOG_CANCEL)
                 return UNPACK_CANCEL;
             if (userAction == DIALOG_SKIPALL)
@@ -954,7 +954,7 @@ int CHFS::UnpackFile(CSalamanderForOperationsAbstract* salamander, const char* s
                 // delayedPaint==TRUE, to avoid slow-downs
                 if (!salamander->ProgressAddSize(nbytes, TRUE))
                 {
-                    salamander->ProgressDialogAddText(LoadStr(IDS_CANCELING_OPERATION), FALSE);
+                    salamander->ProgressDialogAddText(LoadStrU8(IDS_CANCELING_OPERATION), FALSE);
                     salamander->ProgressEnableCancel(FALSE);
 
                     ret = UNPACK_CANCEL;

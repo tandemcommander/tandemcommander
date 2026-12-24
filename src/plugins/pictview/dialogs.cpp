@@ -103,9 +103,9 @@ CAboutDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         TCHAR buff2[1000];
 
         SendDlgItemMessage(HWindow, IDC_ABOUT_ICON, STM_SETIMAGE, IMAGE_ICON, (LPARAM)LoadIcon(DLLInstance, MAKEINTRESOURCE(IDI_WINDOW_ICON)));
-        SalGetDlgItemTextCp(HWindow, IDC_ABOUT_TITLE, buff, 1000); // feature 465: terminated
+        SplGetWindowTextU8(GetDlgItem(HWindow, IDC_ABOUT_TITLE), buff, _countof(buff));
         wsprintf(buff2, buff, VERSINFO_VERSION);
-        SetDlgItemText(HWindow, IDC_ABOUT_TITLE, buff2);
+        SalSetDlgItemTextU8(HWindow, IDC_ABOUT_TITLE, buff2);
         // feature 464: a wide literal - the narrow copyright sign is the build machine's code-page byte
         // (U+FFFD under the UTF-8 code page)
         SetDlgItemTextW(HWindow, IDC_ABOUT_COPYRIGHT, L"" VERSINFO_COPYRIGHT);
@@ -126,9 +126,9 @@ CAboutDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         SetWindowPos(hChild, NULL, 0, 0, r.right - r.left, r.bottom - r.top + 1, SWP_NOMOVE | SWP_NOZORDER);
         SetWindowPos(hChild, NULL, 0, 0, r.right - r.left, r.bottom - r.top, SWP_NOMOVE | SWP_NOZORDER);
 
-        SalGetDlgItemTextCp(HWindow, IDC_ABOUT_PVW32, buff, 1000); // feature 465: terminated
+        SplGetWindowTextU8(GetDlgItem(HWindow, IDC_ABOUT_PVW32), buff, _countof(buff));
         wsprintf(buff2, buff, PVW32DLL.Version);
-        SetDlgItemText(HWindow, IDC_ABOUT_PVW32, buff2);
+        SalSetDlgItemTextU8(HWindow, IDC_ABOUT_PVW32, buff2);
         // PVW32 will be bold
         SalamanderGUI->AttachStaticText(HWindow, IDC_ABOUT_PVW32, STF_BOLD);
 
@@ -157,18 +157,18 @@ CAboutDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 // not fit it above 2 GB (it was shown negative or wrapped), so the number is put in its place here
 static void SetByteCount(HWND ctrl, ULONGLONG bytes)
 {
-    TCHAR fmt[64], number[32], text[sizeof(fmt) + sizeof(number)];
+    TCHAR fmt[200], number[32], text[sizeof(fmt) + sizeof(number)];
     CQuadWord q;
     q.SetUI64(bytes);
-    // encoding-check: allow ansi-template-number - the number takes the place of the template's %d (ASCII, not grouped); template and Static_SetText are code page (255)
-    SalamanderGeneral->ExpandPluralString(fmt, sizeof(fmt), LoadStr(IDS_BYTES), 1, &q);
+    // encoding-check: allow ansi-template-number - the number takes the place of the template's %d (ASCII, not grouped); the template is UTF-8 (255, 546)
+    SalamanderGeneral->ExpandPluralString(fmt, sizeof(fmt), LoadStrU8(IDS_BYTES), 1, &q);
     _stprintf(number, _T("%I64u"), bytes);
     const TCHAR* d = _tcsstr(fmt, _T("%d"));
     if (d != NULL)
         _stprintf(text, _T("%.*s%s%s"), (int)(d - fmt), fmt, number, d + 2);
     else
         _tcscpy(text, number);
-    Static_SetText(ctrl, text);
+    SalSetWindowTextU8(ctrl, text);
 }
 
 CImgPropDialog::CImgPropDialog(HWND hParent, const PVImageInfo* pvii, const char* comment, int frames)
@@ -187,35 +187,35 @@ CImgPropDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     {
     case WM_INITDIALOG:
     {
-        TCHAR buffer[96];
+        TCHAR buffer[300];
         const TCHAR* s;
-        TCHAR fmt[32];
+        TCHAR fmt[200];
 
         if (nFrames > 0)
         {
-            SetDlgItemText(HWindow, IDC_IMGPROP_PAGENUM_LBL, LoadStr(IDS_FRAMES));
+            SalSetDlgItemTextU8(HWindow, IDC_IMGPROP_PAGENUM_LBL, LoadStrU8(IDS_FRAMES));
             _stprintf(buffer, _T("%d"), nFrames);
         }
         else
         {
-            _stprintf(buffer, LoadStr(IDS_OF), PVII->CurrentImage + 1, PVII->NumOfImages);
+            _stprintf(buffer, LoadStrU8(IDS_OF), PVII->CurrentImage + 1, PVII->NumOfImages);
         }
-        SetDlgItemText(HWindow, IDC_IMGPROP_PAGENUM, buffer);
+        SalSetDlgItemTextU8(HWindow, IDC_IMGPROP_PAGENUM, buffer);
         CQuadWord qW(PVII->Width, 0);
-        SalamanderGeneral->ExpandPluralString(fmt, sizeof(fmt), LoadStr(IDS_PIXELS), 1, &qW);
+        SalamanderGeneral->ExpandPluralString(fmt, sizeof(fmt), LoadStrU8(IDS_PIXELS), 1, &qW);
         _stprintf(buffer, fmt, PVII->Width);
-        SetDlgItemText(HWindow, IDC_IMGPROP_WIDTH, buffer);
+        SalSetDlgItemTextU8(HWindow, IDC_IMGPROP_WIDTH, buffer);
         CQuadWord qH(PVII->Height, 0);
-        SalamanderGeneral->ExpandPluralString(fmt, sizeof(fmt), LoadStr(IDS_PIXELS), 1, &qH);
+        SalamanderGeneral->ExpandPluralString(fmt, sizeof(fmt), LoadStrU8(IDS_PIXELS), 1, &qH);
         _stprintf(buffer, fmt, PVII->Height);
-        SetDlgItemText(HWindow, IDC_IMGPROP_HEIGHT, buffer);
+        SalSetDlgItemTextU8(HWindow, IDC_IMGPROP_HEIGHT, buffer);
 
         if (PVII->TotalBitDepth > 0)
         {
             s = buffer;
             if (PVII->ColorModel == PVCM_GRAYS)
             {
-                _stprintf(buffer, LoadStr(IDS_IMGPROP_GRAY_NBIT), PVII->TotalBitDepth);
+                _stprintf(buffer, LoadStrU8(IDS_IMGPROP_GRAY_NBIT), PVII->TotalBitDepth);
             }
             else
             {
@@ -249,7 +249,7 @@ CImgPropDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         {
             s = _T("CIE Lab");
         }
-        Static_SetText(GetDlgItem(HWindow, IDC_IMGPROP_COLORS), s);
+        SalSetWindowTextU8(GetDlgItem(HWindow, IDC_IMGPROP_COLORS), s);
 
         // feature 537: a picture that was recognised but could not be loaded (its header claims
         // 40000 x 30000 points) is described here too; the engine's rows have 32 bits per point
@@ -263,25 +263,25 @@ CImgPropDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         }
         else
         {
-            s = LoadStr(IDS_UNKNOWN);
+            s = LoadStrU8(IDS_UNKNOWN);
         }
-        SetDlgItemText(HWindow, IDC_IMGPROP_DPI, s);
+        SalSetDlgItemTextU8(HWindow, IDC_IMGPROP_DPI, s);
 
-        SetDlgItemTextA(HWindow, IDC_IMGPROP_FMT, PVII->Info1); //PVW32DLL.PVGetErrorText(PVII->Format));
-        SetDlgItemTextA(HWindow, IDC_IMGPROP_COMPR, PVW32DLL.PVGetErrorText(PVII->Compression));
+        SalSetDlgItemTextU8(HWindow, IDC_IMGPROP_FMT, PVII->Info1); //PVW32DLL.PVGetErrorText(PVII->Format));
+        SalSetDlgItemTextU8(HWindow, IDC_IMGPROP_COMPR, PVW32DLL.PVGetErrorText(PVII->Compression));
         if (Comment)
         {
             LPSTR s2 = (char*)malloc(strlen(PVII->Info2) + 2 + strlen(Comment) + 1);
             if (s2)
             {
                 sprintf(s2, "%s%s%s", PVII->Info2, *PVII->Info2 ? "\r\n" : "", Comment);
-                SetDlgItemTextA(HWindow, IDC_IMGPROP_COMMENT, s2);
+                SalSetDlgItemTextU8(HWindow, IDC_IMGPROP_COMMENT, s2);
                 free(s2);
             }
         }
         else
         {
-            SetDlgItemTextA(HWindow, IDC_IMGPROP_COMMENT, PVII->Info2);
+            SalSetDlgItemTextU8(HWindow, IDC_IMGPROP_COMMENT, PVII->Info2);
         }
 
         break;
@@ -416,14 +416,14 @@ MENU_TEMPLATE_ITEM ConfigPageColorsMenu[] =
   {MNTT_PE, 0
 };
 */
-                mii.String = LoadStr(IDS_CUSTOM_COLOR);
+                mii.String = (char*)LoadStrU8(IDS_CUSTOM_COLOR);
                 mii.ID = 1;
                 mii.State = 0;
                 if (!autoColor)
                     mii.State = MENU_STATE_CHECKED;
                 popup->InsertItem(-1, TRUE, &mii);
 
-                mii.String = LoadStr(IDS_AUTOMATIC_COLOR);
+                mii.String = (char*)LoadStrU8(IDS_AUTOMATIC_COLOR);
                 mii.ID = 2;
                 mii.State = 0;
                 if (autoColor)
@@ -575,7 +575,7 @@ void CConfigPageTools::Validate(CTransferInfo& ti)
         ti.EditLine(IDC_CFGTOOLS_RATIO_X, buf, SizeOf(buf), FALSE);
         if (_ttoi(buf) <= 0)
         {
-            SalamanderGeneral->SalMessageBox(HWindow, LoadStr(IDS_MUSTBEPOSITIVE), LoadStr(IDS_ERRORTITLE),
+            SalamanderGeneral->SalMessageBox(HWindow, LoadStrU8(IDS_MUSTBEPOSITIVE), LoadStrU8(IDS_ERRORTITLE),
                                              MB_OK | MB_ICONEXCLAMATION);
             ti.ErrorOn(IDC_CFGTOOLS_RATIO_X);
             return;
@@ -583,7 +583,7 @@ void CConfigPageTools::Validate(CTransferInfo& ti)
         ti.EditLine(IDC_CFGTOOLS_RATIO_Y, buf, SizeOf(buf), FALSE);
         if (_ttoi(buf) <= 0)
         {
-            SalamanderGeneral->SalMessageBox(HWindow, LoadStr(IDS_MUSTBEPOSITIVE), LoadStr(IDS_ERRORTITLE),
+            SalamanderGeneral->SalMessageBox(HWindow, LoadStrU8(IDS_MUSTBEPOSITIVE), LoadStrU8(IDS_ERRORTITLE),
                                              MB_OK | MB_ICONEXCLAMATION);
             ti.ErrorOn(IDC_CFGTOOLS_RATIO_Y);
         }
@@ -695,7 +695,7 @@ int CALLBACK CenterCallback(HWND HWindow, UINT uMsg, LPARAM lParam)
 }
 
 CConfigDialog::CConfigDialog(HWND parent)
-    : CPropertyDialog(parent, HLanguage, LoadStr(IDS_CONFIGURATION_TITLE),
+    : CPropertyDialog(parent, HLanguage, LoadStrU8(IDS_CONFIGURATION_TITLE),
                       G.LastCfgPage, PSH_USECALLBACK | PSH_NOAPPLYNOW | PSH_HASHELP,
                       NULL, &G.LastCfgPage, CenterCallback)
 {
@@ -743,12 +743,12 @@ void CZoomDialog::Transfer(CTransferInfo& ti)
                 double valDouble = (double)PredefinedZooms[i] / 100.0;
                 _stprintf(buff, _T("%1.2f"), valDouble);
                 TrailZeros(buff);
-                SendMessage(hWnd, CB_ADDSTRING, 0, (LPARAM)buff);
+                SalSendTextU8(hWnd, CB_ADDSTRING, 0, buff);
             }
             // precisions of two digits, but we do not show trailing zeros
             _stprintf(buff, _T("%1.2f"), /*(double)*Zoom*/ ((double)*Zoom) / (ZOOM_SCALE_FACTOR / 100));
             TrailZeros(buff);
-            SendMessage(hWnd, WM_SETTEXT, 0, (LPARAM)buff);
+            SalSendTextU8(hWnd, WM_SETTEXT, 0, buff);
         }
         else
         {
@@ -810,7 +810,7 @@ void CleanNonNumericChars(HWND hWnd, BOOL bComboBox, BOOL bKeepSeparator, BOOL b
     }
     if (bChanged)
     {
-        SetWindowText(hWnd, buffer);
+        SalSetWindowTextU8(hWnd, buffer);
         if ((int)dwEnd >= 0)
         {
             SendMessage(hWnd, bComboBox ? CB_SETEDITSEL : EM_SETSEL, 0, MAKELPARAM(dwStart, dwEnd));
@@ -868,10 +868,10 @@ void CPageDialog::Transfer(CTransferInfo& ti)
             for (i = 0; i < NumOfPages; i++)
             {
                 _stprintf(buff, _T("%u"), i + 1);
-                SendMessage(hWnd, CB_ADDSTRING, 0, (LPARAM)buff);
+                SalSendTextU8(hWnd, CB_ADDSTRING, 0, buff);
             }
             _stprintf(buff, _T("%u"), (*Page) + 1);
-            SendMessage(hWnd, WM_SETTEXT, 0, (LPARAM)buff);
+            SalSendTextU8(hWnd, WM_SETTEXT, 0, buff);
         }
         else
         {
@@ -944,7 +944,7 @@ void CCaptureDialog::Validate(CTransferInfo& ti)
             {
                 if (RegisterHotKey(HWindow, G.CaptureAtomID, HIBYTE(hotKey), LOBYTE(hotKey)) == 0)
                 {
-                    SalamanderGeneral->SalMessageBox(HWindow, LoadStr(IDS_BADHOTKEY), LoadStr(IDS_ERRORTITLE),
+                    SalamanderGeneral->SalMessageBox(HWindow, LoadStrU8(IDS_BADHOTKEY), LoadStrU8(IDS_ERRORTITLE),
                                                      MB_OK | MB_ICONEXCLAMATION);
                     ti.ErrorOn(IDC_CAPTURE_HOTKEY_VAL);
                 }
@@ -954,7 +954,7 @@ void CCaptureDialog::Validate(CTransferInfo& ti)
         }
         else
         {
-            SalamanderGeneral->SalMessageBox(HWindow, LoadStr(IDS_BADHOTKEY), LoadStr(IDS_ERRORTITLE),
+            SalamanderGeneral->SalMessageBox(HWindow, LoadStrU8(IDS_BADHOTKEY), LoadStrU8(IDS_ERRORTITLE),
                                              MB_OK | MB_ICONEXCLAMATION);
             ti.ErrorOn(IDC_CAPTURE_HOTKEY_VAL);
         }
@@ -965,7 +965,7 @@ void CCaptureDialog::Validate(CTransferInfo& ti)
         ti.EditLine(IDC_CAPTURE_TIMER_VAL, dummy);
         if (ti.IsGood() && (dummy < 1 || dummy > 360))
         {
-            SalamanderGeneral->SalMessageBox(HWindow, LoadStr(IDS_BADTIMER), LoadStr(IDS_ERRORTITLE),
+            SalamanderGeneral->SalMessageBox(HWindow, LoadStrU8(IDS_BADTIMER), LoadStrU8(IDS_ERRORTITLE),
                                              MB_OK | MB_ICONEXCLAMATION);
             ti.ErrorOn(IDC_CAPTURE_TIMER_VAL);
         }
@@ -1057,12 +1057,12 @@ CCaptureDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             // This is smaller problem than handling multiple hooks
             // or crashing because of wrong unhooking would be.
             G.hHookedDlg = HWindow;
-            G.hTTWnd = CreateWindowEx(0, TOOLTIPS_CLASS, NULL,
+            G.hTTWnd = SalCreateWindowExU8(0, TOOLTIPS_CLASS, NULL,
                                       TTS_ALWAYSTIP, CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT,
                                       CW_USEDEFAULT, HWindow, (HMENU)NULL, DLLInstance, NULL);
             if (G.hTTWnd)
             {
-                TOOLINFO ti;
+                TOOLINFOW ti;
                 static TwoWords ids[] = {
                     {IDC_CAPTURE_APPL, IDS_CAPTHINT_APPL},
                     {IDC_CAPTURE_WINDOW, IDS_CAPTHINT_WINDOW},
@@ -1070,16 +1070,16 @@ CCaptureDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     {0, 0}};
                 TwoWords* pid = ids;
 
-                memset(&ti, 0, sizeof(TOOLINFO));
-                ti.cbSize = sizeof(TOOLINFO);
+                memset(&ti, 0, sizeof(ti));
+                ti.cbSize = sizeof(ti);
                 ti.uFlags = TTF_IDISHWND;
                 ti.hwnd = HWindow;
                 ti.hinst = HLanguage;
                 do
                 {
                     ti.uId = (UINT_PTR)GetDlgItem(HWindow, pid[0][0]);
-                    ti.lpszText = (LPTSTR)pid[0][1];
-                    SendMessage(G.hTTWnd, TTM_ADDTOOL, 0, (LPARAM)&ti);
+                    ti.lpszText = (LPWSTR)pid[0][1]; // a text of the language module by its number
+                    SendMessage(G.hTTWnd, TTM_ADDTOOLW, 0, (LPARAM)&ti);
                 } while ((++pid)[0][0]);
                 G.hHook = SetWindowsHookEx(WH_GETMESSAGE, GetMsgProc, NULL, GetCurrentThreadId());
             }
@@ -1319,12 +1319,12 @@ void CExifDialog::InitListView()
     lvc.mask = LVCF_TEXT | LVCF_SUBITEM;
     lvc.pszText = buff;
     lvc.iSubItem = 0;
-    _tcscpy(buff, LoadStr(IDS_EXIF_TAG));
-    ListView_InsertColumn(HListView, 0, &lvc);
+    _tcscpy(buff, LoadStrU8(IDS_EXIF_TAG));
+    SalListViewInsertColumnU8(HListView, 0, &lvc);
 
     lvc.iSubItem = 1;
-    _tcscpy(buff, LoadStr(IDS_EXIF_VALUE));
-    ListView_InsertColumn(HListView, 1, &lvc);
+    _tcscpy(buff, LoadStrU8(IDS_EXIF_VALUE));
+    SalListViewInsertColumnU8(HListView, 1, &lvc);
 }
 
 int CExifDialog::GetHighlightIndex(DWORD tag)
@@ -1393,8 +1393,8 @@ void CExifDialog::FillListView()
                 lvi.iItem = index;
                 lvi.iSubItem = 0;
                 lvi.lParam = i;
-                ListView_InsertItem(HListView, &lvi);
-                ListView_SetItemTextA(HListView, index, 0, item->TagTitle);
+                SalListViewInsertItemU8(HListView, &lvi);
+                SalListViewSetItemTextU8(HListView, index, 0, item->TagTitle);
                 if ((item->Tag >= EXIF_TAG_XP_TITLE) && (item->Tag <= EXIF_TAG_XP_SUBJECT))
                 {
                     wchar_t translW[1024];
@@ -1414,7 +1414,7 @@ void CExifDialog::FillListView()
                 }
                 else
                 {
-                    ListView_SetItemTextA(HListView, index, 1, item->Value);
+                    SalListViewSetItemTextU8(HListView, index, 1, item->Value);
                 }
 
                 if (lvi.lParam == lastIndex)
@@ -1767,7 +1767,7 @@ CExifDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     int index = (int)GetFocusedItemLParam();
                     if (index >= 0 && index < Items.Count)
                     {
-                        SetDlgItemTextA(HWindow, IDC_IMGEXIF_INFO, Items[index].TagDescription);
+                        SalSetDlgItemTextU8(HWindow, IDC_IMGEXIF_INFO, Items[index].TagDescription);
                         BOOL highlighted = GetHighlightIndex(Items[index].Tag) != -1;
                         CheckDlgButton(HWindow, IDC_IMGEXIF_HIGHLIGHT, highlighted ? BST_CHECKED : BST_UNCHECKED);
                     }
@@ -1903,7 +1903,7 @@ void CCopyToDlg::Validate(CTransferInfo& ti)
             SplU8CopyTrunc(errBuf, _countof(errBuf), LoadStrU8(IDS_SPECIFYPATH)); // provide a more intuitive message for an empty string
         else
             SalamanderGeneral->GetGFNErrorTextU8(errTextID, errBuf, _countof(errBuf));
-        SalamanderGeneral->SalMessageBox(HWindow, errBuf, LoadStr(IDS_ERRORTITLE),
+        SalamanderGeneral->SalMessageBox(HWindow, errBuf, LoadStrU8(IDS_ERRORTITLE),
                                          MB_OK | MB_ICONEXCLAMATION);
         ti.ErrorOn(COPYTO_EL_ID[line]);
     }
@@ -1992,7 +1992,7 @@ CCopyToDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 }
                 // the caption is the field's text, the comment IDS_SELECTTARGETDIR (as before)
                 WCHAR* titleW = SplU8ToWAlloc(cur != NULL ? cur : "");
-                WCHAR* commentW = SplFileDlgDetail::CodePageToWAlloc(LoadStr(IDS_SELECTTARGETDIR));
+                WCHAR* commentW = SplFileDlgDetail::CodePageToWAlloc(LoadStrU8(IDS_SELECTTARGETDIR));
                 CSalMaxPathBuffer path; // feature 545: a folder of any length
                 if (path.Get() != NULL && SplBrowseForFolderU8(HWindow, HWindow, titleW, commentW, path.Get(), path.Size(), FALSE, cur))
                 {

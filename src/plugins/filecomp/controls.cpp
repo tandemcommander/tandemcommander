@@ -241,7 +241,7 @@ CFileHeaderWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             lstrcpynA(narrow, Text, _countof(narrow));
 #pragma warning(suppress : 4995) // code-page call: only draws a header text whose UTF-8 conversion failed, names no file (feature 069)
             PathCompactPathA(dc, narrow, r.right - r.left);
-            DrawTextA(dc, narrow, -1, &r, /*DT_PATH_ELLIPSIS | */ DT_SINGLELINE | DT_NOPREFIX);
+            SalDrawTextU8(dc, narrow, -1, &r, /*DT_PATH_ELLIPSIS | */ DT_SINGLELINE | DT_NOPREFIX);
         }
         SetBkColor(dc, oldBkColor);
         SetTextColor(dc, oldTexColor);
@@ -315,7 +315,7 @@ CSplitBarWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         sprintf(buf, "%.1f %%", SplitProp * 100);
         SG->PointToLocalDecimalSeparator(buf, _countof(buf));
         // encoding-check: allow utf8-to-legacy-sink - digits, '%' and the locale decimal separator, ASCII ',' or '.' unless the user sets another decimal symbol - latent, deferred like the core's twin (067, ledger L06) (255)
-        SetWindowText(ToolTip->HWindow, buf);
+        SalSetWindowTextU8(ToolTip->HWindow, buf);
 
         POINT p;
         if (sbVertical == Type)
@@ -452,7 +452,7 @@ CSplitBarWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 sprintf(buf, "%.1f %%", SplitProp * 100);
                 SG->PointToLocalDecimalSeparator(buf, _countof(buf));
                 // encoding-check: allow utf8-to-legacy-sink - digits, '%' and the locale decimal separator, ASCII ',' or '.' unless the user sets another decimal symbol - latent, deferred like the core's twin (067, ledger L06) (255)
-                SetWindowText(ToolTip->HWindow, buf);
+                SalSetWindowTextU8(ToolTip->HWindow, buf);
             }
 
             if (sbVertical == Type)
@@ -530,7 +530,7 @@ CToolTipWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         HDC hdc = GetDC(NULL);
         HFONT oldFont = (HFONT)SelectObject(hdc, EnvFont);
         SIZE s;
-        GetTextExtentPoint32(hdc, Text, int(strlen(Text)), &s);
+        SalGetTextExtentPoint32U8(hdc, Text, int(strlen(Text)), &s);
         SelectObject(hdc, oldFont);
         ReleaseDC(NULL, hdc);
 
@@ -550,7 +550,7 @@ CToolTipWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         HFONT hOldFont = (HFONT)SelectObject(hDC, EnvFont);
         COLORREF oldTextColor = SetTextColor(hDC, SG->GetThemeSysColor(COLOR_INFOTEXT));
         COLORREF oldBkColor = SetBkColor(hDC, SG->GetThemeSysColor(COLOR_INFOBK));
-        ExtTextOut(hDC, 2, 1, ETO_OPAQUE, &r, Text, TextLen, NULL);
+        SalExtTextOutU8(hDC, 2, 1, ETO_OPAQUE, &r, Text, TextLen);
         SetBkColor(hDC, oldBkColor);
         SetTextColor(hDC, oldTextColor);
         SelectObject(hDC, hOldFont);
@@ -575,7 +575,7 @@ CToolTipWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         HDC hdc = GetDC(NULL);
         HFONT oldFont = (HFONT)SelectObject(hdc, EnvFont);
         SIZE s;
-        GetTextExtentPoint32(hdc, Text, int(strlen(Text)), &s);
+        SalGetTextExtentPoint32U8(hdc, Text, int(strlen(Text)), &s);
         SelectObject(hdc, oldFont);
         ReleaseDC(NULL, hdc);
 
@@ -897,14 +897,14 @@ BOOL CRebar::InsertBand(UINT uIndex, LPREBARBANDINFO lprbbi)
         HDC hdc = GetDC(NULL);
         HFONT oldFont = (HFONT)SelectObject(hdc, EnvFont);
         SIZE s;
-        GetTextExtentPoint32(hdc, buffer, int(strlen(buffer)), &s);
+        SalGetTextExtentPoint32U8(hdc, buffer, int(strlen(buffer)), &s);
         SelectObject(hdc, oldFont);
         ReleaseDC(NULL, hdc);
 
         lprbbi->fMask |= RBBIM_HEADERSIZE;
         lprbbi->cxHeader = s.cx + 13;
     }
-    return SendMessage(HWindow, RB_INSERTBAND, (WPARAM)uIndex, (LPARAM)lprbbi) != 0;
+    return SalRebarBandMsgU8(HWindow, RB_INSERTBANDW, (WPARAM)uIndex, lprbbi) != 0;
 }
 
 BOOL CRebar::GetBandParams(UINT id, CBandParams* params)
@@ -916,10 +916,10 @@ BOOL CRebar::GetBandParams(UINT id, CBandParams* params)
         TRACE_E("RB_IDTOINDEX failed");
         return FALSE;
     }
-    REBARBANDINFO rbbi;
-    rbbi.cbSize = sizeof(REBARBANDINFO);
+    REBARBANDINFOW rbbi;
+    rbbi.cbSize = sizeof(REBARBANDINFOW);
     rbbi.fMask = RBBIM_SIZE | RBBIM_STYLE;
-    if (!SendMessage(HWindow, RB_GETBANDINFO, index, (LPARAM)&rbbi))
+    if (!SendMessage(HWindow, RB_GETBANDINFOW, index, (LPARAM)&rbbi))
     {
         TRACE_E("RB_GETBANDINFO failed");
         return FALSE;
@@ -948,10 +948,10 @@ BOOL CRebar::SetBandParams(UINT id, CBandParams* params)
         }
         index = params->Index;
     }
-    REBARBANDINFO rbbi;
-    rbbi.cbSize = sizeof(REBARBANDINFO);
+    REBARBANDINFOW rbbi;
+    rbbi.cbSize = sizeof(REBARBANDINFOW);
     rbbi.fMask = RBBIM_STYLE;
-    if (!SendMessage(HWindow, RB_GETBANDINFO, index, (LPARAM)&rbbi))
+    if (!SendMessage(HWindow, RB_GETBANDINFOW, index, (LPARAM)&rbbi))
     {
         TRACE_E("RB_GETBANDINFO failed");
         return FALSE;
@@ -959,7 +959,7 @@ BOOL CRebar::SetBandParams(UINT id, CBandParams* params)
     rbbi.fMask |= RBBIM_SIZE;
     rbbi.fStyle = (rbbi.fStyle & ~RBBS_BREAK) | params->Style;
     rbbi.cx = params->Width;
-    if (!SendMessage(HWindow, RB_SETBANDINFO, index, (LPARAM)&rbbi))
+    if (!SendMessage(HWindow, RB_SETBANDINFOW, index, (LPARAM)&rbbi))
     {
         TRACE_E("RB_SETBANDINFO failed");
         return FALSE;
@@ -981,14 +981,14 @@ CRebar::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         int i;
         for (i = 0; i < bandCount; i++)
         {
-            char text[512];
+            WCHAR text[512];
             *text = 0;
-            REBARBANDINFO rbbi;
-            rbbi.cbSize = sizeof(REBARBANDINFO);
+            REBARBANDINFOW rbbi;
+            rbbi.cbSize = sizeof(REBARBANDINFOW);
             rbbi.fMask = RBBIM_TEXT | RBBIM_HEADERSIZE;
             rbbi.lpText = text;
             rbbi.cch = 512;
-            SendMessage(HWindow, RB_GETBANDINFO, i, (LPARAM)&rbbi);
+            SendMessage(HWindow, RB_GETBANDINFOW, i, (LPARAM)&rbbi);
 
             if (*text)
             {
@@ -1010,7 +1010,7 @@ CRebar::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 HFONT oldFont = (HFONT)SelectObject(hdc, (HFONT)EnvFont);
                 SetBkColor(hdc, SG->GetThemeSysColor(COLOR_BTNFACE));
                 SetTextColor(hdc, SG->GetThemeSysColor(COLOR_BTNTEXT)); // feature 427: light in Dark
-                DrawText(hdc, text, -1, &r, DT_SINGLELINE | DT_TOP);
+                DrawTextW(hdc, text, -1, &r, DT_SINGLELINE | DT_TOP);
 
                 // line under the text
                 r.top += EnvFontHeight;

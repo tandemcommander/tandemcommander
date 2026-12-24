@@ -122,16 +122,16 @@ BOOL FileError(HWND parent, const char* fileName, int error,
     if (retry)
     {
         if (skip)
-            ret = SG->DialogError(parent, BUTTONS_RETRYSKIPCANCEL, fileName, buffer, LoadStr(title));
+            ret = SG->DialogError(parent, BUTTONS_RETRYSKIPCANCEL, fileName, buffer, LoadStrU8(title));
         else
-            ret = SG->DialogError(parent, BUTTONS_RETRYCANCEL, fileName, buffer, LoadStr(title));
+            ret = SG->DialogError(parent, BUTTONS_RETRYCANCEL, fileName, buffer, LoadStrU8(title));
     }
     else
     {
         if (skip)
-            ret = SG->DialogError(parent, BUTTONS_SKIPCANCEL, fileName, buffer, LoadStr(title));
+            ret = SG->DialogError(parent, BUTTONS_SKIPCANCEL, fileName, buffer, LoadStrU8(title));
         else
-            ret = SG->DialogError(parent, BUTTONS_OK, fileName, buffer, LoadStr(title));
+            ret = SG->DialogError(parent, BUTTONS_OK, fileName, buffer, LoadStrU8(title));
     }
 
     switch (ret)
@@ -208,7 +208,7 @@ void SetWindowTextU8(HWND hWnd, const char* text)
     if (w != NULL)
         SetWindowTextW(hWnd, w);
     else
-        SetWindowTextA(hWnd, text != NULL ? text : ""); // not UTF-8: code-page text
+        SalSetWindowTextU8(hWnd, text != NULL ? text : ""); // not UTF-8: code-page text
     free(w);
 }
 
@@ -374,10 +374,7 @@ char* GetFileData(const char* file, char* buffer)
     free(wFile);
     if (h == INVALID_HANDLE_VALUE)
     {
-        if (!FormatMessage(FORMAT_MESSAGE_FROM_SYSTEM |
-                               FORMAT_MESSAGE_IGNORE_INSERTS,
-                           NULL, GetLastError(),
-                           MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT), buffer, 100, NULL))
+        if (!SalSystemErrorTextU8(GetLastError(), buffer, 100))
             buffer[0] = 0;
     }
     else
@@ -389,12 +386,12 @@ char* GetFileData(const char* file, char* buffer)
 
         char number[50];
         char date[50], time[50];
-        if (GetTimeFormat(LOCALE_USER_DEFAULT, 0, &st, NULL, time, 50) == 0)
+        if (SalGetTimeFormatU8(LOCALE_USER_DEFAULT, 0, &st, NULL, time, 50) == 0)
             sprintf(time, "%u:%02u:%02u", st.wHour, st.wMinute, st.wSecond);
-        if (GetDateFormat(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &st, NULL, date, 50) == 0)
+        if (SalGetDateFormatU8(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &st, NULL, date, 50) == 0)
             sprintf(date, "%u.%u.%u", st.wDay, st.wMonth, st.wYear);
         if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)
-            strcpy(number, LoadStr(IDS_DIRTEXT));
+            strcpy(number, LoadStrU8(IDS_DIRTEXT));
         else
         {
             CQuadWord s(fd.nFileSizeLow, fd.nFileSizeHigh);
@@ -481,9 +478,9 @@ BOOL FileOverwrite(HWND parent, const char* fileName1, const char* fileData1,
 
     int ret;
     if (skip)
-        ret = SG->DialogQuestion(parent, BUTTONS_YESALLSKIPCANCEL, fileName1, LoadStr(shquestion), LoadStr(shtitle));
+        ret = SG->DialogQuestion(parent, BUTTONS_YESALLSKIPCANCEL, fileName1, LoadStrU8(shquestion), LoadStrU8(shtitle));
     else
-        ret = SG->DialogQuestion(parent, BUTTONS_YESNOCANCEL, fileName1, LoadStr(shquestion), LoadStr(shtitle));
+        ret = SG->DialogQuestion(parent, BUTTONS_YESNOCANCEL, fileName1, LoadStrU8(shquestion), LoadStrU8(shtitle));
 
     switch (ret)
     {
@@ -568,7 +565,7 @@ CreateVarStrHelpMenu(CVarStrHelpMenuItem* helpMenu, int& id)
             mii.Type = MNTT_IT;
             mii.ID = id++;
             mii.SubMenu = helpMenu[i].SubMenu ? CreateVarStrHelpMenu(helpMenu[i].SubMenu, id) : NULL;
-            mii.String = LoadStr(helpMenu[i].MenuItemStringID);
+            mii.String = (char*)LoadStrU8(helpMenu[i].MenuItemStringID);
             mii.CustomData = (ULONG_PTR)&helpMenu[i];
         }
         ret->InsertItem(i, TRUE, &mii);

@@ -138,6 +138,7 @@ BOOL CMainWindow::Init()
         TRACE_E("CreateToolbarEx has failed; last error: " << GetLastError());
         return FALSE;
     }
+    SendMessage(HToolbar, TB_SETUNICODEFORMAT, TRUE, 0); // feature 546: it asks for UTF-16 tool tips
 
     ComboBox = new CComboBox();
     if (!ComboBox)
@@ -231,7 +232,7 @@ BOOL CMainWindow::Init()
 
     rbbi.fMask = RBBIM_STYLE | RBBIM_CHILD | RBBIM_CHILDSIZE |
                  RBBIM_SIZE | RBBIM_ID | RBBIM_TEXT;
-    rbbi.lpText = LoadStr(IDS_DIFFERENCES);
+    rbbi.lpText = (char*)LoadStrU8(IDS_DIFFERENCES);
     rbbi.hwndChild = ComboBox->HWindow;
     rbbi.wID = IDC_DIFFLIST;
     rbbi.cxMinChild = LOWORD(GetDialogBaseUnits()) * 4;
@@ -282,7 +283,7 @@ BOOL CMainWindow::Init()
     }
 
     // create the file view windows
-    LeftFileViewHWnd = CreateWindowEx(WS_EX_STATICEDGE,
+    LeftFileViewHWnd = SalCreateWindowExU8(WS_EX_STATICEDGE,
                                       FILEVIEWWINDOW_CLASSNAME,
                                       "",
                                       WS_VISIBLE | WS_CHILD | WS_VSCROLL | WS_HSCROLL,
@@ -297,7 +298,7 @@ BOOL CMainWindow::Init()
         return FALSE;
     }
 
-    RightFileViewHWnd = CreateWindowEx(WS_EX_STATICEDGE,
+    RightFileViewHWnd = SalCreateWindowExU8(WS_EX_STATICEDGE,
                                        FILEVIEWWINDOW_CLASSNAME,
                                        "",
                                        WS_VISIBLE | WS_CHILD | WS_VSCROLL | WS_HSCROLL,
@@ -395,13 +396,13 @@ void CMainWindow::ApplyRebarColors(BOOL resetInDefault)
     int bands = (int)SendMessage(Rebar->HWindow, RB_GETBANDCOUNT, 0, 0);
     for (int i = 0; i < bands; i++)
     {
-        REBARBANDINFO rbbi;
+        REBARBANDINFOW rbbi;
         memset(&rbbi, 0, sizeof(rbbi));
-        rbbi.cbSize = sizeof(REBARBANDINFO);
+        rbbi.cbSize = sizeof(REBARBANDINFOW);
         rbbi.fMask = RBBIM_COLORS;
         rbbi.clrFore = dark ? SG->GetThemeSysColor(COLOR_BTNTEXT) : CLR_DEFAULT;
         rbbi.clrBack = dark ? SG->GetThemeSysColor(COLOR_BTNFACE) : CLR_DEFAULT;
-        SendMessage(Rebar->HWindow, RB_SETBANDINFO, i, (LPARAM)&rbbi);
+        SendMessage(Rebar->HWindow, RB_SETBANDINFOW, i, (LPARAM)&rbbi);
     }
     InvalidateRect(Rebar->HWindow, NULL, TRUE);
 }
@@ -565,11 +566,11 @@ void CMainWindow::SelectDifference(int i, int cmd, BOOL setSel, BOOL center)
                 OutOfRange = TRUE;
                 char buf1[32];
                 char buf2[32];
-                char report[200], fmt[128];
-                SG->ExpandPluralString(fmt, sizeof(fmt), LoadStr(IDS_BINREPORT2), 1, &CQuadWord().SetUI64(length));
+                char report[500], fmt[400];
+                SG->ExpandPluralString(fmt, sizeof(fmt), LoadStrU8(IDS_BINREPORT2), 1, &CQuadWord().SetUI64(length));
                 sprintf(report, fmt, _ui64toa(length, buf1, 10),
                         QWord2Ascii(offset, buf2, FileView[fviLeft]->GetLineNumDigits()));
-                SendMessage(ComboBox->HWindow, WM_SETTEXT, 0, (WPARAM)report);
+                SalSendTextU8(ComboBox->HWindow, WM_SETTEXT, 0, report);
                 SendMessage(GetWindow(ComboBox->HWindow, GW_CHILD), EM_SETSEL, 0, -1);
             }
             else
@@ -697,8 +698,8 @@ void CMainWindow::UpdateToolbarButtons(DWORD flags)
             CheckMenuItem(menu, CM_VIEW_HORIZONTAL, bHorizontalView ? (MF_BYCOMMAND | MF_CHECKED) : (MF_BYCOMMAND | MF_UNCHECKED));
             if (bHorizontalView)
             {
-                ModifyMenu(menu, CM_MAXLEFTVIEW, MF_BYCOMMAND | MF_STRING, CM_MAXLEFTVIEW, LoadStr(IDS_MAXTOPVIEW));
-                ModifyMenu(menu, CM_MAXRIGHTVIEW, MF_BYCOMMAND | MF_STRING, CM_MAXRIGHTVIEW, LoadStr(IDS_MAXBOTTOMVIEW));
+                SalModifyMenuU8(menu, CM_MAXLEFTVIEW, MF_BYCOMMAND | MF_STRING, CM_MAXLEFTVIEW, LoadStrU8(IDS_MAXTOPVIEW));
+                SalModifyMenuU8(menu, CM_MAXRIGHTVIEW, MF_BYCOMMAND | MF_STRING, CM_MAXRIGHTVIEW, LoadStrU8(IDS_MAXBOTTOMVIEW));
                 FcDarkMenuSync(HWindow); // feature 512: ModifyMenu gave the two items the native type back
             }
             EnableMenuItem(menu, CM_RECOMPARE, MF_BYCOMMAND | MF_ENABLED);
@@ -1378,8 +1379,8 @@ CMainWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
             SplitBar->SetType(bHoriz ? sbHorizontal : sbVertical);
             CheckMenuItem(hMenu, CM_VIEW_HORIZONTAL, MF_BYCOMMAND | (bHoriz ? MF_CHECKED : MF_UNCHECKED));
-            ModifyMenu(hMenu, CM_MAXLEFTVIEW, MF_BYCOMMAND | MF_STRING, CM_MAXLEFTVIEW, LoadStr(bHoriz ? IDS_MAXTOPVIEW : IDS_MAXLEFTVIEW));
-            ModifyMenu(hMenu, CM_MAXRIGHTVIEW, MF_BYCOMMAND | MF_STRING, CM_MAXRIGHTVIEW, LoadStr(bHoriz ? IDS_MAXBOTTOMVIEW : IDS_MAXRIGHTVIEW));
+            SalModifyMenuU8(hMenu, CM_MAXLEFTVIEW, MF_BYCOMMAND | MF_STRING, CM_MAXLEFTVIEW, LoadStrU8(bHoriz ? IDS_MAXTOPVIEW : IDS_MAXLEFTVIEW));
+            SalModifyMenuU8(hMenu, CM_MAXRIGHTVIEW, MF_BYCOMMAND | MF_STRING, CM_MAXRIGHTVIEW, LoadStrU8(bHoriz ? IDS_MAXBOTTOMVIEW : IDS_MAXRIGHTVIEW));
             FcDarkMenuSync(HWindow); // feature 512: ModifyMenu gave the two items the native type back
             LayoutChilds();
             return 0;
@@ -1517,7 +1518,7 @@ CMainWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 if (OptionsChanged)
                 {
                     // ask whether the user wants to apply the new options
-                    int ret = SG->SalMessageBox(HWindow, LoadStr(IDS_OPTIONSCHANGED), LoadStr(IDS_PLUGINNAME),
+                    int ret = SG->SalMessageBox(HWindow, LoadStrU8(IDS_OPTIONSCHANGED), LoadStrU8(IDS_PLUGINNAME),
                                                 MB_YESNOCANCEL | MB_ICONQUESTION | MB_DEFBUTTON2);
                     switch (ret)
                     {
@@ -1559,10 +1560,10 @@ CMainWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 {
                     if (cancel)
                     {
-                        SG->SalMessageBox(HWindow, LoadStr(IDS_CANCELED), LoadStr(IDS_PLUGINNAME), MB_ICONINFORMATION);
+                        SG->SalMessageBox(HWindow, LoadStrU8(IDS_CANCELED), LoadStrU8(IDS_PLUGINNAME), MB_ICONINFORMATION);
                     }
                     SendMessage(ComboBox->HWindow, CB_RESETCONTENT, 0, 0);
-                    SetWindowText(HWindow, LoadStr(IDS_PLUGINNAME));
+                    SalSetWindowTextU8(HWindow, LoadStrU8(IDS_PLUGINNAME));
                 }
                 SetWait(FALSE);
             }
@@ -1702,11 +1703,11 @@ CMainWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
             ResetComboBox();
 
-            SetWindowText(HWindow, LoadStr(IDS_PLUGINNAME));
+            SalSetWindowTextU8(HWindow, LoadStrU8(IDS_PLUGINNAME));
 
             UpdateToolbarButtons(UTB_ALL);
 
-            if (SG->SalMessageBox(HWindow, LoadStr(IDS_CLOSEDIFF), LoadStr(IDS_PLUGINNAME),
+            if (SG->SalMessageBox(HWindow, LoadStrU8(IDS_CLOSEDIFF), LoadStrU8(IDS_PLUGINNAME),
                                   MB_YESNOCANCEL | MB_ICONQUESTION) == IDYES)
             {
                 PostMessage(HWindow, WM_COMMAND, CM_EXIT, 0);
@@ -1961,30 +1962,37 @@ CMainWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         {
             switch (pnmh->code)
             {
-            case TTN_GETDISPINFO:
+            case TTN_GETDISPINFOW:
             {
-                LPNMTTDISPINFO lpnmtdi = (LPNMTTDISPINFO)lParam;
+                LPNMTTDISPINFOW lpnmtdi = (LPNMTTDISPINFOW)lParam;
+                int textID = 0;
 
                 switch (wParam)
                 {
                 case CM_COPY:
-                    lpnmtdi->lpszText = LoadStr(IDS_COPYCLIP);
+                    textID = IDS_COPYCLIP;
                     break;
                 case CM_RECOMPARE:
-                    lpnmtdi->lpszText = LoadStr(IDS_RECOMPARE);
+                    textID = IDS_RECOMPARE;
                     break;
                 case CM_FIRSTDIFF:
-                    lpnmtdi->lpszText = LoadStr(IDS_FIRSTDIFF);
+                    textID = IDS_FIRSTDIFF;
                     break;
                 case CM_PREVDIFF:
-                    lpnmtdi->lpszText = LoadStr(IDS_PREVDIFF);
+                    textID = IDS_PREVDIFF;
                     break;
                 case CM_NEXTDIFF:
-                    lpnmtdi->lpszText = LoadStr(IDS_NEXTDIFF);
+                    textID = IDS_NEXTDIFF;
                     break;
                 case CM_LASTDIFF:
-                    lpnmtdi->lpszText = LoadStr(IDS_LASTDIFF);
+                    textID = IDS_LASTDIFF;
                     break;
+                }
+                if (textID != 0) // (the text is copied: a tool tip reads it after this message)
+                {
+                    static WCHAR tipW[200]; // the tool tips of the main thread's windows are shown one at a time
+                    lstrcpynW(tipW, SG->LoadStrW(HLanguage, textID), _countof(tipW));
+                    lpnmtdi->lpszText = tipW;
                 }
 
                 return 0;
@@ -2155,8 +2163,8 @@ CMainWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
                 if ((FirstCompare || !Recompare) && CalculatingDetailedDifferences)
                 {
-                    if (SG->SalMessageBox(HWindow, LoadStr(IDS_DETAILCANCEL),
-                                          LoadStr(IDS_PLUGINNAME), MB_YESNOCANCEL) == IDYES)
+                    if (SG->SalMessageBox(HWindow, LoadStrU8(IDS_DETAILCANCEL),
+                                          LoadStrU8(IDS_PLUGINNAME), MB_YESNOCANCEL) == IDYES)
                     {
                         // turn off DetailedDifferences
                         DetailedDifferences = FALSE;
@@ -2422,7 +2430,7 @@ CMainWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             }
             // feature 102: the whole text is UTF-8 (the code-page "close?" question appended to
             // a UTF-8 name made an invalid mix shown through the code page)
-            if (SG->SalMessageBox(HWindow, message, LoadStr(IDS_PLUGINNAME), type) == IDYES)
+            if (SG->SalMessageBox(HWindow, message, LoadStrU8(IDS_PLUGINNAME), type) == IDYES)
                 PostMessage(HWindow, WM_COMMAND, CM_EXIT, 0);
         }
         free(messageAlloc);
@@ -2447,7 +2455,7 @@ CMainWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             //        }
             //        else
             //        {
-            //          _stprintf(buf, LoadStr(IDS_MAINWNDHEADERCOMPUTING2),
+            //          _stprintf(buf, LoadStrU8(IDS_MAINWNDHEADERCOMPUTING2),
             //            SG->SalPathFindFileName(Path1), SG->SalPathFindFileName(Path2));
             //        }
         }
@@ -2457,7 +2465,7 @@ CMainWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             free(buf);
         }
         else
-            SetWindowText(HWindow, LoadStr(IDS_PLUGINNAME));
+            SalSetWindowTextU8(HWindow, LoadStrU8(IDS_PLUGINNAME));
 
         if ((wParam != WN_TEXT_FILES_DIFFER) && (wParam != WN_UNICODE_FILES_DIFFER) && (wParam != WN_BINARY_FILES_DIFFER))
         {
@@ -2511,7 +2519,7 @@ CMainWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     return 0;
 
                 bOptionsChangedBeingHandled = TRUE;
-                int ret = SG->SalMessageBox(HWindow, LoadStr(IDS_OPTIONSCHANGED), LoadStr(IDS_PLUGINNAME),
+                int ret = SG->SalMessageBox(HWindow, LoadStrU8(IDS_OPTIONSCHANGED), LoadStrU8(IDS_PLUGINNAME),
                                             MB_YESNO | MSGBOXEX_ESCAPEENABLED | MB_ICONQUESTION);
                 bOptionsChangedBeingHandled = FALSE;
                 if (ret == IDYES)
@@ -2543,10 +2551,10 @@ CMainWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                         {
                             if (cancel)
                             {
-                                SG->SalMessageBox(HWindow, LoadStr(IDS_CANCELED), LoadStr(IDS_PLUGINNAME), MB_ICONINFORMATION);
+                                SG->SalMessageBox(HWindow, LoadStrU8(IDS_CANCELED), LoadStrU8(IDS_PLUGINNAME), MB_ICONINFORMATION);
                             }
                             SendMessage(ComboBox->HWindow, CB_RESETCONTENT, 0, 0);
-                            SetWindowText(HWindow, LoadStr(IDS_PLUGINNAME));
+                            SalSetWindowTextU8(HWindow, LoadStrU8(IDS_PLUGINNAME));
                         }
                         SetWait(FALSE);
                     }

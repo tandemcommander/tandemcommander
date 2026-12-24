@@ -1179,7 +1179,7 @@ void CFTPWorker::HandleEvent(CFTPWorkerEvent event, char* reply, int replySize, 
         {
             if (event == fweNewLoginParams)
             {
-                Logs.LogMessage(LogUID, LoadStr(IDS_WORKERLOGPARCHANGED), -1);
+                Logs.LogMessage(LogUID, LoadStrU8(IDS_WORKERLOGPARCHANGED), -1);
                 ErrorDescr[0] = 0; // do not report the error from this point on (the user is trying to fix it)
                 if (UnverifiedCertificate != NULL)
                     UnverifiedCertificate->Release();
@@ -1275,7 +1275,7 @@ void CFTPWorker::HandleEvent(CFTPWorkerEvent event, char* reply, int replySize, 
 
         if (sendQuitCmd) // we are not handing the socket from the worker back to the panel; send "QUIT"
         {
-            Logs.LogMessage(logUID, LoadStr(IDS_LOGMSGDISCONNECT), -1, TRUE);
+            Logs.LogMessage(logUID, LoadStrU8(IDS_LOGMSGDISCONNECT), -1, TRUE);
 
             PrepareFTPCommand(NULL, buf, FTP_CMDBUF_SIZE, errBuf, 50 + FTP_MAX_PATH, ftpcmdQuit, &cmdLen); // cannot report an error
             sendCmd = TRUE;

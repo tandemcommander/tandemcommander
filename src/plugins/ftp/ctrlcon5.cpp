@@ -118,7 +118,7 @@ void CControlConnectionSocket::DownloadOneFile(HWND parent, const char* fileName
                         // feature 134: UTF-8 template, the path is UTF-8, the reply (any encoding) made UTF-8
                         _snprintf_s(errBuf, _TRUNCATE, LoadStrU8(IDS_CHANGEWORKPATHERROR), CFTPShownPath(workPath).Text, CFTPU8Piece(replyBuf).Text);
                         SplU8TrimTornTail(errBuf);
-                        SalamanderGeneral->SalMessageBox(parent, errBuf, LoadStr(IDS_FTPERRORTITLE),
+                        SalamanderGeneral->SalMessageBox(parent, errBuf, LoadStrU8(IDS_FTPERRORTITLE),
                                                          MB_OK | MB_ICONEXCLAMATION);
                         ok = FALSE;
                     }
@@ -148,7 +148,7 @@ void CControlConnectionSocket::DownloadOneFile(HWND parent, const char* fileName
                             UsePassiveMode = usePassiveModeAux = FALSE; // we will try again in the active mode (PORT)
                             HANDLES(LeaveCriticalSection(&SocketCritSect));
 
-                            Logs.LogMessage(logUID, LoadStr(IDS_LOGMSGPASVNOTSUPPORTED), -1);
+                            Logs.LogMessage(logUID, LoadStrU8(IDS_LOGMSGPASVNOTSUPPORTED), -1);
                         }
                     }
                     else // error -> connection closed
@@ -314,7 +314,7 @@ void CControlConnectionSocket::DownloadOneFile(HWND parent, const char* fileName
                                         sslReuseErr)
                                     {                                                                       // we need to reconnect
                                         CloseControlConnection(parent);                                     // close the current control connection
-                                        lstrcpyn(retryMsgBuf, LoadStr(IDS_ERRDATACONSSLCONNECTERROR), 300); // set the error text for the reconnect wait dialog
+                                        lstrcpyn(retryMsgBuf, LoadStrU8(IDS_ERRDATACONSSLCONNECTERROR), 300); // set the error text for the reconnect wait dialog
                                         retryMsgAux = retryMsgBuf;
                                         sslErrReconnect = TRUE;
                                         run = TRUE;
@@ -345,11 +345,11 @@ void CControlConnectionSocket::DownloadOneFile(HWND parent, const char* fileName
                                                 tgtFileError = TRUE;
                                             }
                                             if (sslErrorOccured != SSLCONERR_NOERROR || decomprErrorOccured)
-                                                lstrcpyn(replyBuf, LoadStr(decomprErrorOccured ? IDS_ERRDATACONDECOMPRERROR : IDS_ERRDATACONSSLCONNECTERROR), 700);
+                                                lstrcpyn(replyBuf, LoadStrU8(decomprErrorOccured ? IDS_ERRDATACONDECOMPRERROR : IDS_ERRDATACONSSLCONNECTERROR), 700);
                                             else
                                             {
                                                 if (noDataTrTimeout)
-                                                    lstrcpyn(replyBuf, LoadStr(IDS_ERRDATACONNODATATRTIMEOUT), 700);
+                                                    lstrcpyn(replyBuf, LoadStrU8(IDS_ERRDATACONNODATATRTIMEOUT), 700);
                                                 else
                                                 {
                                                     if (netErr != NO_ERROR)
@@ -364,12 +364,12 @@ void CControlConnectionSocket::DownloadOneFile(HWND parent, const char* fileName
                                                     else
                                                     {
                                                         if (userIface.GetDatConCancelled())
-                                                            lstrcpyn(replyBuf, LoadStr(IDS_ERRDATACONNOTOPENED), 700);
+                                                            lstrcpyn(replyBuf, LoadStrU8(IDS_ERRDATACONNOTOPENED), 700);
                                                         else
                                                         {
-                                                            /*if (decomprMissingStreamEnd) lstrcpyn(replyBuf, LoadStr(IDS_ERRDATACONDECOMPRERROR), 700);
+                                                            /*if (decomprMissingStreamEnd) lstrcpyn(replyBuf, LoadStrU8(IDS_ERRDATACONDECOMPRERROR), 700);
                               else*/
-                                                            lstrcpyn(replyBuf, LoadStr(IDS_UNKNOWNERROR), 700);
+                                                            lstrcpyn(replyBuf, LoadStrU8(IDS_UNKNOWNERROR), 700);
                                                         }
                                                     }
                                                 }
@@ -378,7 +378,7 @@ void CControlConnectionSocket::DownloadOneFile(HWND parent, const char* fileName
                                         _snprintf_s(errBuf + len, _countof(errBuf) - len, _TRUNCATE, LoadStrU8(useSuffixResID), CFTPU8Piece(replyBuf).Text);
                                         SplU8TrimTornTail(errBuf);
                                         SalamanderGeneral->SalMessageBox(parent, errBuf,
-                                                                         LoadStr(IDS_FTPERRORTITLE),
+                                                                         LoadStrU8(IDS_FTPERRORTITLE),
                                                                          MB_OK | MB_ICONEXCLAMATION);
                                     }
                                 }
@@ -456,11 +456,11 @@ void CControlConnectionSocket::DownloadOneFile(HWND parent, const char* fileName
                                     if (err != NO_ERROR)
                                         FTPGetErrorText(err, replyBuf, 700);
                                     else
-                                        lstrcpyn(replyBuf, LoadStr(IDS_UNKNOWNERROR), 700);
+                                        lstrcpyn(replyBuf, LoadStrU8(IDS_UNKNOWNERROR), 700);
                                     _snprintf_s(errBuf + len, _countof(errBuf) - len, _TRUNCATE, LoadStrU8(IDS_DOWNLOADFILEERRORSUFIX3), CFTPU8Piece(replyBuf).Text);
                                     SplU8TrimTornTail(errBuf);
                                     SalamanderGeneral->SalMessageBox(parent, errBuf,
-                                                                     LoadStr(IDS_FTPERRORTITLE),
+                                                                     LoadStrU8(IDS_FTPERRORTITLE),
                                                                      MB_OK | MB_ICONEXCLAMATION);
                                 }
                             }
@@ -491,7 +491,7 @@ void CControlConnectionSocket::DownloadOneFile(HWND parent, const char* fileName
         _snprintf_s(errBuf + len, _countof(errBuf) - len, _TRUNCATE, "%s", LoadStrU8(IDS_DOWNLOADFILEERRORSUFIX4));
         SplU8TrimTornTail(errBuf);
         SalamanderGeneral->SalMessageBox(parent, errBuf,
-                                         LoadStr(IDS_FTPERRORTITLE),
+                                         LoadStrU8(IDS_FTPERRORTITLE),
                                          MB_OK | MB_ICONEXCLAMATION);
     }
 }
@@ -564,7 +564,7 @@ BOOL CControlConnectionSocket::CreateDir(char* changedPath, HWND parent, char* n
                 // feature 134: UTF-8 template, the path is UTF-8, the reply (any encoding) made UTF-8
                 _snprintf_s(errBuf, _TRUNCATE, LoadStrU8(IDS_CHANGEWORKPATHERROR), CFTPShownPath(workPath).Text, CFTPU8Piece(replyBuf).Text);
                 SplU8TrimTornTail(errBuf);
-                SalamanderGeneral->SalMessageBox(parent, errBuf, LoadStr(IDS_FTPERRORTITLE),
+                SalamanderGeneral->SalMessageBox(parent, errBuf, LoadStrU8(IDS_FTPERRORTITLE),
                                                  MB_OK | MB_ICONEXCLAMATION);
                 ok = FALSE;
             }
@@ -621,7 +621,7 @@ BOOL CControlConnectionSocket::CreateDir(char* changedPath, HWND parent, char* n
                         // feature 134: UTF-8 template, the name is UTF-8, the reply (any encoding) made UTF-8
                         _snprintf_s(errBuf, _TRUNCATE, LoadStrU8(IDS_CREATEDIRERROR), CFTPShownPath(newName).Text, CFTPU8Piece(replyBuf).Text);
                         SplU8TrimTornTail(errBuf);
-                        SalamanderGeneral->SalMessageBox(parent, errBuf, LoadStr(IDS_FTPERRORTITLE),
+                        SalamanderGeneral->SalMessageBox(parent, errBuf, LoadStrU8(IDS_FTPERRORTITLE),
                                                          MB_OK | MB_ICONEXCLAMATION);
                     }
                 }
@@ -750,7 +750,7 @@ BOOL CControlConnectionSocket::QuickRename(char* changedPath, HWND parent, const
                         // feature 134: UTF-8 template, the path is UTF-8, the reply (any encoding) made UTF-8
                         _snprintf_s(errBuf, _TRUNCATE, LoadStrU8(IDS_CHANGEWORKPATHERROR), CFTPShownPath(workPath).Text, CFTPU8Piece(replyBuf).Text);
                         SplU8TrimTornTail(errBuf);
-                        SalamanderGeneral->SalMessageBox(parent, errBuf, LoadStr(IDS_FTPERRORTITLE),
+                        SalamanderGeneral->SalMessageBox(parent, errBuf, LoadStrU8(IDS_FTPERRORTITLE),
                                                          MB_OK | MB_ICONEXCLAMATION);
                         ok = FALSE;
                     }
@@ -793,7 +793,7 @@ BOOL CControlConnectionSocket::QuickRename(char* changedPath, HWND parent, const
                                     // feature 134: UTF-8 template, the names are UTF-8, the reply (any encoding) made UTF-8
                                     _snprintf_s(errBuf, _TRUNCATE, LoadStrU8(IDS_QUICKRENAMEERROR), fromName, CFTPShownPath(newName).Text, CFTPU8Piece(replyBuf).Text);
                                     SplU8TrimTornTail(errBuf);
-                                    SalamanderGeneral->SalMessageBox(parent, errBuf, LoadStr(IDS_FTPERRORTITLE),
+                                    SalamanderGeneral->SalMessageBox(parent, errBuf, LoadStrU8(IDS_FTPERRORTITLE),
                                                                      MB_OK | MB_ICONEXCLAMATION);
                                 }
                             }
@@ -821,7 +821,7 @@ BOOL CControlConnectionSocket::QuickRename(char* changedPath, HWND parent, const
                         {
                             _snprintf_s(errBuf, _TRUNCATE, LoadStrU8(IDS_QUICKRENAMEERROR), fromName, CFTPShownPath(newName).Text, CFTPU8Piece(replyBuf).Text); // feature 134
                             SplU8TrimTornTail(errBuf);
-                            SalamanderGeneral->SalMessageBox(parent, errBuf, LoadStr(IDS_FTPERRORTITLE),
+                            SalamanderGeneral->SalMessageBox(parent, errBuf, LoadStrU8(IDS_FTPERRORTITLE),
                                                              MB_OK | MB_ICONEXCLAMATION);
                         }
                     }
@@ -858,7 +858,7 @@ BOOL CControlConnectionSocket::QuickRename(char* changedPath, HWND parent, const
         _snprintf_s(errBuf + len, _countof(errBuf) - len, _TRUNCATE, "%s",
                     LoadStrU8(srcLocked ? IDS_QUICKRENAMEFILEERRSUF1 : IDS_QUICKRENAMEFILEERRSUF2));
         SplU8TrimTornTail(errBuf);
-        SalamanderGeneral->SalMessageBox(parent, errBuf, LoadStr(IDS_FTPERRORTITLE),
+        SalamanderGeneral->SalMessageBox(parent, errBuf, LoadStrU8(IDS_FTPERRORTITLE),
                                          MB_OK | MB_ICONEXCLAMATION);
     }
     return retSuccess;
@@ -880,7 +880,7 @@ BOOL CControlConnectionSocket::OpenForListeningAndWaitForRes(HWND parent, CDataC
         retryMsg[0] = 0;
 
     CWaitWindow waitWnd(parent, TRUE);
-    waitWnd.SetText(LoadStr(IDS_PREPARINGACTDATACON));
+    waitWnd.SetText(LoadStrU8(IDS_PREPARINGACTDATACON));
 
     HWND focusedWnd = NULL;
     BOOL parentIsEnabled = IsWindowEnabled(parent);
@@ -955,13 +955,13 @@ BOOL CControlConnectionSocket::OpenForListeningAndWaitForRes(HWND parent, CDataC
             case ccsevESC:
             {
                 waitWnd.Show(FALSE);
-                BOOL esc = SalamanderGeneral->SalMessageBox(parent, LoadStr(IDS_PREPACTDATACONESC),
-                                                            LoadStr(IDS_FTPPLUGINTITLE),
+                BOOL esc = SalamanderGeneral->SalMessageBox(parent, LoadStrU8(IDS_PREPACTDATACONESC),
+                                                            LoadStrU8(IDS_FTPPLUGINTITLE),
                                                             MB_YESNO | MSGBOXEX_ESCAPEENABLED | MB_ICONQUESTION) == IDYES;
                 if (esc)
                 {
                     run = FALSE;
-                    Logs.LogMessage(logUID, LoadStr(IDS_LOGMSGACTIONCANCELED), -1, TRUE); // ESC (cancel) into the log
+                    Logs.LogMessage(logUID, LoadStrU8(IDS_LOGMSGACTIONCANCELED), -1, TRUE); // ESC (cancel) into the log
                 }
                 else
                 {
@@ -974,7 +974,7 @@ BOOL CControlConnectionSocket::OpenForListeningAndWaitForRes(HWND parent, CDataC
             case ccsevTimeout:
             {
                 if (!dataConnection->GetProxyTimeoutDescr(buf, 300))
-                    lstrcpyn(buf, LoadStr(IDS_PREPACTDATACONTIMEOUT), 300);
+                    lstrcpyn(buf, LoadStrU8(IDS_PREPACTDATACONTIMEOUT), 300);
                 if (retryMsgBufSize > 0)
                 {
                     _snprintf_s(retryMsg, retryMsgBufSize, _TRUNCATE, "%s\r\n", buf);
@@ -1001,7 +1001,7 @@ BOOL CControlConnectionSocket::OpenForListeningAndWaitForRes(HWND parent, CDataC
                             Logs.LogMessage(logUID, errBuf, -1, TRUE);
                         }
                         *canRetry = TRUE;
-                        lstrcpyn(retryMsg, LoadStr(IDS_PROXYERROPENACTDATA), retryMsgBufSize);
+                        lstrcpyn(retryMsg, LoadStrU8(IDS_PROXYERROPENACTDATA), retryMsgBufSize);
                     }
                     else
                         ret = TRUE; // success, return the "listen" IP+port
@@ -1042,9 +1042,9 @@ BOOL CControlConnectionSocket::OpenForListeningAndWaitForRes(HWND parent, CDataC
         {
             if (errBufSize > 0)
             {
-                _snprintf_s(errBuf, errBufSize, _TRUNCATE, LoadStr(IDS_OPENACTDATACONERROR),
-                            (err != NO_ERROR ? FTPGetErrorText(err, buf, 300) : LoadStr(IDS_UNKNOWNERROR)));
-                SalamanderGeneral->SalMessageBox(parent, errBuf, LoadStr(IDS_FTPERRORTITLE),
+                _snprintf_s(errBuf, errBufSize, _TRUNCATE, LoadStrU8(IDS_OPENACTDATACONERROR),
+                            (err != NO_ERROR ? FTPGetErrorText(err, buf, 300) : LoadStrU8(IDS_UNKNOWNERROR)));
+                SalamanderGeneral->SalMessageBox(parent, errBuf, LoadStrU8(IDS_FTPERRORTITLE),
                                                  MB_OK | MB_ICONEXCLAMATION);
             }
             doNotCloseCon = TRUE;
@@ -1060,14 +1060,14 @@ BOOL CControlConnectionSocket::OpenForListeningAndWaitForRes(HWND parent, CDataC
                 while (s > errBuf && (*(s - 1) == '\n' || *(s - 1) == '\r'))
                     s--;
                 *s = 0; // trim newline characters from the error text
-                _snprintf_s(buf, _TRUNCATE, LoadStr(IDS_LOGMSGUNABLETOCONPRX2), inet_ntoa(srvAddr), proxyPort, errBuf);
+                _snprintf_s(buf, _TRUNCATE, LoadStrU8(IDS_LOGMSGUNABLETOCONPRX2), inet_ntoa(srvAddr), proxyPort, errBuf);
             }
             else
-                _snprintf_s(buf, _TRUNCATE, LoadStr(IDS_LOGMSGUNABLETOCONPRX), inet_ntoa(srvAddr), proxyPort);
+                _snprintf_s(buf, _TRUNCATE, LoadStrU8(IDS_LOGMSGUNABLETOCONPRX), inet_ntoa(srvAddr), proxyPort);
             Logs.LogMessage(logUID, buf, -1, TRUE);
 
             *canRetry = TRUE;
-            lstrcpyn(retryMsg, LoadStr(IDS_PROXYERRUNABLETOCON), retryMsgBufSize);
+            lstrcpyn(retryMsg, LoadStrU8(IDS_PROXYERRUNABLETOCON), retryMsgBufSize);
         }
     }
 

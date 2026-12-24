@@ -38,7 +38,7 @@ BOOL InitViewer()
 {
     if (!InitializeWinLib(PluginNameEN, DLLInstance))
         return FALSE;
-    SetWinLibStrings(LoadStr(IDS_INVALID_NUM), LoadStr(IDS_PLUGINNAME));
+    SetWinLibStrings(LoadStrU8(IDS_INVALID_NUM), LoadStrU8(IDS_PLUGINNAME));
     SetupWinLibTheme(SalamanderGeneral); // feature 036: dark theme for WinLib dialogs
 
     // Keys the frame owns. Keys pressed while focus is inside the WebView are
@@ -499,7 +499,7 @@ void CViewerWindow::OpenViewedFile(const char* name, BOOL setLock)
         // offer the built-in viewer (spec FR-029). The I/O flag is what makes
         // the two messages distinguishable -- the band alone is cvBandDeclined
         // in both cases, so an unreadable file used to be reported as binary.
-        ShowBlockedNotice(LoadStr(Intake.IoError ? IDS_LOAD_ERROR : IDS_BINARY_NOTICE), Name);
+        ShowBlockedNotice(LoadStrU8(Intake.IoError ? IDS_LOAD_ERROR : IDS_BINARY_NOTICE), Name);
         UpdateTitle();
         UpdateStatus();
         if (setLock && Lock != NULL)
@@ -536,14 +536,14 @@ void CViewerWindow::ShowBlockedNotice(const char* text, const char* nameUtf8)
 {
     if (nameUtf8 == NULL || *nameUtf8 == 0)
     {
-        SalamanderGeneral->SalMessageBox(HWindow, text, LoadStr(IDS_PLUGINNAME),
+        SalamanderGeneral->SalMessageBox(HWindow, text, LoadStrU8(IDS_PLUGINNAME),
                                          MB_OK | MB_ICONINFORMATION);
         return;
     }
     std::string msg = text;
     msg += "\n\n";
-    msg += LoadStr(IDS_OPEN_BUILTIN_ASK);
-    if (SalamanderGeneral->SalMessageBox(HWindow, msg.c_str(), LoadStr(IDS_PLUGINNAME),
+    msg += LoadStrU8(IDS_OPEN_BUILTIN_ASK);
+    if (SalamanderGeneral->SalMessageBox(HWindow, msg.c_str(), LoadStrU8(IDS_PLUGINNAME),
                                          MB_YESNO | MB_ICONQUESTION) == IDYES)
         CvRequestBuiltinViewer(nameUtf8);
 }
@@ -577,30 +577,30 @@ void CViewerWindow::BuildMenu()
     // source (spl_view.h: "-1 = zdroj neznamy"), so panel navigation can never
     // work there -- the items say so instead of doing nothing when clicked.
     UINT navFlags = MF_STRING | (EnumFilesSourceUID == -1 ? MF_GRAYED : 0);
-    AppendMenuA(file, navFlags, CM_NEXTFILE, LoadStr(IDS_MENU_FILE_NEXTFILE));
-    AppendMenuA(file, navFlags, CM_PREVFILE, LoadStr(IDS_MENU_FILE_PREVFILE));
-    AppendMenuA(file, MF_SEPARATOR, 0, NULL);
-    AppendMenuA(file, MF_STRING, CM_FILE_CLOSE, LoadStr(IDS_MENU_FILE_CLOSE));
-    AppendMenuA(menu, MF_POPUP | MF_STRING, (UINT_PTR)file, LoadStr(IDS_MENU_FILE));
+    SalAppendMenuU8(file, navFlags, CM_NEXTFILE, LoadStrU8(IDS_MENU_FILE_NEXTFILE));
+    SalAppendMenuU8(file, navFlags, CM_PREVFILE, LoadStrU8(IDS_MENU_FILE_PREVFILE));
+    SalAppendMenuU8(file, MF_SEPARATOR, 0, NULL);
+    SalAppendMenuU8(file, MF_STRING, CM_FILE_CLOSE, LoadStrU8(IDS_MENU_FILE_CLOSE));
+    SalAppendMenuU8(menu, MF_POPUP | MF_STRING, (UINT_PTR)file, LoadStrU8(IDS_MENU_FILE));
 
     HMENU edit = CreatePopupMenu();
-    AppendMenuA(edit, MF_STRING, CM_EDIT_COPY, LoadStr(IDS_MENU_EDIT_COPY));
-    AppendMenuA(edit, MF_STRING, CM_EDIT_SELALL, LoadStr(IDS_MENU_EDIT_SELALL));
-    AppendMenuA(edit, MF_SEPARATOR, 0, NULL);
-    AppendMenuA(edit, MF_STRING, CM_EDIT_FIND, LoadStr(IDS_MENU_EDIT_FIND));
-    AppendMenuA(edit, MF_STRING, CM_EDIT_FINDNEXT, LoadStr(IDS_MENU_EDIT_FINDNEXT));
-    AppendMenuA(edit, MF_STRING, CM_EDIT_FINDPREV, LoadStr(IDS_MENU_EDIT_FINDPREV));
-    AppendMenuA(edit, MF_SEPARATOR, 0, NULL);
-    AppendMenuA(edit, MF_STRING, CM_EDIT_GOTO, LoadStr(IDS_MENU_EDIT_GOTO));
-    AppendMenuA(menu, MF_POPUP | MF_STRING, (UINT_PTR)edit, LoadStr(IDS_MENU_EDIT));
+    SalAppendMenuU8(edit, MF_STRING, CM_EDIT_COPY, LoadStrU8(IDS_MENU_EDIT_COPY));
+    SalAppendMenuU8(edit, MF_STRING, CM_EDIT_SELALL, LoadStrU8(IDS_MENU_EDIT_SELALL));
+    SalAppendMenuU8(edit, MF_SEPARATOR, 0, NULL);
+    SalAppendMenuU8(edit, MF_STRING, CM_EDIT_FIND, LoadStrU8(IDS_MENU_EDIT_FIND));
+    SalAppendMenuU8(edit, MF_STRING, CM_EDIT_FINDNEXT, LoadStrU8(IDS_MENU_EDIT_FINDNEXT));
+    SalAppendMenuU8(edit, MF_STRING, CM_EDIT_FINDPREV, LoadStrU8(IDS_MENU_EDIT_FINDPREV));
+    SalAppendMenuU8(edit, MF_SEPARATOR, 0, NULL);
+    SalAppendMenuU8(edit, MF_STRING, CM_EDIT_GOTO, LoadStrU8(IDS_MENU_EDIT_GOTO));
+    SalAppendMenuU8(menu, MF_POPUP | MF_STRING, (UINT_PTR)edit, LoadStrU8(IDS_MENU_EDIT));
 
     HMENU view = CreatePopupMenu();
     HSchemeMenu = CreatePopupMenu();
     for (int i = 0; i < CvSchemeCount; i++)
-        AppendMenuA(HSchemeMenu, MF_STRING, CM_SCHEME_FIRST + i, LoadStr(IDS_SCHEME_FIRST + i));
-    AppendMenuA(HSchemeMenu, MF_SEPARATOR, 0, NULL);
-    AppendMenuA(HSchemeMenu, MF_STRING, CM_VIEW_FOLLOWAPP, LoadStr(IDS_MENU_VIEW_FOLLOWAPP));
-    AppendMenuA(view, MF_POPUP | MF_STRING, (UINT_PTR)HSchemeMenu, LoadStr(IDS_MENU_VIEW_SCHEME));
+        SalAppendMenuU8(HSchemeMenu, MF_STRING, CM_SCHEME_FIRST + i, LoadStrU8(IDS_SCHEME_FIRST + i));
+    SalAppendMenuU8(HSchemeMenu, MF_SEPARATOR, 0, NULL);
+    SalAppendMenuU8(HSchemeMenu, MF_STRING, CM_VIEW_FOLLOWAPP, LoadStrU8(IDS_MENU_VIEW_FOLLOWAPP));
+    SalAppendMenuU8(view, MF_POPUP | MF_STRING, (UINT_PTR)HSchemeMenu, LoadStrU8(IDS_MENU_VIEW_SCHEME));
 
     // No language picker (removed 2026-08-27, spec FR-007 amendment): the
     // identified language is DISPLAYED (title + status bar) instead of being
@@ -610,7 +610,7 @@ void CViewerWindow::BuildMenu()
     HEncodingMenu = CreatePopupMenu();
     static const char* encNames[] = {"UTF-8", "UTF-8 with BOM", "UTF-16 LE", "UTF-16 BE", "System code page"};
     for (int i = 0; i < SAL_CODETABLE_FIXED; i++)
-        AppendMenuA(HEncodingMenu, MF_STRING, CM_ENCODING_FIRST + i, encNames[i]);
+        SalAppendMenuU8(HEncodingMenu, MF_STRING, CM_ENCODING_FIRST + i, encNames[i]);
     // feature 262: then the built-in viewer's conversion tables, in its order and
     // grouping; a separator is added only between two tables (none leading,
     // doubled or trailing). The names are UTF-8 (feature 527), so the menu gets
@@ -626,28 +626,28 @@ void CViewerWindow::BuildMenu()
             continue;
         }
         if (separator)
-            AppendMenuA(HEncodingMenu, MF_SEPARATOR, 0, NULL);
+            SalAppendMenuU8(HEncodingMenu, MF_SEPARATOR, 0, NULL);
         separator = FALSE;
         wchar_t* nameW = SplU8ToWAlloc(TableMenuNames[i]); // UTF-8 (feature 527)
         AppendMenuW(HEncodingMenu, MF_STRING, CM_ENCODING_FIRST + SAL_CODETABLE_FIXED + table, nameW != NULL ? nameW : L"");
         free(nameW);
         table++;
     }
-    AppendMenuA(view, MF_POPUP | MF_STRING, (UINT_PTR)HEncodingMenu, LoadStr(IDS_MENU_VIEW_ENCODING));
+    SalAppendMenuU8(view, MF_POPUP | MF_STRING, (UINT_PTR)HEncodingMenu, LoadStrU8(IDS_MENU_VIEW_ENCODING));
 
-    AppendMenuA(view, MF_SEPARATOR, 0, NULL);
-    AppendMenuA(view, MF_STRING, CM_VIEW_WRAP, LoadStr(IDS_MENU_VIEW_WRAP));
-    AppendMenuA(view, MF_STRING, CM_VIEW_LINENUMS, LoadStr(IDS_MENU_VIEW_LINENUMS));
-    AppendMenuA(view, MF_STRING, CM_VIEW_WHITESPACE, LoadStr(IDS_MENU_VIEW_WHITESPACE));
-    AppendMenuA(view, MF_SEPARATOR, 0, NULL);
-    AppendMenuA(view, MF_STRING, CM_VIEW_ZOOMIN, LoadStr(IDS_MENU_VIEW_ZOOMIN));
-    AppendMenuA(view, MF_STRING, CM_VIEW_ZOOMOUT, LoadStr(IDS_MENU_VIEW_ZOOMOUT));
-    AppendMenuA(view, MF_STRING, CM_VIEW_ZOOMRESET, LoadStr(IDS_MENU_VIEW_ZOOMRESET));
-    AppendMenuA(menu, MF_POPUP | MF_STRING, (UINT_PTR)view, LoadStr(IDS_MENU_VIEW));
+    SalAppendMenuU8(view, MF_SEPARATOR, 0, NULL);
+    SalAppendMenuU8(view, MF_STRING, CM_VIEW_WRAP, LoadStrU8(IDS_MENU_VIEW_WRAP));
+    SalAppendMenuU8(view, MF_STRING, CM_VIEW_LINENUMS, LoadStrU8(IDS_MENU_VIEW_LINENUMS));
+    SalAppendMenuU8(view, MF_STRING, CM_VIEW_WHITESPACE, LoadStrU8(IDS_MENU_VIEW_WHITESPACE));
+    SalAppendMenuU8(view, MF_SEPARATOR, 0, NULL);
+    SalAppendMenuU8(view, MF_STRING, CM_VIEW_ZOOMIN, LoadStrU8(IDS_MENU_VIEW_ZOOMIN));
+    SalAppendMenuU8(view, MF_STRING, CM_VIEW_ZOOMOUT, LoadStrU8(IDS_MENU_VIEW_ZOOMOUT));
+    SalAppendMenuU8(view, MF_STRING, CM_VIEW_ZOOMRESET, LoadStrU8(IDS_MENU_VIEW_ZOOMRESET));
+    SalAppendMenuU8(menu, MF_POPUP | MF_STRING, (UINT_PTR)view, LoadStrU8(IDS_MENU_VIEW));
 
     HMENU help = CreatePopupMenu();
-    AppendMenuA(help, MF_STRING, CM_HELP_ABOUT, LoadStr(IDS_MENU_HELP_ABOUT));
-    AppendMenuA(menu, MF_POPUP | MF_STRING, (UINT_PTR)help, LoadStr(IDS_MENU_HELP));
+    SalAppendMenuU8(help, MF_STRING, CM_HELP_ABOUT, LoadStrU8(IDS_MENU_HELP_ABOUT));
+    SalAppendMenuU8(menu, MF_POPUP | MF_STRING, (UINT_PTR)help, LoadStrU8(IDS_MENU_HELP));
 
     SetMenu(HWindow, menu);
     if (DarkMenus)
@@ -910,8 +910,8 @@ void CViewerWindow::SelectEncoding(int encoding, int table, BOOL remember)
     if (Intake.InvalidBytes > 0)
     {
         char msg[256];
-        _snprintf_s(msg, _TRUNCATE, LoadStr(IDS_ENCODING_INVALID), Intake.InvalidBytes);
-        SalamanderGeneral->SalMessageBox(HWindow, msg, LoadStr(IDS_PLUGINNAME), MB_OK | MB_ICONINFORMATION);
+        _snprintf_s(msg, _TRUNCATE, LoadStrU8(IDS_ENCODING_INVALID), Intake.InvalidBytes);
+        SalamanderGeneral->SalMessageBox(HWindow, msg, LoadStrU8(IDS_PLUGINNAME), MB_OK | MB_ICONINFORMATION);
     }
 }
 
@@ -1038,14 +1038,14 @@ void CViewerWindow::NextFile(int dir)
 void CViewerWindow::ShowContextMenu(int x, int y, BOOL hasSelection)
 {
     HMENU menu = CreatePopupMenu();
-    AppendMenuA(menu, MF_STRING | (hasSelection ? 0 : MF_GRAYED), CM_EDIT_COPY, LoadStr(IDS_MENU_EDIT_COPY));
-    AppendMenuA(menu, MF_STRING, CM_EDIT_SELALL, LoadStr(IDS_MENU_EDIT_SELALL));
-    AppendMenuA(menu, MF_SEPARATOR, 0, NULL);
-    AppendMenuA(menu, MF_STRING, CM_EDIT_FIND, LoadStr(IDS_MENU_EDIT_FIND));
-    AppendMenuA(menu, MF_STRING, CM_EDIT_GOTO, LoadStr(IDS_MENU_EDIT_GOTO));
-    AppendMenuA(menu, MF_SEPARATOR, 0, NULL);
-    AppendMenuA(menu, MF_STRING, CM_VIEW_WRAP, LoadStr(IDS_MENU_VIEW_WRAP));
-    AppendMenuA(menu, MF_STRING, CM_VIEW_LINENUMS, LoadStr(IDS_MENU_VIEW_LINENUMS));
+    SalAppendMenuU8(menu, MF_STRING | (hasSelection ? 0 : MF_GRAYED), CM_EDIT_COPY, LoadStrU8(IDS_MENU_EDIT_COPY));
+    SalAppendMenuU8(menu, MF_STRING, CM_EDIT_SELALL, LoadStrU8(IDS_MENU_EDIT_SELALL));
+    SalAppendMenuU8(menu, MF_SEPARATOR, 0, NULL);
+    SalAppendMenuU8(menu, MF_STRING, CM_EDIT_FIND, LoadStrU8(IDS_MENU_EDIT_FIND));
+    SalAppendMenuU8(menu, MF_STRING, CM_EDIT_GOTO, LoadStrU8(IDS_MENU_EDIT_GOTO));
+    SalAppendMenuU8(menu, MF_SEPARATOR, 0, NULL);
+    SalAppendMenuU8(menu, MF_STRING, CM_VIEW_WRAP, LoadStrU8(IDS_MENU_VIEW_WRAP));
+    SalAppendMenuU8(menu, MF_STRING, CM_VIEW_LINENUMS, LoadStrU8(IDS_MENU_VIEW_LINENUMS));
     if (DarkMenus)
         DarkMenuApply(menu);
     POINT pt = {x, y};
@@ -1113,7 +1113,7 @@ void CViewerWindow::OnPageMessage(const std::wstring& json)
         FindCurrent = m.Current;
         FindTotal = m.Total;
         if (FindTotal == 0)
-            SalamanderGeneral->SalMessageBox(HWindow, LoadStr(IDS_NOT_FOUND), LoadStr(IDS_PLUGINNAME),
+            SalamanderGeneral->SalMessageBox(HWindow, LoadStrU8(IDS_NOT_FOUND), LoadStrU8(IDS_PLUGINNAME),
                                              MB_OK | MB_ICONINFORMATION);
         UpdateStatus();
     }
@@ -1149,7 +1149,7 @@ void CViewerWindow::OnPageMessage(const std::wstring& json)
 
 void CViewerWindow::EngineFailed()
 {
-    SalamanderGeneral->SalMessageBox(HWindow, LoadStr(IDS_ENGINE_UNAVAILABLE), LoadStr(IDS_PLUGINNAME),
+    SalamanderGeneral->SalMessageBox(HWindow, LoadStrU8(IDS_ENGINE_UNAVAILABLE), LoadStrU8(IDS_PLUGINNAME),
                                      MB_OK | MB_ICONINFORMATION);
     PostMessage(HWindow, WM_CLOSE, 0, 0);
 }
@@ -1167,7 +1167,7 @@ LRESULT CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         BuildMenu();
         ApplyScheme(TRUE);
 
-        HStatus = CreateWindowExA(0, "STATIC", "",
+        HStatus = SalCreateWindowExU8(0, "STATIC", "",
                                   WS_CHILD | WS_VISIBLE | SS_LEFTNOWORDWRAP | SS_NOPREFIX | SS_CENTERIMAGE,
                                   0, 0, 0, 0, HWindow, NULL, DLLInstance, NULL);
         if (HStatus != NULL)
@@ -1233,7 +1233,7 @@ LRESULT CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     }
 
     case WM_USER_VIEWERCFGCHNG + 1:
-        SalamanderGeneral->SalMessageBox(HWindow, LoadStr(IDS_FIRSTRUN_HINT), LoadStr(IDS_PLUGINNAME),
+        SalamanderGeneral->SalMessageBox(HWindow, LoadStrU8(IDS_FIRSTRUN_HINT), LoadStrU8(IDS_PLUGINNAME),
                                          MB_OK | MB_ICONINFORMATION);
         return 0;
 

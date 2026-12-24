@@ -284,7 +284,7 @@ void CHexFileViewWindow::Paint()
         r.left = r1.right;
         r.right = LineNumWidth;
         SetBkColor(dc, LineColors[LC_NORMAL].BkColor);
-        ExtTextOut(dc, 0, 0, ETO_OPAQUE, &r, NULL, 0, NULL);
+        ExtTextOutW(dc, 0, 0, ETO_OPAQUE, &r, NULL, 0, NULL);
         // draw the gap between the columns with DWORD spacing
         for (i = HScrollOffs / 13; i < BytesPerLine / 4; i++)
         {
@@ -292,7 +292,7 @@ void CHexFileViewWindow::Paint()
             r.right = r.left + FontWidth * 2;
             if (r.left < LineNumWidth)
                 r.left = LineNumWidth;
-            ExtTextOut(dc, 0, 0, ETO_OPAQUE, &r, NULL, 0, NULL);
+            ExtTextOutW(dc, 0, 0, ETO_OPAQUE, &r, NULL, 0, NULL);
         }
         // draw the rest
         for (i = clipFirstRow; i < clipLastRow; i++)
@@ -389,7 +389,7 @@ void CHexFileViewWindow::Paint()
                             r.right = r2.right;
                             if (r.left < LineNumWidth)
                                 r.left = LineNumWidth;
-                            ExtTextOut(dc, 0, 0, ETO_OPAQUE, &r, NULL, 0, NULL);
+                            ExtTextOutW(dc, 0, 0, ETO_OPAQUE, &r, NULL, 0, NULL);
                         }
                     }
                 }
@@ -404,7 +404,7 @@ void CHexFileViewWindow::Paint()
             {
                 r3.right = Width;
                 SetBkColor(dc, LineColors[LC_NORMAL].BkColor);
-                ExtTextOut(dc, 0, 0, ETO_OPAQUE, &r3, NULL, 0, NULL);
+                ExtTextOutW(dc, 0, 0, ETO_OPAQUE, &r3, NULL, 0, NULL);
             }
         }
     }
@@ -423,7 +423,7 @@ void CHexFileViewWindow::Paint()
         {
             if (r2.left < LineNumWidth)
                 r2.left = LineNumWidth;
-            ExtTextOut(dc, 0, 0, ETO_OPAQUE, &r2, NULL, 0, NULL);
+            ExtTextOutW(dc, 0, 0, ETO_OPAQUE, &r2, NULL, 0, NULL);
         }
     }
 
@@ -439,11 +439,11 @@ void CHexFileViewWindow::Paint()
 
         // draw only the background behind the line number
         SetBkColor(dc, LineColors[LC_NORMAL].LineNumBkColor);
-        ExtTextOut(dc, 0, 0, ETO_OPAQUE, &r1, NULL, 0, NULL);
+        ExtTextOutW(dc, 0, 0, ETO_OPAQUE, &r1, NULL, 0, NULL);
 
         // draw an empty line
         SetBkColor(dc, LineColors[LC_NORMAL].BkColor);
-        ExtTextOut(dc, 0, 0, ETO_OPAQUE, &r2, NULL, 0, NULL);
+        ExtTextOutW(dc, 0, 0, ETO_OPAQUE, &r2, NULL, 0, NULL);
     }
 
     if (!PaintEnabled)
@@ -458,11 +458,11 @@ void CHexFileViewWindow::Paint()
 
         // draw only the background behind the line number
         SetBkColor(dc, LineColors[LC_NORMAL].LineNumBkColor);
-        ExtTextOut(dc, 0, 0, ETO_OPAQUE, &r1, NULL, 0, NULL);
+        ExtTextOutW(dc, 0, 0, ETO_OPAQUE, &r1, NULL, 0, NULL);
 
         // draw an empty line
         SetBkColor(dc, LineColors[LC_NORMAL].BkColor);
-        ExtTextOut(dc, 0, 0, ETO_OPAQUE, &r2, NULL, 0, NULL);
+        ExtTextOutW(dc, 0, 0, ETO_OPAQUE, &r2, NULL, 0, NULL);
     }
 
     SelectObject(dc, oldFont);
@@ -864,17 +864,17 @@ BOOL CHexFileViewWindow::CopySelection()
             {
                 if (!CopyTextToClipboard(data, (DWORD)SelectedLength, FALSE, NULL))
                 {
-                    SG->SalMessageBox(HWindow, LoadStr(IDS_ERROR_COPY_FAILED), LoadStr(IDS_ERROR), MB_ICONERROR);
+                    SG->SalMessageBox(HWindow, LoadStrU8(IDS_ERROR_COPY_FAILED), LoadStrU8(IDS_ERROR), MB_ICONERROR);
                 }
             }
             else
             {
-                SG->SalMessageBox(HWindow, LoadStr(IDS_ERROR_COPY_OOM), LoadStr(IDS_ERROR), MB_ICONERROR);
+                SG->SalMessageBox(HWindow, LoadStrU8(IDS_ERROR_COPY_OOM), LoadStrU8(IDS_ERROR), MB_ICONERROR);
             }
         }
         else
         {
-            SG->SalMessageBox(HWindow, LoadStr(IDS_ERROR_COPY_LARGE_SELECTION), LoadStr(IDS_ERROR), MB_ICONERROR);
+            SG->SalMessageBox(HWindow, LoadStrU8(IDS_ERROR_COPY_LARGE_SELECTION), LoadStrU8(IDS_ERROR), MB_ICONERROR);
         }
     }
     return FALSE;
@@ -1194,14 +1194,13 @@ CHexFileViewWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         if (CloseBegun)
             return 0;
         char buf[1024];
-        strcpy(buf, LoadStr(IDS_ACCESFILE2));
+        strcpy(buf, LoadStrU8(IDS_ACCESFILE2));
         if (lParam != ERROR_SUCCESS)
         {
             int l = lstrlen(buf);
-            FormatMessage(FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS, NULL, DWORD(lParam),
-                          MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT), buf + l, 1024 - l, NULL);
+            SalSystemErrorTextU8(DWORD(lParam), buf + l, 1024 - l);
         }
-        if (SG->DialogError(GetParent(HWindow), BUTTONS_RETRYCANCEL, (char*)wParam, buf, LoadStr(IDS_ERROR)) != DIALOG_RETRY)
+        if (SG->DialogError(GetParent(HWindow), BUTTONS_RETRYCANCEL, (char*)wParam, buf, LoadStrU8(IDS_ERROR)) != DIALOG_RETRY)
         {
             PostMessage(GetParent(HWindow), WM_COMMAND, CM_CLOSEFILES, 0);
             return 0;

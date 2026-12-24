@@ -43,30 +43,30 @@ protected:
     {
         TCHAR szBuf[80];
 
-        int ret = ::GetLocaleInfo(this->_lcid, LOCALE_IDIGITS, szBuf, ARRAYSIZE(szBuf));
+        int ret = SalGetLocaleInfoU8(this->_lcid, LOCALE_IDIGITS, szBuf, ARRAYSIZE(szBuf));
         if (ret == 0)
             return FALSE;
         this->_defformat.NumDigits = _tcstol(szBuf, NULL, 10);
 
-        ret = ::GetLocaleInfo(this->_lcid, LOCALE_ILZERO, szBuf, ARRAYSIZE(szBuf));
+        ret = SalGetLocaleInfoU8(this->_lcid, LOCALE_ILZERO, szBuf, ARRAYSIZE(szBuf));
         if (ret == 0)
             return FALSE;
         this->_defformat.LeadingZero = _tcstol(szBuf, NULL, 10);
 
-        ret = ::GetLocaleInfo(this->_lcid, LOCALE_SGROUPING, szBuf, ARRAYSIZE(szBuf));
+        ret = SalGetLocaleInfoU8(this->_lcid, LOCALE_SGROUPING, szBuf, ARRAYSIZE(szBuf));
         if (ret == 0)
             return FALSE;
         this->_defformat.Grouping = GroupingStrToUint(szBuf);
 
-        ret = ::GetLocaleInfo(this->_lcid, LOCALE_SDECIMAL, this->_defformat.lpDecimalSep, 5);
+        ret = SalGetLocaleInfoU8(this->_lcid, LOCALE_SDECIMAL, this->_defformat.lpDecimalSep, ARRAYSIZE(this->_decimalSep));
         if (ret == 0)
             return FALSE;
 
-        ret = ::GetLocaleInfo(this->_lcid, LOCALE_STHOUSAND, this->_defformat.lpThousandSep, 5);
+        ret = SalGetLocaleInfoU8(this->_lcid, LOCALE_STHOUSAND, this->_defformat.lpThousandSep, ARRAYSIZE(this->_thousandSep));
         if (ret == 0)
             return FALSE;
 
-        ret = ::GetLocaleInfo(this->_lcid, LOCALE_INEGNUMBER, szBuf, ARRAYSIZE(szBuf));
+        ret = SalGetLocaleInfoU8(this->_lcid, LOCALE_INEGNUMBER, szBuf, ARRAYSIZE(szBuf));
         if (ret == 0)
             return FALSE;
         this->_defformat.NegativeOrder = _tcstol(szBuf, NULL, 10);
@@ -79,8 +79,8 @@ protected:
 
     LCID _lcid;
     NUMBERFMT _defformat;
-    TCHAR _decimalSep[5];
-    TCHAR _thousandSep[5];
+    TCHAR _decimalSep[16]; // UTF-8: up to 3 bytes per character (feature 546)
+    TCHAR _thousandSep[16];
 
     NUMBERFMT _intformat;
 
@@ -99,7 +99,7 @@ public:
     size_t FormatLongDate(TCHAR* s, size_t slen, SYSTEMTIME* st)
     {
         size_t len = 0;
-        size_t l = GetDateFormat(LOCALE_USER_DEFAULT, DATE_LONGDATE, st, NULL, s, (int)slen);
+        size_t l = SalGetDateFormatU8(LOCALE_USER_DEFAULT, DATE_LONGDATE, st, NULL, s, (int)slen);
         if (l == 0)
         {
             if (slen >= 2 + 1 + 2 + 1 + 4)
@@ -124,7 +124,7 @@ public:
     size_t FormatTime(TCHAR* s, size_t slen, SYSTEMTIME* st)
     {
         size_t len = 0;
-        size_t l = GetTimeFormat(LOCALE_USER_DEFAULT, 0, st, NULL, s, (int)slen);
+        size_t l = SalGetTimeFormatU8(LOCALE_USER_DEFAULT, 0, st, NULL, s, (int)slen);
         if (l == 0)
         {
             if (slen >= 2 + 1 + 2 + 1 + 2)
@@ -173,6 +173,23 @@ public:
         }
         return len;
     }
+    // feature 546: GetNumberFormat with '_intformat' as UTF-8 (its separators may lie outside the code page);
+    // returns the bytes with the terminator, 0 = failed or 's' is too small
+    size_t FormatNumberU8(TCHAR const* number, TCHAR* s, int slen)
+    {
+        CSalShownText decimalSep(this->_intformat.lpDecimalSep);
+        CSalShownText thousandSep(this->_intformat.lpThousandSep);
+        CSalShownText value(number);
+        NUMBERFMTW fmt;
+        fmt.NumDigits = this->_intformat.NumDigits;
+        fmt.LeadingZero = this->_intformat.LeadingZero;
+        fmt.Grouping = this->_intformat.Grouping;
+        fmt.lpDecimalSep = (WCHAR*)decimalSep.Text;
+        fmt.lpThousandSep = (WCHAR*)thousandSep.Text;
+        fmt.NegativeOrder = this->_intformat.NegativeOrder;
+        WCHAR w[100];
+        return SalLocaleTextToU8(w, GetNumberFormatW(LOCALE_USER_DEFAULT, 0, value.Text, &fmt, w, _countof(w)), s, slen);
+    }
     size_t FormatInteger(TCHAR* s, size_t slen, UINT64 val)
     {
         //%I64u -- 0 - 18446744073709551615
@@ -180,7 +197,7 @@ public:
         size_t len = 0;
         size_t l1 = _stprintf(buff, TEXT("%I64u"), val);
         this->_intformat.NumDigits = 0;
-        size_t l2 = GetNumberFormat(LOCALE_USER_DEFAULT, 0, buff, &this->_intformat, s, (int)slen);
+        size_t l2 = FormatNumberU8(buff, s, (int)slen);
         if (l2 == 0)
         {
             if (slen > l1)
@@ -206,7 +223,7 @@ public:
         size_t len = 0;
         size_t l1 = _stprintf(buff, TEXT("%1.3f"), val);
         this->_intformat.NumDigits = digits;
-        size_t l2 = GetNumberFormat(LOCALE_USER_DEFAULT, 0, buff, &this->_intformat, s, (int)slen);
+        size_t l2 = FormatNumberU8(buff, s, (int)slen);
         if (l2 == 0)
         {
             if (slen > l1)

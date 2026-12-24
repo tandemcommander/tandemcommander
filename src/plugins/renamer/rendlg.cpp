@@ -539,13 +539,13 @@ BOOL GetCounterParamFormat(HWND parent, char* buffer)
 BOOL GetTimeParamFormat(HWND parent, char* buffer)
 {
     CALL_STACK_MESSAGE_NONE
-    return GetLocaleInfo(LOCALE_USER_DEFAULT, LOCALE_STIMEFORMAT, buffer, 1024);
+    return SalGetLocaleInfoU8(LOCALE_USER_DEFAULT, LOCALE_STIMEFORMAT, buffer, 1024);
 }
 
 BOOL GetDateParamFormat(HWND parent, char* buffer)
 {
     CALL_STACK_MESSAGE_NONE
-    return GetLocaleInfo(LOCALE_USER_DEFAULT, LOCALE_SSHORTDATE, buffer, 1024);
+    return SalGetLocaleInfoU8(LOCALE_USER_DEFAULT, LOCALE_SSHORTDATE, buffer, 1024);
 }
 
 BOOL GetLowerCaseParam(HWND parent, char* buffer)
@@ -1217,7 +1217,7 @@ void CRenamerDialog::ReloadSourceFiles()
     if (mask[0] == 0)
     {
         Preview->SetItemCount(0, 0, 2);
-        SetDlgItemText(HWindow, IDS_COUNT, "");
+        SalSetDlgItemTextU8(HWindow, IDS_COUNT, "");
         return;
     }
 
@@ -1226,7 +1226,7 @@ void CRenamerDialog::ReloadSourceFiles()
     if (!SalMaskGroup->PrepareMasks(err))
     {
         Preview->SetItemCount(0, 0, 2);
-        SetDlgItemText(HWindow, IDS_COUNT, "");
+        SalSetDlgItemTextU8(HWindow, IDS_COUNT, "");
         return;
     }
 
@@ -1237,7 +1237,7 @@ void CRenamerDialog::ReloadSourceFiles()
     {
         Error(IDS_LOWMEM);
         Preview->SetItemCount(0, 0, 2);
-        SetDlgItemText(HWindow, IDS_COUNT, "");
+        SalSetDlgItemTextU8(HWindow, IDS_COUNT, "");
         return;
     }
 
@@ -1349,7 +1349,7 @@ void CRenamerDialog::ReloadSourceFiles()
             SetDlgItemTextW(HWindow, IDS_COUNT, bufW);
         }
         else
-            SetDlgItemText(HWindow, IDS_COUNT, "");
+            SalSetDlgItemTextU8(HWindow, IDS_COUNT, "");
 
         if (ManualMode)
         {
@@ -1376,7 +1376,7 @@ void CRenamerDialog::ReloadSourceFiles()
         else
         {
             Preview->SetItemCount(0, 0, 4);
-            SetDlgItemText(HWindow, IDS_COUNT, "");
+            SalSetDlgItemTextU8(HWindow, IDS_COUNT, "");
         }
     }
 
@@ -1516,8 +1516,8 @@ BOOL CRenamerDialog::LoadSubdir(char* path, const char* subdir)
             MSG msg; // discard the buffered ESC key
             while (PeekMessage(&msg, NULL, WM_KEYFIRST, WM_KEYLAST, PM_REMOVE))
                 ;
-            if (SG->SalMessageBox(HWindow, LoadStr(IDS_CANCELCNFRM),
-                                  LoadStr(IDS_QUESTION), MB_YESNOCANCEL | MB_ICONQUESTION) == IDYES)
+            if (SG->SalMessageBox(HWindow, LoadStrU8(IDS_CANCELCNFRM),
+                                  LoadStrU8(IDS_QUESTION), MB_YESNOCANCEL | MB_ICONQUESTION) == IDYES)
             {
                 ret = FALSE;
                 break;
@@ -1786,7 +1786,7 @@ void CRenamerDialog::Validate(CTransferInfo& ti)
     SalMaskGroup->SetMasksString(mask, FALSE);
     if (strlen(mask) <= 0 || !SalMaskGroup->PrepareMasks(err))
     {
-        SG->SalMessageBox(HWindow, LoadStr(IDS_INVALIDMASK), LoadStr(IDS_ERROR),
+        SG->SalMessageBox(HWindow, LoadStrU8(IDS_INVALIDMASK), LoadStrU8(IDS_ERROR),
                           MB_OK | MB_ICONEXCLAMATION);
         ti.ErrorOn(IDE_START);
         MaskEdit->SetSel(err, err);
@@ -1808,7 +1808,7 @@ void CRenamerDialog::Validate(CTransferInfo& ti)
         int lines = ManualLines.GetCountWithoutTrailingEmpty();
         if (lines != SourceFiles.Count)
         {
-            SG->SalMessageBox(HWindow, LoadStr(IDS_BADLINECOUNT), LoadStr(IDS_ERROR),
+            SG->SalMessageBox(HWindow, LoadStrU8(IDS_BADLINECOUNT), LoadStrU8(IDS_ERROR),
                               MB_OK | MB_ICONEXCLAMATION);
             ti.ErrorOn(IDE_MANUAL);
             return;
@@ -1940,10 +1940,10 @@ CRenamerDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             MSGBOXEX_PARAMS mbp;
             memset(&mbp, 0, sizeof(mbp));
             mbp.HParent = HWindow;
-            mbp.Text = LoadStr(IDS_CNFRM_CLOSE);
-            mbp.Caption = LoadStr(IDS_PLUGINNAME);
+            mbp.Text = (char*)LoadStrU8(IDS_CNFRM_CLOSE);
+            mbp.Caption = LoadStrU8(IDS_PLUGINNAME);
             mbp.Flags = MB_YESNO | MB_ICONQUESTION | MSGBOXEX_ESCAPEENABLED;
-            mbp.CheckBoxText = LoadStr(IDS_CNFRM_ESC_CLOSE2);
+            mbp.CheckBoxText = LoadStrU8(IDS_CNFRM_ESC_CLOSE2);
             BOOL dontShow = !ConfirmESCClose;
             mbp.CheckBoxValue = &dontShow;
 
@@ -1959,8 +1959,8 @@ CRenamerDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         case CMD_UNDO:
         {
             if (UndoStack.Count &&
-                SG->SalMessageBox(HWindow, LoadStr(IDS_UNDOQUEST),
-                                  LoadStr(IDS_QUESTION), MB_YESNO | MB_ICONQUESTION | MSGBOXEX_ESCAPEENABLED) == IDYES)
+                SG->SalMessageBox(HWindow, LoadStrU8(IDS_UNDOQUEST),
+                                  LoadStrU8(IDS_QUESTION), MB_YESNO | MB_ICONQUESTION | MSGBOXEX_ESCAPEENABLED) == IDYES)
             {
                 Undo();
             }
@@ -2129,8 +2129,8 @@ CRenamerDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 if (ExportToTempFile())
                 {
                     if (ExecuteEditor(TempFile) &&
-                        SG->SalMessageBox(HWindow, LoadStr(IDS_EXTEDIT),
-                                          LoadStr(IDS_PLUGINNAME), MB_OKCANCEL | MB_ICONINFORMATION) == IDOK)
+                        SG->SalMessageBox(HWindow, LoadStrU8(IDS_EXTEDIT),
+                                          LoadStrU8(IDS_PLUGINNAME), MB_OKCANCEL | MB_ICONINFORMATION) == IDOK)
                     {
                         ImportFromTempFile();
                         Preview->Update(TRUE);

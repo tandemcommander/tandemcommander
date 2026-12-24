@@ -102,6 +102,7 @@ char* GetType(char* buffer, DWORD id, int level)
     }
     else
     {
+#pragma warning(suppress : 4995) // code-page call: a line of the dump, a text file in the code page
         if (id && GetLocaleInfoA(MAKELCID(MAKELANGID(id, SUBLANG_NEUTRAL), SORT_DEFAULT), LOCALE_SLANGUAGE, langName, 128))
             str = langName;
     }

@@ -118,15 +118,15 @@ int CZipPack::DeleteFiles(int* deletedFiles, QWORD dataEnd)
     progrText = progrTextBuf + progrPrefixLen;
     if (Config.BackupZip)
     {
-        Salamander->ProgressDialogAddText(LoadStr(IDS_BACKUPING), TRUE);
+        Salamander->ProgressDialogAddText(LoadStrU8(IDS_BACKUPING), TRUE);
         Salamander->ProgressSetTotalSize(CQuadWord().SetUI64(DelFiles[0]->LocHeaderOffs),
                                          ProgressTotalSize);
         errorID = MoveData(0, 0, DelFiles[0]->LocHeaderOffs, buffer);
     }
     if (Pack)
-        Salamander->ProgressDialogAddText(LoadStr(IDS_REMOVEFILES), TRUE);
+        Salamander->ProgressDialogAddText(LoadStrU8(IDS_REMOVEFILES), TRUE);
     else
-        Salamander->ProgressDialogAddText(LoadStr(IDS_DELETEFILES), TRUE);
+        Salamander->ProgressDialogAddText(LoadStrU8(IDS_DELETEFILES), TRUE);
     // feature 164: the bound and the directory update in n log n (salzipdelete.h) - both walked the
     // whole central directory once per deleted member (n x d: 30,000 members, 15,000 deleted took
     // 22 s). Only when the directory reads whole, the members ascend strictly and memory suffices;
@@ -253,7 +253,7 @@ int CZipPack::DeleteFiles(int* deletedFiles, QWORD dataEnd)
                 if (!Salamander->ProgressAddSize(localHeader.NameLen + localHeader.ExtraLen + descSize, TRUE) && !DeleteAfterPack)
                 {
                     if (!UserBreak)
-                        Salamander->ProgressDialogAddText(LoadStr(IDS_CANCELING), FALSE);
+                        Salamander->ProgressDialogAddText(LoadStrU8(IDS_CANCELING), FALSE);
                     UserBreak = true;
                 }
                 if (UserBreak && !DeleteAfterPack)
@@ -325,7 +325,7 @@ int CZipPack::MoveData(QWORD writePos, QWORD readPos, QWORD moveSize, char* buff
         if (!Salamander->ProgressAddSize(readSize, TRUE))
         {
             if (!UserBreak)
-                Salamander->ProgressDialogAddText(LoadStr(IDS_CANCELING), FALSE);
+                Salamander->ProgressDialogAddText(LoadStrU8(IDS_CANCELING), FALSE);
             Salamander->ProgressEnableCancel(FALSE);
             UserBreak = true;
             if (Config.BackupZip)

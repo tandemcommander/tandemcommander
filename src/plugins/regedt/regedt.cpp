@@ -80,9 +80,9 @@ BOOL WINAPI DllMain(HINSTANCE hinstDLL, DWORD fdwReason, LPVOID lpvReserved)
     return TRUE; // DLL can be loaded
 }
 
-char* LoadStr(int resID)
+const char* LoadStrU8(int resID)
 {
-    return SG->LoadStr(HLanguage, resID);
+    return SplLoadStrU8(SG, HLanguage, resID);
 }
 
 LPWSTR LoadStrW(int resID)
@@ -189,7 +189,7 @@ static BOOL ErrorHelperWide(HWND parent, const char* message, int lastError, va_
     {
         if ((DWORD_PTR)parent == -1)
             parent = SG->GetMsgBoxParent();
-        SG->SalMessageBox(parent, shown, LoadStr(IDS_REGEDTERR), MB_ICONERROR);
+        SG->SalMessageBox(parent, shown, LoadStrU8(IDS_REGEDTERR), MB_ICONERROR);
     }
     else
     {
@@ -221,20 +221,19 @@ BOOL ErrorHelper(HWND parent, const char* message, int lastError, va_list arglis
         if (*buf != 0 && *(buf + strlen(buf) - 1) != ' ' && strlen(buf) + 1 < sizeof(buf)) // (room for the space: the text may fill the buffer)
             strcat(buf, " ");
         int l = lstrlen(buf);
-        FormatMessage(FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS, NULL, lastError,
-                      MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT), buf + l, 2048 - l, NULL);
+        SalSystemErrorTextU8(lastError, buf + l, 2048 - l);
     }
     if (SG)
     {
         if ((DWORD_PTR)parent == -1)
             parent = SG->GetMsgBoxParent();
-        SG->SalMessageBox(parent, buf, LoadStr(IDS_REGEDTERR), MB_ICONERROR);
+        SG->SalMessageBox(parent, buf, LoadStrU8(IDS_REGEDTERR), MB_ICONERROR);
     }
     else
     {
         if ((DWORD_PTR)parent == -1)
             parent = 0;
-        MessageBox(parent, buf, "RegEdit - Error", MB_OK | MB_ICONERROR);
+        SalWinMessageBoxU8(parent, buf, "RegEdit - Error", MB_OK | MB_ICONERROR);
     }
     return FALSE;
 }
@@ -246,7 +245,7 @@ BOOL Error(HWND parent, int error, ...)
     CALL_STACK_MESSAGE2("Error(, %d, )", error);
     va_list arglist;
     va_start(arglist, error);
-    BOOL ret = ErrorHelper(parent, LoadStr(error), lastError, arglist, error);
+    BOOL ret = ErrorHelper(parent, LoadStrU8(error), lastError, arglist, error);
     va_end(arglist);
     return ret;
 }
@@ -270,7 +269,7 @@ BOOL Error(int error, ...)
     CALL_STACK_MESSAGE2("Error(%d, )", error);
     va_list arglist;
     va_start(arglist, error);
-    BOOL ret = ErrorHelper(DialogStackPeek(), LoadStr(error), lastError, arglist, error);
+    BOOL ret = ErrorHelper(DialogStackPeek(), LoadStrU8(error), lastError, arglist, error);
     va_end(arglist);
     return ret;
 }
@@ -280,7 +279,7 @@ BOOL ErrorL(int lastError, HWND parent, int error, ...)
     CALL_STACK_MESSAGE3("ErrorL(%d, , %d, )", lastError, error);
     va_list arglist;
     va_start(arglist, error);
-    BOOL ret = ErrorHelper(parent, LoadStr(error), lastError, arglist, error);
+    BOOL ret = ErrorHelper(parent, LoadStrU8(error), lastError, arglist, error);
     va_end(arglist);
     return ret;
 }
@@ -290,7 +289,7 @@ BOOL ErrorL(int lastError, int error, ...)
     CALL_STACK_MESSAGE3("ErrorL(%d, %d, )", lastError, error);
     va_list arglist;
     va_start(arglist, error);
-    BOOL ret = ErrorHelper(DialogStackPeek(), LoadStr(error), lastError, arglist, error);
+    BOOL ret = ErrorHelper(DialogStackPeek(), LoadStrU8(error), lastError, arglist, error);
     va_end(arglist);
     return ret;
 }
@@ -344,7 +343,7 @@ CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbs
     // this plug-in targets the current Salamander version and newer - verify that
     if (SalamanderVersion < LAST_VERSION_OF_SALAMANDER)
     { // cannot call Error here because it uses SG->SalMessageBox (SG not initialized + incompatible interface)
-        MessageBox(salamander->GetParentWindow(),
+        SalWinMessageBoxU8(salamander->GetParentWindow(),
                    REQUIRE_LAST_VERSION_OF_SALAMANDER,
                    "Registry Editor" /* neprekladat! */, MB_OK | MB_ICONERROR);
         return NULL;
@@ -375,11 +374,11 @@ CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbs
     }
 
     // set the basic plug-in information
-    salamander->SetBasicPluginData(LoadStr(IDS_PLUGINNAME),
+    salamander->SetBasicPluginData(LoadStrU8(IDS_PLUGINNAME),
                                    FUNCTION_FILESYSTEM | FUNCTION_LOADSAVECONFIGURATION | FUNCTION_CONFIGURATION,
                                    VERSINFO_VERSION_NO_PLATFORM,
                                    VERSINFO_COPYRIGHT,
-                                   LoadStr(IDS_DESCRIPTION),
+                                   LoadStrU8(IDS_DESCRIPTION),
                                    "RegEdit",
                                    NULL,
                                    "reg");
@@ -403,9 +402,9 @@ void CPluginInterface::About(HWND parent)
     _snprintf_s(buf, _TRUNCATE,
                 "%s " VERSINFO_VERSION "\n\n" VERSINFO_COPYRIGHT "\n\n"
                 "%s",
-                LoadStr(IDS_PLUGINNAME),
-                LoadStr(IDS_DESCRIPTION));
-    SG->SalMessageBox(parent, buf, LoadStr(IDS_ABOUT), MB_OK | MB_ICONINFORMATION);
+                LoadStrU8(IDS_PLUGINNAME),
+                LoadStrU8(IDS_DESCRIPTION));
+    SG->SalMessageBox(parent, buf, LoadStrU8(IDS_ABOUT), MB_OK | MB_ICONINFORMATION);
 }
 
 BOOL CPluginInterface::Release(HWND parent, BOOL force)
@@ -578,13 +577,13 @@ MENU_TEMPLATE_ITEM PluginMenu[] =
 	{MNTT_PE, 0
 };
 */
-    salamander->AddMenuItem(-1, LoadStr(IDS_FIND), 0, MID_FIND, FALSE, MENU_EVENT_TRUE, MENU_EVENT_TRUE, MENU_SKILLLEVEL_ALL);
+    salamander->AddMenuItem(-1, LoadStrU8(IDS_FIND), 0, MID_FIND, FALSE, MENU_EVENT_TRUE, MENU_EVENT_TRUE, MENU_SKILLLEVEL_ALL);
     salamander->AddMenuItem(-1, NULL, 0, 0, FALSE, 0, 0, MENU_SKILLLEVEL_ALL);
     /*
   char name[256];
   // append Salamander's shortcut to the command name
   SG->GetSalamanderCommand(SALCMD_CREATEDIRECTORY, name, 256, NULL, NULL);
-  const char * str = LoadStr(IDS_MENUNEWKEY);
+  const char * str = LoadStrU8(IDS_MENUNEWKEY);
   int len = strlen(str);
   char * tab = strrchr(name, '\t');
   if (tab)
@@ -598,22 +597,22 @@ MENU_TEMPLATE_ITEM PluginMenu[] =
                           MENU_EVENT_THIS_PLUGIN_FS | MENU_EVENT_SUBDIR,
                           MENU_SKILLLEVEL_ALL);
   */
-    salamander->AddMenuItem(-1, LoadStr(IDS_MENUNEWKEY), 0, MID_NEWKEY, FALSE,
+    salamander->AddMenuItem(-1, LoadStrU8(IDS_MENUNEWKEY), 0, MID_NEWKEY, FALSE,
                             MENU_EVENT_THIS_PLUGIN_FS | MENU_EVENT_SUBDIR,
                             MENU_EVENT_THIS_PLUGIN_FS | MENU_EVENT_SUBDIR,
                             MENU_SKILLLEVEL_ALL);
-    salamander->AddMenuItem(-1, LoadStr(IDS_MENUNEWVAL), 0, MID_NEWVAL, FALSE,
+    salamander->AddMenuItem(-1, LoadStrU8(IDS_MENUNEWVAL), 0, MID_NEWVAL, FALSE,
                             MENU_EVENT_THIS_PLUGIN_FS | MENU_EVENT_SUBDIR,
                             MENU_EVENT_THIS_PLUGIN_FS | MENU_EVENT_SUBDIR,
                             MENU_SKILLLEVEL_ALL);
     salamander->AddMenuItem(-1, NULL, 0, 0, FALSE, 0, 0, MENU_SKILLLEVEL_ALL);
-    salamander->AddMenuItem(-1, LoadStr(IDS_EXPORT), 0, MID_EXPORT, FALSE, MENU_EVENT_TRUE, MENU_EVENT_TRUE, MENU_SKILLLEVEL_ALL);
+    salamander->AddMenuItem(-1, LoadStrU8(IDS_EXPORT), 0, MID_EXPORT, FALSE, MENU_EVENT_TRUE, MENU_EVENT_TRUE, MENU_SKILLLEVEL_ALL);
 
     HBITMAP hBmp = (HBITMAP)LoadImageW(DLLInstance, MAKEINTRESOURCEW(IDB_REGEDT),
                                        IMAGE_BITMAP, 16, 16, LR_DEFAULTCOLOR);
     salamander->SetBitmapWithIcons(hBmp);
     DeleteObject(hBmp);
-    salamander->SetChangeDriveMenuItem(LoadStr(IDS_DRIVEMENUTEXT), 0);
+    salamander->SetChangeDriveMenuItem(LoadStrU8(IDS_DRIVEMENUTEXT), 0);
     salamander->SetPluginIcon(0);
     salamander->SetPluginMenuAndToolbarIcon(0);
 }

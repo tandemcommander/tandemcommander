@@ -570,7 +570,7 @@ BOOL CPluginFSInterface::ListCurrentPath(CSalamanderDirectoryAbstract* dir,
                         memset(&mbp, 0, sizeof(mbp));
                         mbp.HParent = SG->GetMainWindowHWND();
                         mbp.Text = buf1;
-                        mbp.Caption = LoadStr(IDS_REGEDTERR);
+                        mbp.Caption = LoadStrU8(IDS_REGEDTERR);
                         mbp.Flags = MSGBOXEX_YESNO | MSGBOXEX_ICONHAND;
                         mbp.CheckBoxText = NULL;
                         mbp.CheckBoxValue = NULL;
@@ -704,7 +704,7 @@ BOOL CPluginFSInterface::ListCurrentPath(CSalamanderDirectoryAbstract* dir,
                             memset(&mbp, 0, sizeof(mbp));
                             mbp.HParent = SG->GetMainWindowHWND();
                             mbp.Text = buf1;
-                            mbp.Caption = LoadStr(IDS_REGEDTERR);
+                            mbp.Caption = LoadStrU8(IDS_REGEDTERR);
                             mbp.Flags = MSGBOXEX_YESNO | MSGBOXEX_ICONHAND;
                             mbp.CheckBoxText = NULL;
                             mbp.CheckBoxValue = NULL;

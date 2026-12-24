@@ -246,12 +246,14 @@ BOOL TimeDateStampToString(DWORD timeDateStamp, char* buffer)
         return FALSE;
 
     strcpy(buffer, " (");
+#pragma warning(suppress : 4995) // code-page call: a line of the dump, a text file in the code page
     if (GetDateFormatA(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &st, NULL, buffer + 2, 50) == 0)
     {
         *buffer = 0;
         return FALSE;
     }
     strcat(buffer, " ");
+#pragma warning(suppress : 4995) // code-page call: a line of the dump, a text file in the code page
     if (GetTimeFormatA(LOCALE_USER_DEFAULT, 0, &st, NULL, buffer + strlen(buffer), 50) == 0)
     {
         *buffer = 0;
@@ -1174,7 +1176,7 @@ BOOL DumpFileInfo(LPVOID lpFile, DWORD fileSize, FILE* outStream)
             }
         }
         if (peDumperChainLength == 0 || stream.IsEmpty())
-            stream.fprintf("%s", SalGeneral->LoadStr(HLanguage, IDS_HIDDEN_SECTIONS));
+            stream.fprintf("%s", SplLoadStrU8(SalGeneral, HLanguage, IDS_HIDDEN_SECTIONS));
     }
     __except (HandleFileException(GetExceptionInformation(), lpFile, fileSize))
     {
@@ -1657,6 +1659,7 @@ bool CFileVersionResourceDumper::ReadStringTable(CFileStream* outStream, BinaryR
         outStream->fprintf("  %-*s%u", width, "String File Information:", language);
 
         char langName[128];
+#pragma warning(suppress : 4995) // code-page call: a line of the dump, a text file in the code page
         if (language != 0 && GetLocaleInfoA(MAKELCID(MAKELANGID(language, SUBLANG_NEUTRAL), SORT_DEFAULT), LOCALE_SLANGUAGE, langName, sizeof(langName)))
         {
             outStream->fprintf(" (%s)", langName);

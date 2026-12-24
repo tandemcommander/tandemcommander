@@ -220,8 +220,8 @@ void WINAPI CSFTPListingData::SetupView(BOOL leftPanel, CSalamanderViewAbstract*
     CColumn col;
 
     memset(&col, 0, sizeof(col));
-    lstrcpynA(col.Name, LoadStr(IDS_COL_RIGHTS), COLUMN_NAME_MAX);
-    lstrcpynA(col.Description, LoadStr(IDS_COL_RIGHTS_DESC), COLUMN_DESCRIPTION_MAX);
+    lstrcpynA(col.Name, LoadStrU8(IDS_COL_RIGHTS), COLUMN_NAME_MAX);
+    lstrcpynA(col.Description, LoadStrU8(IDS_COL_RIGHTS_DESC), COLUMN_DESCRIPTION_MAX);
     col.GetText = GetRightsText;
     col.CustomData = SFTPCOL_RIGHTS;
     col.SupportSorting = 1;
@@ -232,8 +232,8 @@ void WINAPI CSFTPListingData::SetupView(BOOL leftPanel, CSalamanderViewAbstract*
     view->InsertColumn(insertAt++, &col);
 
     memset(&col, 0, sizeof(col));
-    lstrcpynA(col.Name, LoadStr(IDS_COL_OWNER), COLUMN_NAME_MAX);
-    lstrcpynA(col.Description, LoadStr(IDS_COL_OWNER_DESC), COLUMN_DESCRIPTION_MAX);
+    lstrcpynA(col.Name, LoadStrU8(IDS_COL_OWNER), COLUMN_NAME_MAX);
+    lstrcpynA(col.Description, LoadStrU8(IDS_COL_OWNER_DESC), COLUMN_DESCRIPTION_MAX);
     col.GetText = GetOwnerText;
     col.CustomData = SFTPCOL_OWNER;
     col.SupportSorting = 1;
@@ -244,8 +244,8 @@ void WINAPI CSFTPListingData::SetupView(BOOL leftPanel, CSalamanderViewAbstract*
     view->InsertColumn(insertAt++, &col);
 
     memset(&col, 0, sizeof(col));
-    lstrcpynA(col.Name, LoadStr(IDS_COL_GROUP), COLUMN_NAME_MAX);
-    lstrcpynA(col.Description, LoadStr(IDS_COL_GROUP_DESC), COLUMN_DESCRIPTION_MAX);
+    lstrcpynA(col.Name, LoadStrU8(IDS_COL_GROUP), COLUMN_NAME_MAX);
+    lstrcpynA(col.Description, LoadStrU8(IDS_COL_GROUP_DESC), COLUMN_DESCRIPTION_MAX);
     col.GetText = GetGroupText;
     col.CustomData = SFTPCOL_GROUP;
     col.SupportSorting = 1;

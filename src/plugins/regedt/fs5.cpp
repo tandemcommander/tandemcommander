@@ -497,7 +497,7 @@ static BOOL RefuseCopyIntoItself(int root, LPCWSTR key, BOOL move, int errorTitl
         free(fullName);
     }
     skip = message != NULL &&
-           SG->SalMessageBox(GetParent(), message, LoadStr(errorTitle), MB_OKCANCEL) == IDOK; // OK skips the key
+           SG->SalMessageBox(GetParent(), message, LoadStrU8(errorTitle), MB_OKCANCEL) == IDOK; // OK skips the key
     if (message != NULL)
         free(message);
     else
@@ -709,7 +709,7 @@ static BOOL CopyOrMoveKeyRec(int sourceRoot, LPWSTR source, int targetRoot, LPWS
             // the key's name as UTF-8, whole (feature 129: "%ls" in a narrow printf gave nothing for
             // a name with a letter above U+00FF)
             char* fileName = FormatWideU8("%ls\\%ls", PredefinedHKeys[sourceRoot].KeyName, source);
-            int answer = SG->DialogQuestion(GetParent(), BUTTONS_YESALLCANCEL, fileName != NULL ? fileName : "", LoadStr(IDS_COPYCLASSNAME), LoadStr(IDS_WARNING));
+            int answer = SG->DialogQuestion(GetParent(), BUTTONS_YESALLCANCEL, fileName != NULL ? fileName : "", LoadStrU8(IDS_COPYCLASSNAME), LoadStrU8(IDS_WARNING));
             if (fileName != NULL)
                 free(fileName);
             switch (answer)
@@ -810,7 +810,7 @@ static BOOL CopyOrMoveKeyRec(int sourceRoot, LPWSTR source, int targetRoot, LPWS
                 char nameA[3 * MAX_KEYNAME]; // UTF-8 name shown in the error dialog
                 WStrToU8(nameA, sizeof(nameA), name);
 
-                int res = SG->DialogError(GetParent(), BUTTONS_SKIPCANCEL, nameA, LoadStr(IDS_LONGNAME), LoadStr(errorTitle));
+                int res = SG->DialogError(GetParent(), BUTTONS_SKIPCANCEL, nameA, LoadStrU8(IDS_LONGNAME), LoadStrU8(errorTitle));
                 switch (res)
                 {
                 case DIALOG_SKIPALL:
@@ -1077,7 +1077,7 @@ int ExpandPluralFilesDirs(LPWSTR buffer, int bufferSize, int files, int dirs,
     if (files > 0 && dirs > 0)
     {
         CQuadWord parametersArray[] = {CQuadWord(files, 0), CQuadWord(dirs, 0)};
-        SG->ExpandPluralString(formatA, 200, LoadStr(IDS_COPYORMOVE5), 2, parametersArray);
+        SG->ExpandPluralString(formatA, 200, LoadStrU8(IDS_COPYORMOVE5), 2, parametersArray);
         StrToWStr(formatW, 200, formatA);
         return SalPrintfW(buffer, bufferSize, formatW, copyOrMove, files, dirs);
     }
@@ -1096,7 +1096,7 @@ int ExpandPluralFilesDirs(LPWSTR buffer, int bufferSize, int files, int dirs,
                           copyOrMove, pd->Name == NULL ? LoadStrW(IDS_DEFAULTVALUE) : pd->Name);
     }
     CQuadWord param = CQuadWord(files + dirs, 0);
-    SG->ExpandPluralString(formatA, 200, LoadStr(files ? IDS_COPYORMOVE3 : IDS_COPYORMOVE4), 1, &param);
+    SG->ExpandPluralString(formatA, 200, LoadStrU8(files ? IDS_COPYORMOVE3 : IDS_COPYORMOVE4), 1, &param);
     StrToWStr(formatW, 200, formatA);
     return SalPrintfW(buffer, bufferSize, formatW, copyOrMove, files + dirs);
 }
@@ -1758,7 +1758,7 @@ BOOL CPluginFSInterface::CopyOrMoveFromFSEx(BOOL copy, int mode, const char* fsN
                 Error(IDS_LOWMEM);
                 continue;
             }
-            int answer = SG->SalMessageBox(GetParent(), message, LoadStr(title), MB_YESNO);
+            int answer = SG->SalMessageBox(GetParent(), message, LoadStrU8(title), MB_YESNO);
             free(message);
             if (answer != IDYES)
                 continue;
@@ -1862,8 +1862,8 @@ BOOL CPluginFSInterface::CopyOrMoveFromFSEx(BOOL copy, int mode, const char* fsN
         TIndirectArray<WCHAR> stack(100, 100);
 
         GetAsyncKeyState(VK_ESCAPE); // init GetAsyncKeyState - see help
-        SG->CreateSafeWaitWindow(LoadStr(copy ? IDS_COPYPROGRESS : IDS_MOVEPROGRESS),
-                                 LoadStr(IDS_PLUGINNAME), 500, TRUE, SG->GetMainWindowHWND());
+        SG->CreateSafeWaitWindow(LoadStrU8(copy ? IDS_COPYPROGRESS : IDS_MOVEPROGRESS),
+                                 LoadStrU8(IDS_PLUGINNAME), 500, TRUE, SG->GetMainWindowHWND());
 
         while (1)
         {
@@ -1892,7 +1892,7 @@ BOOL CPluginFSInterface::CopyOrMoveFromFSEx(BOOL copy, int mode, const char* fsN
                             char nameA[3 * MAX_KEYNAME]; // UTF-8 name shown in the error dialog
                             WStrToU8(nameA, sizeof(nameA), pd->Name);
 
-                            int res = SG->DialogError(GetParent(), BUTTONS_SKIPCANCEL, nameA, LoadStr(IDS_LONGNAME), LoadStr(errorTitle));
+                            int res = SG->DialogError(GetParent(), BUTTONS_SKIPCANCEL, nameA, LoadStrU8(IDS_LONGNAME), LoadStrU8(errorTitle));
                             switch (res)
                             {
                             case DIALOG_SKIPALL:
@@ -1972,7 +1972,7 @@ BOOL CPluginFSInterface::CopyOrMoveFromFSEx(BOOL copy, int mode, const char* fsN
                             // feature 129: the message names the key (it was an empty box)
                             char* message = FormatWideU8(copy ? IDS_CANTCOPYTOITSELF2 : IDS_CANTMOVETOITSELF2, pd->Name);
                             if (message != NULL &&
-                                SG->SalMessageBox(GetParent(), message, LoadStr(errorTitle), MB_OKCANCEL) == IDOK)
+                                SG->SalMessageBox(GetParent(), message, LoadStrU8(errorTitle), MB_OKCANCEL) == IDOK)
                                 skip = TRUE;
                             else
                                 success = FALSE;

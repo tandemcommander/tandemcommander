@@ -106,7 +106,7 @@ BOOL InitFS()
     Len_REG_FULL_RESOURCE_DESCRIPTOR = (int)strlen(Str_REG_FULL_RESOURCE_DESCRIPTOR);
     Len_REG_RESOURCE_REQUIREMENTS_LIST = (int)strlen(Str_REG_RESOURCE_REQUIREMENTS_LIST);
     // the panel takes the Size column / information line text as UTF-8; the code-page text of
-    // LoadStr() came out as replacement characters in the information line (feature 124).
+    // LoadStrU8() came out as replacement characters in the information line (feature 124).
     // A translation that does not fit is not cut - the English word stays.
     LPCWSTR keyW = LoadStrW(IDS_KEY); // never NULL (a missing text gives an error text)
     char keyU8[_countof(KeyText)];

@@ -37,9 +37,9 @@ char* ViewerPrintSystemTime(SYSTEMTIME* st)
     static char buffer[128];
 
     char date[50], time[50];
-    if (GetTimeFormat(LOCALE_USER_DEFAULT, 0, st, NULL, time, 50) == 0)
+    if (SalGetTimeFormatU8(LOCALE_USER_DEFAULT, 0, st, NULL, time, 50) == 0)
         sprintf(time, "%u:%02u:%02u", st->wHour, st->wMinute, st->wSecond);
-    if (GetDateFormat(LOCALE_USER_DEFAULT, DATE_SHORTDATE, st, NULL, date, 50) == 0)
+    if (SalGetDateFormatU8(LOCALE_USER_DEFAULT, DATE_SHORTDATE, st, NULL, date, 50) == 0)
         sprintf(date, "%u.%u.%u", st->wDay, st->wMonth, st->wYear);
 
     sprintf(buffer, "%s %s", date, time);
@@ -146,7 +146,7 @@ void CISOImage::DumpTrackInfo(FILE* outStream, int track)
     CALL_STACK_MESSAGE2("CISOImage::DumpTrackInfo(, %d)", track);
 
     DWORD size = (DWORD)((Tracks[track]->End - Tracks[track]->Start) / 1024);
-    fprintf(outStream, LoadStr(*Tracks[track]->GetLabel() ? IDS_INFO_TRACK_TYPE_SIZE_LABEL : IDS_INFO_TRACK_TYPE_SIZE), track + 1, getTrackTypeStr(Tracks[track]), size, Tracks[track]->GetLabel());
+    fprintf(outStream, LoadStrU8(*Tracks[track]->GetLabel() ? IDS_INFO_TRACK_TYPE_SIZE_LABEL : IDS_INFO_TRACK_TYPE_SIZE), track + 1, getTrackTypeStr(Tracks[track]), size, Tracks[track]->GetLabel());
     if (OpenTrack(track, TRUE))
     {
         Tracks[track]->FileSystem->DumpInfo(outStream);
@@ -158,8 +158,8 @@ BOOL CISOImage::DumpInfo(FILE* outStream)
     CALL_STACK_MESSAGE1("CISOImage::DumpInfo( )");
 
     // display information about sessions
-    fprintf(outStream, LoadStr(*GetLabel() ? IDS_INFO_LABEL_LABEL : IDS_INFO_LABEL), GetLabel());
-    fprintf(outStream, LoadStr(IDS_INFO_CNT_SESSIONS), Session.Count);
+    fprintf(outStream, LoadStrU8(*GetLabel() ? IDS_INFO_LABEL_LABEL : IDS_INFO_LABEL), GetLabel());
+    fprintf(outStream, LoadStrU8(IDS_INFO_CNT_SESSIONS), Session.Count);
 
     // feature 370: walk the sessions, not the tracks - each session gets the tracks feature 340's rule
     // gives it (the image's count read unsigned, at most the tracks left: an NRG image's SINF counts may
@@ -172,8 +172,8 @@ BOOL CISOImage::DumpInfo(FILE* outStream)
     {
         bool fits;
         int trackCount = SalIsoSessionTracks(first, (unsigned int)Session[session], Tracks.Count, fits);
-        fprintf(outStream, LoadStr(IDS_INFO_SESSION_NUM), session + 1);
-        fprintf(outStream, LoadStr(IDS_INFO_CNT_TRACKS), trackCount);
+        fprintf(outStream, LoadStrU8(IDS_INFO_SESSION_NUM), session + 1);
+        fprintf(outStream, LoadStrU8(IDS_INFO_CNT_TRACKS), trackCount);
         int i;
         for (i = first; i < first + trackCount; i++)
             DumpTrackInfo(outStream, i);
@@ -181,14 +181,14 @@ BOOL CISOImage::DumpInfo(FILE* outStream)
     }
     if (first < Tracks.Count)
     {
-        fprintf(outStream, "%s", LoadStr(IDS_INFO_NO_SESSION));
+        fprintf(outStream, "%s", LoadStrU8(IDS_INFO_NO_SESSION));
         int i;
         for (i = first; i < Tracks.Count; i++)
             DumpTrackInfo(outStream, i);
     }
 
     /*
-  fprintf(outStream, "Bootable:                      %s\n", Bootable ? LoadStr(IDS_YES): LoadStr(IDS_NO));
+  fprintf(outStream, "Bootable:                      %s\n", Bootable ? LoadStrU8(IDS_YES): LoadStrU8(IDS_NO));
   if (Bootable)
   {
     fprintf(outStream, "Boot System Identifier:        %s\n", MyStrNcpy((char *)BootRecord.BootSystemIdentifier, 32));

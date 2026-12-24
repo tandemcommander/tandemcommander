@@ -118,11 +118,6 @@ BOOL WINAPI DllMain(HINSTANCE hinstDLL, DWORD fdwReason, LPVOID lpvReserved)
     return TRUE; // DLL can be loaded
 }
 
-char* LoadStr(int resID)
-{
-    return SalamanderGeneral->LoadStr(HLanguage, resID);
-}
-
 // feature 130: the text as UTF-8, for a sentence that holds a file name or another UTF-8 text
 const char* LoadStrU8(int resID)
 {
@@ -151,7 +146,7 @@ CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbs
     // this plugin is built for the current version of Salamander and newer - verify that
     if (SalamanderVersion < LAST_VERSION_OF_SALAMANDER)
     { // reject older versions
-        MessageBox(salamander->GetParentWindow(),
+        SalWinMessageBoxU8(salamander->GetParentWindow(),
                    REQUIRE_LAST_VERSION_OF_SALAMANDER,
                    "7-Zip" /* do not translate */, MB_OK | MB_ICONERROR);
         return NULL;
@@ -179,16 +174,16 @@ CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbs
 
     if (!InitializeWinLib("7zip", DLLInstance))
         return NULL;
-    SetWinLibStrings("Invalid number!", LoadStr(IDS_PLUGINNAME));
+    SetWinLibStrings("Invalid number!", LoadStrU8(IDS_PLUGINNAME));
     SetupWinLibHelp(HTMLHelpCallback);
     SetupWinLibTheme(SalamanderGeneral); // feature 036: dark theme for WinLib dialogs
 
     // set the basic plugin information
-    salamander->SetBasicPluginData(LoadStr(IDS_PLUGINNAME),
+    salamander->SetBasicPluginData(LoadStrU8(IDS_PLUGINNAME),
                                    FUNCTION_PANELARCHIVERVIEW | FUNCTION_CUSTOMARCHIVERUNPACK |
                                        FUNCTION_PANELARCHIVEREDIT | FUNCTION_CUSTOMARCHIVERPACK |
                                        FUNCTION_CONFIGURATION | FUNCTION_LOADSAVECONFIGURATION,
-                                   VERSINFO_VERSION_NO_PLATFORM, VERSINFO_COPYRIGHT, LoadStr(IDS_PLUGIN_DESCRIPTION),
+                                   VERSINFO_VERSION_NO_PLATFORM, VERSINFO_COPYRIGHT, LoadStrU8(IDS_PLUGIN_DESCRIPTION),
                                    "7zip", "7z;rar");
 
     salamander->SetPluginHomePageURL("www.tandemcommander.org");
@@ -223,10 +218,10 @@ BOOL Warning(int resID, BOOL quiet, ...)
     {
         va_list arglist;
         va_start(arglist, quiet);
-        char* buf = FormatAllocV(LoadStr(resID), arglist); // feature 528: on the heap (paths can be long)
+        char* buf = FormatAllocV(LoadStrU8(resID), arglist); // feature 528: on the heap (paths can be long)
         va_end(arglist);
 
-        SalamanderGeneral->ShowMessageBox(buf != NULL ? buf : LoadStr(IDS_INSUFFICIENT_MEMORY), LoadStr(IDS_PLUGINNAME), MSGBOX_WARNING);
+        SalamanderGeneral->ShowMessageBox(buf != NULL ? buf : LoadStrU8(IDS_INSUFFICIENT_MEMORY), LoadStrU8(IDS_PLUGINNAME), MSGBOX_WARNING);
         free(buf);
     }
     return FALSE;
@@ -242,7 +237,7 @@ BOOL Error(int resID, BOOL quiet, ...)
         char* buf = FormatAllocV(LoadStrU8(resID), arglist);
         va_end(arglist);
 
-        SalamanderGeneral->ShowMessageBox(buf != NULL ? buf : LoadStr(IDS_INSUFFICIENT_MEMORY), LoadStr(IDS_PLUGINNAME), MSGBOX_ERROR);
+        SalamanderGeneral->ShowMessageBox(buf != NULL ? buf : LoadStrU8(IDS_INSUFFICIENT_MEMORY), LoadStrU8(IDS_PLUGINNAME), MSGBOX_ERROR);
         free(buf);
     }
     return FALSE;
@@ -254,10 +249,10 @@ BOOL Error(HWND hParent, int resID, BOOL quiet, ...)
     {
         va_list arglist;
         va_start(arglist, quiet);
-        char* buf = FormatAllocV(LoadStr(resID), arglist); // feature 528: on the heap (paths can be long)
+        char* buf = FormatAllocV(LoadStrU8(resID), arglist); // feature 528: on the heap (paths can be long)
         va_end(arglist);
 
-        SalamanderGeneral->SalMessageBox(hParent, buf != NULL ? buf : LoadStr(IDS_INSUFFICIENT_MEMORY), LoadStr(IDS_PLUGINNAME), MB_OK);
+        SalamanderGeneral->SalMessageBox(hParent, buf != NULL ? buf : LoadStrU8(IDS_INSUFFICIENT_MEMORY), LoadStrU8(IDS_PLUGINNAME), MB_OK);
         free(buf);
     }
     return FALSE;
@@ -272,7 +267,7 @@ SysError(char *msg, DWORD err, BOOL quiet)
     {
       char buf[1024];
       sprintf(buf, "%s\n\n%s", msg, SalamanderGeneral->GetErrorText(err));
-      SalamanderGeneral->ShowMessageBox(buf, LoadStr(IDS_PLUGINNAME), MSGBOX_ERROR);
+      SalamanderGeneral->ShowMessageBox(buf, LoadStrU8(IDS_PLUGINNAME), MSGBOX_ERROR);
     }
 
   return FALSE;
@@ -291,7 +286,7 @@ BOOL SysError(int resID, DWORD err, BOOL quiet, ...)
         va_end(arglist);
 
         char* buf = msg != NULL ? FormatAlloc("%s\n\n%s", msg, SalamanderGeneral->GetErrorText(err)) : NULL;
-        SalamanderGeneral->ShowMessageBox(buf != NULL ? buf : LoadStr(IDS_INSUFFICIENT_MEMORY), LoadStr(IDS_PLUGINNAME), MSGBOX_ERROR);
+        SalamanderGeneral->ShowMessageBox(buf != NULL ? buf : LoadStrU8(IDS_INSUFFICIENT_MEMORY), LoadStrU8(IDS_PLUGINNAME), MSGBOX_ERROR);
         free(buf);
         free(msg);
     }
@@ -307,16 +302,15 @@ BOOL SysError(int title, int error, ...)
   *buf = 0;
   va_list arglist;
   va_start(arglist, error);
-  vsprintf(buf, LoadStr(error), arglist);
+  vsprintf(buf, LoadStrU8(error), arglist);
   va_end(arglist);
   if (lastErr != ERROR_SUCCESS)
   {
     strcat(buf, " ");
     int l = strlen(buf);
-    FormatMessage(FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS, NULL, lastErr,
-                  MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT), buf + l, 1024 - l, NULL);
+    SalSystemErrorTextU8(lastErr, buf + l, 1024 - l);
   }
-  SalamanderGeneral->ShowMessageBox(buf, LoadStr(title), MSGBOX_ERROR);
+  SalamanderGeneral->ShowMessageBox(buf, LoadStrU8(title), MSGBOX_ERROR);
   return FALSE;
 }
 */
@@ -330,9 +324,9 @@ void GetInfo(char* buffer, const FILETIME* lastWrite, CQuadWord size)
     FileTimeToSystemTime(&ft, &st);
 
     char date[50], time[50], number[50];
-    if (GetTimeFormat(LOCALE_USER_DEFAULT, 0, &st, NULL, time, 50) == 0)
+    if (SalGetTimeFormatU8(LOCALE_USER_DEFAULT, 0, &st, NULL, time, 50) == 0)
         sprintf(time, "%u:%02u:%02u", st.wHour, st.wMinute, st.wSecond);
-    if (GetDateFormat(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &st, NULL, date, 50) == 0)
+    if (SalGetDateFormatU8(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &st, NULL, date, 50) == 0)
         sprintf(date, "%u.%u.%u", st.wDay, st.wMonth, st.wYear);
     sprintf(buffer, "%s, %s, %s", SalamanderGeneral->NumberToStr(number, size), date, time);
 }
@@ -349,9 +343,9 @@ void GetInfo(char* buffer, const FILETIME* lastWrite, UINT64 size)
     qwsize.Value = size;
 
     char date[50], time[50], number[50];
-    if (GetTimeFormat(LOCALE_USER_DEFAULT, 0, &st, NULL, time, 50) == 0)
+    if (SalGetTimeFormatU8(LOCALE_USER_DEFAULT, 0, &st, NULL, time, 50) == 0)
         sprintf(time, "%u:%02u:%02u", st.wHour, st.wMinute, st.wSecond);
-    if (GetDateFormat(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &st, NULL, date, 50) == 0)
+    if (SalGetDateFormatU8(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &st, NULL, date, 50) == 0)
         sprintf(date, "%u.%u.%u", st.wDay, st.wMonth, st.wYear);
     sprintf(buffer, "%s, %s, %s", SalamanderGeneral->NumberToStr(number, qwsize), date, time);
 }
@@ -449,7 +443,7 @@ BOOL SafeDeleteFile(const char* fileName, BOOL& silent)
         {
             DWORD err = ::GetLastError();
             mbRet = SalamanderGeneral->DialogError(SalamanderGeneral->GetMsgBoxParent(), BUTTONS_RETRYSKIPCANCEL,
-                                                   fileName, SalamanderGeneral->GetErrorText(err), LoadStr(IDS_DELETE_ERROR));
+                                                   fileName, SalamanderGeneral->GetErrorText(err), LoadStrU8(IDS_DELETE_ERROR));
         }
     } while (mbRet == DIALOG_RETRY);
 
@@ -485,7 +479,7 @@ BOOL SafeRemoveDirectory(const char* fileName, BOOL& silent)
         {
             DWORD err = ::GetLastError();
             mbRet = SalamanderGeneral->DialogError(SalamanderGeneral->GetMsgBoxParent(), BUTTONS_RETRYSKIPCANCEL,
-                                                   fileName, SalamanderGeneral->GetErrorText(err), LoadStr(IDS_DELETE_ERROR));
+                                                   fileName, SalamanderGeneral->GetErrorText(err), LoadStrU8(IDS_DELETE_ERROR));
         }
     } while (mbRet == DIALOG_RETRY);
 
@@ -523,9 +517,9 @@ void CPluginInterface::About(HWND parent)
                 "7za.dll " MY_VERSION "\n\n"                   // 7-Zip engine version
                 VERSINFO_COPYRIGHT "\n" MY_COPYRIGHT_CR "\n\n" // Igor Pavlov copyright
                 "%s",
-                LoadStr(IDS_PLUGINNAME),
-                LoadStr(IDS_PLUGIN_DESCRIPTION));
-    SalamanderGeneral->SalMessageBox(parent, buf, LoadStr(IDS_ABOUT), MB_OK | MB_ICONINFORMATION);
+                LoadStrU8(IDS_PLUGINNAME),
+                LoadStrU8(IDS_PLUGIN_DESCRIPTION));
+    SalamanderGeneral->SalMessageBox(parent, buf, LoadStrU8(IDS_ABOUT), MB_OK | MB_ICONINFORMATION);
 }
 
 BOOL CPluginInterface::Release(HWND parent, BOOL force)
@@ -676,7 +670,7 @@ MENU_TEMPLATE_ITEM PluginMenu[] =
 
     // add a diagnostic menu item that lets users easily send the first 1 MB of an ISO image
     // add a menu item for testing archive integrity
-    salamander->AddMenuItem(-1, LoadStr(IDS_TESTARCHIVE), 0, IDM_TESTARCHIVE, FALSE, MENU_EVENT_ARCHIVE_FOCUSED,
+    salamander->AddMenuItem(-1, LoadStrU8(IDS_TESTARCHIVE), 0, IDM_TESTARCHIVE, FALSE, MENU_EVENT_ARCHIVE_FOCUSED,
                             MENU_EVENT_TRUE, MENU_SKILLLEVEL_ALL);
 
     // set the plugin icon
@@ -833,10 +827,10 @@ BOOL CPluginInterfaceForArchiver::UnpackArchive(CSalamanderForOperationsAbstract
     BOOL delTempDir = TRUE;
     if (itemCount > 0 &&
         SalamanderGeneral->TestFreeSpace(SalamanderGeneral->GetMsgBoxParent(),
-                                         targetDir, totalSize, LoadStr(IDS_UNPACKING_ARCHIVE)))
+                                         targetDir, totalSize, LoadStrU8(IDS_UNPACKING_ARCHIVE)))
     {
-        salamander->OpenProgressDialog(LoadStr(IDS_UNPACKING_ARCHIVE), FALSE, NULL, FALSE);
-        salamander->ProgressDialogAddText(LoadStr(IDS_READING_ARCHIVEITEMS), FALSE);
+        salamander->OpenProgressDialog(LoadStrU8(IDS_UNPACKING_ARCHIVE), FALSE, NULL, FALSE);
+        salamander->ProgressDialogAddText(LoadStrU8(IDS_READING_ARCHIVEITEMS), FALSE);
 
         // store the processed items in an array
         TIndirectArray<CArchiveItemInfo> itemList(itemCount, 10, dtDelete);
@@ -858,7 +852,7 @@ BOOL CPluginInterfaceForArchiver::UnpackArchive(CSalamanderForOperationsAbstract
             return FALSE;
         }
 
-        salamander->ProgressDialogAddText(LoadStr(IDS_UNPACKING), FALSE);
+        salamander->ProgressDialogAddText(LoadStrU8(IDS_UNPACKING), FALSE);
         // feature 087: only a complete extraction is a success (no failed item, no link left
         // out); Skip at the overwrite prompt is the user's choice and does not count
         ret = client->Decompress(salamander, fileName, targetDir, &itemList, pluginData->Password) == OPER_OK;
@@ -907,9 +901,9 @@ BOOL CPluginInterfaceForArchiver::UnpackOneFile(CSalamanderForOperationsAbstract
         archiveItems.Add(aii);
 
         if (SalamanderGeneral->TestFreeSpace(SalamanderGeneral->GetMsgBoxParent(),
-                                             targetDir, CQuadWord(fileData->Size), LoadStr(IDS_UNPACKING_ARCHIVE)))
+                                             targetDir, CQuadWord(fileData->Size), LoadStrU8(IDS_UNPACKING_ARCHIVE)))
         {
-            salamander->OpenProgressDialog(LoadStr(IDS_UNPACKING_ARCHIVE), FALSE, NULL, FALSE);
+            salamander->OpenProgressDialog(LoadStrU8(IDS_UNPACKING_ARCHIVE), FALSE, NULL, FALSE);
             ret = client->Decompress(salamander, fileName, targetDir, &archiveItems, pluginData->Password, TRUE) == OPER_OK;
             //      ret = client->Decompress(salamander, fileName, targetDir, &archiveItems) == OPER_OK;
             salamander->CloseProgressDialog();
@@ -1081,10 +1075,10 @@ BOOL CPluginInterfaceForArchiver::UnpackWholeArchive(CSalamanderForOperationsAbs
                 //
                 if (sized &&
                     SalamanderGeneral->TestFreeSpace(SalamanderGeneral->GetMsgBoxParent(),
-                                                     targetDir, totalSize, LoadStr(IDS_UNPACKING_ARCHIVE)))
+                                                     targetDir, totalSize, LoadStrU8(IDS_UNPACKING_ARCHIVE)))
                 {
-                    salamander->OpenProgressDialog(LoadStr(IDS_UNPACKING_ARCHIVE), FALSE, NULL, FALSE);
-                    salamander->ProgressDialogAddText(LoadStr(IDS_READING_ARCHIVEITEMS), FALSE);
+                    salamander->OpenProgressDialog(LoadStrU8(IDS_UNPACKING_ARCHIVE), FALSE, NULL, FALSE);
+                    salamander->ProgressDialogAddText(LoadStrU8(IDS_READING_ARCHIVEITEMS), FALSE);
 
                     // feature 528: PrepareMask writes up to strlen(mask) + 1 bytes (it was char[256])
                     char* modmask = (char*)malloc(strlen(mask) + 1);
@@ -1105,7 +1099,7 @@ BOOL CPluginInterfaceForArchiver::UnpackWholeArchive(CSalamanderForOperationsAbs
                         {
                             C7zClient* client2 = ((CPluginDataInterface*)pluginData)->Get7zClient();
 
-                            salamander->ProgressDialogAddText(LoadStr(IDS_UNPACKING), FALSE);
+                            salamander->ProgressDialogAddText(LoadStrU8(IDS_UNPACKING), FALSE);
                             ret = client2->Decompress(salamander, fileName, targetDir, &archiveItems, pluginData->Password) == OPER_OK;
                             // feature 087: the core deletes the archive after TRUE ("unpack and
                             // delete"). Items the listing could not hold were not unpacked, so
@@ -1235,9 +1229,9 @@ BOOL CPluginInterfaceForArchiver::PackToArchive(CSalamanderForOperationsAbstract
         // show the extended options dialog box
         CExtOptionsDialog dlg(SalamanderGeneral->GetMsgBoxParent());
         if (isNewArchive)
-            dlg.SetTitle(LoadStr(IDS_CREATE_NEW_ARCHIVE));
+            dlg.SetTitle(LoadStrU8(IDS_CREATE_NEW_ARCHIVE));
         else
-            dlg.SetTitle(LoadStr(IDS_ADD_FILES_TO_ARCHIVE));
+            dlg.SetTitle(LoadStrU8(IDS_ADD_FILES_TO_ARCHIVE));
         dlg.SetArchiveName(fileName);
         dlg.CompressParams = Config.CompressParams;
         int res = (int)dlg.Execute();
@@ -1262,10 +1256,10 @@ BOOL CPluginInterfaceForArchiver::PackToArchive(CSalamanderForOperationsAbstract
 
     // open progress dialog
     if (isNewArchive)
-        salamander->OpenProgressDialog(LoadStr(IDS_PACKING_ARCHIVE), FALSE, NULL, FALSE);
+        salamander->OpenProgressDialog(LoadStrU8(IDS_PACKING_ARCHIVE), FALSE, NULL, FALSE);
     else
-        salamander->OpenProgressDialog(LoadStr(IDS_UPDATING_ARCHIVE), FALSE, NULL, FALSE);
-    salamander->ProgressDialogAddText(LoadStr(IDS_READING_DIRTREE), FALSE);
+        salamander->OpenProgressDialog(LoadStrU8(IDS_UPDATING_ARCHIVE), FALSE, NULL, FALSE);
+    salamander->ProgressDialogAddText(LoadStrU8(IDS_READING_DIRTREE), FALSE);
 
     BOOL isDir;
     const char* name;
@@ -1340,9 +1334,9 @@ BOOL CPluginInterfaceForArchiver::PackToArchive(CSalamanderForOperationsAbstract
     // create the archive
     C7zClient client;
     if (isNewArchive)
-        salamander->ProgressDialogAddText(LoadStr(IDS_PACKING), FALSE);
+        salamander->ProgressDialogAddText(LoadStrU8(IDS_PACKING), FALSE);
     else
-        salamander->ProgressDialogAddText(LoadStr(IDS_UPDATING), FALSE);
+        salamander->ProgressDialogAddText(LoadStrU8(IDS_UPDATING), FALSE);
     // feature 093: the engine gets the typed text (the dialog reads its field
     // wide). A new archive is always encrypted with it; for an existing archive
     // Update() first finds the form its content is encrypted with (contract P1).
@@ -1364,7 +1358,7 @@ BOOL CPluginInterfaceForArchiver::PackToArchive(CSalamanderForOperationsAbstract
             if (SalamanderGeneral->DialogError(SalamanderGeneral->GetMsgBoxParent(),
                                                BUTTONS_RETRYCANCEL, fileName,
                                                SalamanderGeneral->GetErrorText(err),
-                                               LoadStr(IDS_ARCLOCK_ERROR)) != DIALOG_RETRY)
+                                               LoadStrU8(IDS_ARCLOCK_ERROR)) != DIALOG_RETRY)
             {
                 break;
             }
@@ -1374,7 +1368,7 @@ BOOL CPluginInterfaceForArchiver::PackToArchive(CSalamanderForOperationsAbstract
             BOOL fileSilent = FALSE;
             BOOL dirSilent = FALSE;
 
-            salamander->ProgressDialogAddText(LoadStr(IDS_REMOVING_FILES), FALSE);
+            salamander->ProgressDialogAddText(LoadStrU8(IDS_REMOVING_FILES), FALSE);
             salamander->ProgressSetTotalSize(CQuadWord(itemCount, 0), CQuadWord(-1, -1));
             salamander->ProgressSetSize(CQuadWord(0, 0), CQuadWord(-1, -1), FALSE);
 
@@ -1400,7 +1394,7 @@ BOOL CPluginInterfaceForArchiver::PackToArchive(CSalamanderForOperationsAbstract
 
                     if (!salamander->ProgressAddSize(1, TRUE))
                     {
-                        salamander->ProgressDialogAddText(LoadStr(IDS_CANCELING_OPERATION), FALSE);
+                        salamander->ProgressDialogAddText(LoadStrU8(IDS_CANCELING_OPERATION), FALSE);
                         salamander->ProgressEnableCancel(FALSE);
                         // the user canceled during deletion
                         ret = FALSE;
@@ -1450,7 +1444,7 @@ BOOL CPluginInterfaceForArchiver::PackToArchive(CSalamanderForOperationsAbstract
                             TRACE_E("Unable to delete directory, its full name is too long: " << sourcePath << " : " << name);
                         if (!salamander->ProgressAddSize(1, TRUE))
                         {
-                            salamander->ProgressDialogAddText(LoadStr(IDS_CANCELING_OPERATION), FALSE);
+                            salamander->ProgressDialogAddText(LoadStrU8(IDS_CANCELING_OPERATION), FALSE);
                             salamander->ProgressEnableCancel(FALSE);
                             // the user canceled during deletion
                             ret = FALSE;
@@ -1480,8 +1474,8 @@ BOOL CPluginInterfaceForArchiver::DeleteFromArchive(CSalamanderForOperationsAbst
     bool passwordDefined = false;
 
     // open progress dialog
-    salamander->OpenProgressDialog(LoadStr(IDS_UPDATING_ARCHIVE), FALSE, NULL, FALSE);
-    salamander->ProgressDialogAddText(LoadStr(IDS_READING_ARCHIVEITEMS), FALSE);
+    salamander->OpenProgressDialog(LoadStrU8(IDS_UPDATING_ARCHIVE), FALSE, NULL, FALSE);
+    salamander->ProgressDialogAddText(LoadStrU8(IDS_READING_ARCHIVEITEMS), FALSE);
 
     BOOL isDir;
     CQuadWord size;
@@ -1520,7 +1514,7 @@ BOOL CPluginInterfaceForArchiver::DeleteFromArchive(CSalamanderForOperationsAbst
             return FALSE;
         }
 
-        salamander->ProgressDialogAddText(LoadStr(IDS_REMOVING), FALSE);
+        salamander->ProgressDialogAddText(LoadStrU8(IDS_REMOVING), FALSE);
         CPluginDataInterface* pluginData = (CPluginDataInterface*)pluginDataPar;
         C7zClient* client = pluginData->Get7zClient();
         ret = client->Delete(salamander, fileName, &archiveItems, passwordDefined, pluginData->Password) == OPER_OK;
@@ -1584,7 +1578,7 @@ CPluginInterfaceForViewer::ViewFile(const char *name, int left, int top, int wid
     viewerData.Size = sizeof(viewerData);
     viewerData.FileName = tempFileName;
     viewerData.Mode = 0;  // text mode
-    _snprintf_s(caption, _TRUNCATE, "%s - %s", name, LoadStr(IDS_UNISO)); // feature 098: bounded (this block is not compiled; the live copy in uniso.cpp is bounded)
+    _snprintf_s(caption, _TRUNCATE, "%s - %s", name, LoadStrU8(IDS_UNISO)); // feature 098: bounded (this block is not compiled; the live copy in uniso.cpp is bounded)
     viewerData.Caption = caption;
     viewerData.WholeCaption = TRUE;
     if (!SalamanderGeneral->ViewFileInPluginViewer(NULL, &viewerData, TRUE, "iso_dump.txt", err))
@@ -1595,8 +1589,8 @@ CPluginInterfaceForViewer::ViewFile(const char *name, int left, int top, int wid
   else
   {
     SetCursor(hOldCur);
-    SalamanderGeneral->SalMessageBox(SalamanderGeneral->GetMsgBoxParent(), LoadStr(IDS_ERR_TMP),
-                                     LoadStr(IDS_UNISO), MB_OK | MB_ICONEXCLAMATION);
+    SalamanderGeneral->SalMessageBox(SalamanderGeneral->GetMsgBoxParent(), LoadStrU8(IDS_ERR_TMP),
+                                     LoadStrU8(IDS_UNISO), MB_OK | MB_ICONEXCLAMATION);
     delete image;
   }
 
@@ -1649,7 +1643,7 @@ static BOOL TestArchive(CSalamanderForOperationsAbstract* salamander, HWND hPare
 
     C7zClient client;
 
-    salamander->OpenProgressDialog(LoadStr(IDS_TESTING_ARCHIVE), FALSE, NULL, FALSE);
+    salamander->OpenProgressDialog(LoadStrU8(IDS_TESTING_ARCHIVE), FALSE, NULL, FALSE);
     // feature 130: the names are UTF-8, so are the three templates below
     _snprintf_s(text, U8_MAX_PATH + 1024, _TRUNCATE, LoadStrU8(IDS_TESTING_ARCHIVE_NAME), cfd->Name);
     SplU8TrimTornTail(text);
@@ -1665,14 +1659,14 @@ static BOOL TestArchive(CSalamanderForOperationsAbstract* salamander, HWND hPare
     {
         _snprintf_s(text, U8_MAX_PATH + 1024, _TRUNCATE, LoadStrU8(IDS_TESTARCHIVEOK), fileName);
         SplU8TrimTornTail(text);
-        SalamanderGeneral->SalMessageBox(hParent, text, LoadStr(IDS_PLUGINNAME), MB_OK | MB_ICONINFORMATION);
+        SalamanderGeneral->SalMessageBox(hParent, text, LoadStrU8(IDS_PLUGINNAME), MB_OK | MB_ICONINFORMATION);
         ret = TRUE;
     }
     else if (ret == OPER_CONTINUE)
     {
         _snprintf_s(text, U8_MAX_PATH + 1024, _TRUNCATE, LoadStrU8(IDS_TESTARCHIVECORRUPTED), fileName);
         SplU8TrimTornTail(text);
-        SalamanderGeneral->SalMessageBox(hParent, text, LoadStr(IDS_PLUGINNAME), MB_OK | MB_ICONINFORMATION);
+        SalamanderGeneral->SalMessageBox(hParent, text, LoadStrU8(IDS_PLUGINNAME), MB_OK | MB_ICONINFORMATION);
         ret = FALSE;
     }
 
@@ -1805,8 +1799,8 @@ CPluginDataInterface::SetupView(BOOL leftPanel, CSalamanderViewAbstract* view, c
         if (Config.ListInfoPackedSize)
         {
             // column for displaying the compressed size
-            lstrcpy(column.Name, LoadStr(IDS_LISTINFO_PAKEDSIZE));
-            lstrcpy(column.Description, LoadStr(IDS_LISTINFO_PAKEDSIZE_DESC));
+            lstrcpy(column.Name, LoadStrU8(IDS_LISTINFO_PAKEDSIZE));
+            lstrcpy(column.Description, LoadStrU8(IDS_LISTINFO_PAKEDSIZE_DESC));
             column.GetText = GetPackedSizeText;
             column.SupportSorting = 0;
             column.LeftAlignment = 0;
@@ -1821,8 +1815,8 @@ CPluginDataInterface::SetupView(BOOL leftPanel, CSalamanderViewAbstract* view, c
         {
             // column for displaying the method
             sizeIndex = view->GetColumnsCount();
-            lstrcpy(column.Name, LoadStr(IDS_LISTINFO_METHOD));
-            lstrcpy(column.Description, LoadStr(IDS_LISTINFO_METHOD_DESC));
+            lstrcpy(column.Name, LoadStrU8(IDS_LISTINFO_METHOD));
+            lstrcpy(column.Description, LoadStrU8(IDS_LISTINFO_METHOD_DESC));
             column.GetText = GetMethodText;
             column.SupportSorting = 0;
             column.LeftAlignment = 1;

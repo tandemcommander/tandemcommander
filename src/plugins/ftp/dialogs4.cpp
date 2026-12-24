@@ -72,7 +72,7 @@ void CEditSrvTypeColumnDlg::Validate(CTransferInfo& ti)
         ok = FALSE;
     if (!ok)
     {
-        SalamanderGeneral->SalMessageBox(HWindow, LoadStr(errResID), LoadStr(IDS_FTPERRORTITLE),
+        SalamanderGeneral->SalMessageBox(HWindow, LoadStrU8(errResID), LoadStrU8(IDS_FTPERRORTITLE),
                                          MB_OK | MB_ICONEXCLAMATION);
         ti.ErrorOn(IDE_COL_ID);
         return;
@@ -93,8 +93,8 @@ void CEditSrvTypeColumnDlg::Validate(CTransferInfo& ti)
     ti.EditLine(IDE_COL_EMPTY, emptyVal, STC_EMPTYVAL_MAX_SIZE);
     if (!GetColumnEmptyValue(emptyVal[0] != 0 ? emptyVal : NULL, type, NULL, NULL, NULL, FALSE))
     {
-        SalamanderGeneral->SalMessageBox(HWindow, LoadStr(IDS_STC_ERR_INVALEMPTY),
-                                         LoadStr(IDS_FTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+        SalamanderGeneral->SalMessageBox(HWindow, LoadStrU8(IDS_STC_ERR_INVALEMPTY),
+                                         LoadStrU8(IDS_FTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
         ti.ErrorOn(IDE_COL_EMPTY);
         return;
     }
@@ -104,8 +104,8 @@ void CEditSrvTypeColumnDlg::Validate(CTransferInfo& ti)
     BOOL errOnDescr = LastUsedIndexForDescr == -1 && GetWindowTextLength(GetDlgItem(HWindow, IDC_COL_DESCR)) == 0;
     if (errOnName || errOnDescr)
     {
-        SalamanderGeneral->SalMessageBox(HWindow, LoadStr(errOnName ? IDS_STC_ERR_EMPTYNAME : IDS_STC_ERR_EMPTYDESCR),
-                                         LoadStr(IDS_FTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+        SalamanderGeneral->SalMessageBox(HWindow, LoadStrU8(errOnName ? IDS_STC_ERR_EMPTYNAME : IDS_STC_ERR_EMPTYDESCR),
+                                         LoadStrU8(IDS_FTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
         ti.ErrorOn(errOnName ? IDC_COL_NAME : IDC_COL_DESCR);
         return;
     }
@@ -116,7 +116,7 @@ void CEditSrvTypeColumnDlg::Validate(CTransferInfo& ti)
     BOOL longDescr = LastUsedIndexForDescr == -1 && !SalWindowTextFitsCp(GetDlgItem(HWindow, IDC_COL_DESCR), STC_DESCR_MAX_SIZE);
     if (longName || longDescr)
     {
-        SalamanderGeneral->SalMessageBox(HWindow, LoadStr(IDS_TEXTTOOLONG), LoadStr(IDS_FTPERRORTITLE),
+        SalamanderGeneral->SalMessageBox(HWindow, LoadStrU8(IDS_TEXTTOOLONG), LoadStrU8(IDS_FTPERRORTITLE),
                                          MB_OK | MB_ICONEXCLAMATION);
         ti.ErrorOn(longName ? IDC_COL_NAME : IDC_COL_DESCR);
         return;
@@ -159,8 +159,8 @@ void CEditSrvTypeColumnDlg::Transfer(CTransferInfo& ti)
             {
                 LoadStdColumnStrName(bufName, STC_NAME_MAX_SIZE, i);
                 LoadStdColumnStrDescr(bufDescr, STC_DESCR_MAX_SIZE, i);
-                SendMessage(comboName, CB_ADDSTRING, 0, (LPARAM)bufName);
-                SendMessage(comboDescr, CB_ADDSTRING, 0, (LPARAM)bufDescr);
+                SalSendTextU8(comboName, CB_ADDSTRING, 0, bufName);
+                SalSendTextU8(comboDescr, CB_ADDSTRING, 0, bufDescr);
             }
             // set text limits
             SendMessage(comboName, CB_LIMITTEXT, STC_NAME_MAX_SIZE - 1, 0);
@@ -185,8 +185,8 @@ void CEditSrvTypeColumnDlg::Transfer(CTransferInfo& ti)
                 }
                 else
                     lstrcpyn(bufDescr, HandleNULLStr(col->DescrStr), STC_DESCR_MAX_SIZE);
-                SetWindowText(comboName, bufName);
-                SetWindowText(comboDescr, bufDescr);
+                SalSetWindowTextU8(comboName, bufName);
+                SalSetWindowTextU8(comboDescr, bufDescr);
             }
         }
         else
@@ -202,7 +202,7 @@ void CEditSrvTypeColumnDlg::Transfer(CTransferInfo& ti)
                 SalGetWindowTextCp(comboDescr, bufDescr, STC_DESCR_MAX_SIZE, &wholeDescr);
             if (!wholeName || !wholeDescr)
             {
-                SalamanderGeneral->SalMessageBox(HWindow, LoadStr(IDS_TEXTTOOLONG), LoadStr(IDS_FTPERRORTITLE),
+                SalamanderGeneral->SalMessageBox(HWindow, LoadStrU8(IDS_TEXTTOOLONG), LoadStrU8(IDS_FTPERRORTITLE),
                                                  MB_OK | MB_ICONEXCLAMATION);
                 ti.ErrorOn(!wholeName ? IDC_COL_NAME : IDC_COL_DESCR);
                 return;
@@ -241,7 +241,7 @@ void CEditSrvTypeColumnDlg::Transfer(CTransferInfo& ti)
                 }
                 if (add && GetColumnTypeName(buf, 100, (CSrvTypeColumnTypes)i))
                 {
-                    SendMessage(combo, CB_ADDSTRING, 0, (LPARAM)buf); // add the string and
+                    SalSendTextU8(combo, CB_ADDSTRING, 0, buf); // add the string and
                     SendMessage(combo, CB_SETITEMDATA, count++, i);   // associate which column type it is
                     if (Edit && (int)(ColumnsData->At(*EditedColumn)->Type) == i)
                     {
@@ -276,8 +276,8 @@ void CEditSrvTypeColumnDlg::Transfer(CTransferInfo& ti)
         if (ti.Type == ttDataToWindow)
         {
             SendMessage(combo, CB_RESETCONTENT, 0, 0);
-            SendMessage(combo, CB_ADDSTRING, 0, (LPARAM)LoadStr(IDS_SRVTYPECOL_ALIGNLEFT));  // add the string "left"
-            SendMessage(combo, CB_ADDSTRING, 0, (LPARAM)LoadStr(IDS_SRVTYPECOL_ALIGNRIGHT)); // add the string "right"
+            SalSendTextU8(combo, CB_ADDSTRING, 0, LoadStrU8(IDS_SRVTYPECOL_ALIGNLEFT));  // add the string "left"
+            SalSendTextU8(combo, CB_ADDSTRING, 0, LoadStrU8(IDS_SRVTYPECOL_ALIGNRIGHT)); // add the string "right"
             SendMessage(combo, CB_SETCURSEL, ColumnsData->At(*EditedColumn)->Type >= stctFirstGeneral ? (ColumnsData->At(*EditedColumn)->LeftAlignment ? 0 : 1) : -1, 0);
         }
         else
@@ -384,7 +384,7 @@ CEditSrvTypeColumnDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     case WM_INITDIALOG:
     {
         if (!Edit)
-            SetWindowText(HWindow, LoadStr(IDS_SRVTYPECOL_NEWTITLE));
+            SalSetWindowTextU8(HWindow, LoadStrU8(IDS_SRVTYPECOL_NEWTITLE));
         break;
     }
 
@@ -451,7 +451,7 @@ CEditSrvTypeColumnDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                             leftAlignment = FALSE;
                             break;
                         }
-                        SetDlgItemText(HWindow, IDT_COL_FORMHELP, LoadStr(resID));
+                        SalSetDlgItemTextU8(HWindow, IDT_COL_FORMHELP, LoadStrU8(resID));
 
                         // enable the Empty Value edit line
                         BOOL enable = (type != stctName && type != stctExt && type != stctType);
@@ -585,7 +585,7 @@ void CSrvTypeTestParserDlg::Transfer(CTransferInfo& ti)
     {
         SendDlgItemMessage(HWindow, IDE_PARSER_RAWLIST, EM_LIMITTEXT, 0, 0);
         if (*RawListing != NULL)
-            SetDlgItemText(HWindow, IDE_PARSER_RAWLIST, *RawListing);
+            SalSendDlgItemTextCp(HWindow, IDE_PARSER_RAWLIST, WM_SETTEXT, 0, *RawListing); // the listing in the code page: Offsets are its bytes
     }
     else
     {
@@ -630,7 +630,7 @@ void CSrvTypeTestParserDlg::InitColumns()
         else
             lvc.pszText = HandleNULLStr(col->NameStr);
         lvc.iSubItem = i;
-        ListView_InsertColumn(HListView, i, &lvc);
+        SalListViewInsertColumnU8(HListView, i, &lvc);
         //    ListView_SetColumnWidth(HListView, i, LVSCW_AUTOSIZE_USEHEADER); // widths will be set later in SetColumnWidths()
     }
     if (SymbolsImageList != NULL)
@@ -670,9 +670,9 @@ void CSrvTypeTestParserDlg::ParseListingToListView()
     LastSelectedOffset = -1;
 
     char strOnlyInPanel[100];
-    lstrcpyn(strOnlyInPanel, LoadStr(IDS_SRVTYPE_ONLYINPANEL), 100);
+    lstrcpyn(strOnlyInPanel, LoadStrU8(IDS_SRVTYPE_ONLYINPANEL), 100);
     char strDIR[100];
-    lstrcpyn(strDIR, LoadStr(IDS_SRVTYPE_SIZEISDIR), 100);
+    lstrcpyn(strDIR, LoadStrU8(IDS_SRVTYPE_SIZEISDIR), 100);
 
     CFileData file;
     CFTPListingPluginDataInterface dataIface(Columns, FALSE, 0 /* not used here */, FALSE /* not used here */);
@@ -726,7 +726,7 @@ void CSrvTypeTestParserDlg::ParseListingToListView()
                 free(nameW);
             }
             else
-                ListView_InsertItem(HListView, &lvi);
+                SalListViewInsertItemU8(HListView, &lvi);
 
             // insert data for other columns
             int j;
@@ -783,7 +783,7 @@ void CSrvTypeTestParserDlg::ParseListingToListView()
                 {
                     FileTimeToLocalFileTime(&file.LastWrite, &ft);
                     FileTimeToSystemTime(&ft, &st);
-                    if (GetDateFormat(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &st, NULL, buf, 100) == 0)
+                    if (SalGetDateFormatU8(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &st, NULL, buf, 100) == 0)
                         sprintf(buf, "%u.%u.%u", st.wDay, st.wMonth, st.wYear);
                     value = buf;
                     break;
@@ -794,7 +794,7 @@ void CSrvTypeTestParserDlg::ParseListingToListView()
                     dataIface.GetDateFromColumn(file, j, &stDateVal);
                     if (stDateVal.wDay != 0) // should not display ""
                     {
-                        if (GetDateFormat(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &stDateVal, NULL, buf, 100) == 0)
+                        if (SalGetDateFormatU8(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &stDateVal, NULL, buf, 100) == 0)
                             sprintf(buf, "%u.%u.%u", stDateVal.wDay, stDateVal.wMonth, stDateVal.wYear);
                         value = buf;
                     }
@@ -805,7 +805,7 @@ void CSrvTypeTestParserDlg::ParseListingToListView()
                 {
                     FileTimeToLocalFileTime(&file.LastWrite, &ft);
                     FileTimeToSystemTime(&ft, &st);
-                    if (GetTimeFormat(LOCALE_USER_DEFAULT, 0, &st, NULL, buf, 100) == 0)
+                    if (SalGetTimeFormatU8(LOCALE_USER_DEFAULT, 0, &st, NULL, buf, 100) == 0)
                         sprintf(buf, "%u:%02u:%02u", st.wHour, st.wMinute, st.wSecond);
                     value = buf;
                     break;
@@ -816,7 +816,7 @@ void CSrvTypeTestParserDlg::ParseListingToListView()
                     dataIface.GetTimeFromColumn(file, j, &stTimeVal);
                     if (stTimeVal.wHour != 24) // should not display ""
                     {
-                        if (GetTimeFormat(LOCALE_USER_DEFAULT, 0, &stTimeVal, NULL, buf, 100) == 0)
+                        if (SalGetTimeFormatU8(LOCALE_USER_DEFAULT, 0, &stTimeVal, NULL, buf, 100) == 0)
                             sprintf(buf, "%u:%02u:%02u", stTimeVal.wHour, stTimeVal.wMinute, stTimeVal.wSecond);
                         value = buf;
                     }
@@ -833,7 +833,7 @@ void CSrvTypeTestParserDlg::ParseListingToListView()
                     free(valueW);
                 }
                 else
-                    ListView_SetItemText(HListView, i, j, value);
+                    SalListViewSetItemTextU8(HListView, i, j, value);
             }
             i++;
             // release data of the file or directory
@@ -880,8 +880,8 @@ void CSrvTypeTestParserDlg::ParseListingToListView()
     // if the entire listing was not parsed successfully, report an error
     if (!lowMem && listing < listingEnd) // we do not report lack of memory (fatal error)
     {
-        SalamanderGeneral->SalMessageBox(HWindow, LoadStr(IDS_SRVTYPE_PARSEERROR),
-                                         LoadStr(IDS_FTPERRORTITLE),
+        SalamanderGeneral->SalMessageBox(HWindow, LoadStrU8(IDS_SRVTYPE_PARSEERROR),
+                                         LoadStrU8(IDS_FTPERRORTITLE),
                                          MB_OK | MB_ICONEXCLAMATION);
         // highlight the error location in the parsing rules text
         DWORD errorPos = (DWORD)(listing - listingStart);
@@ -903,14 +903,8 @@ void CSrvTypeTestParserDlg::LoadTextFromFile()
     memset(&ofn, 0, sizeof(OPENFILENAME));
     ofn.lStructSize = sizeof(OPENFILENAME);
     ofn.hwndOwner = HWindow;
-    char* s = LoadStr(IDS_RAWLISTINGFILTER);
-    ofn.lpstrFilter = s;
-    while (*s != 0) // creating a double-null-terminated list
-    {
-        if (*s == '|')
-            *s = 0;
-        s++;
-    }
+    char filter[1024];
+    ofn.lpstrFilter = SalFileFilterU8(LoadStrU8(IDS_RAWLISTINGFILTER), filter, _countof(filter));
     ofn.lpstrFile = fileName;
     ofn.nMaxFile = MAX_PATH;
     ofn.nFilterIndex = 1;
@@ -925,7 +919,7 @@ void CSrvTypeTestParserDlg::LoadTextFromFile()
     {
         HCURSOR oldCur = SetCursor(LoadCursor(NULL, IDC_WAIT));
 
-        s = strrchr(fileName, '\\');
+        char* s = strrchr(fileName, '\\');
         if (s != NULL)
         {
             memcpy(initDir, fileName, s - fileName);
@@ -945,8 +939,8 @@ void CSrvTypeTestParserDlg::LoadTextFromFile()
             int len;
             if (size > CQuadWord(1024 * 1024, 0))
             {
-                SalamanderGeneral->SalMessageBox(HWindow, LoadStr(IDS_SRVTYPE_READRAWLISTLIMIT),
-                                                 LoadStr(IDS_FTPPLUGINTITLE),
+                SalamanderGeneral->SalMessageBox(HWindow, LoadStrU8(IDS_SRVTYPE_READRAWLISTLIMIT),
+                                                 LoadStrU8(IDS_FTPPLUGINTITLE),
                                                  MB_OK | MB_ICONWARNING);
                 len = 1024 * 1024;
             }
@@ -972,7 +966,7 @@ void CSrvTypeTestParserDlg::LoadTextFromFile()
                 if (ReadFile(file, *RawListing, len, &read, NULL) && read == (DWORD)len)
                 {
                     (*RawListing)[len] = 0;
-                    SetDlgItemText(HWindow, IDE_PARSER_RAWLIST, *RawListing);
+                    SalSendDlgItemTextCp(HWindow, IDE_PARSER_RAWLIST, WM_SETTEXT, 0, *RawListing); // the listing in the code page: Offsets are its bytes
                 }
                 else
                 {
@@ -988,7 +982,7 @@ void CSrvTypeTestParserDlg::LoadTextFromFile()
                 // feature 134: GetErrorText is UTF-8 - the sentence is loaded as UTF-8 too
                 _snprintf_s(buf, _TRUNCATE, LoadStrU8(IDS_SRVTYPE_READRAWLISTERR), SalamanderGeneral->GetErrorText(err));
                 SplU8TrimTornTail(buf);
-                SalamanderGeneral->SalMessageBox(HWindow, buf, LoadStr(IDS_FTPERRORTITLE),
+                SalamanderGeneral->SalMessageBox(HWindow, buf, LoadStrU8(IDS_FTPERRORTITLE),
                                                  MB_OK | MB_ICONEXCLAMATION);
             }
         }
@@ -1001,7 +995,7 @@ void CSrvTypeTestParserDlg::LoadTextFromFile()
             SetCursor(oldCur);
             _snprintf_s(buf, _TRUNCATE, LoadStrU8(IDS_SRVTYPE_READRAWLISTERR), SalamanderGeneral->GetErrorText(err)); // feature 134: see above
             SplU8TrimTornTail(buf);
-            SalamanderGeneral->SalMessageBox(HWindow, buf, LoadStr(IDS_FTPERRORTITLE),
+            SalamanderGeneral->SalMessageBox(HWindow, buf, LoadStrU8(IDS_FTPERRORTITLE),
                                              MB_OK | MB_ICONEXCLAMATION);
         }
     }
@@ -1109,7 +1103,7 @@ CSrvTypeTestParserDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         ResultsSpacingY = r8.bottom - (r10.bottom - r10.top);
 
         // insert a resize grip into the bottom right corner
-        SizeBox = CreateWindowEx(0,
+        SizeBox = SalCreateWindowExU8(0,
                                  "scrollbar",
                                  "",
                                  WS_CHILDWINDOW | WS_CLIPSIBLINGS | WS_CLIPCHILDREN | WS_VISIBLE |
@@ -1309,7 +1303,7 @@ void CCopyMoveDlg::Transfer(CTransferInfo& ti)
                     free(pathW);
                 }
                 else
-                    SendMessage(hWnd, WM_SETTEXT, 0, (LPARAM)Path);
+                    SalSendTextU8(hWnd, WM_SETTEXT, 0, Path);
             }
             else
             {
@@ -1345,7 +1339,7 @@ CCopyMoveDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     case WM_INITDIALOG:
     {
         SalamanderGeneral->InstallWordBreakProc(GetDlgItem(HWindow, IDC_TGTPATH)); // install WordBreakProc into the combo box
-        SetWindowText(HWindow, Title);
+        SalSetWindowTextU8(HWindow, Title);
         WCHAR* subjectW = SplU8ToWAlloc(Subject); // feature 010: the subject contains a UTF-8 file name
         if (subjectW != NULL)
         {
@@ -1353,7 +1347,7 @@ CCopyMoveDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             free(subjectW);
         }
         else
-            SetDlgItemText(HWindow, IDT_TGTPATHSUBJECT, Subject);
+            SalSetDlgItemTextU8(HWindow, IDT_TGTPATHSUBJECT, Subject);
         break;
     }
     }
@@ -1392,7 +1386,7 @@ CConfirmDeleteDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             free(subjectW);
         }
         else
-            SetDlgItemText(HWindow, IDT_DELSUBJECT, Subject);
+            SalSetDlgItemTextU8(HWindow, IDT_DELSUBJECT, Subject);
         SendDlgItemMessage(HWindow, IDC_DELICON, STM_SETICON,
                            (WPARAM)(Icon == NULL ? HANDLES(LoadIcon(NULL, IDI_QUESTION)) : Icon), 0);
         break;
@@ -1452,7 +1446,7 @@ void CChangeAttrsDlg::RefreshNumValue()
     DWORD start = 0;
     DWORD end = 0;
     SendMessage(edit, EM_GETSEL, (WPARAM)(&start), (LPARAM)(&end));
-    SetWindowText(edit, text);
+    SalSetWindowTextU8(edit, text);
     SendMessage(edit, EM_SETSEL, start, end);
     EnableNotification = TRUE;
 }
@@ -1469,7 +1463,7 @@ void CChangeAttrsDlg::Validate(CTransferInfo& ti)
         IsDlgButtonChecked(HWindow, IDC_EXECUTEGROUP) == 2 &&
         IsDlgButtonChecked(HWindow, IDC_EXECUTEOTHERS) == 2)
     {
-        SalamanderGeneral->SalMessageBox(HWindow, LoadStr(IDS_CHATTRNOTHINGTODO2), LoadStr(IDS_FTPERRORTITLE),
+        SalamanderGeneral->SalMessageBox(HWindow, LoadStrU8(IDS_CHATTRNOTHINGTODO2), LoadStrU8(IDS_FTPERRORTITLE),
                                          MB_OK | MB_ICONEXCLAMATION);
         ti.ErrorOn(IDC_READOWNER);
         return;
@@ -1480,7 +1474,7 @@ void CChangeAttrsDlg::Validate(CTransferInfo& ti)
     ti.CheckBox(IDC_CHATTRSETDIRS, dirs);
     if (!files && !dirs)
     {
-        SalamanderGeneral->SalMessageBox(HWindow, LoadStr(IDS_CHATTRNOTHINGTODO), LoadStr(IDS_FTPERRORTITLE),
+        SalamanderGeneral->SalMessageBox(HWindow, LoadStrU8(IDS_CHATTRNOTHINGTODO), LoadStrU8(IDS_FTPERRORTITLE),
                                          MB_OK | MB_ICONEXCLAMATION);
         ti.ErrorOn(IDC_CHATTRSETFILES);
         return;
@@ -1488,7 +1482,7 @@ void CChangeAttrsDlg::Validate(CTransferInfo& ti)
     char text[5];
     if (!FTPGetNumAttrText(HWindow, IDE_NUMATTRVALUE, text))
     {
-        SalamanderGeneral->SalMessageBox(HWindow, LoadStr(IDS_CHATTRNUMVAL3DIGITS), LoadStr(IDS_FTPERRORTITLE),
+        SalamanderGeneral->SalMessageBox(HWindow, LoadStrU8(IDS_CHATTRNUMVAL3DIGITS), LoadStrU8(IDS_FTPERRORTITLE),
                                          MB_OK | MB_ICONEXCLAMATION);
         ti.ErrorOn(IDE_NUMATTRVALUE);
         return;
@@ -1588,7 +1582,7 @@ CChangeAttrsDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             free(subjectW);
         }
         else
-            SetDlgItemText(HWindow, IDT_CHATTRSUBJECT, Subject);
+            SalSetDlgItemTextU8(HWindow, IDT_CHATTRSUBJECT, Subject);
         EnableWindow(GetDlgItem(HWindow, IDC_INCLUDESUBDIRS), SelDirs);
         EnableWindow(GetDlgItem(HWindow, IDC_CHATTRSETFILES), SelDirs);
         EnableWindow(GetDlgItem(HWindow, IDC_CHATTRSETDIRS), SelDirs);

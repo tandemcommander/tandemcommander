@@ -70,7 +70,7 @@ int CZipUnpack::UnpackArchive(const char* targetDir, SalEnumSelection next, void
         else
             return ErrorID = IDS_NODISPLAY;
     OpenProgressDialogU8(Salamander, IDS_EXTRPROGTITLE, SalamanderGeneral->SalPathFindFileName(ZipName), TRUE); // feature 130
-    Salamander->ProgressDialogAddText(LoadStr(IDS_PREPAREDATA), FALSE);
+    Salamander->ProgressDialogAddText(LoadStrU8(IDS_PREPAREDATA), FALSE);
     ErrorID = CheckZip();
     if (!ErrorID && !ZeroZip)
     {
@@ -83,7 +83,7 @@ int CZipUnpack::UnpackArchive(const char* targetDir, SalEnumSelection next, void
             if (ErrorID && extrFiles.Count)
             {
                 if (ErrorID != IDS_NODISPLAY)
-                    SalamanderGeneral->ShowMessageBox(LoadStr(ErrorID), LoadStr(IDS_PLUGINNAME), MSGBOX_ERROR);
+                    SalamanderGeneral->ShowMessageBox(LoadStrU8(ErrorID), LoadStrU8(IDS_PLUGINNAME), MSGBOX_ERROR);
                 ErrorID = 0;
             }
             ProgressTotalSize = MatchedTotalSize;
@@ -233,7 +233,7 @@ int CZipUnpack::UnpackWholeArchive(const char* mask, const char* targetDir)
         else
             return ErrorID = IDS_NODISPLAY;
     OpenProgressDialogU8(Salamander, Test ? IDS_TESTPROGTITLE : IDS_EXTRPROGTITLE, SalamanderGeneral->SalPathFindFileName(ZipName), TRUE); // feature 130
-    Salamander->ProgressDialogAddText(LoadStr(IDS_PREPAREDATA), FALSE);
+    Salamander->ProgressDialogAddText(LoadStrU8(IDS_PREPAREDATA), FALSE);
     ErrorID = CheckZip();
     if (!ErrorID && ArchiveVolumes != NULL)
         ArchiveVolumes->Add(_strdup(ZipName));
@@ -249,7 +249,7 @@ int CZipUnpack::UnpackWholeArchive(const char* mask, const char* targetDir)
             if (ErrorID && extrFiles.Count)
             {
                 if (ErrorID != IDS_NODISPLAY)
-                    SalamanderGeneral->ShowMessageBox(LoadStr(ErrorID), LoadStr(IDS_PLUGINNAME), MSGBOX_ERROR);
+                    SalamanderGeneral->ShowMessageBox(LoadStrU8(ErrorID), LoadStrU8(IDS_PLUGINNAME), MSGBOX_ERROR);
                 ErrorID = 0;
             }
             ProgressTotalSize = MatchedTotalSize;
@@ -1673,8 +1673,8 @@ int CZipUnpack::ExtractSingleFile(char* targetDir, int targetDirLen,
                                                     }
                                                     if (err)
                                                     {
-                                                        SalamanderGeneral->ShowMessageBox(LoadStr(err),
-                                                                                          LoadStr(IDS_BADPWDTITLE), MSGBOX_ERROR);
+                                                        SalamanderGeneral->ShowMessageBox(LoadStrU8(err),
+                                                                                          LoadStrU8(IDS_BADPWDTITLE), MSGBOX_ERROR);
                                                         repeat = true;
                                                     }
                                                     break;
@@ -1742,7 +1742,7 @@ int CZipUnpack::ExtractSingleFile(char* targetDir, int targetDirLen,
                                             {
                                                 delete typedEntry;
                                                 typedEntry = NULL;
-                                                SalamanderGeneral->ShowMessageBox(LoadStr(IDS_BADPWD), LoadStr(IDS_BADPWDTITLE), MSGBOX_ERROR);
+                                                SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_BADPWD), LoadStrU8(IDS_BADPWDTITLE), MSGBOX_ERROR);
                                             }
                                         }
                                         // pwd not found in cache
@@ -1763,7 +1763,7 @@ int CZipUnpack::ExtractSingleFile(char* targetDir, int targetDirLen,
                                                 if (typedEntry != NULL)
                                                     delete typedEntry;
                                                 typedEntry = NULL;
-                                                SalamanderGeneral->ShowMessageBox(LoadStr(IDS_BADPWD), LoadStr(IDS_BADPWDTITLE), MSGBOX_ERROR);
+                                                SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_BADPWD), LoadStrU8(IDS_BADPWDTITLE), MSGBOX_ERROR);
                                             }
                                             again = true;
                                             break;
@@ -2048,7 +2048,7 @@ int CZipUnpack::ExtractFiles(const char* targetDir)
         tempDirLen--;
     }
     if (!Test && !SalamanderGeneral->TestFreeSpace(SalamanderGeneral->GetMsgBoxParent(),
-                                                   targetDir, ProgressTotalSize, LoadStr(IDS_PLUGINNAME)))
+                                                   targetDir, ProgressTotalSize, LoadStrU8(IDS_PLUGINNAME)))
         errorID = IDS_NODISPLAY;
     {
         sour = LoadStrU8(Test ? IDS_TESTING : IDS_EXTRACTING); // feature 130: the prefix of a UTF-8 name
@@ -2068,7 +2068,7 @@ int CZipUnpack::ExtractFiles(const char* targetDir)
         SkipAllBadMathods = 0;
         Silent = 0;
         ProgressTotalSize += CQuadWord(ExtrFiles->Count, 0);
-        Salamander->ProgressDialogAddText(LoadStr(Test ? IDS_TESTFILES : IDS_EXTRACTFILES), FALSE);
+        Salamander->ProgressDialogAddText(LoadStrU8(Test ? IDS_TESTFILES : IDS_EXTRACTFILES), FALSE);
         for (i = 0; i < ExtrFiles->Count && !errorID && !UserBreak; i++)
         {
             fileInfo = (*ExtrFiles)[i];

@@ -26,7 +26,7 @@ static void SetDlgItemTextU8(HWND dlg, int id, const char* text)
     if (w != NULL)
         SetDlgItemTextW(dlg, id, w);
     else
-        SetDlgItemTextA(dlg, id, text != NULL ? text : ""); // not UTF-8: code-page text
+        SalSetDlgItemTextU8(dlg, id, text != NULL ? text : ""); // not UTF-8: code-page text
     free(w);
 }
 
@@ -64,7 +64,7 @@ CSnapshotProgressDlg::CSnapshotProgressDlg(HWND parent, CObjectOrigin origin)
 void CSnapshotProgressDlg::SetProgressText(int resID)
 {
     CALL_STACK_MESSAGE2("CSnapshotProgressDlg::SetProgressText(%d)", resID);
-    SetDlgItemText(HWindow, IDC_LABEL_FILENAME, String<char>::LoadStr(resID));
+    SalSetDlgItemTextU8(HWindow, IDC_LABEL_FILENAME, String<char>::LoadStr(resID));
 }
 
 void CSnapshotProgressDlg::SetProgressText(int resID, int number)
@@ -75,7 +75,7 @@ void CSnapshotProgressDlg::SetProgressText(int resID, int number)
     SalamanderGeneral->ExpandPluralString(plural, _countof(plural), String<char>::LoadStr(resID), 1, &qwnumber);
     char text[200];
     _snprintf_s(text, _TRUNCATE, plural, number);
-    SetDlgItemText(HWindow, IDC_LABEL_FILENAME, text);
+    SalSetDlgItemTextU8(HWindow, IDC_LABEL_FILENAME, text);
 }
 
 void CSnapshotProgressDlg::SetProgress(DWORD progress)
@@ -420,7 +420,7 @@ void CConnectDialog::InitDrives()
             columnInfo.fmt = LVCFMT_RIGHT;
         else
             columnInfo.fmt = LVCFMT_LEFT;
-        SendMessage(hList, LVM_INSERTCOLUMN, i, (LPARAM)&columnInfo);
+        SalListViewInsertColumnU8(hList, i, &columnInfo);
     }
 
     // prepare the image list and fill in the list view
@@ -487,8 +487,7 @@ void CConnectDialog::InitDrives()
         {
             strcat(buf, " ");
             int l = (int)strlen(buf);
-            FormatMessage(FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS, NULL, err,
-                          MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT), buf + l, 1024 - l, NULL);
+            SalSystemErrorTextU8(err, buf + l, 1024 - l);
         }
         SalamanderGeneral->SalMessageBox(HWindow, buf, String<char>::LoadStr(IDS_UNDELETE), MSGBOXEX_OK);
     }
@@ -928,8 +927,8 @@ INT_PTR CRestoreProgressDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     CALL_STACK_MESSAGE4("CRestoreProgressDlg::DialogProc(0x%X, 0x%IX, 0x%IX)", uMsg, wParam, lParam);
     if (uMsg == WM_INITDIALOG)
     {
-        SetDlgItemText(HWindow, IDC_LABEL_UNDELETING, String<char>::LoadStr(IDS_RESTORING));
-        SetWindowText(HWindow, String<char>::LoadStr(IDS_RESTORE));
+        SalSetDlgItemTextU8(HWindow, IDC_LABEL_UNDELETING, String<char>::LoadStr(IDS_RESTORING));
+        SalSetWindowTextU8(HWindow, String<char>::LoadStr(IDS_RESTORE));
         /*HWND hLabel = GetDlgItem(HWindow, IDC_LABEL_UNDELETING);
     SetWindowLong(hLabel, GWL_STYLE, GetWindowLong(hLabel, GWL_STYLE) | SS_RIGHT);*/
     }

@@ -6,11 +6,11 @@
 
 const char* GetWorkerErrorTxt(int error, char* errBuf, int errBufSize)
 {
-    char* e;
+    const char* e;
     if (error != NO_ERROR)
         e = FTPGetErrorText(error, errBuf, errBufSize);
     else
-        e = LoadStr(IDS_UNKNOWNERROR);
+        e = LoadStrU8(IDS_UNKNOWNERROR);
     return e;
 }
 
@@ -885,7 +885,7 @@ BOOL CFTPWorker::InformAboutPause(BOOL pause)
     BOOL ret = FALSE;
     if (ShouldBePaused != pause) // if this is not a redundant or repeated call
     {
-        Logs.LogMessage(LogUID, LoadStr(pause ? IDS_LOGMSGPAUSE : IDS_LOGMSGRESUME), -1, TRUE);
+        Logs.LogMessage(LogUID, LoadStrU8(pause ? IDS_LOGMSGPAUSE : IDS_LOGMSGRESUME), -1, TRUE);
         ShouldBePaused = pause;
         Oper->ReportWorkerChange(ID, FALSE);
         ret = TRUE; // we will call PostShouldPauseOrResume()
@@ -2242,7 +2242,7 @@ void CFTPWorker::HandleSocketEvent(CFTPWorkerSocketEvent event, DWORD data1, DWO
         else                          // error, store it in ErrorDescr for later use
         {
             HANDLES(EnterCriticalSection(&WorkerCritSect));
-            _snprintf_s(ErrorDescr, _TRUNCATE, LoadStr(IDS_WORKERGETIPERROR),
+            _snprintf_s(ErrorDescr, _TRUNCATE, LoadStrU8(IDS_WORKERGETIPERROR),
                         GetWorkerErrorTxt(data2, errBuf, 300));
             CorrectErrorDescr();
             resEvent = fweIPRecFailure;
@@ -2373,7 +2373,7 @@ void CFTPWorker::HandleSocketEvent(CFTPWorkerSocketEvent event, DWORD data1, DWO
                     }
                     deleteTimerTimeout = TRUE;
                     handleClose = TRUE;
-                    lstrcpyn(ErrorDescr, LoadStr(IDS_CONNECTIONLOSTERROR), FTPWORKER_ERRDESCR_BUFSIZE);
+                    lstrcpyn(ErrorDescr, LoadStrU8(IDS_CONNECTIONLOSTERROR), FTPWORKER_ERRDESCR_BUFSIZE);
                     CorrectErrorDescr();
                     break;
                 }
@@ -2439,7 +2439,7 @@ void CFTPWorker::HandleSocketEvent(CFTPWorkerSocketEvent event, DWORD data1, DWO
                         }
                     }
 
-                    Logs.LogMessage(LogUID, LoadStr(CommandState == fwcsWaitForLoginPrompt ? IDS_WORKERWAITLOGTIM : IDS_LOGMSGCMDTIMEOUT), -1, TRUE);
+                    Logs.LogMessage(LogUID, LoadStrU8(CommandState == fwcsWaitForLoginPrompt ? IDS_WORKERWAITLOGTIM : IDS_LOGMSGCMDTIMEOUT), -1, TRUE);
 
                     HANDLES(LeaveCriticalSection(&WorkerCritSect));
                     HANDLES(LeaveCriticalSection(&SocketCritSect));
@@ -2450,7 +2450,7 @@ void CFTPWorker::HandleSocketEvent(CFTPWorkerSocketEvent event, DWORD data1, DWO
                     handleClose = TRUE;
                     isTimeout = TRUE;
                     HANDLES(EnterCriticalSection(&WorkerCritSect));
-                    lstrcpyn(ErrorDescr, LoadStr(CommandState == fwcsWaitForLoginPrompt ? IDS_WORKERWAITLOGTIM : IDS_LOGMSGCMDTIMEOUT),
+                    lstrcpyn(ErrorDescr, LoadStrU8(CommandState == fwcsWaitForLoginPrompt ? IDS_WORKERWAITLOGTIM : IDS_LOGMSGCMDTIMEOUT),
                              FTPWORKER_ERRDESCR_BUFSIZE);
                     CorrectErrorDescr();
                     HANDLES(LeaveCriticalSection(&WorkerCritSect));

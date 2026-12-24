@@ -25,7 +25,7 @@ void SetDlgItemTextU8(HWND hwnd, int id, const char* text)
     if (w != NULL)
         SetDlgItemTextW(hwnd, id, w);
     else
-        SetDlgItemTextA(hwnd, id, text != NULL ? text : "");
+        SalSetDlgItemTextU8(hwnd, id, text != NULL ? text : "");
     free(w);
 }
 
@@ -70,7 +70,7 @@ int ListBoxAddStringU8(HWND lb, const char* text)
 {
     WCHAR* w = SplU8ToWAlloc(text);
     if (w == NULL)
-        return (int)SendMessageA(lb, LB_ADDSTRING, 0, (LPARAM)text);
+        return (int)SalSendTextU8(lb, LB_ADDSTRING, 0, text);
     int idx = (int)SendMessageW(lb, LB_ADDSTRING, 0, (LPARAM)w);
     free(w);
     return idx;
@@ -314,17 +314,17 @@ static INT_PTR CALLBACK HostKeyProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
         char text[1400];
         if (d->Changed)
         {
-            SetWindowTextA(hwnd, LoadStr(IDS_HOSTKEY_CHANGEDTITLE));
+            SalSetWindowTextU8(hwnd, LoadStrU8(IDS_HOSTKEY_CHANGEDTITLE));
             // feature 130: UTF-8 like the host (key type and fingerprints are ASCII)
             _snprintf_s(text, _TRUNCATE, LoadStrU8(IDS_HOSTKEY_CHANGEDTEXT),
                         d->KeyType, hostPort,
                         d->StoredFingerprint != NULL ? d->StoredFingerprint : "?",
                         d->Fingerprint);
-            SetDlgItemTextA(hwnd, IDB_HOSTKEY_TRUST, LoadStr(IDS_HOSTKEY_ACCEPTNEW));
+            SalSetDlgItemTextU8(hwnd, IDB_HOSTKEY_TRUST, LoadStrU8(IDS_HOSTKEY_ACCEPTNEW));
         }
         else
         {
-            SetWindowTextA(hwnd, LoadStr(IDS_HOSTKEY_NEWTITLE));
+            SalSetWindowTextU8(hwnd, LoadStrU8(IDS_HOSTKEY_NEWTITLE));
             _snprintf_s(text, _TRUNCATE, LoadStrU8(IDS_HOSTKEY_NEWTEXT), hostPort, d->KeyType, d->Fingerprint);
         }
         SplU8TrimTornTail(text);
@@ -394,7 +394,7 @@ int ShowResumePrompt(HWND parent, const char* fileName)
     _snprintf_s(msg, _TRUNCATE, LoadStrU8(IDS_RESUME_OVERWRITE), CSFTPMsgText(fileName).Get());
     SplU8TrimTornTail(msg);
     // Yes = resume, No = overwrite, Cancel = skip
-    return SalamanderGeneral->SalMessageBox(parent, msg, LoadStr(IDS_RESUME_TITLE),
+    return SalamanderGeneral->SalMessageBox(parent, msg, LoadStrU8(IDS_RESUME_TITLE),
                                             MB_YESNOCANCEL | MB_ICONQUESTION);
 }
 
@@ -433,7 +433,7 @@ static INT_PTR CALLBACK RenameProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lP
             char name[MAX_PATH];
             if (GetDlgItemTextU8(hwnd, IDE_RENAMENAME, name, MAX_PATH) < 0)
             {
-                SplShowNameTooLong(hwnd, LoadStr(IDS_SFTPERRORTITLE));
+                SplShowNameTooLong(hwnd, LoadStrU8(IDS_SFTPERRORTITLE));
                 SendMessage(hwnd, WM_NEXTDLGCTL, (WPARAM)GetDlgItem(hwnd, IDE_RENAMENAME), TRUE);
                 return TRUE;
             }
@@ -590,7 +590,7 @@ static INT_PTR CALLBACK ChmodProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPa
         ChmodModeToControls(hwnd, d->Mode);
         char octal[8];
         FormatOctalMode(d->Mode, octal);
-        SetDlgItemTextA(hwnd, IDE_OCTAL, octal);
+        SalSetDlgItemTextU8(hwnd, IDE_OCTAL, octal);
         EnableWindow(GetDlgItem(hwnd, IDE_MTIME), FALSE);
         SalamanderGeneral->MultiMonCenterWindow(hwnd, GetParent(hwnd), TRUE);
         return TRUE;
@@ -614,7 +614,7 @@ static INT_PTR CALLBACK ChmodProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPa
             unsigned long m = ChmodControlsToMode(hwnd);
             char octal[8];
             FormatOctalMode(m, octal);
-            SetDlgItemTextA(hwnd, IDE_OCTAL, octal);
+            SalSetDlgItemTextU8(hwnd, IDE_OCTAL, octal);
             return TRUE;
         }
         case IDE_OCTAL:
@@ -743,8 +743,8 @@ static INT_PTR CALLBACK OwnerGroupProc(HWND hwnd, UINT msg, WPARAM wParam, LPARA
             BOOL setGid = IsDlgButtonChecked(hwnd, IDC_OG_SETGROUP);
             if (!setUid && !setGid)
             {
-                SalamanderGeneral->SalMessageBox(hwnd, LoadStr(IDS_OG_NEEDFIELD),
-                                                 LoadStr(IDS_OG_TITLE), MB_OK | MB_ICONEXCLAMATION);
+                SalamanderGeneral->SalMessageBox(hwnd, LoadStrU8(IDS_OG_NEEDFIELD),
+                                                 LoadStrU8(IDS_OG_TITLE), MB_OK | MB_ICONEXCLAMATION);
                 return TRUE;
             }
             d->SetUid = setUid;
@@ -904,11 +904,11 @@ static void ConnectLoadServerToFields(HWND hwnd, const CSFTPServer* s)
                      s->AuthMethod == saPrivateKey ? IDC_AUTHKEY : IDC_AUTHPASSWORD);
     // feature 017: show a fixed-length placeholder when a secret is stored, so
     // it is visibly non-empty without leaking the real length
-    SetDlgItemTextA(hwnd, IDE_PASSWORD,
+    SalSetDlgItemTextU8(hwnd, IDE_PASSWORD,
                     (s->SavePassword && s->EncryptedPassword != NULL) ? SFTP_SECRET_PLACEHOLDER : "");
     CheckDlgButton(hwnd, IDC_SAVEPASSWORD, s->SavePassword ? BST_CHECKED : BST_UNCHECKED);
     SetDlgItemTextU8(hwnd, IDE_KEYFILE, s->KeyFile != NULL ? s->KeyFile : "");
-    SetDlgItemTextA(hwnd, IDE_PASSPHRASE,
+    SalSetDlgItemTextU8(hwnd, IDE_PASSPHRASE,
                     (s->SavePassphrase && s->EncryptedPassphrase != NULL) ? SFTP_SECRET_PLACEHOLDER : "");
     CheckDlgButton(hwnd, IDC_SAVEPASSPHRASE, s->SavePassphrase ? BST_CHECKED : BST_UNCHECKED);
     SetDlgItemTextU8(hwnd, IDE_INITIALPATH, s->InitialPath != NULL ? s->InitialPath : "");
@@ -931,7 +931,7 @@ static BOOL ConnectReadFields(HWND hwnd, CSFTPServer* s, const CSFTPServer* sele
     CSalMaxPathBuffer initpath; // feature 528: a remote path of any length
     if (initpath.Get() == NULL)
     {
-        SalamanderGeneral->SalMessageBox(hwnd, LOW_MEMORY, LoadStr(IDS_SFTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+        SalamanderGeneral->SalMessageBox(hwnd, LOW_MEMORY, LoadStrU8(IDS_SFTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
         return FALSE;
     }
     // feature 104: a field whose UTF-8 form does not fit is refused (the system's "too long"
@@ -941,7 +941,7 @@ static BOOL ConnectReadFields(HWND hwnd, CSFTPServer* s, const CSFTPServer* sele
         GetDlgItemTextU8(hwnd, IDE_KEYFILE, keyfile, sizeof(keyfile)) < 0 ||
         GetDlgItemTextU8(hwnd, IDE_INITIALPATH, initpath, initpath.Size()) < 0)
     {
-        SplShowNameTooLong(hwnd, LoadStr(IDS_SFTPERRORTITLE));
+        SplShowNameTooLong(hwnd, LoadStrU8(IDS_SFTPERRORTITLE));
         return FALSE;
     }
     int port = GetDlgItemInt(hwnd, IDE_PORT, NULL, FALSE);
@@ -953,14 +953,14 @@ static BOOL ConnectReadFields(HWND hwnd, CSFTPServer* s, const CSFTPServer* sele
     {
         if (host[0] == 0)
         {
-            SalamanderGeneral->SalMessageBox(hwnd, LoadStr(IDS_HOSTNAMEMISSING),
-                                             LoadStr(IDS_SFTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+            SalamanderGeneral->SalMessageBox(hwnd, LoadStrU8(IDS_HOSTNAMEMISSING),
+                                             LoadStrU8(IDS_SFTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
             return FALSE;
         }
         if (port <= 0 || port > 65535)
         {
-            SalamanderGeneral->SalMessageBox(hwnd, LoadStr(IDS_INVALIDPORT),
-                                             LoadStr(IDS_SFTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+            SalamanderGeneral->SalMessageBox(hwnd, LoadStrU8(IDS_INVALIDPORT),
+                                             LoadStrU8(IDS_SFTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
             return FALSE;
         }
     }
@@ -1037,7 +1037,7 @@ static BOOL ConnectReadFields(HWND hwnd, CSFTPServer* s, const CSFTPServer* sele
                 {
                     s->SavePassword = FALSE;
                     CheckDlgButton(hwnd, IDC_SAVEPASSWORD, BST_UNCHECKED);
-                    SalamanderGeneral->SalMessageBox(hwnd, LoadStr(IDS_PASSWORD_NOTPROTECTED), LoadStr(IDS_SFTPERRORTITLE),
+                    SalamanderGeneral->SalMessageBox(hwnd, LoadStrU8(IDS_PASSWORD_NOTPROTECTED), LoadStrU8(IDS_SFTPERRORTITLE),
                                                      MB_OK | MB_ICONEXCLAMATION);
                 }
             }
@@ -1085,7 +1085,7 @@ static BOOL ConnectReadFields(HWND hwnd, CSFTPServer* s, const CSFTPServer* sele
                 {
                     s->SavePassphrase = FALSE;
                     CheckDlgButton(hwnd, IDC_SAVEPASSPHRASE, BST_UNCHECKED);
-                    SalamanderGeneral->SalMessageBox(hwnd, LoadStr(IDS_PASSWORD_NOTPROTECTED), LoadStr(IDS_SFTPERRORTITLE),
+                    SalamanderGeneral->SalMessageBox(hwnd, LoadStrU8(IDS_PASSWORD_NOTPROTECTED), LoadStrU8(IDS_SFTPERRORTITLE),
                                                      MB_OK | MB_ICONEXCLAMATION);
                 }
             }
@@ -1112,7 +1112,7 @@ static void ConnectFillBookmarkList(HWND hwnd)
     SendMessage(lb, LB_RESETCONTENT, 0, 0);
     // feature 017 (U3): a visible "Quick Connect" row makes the scratch entry an
     // explicit, selectable target instead of an invisible "no selection" mode
-    int qc = ListBoxAddStringU8(lb, LoadStr(IDS_QUICKCONNECT));
+    int qc = ListBoxAddStringU8(lb, LoadStrU8(IDS_QUICKCONNECT));
     SendMessage(lb, LB_SETITEMDATA, qc, (LPARAM)QC_ITEM);
     for (int i = 0; i < Config.Bookmarks.Count; i++)
     {
@@ -1416,8 +1416,8 @@ static INT_PTR CALLBACK ConnectProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
         ConnectFillBookmarkList(hwnd);
         if (d->OrganizeMode)
         {
-            SetWindowTextA(hwnd, LoadStr(IDS_MENU_ORGANIZEBOOKMARKS));
-            SetDlgItemTextA(hwnd, IDB_CONNECT, "Close");
+            SalSetWindowTextU8(hwnd, LoadStrU8(IDS_MENU_ORGANIZEBOOKMARKS));
+            SalSetDlgItemTextU8(hwnd, IDB_CONNECT, "Close");
         }
         // feature 017 (U3): seed from the last-used entry and select its row.
         // Quick Connect is item 0; a saved bookmark selects its own row.
@@ -1501,7 +1501,7 @@ static INT_PTR CALLBACK ConnectProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
             // feature 017: "Save as new bookmark" - snapshot the current fields
             // (incl. a just-typed+encrypted password) under a new name
             char name[MAX_PATH] = "";
-            if (ShowRenameDialog(hwnd, LoadStr(IDS_BOOKMARKNAME), name) && name[0] != 0)
+            if (ShowRenameDialog(hwnd, LoadStrU8(IDS_BOOKMARKNAME), name) && name[0] != 0)
             {
                 CSFTPServer* s = new CSFTPServer;
                 if (s != NULL && ConnectReadFields(hwnd, s, NULL, FALSE)) // new bookmark: don't touch connect globals
@@ -1528,7 +1528,7 @@ static INT_PTR CALLBACK ConnectProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
                 return TRUE;
             char name[MAX_PATH];
             lstrcpynA(name, src->ItemName != NULL ? src->ItemName : (src->Address != NULL ? src->Address : ""), sizeof(name));
-            if (ShowRenameDialog(hwnd, LoadStr(IDS_BOOKMARKNAME), name) && name[0] != 0)
+            if (ShowRenameDialog(hwnd, LoadStrU8(IDS_BOOKMARKNAME), name) && name[0] != 0)
             {
                 CSFTPServer* s = new CSFTPServer;
                 if (s != NULL && s->CopyFrom(src))
@@ -1557,8 +1557,8 @@ static INT_PTR CALLBACK ConnectProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
                 ConnectFillBookmarkList(hwnd);
                 ConnectSelectItemData(hwnd, data);
                 ConnectUpdateButtons(hwnd);
-                SalamanderGeneral->SalMessageBox(hwnd, LoadStr(IDS_BOOKMARKSAVED),
-                                                 LoadStr(IDS_SFTPPLUGINTITLE), MB_OK | MB_ICONINFORMATION);
+                SalamanderGeneral->SalMessageBox(hwnd, LoadStrU8(IDS_BOOKMARKSAVED),
+                                                 LoadStrU8(IDS_SFTPPLUGINTITLE), MB_OK | MB_ICONINFORMATION);
             }
             return TRUE;
         }
@@ -1570,7 +1570,7 @@ static INT_PTR CALLBACK ConnectProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
             CSFTPServer* s = Config.Bookmarks[data];
             char name[MAX_PATH];
             lstrcpynA(name, s->ItemName != NULL ? s->ItemName : "", sizeof(name));
-            if (ShowRenameDialog(hwnd, LoadStr(IDS_BOOKMARKNAME), name) && name[0] != 0)
+            if (ShowRenameDialog(hwnd, LoadStrU8(IDS_BOOKMARKNAME), name) && name[0] != 0)
             {
                 s->SetString(&s->ItemName, name);
                 ConnectFillBookmarkList(hwnd);
@@ -1585,8 +1585,8 @@ static INT_PTR CALLBACK ConnectProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
             int data = ConnectSelectedItemData(hwnd);
             if (data < 0)
                 return TRUE;
-            if (SalamanderGeneral->SalMessageBox(hwnd, LoadStr(IDS_CONFIRM_DELETEBOOKMARK),
-                                                 LoadStr(IDS_CONFIRM_DELETE_TITLE),
+            if (SalamanderGeneral->SalMessageBox(hwnd, LoadStrU8(IDS_CONFIRM_DELETEBOOKMARK),
+                                                 LoadStrU8(IDS_CONFIRM_DELETE_TITLE),
                                                  MB_YESNO | MB_ICONQUESTION) != IDYES)
                 return TRUE;
             Config.Bookmarks.Delete(data);

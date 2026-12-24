@@ -176,7 +176,7 @@ void CPeViewerConfigDialog::BuildConfigurationChain()
 int CPeViewerConfigDialog::InsertItem(HWND hwndLB, const CFG_DUMPER* pDumperCfg, int index, bool bSelect)
 {
     PCTSTR pszDumperTitle = GetDumperTitleStr(pDumperCfg->nTitleId);
-    LRESULT iItem = SendMessage(hwndLB, LB_INSERTSTRING, index, (LPARAM)pszDumperTitle);
+    LRESULT iItem = SalSendTextU8(hwndLB, LB_INSERTSTRING, index, pszDumperTitle);
     SendMessage(hwndLB, LB_SETITEMDATA, iItem, (LPARAM)pDumperCfg);
 
     if (bSelect)

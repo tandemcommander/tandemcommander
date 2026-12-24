@@ -61,5 +61,8 @@
 #include "operats.h"
 #include "datacon.h"
 
+// feature 546: texts are UTF-8 and shown with the wide functions
+#include "../../common/saltextu8.h"
+
 // feature 521: code-page Windows file calls are refused (included last, after every Windows header)
 #include "../../common/salnocpcalls.h"

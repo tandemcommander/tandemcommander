@@ -250,7 +250,7 @@ BOOL CPluginFSInterface::GetFullFSPath(HWND parent, const char* fsName, char* pa
             FTPTextToU8(replyBuf, replyU8, sizeof(replyU8));
             _snprintf_s(errBuf, _TRUNCATE, LoadStrU8(IDS_CHANGEWORKPATHERROR), CFTPShownPath(path).Text, replyU8);
             SplU8TrimTornTail(errBuf);
-            SalamanderGeneral->SalMessageBox(parent, errBuf, LoadStr(IDS_FTPERRORTITLE),
+            SalamanderGeneral->SalMessageBox(parent, errBuf, LoadStrU8(IDS_FTPERRORTITLE),
                                              MB_OK | MB_ICONEXCLAMATION);
         }
         else
@@ -292,8 +292,8 @@ BOOL CPluginFSInterface::GetFullFSPath(HWND parent, const char* fsName, char* pa
         else
         {
             success = FALSE;
-            SalamanderGeneral->SalMessageBox(parent, LoadStr(IDS_TOOLONGPATH),
-                                             LoadStr(IDS_FTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+            SalamanderGeneral->SalMessageBox(parent, LoadStrU8(IDS_TOOLONGPATH),
+                                             LoadStrU8(IDS_FTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
         }
     }
     return TRUE;
@@ -458,7 +458,7 @@ BOOL CPluginFSInterface::ChangePathEx(int currentFSNameIndex, char* fsName, int 
     if (ControlConnection != NULL && strlen(userPart) >= FTP_USERPART_SIZE)
     { // the program never asks for such a path; a cut path would be another folder
         TargetPanelPath[0] = 0;
-        SalamanderGeneral->ShowMessageBox(LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_FTPERRORTITLE), MSGBOX_ERROR);
+        SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_TOOLONGPATH), LoadStrU8(IDS_FTPERRORTITLE), MSGBOX_ERROR);
         return FALSE;
     }
     if (ControlConnection == NULL) // opening the connection (opening the path on the FTP server)
@@ -629,8 +629,8 @@ BOOL CPluginFSInterface::ChangePathEx(int currentFSNameIndex, char* fsName, int 
                 password = NULL;
             if (host == NULL || *host == 0)
             {
-                SalamanderGeneral->ShowMessageBox(LoadStr(IDS_HOSTNAMEMISSING),
-                                                  LoadStr(IDS_FTPERRORTITLE), MSGBOX_ERROR);
+                SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_HOSTNAMEMISSING),
+                                                  LoadStrU8(IDS_FTPERRORTITLE), MSGBOX_ERROR);
                 memset(newUserPart, 0, FTP_USERPART_SIZE + 1); // erase the memory that contained the password
                 TargetPanelPath[0] = 0;                        // the connection failed, no path change in the target panel
                 return FALSE;                                  // fatal error
@@ -642,8 +642,8 @@ BOOL CPluginFSInterface::ChangePathEx(int currentFSNameIndex, char* fsName, int 
             if (SalFtpTypedLoginTooLong(userPart, FTP_USERPART_SIZE, u, USER_MAX_SIZE, host, HOST_MAX_SIZE,
                                         password, PASSWORD_MAX_SIZE))
             {
-                SalamanderGeneral->ShowMessageBox(LoadStr(IDS_TOOLONGPATH),
-                                                  LoadStr(IDS_FTPERRORTITLE), MSGBOX_ERROR);
+                SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_TOOLONGPATH),
+                                                  LoadStrU8(IDS_FTPERRORTITLE), MSGBOX_ERROR);
                 memset(newUserPart, 0, FTP_USERPART_SIZE + 1); // erase the memory that contained the password
                 TargetPanelPath[0] = 0;                        // the connection failed, no path change in the target panel
                 return FALSE;                                  // fatal error
@@ -662,8 +662,8 @@ BOOL CPluginFSInterface::ChangePathEx(int currentFSNameIndex, char* fsName, int 
                 port = atoi(p);
                 if (*t != 0 || port < 1 || port > 65535) // invalid port number
                 {
-                    SalamanderGeneral->ShowMessageBox(LoadStr(IDS_INVALIDPORT),
-                                                      LoadStr(IDS_FTPERRORTITLE), MSGBOX_ERROR);
+                    SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_INVALIDPORT),
+                                                      LoadStrU8(IDS_FTPERRORTITLE), MSGBOX_ERROR);
                     memset(newUserPart, 0, FTP_USERPART_SIZE + 1); // erase the memory that contained the password
                     TargetPanelPath[0] = 0;                        // the connection failed, no path change in the target panel
                     return FALSE;                                  // fatal error
@@ -1165,7 +1165,7 @@ BOOL CPluginFSInterface::ListCurrentPath(CSalamanderDirectoryAbstract* dir,
             UpdateWindow(SalamanderGeneral->GetMsgBoxParent());
 
             // after 3 seconds show the wait window "parsing listing, please wait..."
-            SalamanderGeneral->CreateSafeWaitWindow(LoadStr(IDS_WAITWNDPARSINGLST), LoadStr(IDS_FTPPLUGINTITLE),
+            SalamanderGeneral->CreateSafeWaitWindow(LoadStrU8(IDS_WAITWNDPARSINGLST), LoadStrU8(IDS_FTPPLUGINTITLE),
                                                     WAITWND_PARSINGLST, FALSE,
                                                     SalamanderGeneral->GetMsgBoxParent());
 
@@ -1311,13 +1311,13 @@ BOOL CPluginFSInterface::ListCurrentPath(CSalamanderDirectoryAbstract* dir,
             {
                 if (needSimpleListing) // unknown listing; show a message about sending the information to ALTAP
                 {                      // and log "Unknown Server Type"
-                    lstrcpyn(logBuf, LoadStr(AutodetectSrvType ? IDS_LOGMSGUNKNOWNSRVTYPE : IDS_LOGMSGUNKNOWNSRVTYPE2),
+                    lstrcpyn(logBuf, LoadStrU8(AutodetectSrvType ? IDS_LOGMSGUNKNOWNSRVTYPE : IDS_LOGMSGUNKNOWNSRVTYPE2),
                              _countof(logBuf));
                     ControlConnection->LogMessage(logBuf, -1, TRUE);
                     if (InformAboutUnknownSrvType)
                     {
-                        SalamanderGeneral->ShowMessageBox(LoadStr(AutodetectSrvType ? IDS_UNKNOWNSRVTYPEINFO : IDS_UNKNOWNSRVTYPEINFO2),
-                                                          LoadStr(IDS_FTPPLUGINTITLE), MSGBOX_INFO);
+                        SalamanderGeneral->ShowMessageBox(LoadStrU8(AutodetectSrvType ? IDS_UNKNOWNSRVTYPEINFO : IDS_UNKNOWNSRVTYPEINFO2),
+                                                          LoadStrU8(IDS_FTPPLUGINTITLE), MSGBOX_INFO);
                         InformAboutUnknownSrvType = FALSE;
                     }
                 }

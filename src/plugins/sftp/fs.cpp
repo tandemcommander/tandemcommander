@@ -26,14 +26,14 @@ static BOOL g_HasPending = FALSE;
 // not acted upon in a shortened form (the shortened path names another file or directory)
 static void ShowTooLongPath(HWND parent)
 {
-    SalamanderGeneral->SalMessageBox(parent, LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_SFTPERRORTITLE),
+    SalamanderGeneral->SalMessageBox(parent, LoadStrU8(IDS_TOOLONGPATH), LoadStrU8(IDS_SFTPERRORTITLE),
                                      MB_OK | MB_ICONEXCLAMATION);
 }
 
 // feature 528: a path buffer could not be allocated
 static void ShowLowMemory(HWND parent)
 {
-    SalamanderGeneral->SalMessageBox(parent, LOW_MEMORY, LoadStr(IDS_SFTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+    SalamanderGeneral->SalMessageBox(parent, LOW_MEMORY, LoadStrU8(IDS_SFTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
 }
 
 // feature 528: a name for the focus - whole, or "" when it does not fit
@@ -484,7 +484,7 @@ BOOL CPluginFSInterface::EnsureConnected(HWND parent)
     {
         if (result != crHostKeyRejected && result != crCancelled)
             SalamanderGeneral->SalMessageBox(parent, Session.GetLastErrorText(),
-                                             LoadStr(IDS_SFTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                                             LoadStrU8(IDS_SFTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
         FatalError = TRUE;
         return FALSE;
     }
@@ -622,7 +622,7 @@ BOOL CPluginFSInterface::ReconnectLostInChangePath(BOOL* reconnected)
     HWND parent = SalamanderGeneral->GetMsgBoxParent();
     if (*reconnected)
     {
-        SalamanderGeneral->SalMessageBox(parent, Session.GetLastErrorText(), LoadStr(IDS_SFTPERRORTITLE),
+        SalamanderGeneral->SalMessageBox(parent, Session.GetLastErrorText(), LoadStrU8(IDS_SFTPERRORTITLE),
                                          MB_OK | MB_ICONEXCLAMATION);
         return FALSE;
     }
@@ -657,8 +657,8 @@ BOOL CPluginFSInterface::ChangePathInt(const char* userPart, char* cutFileName, 
     int port;
     if (!ParseUserPart(userPart, host, &port, user, &reqPath))
     {
-        SalamanderGeneral->SalMessageBox(SalamanderGeneral->GetMsgBoxParent(), LoadStr(IDS_HOSTNAMEMISSING),
-                                         LoadStr(IDS_SFTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+        SalamanderGeneral->SalMessageBox(SalamanderGeneral->GetMsgBoxParent(), LoadStrU8(IDS_HOSTNAMEMISSING),
+                                         LoadStrU8(IDS_SFTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
         return FALSE;
     }
 
@@ -876,7 +876,7 @@ BOOL WINAPI CPluginFSInterface::ListCurrentPath(CSalamanderDirectoryAbstract* di
 
     TIndirectArray<CSFTPDirEntry> entries(128, 128);
     volatile BOOL cancel = FALSE;
-    SalamanderGeneral->CreateSafeWaitWindow(LoadStr(IDS_PLUGINNAME), LoadStr(IDS_PLUGINNAME), 1000, TRUE,
+    SalamanderGeneral->CreateSafeWaitWindow(LoadStrU8(IDS_PLUGINNAME), LoadStrU8(IDS_PLUGINNAME), 1000, TRUE,
                                             SalamanderGeneral->GetMainWindowHWND());
     BOOL listed = Session.ListDir(Path, &entries, &cancel);
     SalamanderGeneral->DestroySafeWaitWindow();
@@ -1073,7 +1073,7 @@ void WINAPI CPluginFSInterface::ShowInfoDialog(const char* fsName, HWND parent)
     char server[600];
     _snprintf_s(server, _TRUNCATE, "Server: %s\nPort: %d\nUser: %s", Host, Port, User);
     char* msg = SftpFormatMsgAlloc("%s\nPath: %s", server, Path); // feature 528: the whole path
-    SalamanderGeneral->SalMessageBox(parent, msg != NULL ? msg : LOW_MEMORY, LoadStr(IDS_PLUGINNAME), MB_OK | MB_ICONINFORMATION);
+    SalamanderGeneral->SalMessageBox(parent, msg != NULL ? msg : LOW_MEMORY, LoadStrU8(IDS_PLUGINNAME), MB_OK | MB_ICONINFORMATION);
     free(msg);
 }
 
@@ -1364,7 +1364,7 @@ void WINAPI CPluginFSInterface::ViewFile(const char* fsName, HWND parent,
                 char waitText[512];
                 _snprintf_s(waitText, _TRUNCATE, LoadStrU8(IDS_DOWNLOADINGFILE), file.Name); // feature 130: UTF-8 like the name
                 SplU8TrimTornTail(waitText);
-                SalamanderGeneral->CreateSafeWaitWindow(waitText, LoadStr(IDS_PLUGINNAME), 500, TRUE,
+                SalamanderGeneral->CreateSafeWaitWindow(waitText, LoadStrU8(IDS_PLUGINNAME), 500, TRUE,
                                                         SalamanderGeneral->GetMainWindowHWND());
                 for (;;)
                 {
@@ -1402,8 +1402,8 @@ void WINAPI CPluginFSInterface::ViewFile(const char* fsName, HWND parent,
                     else if (!Session.IsConnected()) // the session's reason (as the download, operats.cpp)
                         SFTPShowPathError(parent, IDS_ERR_DOWNLOAD, file.Name, Session.GetLastErrorText());
                     else // a live session keeps no reason of a read
-                        SalamanderGeneral->SalMessageBox(parent, LoadStr(IDS_ERR_READREMOTE),
-                                                         LoadStr(IDS_SFTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                        SalamanderGeneral->SalMessageBox(parent, LoadStrU8(IDS_ERR_READREMOTE),
+                                                         LoadStrU8(IDS_SFTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
                 }
                 Session.CloseHandle(h);
                 newFileOK = ok;
@@ -1628,7 +1628,7 @@ void WINAPI CPluginFSInterface::ContextMenu(const char* fsName, HWND parent, int
             mi.cbSize = sizeof(mi);
             mi.fMask = MIIM_TYPE;
             mi.fType = MFT_SEPARATOR;
-            InsertMenuItem(menu, i++, TRUE, &mi);
+            SalInsertMenuItemInfoU8(menu, i++, TRUE, &mi);
         }
         lastType = type2;
         InsertMenuTextU8(menu, i++, salCmd + 5000, nameBuf, MFS_ENABLED);
@@ -1641,7 +1641,7 @@ void WINAPI CPluginFSInterface::ContextMenu(const char* fsName, HWND parent, int
         mi.cbSize = sizeof(mi);
         mi.fMask = MIIM_TYPE;
         mi.fType = MFT_SEPARATOR;
-        InsertMenuItem(menu, i++, TRUE, &mi);
+        SalInsertMenuItemInfoU8(menu, i++, TRUE, &mi);
     }
     InsertMenuTextU8(menu, i++, CTXCMD_CHOWN, LoadStrU8(IDS_MENU_CHOWN), MFS_ENABLED);
 

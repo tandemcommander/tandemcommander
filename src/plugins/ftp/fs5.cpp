@@ -25,8 +25,8 @@ BOOL CPluginFSInterface::ChangeAttributes(const char* fsName, HWND parent, int p
     CPluginDataInterfaceAbstract* pluginDataIface = SalamanderGeneral->GetPanelPluginData(panel);
     if (pluginDataIface != NULL && (void*)pluginDataIface == (void*)&SimpleListPluginDataInterface)
     {
-        SalamanderGeneral->SalMessageBox(parent, LoadStr(IDS_NEEDPARSEDLISTING),
-                                         LoadStr(IDS_FTPPLUGINTITLE), MB_OK | MB_ICONINFORMATION);
+        SalamanderGeneral->SalMessageBox(parent, LoadStrU8(IDS_NEEDPARSEDLISTING),
+                                         LoadStrU8(IDS_FTPPLUGINTITLE), MB_OK | MB_ICONINFORMATION);
         return FALSE; // cancellation
     }
 
@@ -96,8 +96,8 @@ BOOL CPluginFSInterface::ChangeAttributes(const char* fsName, HWND parent, int p
     }
 
     if (!displayWarning || // optionally display a warning that this is not a UNIX server with the traditional permissions model (e.g. ACLs are not supported)
-        SalamanderGeneral->SalMessageBox(parent, LoadStr(IDS_CHATTRNOTUNIXSRV),
-                                         LoadStr(IDS_FTPPLUGINTITLE),
+        SalamanderGeneral->SalMessageBox(parent, LoadStrU8(IDS_CHATTRNOTUNIXSRV),
+                                         LoadStrU8(IDS_FTPPLUGINTITLE),
                                          MB_YESNO | MSGBOXEX_ESCAPEENABLED |
                                              MB_ICONQUESTION | MB_DEFBUTTON2) == IDYES)
     {
@@ -364,8 +364,8 @@ void CPluginFSInterface::ViewFile(const char* fsName, HWND parent,
     CPluginDataInterfaceAbstract* pluginDataIface = SalamanderGeneral->GetPanelPluginData(PANEL_SOURCE); // we are sure the FS is in the source panel
     if (pluginDataIface != NULL && (void*)pluginDataIface == (void*)&SimpleListPluginDataInterface)
     {
-        SalamanderGeneral->SalMessageBox(parent, LoadStr(IDS_NEEDPARSEDLISTING),
-                                         LoadStr(IDS_FTPPLUGINTITLE), MB_OK | MB_ICONINFORMATION);
+        SalamanderGeneral->SalMessageBox(parent, LoadStrU8(IDS_NEEDPARSEDLISTING),
+                                         LoadStrU8(IDS_FTPPLUGINTITLE), MB_OK | MB_ICONINFORMATION);
         return; // we are done
     }
 
@@ -587,8 +587,8 @@ BOOL CPluginFSInterface::QuickRenameEx(const char* fsName, int mode, HWND parent
                 if (strlen(targetName) >= _countof(targetName) - 1 || (int)strlen(targetName) >= newNameSize)
                 { // feature 131: the name made by the mask does not fit 'newName' (its size is given by the
                     // interface) - refused; it was cut there, also inside a character, and the file renamed to the cut name
-                    SalamanderGeneral->SalMessageBox(parent, LoadStr(IDS_TOOLONGPATH),
-                                                     LoadStr(IDS_FTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                    SalamanderGeneral->SalMessageBox(parent, LoadStrU8(IDS_TOOLONGPATH),
+                                                     LoadStrU8(IDS_FTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
                     return FALSE; // nothing renamed; the standard dialog opens again with the typed mask
                 }
                 lstrcpyn(newName, targetName, newNameSize);
@@ -629,9 +629,9 @@ BOOL CPluginFSInterface::QuickRenameEx(const char* fsName, int mode, HWND parent
 
                 if (tgtFileExists || tgtDirExists || err)
                 {
-                    int res = SalamanderGeneral->SalMessageBox(parent, LoadStr(tgtFileExists ? (!isDir ? IDS_RENAME_FILEEXISTS : IDS_RENAME_FILEEXISTS2) : tgtDirExists ? IDS_RENAME_DIREXISTS
+                    int res = SalamanderGeneral->SalMessageBox(parent, LoadStrU8(tgtFileExists ? (!isDir ? IDS_RENAME_FILEEXISTS : IDS_RENAME_FILEEXISTS2) : tgtDirExists ? IDS_RENAME_DIREXISTS
                                                                                                                                                                         : IDS_RENAME_UNABLETOGETLIST),
-                                                               LoadStr(IDS_FTPPLUGINTITLE),
+                                                               LoadStrU8(IDS_FTPPLUGINTITLE),
                                                                MB_YESNOCANCEL | (tgtFileExists && !isDir ? 0 : MB_DEFBUTTON2) | MB_ICONQUESTION);
 
                     if (res == IDNO)
@@ -821,7 +821,7 @@ BOOL CPluginFSInterface::CopyOrMoveFromDiskToFSEx(BOOL copy, int mode, const cha
         }
         if (strlen(userPart) >= FTP_USERPART_SIZE) // feature 528: refused, a cut path would be another folder
         {
-            SalamanderGeneral->ShowMessageBox(LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_FTPERRORTITLE), MSGBOX_ERROR);
+            SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_TOOLONGPATH), LoadStrU8(IDS_FTPERRORTITLE), MSGBOX_ERROR);
             return FALSE; // invalid path
         }
         lstrcpyn(newUserPart, userPart, FTP_USERPART_SIZE);
@@ -865,8 +865,8 @@ BOOL CPluginFSInterface::CopyOrMoveFromDiskToFSEx(BOOL copy, int mode, const cha
 
             if (host == NULL || *host == 0)
             {
-                SalamanderGeneral->ShowMessageBox(LoadStr(IDS_HOSTNAMEMISSING),
-                                                  LoadStr(IDS_FTPERRORTITLE), MSGBOX_ERROR);
+                SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_HOSTNAMEMISSING),
+                                                  LoadStrU8(IDS_FTPERRORTITLE), MSGBOX_ERROR);
                 memset(newUserPart, 0, FTP_USERPART_SIZE + 1); // wipe the memory where the password appeared
                 return FALSE;                                  // fatal error
             }
@@ -874,8 +874,8 @@ BOOL CPluginFSInterface::CopyOrMoveFromDiskToFSEx(BOOL copy, int mode, const cha
             if (SalFtpTypedLoginTooLong(userPart, FTP_USERPART_SIZE, u, USER_MAX_SIZE, host, HOST_MAX_SIZE,
                                         password, PASSWORD_MAX_SIZE))
             {
-                SalamanderGeneral->ShowMessageBox(LoadStr(IDS_TOOLONGPATH),
-                                                  LoadStr(IDS_FTPERRORTITLE), MSGBOX_ERROR);
+                SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_TOOLONGPATH),
+                                                  LoadStrU8(IDS_FTPERRORTITLE), MSGBOX_ERROR);
                 memset(newUserPart, 0, FTP_USERPART_SIZE + 1); // wipe the memory where the password appeared
                 return FALSE;                                  // fatal error
             }
@@ -986,8 +986,8 @@ BOOL CPluginFSInterface::CopyOrMoveFromDiskToFSEx(BOOL copy, int mode, const cha
 
             if (pathType == ftpsptEmpty || pathType == ftpsptUnknown)
             {
-                SalamanderGeneral->ShowMessageBox(LoadStr(IDS_INVALIDPATH),
-                                                  LoadStr(IDS_FTPERRORTITLE), MSGBOX_ERROR);
+                SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_INVALIDPATH),
+                                                  LoadStrU8(IDS_FTPERRORTITLE), MSGBOX_ERROR);
                 return FALSE; // invalid path
             }
 
@@ -1094,7 +1094,7 @@ BOOL CPluginFSInterface::CopyOrMoveFromDiskToFSEx(BOOL copy, int mode, const cha
                                                     _snprintf_s(errBuf, _TRUNCATE, LoadStrU8(IDS_CHANGEWORKPATHERROR),
                                                                 CFTPShownPath(cutTgtPathIBMz_VM[0] != 0 ? cutTgtPathIBMz_VM : cutTgtPath).Text, replyU8);
                                                     SplU8TrimTornTail(errBuf);
-                                                    SalamanderGeneral->ShowMessageBox(errBuf, LoadStr(IDS_FTPERRORTITLE), MSGBOX_ERROR);
+                                                    SalamanderGeneral->ShowMessageBox(errBuf, LoadStrU8(IDS_FTPERRORTITLE), MSGBOX_ERROR);
                                                     return FALSE; // invalid path
                                                 }
                                             }
@@ -1120,8 +1120,8 @@ BOOL CPluginFSInterface::CopyOrMoveFromDiskToFSEx(BOOL copy, int mode, const cha
             memset(newUserPart, 0, FTP_USERPART_SIZE + 1); // wipe the memory where the password appeared
             if (HomeDir[0] == 0)                           // home dir is not defined (some servers require calling CWD first before PWD returns anything)
             {
-                SalamanderGeneral->ShowMessageBox(LoadStr(IDS_HOMEDIRNOTDEFINED),
-                                                  LoadStr(IDS_FTPERRORTITLE), MSGBOX_ERROR);
+                SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_HOMEDIRNOTDEFINED),
+                                                  LoadStrU8(IDS_FTPERRORTITLE), MSGBOX_ERROR);
                 return FALSE; // invalid path
             }
             lstrcpyn(tgtPath, HomeDir, FTP_MAX_PATH);
@@ -1130,15 +1130,15 @@ BOOL CPluginFSInterface::CopyOrMoveFromDiskToFSEx(BOOL copy, int mode, const cha
         // feature 528: a target the panel could not show is refused before anything is sent
         if (!FTPServerPathFits(IsFTPS(), User, Host, Port, tgtPath))
         {
-            SalamanderGeneral->ShowMessageBox(LoadStr(IDS_TOOLONGPATH), LoadStr(IDS_FTPERRORTITLE), MSGBOX_ERROR);
+            SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_TOOLONGPATH), LoadStrU8(IDS_FTPERRORTITLE), MSGBOX_ERROR);
             return FALSE; // invalid path
         }
 
         // moving/copying multiple files/directories into one name (they would overwrite each other) is probably nonsense
         if (sourceFiles + sourceDirs > 1 && strchr(mask, '*') == NULL && strchr(mask, '?') == NULL)
         {
-            if (SalamanderGeneral->SalMessageBox(parent, LoadStr(IDS_COPYMOVE_NONSENSE),
-                                                 LoadStr(IDS_FTPPLUGINTITLE),
+            if (SalamanderGeneral->SalMessageBox(parent, LoadStrU8(IDS_COPYMOVE_NONSENSE),
+                                                 LoadStrU8(IDS_FTPPLUGINTITLE),
                                                  MB_YESNO | MB_DEFBUTTON2 | MB_ICONQUESTION) != IDYES)
             {
                 return FALSE; // invalid path
@@ -1254,8 +1254,8 @@ BOOL CPluginFSInterface::CopyOrMoveFromDiskToFSEx(BOOL copy, int mode, const cha
                                     lstrcpyn(targetName, mask, sizeof(targetName));
                                 if (strlen(targetName) >= sizeof(targetName) - 1)
                                 {
-                                    SalamanderGeneral->SalMessageBox(parent, LoadStr(IDS_TOOLONGPATH),
-                                                                     LoadStr(IDS_FTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                                    SalamanderGeneral->SalMessageBox(parent, LoadStrU8(IDS_TOOLONGPATH),
+                                                                     LoadStrU8(IDS_FTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
                                     ok = FALSE;
                                     break;
                                 }
@@ -1386,7 +1386,7 @@ void CPluginFSInterface::ShowSecurityInfo(HWND hParent)
                 bool verified = cert->CheckCertificate(errBuf, 300);
                 cert->SetVerified(verified);
                 SalamanderGeneral->ShowSecurityIcon(panel, TRUE, verified,
-                                                    LoadStr(verified ? IDS_SSL_SECURITY_OK : IDS_SSL_SECURITY_UNVERIFIED));
+                                                    LoadStrU8(verified ? IDS_SSL_SECURITY_OK : IDS_SSL_SECURITY_UNVERIFIED));
             }
             cert->Release();
         }

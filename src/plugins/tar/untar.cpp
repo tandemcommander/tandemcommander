@@ -66,7 +66,7 @@ int TxtToShort(const unsigned char* txt, unsigned long& result)
         }
         else
         {
-            SalamanderGeneral->ShowMessageBox(LoadStr(IDS_CPIOERR_HEADER), LoadStr(IDS_TARERR_TITLE), MSGBOX_ERROR);
+            SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_CPIOERR_HEADER), LoadStrU8(IDS_TARERR_TITLE), MSGBOX_ERROR);
             return TAR_ERROR;
         }
     }
@@ -91,7 +91,7 @@ int TxtToLong(const unsigned char* txt, unsigned long& result)
         }
         else
         {
-            SalamanderGeneral->ShowMessageBox(LoadStr(IDS_CPIOERR_HEADER), LoadStr(IDS_TARERR_TITLE), MSGBOX_ERROR);
+            SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_CPIOERR_HEADER), LoadStrU8(IDS_TARERR_TITLE), MSGBOX_ERROR);
             return TAR_ERROR;
         }
     }
@@ -176,7 +176,7 @@ int TxtToQuad(const unsigned char* txt, CQuadWord& result)
         }
         else
         {
-            SalamanderGeneral->ShowMessageBox(LoadStr(IDS_CPIOERR_HEADER), LoadStr(IDS_TARERR_TITLE), MSGBOX_ERROR);
+            SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_CPIOERR_HEADER), LoadStrU8(IDS_TARERR_TITLE), MSGBOX_ERROR);
             return TAR_ERROR;
         }
     }
@@ -366,7 +366,7 @@ BOOL CArchive::ListArchive(const char* prefix, CSalamanderDirectoryAbstract* dir
             return ListStream(dir);
         else
         {
-            SalamanderGeneral->ShowMessageBox(LoadStr(IDS_TARERR_UNKNOWN), LoadStr(IDS_TARERR_TITLE), MSGBOX_ERROR);
+            SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_TARERR_UNKNOWN), LoadStrU8(IDS_TARERR_TITLE), MSGBOX_ERROR);
             return FALSE;
         }
 
@@ -375,7 +375,7 @@ BOOL CArchive::ListArchive(const char* prefix, CSalamanderDirectoryAbstract* dir
 
     if (header.Finished)
     {
-        SalamanderGeneral->ShowMessageBox(LoadStr(IDS_TARERR_NOTFOUND), LoadStr(IDS_TARERR_TITLE), MSGBOX_ERROR);
+        SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_TARERR_NOTFOUND), LoadStrU8(IDS_TARERR_TITLE), MSGBOX_ERROR);
         return FALSE;
     }
 
@@ -403,7 +403,7 @@ BOOL CArchive::ListArchive(const char* prefix, CSalamanderDirectoryAbstract* dir
                 path = (char*)malloc(pathSize);
                 if (path == NULL)
                 {
-                    SalamanderGeneral->ShowMessageBox(LoadStr(IDS_TARERR_MEMORY), LoadStr(IDS_TARERR_TITLE),
+                    SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_TARERR_MEMORY), LoadStrU8(IDS_TARERR_TITLE),
                                                       MSGBOX_ERROR);
                     return FALSE;
                 }
@@ -436,7 +436,7 @@ BOOL CArchive::ListArchive(const char* prefix, CSalamanderDirectoryAbstract* dir
                 ReportRefusedName(header.Name); // too long or too deep: left out, the rest is listed
             else if (!added)
             {
-                SalamanderGeneral->ShowMessageBox(LoadStr(IDS_TARERR_FDATA), LoadStr(IDS_TARERR_TITLE),
+                SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_TARERR_FDATA), LoadStrU8(IDS_TARERR_TITLE),
                                                   MSGBOX_ERROR);
                 return FALSE;
             }
@@ -545,7 +545,7 @@ int CArchive::UnpackOneFilePass(const char* nameInArchive, const char* targetPat
         return FALSE;
     if (header.Finished)
     {
-        SalamanderGeneral->ShowMessageBox(LoadStr(IDS_TARERR_NOTFOUND), LoadStr(IDS_TARERR_TITLE), MSGBOX_ERROR);
+        SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_TARERR_NOTFOUND), LoadStrU8(IDS_TARERR_TITLE), MSGBOX_ERROR);
         return FALSE;
     }
     BOOL found = FALSE;
@@ -643,7 +643,7 @@ int CArchive::UnpackOneFilePass(const char* nameInArchive, const char* targetPat
                     return !TargetRefused;
 
                 SalamanderGeneral->ShowMessageBox(LoadErr(Stream->GetErrorCode(), Stream->GetLastErr()),
-                                                  LoadStr(IDS_TARERR_TITLE), MSGBOX_ERROR);
+                                                  LoadStrU8(IDS_TARERR_TITLE), MSGBOX_ERROR);
             }
             return FALSE;
         }
@@ -682,7 +682,7 @@ BOOL CArchive::UnpackArchive(const char* targetPath, const char* archiveRoot,
             char* tmpName = (char*)malloc(strlen(archiveRoot) + 1 + strlen(curName) + 1);
             if (tmpName == NULL)
             {
-                SalamanderGeneral->ShowMessageBox(LoadStr(IDS_ERR_MEMORY), LoadStr(IDS_GZERR_TITLE),
+                SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_ERR_MEMORY), LoadStrU8(IDS_GZERR_TITLE),
                                                   MSGBOX_ERROR);
                 return FALSE;
             }
@@ -701,7 +701,7 @@ BOOL CArchive::UnpackArchive(const char* targetPath, const char* archiveRoot,
         return FALSE;
     // check free space; assume TestFreeSpace displays an appropriate message
     if (!SalamanderGeneral->TestFreeSpace(SalamanderGeneral->GetMsgBoxParent(),
-                                          targetPath, totalSize, LoadStr(IDS_TARERR_HEADER)))
+                                          targetPath, totalSize, LoadStrU8(IDS_TARERR_HEADER)))
         return FALSE;
 
     // perform the actual extraction by the collected names
@@ -720,7 +720,7 @@ BOOL CArchive::UnpackWholeArchive(const char* mask, const char* targetPath)
     char* tmp = (char*)malloc(strlen(mask) + 1);
     if (tmp == NULL)
     {
-        SalamanderGeneral->ShowMessageBox(LoadStr(IDS_ERR_MEMORY), LoadStr(IDS_GZERR_TITLE),
+        SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_ERR_MEMORY), LoadStrU8(IDS_GZERR_TITLE),
                                           MSGBOX_ERROR);
         return TAR_ERROR;
     }
@@ -791,11 +791,11 @@ BOOL CArchive::DoUnpackArchive(const char* targetPath, const char* archiveRoot, 
         return FALSE;
     if (header.Finished)
     {
-        SalamanderGeneral->ShowMessageBox(LoadStr(IDS_TARERR_NOTFOUND), LoadStr(IDS_TARERR_TITLE), MSGBOX_ERROR);
+        SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_TARERR_NOTFOUND), LoadStrU8(IDS_TARERR_TITLE), MSGBOX_ERROR);
         return FALSE;
     }
     // open the progress dialog
-    SalamanderIf->OpenProgressDialog(LoadStr(IDS_UNPACKPROGRESS_TITLE), FALSE, NULL, FALSE);
+    SalamanderIf->OpenProgressDialog(LoadStrU8(IDS_UNPACKPROGRESS_TITLE), FALSE, NULL, FALSE);
     SalamanderIf->ProgressSetTotalSize(Stream->GetStreamSize(), CQuadWord(-1, -1));
     // update the progress after reading the header
     sizeDelta = filePos;
@@ -1055,7 +1055,7 @@ char* CArchive::AllocArcFileName(const SCommonHeader& header, int& size)
            (int)(header.Name != NULL ? strlen(header.Name) : 0) + 1;
     char* buf = (char*)malloc(size);
     if (buf == NULL)
-        SalamanderGeneral->ShowMessageBox(LoadStr(IDS_ERR_MEMORY), LoadStr(IDS_GZERR_TITLE), MSGBOX_ERROR);
+        SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_ERR_MEMORY), LoadStrU8(IDS_GZERR_TITLE), MSGBOX_ERROR);
     return buf;
 }
 
@@ -1078,9 +1078,9 @@ void CArchive::MakeFileInfo(const SCommonHeader& header, char* arcfiledata, char
         SYSTEMTIME st;
         FileTimeToSystemTime(&ft, &st);
         char date[50], time[50], number[50];
-        if (GetTimeFormat(LOCALE_USER_DEFAULT, 0, &st, NULL, time, 50) == 0)
+        if (SalGetTimeFormatU8(LOCALE_USER_DEFAULT, 0, &st, NULL, time, 50) == 0)
             sprintf(time, "%u:%02u:%02u", st.wHour, st.wMinute, st.wSecond);
-        if (GetDateFormat(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &st, NULL, date, 50) == 0)
+        if (SalGetDateFormatU8(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &st, NULL, date, 50) == 0)
             sprintf(date, "%u.%u.%u", st.wDay, st.wMonth, st.wYear);
         sprintf(arcfiledata, "%s, %s, %s", SalamanderGeneral->NumberToStr(number, size != NULL ? *size : header.FileInfo.Size),
                 date, time);
@@ -1108,7 +1108,7 @@ int CArchive::WriteOutData(const SCommonHeader& header, const char* targetPath,
         extractedName = (char*)malloc(strlen(targetPath) + 1 + strlen(targetName) + 1);
         if (extractedName == NULL)
         {
-            SalamanderGeneral->ShowMessageBox(LoadStr(IDS_ERR_MEMORY), LoadStr(IDS_GZERR_TITLE),
+            SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_ERR_MEMORY), LoadStrU8(IDS_GZERR_TITLE),
                                               MSGBOX_ERROR);
             if (openedFile != INVALID_HANDLE_VALUE)
                 CloseHandle(openedFile);
@@ -1187,7 +1187,7 @@ int CArchive::WriteOutData(const SCommonHeader& header, const char* targetPath,
             if (tarHeader == NULL)
             {
                 SalamanderGeneral->ShowMessageBox(LoadErr(Stream->GetErrorCode(), Stream->GetLastErr()),
-                                                  LoadStr(IDS_TARERR_TITLE), MSGBOX_ERROR);
+                                                  LoadStrU8(IDS_TARERR_TITLE), MSGBOX_ERROR);
                 if (!simulate)
                 {
                     CloseHandle(file);
@@ -1200,7 +1200,7 @@ int CArchive::WriteOutData(const SCommonHeader& header, const char* targetPath,
             BOOL finished;
             if (!IsTarHeader(tarHeader->RawBlock, finished, format))
             {
-                SalamanderGeneral->ShowMessageBox(LoadStr(IDS_TARERR_HEADER), LoadStr(IDS_TARERR_TITLE), MSGBOX_ERROR);
+                SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_TARERR_HEADER), LoadStrU8(IDS_TARERR_TITLE), MSGBOX_ERROR);
                 if (!simulate)
                 {
                     CloseHandle(file);
@@ -1218,12 +1218,12 @@ int CArchive::WriteOutData(const SCommonHeader& header, const char* targetPath,
         {
           char message[1000];
           DWORD err = GetLastError();
-          strcpy(message, LoadStr(IDS_TARERR_FWRITE));
+          strcpy(message, LoadStrU8(IDS_TARERR_FWRITE));
           if (written != toRead)
-            strcat(message, LoadStr(IDS_TARERR_WRSIZE));
+            strcat(message, LoadStrU8(IDS_TARERR_WRSIZE));
           else
             strcat(message, SalamanderGeneral->GetErrorText(err));
-          SalamanderGeneral->ShowMessageBox(message, LoadStr(IDS_TARERR_TITLE), MSGBOX_ERROR);
+          SalamanderGeneral->ShowMessageBox(message, LoadStrU8(IDS_TARERR_TITLE), MSGBOX_ERROR);
           CloseHandle(file);
           DeleteFile(extractedName);
           free(extractedName);
@@ -1265,9 +1265,9 @@ int CArchive::WriteOutData(const SCommonHeader& header, const char* targetPath,
         {
             if (!Stream->IsOk())
                 SalamanderGeneral->ShowMessageBox(LoadErr(Stream->GetErrorCode(), Stream->GetLastErr()),
-                                                  LoadStr(IDS_TARERR_TITLE), MSGBOX_ERROR);
+                                                  LoadStrU8(IDS_TARERR_TITLE), MSGBOX_ERROR);
             else
-                SalamanderGeneral->ShowMessageBox(LoadStr(IDS_ERR_EOF), LoadStr(IDS_TARERR_TITLE), MSGBOX_ERROR);
+                SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_ERR_EOF), LoadStrU8(IDS_TARERR_TITLE), MSGBOX_ERROR);
             if (!simulate)
             {
                 CloseHandle(file);
@@ -1286,7 +1286,7 @@ int CArchive::WriteOutData(const SCommonHeader& header, const char* targetPath,
                 DWORD writeErr = GetLastError();
                 _snprintf_s(message, _TRUNCATE, "%s%s", LoadStrU8(IDS_TARERR_FWRITE),
                             written != toRead ? LoadStrU8(IDS_TARERR_WRSIZE) : SalamanderGeneral->GetErrorText(writeErr));
-                SalamanderGeneral->ShowMessageBox(message, LoadStr(IDS_TARERR_TITLE), MSGBOX_ERROR);
+                SalamanderGeneral->ShowMessageBox(message, LoadStrU8(IDS_TARERR_TITLE), MSGBOX_ERROR);
                 CloseHandle(file);
                 DeleteFileU8(extractedName);
                 free(extractedName);
@@ -1327,7 +1327,7 @@ int CArchive::WriteOutData(const SCommonHeader& header, const char* targetPath,
     if (header.Format == e_CRCASCII && (!header.Ignored || !simulate) &&
         CQuadWord(checksum, 0) != header.Checksum)
     {
-        SalamanderGeneral->ShowMessageBox(LoadStr(IDS_TARERR_CHECKSUM), LoadStr(IDS_TARERR_TITLE), MSGBOX_ERROR);
+        SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_TARERR_CHECKSUM), LoadStrU8(IDS_TARERR_TITLE), MSGBOX_ERROR);
         if (!simulate)
         {
             CloseHandle(file);
@@ -1347,7 +1347,7 @@ int CArchive::WriteOutData(const SCommonHeader& header, const char* targetPath,
                 char buffer[1000];
                 DWORD err = GetLastError();
                 _snprintf_s(buffer, _TRUNCATE, "%s%s", LoadStrU8(IDS_TARERR_FWRITE), SalamanderGeneral->GetErrorText(err)); // UTF-8 (feature 130)
-                SalamanderGeneral->ShowMessageBox(buffer, LoadStr(IDS_TARERR_TITLE), MSGBOX_ERROR);
+                SalamanderGeneral->ShowMessageBox(buffer, LoadStrU8(IDS_TARERR_TITLE), MSGBOX_ERROR);
                 DeleteFileU8(extractedName);
                 free(extractedName);
                 return TAR_ERROR;
@@ -1386,7 +1386,7 @@ int CArchive::WriteOutData(const SCommonHeader& header, const char* targetPath,
         {
             // all other errors reported inside SkipBlockPadding()
             SalamanderGeneral->ShowMessageBox(LoadErr(Stream->GetErrorCode(), Stream->GetLastErr()),
-                                              LoadStr(IDS_TARERR_TITLE), MSGBOX_ERROR);
+                                              LoadStrU8(IDS_TARERR_TITLE), MSGBOX_ERROR);
             return TAR_ERROR;
         }
     }
@@ -2268,10 +2268,10 @@ int CArchive::ReadArchiveHeader(SCommonHeader& header, BOOL probe)
         {
             if (!Stream->IsOk())
                 SalamanderGeneral->ShowMessageBox(LoadErr(Stream->GetErrorCode(), Stream->GetLastErr()),
-                                                  LoadStr(IDS_TARERR_TITLE), MSGBOX_ERROR);
+                                                  LoadStrU8(IDS_TARERR_TITLE), MSGBOX_ERROR);
             else
-                SalamanderGeneral->ShowMessageBox(LoadStr(IDS_ERR_EOF),
-                                                  LoadStr(IDS_TARERR_TITLE), MSGBOX_ERROR);
+                SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_ERR_EOF),
+                                                  LoadStrU8(IDS_TARERR_TITLE), MSGBOX_ERROR);
             return TAR_ERROR;
         }
     }
@@ -2292,12 +2292,12 @@ int CArchive::ReadArchiveHeader(SCommonHeader& header, BOOL probe)
         if (!Stream->IsOk())
         {
             SalamanderGeneral->ShowMessageBox(LoadErr(Stream->GetErrorCode(), Stream->GetLastErr()),
-                                              LoadStr(IDS_GZERR_TITLE), MSGBOX_ERROR);
+                                              LoadStrU8(IDS_GZERR_TITLE), MSGBOX_ERROR);
             return TAR_ERROR;
         }
         // and exit
         if (!probe)
-            SalamanderGeneral->ShowMessageBox(LoadStr(IDS_TARERR_UNKNOWN), LoadStr(IDS_TARERR_TITLE), MSGBOX_ERROR);
+            SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_TARERR_UNKNOWN), LoadStrU8(IDS_TARERR_TITLE), MSGBOX_ERROR);
         return TAR_NOTAR;
     }
     // if the tar archive has ended, stop processing
@@ -2336,7 +2336,7 @@ int CArchive::ReadArchiveHeader(SCommonHeader& header, BOOL probe)
         ret = ReadTarHeader(buffer, header);
         break;
     default:
-        SalamanderGeneral->ShowMessageBox(LoadStr(IDS_CPIOERR_FORMAT), LoadStr(IDS_TARERR_TITLE), MSGBOX_ERROR);
+        SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_CPIOERR_FORMAT), LoadStrU8(IDS_TARERR_TITLE), MSGBOX_ERROR);
         ret = TAR_ERROR;
     }
     // abort when an error occurs
@@ -2349,7 +2349,7 @@ int CArchive::ReadArchiveHeader(SCommonHeader& header, BOOL probe)
         if ((ret == TAR_PREMATURE_END) || (ret == TAR_EOF))
         {
             SalamanderGeneral->ShowMessageBox(LoadErr(Stream->GetErrorCode(), Stream->GetLastErr()),
-                                              LoadStr(IDS_TARERR_TITLE), MSGBOX_ERROR);
+                                              LoadStrU8(IDS_TARERR_TITLE), MSGBOX_ERROR);
             return TAR_ERROR;
         }
         return ret;
@@ -2378,9 +2378,9 @@ int CArchive::ReadArchiveHeader(SCommonHeader& header, BOOL probe)
             {
                 if (!Stream->IsOk())
                     SalamanderGeneral->ShowMessageBox(LoadErr(Stream->GetErrorCode(), Stream->GetLastErr()),
-                                                      LoadStr(IDS_TARERR_TITLE), MSGBOX_ERROR);
+                                                      LoadStrU8(IDS_TARERR_TITLE), MSGBOX_ERROR);
                 else
-                    SalamanderGeneral->ShowMessageBox(LoadStr(IDS_ERR_EOF), LoadStr(IDS_TARERR_TITLE), MSGBOX_ERROR);
+                    SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_ERR_EOF), LoadStrU8(IDS_TARERR_TITLE), MSGBOX_ERROR);
                 return TAR_ERROR;
             }
             header.LinkName = (char*)malloc(targetSize + 1);
@@ -2400,7 +2400,7 @@ int CArchive::ReadArchiveHeader(SCommonHeader& header, BOOL probe)
     // the archive enters the plugin, so decode it to UTF-8 here and stay UTF-8 afterwards
     if (!ConvertNameToU8(header.Name))
     {
-        SalamanderGeneral->ShowMessageBox(LoadStr(IDS_TARERR_MEMORY), LoadStr(IDS_TARERR_TITLE),
+        SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_TARERR_MEMORY), LoadStrU8(IDS_TARERR_TITLE),
                                           MSGBOX_ERROR);
         return TAR_ERROR;
     }
@@ -2408,7 +2408,7 @@ int CArchive::ReadArchiveHeader(SCommonHeader& header, BOOL probe)
     char* tmpName = (char*)malloc(strlen(header.Name) + 1);
     if (tmpName == NULL)
     {
-        SalamanderGeneral->ShowMessageBox(LoadStr(IDS_TARERR_MEMORY), LoadStr(IDS_TARERR_TITLE),
+        SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_TARERR_MEMORY), LoadStrU8(IDS_TARERR_TITLE),
                                           MSGBOX_ERROR);
         return TAR_ERROR;
     }
@@ -2421,7 +2421,7 @@ int CArchive::ReadArchiveHeader(SCommonHeader& header, BOOL probe)
     if (!CleanNormalizedName(tmpName, &nameGrew))
     {
         free(tmpName);
-        SalamanderGeneral->ShowMessageBox(LoadStr(IDS_TARERR_MEMORY), LoadStr(IDS_TARERR_TITLE),
+        SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_TARERR_MEMORY), LoadStrU8(IDS_TARERR_TITLE),
                                           MSGBOX_ERROR);
         return TAR_ERROR;
     }
@@ -2470,7 +2470,7 @@ int CArchive::ReadArchiveHeader(SCommonHeader& header, BOOL probe)
     header.Name = (char*)malloc(strlen(tmpName) + 1);
     if (header.Name == NULL)
     {
-        SalamanderGeneral->ShowMessageBox(LoadStr(IDS_TARERR_MEMORY), LoadStr(IDS_TARERR_TITLE),
+        SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_TARERR_MEMORY), LoadStrU8(IDS_TARERR_TITLE),
                                           MSGBOX_ERROR);
         free(tmpName);
         return TAR_ERROR;
@@ -2541,7 +2541,7 @@ int CArchive::ReadArchiveHeader(SCommonHeader& header, BOOL probe)
         header.FileInfo.Name = SalamanderGeneral->DupStr(header.Name);
         if (header.FileInfo.Name == NULL)
         {
-            SalamanderGeneral->ShowMessageBox(LoadStr(IDS_TARERR_MEMORY), LoadStr(IDS_TARERR_TITLE),
+            SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_TARERR_MEMORY), LoadStrU8(IDS_TARERR_TITLE),
                                               MSGBOX_ERROR);
             return TAR_ERROR;
         }
@@ -2552,7 +2552,7 @@ int CArchive::ReadArchiveHeader(SCommonHeader& header, BOOL probe)
         header.Path = (char*)malloc(ptr - header.Name + 1);
         if (header.Path == NULL)
         {
-            SalamanderGeneral->ShowMessageBox(LoadStr(IDS_TARERR_MEMORY), LoadStr(IDS_TARERR_TITLE),
+            SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_TARERR_MEMORY), LoadStrU8(IDS_TARERR_TITLE),
                                               MSGBOX_ERROR);
             return TAR_ERROR;
         }
@@ -2562,7 +2562,7 @@ int CArchive::ReadArchiveHeader(SCommonHeader& header, BOOL probe)
         header.FileInfo.Name = SalamanderGeneral->DupStr(ptr);
         if (header.FileInfo.Name == NULL)
         {
-            SalamanderGeneral->ShowMessageBox(LoadStr(IDS_TARERR_MEMORY), LoadStr(IDS_TARERR_TITLE),
+            SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_TARERR_MEMORY), LoadStrU8(IDS_TARERR_TITLE),
                                               MSGBOX_ERROR);
             return TAR_ERROR;
         }
@@ -2651,14 +2651,14 @@ int CArchive::ReadCpioName(unsigned long namesize, SCommonHeader& header)
     // damaged too (it read the byte at buffer + 4 GB below and copied into a 0-byte block)
     if (!SalCpioNameSizeValid(namesize))
     {
-        SalamanderGeneral->ShowMessageBox(LoadStr(IDS_CPIOERR_HEADER), LoadStr(IDS_TARERR_TITLE), MSGBOX_ERROR);
+        SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_CPIOERR_HEADER), LoadStrU8(IDS_TARERR_TITLE), MSGBOX_ERROR);
         return TAR_ERROR;
     }
     // allocate space for the name
     header.Name = (char*)malloc(namesize);
     if (header.Name == NULL)
     {
-        SalamanderGeneral->ShowMessageBox(LoadStr(IDS_TARERR_MEMORY), LoadStr(IDS_TARERR_TITLE), MSGBOX_ERROR);
+        SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_TARERR_MEMORY), LoadStrU8(IDS_TARERR_TITLE), MSGBOX_ERROR);
         return TAR_ERROR;
     }
     // read the name
@@ -2666,13 +2666,13 @@ int CArchive::ReadCpioName(unsigned long namesize, SCommonHeader& header)
     if (buffer == NULL)
     {
         SalamanderGeneral->ShowMessageBox(LoadErr(Stream->GetErrorCode(), Stream->GetLastErr()),
-                                          LoadStr(IDS_TARERR_TITLE), MSGBOX_ERROR);
+                                          LoadStrU8(IDS_TARERR_TITLE), MSGBOX_ERROR);
         return TAR_ERROR;
     }
     // ensure the length matches
     if (buffer[namesize - 1] != '\0')
     {
-        SalamanderGeneral->ShowMessageBox(LoadStr(IDS_CPIOERR_HEADER), LoadStr(IDS_TARERR_TITLE), MSGBOX_ERROR);
+        SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_CPIOERR_HEADER), LoadStrU8(IDS_TARERR_TITLE), MSGBOX_ERROR);
         return TAR_ERROR;
     }
     // update the offset for alignment
@@ -2692,7 +2692,7 @@ int CArchive::ReadNewASCIIHeader(SCommonHeader& header)
     if (buffer == NULL)
     {
         SalamanderGeneral->ShowMessageBox(LoadErr(Stream->GetErrorCode(), Stream->GetLastErr()),
-                                          LoadStr(IDS_TARERR_TITLE), MSGBOX_ERROR);
+                                          LoadStrU8(IDS_TARERR_TITLE), MSGBOX_ERROR);
         return TAR_ERROR;
     }
 
@@ -2736,7 +2736,7 @@ int CArchive::ReadOldASCIIHeader(SCommonHeader& header)
     if (buffer == NULL)
     {
         SalamanderGeneral->ShowMessageBox(LoadErr(Stream->GetErrorCode(), Stream->GetLastErr()),
-                                          LoadStr(IDS_TARERR_TITLE), MSGBOX_ERROR);
+                                          LoadStrU8(IDS_TARERR_TITLE), MSGBOX_ERROR);
         return TAR_ERROR;
     }
 
@@ -2746,7 +2746,7 @@ int CArchive::ReadOldASCIIHeader(SCommonHeader& header)
     CQuadWord qnamesize;
     if (!FromOctalQ(buffer + 6 * 7 + 11, 6, qnamesize))
     {
-        SalamanderGeneral->ShowMessageBox(LoadStr(IDS_CPIOERR_HEADER), LoadStr(IDS_TARERR_TITLE), MSGBOX_ERROR);
+        SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_CPIOERR_HEADER), LoadStrU8(IDS_TARERR_TITLE), MSGBOX_ERROR);
         return TAR_ERROR;
     }
     unsigned long namesize;
@@ -2754,17 +2754,17 @@ int CArchive::ReadOldASCIIHeader(SCommonHeader& header)
     // and extract the file details we care about
     if (!FromOctalQ(buffer + 6 * 2, 6, header.Mode))
     {
-        SalamanderGeneral->ShowMessageBox(LoadStr(IDS_CPIOERR_HEADER), LoadStr(IDS_TARERR_TITLE), MSGBOX_ERROR);
+        SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_CPIOERR_HEADER), LoadStrU8(IDS_TARERR_TITLE), MSGBOX_ERROR);
         return TAR_ERROR;
     }
     if (!FromOctalQ(buffer + 6 * 7, 11, header.MTime))
     {
-        SalamanderGeneral->ShowMessageBox(LoadStr(IDS_CPIOERR_HEADER), LoadStr(IDS_TARERR_TITLE), MSGBOX_ERROR);
+        SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_CPIOERR_HEADER), LoadStrU8(IDS_TARERR_TITLE), MSGBOX_ERROR);
         return TAR_ERROR;
     }
     if (!FromOctalQ(buffer + 6 * 8 + 11, 11, header.FileInfo.Size))
     {
-        SalamanderGeneral->ShowMessageBox(LoadStr(IDS_CPIOERR_HEADER), LoadStr(IDS_TARERR_TITLE), MSGBOX_ERROR);
+        SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_CPIOERR_HEADER), LoadStrU8(IDS_TARERR_TITLE), MSGBOX_ERROR);
         return TAR_ERROR;
     }
     header.Checksum.Set(0, 0);
@@ -2791,7 +2791,7 @@ int CArchive::ReadBinaryHeader(SCommonHeader& header)
     if (buffer == NULL)
     {
         SalamanderGeneral->ShowMessageBox(LoadErr(Stream->GetErrorCode(), Stream->GetLastErr()),
-                                          LoadStr(IDS_TARERR_TITLE), MSGBOX_ERROR);
+                                          LoadStrU8(IDS_TARERR_TITLE), MSGBOX_ERROR);
         return TAR_ERROR;
     }
 
@@ -2812,25 +2812,25 @@ int CArchive::ReadBinaryHeader(SCommonHeader& header)
         // extract the name length
         if (!TxtToShort(buffer + 2 * 7, namesize))
         {
-            SalamanderGeneral->ShowMessageBox(LoadStr(IDS_CPIOERR_HEADER), LoadStr(IDS_TARERR_TITLE), MSGBOX_ERROR);
+            SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_CPIOERR_HEADER), LoadStrU8(IDS_TARERR_TITLE), MSGBOX_ERROR);
             return TAR_ERROR;
         }
         // and extract the file details we care about
         unsigned long mode;
         if (!TxtToShort(buffer + 2 * 0, mode))
         {
-            SalamanderGeneral->ShowMessageBox(LoadStr(IDS_CPIOERR_HEADER), LoadStr(IDS_TARERR_TITLE), MSGBOX_ERROR);
+            SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_CPIOERR_HEADER), LoadStrU8(IDS_TARERR_TITLE), MSGBOX_ERROR);
             return TAR_ERROR;
         }
         header.Mode.Set(mode, 0);
         if (!TxtToQuad(buffer + 2 * 5, header.MTime))
         {
-            SalamanderGeneral->ShowMessageBox(LoadStr(IDS_CPIOERR_HEADER), LoadStr(IDS_TARERR_TITLE), MSGBOX_ERROR);
+            SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_CPIOERR_HEADER), LoadStrU8(IDS_TARERR_TITLE), MSGBOX_ERROR);
             return TAR_ERROR;
         }
         if (!TxtToQuad(buffer + 2 * 8, header.FileInfo.Size))
         {
-            SalamanderGeneral->ShowMessageBox(LoadStr(IDS_CPIOERR_HEADER), LoadStr(IDS_TARERR_TITLE), MSGBOX_ERROR);
+            SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_CPIOERR_HEADER), LoadStrU8(IDS_TARERR_TITLE), MSGBOX_ERROR);
             return TAR_ERROR;
         }
     }
@@ -2912,7 +2912,7 @@ int CArchive::ReadTarHeader(const unsigned char* buffer, SCommonHeader& header)
             header.FileInfo.Size.Set(0, 0);
         else if (!FromOctalQ((const unsigned char*)tarHeader->Header.size, 1 + 12, header.FileInfo.Size))
         {
-            SalamanderGeneral->ShowMessageBox(LoadStr(IDS_TARERR_HEADER), LoadStr(IDS_TARERR_TITLE),
+            SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_TARERR_HEADER), LoadStrU8(IDS_TARERR_TITLE),
                                               MSGBOX_ERROR);
             return TAR_ERROR;
         }
@@ -2990,7 +2990,7 @@ int CArchive::ReadTarHeader(const unsigned char* buffer, SCommonHeader& header)
             // bound of a PAX header, a name over the limits of the listing or the disk is refused alone)
             if (header.FileInfo.Size > CQuadWord(SAL_PAX_MAX_HEADER_BYTES, 0))
             {
-                SalamanderGeneral->ShowMessageBox(LoadStr(IDS_TARERR_HEADER), LoadStr(IDS_TARERR_TITLE), MSGBOX_ERROR);
+                SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_TARERR_HEADER), LoadStrU8(IDS_TARERR_TITLE), MSGBOX_ERROR);
                 return TAR_ERROR;
             }
             // a long member name, or (feature 309) the long name a link member refers to
@@ -3000,7 +3000,7 @@ int CArchive::ReadTarHeader(const unsigned char* buffer, SCommonHeader& header)
             *longName = (char*)malloc(header.FileInfo.Size.LoDWord + 1);
             if (*longName == NULL)
             {
-                SalamanderGeneral->ShowMessageBox(LoadStr(IDS_TARERR_MEMORY), LoadStr(IDS_TARERR_TITLE),
+                SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_TARERR_MEMORY), LoadStrU8(IDS_TARERR_TITLE),
                                                   MSGBOX_ERROR);
                 return TAR_ERROR;
             }
@@ -3012,7 +3012,7 @@ int CArchive::ReadTarHeader(const unsigned char* buffer, SCommonHeader& header)
                 if (ptr == NULL)
                 {
                     SalamanderGeneral->ShowMessageBox(LoadErr(Stream->GetErrorCode(), Stream->GetLastErr()),
-                                                      LoadStr(IDS_GZERR_TITLE), MSGBOX_ERROR);
+                                                      LoadStrU8(IDS_GZERR_TITLE), MSGBOX_ERROR);
                     return TAR_ERROR;
                 }
                 Offset += CQuadWord(BLOCKSIZE, 0);
@@ -3030,13 +3030,13 @@ int CArchive::ReadTarHeader(const unsigned char* buffer, SCommonHeader& header)
             if (tarHeader == NULL)
             {
                 SalamanderGeneral->ShowMessageBox(LoadErr(Stream->GetErrorCode(), Stream->GetLastErr()),
-                                                  LoadStr(IDS_TARERR_TITLE), MSGBOX_ERROR);
+                                                  LoadStrU8(IDS_TARERR_TITLE), MSGBOX_ERROR);
                 return TAR_ERROR;
             }
             Offset += CQuadWord(BLOCKSIZE, 0);
             if (!IsTarHeader(tarHeader->RawBlock, header.Finished, header.Format))
             {
-                SalamanderGeneral->ShowMessageBox(LoadStr(IDS_TARERR_HEADER), LoadStr(IDS_TARERR_TITLE), MSGBOX_ERROR);
+                SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_TARERR_HEADER), LoadStrU8(IDS_TARERR_TITLE), MSGBOX_ERROR);
                 return TAR_ERROR;
             }
             // and loop again
@@ -3104,7 +3104,7 @@ int CArchive::ReadTarHeader(const unsigned char* buffer, SCommonHeader& header)
             header.Name = (char*)malloc(len + 1);
             if (header.Name == NULL)
             {
-                SalamanderGeneral->ShowMessageBox(LoadStr(IDS_TARERR_MEMORY), LoadStr(IDS_TARERR_TITLE),
+                SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_TARERR_MEMORY), LoadStrU8(IDS_TARERR_TITLE),
                                                   MSGBOX_ERROR);
                 return TAR_ERROR;
             }
@@ -3178,7 +3178,7 @@ int CArchive::ReadTarHeader(const unsigned char* buffer, SCommonHeader& header)
             // error (feature 325: shown by the first pass only - a further pass meets the member again)
             if (!RepeatPass)
             {
-                SalamanderGeneral->ShowMessageBox(LoadStr(IDS_TARERR_BADSIG), LoadStr(IDS_TARERR_TITLE),
+                SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_TARERR_BADSIG), LoadStrU8(IDS_TARERR_TITLE),
                                                   MSGBOX_ERROR);
             }
             header.Ignored = TRUE;
@@ -3187,7 +3187,7 @@ int CArchive::ReadTarHeader(const unsigned char* buffer, SCommonHeader& header)
         // load the file information
         if (!FromOctalQ((const unsigned char*)tarHeader->Header.mtime, sizeof(tarHeader->Header.mtime) + 1, header.MTime))
         {
-            SalamanderGeneral->ShowMessageBox(LoadStr(IDS_TARERR_HEADER), LoadStr(IDS_TARERR_TITLE),
+            SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_TARERR_HEADER), LoadStrU8(IDS_TARERR_TITLE),
                                               MSGBOX_ERROR);
             return TAR_ERROR;
         }
@@ -3202,7 +3202,7 @@ int CArchive::ReadTarHeader(const unsigned char* buffer, SCommonHeader& header)
         }
         if (!FromOctalQ((const unsigned char*)tarHeader->Header.mode, sizeof(tarHeader->Header.mode), header.Mode))
         {
-            SalamanderGeneral->ShowMessageBox(LoadStr(IDS_TARERR_HEADER), LoadStr(IDS_TARERR_TITLE),
+            SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_TARERR_HEADER), LoadStrU8(IDS_TARERR_TITLE),
                                               MSGBOX_ERROR);
             return TAR_ERROR;
         }
@@ -3226,7 +3226,7 @@ BOOL CArchive::GetStreamHeader(SCommonHeader& header)
     if (Stream->IsOldNameTooLong() || SalNameTooLongForFileSystemU8(Stream->GetOldName()))
     {
         SalamanderGeneral->ShowMessageBox(SalamanderGeneral->GetErrorText(ERROR_FILENAME_EXCED_RANGE),
-                                          LoadStr(IDS_GZERR_TITLE), MSGBOX_ERROR);
+                                          LoadStrU8(IDS_GZERR_TITLE), MSGBOX_ERROR);
         return FALSE;
     }
 
@@ -3236,7 +3236,7 @@ BOOL CArchive::GetStreamHeader(SCommonHeader& header)
     header.Name = (char*)malloc(header.FileInfo.NameLen + 1);
     if (header.FileInfo.Name == NULL || header.Name == NULL)
     {
-        SalamanderGeneral->ShowMessageBox(LoadStr(IDS_ERR_MEMORY), LoadStr(IDS_GZERR_TITLE), MSGBOX_ERROR);
+        SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_ERR_MEMORY), LoadStrU8(IDS_GZERR_TITLE), MSGBOX_ERROR);
         return FALSE;
     }
     strcpy(header.FileInfo.Name, Stream->GetOldName());
@@ -3256,7 +3256,7 @@ BOOL CArchive::GetStreamHeader(SCommonHeader& header)
     if (!Stream->IsOk())
     {
         SalamanderGeneral->ShowMessageBox(LoadErr(Stream->GetErrorCode(), Stream->GetLastErr()),
-                                          LoadStr(IDS_GZERR_TITLE), MSGBOX_ERROR);
+                                          LoadStrU8(IDS_GZERR_TITLE), MSGBOX_ERROR);
         return FALSE;
     }
     // and the remaining attributes
@@ -3278,7 +3278,7 @@ BOOL CArchive::ListStream(CSalamanderDirectoryAbstract* dir)
     // an unpacked raw stream is always a file, so add it as one
     if (!dir->AddFile(NULL, header.FileInfo, NULL))
     {
-        SalamanderGeneral->ShowMessageBox(LoadStr(IDS_TARERR_FDATA), LoadStr(IDS_TARERR_TITLE),
+        SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_TARERR_FDATA), LoadStrU8(IDS_TARERR_TITLE),
                                           MSGBOX_ERROR);
         return FALSE;
     }
@@ -3297,7 +3297,7 @@ BOOL CArchive::UnpackStream(const char* targetPath, BOOL doProgress,
     {
         filePos = Stream->GetStreamPos();
         // open the progress dialog
-        SalamanderIf->OpenProgressDialog(LoadStr(IDS_UNPACKPROGRESS_TITLE), FALSE, NULL, FALSE);
+        SalamanderIf->OpenProgressDialog(LoadStrU8(IDS_UNPACKPROGRESS_TITLE), FALSE, NULL, FALSE);
         SalamanderIf->ProgressSetTotalSize(Stream->GetStreamSize(), CQuadWord(-1, -1));
     }
     SCommonHeader header;
@@ -3309,7 +3309,7 @@ BOOL CArchive::UnpackStream(const char* targetPath, BOOL doProgress,
     if (!(nameInArchive != NULL && !strcmp(header.Name, nameInArchive)) &&
         !(names != NULL && names->IsNamePresent(header.Name)))
     {
-        SalamanderGeneral->ShowMessageBox(LoadStr(IDS_TARERR_NOTFOUND), LoadStr(IDS_TARERR_TITLE), MSGBOX_ERROR);
+        SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_TARERR_NOTFOUND), LoadStrU8(IDS_TARERR_TITLE), MSGBOX_ERROR);
         SalamanderIf->CloseProgressDialog();
         return FALSE;
     }
@@ -3324,7 +3324,7 @@ BOOL CArchive::UnpackStream(const char* targetPath, BOOL doProgress,
                                   strlen(newName) + 1);
     if (extractedName == NULL)
     {
-        SalamanderGeneral->ShowMessageBox(LoadStr(IDS_ERR_MEMORY), LoadStr(IDS_GZERR_TITLE),
+        SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_ERR_MEMORY), LoadStrU8(IDS_GZERR_TITLE),
                                           MSGBOX_ERROR);
         SalamanderIf->CloseProgressDialog();
         return FALSE;
@@ -3380,7 +3380,7 @@ BOOL CArchive::UnpackStream(const char* targetPath, BOOL doProgress,
         if (!Stream->IsOk())
         {
             SalamanderGeneral->ShowMessageBox(LoadErr(Stream->GetErrorCode(), Stream->GetLastErr()),
-                                              LoadStr(IDS_TARERR_TITLE), MSGBOX_ERROR);
+                                              LoadStrU8(IDS_TARERR_TITLE), MSGBOX_ERROR);
             CloseHandle(file);
             DeleteFileU8(extractedName);
             free(extractedName);
@@ -3399,7 +3399,7 @@ BOOL CArchive::UnpackStream(const char* targetPath, BOOL doProgress,
             // feature 130: GetErrorText() is UTF-8, so is the text in front of it
             _snprintf_s(message, _TRUNCATE, "%s%s", LoadStrU8(IDS_TARERR_FWRITE),
                         written != read ? LoadStrU8(IDS_TARERR_WRSIZE) : SalamanderGeneral->GetErrorText(err));
-            SalamanderGeneral->ShowMessageBox(message, LoadStr(IDS_TARERR_TITLE), MSGBOX_ERROR);
+            SalamanderGeneral->ShowMessageBox(message, LoadStrU8(IDS_TARERR_TITLE), MSGBOX_ERROR);
             CloseHandle(file);
             DeleteFileU8(extractedName);
             free(extractedName);
@@ -3431,7 +3431,7 @@ BOOL CArchive::UnpackStream(const char* targetPath, BOOL doProgress,
         char buffer[1000];
         DWORD err = GetLastError();
         _snprintf_s(buffer, _TRUNCATE, "%s%s", LoadStrU8(IDS_TARERR_FWRITE), SalamanderGeneral->GetErrorText(err)); // UTF-8 (feature 130)
-        SalamanderGeneral->ShowMessageBox(buffer, LoadStr(IDS_TARERR_TITLE), MSGBOX_ERROR);
+        SalamanderGeneral->ShowMessageBox(buffer, LoadStrU8(IDS_TARERR_TITLE), MSGBOX_ERROR);
         DeleteFileU8(extractedName);
         free(extractedName);
         SalamanderIf->CloseProgressDialog();

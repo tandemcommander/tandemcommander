@@ -307,7 +307,7 @@ struct COperationCtx
         char text[700]; // (UTF-8, like the texts of SFTPShowPathError)
         LostText(text, sizeof(text));
         Logs.Append(Session->GetLogUID(), text);
-        SalamanderGeneral->SalMessageBox(Parent, text, LoadStr(IDS_SFTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+        SalamanderGeneral->SalMessageBox(Parent, text, LoadStrU8(IDS_SFTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
     }
     // the sentence about the lost connection: the session's text says it (with the library's
     // detail) from the request that ended it; should it hold something else, the plain sentence
@@ -336,7 +336,7 @@ static void WaitText(const char* fmt, const char* arg)
         SplU8TrimTornTail(msg); // shown only: cut at a whole character
     // reflect current file in the wait window title area via a fresh window
     SalamanderGeneral->DestroySafeWaitWindow();
-    SalamanderGeneral->CreateSafeWaitWindow(msg, LoadStr(IDS_PLUGINNAME), 0, TRUE, SalamanderGeneral->GetMainWindowHWND());
+    SalamanderGeneral->CreateSafeWaitWindow(msg, LoadStrU8(IDS_PLUGINNAME), 0, TRUE, SalamanderGeneral->GetMainWindowHWND());
 }
 
 // feature 131: a remote or local path that does not fit its buffer is never used in a
@@ -350,8 +350,8 @@ static void ReportTooLongPath(COperationCtx* ctx, const char* dir, const char* n
     if (!ctx->TooLongShown)
     {
         ctx->TooLongShown = TRUE;
-        SalamanderGeneral->SalMessageBox(ctx->Parent, LoadStr(IDS_TOOLONGPATH),
-                                         LoadStr(IDS_SFTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+        SalamanderGeneral->SalMessageBox(ctx->Parent, LoadStrU8(IDS_TOOLONGPATH),
+                                         LoadStrU8(IDS_SFTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
     }
 }
 
@@ -375,7 +375,7 @@ void SFTPShowPathError(HWND parent, int fmtID, const char* path, const char* rea
 {
     CSFTPMsgText text(path); // the server's bytes are not always UTF-8
     char* msg = SftpFormatMsgAlloc(LoadStrU8(fmtID), text.Get(), reason);
-    SalamanderGeneral->SalMessageBox(parent, msg != NULL ? msg : LOW_MEMORY, LoadStr(IDS_SFTPERRORTITLE),
+    SalamanderGeneral->SalMessageBox(parent, msg != NULL ? msg : LOW_MEMORY, LoadStrU8(IDS_SFTPERRORTITLE),
                                      MB_OK | MB_ICONEXCLAMATION);
     if (msg != NULL && logUID != -1)
         Logs.Append(logUID, msg);
@@ -500,7 +500,7 @@ static BOOL ConfirmOverwrite(COperationCtx* ctx, const char* localPath)
     if (msg == NULL)
         return FALSE; // the question cannot be asked: the file is not replaced
     // Yes = overwrite this; No = skip this; Cancel = skip all remaining
-    int r = SalamanderGeneral->SalMessageBox(ctx->Parent, msg, LoadStr(IDS_SFTPERRORTITLE),
+    int r = SalamanderGeneral->SalMessageBox(ctx->Parent, msg, LoadStrU8(IDS_SFTPERRORTITLE),
                                              MB_YESNOCANCEL | MB_ICONQUESTION);
     free(msg);
     if (r == IDCANCEL)
@@ -715,8 +715,8 @@ static CXferResult DownloadOneFileImpl(COperationCtx* ctx, const char* remotePat
             if (ctx->SessionLost()) // feature 140: that is the reason then - one box per operation
                 ShowRequestError(ctx, IDS_ERR_DOWNLOAD, remotePath, ctx->Session->GetLastErrorText());
             else
-                SalamanderGeneral->SalMessageBox(ctx->Parent, LoadStr(IDS_ERR_READREMOTE),
-                                                 LoadStr(IDS_SFTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+                SalamanderGeneral->SalMessageBox(ctx->Parent, LoadStrU8(IDS_ERR_READREMOTE),
+                                                 LoadStrU8(IDS_SFTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
             break;
         }
         if (n == 0)
@@ -725,8 +725,8 @@ static CXferResult DownloadOneFileImpl(COperationCtx* ctx, const char* remotePat
         if (!WriteFile(lf, ctx->Buffer, (DWORD)n, &written, NULL) || written != (DWORD)n)
         {
             res = xrFailed;
-            SalamanderGeneral->SalMessageBox(ctx->Parent, LoadStr(IDS_ERR_DISKFULL),
-                                             LoadStr(IDS_SFTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+            SalamanderGeneral->SalMessageBox(ctx->Parent, LoadStrU8(IDS_ERR_DISKFULL),
+                                             LoadStrU8(IDS_SFTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
             break;
         }
     }
@@ -865,8 +865,8 @@ static CXferResult DownloadDir(COperationCtx* ctx, const char* remoteDir, const 
 {
     if (depth > SFTP_MAX_RECURSION) // CF-5
     {
-        SalamanderGeneral->SalMessageBox(ctx->Parent, LoadStr(IDS_ERR_TOODEEP),
-                                         LoadStr(IDS_SFTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+        SalamanderGeneral->SalMessageBox(ctx->Parent, LoadStrU8(IDS_ERR_TOODEEP),
+                                         LoadStrU8(IDS_SFTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
         return xrFailed;
     }
     if (StopIfSessionLost(ctx, remoteDir)) // feature 139
@@ -1042,7 +1042,7 @@ BOOL SFTPDownloadFromPanel(HWND parent, CSFTPSession* session, int panel,
                            const char* remoteDir, const char* targetLocalPath, BOOL move)
 {
     COperationCtx ctx(parent, session);
-    SalamanderGeneral->CreateSafeWaitWindow(LoadStr(IDS_PLUGINNAME), LoadStr(IDS_PLUGINNAME), 500, TRUE,
+    SalamanderGeneral->CreateSafeWaitWindow(LoadStrU8(IDS_PLUGINNAME), LoadStrU8(IDS_PLUGINNAME), 500, TRUE,
                                             SalamanderGeneral->GetMainWindowHWND());
 
     BOOL ok = TRUE;
@@ -1100,7 +1100,7 @@ static BOOL ConfirmOverwriteRemote(COperationCtx* ctx, const char* remotePath)
                                    text.Get(), NULL);
     if (msg == NULL)
         return FALSE; // the question cannot be asked: the file is not replaced
-    int r = SalamanderGeneral->SalMessageBox(ctx->Parent, msg, LoadStr(IDS_SFTPERRORTITLE),
+    int r = SalamanderGeneral->SalMessageBox(ctx->Parent, msg, LoadStrU8(IDS_SFTPERRORTITLE),
                                              MB_YESNOCANCEL | MB_ICONQUESTION);
     free(msg);
     if (r == IDCANCEL)
@@ -1213,7 +1213,7 @@ static void UploadOfferLeftTemps(HWND parent, CSFTPSession* session)
         Logs.AppendFmt(logUID, "The left temporary files could not be listed (low memory); they are offered at the next upload.");
         return;
     }
-    int answer = SalamanderGeneral->SalMessageBox(parent, msg, LoadStr(IDS_PLUGINNAME), MB_YESNO | MB_ICONQUESTION);
+    int answer = SalamanderGeneral->SalMessageBox(parent, msg, LoadStrU8(IDS_PLUGINNAME), MB_YESNO | MB_ICONQUESTION);
     free(msg);
     char* failed = NULL; // the first that could not be deleted (with its reason)
     for (int i = 0; i < n; i++)
@@ -1245,7 +1245,7 @@ static void UploadOfferLeftTemps(HWND parent, CSFTPSession* session)
     if (failed != NULL)
     {
         char* box = SftpFormatMsgAlloc("Not every left temporary file could be deleted; the first one:\n%s", failed, NULL);
-        SalamanderGeneral->SalMessageBox(parent, box != NULL ? box : failed, LoadStr(IDS_SFTPERRORTITLE),
+        SalamanderGeneral->SalMessageBox(parent, box != NULL ? box : failed, LoadStrU8(IDS_SFTPERRORTITLE),
                                          MB_OK | MB_ICONEXCLAMATION);
         free(box);
         free(failed);
@@ -1906,7 +1906,7 @@ static CXferResult SkipLocalLinkDir(COperationCtx* ctx, const char* localDir)
     if (!ctx->LinkSkippedShown)
     {
         ctx->LinkSkippedShown = TRUE;
-        SalamanderGeneral->SalMessageBox(ctx->Parent, msg != NULL ? msg : LOW_MEMORY, LoadStr(IDS_SFTPERRORTITLE),
+        SalamanderGeneral->SalMessageBox(ctx->Parent, msg != NULL ? msg : LOW_MEMORY, LoadStrU8(IDS_SFTPERRORTITLE),
                                          MB_OK | MB_ICONEXCLAMATION);
     }
     free(msg);
@@ -1927,14 +1927,14 @@ static CXferResult UploadDirRecursive(COperationCtx* ctx, const char* localDir, 
 {
     if (depth > SFTP_MAX_RECURSION) // CF-5
     {
-        SalamanderGeneral->SalMessageBox(ctx->Parent, LoadStr(IDS_ERR_TOODEEP),
-                                         LoadStr(IDS_SFTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+        SalamanderGeneral->SalMessageBox(ctx->Parent, LoadStrU8(IDS_ERR_TOODEEP),
+                                         LoadStrU8(IDS_SFTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
         return xrFailed;
     }
     CUploadLevel* lv = (CUploadLevel*)malloc(sizeof(CUploadLevel));
     if (lv == NULL)
     {
-        SalamanderGeneral->SalMessageBox(ctx->Parent, LOW_MEMORY, LoadStr(IDS_SFTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+        SalamanderGeneral->SalMessageBox(ctx->Parent, LOW_MEMORY, LoadStrU8(IDS_SFTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
         return xrFailed;
     }
     CXferResult res = UploadDirLevel(ctx, localDir, remoteDir, depth, move, linkChecked, lv, note);
@@ -2155,7 +2155,7 @@ BOOL SFTPUploadToFS(HWND parent, CSFTPSession* session, const char* sourcePath,
     COperationCtx ctx(parent, session);
     if (session->IsConnected()) // feature 258: before the wait window - a question may come
         UploadOfferLeftTemps(parent, session);
-    SalamanderGeneral->CreateSafeWaitWindow(LoadStr(IDS_PLUGINNAME), LoadStr(IDS_PLUGINNAME), 500, TRUE,
+    SalamanderGeneral->CreateSafeWaitWindow(LoadStrU8(IDS_PLUGINNAME), LoadStrU8(IDS_PLUGINNAME), 500, TRUE,
                                             SalamanderGeneral->GetMainWindowHWND());
     BOOL ok = TRUE;
 
@@ -2220,8 +2220,8 @@ static BOOL DeleteRecursive(COperationCtx* ctx, const char* remotePath, unsigned
         return FALSE;
     if (depth > SFTP_MAX_RECURSION) // CF-5
     {
-        SalamanderGeneral->SalMessageBox(ctx->Parent, LoadStr(IDS_ERR_TOODEEP),
-                                         LoadStr(IDS_SFTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
+        SalamanderGeneral->SalMessageBox(ctx->Parent, LoadStrU8(IDS_ERR_TOODEEP),
+                                         LoadStrU8(IDS_SFTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
         return FALSE;
     }
 
@@ -2287,7 +2287,7 @@ static BOOL DeleteRecursive(COperationCtx* ctx, const char* remotePath, unsigned
 BOOL SFTPDeleteFromPanel(HWND parent, CSFTPSession* session, int panel, const char* remoteDir)
 {
     COperationCtx ctx(parent, session);
-    SalamanderGeneral->CreateSafeWaitWindow(LoadStr(IDS_PLUGINNAME), LoadStr(IDS_PLUGINNAME), 500, TRUE,
+    SalamanderGeneral->CreateSafeWaitWindow(LoadStrU8(IDS_PLUGINNAME), LoadStrU8(IDS_PLUGINNAME), 500, TRUE,
                                             SalamanderGeneral->GetMainWindowHWND());
     BOOL ok = TRUE;
 
@@ -2379,7 +2379,7 @@ static void ShowRefused(COperationCtx* ctx, int fmtID)
         char* both = refused != NULL ? SftpFormatMsgAlloc("%s\n\nBefore that: %s", lost, refused) : NULL;
         ctx->ConnLostShown = TRUE;
         Logs.Append(ctx->Session->GetLogUID(), lost);
-        SalamanderGeneral->SalMessageBox(ctx->Parent, both != NULL ? both : lost, LoadStr(IDS_SFTPERRORTITLE),
+        SalamanderGeneral->SalMessageBox(ctx->Parent, both != NULL ? both : lost, LoadStrU8(IDS_SFTPERRORTITLE),
                                          MB_OK | MB_ICONEXCLAMATION);
         free(both);
         free(refused);
@@ -2453,7 +2453,7 @@ BOOL SFTPChangeAttrsFromPanel(HWND parent, CSFTPSession* session, int panel, con
         return FALSE;
 
     COperationCtx ctx(parent, session);
-    SalamanderGeneral->CreateSafeWaitWindow(LoadStr(IDS_PLUGINNAME), LoadStr(IDS_PLUGINNAME), 500, TRUE,
+    SalamanderGeneral->CreateSafeWaitWindow(LoadStrU8(IDS_PLUGINNAME), LoadStrU8(IDS_PLUGINNAME), 500, TRUE,
                                             SalamanderGeneral->GetMainWindowHWND());
 
     for (int i = 0; i < items.Count && !ctx.CheckCancel() && !ctx.SessionLost(); i++) // feature 140: stops on a lost connection
@@ -2548,7 +2548,7 @@ BOOL SFTPChangeOwnerFromPanel(HWND parent, CSFTPSession* session, int panel, con
         return FALSE;
 
     COperationCtx ctx(parent, session);
-    SalamanderGeneral->CreateSafeWaitWindow(LoadStr(IDS_PLUGINNAME), LoadStr(IDS_PLUGINNAME), 500, TRUE,
+    SalamanderGeneral->CreateSafeWaitWindow(LoadStrU8(IDS_PLUGINNAME), LoadStrU8(IDS_PLUGINNAME), 500, TRUE,
                                             SalamanderGeneral->GetMainWindowHWND());
 
     for (int i = 0; i < items.Count && !ctx.CheckCancel() && !ctx.SessionLost(); i++) // feature 140

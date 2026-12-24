@@ -222,7 +222,7 @@ static void LogsShowSelected(HWND hwnd)
     int sel = (int)SendMessage(lb, LB_GETCURSEL, 0, 0);
     if (sel == LB_ERR)
     {
-        SetDlgItemTextA(hwnd, IDE_LOGTEXT, "");
+        SalSetDlgItemTextU8(hwnd, IDE_LOGTEXT, "");
         return;
     }
     int uid = (int)SendMessage(lb, LB_GETITEMDATA, sel, 0);

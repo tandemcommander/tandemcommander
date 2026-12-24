@@ -242,7 +242,7 @@ BOOL CRenamerDialog::MoveOneFile(char* sourceName, char* targetName, char* newPa
                         char* msg = (char*)malloc(msgSize);
                         if (msg != NULL)
                             sprintf_s(msg, msgSize, "%s\n\n%s", errText, tmp);
-                        SG->SalMessageBox(HWindow, msg != NULL ? msg : tmp, LoadStr(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
+                        SG->SalMessageBox(HWindow, msg != NULL ? msg : tmp, LoadStrU8(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
                         free(msg);
                         free(tmp);
                         skip = TRUE;
@@ -287,7 +287,7 @@ BOOL CRenamerDialog::MoveOneFile(char* sourceName, char* targetName, char* newPa
                     char* msg = (char*)malloc(msgSize);
                     if (msg != NULL)
                         sprintf_s(msg, msgSize, "%s\n\n%s", errText, leftAt);
-                    SG->SalMessageBox(HWindow, msg != NULL ? msg : leftAt, LoadStr(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
+                    SG->SalMessageBox(HWindow, msg != NULL ? msg : leftAt, LoadStrU8(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
                     free(msg);
                     free(leftAt);
                     if (renamed)

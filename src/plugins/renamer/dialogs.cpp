@@ -123,7 +123,7 @@ BOOL InitDialogs()
         DestroyIcon(hIcon);
     }
 
-    strcpy(DirText, LoadStr(IDS_DIRTEXT));
+    strcpy(DirText, LoadStrU8(IDS_DIRTEXT));
 
     HAccels = LoadAccelerators(DLLInstance, MAKEINTRESOURCE(IDA_ACCELS));
 
@@ -298,7 +298,7 @@ void HistoryComboBox(CTransferInfo& ti, int id, char* text, int textMax,
         if (w != NULL)
             SendMessageW(combo, CB_ADDSTRING, 0, (LPARAM)w);
         else
-            SendMessageA(combo, CB_ADDSTRING, 0, (LPARAM)history[i]);
+            SalSendTextU8(combo, CB_ADDSTRING, 0, history[i]);
         free(w);
     }
     if (ti.Type == ttDataFromWindow)
@@ -328,7 +328,7 @@ void TransferCombo(CTransferInfo& ti, int id, int* comboContent, int& value)
         int i;
         for (i = 0; comboContent[i + 1] != -1; i += 2)
         {
-            SendMessage(combo, CB_ADDSTRING, 0, (LPARAM)LoadStr(comboContent[i + 1]));
+            SalSendTextU8(combo, CB_ADDSTRING, 0, LoadStrU8(comboContent[i + 1]));
             if (value == comboContent[i])
                 SendMessage(combo, CB_SETCURSEL, i / 2, 0);
         }
@@ -483,7 +483,7 @@ void CComboboxEdit::ReplaceText(const char* text)
     CALL_STACK_MESSAGE_NONE
     // we must refresh the selection because the dumb combobox forgot it
     SendMessage(HWindow, EM_SETSEL, SelStart, SelEnd);
-    SendMessage(HWindow, EM_REPLACESEL, TRUE, (LPARAM)text);
+    SalSendTextU8(HWindow, EM_REPLACESEL, TRUE, text);
 }
 
 //******************************************************************************
@@ -564,7 +564,7 @@ void CAddCutDialog::Validate(CTransferInfo& ti)
     ti.EditLine(IDE_START, i);
     if (i < 0)
     {
-        SG->SalMessageBox(HWindow, LoadStr(IDS_BADCUTOFFSET), LoadStr(IDS_ERROR),
+        SG->SalMessageBox(HWindow, LoadStrU8(IDS_BADCUTOFFSET), LoadStrU8(IDS_ERROR),
                           MB_OK | MB_ICONEXCLAMATION);
         ti.ErrorOn(IDE_START);
         return;
@@ -572,7 +572,7 @@ void CAddCutDialog::Validate(CTransferInfo& ti)
     ti.EditLine(IDE_END, i);
     if (i < 0)
     {
-        SG->SalMessageBox(HWindow, LoadStr(IDS_BADCUTOFFSET), LoadStr(IDS_ERROR),
+        SG->SalMessageBox(HWindow, LoadStrU8(IDS_BADCUTOFFSET), LoadStrU8(IDS_ERROR),
                           MB_OK | MB_ICONEXCLAMATION);
         ti.ErrorOn(IDE_END);
         return;
@@ -643,7 +643,7 @@ void CAddCounterDialog::Validate(CTransferInfo& ti)
     ti.EditLine(IDE_MINWIDTH, i);
     if (i < 0)
     {
-        SG->SalMessageBox(HWindow, LoadStr(IDS_BADCUTOFFSET), LoadStr(IDS_ERROR),
+        SG->SalMessageBox(HWindow, LoadStrU8(IDS_BADCUTOFFSET), LoadStrU8(IDS_ERROR),
                           MB_OK | MB_ICONEXCLAMATION);
         ti.ErrorOn(IDE_MINWIDTH);
         return;
@@ -720,7 +720,7 @@ void CDefineClassDialog::Validate(CTransferInfo& ti)
     ti.EditLine(IDE_SET, buffer, 512);
     if (strlen(buffer) == 0)
     {
-        SG->SalMessageBox(HWindow, LoadStr(IDS_EMPTYSTR), LoadStr(IDS_ERROR),
+        SG->SalMessageBox(HWindow, LoadStrU8(IDS_EMPTYSTR), LoadStrU8(IDS_ERROR),
                           MB_OK | MB_ICONEXCLAMATION);
         ti.ErrorOn(IDE_SET);
         return;
@@ -748,7 +748,7 @@ void CSubexpressionDialog::Validate(CTransferInfo& ti)
     ti.EditLine(IDC_NUMBER, i);
     if (i < 0)
     {
-        SG->SalMessageBox(HWindow, LoadStr(IDS_BADCUTOFFSET), LoadStr(IDS_ERROR),
+        SG->SalMessageBox(HWindow, LoadStrU8(IDS_BADCUTOFFSET), LoadStrU8(IDS_ERROR),
                           MB_OK | MB_ICONEXCLAMATION);
         ti.ErrorOn(IDC_NUMBER);
         return;
@@ -767,7 +767,7 @@ void CSubexpressionDialog::Transfer(CTransferInfo& ti)
         for (i = 0; i < 256; i++)
         {
             sprintf(buf, "%d", i);
-            SendDlgItemMessage(HWindow, IDC_NUMBER, CB_ADDSTRING, 0, LPARAM(buf));
+            SalSendDlgItemTextU8(HWindow, IDC_NUMBER, CB_ADDSTRING, 0, buf);
         }
         SendDlgItemMessage(HWindow, IDC_NUMBER, CB_SETCURSEL, 0, 0);
         SendDlgItemMessage(HWindow, IDC_NUMBER, CB_LIMITTEXT, 3, 0);
@@ -799,7 +799,7 @@ void CCommandDialog::Validate(CTransferInfo& ti)
     ti.EditLine(IDC_COMMAND, buffer, 4096);
     if (strlen(buffer) <= 0)
     {
-        SG->SalMessageBox(HWindow, LoadStr(IDS_EXP_EMPTYSTR), LoadStr(IDS_ERROR),
+        SG->SalMessageBox(HWindow, LoadStrU8(IDS_EXP_EMPTYSTR), LoadStrU8(IDS_ERROR),
                           MB_OK | MB_ICONEXCLAMATION);
         ti.ErrorOn(IDC_COMMAND);
         return;
@@ -828,8 +828,8 @@ void CCommandErrorDialog::Transfer(CTransferInfo& ti)
         SetWindowTextU8(GetDlgItem(HWindow, IDE_COMMAND), Command); // feature 104: UTF-8
         char buf[100];
         sprintf(buf, "%u (0x%x)", ExitCode, ExitCode);
-        SetDlgItemText(HWindow, IDS_EXITCODE, buf);
-        SetDlgItemText(HWindow, IDE_STDERR, StdError);
+        SalSetDlgItemTextU8(HWindow, IDS_EXITCODE, buf);
+        SalSetDlgItemTextU8(HWindow, IDE_STDERR, StdError);
         SG->MultiMonCenterWindow(HWindow, Parent, FALSE);
     }
 }
@@ -860,11 +860,11 @@ void CProgressDialog::CancelOperation()
     CALL_STACK_MESSAGE_NONE
     if (!Cancel)
     {
-        Cancel = SG->SalMessageBox(HWindow, LoadStr(IDS_CANCELCNFRM), LoadStr(IDS_QUESTION),
+        Cancel = SG->SalMessageBox(HWindow, LoadStrU8(IDS_CANCELCNFRM), LoadStrU8(IDS_QUESTION),
                                    MB_YESNO | MB_ICONQUESTION | MB_SETFOREGROUND) == IDYES;
         if (Cancel)
         {
-            SetDlgItemText(HWindow, IDS_MESSAGE, LoadStr(IDS_CANCELING));
+            SalSetDlgItemTextU8(HWindow, IDS_MESSAGE, LoadStrU8(IDS_CANCELING));
             // disable the close button
             LONG l = GetWindowLong(HWindow, GWL_STYLE);
             l &= ~WS_SYSMENU;
@@ -879,7 +879,7 @@ void CProgressDialog::CancelOperation()
 void CProgressDialog::SetText(const char* text)
 {
     CALL_STACK_MESSAGE_NONE
-    SetDlgItemText(HWindow, IDS_MESSAGE, text);
+    SalSetDlgItemTextU8(HWindow, IDS_MESSAGE, text);
 }
 
 void CProgressDialog::EmptyMessageLoop()
@@ -1057,12 +1057,12 @@ CConfigDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     if (cur != NULL && strlen(cur) < MAX_PATH)
                         strcpy(path, cur);
                     free(cur);
-                    if (AskForFileName(HWindow, NULL, LoadStr(IDS_EXEFILES), path))
+                    if (AskForFileName(HWindow, NULL, LoadStrU8(IDS_EXEFILES), path))
                         SetWindowTextU8(GetDlgItem(HWindow, IDE_COMMAND), path);
                 }
                 else if (cmd == 30)
                 {
-                    SendDlgItemMessage(HWindow, IDE_COMMAND, EM_REPLACESEL, TRUE, (LPARAM) "$[]");
+                    SalSendDlgItemTextU8(HWindow, IDE_COMMAND, EM_REPLACESEL, TRUE, "$[]");
                 }
                 else
                 {
@@ -1071,7 +1071,7 @@ CConfigDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     {
                         char var[100];
                         sprintf(var, "$(%s)", ExpCommandVariables[cmd - 2].Name);
-                        SendDlgItemMessage(HWindow, IDE_COMMAND, EM_REPLACESEL, TRUE, (LPARAM)var);
+                        SalSendDlgItemTextU8(HWindow, IDE_COMMAND, EM_REPLACESEL, TRUE, var);
                     }
                 }
             }
@@ -1139,7 +1139,7 @@ CConfigDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             {
                 if (cmd == 30)
                 {
-                    SendDlgItemMessage(HWindow, IDE_ARGUMENTS, EM_REPLACESEL, TRUE, (LPARAM) "$[]");
+                    SalSendDlgItemTextU8(HWindow, IDE_ARGUMENTS, EM_REPLACESEL, TRUE, "$[]");
                 }
                 else
                 {
@@ -1148,7 +1148,7 @@ CConfigDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     {
                         char var[100];
                         sprintf(var, "$(%s)", ExpArgumentsVariables[cmd - 1].Name);
-                        SendDlgItemMessage(HWindow, IDE_ARGUMENTS, EM_REPLACESEL, TRUE, (LPARAM)var);
+                        SalSendDlgItemTextU8(HWindow, IDE_ARGUMENTS, EM_REPLACESEL, TRUE, var);
                     }
                 }
             }
@@ -1191,7 +1191,7 @@ CConfigDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             {
                 if (cmd == 30)
                 {
-                    SendDlgItemMessage(HWindow, IDE_INITDIR, EM_REPLACESEL, TRUE, (LPARAM) "$[]");
+                    SalSendDlgItemTextU8(HWindow, IDE_INITDIR, EM_REPLACESEL, TRUE, "$[]");
                 }
                 else
                 {
@@ -1200,7 +1200,7 @@ CConfigDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     {
                         char var[100];
                         sprintf(var, "$(%s)", ExpInitDirVariables[cmd - 1].Name);
-                        SendDlgItemMessage(HWindow, IDE_INITDIR, EM_REPLACESEL, TRUE, (LPARAM)var);
+                        SalSendDlgItemTextU8(HWindow, IDE_INITDIR, EM_REPLACESEL, TRUE, var);
                     }
                 }
             }

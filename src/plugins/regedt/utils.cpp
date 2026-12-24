@@ -149,7 +149,7 @@ BOOL RegOperationError(int lastError, int error, int title, int keyRoot, LPWSTR 
     l += WStrToU8(fullName + l, (int)sizeof(fullName) - l, keyName) - 1;
     fullName[l] = 0; // just in case
 
-    int res = skip ? SG->DialogError(GetParent(), BUTTONS_RETRYSKIPCANCEL, fullName, buf, LoadStr(title)) : SG->DialogError(GetParent(), BUTTONS_RETRYCANCEL, fullName, buf, LoadStr(title));
+    int res = skip ? SG->DialogError(GetParent(), BUTTONS_RETRYSKIPCANCEL, fullName, buf, LoadStrU8(title)) : SG->DialogError(GetParent(), BUTTONS_RETRYCANCEL, fullName, buf, LoadStrU8(title));
     switch (res)
     {
     case DIALOG_RETRY:
@@ -229,7 +229,7 @@ BOOL TestForCancel()
     }
 
     cancel = cancel && SG->SalMessageBox(SG->GetMsgBoxParent(),
-                                         LoadStr(IDS_CANCEL), LoadStr(IDS_QUESTION),
+                                         LoadStrU8(IDS_CANCEL), LoadStrU8(IDS_QUESTION),
                                          MB_YESNO | MB_ICONQUESTION | MSGBOXEX_ESCAPEENABLED) == IDYES;
     UpdateWindow(SG->GetMainWindowHWND());
     nextTest = GetTickCount() + 150;

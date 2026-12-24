@@ -35,7 +35,7 @@ void HandleOperationsCombo(int* value, CTransferInfo& ti, int resID, int arrValu
             int i = 0;
             while (arrValuesResID[i] != -1)
             {
-                SendMessage(combo, CB_ADDSTRING, 0, (LPARAM)LoadStr(arrValuesResID[i]));
+                SalSendTextU8(combo, CB_ADDSTRING, 0, LoadStrU8(arrValuesResID[i]));
                 i++;
             }
             if (*value < 0 || *value >= i)
@@ -131,8 +131,8 @@ void CSolveItemErrorDlg::Validate(CTransferInfo& ti)
         ti.EditLine(IDE_SCRD_TGTNAME, buf, FTP_MAX_PATH);
         if (ti.IsGood() && buf[0] == 0)
         {
-            SalamanderGeneral->SalMessageBox(HWindow, LoadStr(IDS_MAYNOTBEEMPTY),
-                                             LoadStr(IDS_FTPERRORTITLE),
+            SalamanderGeneral->SalMessageBox(HWindow, LoadStrU8(IDS_MAYNOTBEEMPTY),
+                                             LoadStrU8(IDS_FTPERRORTITLE),
                                              MB_OK | MB_ICONEXCLAMATION);
             ti.ErrorOn(IDE_SCRD_TGTNAME);
             return;
@@ -181,12 +181,12 @@ void CSolveItemErrorDlg::Transfer(CTransferInfo& ti)
             {
             case sidtTransferFailedOnCreatedFile:
             case sidtUploadTransferFailedOnCreatedFile:
-                lstrcpyn(buf, LoadStr(IDS_SIED_DETAIL1), 500);
+                lstrcpyn(buf, LoadStrU8(IDS_SIED_DETAIL1), 500);
                 break;
 
             case sidtTransferFailedOnResumedFile:
             case sidtUploadTransferFailedOnResumedFile:
-                lstrcpyn(buf, LoadStr(IDS_SIED_DETAIL2), 500);
+                lstrcpyn(buf, LoadStrU8(IDS_SIED_DETAIL2), 500);
                 break;
 
             default:
@@ -241,8 +241,8 @@ void CSolveItemErrorDlg::Transfer(CTransferInfo& ti)
             char* newNameText = nameBuf.Get();
             if (newNameText == NULL)
             {
-                SalamanderGeneral->SalMessageBox(HWindow, LoadStr(IDS_OPERDOPPR_LOWMEM),
-                                                 LoadStr(IDS_FTPERRORTITLE),
+                SalamanderGeneral->SalMessageBox(HWindow, LoadStrU8(IDS_OPERDOPPR_LOWMEM),
+                                                 LoadStrU8(IDS_FTPERRORTITLE),
                                                  MB_OK | MB_ICONEXCLAMATION);
                 ti.ErrorOn(IDE_SCRD_TGTNAME);
                 return;
@@ -254,8 +254,8 @@ void CSolveItemErrorDlg::Transfer(CTransferInfo& ti)
                 *NewName = SalamanderGeneral->DupStr(newNameText);
                 if (*NewName == NULL)
                 {
-                    SalamanderGeneral->SalMessageBox(HWindow, LoadStr(IDS_OPERDOPPR_LOWMEM),
-                                                     LoadStr(IDS_FTPERRORTITLE),
+                    SalamanderGeneral->SalMessageBox(HWindow, LoadStrU8(IDS_OPERDOPPR_LOWMEM),
+                                                     LoadStrU8(IDS_FTPERRORTITLE),
                                                      MB_OK | MB_ICONEXCLAMATION);
                     ti.ErrorOn(IDE_SCRD_TGTNAME);
                     return;
@@ -467,7 +467,7 @@ CSolveItemErrorDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             break;
         }
         if (titleID != -1)
-            SetWindowText(HWindow, LoadStr(titleID));
+            SalSetWindowTextU8(HWindow, LoadStrU8(titleID));
         SalamanderGUI->AttachButton(HWindow, IDOK, BTF_DROPDOWN);
 
         if (DlgType == sidtTgtFileAlreadyExists ||
@@ -611,7 +611,7 @@ void CSolveItemErrUnkAttrDlg::Transfer(CTransferInfo& ti)
         ti.EditLine(IDE_SCRD_SRCNAME, (char*)Name, FTP_MAX_PATH);
         char* attrs = (char*)OrigRights;
         if (attrs == NULL)
-            attrs = LoadStr(IDS_OPERDOPPR_UNKEXISTATTR);
+            attrs = (char*)LoadStrU8(IDS_OPERDOPPR_UNKEXISTATTR);
         ti.EditLine(IDE_SCRD_CURATTR, attrs, 100);
         char buf[100];
         GetUNIXRightsStr(buf, 20, NewAttr);
@@ -762,7 +762,7 @@ void CSolveItemSetNewAttrDlg::RefreshNumValue()
     DWORD start = 0;
     DWORD end = 0;
     SendMessage(edit, EM_GETSEL, (WPARAM)(&start), (LPARAM)(&end));
-    SetWindowText(edit, text);
+    SalSetWindowTextU8(edit, text);
     SendMessage(edit, EM_SETSEL, start, end);
     EnableNotification = TRUE;
 }
@@ -772,7 +772,7 @@ void CSolveItemSetNewAttrDlg::Validate(CTransferInfo& ti)
     char text[5];
     if (!FTPGetNumAttrText(HWindow, IDE_NUMATTRVALUE, text))
     {
-        SalamanderGeneral->SalMessageBox(HWindow, LoadStr(IDS_CHATTRNUMVAL3DIGITS), LoadStr(IDS_FTPERRORTITLE),
+        SalamanderGeneral->SalMessageBox(HWindow, LoadStrU8(IDS_CHATTRNUMVAL3DIGITS), LoadStrU8(IDS_FTPERRORTITLE),
                                          MB_OK | MB_ICONEXCLAMATION);
         ti.ErrorOn(IDE_NUMATTRVALUE);
         return;
@@ -809,7 +809,7 @@ void CSolveItemSetNewAttrDlg::Transfer(CTransferInfo& ti)
         ti.EditLine(IDE_SCRD_SRCNAME, (char*)Name, FTP_MAX_PATH);
         char* origRights = (char*)OrigRights;
         if (origRights == NULL)
-            origRights = LoadStr(IDS_OPERDOPPR_UNKEXISTATTR);
+            origRights = (char*)LoadStrU8(IDS_OPERDOPPR_UNKEXISTATTR);
         ti.EditLine(IDE_SCRD_CURATTR, origRights, 100);
         EnableNotification = TRUE;
     }
@@ -941,7 +941,7 @@ CSolveLowMemoryErr::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     case WM_INITDIALOG:
     {
         if (TitleID != -1)
-            SetWindowText(HWindow, LoadStr(TitleID));
+            SalSetWindowTextU8(HWindow, LoadStrU8(TitleID));
         break;
     }
 
@@ -1073,7 +1073,7 @@ void COperDlgListView::Attach(HWND hListView, COperationDlg* operDlg, BOOL consO
     ConsOrItems = consOrItems;
     AttachToWindow(hListView);
 
-    HToolTip = CreateWindow(TOOLTIPS_CLASS, (LPSTR)NULL, TTS_ALWAYSTIP | TTS_NOPREFIX | TTS_NOANIMATE,
+    HToolTip = SalCreateWindowExU8(0, TOOLTIPS_CLASS, NULL, TTS_ALWAYSTIP | TTS_NOPREFIX | TTS_NOANIMATE,
                             CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT,
                             HWindow, (HMENU)NULL, DLLInstance, NULL);
     // we take the default font from the dialog
@@ -1104,7 +1104,7 @@ void COperDlgListView::Attach(HWND hListView, COperationDlg* operDlg, BOOL consO
         ti.rect.top = 0;
         ti.rect.right = 100;
         ti.rect.bottom = 100;
-        ::SendMessage(HToolTip, TTM_ADDTOOL, 0, (LPARAM)(LPTOOLINFO)&ti);
+        SalToolTipMsgU8(HToolTip, TTM_ADDTOOLW, &ti);
     }
 }
 
@@ -1199,23 +1199,8 @@ COperDlgListView::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     ti.lpszText = emptyBuff;
                     LastItem = -1;
                 }
-                // feature 010: item texts carry UTF-8 names - hand the tooltip UTF-16 (A fallback)
-                WCHAR* textW = SplU8ToWAlloc(ti.lpszText);
-                if (textW != NULL)
-                {
-                    TOOLINFOW tiW;
-                    tiW.cbSize = sizeof(tiW);
-                    tiW.hwnd = HWindow;
-                    tiW.hinst = 0;
-                    tiW.uId = 0;
-                    tiW.uFlags = TTF_TRANSPARENT;
-                    tiW.rect = ti.rect;
-                    tiW.lpszText = textW;
-                    ::SendMessage(HToolTip, TTM_SETTOOLINFOW, 0, (LPARAM)&tiW);
-                    free(textW);
-                }
-                else
-                    ::SendMessage(HToolTip, TTM_SETTOOLINFO, 0, (LPARAM)(LPTOOLINFO)&ti);
+                // feature 010: item texts carry UTF-8 names - hand the tooltip UTF-16
+                SalToolTipMsgU8(HToolTip, TTM_SETTOOLINFOW, &ti);
 
                 // proportionally set the display duration of the tooltip (longer text = longer display)
                 int len = (int)strlen(buff);
@@ -1313,7 +1298,7 @@ void COperDlgListView::HideToolTip(int onlyIfOnIndex)
         ti.uId = 0;
         ti.uFlags = TTF_TRANSPARENT;
         ti.lpszText = emptyBuff;
-        ::SendMessage(HToolTip, TTM_SETTOOLINFO, 0, (LPARAM)(LPTOOLINFO)&ti);
+        SalToolTipMsgU8(HToolTip, TTM_SETTOOLINFOW, &ti);
         LastItem = -1;
     }
 }
@@ -1531,7 +1516,7 @@ CSolveItemErrorSimpleDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             TRACE_E("Unexpected situation in CSolveItemErrorSimpleDlg::DialogProc(): unknown DlgType!");
             break;
         }
-        SetWindowText(HWindow, LoadStr(titleID));
+        SalSetWindowTextU8(HWindow, LoadStrU8(titleID));
         SalamanderGUI->AttachButton(HWindow, IDOK, BTF_DROPDOWN);
         break;
     }
@@ -1640,7 +1625,7 @@ CSolveServerCmdErr::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     {
     case WM_INITDIALOG:
     {
-        SetWindowText(HWindow, LoadStr(TitleID));
+        SalSetWindowTextU8(HWindow, LoadStrU8(TitleID));
         if (DlgType != siscdtSimple)
             SalamanderGUI->AttachButton(HWindow, IDOK, BTF_DROPDOWN);
         break;
@@ -1760,7 +1745,7 @@ CSolveServerCmdErr2::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     {
     case WM_INITDIALOG:
     {
-        SetWindowText(HWindow, LoadStr(TitleID));
+        SalSetWindowTextU8(HWindow, LoadStrU8(TitleID));
         if (DlgType != siscdt2Simple)
             SalamanderGUI->AttachButton(HWindow, IDOK, BTF_DROPDOWN);
         break;

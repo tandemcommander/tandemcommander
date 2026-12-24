@@ -626,7 +626,7 @@ void TTextFileViewWindow<CChar>::Paint()
 
             // draw only the background behind the line number
             SetBkColor(dc, LineColors[colorScheme].LineNumBkColor);
-            ExtTextOut(dc, 0, 0, ETO_OPAQUE /*| ETO_CLIPPED*/, &r1, NULL, 0, NULL);
+            ExtTextOutW(dc, 0, 0, ETO_OPAQUE /*| ETO_CLIPPED*/, &r1, NULL, 0, NULL);
 
             // draw an empty line
             if (line >= SelectionLineBegin && line < SelectionLineEnd)
@@ -643,7 +643,7 @@ void TTextFileViewWindow<CChar>::Paint()
                     SetBkColor(dc, LineColors[colorScheme].BkColor);
                 }
             }
-            ExtTextOut(dc, 0, 0, ETO_OPAQUE /*| ETO_CLIPPED*/, &r2, NULL, 0, NULL);
+            ExtTextOutW(dc, 0, 0, ETO_OPAQUE /*| ETO_CLIPPED*/, &r2, NULL, 0, NULL);
 
             break;
         }
@@ -1027,11 +1027,11 @@ void TTextFileViewWindow<CChar>::Paint()
 
         // paint only the background in the line-number column
         SetBkColor(dc, LineColors[LC_NORMAL].LineNumBkColor);
-        ExtTextOut(dc, 0, 0, ETO_OPAQUE /*| ETO_CLIPPED*/, &r1, NULL, 0, NULL);
+        ExtTextOutW(dc, 0, 0, ETO_OPAQUE /*| ETO_CLIPPED*/, &r1, NULL, 0, NULL);
 
         // paint an empty line
         SetBkColor(dc, LineColors[LC_NORMAL].BkColor);
-        ExtTextOut(dc, 0, 0, ETO_OPAQUE /*| ETO_CLIPPED*/, &r2, NULL, 0, NULL);
+        ExtTextOutW(dc, 0, 0, ETO_OPAQUE /*| ETO_CLIPPED*/, &r2, NULL, 0, NULL);
     }
 
     SelectObject(dc, oldFont);

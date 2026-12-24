@@ -136,7 +136,7 @@ void CPropPageColors::ItemChanged(int i)
         if (ColorButtons[j][LINENUM_COLOR_BTN] == NULL || ColorButtons[j][TEXT_COLOR_BTN] == NULL)
             continue; // AttachColorArrowButton failed for this row
         ShowWindow(GetDlgItem(HWindow, DescriptionIDs[j]), SW_SHOW);
-        SetWindowText(GetDlgItem(HWindow, DescriptionIDs[j]), LoadStr(ColorItems[i].Buttons[j].TextID));
+        SalSetWindowTextU8(GetDlgItem(HWindow, DescriptionIDs[j]), LoadStrU8(ColorItems[i].Buttons[j].TextID));
 
         if (ColorItems[i].Buttons[j].ColorLineNumBK == -1)
             ShowWindow(GetDlgItem(HWindow, LineNumIDs[j]), SW_HIDE);
@@ -300,7 +300,7 @@ CPropPageColors::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         int j;
         for (j = 0; j < CD_NUMBER_OF_ITEMS; j++)
         {
-            SendMessage(combo, CB_ADDSTRING, 0, (LPARAM)LoadStr(ColorItems[j].TextID));
+            SalSendTextU8(combo, CB_ADDSTRING, 0, LoadStrU8(ColorItems[j].TextID));
         }
         SendMessage(combo, CB_SETCURSEL, 0, 0);
         ItemChanged(0);
@@ -624,13 +624,13 @@ CPreviewWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             sprintf(num, "%*d", 2, lineNum);
             SetTextColor(dc, GetPALETTERGB(Colors[PreviewScript[i].LineNumFGColor + side]));
             SetBkColor(dc, GetPALETTERGB(Colors[PreviewScript[i].LineNumBKColor + side]));
-            ExtTextOut(dc, BORDER_WIDTH, text_y, ETO_OPAQUE | ETO_CLIPPED, &r1, num, 2, NULL);
+            SalExtTextOutU8(dc, BORDER_WIDTH, text_y, ETO_OPAQUE | ETO_CLIPPED, &r1, num, 2);
 
             // draw the text
             SetTextColor(dc, GetPALETTERGB(Colors[PreviewScript[i].TextColor + side]));
             SetBkColor(dc, GetPALETTERGB(Colors[PreviewScript[i].BkgndColor + side]));
-            char* text = LoadStr(PreviewScript[i].TextID);
-            ExtTextOut(dc, r2.left, text_y, ETO_OPAQUE | ETO_CLIPPED, &r2, text, UINT(strlen(text)), NULL);
+            const char* text = LoadStrU8(PreviewScript[i].TextID);
+            SalExtTextOutU8(dc, r2.left, text_y, ETO_OPAQUE | ETO_CLIPPED, &r2, text, UINT(strlen(text)));
         }
 
         if (r1.bottom < cr.bottom)
@@ -638,9 +638,9 @@ CPreviewWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             r1.top = r2.top = r1.bottom;
             r1.bottom = r2.bottom = cr.bottom;
             SetBkColor(dc, GetPALETTERGB(Colors[LINENUM_BK_NORMAL]));
-            ExtTextOut(dc, 0, 0, ETO_OPAQUE | ETO_CLIPPED, &r1, NULL, 0, NULL);
+            ExtTextOutW(dc, 0, 0, ETO_OPAQUE | ETO_CLIPPED, &r1, NULL, 0, NULL);
             SetBkColor(dc, GetPALETTERGB(Colors[TEXT_BK_NORMAL]));
-            ExtTextOut(dc, 0, 0, ETO_OPAQUE | ETO_CLIPPED, &r2, NULL, 0, NULL);
+            ExtTextOutW(dc, 0, 0, ETO_OPAQUE | ETO_CLIPPED, &r2, NULL, 0, NULL);
         }
 
         SelectObject(dc, oldFont);

@@ -61,11 +61,11 @@ BOOL CFTPWorker::HandleFlushDataError(CFTPQueueItemCopyOrMove* curItem, BOOL& lo
     case fderWriteError:
     {
         if (DiskWork.ProblemID == ITEMPR_RESUMETESTFAILED)
-            Logs.LogMessage(LogUID, LoadStr(IDS_LOGMSGUNABLETORESUME), -1, TRUE);
+            Logs.LogMessage(LogUID, LoadStrU8(IDS_LOGMSGUNABLETORESUME), -1, TRUE);
         if (DiskWork.ProblemID == ITEMPR_RESUMETESTFAILED &&
             curItem->TgtFileState != TGTFILESTATE_RESUMED)
         { // Resume or Overwrite: resume failed, perform Overwrite
-            Logs.LogMessage(LogUID, LoadStr(IDS_LOGMSGOVERWRTGTFILE), -1, TRUE);
+            Logs.LogMessage(LogUID, LoadStrU8(IDS_LOGMSGOVERWRTGTFILE), -1, TRUE);
             Queue->UpdateForceAction(CurItem, fqiaOverwrite);
             Queue->UpdateItemState(CurItem, sqisWaiting, ITEMPR_OK, NO_ERROR, NULL, Oper); // at least this worker will look for new work, so some worker will surely take care of this item (no need to post "new work available")
         }
@@ -463,7 +463,7 @@ void CFTPWorker::HandleEventInWorkingState3(CFTPWorkerEvent event, BOOL& sendQui
                         {
                             if (Oper->GetResumeIsNotSupported()) // optimization: we know REST will fail, so we will not send it
                             {
-                                Logs.LogMessage(LogUID, LoadStr(IDS_LOGMSGRESUMENOTSUP), -1, TRUE);
+                                Logs.LogMessage(LogUID, LoadStrU8(IDS_LOGMSGRESUMENOTSUP), -1, TRUE);
                                 nextLoopCopy = TRUE;
                                 SubState = fwssWorkCopyResumeError;
                             }
@@ -483,7 +483,7 @@ void CFTPWorker::HandleEventInWorkingState3(CFTPWorkerEvent event, BOOL& sendQui
                         }
                         else // REST is unnecessary, we read the file from the beginning, but still perform Resume (check the existing part, then write) -> start reading the file
                         {
-                            Logs.LogMessage(LogUID, LoadStr(IDS_LOGMSGRESUMEFROMBEG), -1, TRUE);
+                            Logs.LogMessage(LogUID, LoadStrU8(IDS_LOGMSGRESUMEFROMBEG), -1, TRUE);
                             nextLoopCopy = TRUE;
                             SubState = fwssWorkCopySendRetrCmd;
                         }
@@ -491,7 +491,7 @@ void CFTPWorker::HandleEventInWorkingState3(CFTPWorkerEvent event, BOOL& sendQui
                     else // Overwrite/Create-New or REST is unnecessary, read the file from the beginning -> start reading the file
                     {
                         if (OpenedFileSize > CQuadWord(0, 0))
-                            Logs.LogMessage(LogUID, LoadStr(IDS_LOGMSGRESUMEUSELESS), -1, TRUE);
+                            Logs.LogMessage(LogUID, LoadStrU8(IDS_LOGMSGRESUMEUSELESS), -1, TRUE);
                         ResumingOpenedFile = FALSE;
                         nextLoopCopy = TRUE;
                         SubState = fwssWorkCopySendRetrCmd;
@@ -570,7 +570,7 @@ void CFTPWorker::HandleEventInWorkingState3(CFTPWorkerEvent event, BOOL& sendQui
                 }
                 else // resume failed, perform Overwrite
                 {
-                    Logs.LogMessage(LogUID, LoadStr(IDS_LOGMSGOVERWRTGTFILE), -1, TRUE);
+                    Logs.LogMessage(LogUID, LoadStrU8(IDS_LOGMSGOVERWRTGTFILE), -1, TRUE);
                     ResumingOpenedFile = FALSE;
                     OpenedFileCurOffset.Set(0, 0);
                     OpenedFileResumedAtOffset.Set(0, 0);
@@ -798,7 +798,7 @@ void CFTPWorker::HandleEventInWorkingState3(CFTPWorkerEvent event, BOOL& sendQui
                                 WorkerDataCon = NULL;
                                 HANDLES(EnterCriticalSection(&WorkerCritSect));
                                 WorkerDataConState = wdcsDoesNotExist;
-                                Logs.LogMessage(LogUID, LoadStr(IDS_LOGMSGDATACONNOTOPENED), -1, TRUE);
+                                Logs.LogMessage(LogUID, LoadStrU8(IDS_LOGMSGDATACONNOTOPENED), -1, TRUE);
                                 // the data connection simply did not open (it did not make it or an error occurred) -> retry the download attempt
                                 Queue->UpdateItemState(CurItem, sqisWaiting, ITEMPR_OK, NO_ERROR, NULL, Oper); // at least this worker will look for new work, so some worker will surely take care of this item (no need to post "new work available")
                                 lookForNewWork = TRUE;
@@ -956,7 +956,7 @@ void CFTPWorker::HandleEventInWorkingState3(CFTPWorkerEvent event, BOOL& sendQui
                                                 else
                                                 {
                                                     if (dataSSLErrorOccured != SSLCONERR_NOERROR || dataConDecomprErrorOccured)
-                                                        lstrcpyn(errText, LoadStr(dataConDecomprErrorOccured ? IDS_ERRDATACONDECOMPRERROR : IDS_ERRDATACONSSLCONNECTERROR), FTP_REPLYTEXT_SIZE);
+                                                        lstrcpyn(errText, LoadStrU8(dataConDecomprErrorOccured ? IDS_ERRDATACONDECOMPRERROR : IDS_ERRDATACONSSLCONNECTERROR), FTP_REPLYTEXT_SIZE);
                                                     else
                                                     {
                                                         errText[0] = 0;
@@ -969,7 +969,7 @@ void CFTPWorker::HandleEventInWorkingState3(CFTPWorkerEvent event, BOOL& sendQui
                                                             lstrcpyn(errText, errBuf, FTP_REPLYTEXT_SIZE);
 
                                                         //                              if (errText[0] == 0 && dataConDecomprMissingStreamEnd)
-                                                        //                                lstrcpyn(errText, LoadStr(IDS_ERRDATACONDECOMPRERROR), FTP_REPLYTEXT_SIZE);
+                                                        //                                lstrcpyn(errText, LoadStrU8(IDS_ERRDATACONDECOMPRERROR), FTP_REPLYTEXT_SIZE);
                                                     }
 
                                                     // error on the item, record this state
@@ -984,7 +984,7 @@ void CFTPWorker::HandleEventInWorkingState3(CFTPWorkerEvent event, BOOL& sendQui
                                     {
                                         if (ResumingOpenedFile && OpenedFileCurOffset < OpenedFileSize)
                                         { // the entire block at the end of the file was not tested (the server file is shorter than on disk -> the files differ and resume is not possible)
-                                            Logs.LogMessage(LogUID, LoadStr(IDS_LOGMSGUNABLETORESUME2), -1, TRUE);
+                                            Logs.LogMessage(LogUID, LoadStrU8(IDS_LOGMSGUNABLETORESUME2), -1, TRUE);
                                             if (curItem->TgtFileState == TGTFILESTATE_RESUMED) // Overwrite is not possible, record the error and look for other work
                                             {
                                                 Queue->UpdateItemState(CurItem, sqisFailed, ITEMPR_RESUMETESTFAILED, NO_ERROR, NULL, Oper);
@@ -992,7 +992,7 @@ void CFTPWorker::HandleEventInWorkingState3(CFTPWorkerEvent event, BOOL& sendQui
                                             }
                                             else // Resume or Overwrite: Resume failed, perform Overwrite
                                             {
-                                                Logs.LogMessage(LogUID, LoadStr(IDS_LOGMSGOVERWRTGTFILE), -1, TRUE);
+                                                Logs.LogMessage(LogUID, LoadStrU8(IDS_LOGMSGOVERWRTGTFILE), -1, TRUE);
                                                 Queue->UpdateForceAction(CurItem, fqiaOverwrite);
                                                 Queue->UpdateItemState(CurItem, sqisWaiting, ITEMPR_OK, NO_ERROR, NULL, Oper); // at least this worker will look for new work, so some worker will surely take care of this item (no need to post "new work available")
                                                 lookForNewWork = TRUE;

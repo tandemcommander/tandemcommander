@@ -494,7 +494,7 @@ public:
         return ret;
     }
 
-    // set caption; if not called, the caption will be LoadStr(IDS_FTPPLUGINTITLE)
+    // set caption; if not called, the caption will be LoadStrU8(IDS_FTPPLUGINTITLE)
     void SetCaption(const char* text);
 
     // set text (possible even while displayed - note: the window size does not change,
@@ -1214,9 +1214,9 @@ protected:
 
     BOOL PauseButtonIsEnabled;        // Pause/Resume button above the Connections listview: TRUE = enabled, FALSE = disabled
     BOOL PauseButtonIsResume;         // current text of the Pause/Resume button above the Connections listview: TRUE = Resume, FALSE = Pause
-    char PauseButtonPauseText[50];    // buffer for the "Pause" text from dialog resources (the "Resume" text is IDS_OPERDLGRESUMEBUTTON)
+    char PauseButtonPauseText[150];   // UTF-8 buffer for the "Pause" text from dialog resources (the "Resume" text is IDS_OPERDLGRESUMEBUTTON)
     BOOL ConPauseButtonIsResume;      // current text of the Pause/Resume button below the Connections listview: TRUE = Resume, FALSE = Pause
-    char ConPauseButtonPauseText[50]; // buffer for the "Pause" text from dialog resources (the "Resume" text is IDS_OPERDLGRESUMECONBUTTON)
+    char ConPauseButtonPauseText[150]; // UTF-8 buffer for the "Pause" text from dialog resources (the "Resume" text is IDS_OPERDLGRESUMECONBUTTON)
 
 public:
     COperationDlg(HWND parent, HWND centerToWnd, CFTPOperation* oper, CFTPQueue* queue,

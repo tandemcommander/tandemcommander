@@ -89,11 +89,6 @@ BOOL WINAPI DllMain(HINSTANCE hinstDLL, DWORD fdwReason, LPVOID lpvReserved)
     return TRUE; // DLL can be loaded
 }
 
-char* LoadStr(int resID)
-{
-    return SalamanderGeneral->LoadStr(HLanguage, resID);
-}
-
 // feature 130: the text as UTF-8, for a sentence that holds a file name or another UTF-8 text
 const char* LoadStrU8(int resID)
 {
@@ -208,7 +203,7 @@ CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbs
     // this plugin is built for the current version of Salamander and newer - perform a check
     if (SalamanderVersion < LAST_VERSION_OF_SALAMANDER)
     { // we reject older versions
-        MessageBox(salamander->GetParentWindow(),
+        SalWinMessageBoxU8(salamander->GetParentWindow(),
                    REQUIRE_LAST_VERSION_OF_SALAMANDER,
                    "UnISO" /* do not translate! */, MB_OK | MB_ICONERROR);
         return NULL;
@@ -244,17 +239,17 @@ CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbs
 
     if (!InitializeWinLib("UnISO" /* do not translate! */, DLLInstance))
         return NULL;
-    SetWinLibStrings("Invalid number!", LoadStr(IDS_PLUGINNAME));
+    SetWinLibStrings("Invalid number!", LoadStrU8(IDS_PLUGINNAME));
     SetupWinLibTheme(SalamanderGeneral); // feature 036: dark theme for WinLib dialogs
 
     // set up the basic plugin information
-    salamander->SetBasicPluginData(LoadStr(IDS_PLUGINNAME),
+    salamander->SetBasicPluginData(LoadStrU8(IDS_PLUGINNAME),
                                    FUNCTION_PANELARCHIVERVIEW | FUNCTION_CUSTOMARCHIVERUNPACK |
                                        FUNCTION_CONFIGURATION | FUNCTION_LOADSAVECONFIGURATION |
                                        FUNCTION_VIEWER,
                                    VERSINFO_VERSION_NO_PLATFORM,
                                    VERSINFO_COPYRIGHT,
-                                   LoadStr(IDS_PLUGIN_DESCRIPTION),
+                                   LoadStrU8(IDS_PLUGIN_DESCRIPTION),
                                    "UnISO" /* do not translate! */, "iso;isz;nrg;bin;img;pdi;cdi;cif;ncd;c2d;dmg");
 
     salamander->SetPluginHomePageURL("www.tandemcommander.org");
@@ -270,10 +265,10 @@ BOOL Warning(int resID, BOOL quiet, ...)
         buf[0] = 0;
         va_list arglist;
         va_start(arglist, quiet);
-        vsprintf(buf, LoadStr(resID), arglist);
+        vsprintf(buf, LoadStrU8(resID), arglist);
         va_end(arglist);
 
-        SalamanderGeneral->ShowMessageBox(buf, LoadStr(IDS_PLUGINNAME), MSGBOX_WARNING);
+        SalamanderGeneral->ShowMessageBox(buf, LoadStrU8(IDS_PLUGINNAME), MSGBOX_WARNING);
     }
     return FALSE;
 }
@@ -291,7 +286,7 @@ BOOL Error(int resID, BOOL quiet, ...)
         va_end(arglist);
         SplU8TrimTornTail(buf);
 
-        SalamanderGeneral->ShowMessageBox(buf, LoadStr(IDS_PLUGINNAME), MSGBOX_ERROR);
+        SalamanderGeneral->ShowMessageBox(buf, LoadStrU8(IDS_PLUGINNAME), MSGBOX_ERROR);
     }
     return FALSE;
 }
@@ -305,7 +300,7 @@ BOOL Error(const char* msg, DWORD err, BOOL quiet)
             char buf[1024];
             _snprintf_s(buf, _TRUNCATE, "%s\n\n%s", msg, SalamanderGeneral->GetErrorText(err));
             SplU8TrimTornTail(buf);
-            SalamanderGeneral->ShowMessageBox(buf, LoadStr(IDS_PLUGINNAME), MSGBOX_ERROR);
+            SalamanderGeneral->ShowMessageBox(buf, LoadStrU8(IDS_PLUGINNAME), MSGBOX_ERROR);
         }
 
     return FALSE;
@@ -319,16 +314,15 @@ BOOL SysError(int title, int error, ...)
     *buf = 0;
     va_list arglist;
     va_start(arglist, error);
-    vsprintf(buf, LoadStr(error), arglist);
+    vsprintf(buf, LoadStrU8(error), arglist);
     va_end(arglist);
     if (lastErr != ERROR_SUCCESS)
     {
         strcat(buf, " ");
         int l = (int)strlen(buf);
-        FormatMessage(FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS, NULL, lastErr,
-                      MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT), buf + l, 1024 - l, NULL);
+        SalSystemErrorTextU8(lastErr, buf + l, 1024 - l);
     }
-    SalamanderGeneral->ShowMessageBox(buf, LoadStr(title), MSGBOX_ERROR);
+    SalamanderGeneral->ShowMessageBox(buf, LoadStrU8(title), MSGBOX_ERROR);
     return FALSE;
 }
 
@@ -343,9 +337,9 @@ void CPluginInterface::About(HWND parent)
     _snprintf_s(buf, _TRUNCATE,
                 "%s " VERSINFO_VERSION "\n\n" VERSINFO_COPYRIGHT "\n\n"
                 "%s",
-                LoadStr(IDS_PLUGINNAME),
-                LoadStr(IDS_PLUGIN_DESCRIPTION));
-    SalamanderGeneral->SalMessageBox(parent, buf, LoadStr(IDS_ABOUT), MB_OK | MB_ICONINFORMATION);
+                LoadStrU8(IDS_PLUGINNAME),
+                LoadStrU8(IDS_PLUGIN_DESCRIPTION));
+    SalamanderGeneral->SalMessageBox(parent, buf, LoadStrU8(IDS_ABOUT), MB_OK | MB_ICONINFORMATION);
 }
 
 BOOL CPluginInterface::Release(HWND parent, BOOL force)
@@ -666,9 +660,9 @@ BOOL CPluginInterfaceForArchiver::UnpackArchive(CSalamanderForOperationsAbstract
     BOOL delTempDir = TRUE;
     if (errorOccured != SALENUM_CANCEL && // test to see whether an error occurred and the user did not request to cancel the operation (Cancel button)
         SalamanderGeneral->TestFreeSpace(SalamanderGeneral->GetMsgBoxParent(),
-                                         targetDir, totalSize, LoadStr(IDS_UNPACKING_ARCHIVE)))
+                                         targetDir, totalSize, LoadStrU8(IDS_UNPACKING_ARCHIVE)))
     {
-        salamander->OpenProgressDialog(LoadStr(IDS_UNPACKING_ARCHIVE), TRUE, NULL, FALSE);
+        salamander->OpenProgressDialog(LoadStrU8(IDS_UNPACKING_ARCHIVE), TRUE, NULL, FALSE);
         salamander->ProgressSetTotalSize(CQuadWord(0, 0), totalSize);
 
         DWORD silent = 0;
@@ -786,7 +780,7 @@ BOOL CPluginInterfaceForArchiver::UnpackOneFile(CSalamanderForOperationsAbstract
 
     BOOL ret = TRUE;
 
-    salamander->OpenProgressDialog(LoadStr(IDS_UNPACKING_ARCHIVE), FALSE, NULL, FALSE);
+    salamander->OpenProgressDialog(LoadStrU8(IDS_UNPACKING_ARCHIVE), FALSE, NULL, FALSE);
     salamander->ProgressSetTotalSize(fileData->Size + CQuadWord(1, 0), CQuadWord(-1, -1));
 
     // 'targetDir' is UTF-8 and may be a long path, 'nameInArchive' is a UTF-8 path
@@ -911,9 +905,9 @@ BOOL CPluginInterfaceForArchiver::UnpackWholeArchive(CSalamanderForOperationsAbs
 
         BOOL delTempDir = TRUE;
         if (SalamanderGeneral->TestFreeSpace(SalamanderGeneral->GetMsgBoxParent(),
-                                             targetDir, totalSize, LoadStr(IDS_UNPACKING_ARCHIVE)))
+                                             targetDir, totalSize, LoadStrU8(IDS_UNPACKING_ARCHIVE)))
         {
-            salamander->OpenProgressDialog(LoadStr(IDS_UNPACKING_ARCHIVE), TRUE, NULL, FALSE);
+            salamander->OpenProgressDialog(LoadStrU8(IDS_UNPACKING_ARCHIVE), TRUE, NULL, FALSE);
             salamander->ProgressSetTotalSize(CQuadWord(0, 0), totalSize);
 
             // try to open the ISO image
@@ -1065,8 +1059,8 @@ BOOL CPluginInterfaceForViewer::ViewFile(const char* name, int left, int top, in
     else
     {
         SetCursor(hOldCur);
-        SalamanderGeneral->SalMessageBox(SalamanderGeneral->GetMsgBoxParent(), LoadStr(IDS_ERR_TMP),
-                                         LoadStr(IDS_PLUGINNAME), MB_OK | MB_ICONEXCLAMATION);
+        SalamanderGeneral->SalMessageBox(SalamanderGeneral->GetMsgBoxParent(), LoadStrU8(IDS_ERR_TMP),
+                                         LoadStrU8(IDS_PLUGINNAME), MB_OK | MB_ICONEXCLAMATION);
         delete image;
     }
 

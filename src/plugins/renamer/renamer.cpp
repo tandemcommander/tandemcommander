@@ -75,11 +75,6 @@ BOOL WINAPI DllMain(HINSTANCE hinstDLL, DWORD fdwReason, LPVOID lpvReserved)
     return TRUE; // DLL can be loaded
 }
 
-char* LoadStr(int resID)
-{
-    return SG->LoadStr(HLanguage, resID);
-}
-
 // feature 130: the text as UTF-8, for a sentence that holds a name or GetErrorText()
 const char* LoadStrU8(int resID)
 {
@@ -95,20 +90,19 @@ BOOL ErrorHelper(HWND parent, const char* message, int lastError, va_list arglis
     if (lastError != ERROR_SUCCESS)
     {
         int l = lstrlen(buf);
-        FormatMessage(FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS, NULL, lastError,
-                      MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT), buf + l, 1024 - l, NULL);
+        SalSystemErrorTextU8(lastError, buf + l, 1024 - l);
     }
     if (SG)
     {
         if (parent == (HWND)-1)
             parent = SG->GetMsgBoxParent();
-        SG->SalMessageBox(parent, buf, LoadStr(IDS_RENAMERERR), MB_ICONERROR);
+        SG->SalMessageBox(parent, buf, LoadStrU8(IDS_RENAMERERR), MB_ICONERROR);
     }
     else
     {
         if (parent == (HWND)-1)
             parent = 0;
-        MessageBox(parent, buf, "Renamer - Error", MB_OK | MB_ICONERROR);
+        SalWinMessageBoxU8(parent, buf, "Renamer - Error", MB_OK | MB_ICONERROR);
     }
     return FALSE;
 }
@@ -120,7 +114,7 @@ BOOL Error(HWND parent, int error, ...)
     CALL_STACK_MESSAGE2("Error(, %d, )", error);
     va_list arglist;
     va_start(arglist, error);
-    BOOL ret = ErrorHelper(parent, LoadStr(error), lastError, arglist);
+    BOOL ret = ErrorHelper(parent, LoadStrU8(error), lastError, arglist);
     va_end(arglist);
     return ret;
 }
@@ -144,7 +138,7 @@ BOOL Error(int error, ...)
     CALL_STACK_MESSAGE2("Error(%d, )", error);
     va_list arglist;
     va_start(arglist, error);
-    BOOL ret = ErrorHelper(DialogStackPeek(), LoadStr(error), lastError, arglist);
+    BOOL ret = ErrorHelper(DialogStackPeek(), LoadStrU8(error), lastError, arglist);
     va_end(arglist);
     return ret;
 }
@@ -155,7 +149,7 @@ BOOL Error(int error, ...)
 //   CALL_STACK_MESSAGE3("ErrorL(%d, , %d, )", lastError, error);
 //   va_list arglist;
 //   va_start(arglist, error);
-//   BOOL ret = ErrorHelper(parent, LoadStr(error), lastError, arglist);
+//   BOOL ret = ErrorHelper(parent, LoadStrU8(error), lastError, arglist);
 //   va_end(arglist);
 //   return ret;
 // }
@@ -165,7 +159,7 @@ BOOL ErrorL(int lastError, int error, ...)
     CALL_STACK_MESSAGE3("ErrorL(%d, %d, )", lastError, error);
     va_list arglist;
     va_start(arglist, error);
-    BOOL ret = ErrorHelper(DialogStackPeek(), LoadStr(error), lastError, arglist);
+    BOOL ret = ErrorHelper(DialogStackPeek(), LoadStrU8(error), lastError, arglist);
     va_end(arglist);
     return ret;
 }
@@ -207,7 +201,7 @@ CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbs
     // this plugin is built for the current Salamander version and newer - perform a check
     if (SalamanderVersion < LAST_VERSION_OF_SALAMANDER)
     { // cannot call Error here because it uses SG->SalMessageBox (SG is not initialized yet and the interface is incompatible)
-        MessageBox(salamander->GetParentWindow(),
+        SalWinMessageBoxU8(salamander->GetParentWindow(),
                    REQUIRE_LAST_VERSION_OF_SALAMANDER,
                    "Renamer" /* do not translate! */, MB_OK | MB_ICONERROR);
         return NULL;
@@ -229,11 +223,11 @@ CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbs
         return NULL;
 
     // set the basic plugin information
-    salamander->SetBasicPluginData(LoadStr(IDS_PLUGINNAME),
+    salamander->SetBasicPluginData(LoadStrU8(IDS_PLUGINNAME),
                                    FUNCTION_LOADSAVECONFIGURATION | FUNCTION_CONFIGURATION,
                                    VERSINFO_VERSION_NO_PLATFORM,
                                    VERSINFO_COPYRIGHT,
-                                   LoadStr(IDS_DESCRIPTION),
+                                   LoadStrU8(IDS_DESCRIPTION),
                                    "Renamer" /* do not translate! */);
 
     salamander->SetPluginHomePageURL("www.tandemcommander.org");
@@ -252,9 +246,9 @@ void CPluginInterface::About(HWND parent)
     _snprintf_s(buf, _TRUNCATE,
                 "%s " VERSINFO_VERSION "\n\n" VERSINFO_COPYRIGHT "\n\n"
                 "%s",
-                LoadStr(IDS_PLUGINNAME),
-                LoadStr(IDS_DESCRIPTION));
-    SG->SalMessageBox(parent, buf, LoadStr(IDS_ABOUT), MB_OK | MB_ICONINFORMATION);
+                LoadStrU8(IDS_PLUGINNAME),
+                LoadStrU8(IDS_DESCRIPTION));
+    SG->SalMessageBox(parent, buf, LoadStrU8(IDS_ABOUT), MB_OK | MB_ICONINFORMATION);
 }
 
 BOOL CPluginInterface::Release(HWND parent, BOOL force)
@@ -276,7 +270,7 @@ BOOL CPluginInterface::Release(HWND parent, BOOL force)
         if (force)
             UpdateWindow(SG->GetMainWindowHWND());
         if (force)
-            SG->CreateSafeWaitWindow(LoadStr(IDS_WAITINGFORWINDOWS), NULL, 0, FALSE, NULL);
+            SG->CreateSafeWaitWindow(LoadStrU8(IDS_WAITINGFORWINDOWS), NULL, 0, FALSE, NULL);
         ret = WindowQueue.CloseAllWindows(force, 1000, INFINITE) || force;
         if (force)
             SG->DestroySafeWaitWindow();
@@ -447,7 +441,7 @@ void OnConfiguration(HWND hParent)
     static BOOL InConfiguration = FALSE;
     if (InConfiguration)
     {
-        SG->SalMessageBox(hParent, LoadStr(IDS_CFG_CONFLICT), LoadStr(IDS_PLUGINNAME), MB_ICONINFORMATION | MB_OK);
+        SG->SalMessageBox(hParent, LoadStrU8(IDS_CFG_CONFLICT), LoadStrU8(IDS_PLUGINNAME), MB_ICONINFORMATION | MB_OK);
         return;
     }
     InConfiguration = TRUE;
@@ -477,10 +471,10 @@ MENU_TEMPLATE_ITEM PluginMenu[] =
   {MNTT_PE, 0
 };
 */
-    salamander->AddMenuItem(-1, LoadStr(IDS_PLUGMENU_RENAME), SALHOTKEY('R', HOTKEYF_CONTROL | HOTKEYF_SHIFT),
+    salamander->AddMenuItem(-1, LoadStrU8(IDS_PLUGMENU_RENAME), SALHOTKEY('R', HOTKEYF_CONTROL | HOTKEYF_SHIFT),
                             MID_RENAME, FALSE, MENU_EVENT_FILE_FOCUSED | MENU_EVENT_DIR_FOCUSED | MENU_EVENT_FILES_SELECTED | MENU_EVENT_DIRS_SELECTED,
                             MENU_EVENT_DISK, MENU_SKILLLEVEL_ALL);
-    // salamander->AddMenuItem(-1, LoadStr(IDS_PLUGMENU_UNDO), 0, MID_UNDO, FALSE,
+    // salamander->AddMenuItem(-1, LoadStrU8(IDS_PLUGMENU_UNDO), 0, MID_UNDO, FALSE,
     //     MENU_EVENT_TRUE, MENU_EVENT_TRUE, MENU_SKILLLEVEL_ALL);
 
     // set the plugin icon

@@ -66,15 +66,15 @@ void CFilecompWorker::CompareBinaryFiles()
                 size_t j;
                 for (j = 0; j < changes.size(); j++)
                 {
-                    TCHAR buf1[32], buf2[32], report[200], fmt[128];
-                    SG->ExpandPluralString(fmt, SizeOf(fmt), LoadStr(IDS_BINREPORT1), 1, &CQuadWord().SetUI64(changes[j].Length));
+                    TCHAR buf1[32], buf2[32], report[500], fmt[400];
+                    SG->ExpandPluralString(fmt, SizeOf(fmt), LoadStrU8(IDS_BINREPORT1), 1, &CQuadWord().SetUI64(changes[j].Length));
                     _stprintf(report, fmt, j + 1,
                               _ui64toa(changes[j].Length, buf1, 10),
                               QWord2Ascii(changes[j].Offset, buf2, digits));
-                    LRESULT ret2 = SendMessage(comboHWnd, CB_ADDSTRING, 0, (LPARAM)report);
+                    LRESULT ret2 = SalSendTextU8(comboHWnd, CB_ADDSTRING, 0, report);
                     if (ret2 == CB_ERR || ret2 == CB_ERRSPACE)
                     {
-                        TRACE_E("CB_ADDSTRING has failed, j = " << j);
+                        TRACE_E("adding a line to the list has failed, j = " << j);
                         break;
                     }
                     if (CancelFlag)
@@ -112,7 +112,7 @@ void CFilecompWorker::CompareBinaryFiles()
                     free(wBuf);
                 }
                 else if (buf != NULL)
-                    SetWindowTextA(MainWindow, buf); // not UTF-8 (cannot happen since feature 102)
+                    SalSetWindowTextU8(MainWindow, buf); // not UTF-8 (cannot happen since feature 102)
                 free(buf);
                 PostMessage(MainWindow, WM_USER_WORKERNOTIFIES, WN_CBINIT_FINISHED, 0);
             }
@@ -303,15 +303,15 @@ int CFilecompWorker::FindDifferencesBody(CCachedFile (&cf)[2], QWORD changeOffs,
             HWND hComboWnd = (HWND)SendMessage(MainWindow, WM_USER_WORKERNOTIFIES, WN_GET_CHANGESCOMBO, NULL);
             if (hComboWnd)
             {
-                TCHAR report[200], buf1[32], buf2[32], fmt[128];
+                TCHAR report[500], buf1[32], buf2[32], fmt[400];
                 int digits = ComputeAddressCharWidth(Files[0].Size, Files[1].Size);
-                SG->ExpandPluralString(fmt, SizeOf(fmt), LoadStr(IDS_BINREPORT1), 1, &CQuadWord().SetUI64(lenghtSave));
+                SG->ExpandPluralString(fmt, SizeOf(fmt), LoadStrU8(IDS_BINREPORT1), 1, &CQuadWord().SetUI64(lenghtSave));
                 _stprintf(report, fmt, changes.size(),
                           _ui64toa(lenghtSave, buf1, 10),
                           QWord2Ascii(offsetSave, buf2, digits));
                 if (changes.size() == 1)
                     SendMessage(hComboWnd, CB_RESETCONTENT, 0, 0); // Hack
-                LRESULT ret = SendMessage(hComboWnd, CB_ADDSTRING, 0, (LPARAM)report);
+                LRESULT ret = SalSendTextU8(hComboWnd, CB_ADDSTRING, 0, report);
                 if (changes.size() == 1)
                     SendMessage(hComboWnd, CB_SETCURSEL, 0, 0); // Hack
                 if (ret == CB_ERR || ret == CB_ERRSPACE)

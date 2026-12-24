@@ -413,12 +413,12 @@ MENU_TEMPLATE_ITEM FileMenu[] =
         {MNTT_PE, 0
 };
 */
-                    InsertMenu(hmenu, mPos++, MF_BYPOSITION | (canFocus ? MF_ENABLED : MF_GRAYED), IDM_FOCUS, CZResourceString::GetString(IDS_DISKMAP_SHELL_FOCUS)) &&
+                    SalInsertMenuU8(hmenu, mPos++, MF_BYPOSITION | (canFocus ? MF_ENABLED : MF_GRAYED), IDM_FOCUS, CZResourceString::GetString(IDS_DISKMAP_SHELL_FOCUS)) &&
 #endif
-                    InsertMenu(hmenu, mPos++, MF_BYPOSITION | (canZoomIn ? MF_ENABLED : MF_GRAYED), IDM_ZOOMIN, CZResourceString::GetString(IDS_DISKMAP_SHELL_ZOOMIN)) &&
-                    InsertMenu(hmenu, mPos++, MF_BYPOSITION | (canZoomOut ? MF_ENABLED : MF_GRAYED), IDM_ZOOMOUT, CZResourceString::GetString(IDS_DISKMAP_SHELL_ZOOMOUT)) &&
-                    InsertMenu(hmenu, mPos++, MF_BYPOSITION | MF_SEPARATOR, NULL, NULL) &&
-                    (altered ? InsertMenu(hmenu, mPos, MF_BYPOSITION | MF_GRAYED, 0, CZResourceString::GetString(IDS_DISKMAP_SHELL_ALTERED))
+                    SalInsertMenuU8(hmenu, mPos++, MF_BYPOSITION | (canZoomIn ? MF_ENABLED : MF_GRAYED), IDM_ZOOMIN, CZResourceString::GetString(IDS_DISKMAP_SHELL_ZOOMIN)) &&
+                    SalInsertMenuU8(hmenu, mPos++, MF_BYPOSITION | (canZoomOut ? MF_ENABLED : MF_GRAYED), IDM_ZOOMOUT, CZResourceString::GetString(IDS_DISKMAP_SHELL_ZOOMOUT)) &&
+                    SalInsertMenuU8(hmenu, mPos++, MF_BYPOSITION | MF_SEPARATOR, NULL, NULL) &&
+                    (altered ? SalInsertMenuU8(hmenu, mPos, MF_BYPOSITION | MF_GRAYED, 0, CZResourceString::GetString(IDS_DISKMAP_SHELL_ALTERED))
                              : SUCCEEDED(this->_pcm->QueryContextMenu(hmenu, mPos, SCRATCH_QCM_FIRST, SCRATCH_QCM_LAST, qcmFlags))))
                 {
 #ifdef SALAMANDER
@@ -569,11 +569,11 @@ MENU_TEMPLATE_ITEM DirMenu[] =
   {MNTT_PE, 0
 };
 */
-                    InsertMenu(hmenu, mPos++, MF_BYPOSITION | (canOpen ? MF_ENABLED : MF_GRAYED), IDM_OPEN, CZResourceString::GetString(IDS_DISKMAP_SHELL_DIROPEN)) &&
+                    SalInsertMenuU8(hmenu, mPos++, MF_BYPOSITION | (canOpen ? MF_ENABLED : MF_GRAYED), IDM_OPEN, CZResourceString::GetString(IDS_DISKMAP_SHELL_DIROPEN)) &&
 #endif
-                    InsertMenu(hmenu, mPos++, MF_BYPOSITION | (canGoto ? MF_ENABLED : MF_GRAYED), IDM_GOTO, CZResourceString::GetString(IDS_DISKMAP_SHELL_DIRCHANGE)) &&
-                    InsertMenu(hmenu, mPos++, MF_BYPOSITION | MF_SEPARATOR, NULL, NULL) &&
-                    (altered ? InsertMenu(hmenu, mPos, MF_BYPOSITION | MF_GRAYED, 0, CZResourceString::GetString(IDS_DISKMAP_SHELL_ALTERED))
+                    SalInsertMenuU8(hmenu, mPos++, MF_BYPOSITION | (canGoto ? MF_ENABLED : MF_GRAYED), IDM_GOTO, CZResourceString::GetString(IDS_DISKMAP_SHELL_DIRCHANGE)) &&
+                    SalInsertMenuU8(hmenu, mPos++, MF_BYPOSITION | MF_SEPARATOR, NULL, NULL) &&
+                    (altered ? SalInsertMenuU8(hmenu, mPos, MF_BYPOSITION | MF_GRAYED, 0, CZResourceString::GetString(IDS_DISKMAP_SHELL_ALTERED))
                              : SUCCEEDED(this->_pcm->QueryContextMenu(hmenu, mPos, SCRATCH_QCM_FIRST, SCRATCH_QCM_LAST, qcmFlags))))
                 {
 #ifdef SALAMANDER

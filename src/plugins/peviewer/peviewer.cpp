@@ -61,11 +61,6 @@ BOOL WINAPI DllMain(HINSTANCE hinstDLL, DWORD fdwReason, LPVOID lpvReserved)
 // LoadStr
 //
 
-LPTSTR LoadStr(int resID)
-{
-    return SalGeneral->LoadStr(HLanguage, resID);
-}
-
 // feature 130: the text as UTF-8, for a sentence that holds a file name (UTF-8)
 const char* LoadStrU8(int resID)
 {
@@ -97,7 +92,7 @@ CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbs
     // This plugin is built for the current Salamander version and newer - perform a check.
     if (salamander->GetVersion() < LAST_VERSION_OF_SALAMANDER)
     { // reject older versions
-        MessageBox(salamander->GetParentWindow(),
+        SalWinMessageBoxU8(salamander->GetParentWindow(),
                    REQUIRE_LAST_VERSION_OF_SALAMANDER,
                    _T("Portable Executable Viewer") /* do not translate! */, MB_OK | MB_ICONERROR);
         return NULL;
@@ -119,11 +114,11 @@ CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbs
     SetupWinLibTheme(SalGeneral); // feature 049: dark theme for WinLib dialogs
 
     // Set the basic plugin information.
-    salamander->SetBasicPluginData(LoadStr(IDS_PLUGIN_NAME),
+    salamander->SetBasicPluginData(LoadStrU8(IDS_PLUGIN_NAME),
                                    FUNCTION_CONFIGURATION | FUNCTION_LOADSAVECONFIGURATION | FUNCTION_VIEWER,
                                    VERSINFO_VERSION_NO_PLATFORM,
                                    VERSINFO_COPYRIGHT,
-                                   LoadStr(IDS_PLUGIN_DESCRIPTION),
+                                   LoadStrU8(IDS_PLUGIN_DESCRIPTION),
                                    "PEVIEWER");
 
     salamander->SetPluginHomePageURL("www.tandemcommander.org");
@@ -145,10 +140,10 @@ void CPluginInterface::About(HWND parent)
     _sntprintf(buf, 1000,
                _T("%s ") VERSINFO_VERSION _T("\n\n") VERSINFO_COPYRIGHT _T("\n\n")
                _T("%s"),
-               LoadStr(IDS_PLUGIN_NAME),
-               LoadStr(IDS_PLUGIN_DESCRIPTION));
+               LoadStrU8(IDS_PLUGIN_NAME),
+               LoadStrU8(IDS_PLUGIN_DESCRIPTION));
     buf[999] = 0;
-    SalGeneral->SalMessageBox(parent, buf, LoadStr(IDS_ABOUT), MB_OK | MB_ICONINFORMATION);
+    SalGeneral->SalMessageBox(parent, buf, LoadStrU8(IDS_ABOUT), MB_OK | MB_ICONINFORMATION);
 }
 
 BOOL CPluginInterface::Release(HWND parent, BOOL force)
@@ -314,7 +309,7 @@ BOOL MapFileToMemory(LPCTSTR name, HANDLE& hFile, HANDLE& hFileMapping,
             buff[_countof(buff) - 1] = 0;
             SplU8TrimTornTail(buff);
             SalGeneral->SalMessageBox(SalGeneral->GetMsgBoxParent(), buff,
-                                      LoadStr(IDS_PLUGIN_NAME), MB_OK | MB_ICONEXCLAMATION);
+                                      LoadStrU8(IDS_PLUGIN_NAME), MB_OK | MB_ICONEXCLAMATION);
         }
         return FALSE;
     }
@@ -329,7 +324,7 @@ BOOL MapFileToMemory(LPCTSTR name, HANDLE& hFile, HANDLE& hFileMapping,
             buff[_countof(buff) - 1] = 0;
             SplU8TrimTornTail(buff);
             SalGeneral->SalMessageBox(SalGeneral->GetMsgBoxParent(), buff,
-                                      LoadStr(IDS_PLUGIN_NAME), MB_OK | MB_ICONEXCLAMATION);
+                                      LoadStrU8(IDS_PLUGIN_NAME), MB_OK | MB_ICONEXCLAMATION);
         }
         CloseHandle(hFile);
         return FALSE;
@@ -345,7 +340,7 @@ BOOL MapFileToMemory(LPCTSTR name, HANDLE& hFile, HANDLE& hFileMapping,
             buff[_countof(buff) - 1] = 0;
             SplU8TrimTornTail(buff);
             SalGeneral->SalMessageBox(SalGeneral->GetMsgBoxParent(), buff,
-                                      LoadStr(IDS_PLUGIN_NAME), MB_OK | MB_ICONEXCLAMATION);
+                                      LoadStrU8(IDS_PLUGIN_NAME), MB_OK | MB_ICONEXCLAMATION);
         }
         CloseHandle(hFile);
         return FALSE;
@@ -361,7 +356,7 @@ BOOL MapFileToMemory(LPCTSTR name, HANDLE& hFile, HANDLE& hFileMapping,
             buff[_countof(buff) - 1] = 0;
             SplU8TrimTornTail(buff);
             SalGeneral->SalMessageBox(SalGeneral->GetMsgBoxParent(), buff,
-                                      LoadStr(IDS_PLUGIN_NAME), MB_OK | MB_ICONEXCLAMATION);
+                                      LoadStrU8(IDS_PLUGIN_NAME), MB_OK | MB_ICONEXCLAMATION);
         }
         CloseHandle(hFileMapping);
         CloseHandle(hFile);
@@ -425,8 +420,8 @@ BOOL CPluginInterfaceForViewer::ViewFile(LPCTSTR name, int left, int top, int wi
                 DeleteFileW(wTempFileName); // SalGetTempFileName created the file
             free(wTempFileName);
             SetCursor(hOldCur);
-            SalGeneral->SalMessageBox(SalGeneral->GetMsgBoxParent(), LoadStr(IDS_ERR_TMP),
-                                      LoadStr(IDS_PLUGIN_NAME), MB_OK | MB_ICONEXCLAMATION);
+            SalGeneral->SalMessageBox(SalGeneral->GetMsgBoxParent(), LoadStrU8(IDS_ERR_TMP),
+                                      LoadStrU8(IDS_PLUGIN_NAME), MB_OK | MB_ICONEXCLAMATION);
             UnmapFileFromMemory(hFile, hFileMapping, lpFileBase);
             return TRUE;
         }
@@ -435,10 +430,10 @@ BOOL CPluginInterfaceForViewer::ViewFile(LPCTSTR name, int left, int top, int wi
         {
             TCHAR buff[2000];
             SetCursor(hOldCur);
-            _sntprintf(buff, _countof(buff), LoadStr(IDS_EXCEPTION), name);
+            _sntprintf(buff, _countof(buff), LoadStrU8(IDS_EXCEPTION), name);
             buff[_countof(buff) - 1] = 0;
             SalGeneral->SalMessageBox(SalGeneral->GetMsgBoxParent(), buff,
-                                      LoadStr(IDS_PLUGIN_NAME), MB_OK | MB_ICONEXCLAMATION);
+                                      LoadStrU8(IDS_PLUGIN_NAME), MB_OK | MB_ICONEXCLAMATION);
             SetCursor(LoadCursor(NULL, IDC_WAIT));
         }
         fclose(outStream);
@@ -463,8 +458,8 @@ BOOL CPluginInterfaceForViewer::ViewFile(LPCTSTR name, int left, int top, int wi
     else
     {
         SetCursor(hOldCur);
-        SalGeneral->SalMessageBox(SalGeneral->GetMsgBoxParent(), LoadStr(IDS_ERR_TMP),
-                                  LoadStr(IDS_PLUGIN_NAME), MB_OK | MB_ICONEXCLAMATION);
+        SalGeneral->SalMessageBox(SalGeneral->GetMsgBoxParent(), LoadStrU8(IDS_ERR_TMP),
+                                  LoadStrU8(IDS_PLUGIN_NAME), MB_OK | MB_ICONEXCLAMATION);
     }
 
     // Unmap the file from memory.

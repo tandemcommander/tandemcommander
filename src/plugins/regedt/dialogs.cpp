@@ -437,7 +437,7 @@ void CNewKeyDialog::Validate(CTransferInfoEx& ti)
     ti.EditLineW(IDE_NAME, buf, MAX_FULL_KEYNAME);
     if (wcslen(buf) == 0)
     {
-        SG->SalMessageBox(HWindow, LoadStr(IDS_EMPTY), LoadStr(IDS_ERROR), MB_ICONERROR);
+        SG->SalMessageBox(HWindow, LoadStrU8(IDS_EMPTY), LoadStrU8(IDS_ERROR), MB_ICONERROR);
         ti.ErrorOn(IDE_NAME);
     }
 }
@@ -482,7 +482,7 @@ void CNewValDialog::Transfer(CTransferInfoEx& ti)
             if (DlgType == vdtNewValDialog && tt->CanCreate ||
                 DlgType == vdtEditValDialog && tt->CanEdit)
             {
-                int ret = (int)SendMessage(combo, CB_ADDSTRING, 0, (LPARAM)tt->Text);
+                int ret = (int)SalSendTextU8(combo, CB_ADDSTRING, 0, tt->Text);
                 if (ret != CB_ERR)
                 {
                     SendMessage(combo, CB_SETITEMDATA, ret, (LPARAM)tt->Type);
@@ -597,7 +597,7 @@ void CEditValDialog::Transfer(CTransferInfoEx& ti)
             if (*Type == REG_DWORD_BIG_ENDIAN)
                 d = d >> 24 | (d & 0x00FF0000) >> 8 | (d & 0x0000FF00) << 8 | (d & 0x000000FF) << 24;
             _ui64toa(d, buffer, 16);
-            SendMessage(dataHWnd, WM_SETTEXT, 0, (LPARAM)buffer);
+            SalSendTextU8(dataHWnd, WM_SETTEXT, 0, buffer);
         }
 
         SetFocus(GetDlgItem(HWindow, IDE_DATA));
@@ -758,7 +758,7 @@ CEditValDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     if (*Type == REG_QWORD)
                         max *= 2;
                     if (success)
-                        SendMessage(dataHWnd, WM_SETTEXT, 0, (LPARAM)buffer);
+                        SalSendTextU8(dataHWnd, WM_SETTEXT, 0, buffer);
                     SendMessageW(dataHWnd, EM_LIMITTEXT, max, 0);
                 }
                 else
@@ -1101,7 +1101,7 @@ CConfigDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 }
                 else if (cmd == 30)
                 {
-                    SendDlgItemMessage(HWindow, IDE_COMMAND, EM_REPLACESEL, TRUE, (LPARAM) "$[]");
+                    SalSendDlgItemTextU8(HWindow, IDE_COMMAND, EM_REPLACESEL, TRUE, "$[]");
                 }
                 else
                 {
@@ -1110,7 +1110,7 @@ CConfigDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     {
                         char var[100];
                         sprintf(var, "$(%s)", ExpCommandVariables[cmd - 2].Name);
-                        SendDlgItemMessage(HWindow, IDE_COMMAND, EM_REPLACESEL, TRUE, (LPARAM)var);
+                        SalSendDlgItemTextU8(HWindow, IDE_COMMAND, EM_REPLACESEL, TRUE, var);
                     }
                 }
             }
@@ -1178,7 +1178,7 @@ CConfigDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             {
                 if (cmd == 30)
                 {
-                    SendDlgItemMessage(HWindow, IDE_ARGUMENTS, EM_REPLACESEL, TRUE, (LPARAM) "$[]");
+                    SalSendDlgItemTextU8(HWindow, IDE_ARGUMENTS, EM_REPLACESEL, TRUE, "$[]");
                 }
                 else
                 {
@@ -1187,7 +1187,7 @@ CConfigDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     {
                         char var[100];
                         sprintf(var, "$(%s)", ExpArgumentsVariables[cmd - 1].Name);
-                        SendDlgItemMessage(HWindow, IDE_ARGUMENTS, EM_REPLACESEL, TRUE, (LPARAM)var);
+                        SalSendDlgItemTextU8(HWindow, IDE_ARGUMENTS, EM_REPLACESEL, TRUE, var);
                     }
                 }
             }
@@ -1230,7 +1230,7 @@ CConfigDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             {
                 if (cmd == 30)
                 {
-                    SendDlgItemMessage(HWindow, IDE_INITDIR, EM_REPLACESEL, TRUE, (LPARAM) "$[]");
+                    SalSendDlgItemTextU8(HWindow, IDE_INITDIR, EM_REPLACESEL, TRUE, "$[]");
                 }
                 else
                 {
@@ -1239,7 +1239,7 @@ CConfigDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     {
                         char var[100];
                         sprintf(var, "$(%s)", ExpInitDirVariables[cmd - 1].Name);
-                        SendDlgItemMessage(HWindow, IDE_INITDIR, EM_REPLACESEL, TRUE, (LPARAM)var);
+                        SalSendDlgItemTextU8(HWindow, IDE_INITDIR, EM_REPLACESEL, TRUE, var);
                     }
                 }
             }
@@ -1267,7 +1267,7 @@ void CExportDialog::Validate(CTransferInfoEx& ti)
     ti.EditLineW(IDE_NAME, buffer, MAX_FULL_KEYNAME);
     if (wcslen(buffer) == 0)
     {
-        SG->SalMessageBox(HWindow, LoadStr(IDS_EMPTY), LoadStr(IDS_ERROR), MB_ICONERROR);
+        SG->SalMessageBox(HWindow, LoadStrU8(IDS_EMPTY), LoadStrU8(IDS_ERROR), MB_ICONERROR);
         ti.ErrorOn(IDE_NAME);
     }
 
@@ -1275,7 +1275,7 @@ void CExportDialog::Validate(CTransferInfoEx& ti)
     ti.EditLine(IDE_FILE, buffer2, REGEDT_PATH_U8);
     if (strlen(buffer2) == 0)
     {
-        SG->SalMessageBox(HWindow, LoadStr(IDS_EMPTY), LoadStr(IDS_ERROR), MB_ICONERROR);
+        SG->SalMessageBox(HWindow, LoadStrU8(IDS_EMPTY), LoadStrU8(IDS_ERROR), MB_ICONERROR);
         ti.ErrorOn(IDE_FILE);
     }
 }

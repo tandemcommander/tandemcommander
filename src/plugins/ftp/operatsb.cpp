@@ -627,8 +627,8 @@ void CFTPWorker::HandleEventInWorkingState5(CFTPWorkerEvent event, BOOL& sendQui
                     if (Oper->GetResumeIsNotSupported() || // APPE is not implemented on this server
                         curItem->AsciiTransferMode)        // we cannot do resume in ASCII transfer mode (server implementations are too chaotic with CRLF conversions), better not write without verification,
                     {                                      // so perform overwrite immediately
-                        Logs.LogMessage(LogUID, LoadStr(IDS_LOGMSGUPLRESUMENOTSUP), -1, TRUE);
-                        Logs.LogMessage(LogUID, LoadStr(IDS_LOGMSGOVERWRTGTFILE), -1, TRUE);
+                        Logs.LogMessage(LogUID, LoadStrU8(IDS_LOGMSGUPLRESUMENOTSUP), -1, TRUE);
+                        Logs.LogMessage(LogUID, LoadStrU8(IDS_LOGMSGOVERWRTGTFILE), -1, TRUE);
                         UploadType = utOverwriteFile;
                         SubState = fwssWorkUploadFileSetTgtPath;
                         nextLoop = TRUE;
@@ -885,10 +885,10 @@ void CFTPWorker::HandleEventInWorkingState5(CFTPWorkerEvent event, BOOL& sendQui
                                 {
                                     if (CQuadWord().SetUI64(size) > OpenedInFileSize)
                                     { // the target file is larger than the source file; resume cannot be performed
-                                        Logs.LogMessage(LogUID, LoadStr(IDS_LOGMSGUNABLETORESUME2), -1, TRUE);
+                                        Logs.LogMessage(LogUID, LoadStrU8(IDS_LOGMSGUNABLETORESUME2), -1, TRUE);
                                         if (UploadType == utResumeOrOverwriteFile) // perform overwrite
                                         {
-                                            Logs.LogMessage(LogUID, LoadStr(IDS_LOGMSGOVERWRTGTFILE), -1, TRUE);
+                                            Logs.LogMessage(LogUID, LoadStrU8(IDS_LOGMSGOVERWRTGTFILE), -1, TRUE);
                                             UploadType = utOverwriteFile;
                                             SubState = fwssWorkUploadLockFile;
                                             nextLoop = TRUE;
@@ -912,7 +912,7 @@ void CFTPWorker::HandleEventInWorkingState5(CFTPWorkerEvent event, BOOL& sendQui
                                         }
                                         else // perform overwrite because the target file is too small for resume
                                         {
-                                            Logs.LogMessage(LogUID, LoadStr(IDS_LOGMSGRESUMEUSELESS), -1, TRUE);
+                                            Logs.LogMessage(LogUID, LoadStrU8(IDS_LOGMSGRESUMEUSELESS), -1, TRUE);
                                             UploadType = utOverwriteFile;
                                         }
                                         nextLoop = TRUE;
@@ -1062,10 +1062,10 @@ void CFTPWorker::HandleEventInWorkingState5(CFTPWorkerEvent event, BOOL& sendQui
                             {
                                 if (existingItem->ByteSize > OpenedInFileSize)
                                 { // the target file is larger than the source file; resume cannot be performed
-                                    Logs.LogMessage(LogUID, LoadStr(IDS_LOGMSGUNABLETORESUME2), -1, TRUE);
+                                    Logs.LogMessage(LogUID, LoadStrU8(IDS_LOGMSGUNABLETORESUME2), -1, TRUE);
                                     if (UploadType == utResumeOrOverwriteFile) // perform overwrite
                                     {
-                                        Logs.LogMessage(LogUID, LoadStr(IDS_LOGMSGOVERWRTGTFILE), -1, TRUE);
+                                        Logs.LogMessage(LogUID, LoadStrU8(IDS_LOGMSGOVERWRTGTFILE), -1, TRUE);
                                         UploadType = utOverwriteFile;
                                         SubState = fwssWorkUploadDelForOverwrite;
                                         nextLoop = TRUE;
@@ -1089,7 +1089,7 @@ void CFTPWorker::HandleEventInWorkingState5(CFTPWorkerEvent event, BOOL& sendQui
                                     }
                                     else // perform overwrite because the target file is too small for resume
                                     {
-                                        Logs.LogMessage(LogUID, LoadStr(IDS_LOGMSGRESUMEUSELESS), -1, TRUE);
+                                        Logs.LogMessage(LogUID, LoadStrU8(IDS_LOGMSGRESUMEUSELESS), -1, TRUE);
                                         UploadType = utOverwriteFile;
                                     }
                                     nextLoop = TRUE;
@@ -1107,10 +1107,10 @@ void CFTPWorker::HandleEventInWorkingState5(CFTPWorkerEvent event, BOOL& sendQui
                                 }
                                 else // the target file size in bytes cannot be determined (neither from the listing nor via the SIZE command)
                                 {
-                                    Logs.LogMessage(LogUID, LoadStr(IDS_LOGMSGUPLUNABLETOGETSIZE), -1, TRUE);
+                                    Logs.LogMessage(LogUID, LoadStrU8(IDS_LOGMSGUPLUNABLETOGETSIZE), -1, TRUE);
                                     if (UploadType == utResumeOrOverwriteFile) // perform overwrite
                                     {
-                                        Logs.LogMessage(LogUID, LoadStr(IDS_LOGMSGOVERWRTGTFILE), -1, TRUE);
+                                        Logs.LogMessage(LogUID, LoadStrU8(IDS_LOGMSGOVERWRTGTFILE), -1, TRUE);
                                         UploadType = utOverwriteFile;
                                         SubState = fwssWorkUploadDelForOverwrite;
                                         nextLoop = TRUE;
@@ -1446,7 +1446,7 @@ void CFTPWorker::HandleEventInWorkingState5(CFTPWorkerEvent event, BOOL& sendQui
                     else // passive mode is not supported; try the active mode
                     {
                         Oper->SetUsePassiveMode(FALSE);
-                        Logs.LogMessage(LogUID, LoadStr(IDS_LOGMSGPASVNOTSUPPORTED), -1);
+                        Logs.LogMessage(LogUID, LoadStrU8(IDS_LOGMSGPASVNOTSUPPORTED), -1);
 
                         if (ShouldStop)
                         {
@@ -1563,11 +1563,11 @@ void CFTPWorker::HandleEventInWorkingState5(CFTPWorkerEvent event, BOOL& sendQui
                             while (s > errBuf && (*(s - 1) == '\n' || *(s - 1) == '\r'))
                                 s--;
                             *s = 0; // trim newline characters from the error text
-                            _snprintf_s(ErrorDescr, _TRUNCATE, LoadStr(IDS_PROXYERRUNABLETOCON2), errBuf);
+                            _snprintf_s(ErrorDescr, _TRUNCATE, LoadStrU8(IDS_PROXYERRUNABLETOCON2), errBuf);
                         }
                         else
-                            _snprintf_s(ErrorDescr, _TRUNCATE, LoadStr(IDS_PROXYERRUNABLETOCON));
-                        _snprintf_s(errBuf, 50 + FTP_MAX_PATH, _TRUNCATE, LoadStr(IDS_LOGMSGDATCONERROR), ErrorDescr);
+                            _snprintf_s(ErrorDescr, _TRUNCATE, LoadStrU8(IDS_PROXYERRUNABLETOCON));
+                        _snprintf_s(errBuf, 50 + FTP_MAX_PATH, _TRUNCATE, LoadStrU8(IDS_LOGMSGDATCONERROR), ErrorDescr);
                         lstrcpyn(ErrorDescr, errBuf, FTPWORKER_ERRDESCR_BUFSIZE); // we want the error text to contain "data con. err.:"
                         CorrectErrorDescr();
 
@@ -1660,7 +1660,7 @@ void CFTPWorker::HandleEventInWorkingState5(CFTPWorkerEvent event, BOOL& sendQui
 
                                 // prepare the error (timeout) text in 'ErrorDescr'
                                 if (errBuf[0] == 0)
-                                    lstrcpyn(ErrorDescr, LoadStr(IDS_PROXYERROPENACTDATA), FTPWORKER_ERRDESCR_BUFSIZE);
+                                    lstrcpyn(ErrorDescr, LoadStrU8(IDS_PROXYERROPENACTDATA), FTPWORKER_ERRDESCR_BUFSIZE);
                                 else
                                 {
                                     // feature 134: the proxy error text is UTF-8 (it may hold the host name) -
@@ -1697,7 +1697,7 @@ void CFTPWorker::HandleEventInWorkingState5(CFTPWorkerEvent event, BOOL& sendQui
                             WorkerDataConState = wdcsDoesNotExist;
                         }
                         if (errBuf[0] == 0)
-                            lstrcpyn(ErrorDescr, LoadStr(IDS_PREPACTDATACONTIMEOUT), FTPWORKER_ERRDESCR_BUFSIZE);
+                            lstrcpyn(ErrorDescr, LoadStrU8(IDS_PREPACTDATACONTIMEOUT), FTPWORKER_ERRDESCR_BUFSIZE);
                         else
                         {
                             char prxErrU8[3 * FTP_ERRTEXT_SIZE]; // feature 134: UTF-8 as a whole, see above
@@ -2063,11 +2063,11 @@ void CFTPWorker::HandleEventInWorkingState5(CFTPWorkerEvent event, BOOL& sendQui
                                                     FTP_DIGIT_2(replyCode) == FTP_D2_SYNTAX && // the server does not support APPE, e.g. "500 command not understood"
                                                     dataSSLErrorOccured == SSLCONERR_NOERROR)
                                                 {
-                                                    Logs.LogMessage(LogUID, LoadStr(IDS_LOGMSGRESUMENOTSUP), -1, TRUE);
+                                                    Logs.LogMessage(LogUID, LoadStrU8(IDS_LOGMSGRESUMENOTSUP), -1, TRUE);
                                                     Oper->SetResumeIsNotSupported(TRUE);       // do not try APPE again (unless after Retry or Solve Error, where this is reset)
                                                     if (UploadType == utResumeOrOverwriteFile) // perform overwrite
                                                     {
-                                                        Logs.LogMessage(LogUID, LoadStr(IDS_LOGMSGOVERWRTGTFILE), -1, TRUE);
+                                                        Logs.LogMessage(LogUID, LoadStrU8(IDS_LOGMSGOVERWRTGTFILE), -1, TRUE);
                                                         canClearForceAction = FALSE;
                                                         Queue->UpdateForceAction(CurItem, fqiaOverwrite);
                                                         Queue->UpdateItemState(CurItem, sqisWaiting, ITEMPR_OK, NO_ERROR, NULL, Oper); // at least this worker will look for new work, so some worker will take care of this item (no need to post "new work available")
@@ -2083,8 +2083,8 @@ void CFTPWorker::HandleEventInWorkingState5(CFTPWorkerEvent event, BOOL& sendQui
                                                     if (ResumingFileOnServer && UploadType == utResumeOrOverwriteFile && // resume failed, try overwriting instead
                                                         dataSSLErrorOccured == SSLCONERR_NOERROR)
                                                     {
-                                                        Logs.LogMessage(LogUID, LoadStr(IDS_LOGMSGUPLRESUMEERR), -1, TRUE);
-                                                        Logs.LogMessage(LogUID, LoadStr(IDS_LOGMSGOVERWRTGTFILE), -1, TRUE);
+                                                        Logs.LogMessage(LogUID, LoadStrU8(IDS_LOGMSGUPLRESUMEERR), -1, TRUE);
+                                                        Logs.LogMessage(LogUID, LoadStrU8(IDS_LOGMSGOVERWRTGTFILE), -1, TRUE);
                                                         canClearForceAction = FALSE;
                                                         Queue->UpdateForceAction(CurItem, fqiaOverwrite);
                                                         Queue->UpdateItemState(CurItem, sqisWaiting, ITEMPR_OK, NO_ERROR, NULL, Oper); // at least this worker will look for new work, so some worker will take care of this item (no need to post "new work available")
@@ -2092,7 +2092,7 @@ void CFTPWorker::HandleEventInWorkingState5(CFTPWorkerEvent event, BOOL& sendQui
                                                     else
                                                     {
                                                         if (dataSSLErrorOccured != SSLCONERR_NOERROR)
-                                                            lstrcpyn(errText, LoadStr(IDS_ERRDATACONSSLCONNECTERROR), FTP_REPLYTEXT_SIZE);
+                                                            lstrcpyn(errText, LoadStrU8(IDS_ERRDATACONSSLCONNECTERROR), FTP_REPLYTEXT_SIZE);
                                                         else
                                                         {
                                                             errText[0] = 0;
@@ -2169,7 +2169,7 @@ void CFTPWorker::HandleEventInWorkingState5(CFTPWorkerEvent event, BOOL& sendQui
                     {
                         if (DataConAllDataTransferred && CommandReplyTimeout)
                         { // we successfully sent all data and the server did not respond => the file is 99.9% uploaded and only the control connection is stuck (happens during uploads/downloads longer than 1.5 hours)
-                            Logs.LogMessage(LogUID, LoadStr(IDS_LOGMSGUPLNOTCONFIRMED), -1, TRUE);
+                            Logs.LogMessage(LogUID, LoadStrU8(IDS_LOGMSGUPLNOTCONFIRMED), -1, TRUE);
                             Queue->UpdateTextFileSizes(curItem, OpenedInFileSizeWithCRLF_EOLs, OpenedInFileNumberOfEOLs);
                             Queue->UpdateForceAction(CurItem, fqiaUploadTestIfFinished);
                         }

@@ -300,13 +300,12 @@ BOOL CPackDialog::OnInit(WPARAM wParam, LPARAM lParam)
 {
     CALL_STACK_MESSAGE3("CPackDialog::OnInit(0x%IX, 0x%IX)", wParam, lParam);
     int i;
-    char buf[MAX_VOL_STR + 4];
+    char buf[MAX_VOL_STR + 50]; // a size and its translated unit (UTF-8)
 
     SubClassStatic(IDC_ARCHIVE, true);
     SubClassComboBox(IDC_VOLSIZE, true);
 
-    if ((DecimalSeparatorLen = GetLocaleInfo(LOCALE_USER_DEFAULT, LOCALE_SDECIMAL, DecimalSeparator, 5)) == 0 ||
-        DecimalSeparatorLen > 5)
+    if ((DecimalSeparatorLen = SalGetLocaleInfoU8(LOCALE_USER_DEFAULT, LOCALE_SDECIMAL, DecimalSeparator, _countof(DecimalSeparator))) == 0)
     {
         strcpy(DecimalSeparator, ".");
         DecimalSeparatorLen = 1;
@@ -317,14 +316,14 @@ BOOL CPackDialog::OnInit(WPARAM wParam, LPARAM lParam)
         DecimalSeparator[DecimalSeparatorLen] = 0; // make sure there is a zero terminator at the end
     }
 
-    SendDlgItemMessage(Dlg, IDC_UNITS, CB_ADDSTRING, 0, (LPARAM)LoadStr(IDS_SIZE_KB));
-    SendDlgItemMessage(Dlg, IDC_UNITS, CB_ADDSTRING, 0, (LPARAM)LoadStr(IDS_SIZE_MB));
+    SalSendDlgItemTextU8(Dlg, IDC_UNITS, CB_ADDSTRING, 0, LoadStrU8(IDS_SIZE_KB));
+    SalSendDlgItemTextU8(Dlg, IDC_UNITS, CB_ADDSTRING, 0, LoadStrU8(IDS_SIZE_MB));
     for (i = 0; i < 5 && Config->VolSizeCache[i][0] != 0; i++)
     {
-        sprintf(buf, "%s %s", Config->VolSizeCache[i], LoadStr(Config->VolSizeUnits[i] == 0 ? IDS_SIZE_KB : IDS_SIZE_MB));
-        SendDlgItemMessage(Dlg, IDC_VOLSIZE, CB_ADDSTRING, 0, (LPARAM)buf);
+        sprintf(buf, "%s %s", Config->VolSizeCache[i], LoadStrU8(Config->VolSizeUnits[i] == 0 ? IDS_SIZE_KB : IDS_SIZE_MB));
+        SalSendDlgItemTextU8(Dlg, IDC_VOLSIZE, CB_ADDSTRING, 0, buf);
     }
-    SendDlgItemMessage(Dlg, IDC_VOLSIZE, CB_ADDSTRING, 0, (LPARAM)LoadStr(IDS_AUTO));
+    SalSendDlgItemTextU8(Dlg, IDC_VOLSIZE, CB_ADDSTRING, 0, LoadStrU8(IDS_AUTO));
 
     SendDlgItemMessage(Dlg, IDC_VOLSIZE, CB_LIMITTEXT, MAX_VOL_STR - 1, 0);
     SendDlgItemMessage(Dlg, IDC_PASSWORD1, EM_SETLIMITTEXT, MAX_PASSWORD - 1, 0);
@@ -342,7 +341,7 @@ BOOL CPackDialog::OnInit(WPARAM wParam, LPARAM lParam)
 
     if (Config->LastUsedAuto)
     {
-        SendDlgItemMessage(Dlg, IDC_VOLSIZE, CB_SELECTSTRING, -1, (LPARAM)LoadStr(IDS_AUTO));
+        SalSendDlgItemTextU8(Dlg, IDC_VOLSIZE, CB_SELECTSTRING, -1, LoadStrU8(IDS_AUTO));
         SendDlgItemMessage(Dlg, IDC_UNITS, CB_SETCURSEL, 0, 0);
     }
     else
@@ -383,7 +382,7 @@ BOOL CPackDialog::OnMultiVol(WORD wNotifyCode, WORD wID, HWND hwndCtl)
                 InvalidateRect(GetDlgItem(Dlg, IDC_ARCHIVE), NULL, TRUE);
                 UpdateWindow(GetDlgItem(Dlg, IDC_ARCHIVE));
             }
-            SetWindowText(Dlg, LoadStr(IDS_CREAETARCH));
+            SalSetWindowTextU8(Dlg, LoadStrU8(IDS_CREAETARCH));
         }
         else
         {
@@ -399,7 +398,7 @@ BOOL CPackDialog::OnMultiVol(WORD wNotifyCode, WORD wID, HWND hwndCtl)
             if ((Flags & PD_NEWARCHIVE) == 0 &&
                 SendDlgItemMessage(Dlg, IDC_SELFEXTR, BM_GETCHECK, 0, 0) == BST_UNCHECKED)
             {
-                SetWindowText(Dlg, LoadStr(IDS_ADDTOARCHIVE));
+                SalSetWindowTextU8(Dlg, LoadStrU8(IDS_ADDTOARCHIVE));
             }
         }
         return TRUE;
@@ -460,7 +459,7 @@ BOOL CPackDialog::OnSelfExtr(WORD wNotifyCode, WORD wID, HWND hwndCtl)
                 free(ext);
             InvalidateRect(GetDlgItem(Dlg, IDC_ARCHIVE), NULL, TRUE);
             UpdateWindow(GetDlgItem(Dlg, IDC_ARCHIVE));
-            SetWindowText(Dlg, LoadStr(IDS_CREAETARCH));
+            SalSetWindowTextU8(Dlg, LoadStrU8(IDS_CREAETARCH));
         }
         else
         {
@@ -485,7 +484,7 @@ BOOL CPackDialog::OnSelfExtr(WORD wNotifyCode, WORD wID, HWND hwndCtl)
             if ((Flags & PD_NEWARCHIVE) == 0 &&
                 SendDlgItemMessage(Dlg, IDC_MULTIVOL, BM_GETCHECK, 0, 0) == BST_UNCHECKED)
             {
-                SetWindowText(Dlg, LoadStr(IDS_ADDTOARCHIVE));
+                SalSetWindowTextU8(Dlg, LoadStrU8(IDS_ADDTOARCHIVE));
             }
         }
         return TRUE;
@@ -520,7 +519,7 @@ BOOL CPackDialog::SetVolSize(WPARAM wParam, LPARAM lParam)
     CALL_STACK_MESSAGE3("CPackDialog::SetVolSize(0x%IX, 0x%IX)", wParam, lParam);
     TCHAR buf[32];
     _stprintf(buf, _T("%Iu"), wParam);
-    SendDlgItemMessage(Dlg, IDC_VOLSIZE, WM_SETTEXT, 0, (LPARAM)buf);
+    SalSendDlgItemTextU8(Dlg, IDC_VOLSIZE, WM_SETTEXT, 0, buf);
     SendDlgItemMessage(Dlg, IDC_VOLSIZE, CB_SETEDITSEL, 0, MAKELPARAM((0), (-1)));
     return FALSE;
 }
@@ -591,26 +590,26 @@ BOOL CPackDialog::OnOK(WORD wNotifyCode, WORD wID, HWND hwndCtl)
     {
         if (Config->Level < 1)
         {
-            SalamanderGeneral->SalMessageBox(Dlg, LoadStr(IDS_MULTISTORED), LoadStr(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
+            SalamanderGeneral->SalMessageBox(Dlg, LoadStrU8(IDS_MULTISTORED), LoadStrU8(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
             return TRUE;
         }
 
         bool mb = SendDlgItemMessage(Dlg, IDC_UNITS, CB_GETCURSEL, 0, 0) == 1;
         bool ok = false;
         CQuadWord size;
-        char volSize[MAX_VOL_STR];
+        char volSize[3 * MAX_VOL_STR]; // UTF-8: it is compared with the text of the program
 
         PackOptions->Action |= PA_MULTIVOL;
 
         // feature 465: whole and terminated; a text that does not fit is not a size
         BOOL volSizeWhole;
-        SalGetDlgItemTextCp(Dlg, IDC_VOLSIZE, volSize, MAX_VOL_STR, &volSizeWhole);
+        SplGetWindowTextU8(GetDlgItem(Dlg, IDC_VOLSIZE), volSize, sizeof(volSize), &volSizeWhole);
         if (!volSizeWhole)
             *volSize = 0;
         char* sour = volSize;
         while (*sour && *sour == ' ')
             sour++;
-        const char* a = LoadStr(IDS_AUTO);
+        const char* a = LoadStrU8(IDS_AUTO);
         if (!_strnicmp(sour, a, lstrlen(a)))
         {
             PackOptions->VolumeSize = -1;
@@ -639,7 +638,7 @@ BOOL CPackDialog::OnOK(WORD wNotifyCode, WORD wID, HWND hwndCtl)
         }
         if (!ok)
         {
-            SalamanderGeneral->SalMessageBox(Dlg, LoadStr(IDS_BADVOLSIZE), LoadStr(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
+            SalamanderGeneral->SalMessageBox(Dlg, LoadStrU8(IDS_BADVOLSIZE), LoadStrU8(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
             return TRUE;
         }
         //update volume size cache
@@ -669,7 +668,7 @@ BOOL CPackDialog::OnOK(WORD wNotifyCode, WORD wID, HWND hwndCtl)
                 //Config->VolSizeCache[i] = Config->VolSizeCache[i - 1];
                 Config->VolSizeUnits[i] = Config->VolSizeUnits[i - 1];
             }
-            lstrcpy(Config->VolSizeCache[0], volSize);
+            lstrcpy(Config->VolSizeCache[0], sour); // less than 12 bytes, see above
             Config->VolSizeUnits[0] = mb ? 1 : 0;
             Config->LastUsedAuto = false;
             /*
@@ -703,14 +702,14 @@ BOOL CPackDialog::OnOK(WORD wNotifyCode, WORD wID, HWND hwndCtl)
     {
         if (Config->Level < 1)
         {
-            SalamanderGeneral->SalMessageBox(Dlg, LoadStr(IDS_ECRYPTSTORED), LoadStr(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
+            SalamanderGeneral->SalMessageBox(Dlg, LoadStrU8(IDS_ECRYPTSTORED), LoadStrU8(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
             return TRUE;
         }
 
         if ((PackOptions->Action & PA_SELFEXTRACT) && (SendDlgItemMessage(Dlg, IDC_ENC_ZIP20, BM_GETCHECK, 0, 0) != BST_CHECKED))
         {
             // SFX doesn't support AES...
-            SalamanderGeneral->SalMessageBox(Dlg, LoadStr(IDS_ECRYPTSFX), LoadStr(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
+            SalamanderGeneral->SalMessageBox(Dlg, LoadStrU8(IDS_ECRYPTSFX), LoadStrU8(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
             return TRUE;
         }
 
@@ -734,7 +733,7 @@ BOOL CPackDialog::OnOK(WORD wNotifyCode, WORD wID, HWND hwndCtl)
         SecureZeroMemory(pwd2, sizeof(pwd2));
         if (pwdErr)
         {
-            SalamanderGeneral->SalMessageBox(Dlg, LoadStr(pwdErr), LoadStr(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
+            SalamanderGeneral->SalMessageBox(Dlg, LoadStrU8(pwdErr), LoadStrU8(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
             return TRUE;
         }
         if (SendDlgItemMessage(Dlg, IDC_ENC_ZIP20, BM_GETCHECK, 0, 0) == BST_CHECKED)
@@ -771,9 +770,9 @@ void CPackDialog::ResetControls()
     if (PackOptions->Encrypt)
         SendDlgItemMessage(Dlg, IDC_ENCRYPT, BM_SETCHECK, (WPARAM)BST_CHECKED, 0);
 
-    SetWindowText(Dlg, Flags & PD_NEWARCHIVE || PackOptions->Action & (PA_MULTIVOL | PA_SELFEXTRACT)
-                           ? LoadStr(IDS_CREAETARCH)
-                           : LoadStr(IDS_ADDTOARCHIVE));
+    SalSetWindowTextU8(Dlg, Flags & PD_NEWARCHIVE || PackOptions->Action & (PA_MULTIVOL | PA_SELFEXTRACT)
+                           ? LoadStrU8(IDS_CREAETARCH)
+                           : LoadStrU8(IDS_ADDTOARCHIVE));
     if (archive == NULL)
         return;
     lstrcpyn(archive, ZipFile, U8_MAX_PATH);
@@ -936,7 +935,7 @@ BOOL CConfigDialog::OnOK(WORD wNotifyCode, WORD wID, HWND hwndCtl)
     int i = (int)GetDlgItemInt(Dlg, IDC_LEVEL, &sucess, FALSE);
 
     if (!sucess || i < 0 || i > 9)
-        SalamanderGeneral->SalMessageBox(Dlg, LoadStr(IDS_BADLEVEL), LoadStr(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
+        SalamanderGeneral->SalMessageBox(Dlg, LoadStrU8(IDS_BADLEVEL), LoadStrU8(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
     else
     {
         Config->Level = i;
@@ -1052,12 +1051,12 @@ BOOL CConfigDialog::OnDefault(WORD wNotifyCode, WORD wID, HWND hwndCtl)
             if (lstrcmpi(lang->FileName, DefConfig.DefSfxFile) == 0)
             {
                 char langName[128];
-                if (GetLocaleInfo(MAKELCID(MAKELANGID(lang->LangID, SUBLANG_NEUTRAL), SORT_DEFAULT), LOCALE_SLANGUAGE, langName, 128))
+                if (SalGetLocaleInfoU8(MAKELCID(MAKELANGID(lang->LangID, SUBLANG_NEUTRAL), SORT_DEFAULT), LOCALE_SLANGUAGE, langName, 128))
                 {
                     char* c = strchr(langName, ' ');
                     if (c)
                         *c = 0;
-                    if (SendDlgItemMessage(Dlg, IDC_LANGUAGE, CB_SELECTSTRING, -1, (LPARAM)langName) != CB_ERR)
+                    if (SalSendDlgItemTextU8(Dlg, IDC_LANGUAGE, CB_SELECTSTRING, -1, langName) != CB_ERR)
                         ok = TRUE;
                 }
                 break;
@@ -1147,7 +1146,7 @@ BOOL CPasswordDialog::OnInit(WPARAM wParam, LPARAM lParam)
     // feature 104: 'File' is the item's UTF-8 name - set it wide (the ANSI WM_SETTEXT drew its
     // bytes as code-page mojibake); the code-page call stays for text that is not UTF-8
     if (!SetDlgItemTextU8(Dlg, IDC_FILE, File))
-        SendDlgItemMessage(Dlg, IDC_FILE, WM_SETTEXT, 0, (LPARAM)File);
+        SalSendDlgItemTextU8(Dlg, IDC_FILE, WM_SETTEXT, 0, File);
     SendDlgItemMessage(Dlg, IDC_PASSWORD, EM_SETLIMITTEXT, MAX_PASSWORD - 1, 0);
     CenterDlgToParent();
     return TRUE;
@@ -1247,7 +1246,7 @@ INT_PTR CLowDiskSpaceDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 BOOL CLowDiskSpaceDialog::OnInit(WPARAM wParam, LPARAM lParam)
 {
     CALL_STACK_MESSAGE3("CLowDiskSpaceDialog::OnInit(0x%IX, 0x%IX)", wParam, lParam);
-    char buf[32];
+    char buf[200];
 
     if (Flags & LSD_NOIGNORE)
     {
@@ -1255,21 +1254,21 @@ BOOL CLowDiskSpaceDialog::OnInit(WPARAM wParam, LPARAM lParam)
         EnableWindow(GetDlgItem(Dlg, IDC_ALL), FALSE);
     }
     SubClassStatic(IDC_PATH, true);
-    SendDlgItemMessage(Dlg, IDC_TEXT, WM_SETTEXT, 0, (LPARAM)Text);
+    SalSendDlgItemTextU8(Dlg, IDC_TEXT, WM_SETTEXT, 0, Text);
     // feature 104: 'Path' is the archive's UTF-8 path - set it wide, see CPasswordDialog::OnInit
     if (!SetDlgItemTextU8(Dlg, IDC_PATH, Path))
-        SendDlgItemMessage(Dlg, IDC_PATH, WM_SETTEXT, 0, (LPARAM)Path);
-    FormatNumber(FreeSpace, buf, LoadStr(IDS_BYTES));
-    SendDlgItemMessage(Dlg, IDC_FREESPACE, WM_SETTEXT, 0, (LPARAM)buf);
+        SalSendDlgItemTextU8(Dlg, IDC_PATH, WM_SETTEXT, 0, Path);
+    FormatNumber(FreeSpace, buf, LoadStrU8(IDS_BYTES));
+    SalSendDlgItemTextU8(Dlg, IDC_FREESPACE, WM_SETTEXT, 0, buf);
     if (VolumeSize != -1)
     {
-        FormatNumber(VolumeSize, buf, LoadStr(IDS_BYTES));
+        FormatNumber(VolumeSize, buf, LoadStrU8(IDS_BYTES));
     }
     else
     {
-        lstrcpy(buf, LoadStr(IDS_AUTO));
+        lstrcpy(buf, LoadStrU8(IDS_AUTO));
     }
-    SendDlgItemMessage(Dlg, IDC_VOLUMESIZE, WM_SETTEXT, 0, (LPARAM)buf);
+    SalSendDlgItemTextU8(Dlg, IDC_VOLUMESIZE, WM_SETTEXT, 0, buf);
     CenterDlgToParent();
     return TRUE;
 }
@@ -1348,7 +1347,7 @@ INT_PTR CChangeDiskDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 BOOL CChangeDiskDialog::OnInit(WPARAM wParam, LPARAM lParam)
 {
     CALL_STACK_MESSAGE3("CChangeDiskDialog::OnInit(0x%IX, 0x%IX)", wParam, lParam);
-    SendDlgItemMessage(Dlg, IDC_CHDISKTEXT, WM_SETTEXT, 0, (LPARAM)Text);
+    SalSendDlgItemTextU8(Dlg, IDC_CHDISKTEXT, WM_SETTEXT, 0, Text);
     CenterDlgToParent();
     return TRUE;
 }
@@ -1429,7 +1428,7 @@ BOOL CChangeDiskDialog2::OnInit(WPARAM wParam, LPARAM lParam)
     CALL_STACK_MESSAGE3("CChangeDiskDialog2::OnInit(0x%IX, 0x%IX)", wParam, lParam);
     //char buf[128];
 
-    //sprintf(buf, LoadStr(IDS_CHDISKTEXT2), VolumeNumber);
+    //sprintf(buf, LoadStrU8(IDS_CHDISKTEXT2), VolumeNumber);
     //SendDlgItemMessage(Dlg, IDC_CHDISKTEXT, WM_SETTEXT, 0, (LPARAM) Text);
     SendDlgItemMessage(Dlg, IDC_FILENAME, EM_SETLIMITTEXT, MAX_LONG_PATH_CHARS, 0);
     SetDlgItemTextU8(Dlg, IDC_FILENAME, FileName); // the name is UTF-8 (interface 104)
@@ -1444,15 +1443,15 @@ BOOL CChangeDiskDialog2::OnBrowse(WORD wNotifyCode, WORD wID, HWND hwndCtl)
                         wNotifyCode, wID);
     OPENFILENAME ofn;
     memset(&ofn, 0, sizeof(ofn));
-    char buf[128];
+    char buf[500];
 
     ofn.lStructSize = sizeof(OPENFILENAME);
     ofn.hwndOwner = Dlg;
     ofn.hInstance = 0;
     sprintf(buf, "%s%c%s%c"
                  "%s%c%s%c",
-            LoadStr(IDS_ZIPARCHIVES), 0, LoadStr(IDS_ZIPARCHIVESEXTS), 0,
-            LoadStr(IDS_ALLFILES), 0, "*.*", 0);
+            LoadStrU8(IDS_ZIPARCHIVES), 0, LoadStrU8(IDS_ZIPARCHIVESEXTS), 0,
+            LoadStrU8(IDS_ALLFILES), 0, "*.*", 0);
     ofn.lpstrFilter = buf;
     ofn.lpstrCustomFilter = NULL;
     ofn.nMaxCustFilter = 0;
@@ -1467,7 +1466,7 @@ BOOL CChangeDiskDialog2::OnBrowse(WORD wNotifyCode, WORD wID, HWND hwndCtl)
     ofn.lpstrFileTitle = NULL;
     ofn.nMaxFileTitle = 0;
     ofn.lpstrInitialDir = NULL;
-    ofn.lpstrTitle = LoadStr(IDS_BROWSEARCHIVETITLE);
+    ofn.lpstrTitle = LoadStrU8(IDS_BROWSEARCHIVETITLE);
     ofn.Flags = OFN_EXPLORER | OFN_FILEMUSTEXIST | OFN_HIDEREADONLY | OFN_NOCHANGEDIR;
     ofn.nFileOffset = 0;
     ofn.nFileExtension = 0;
@@ -1498,15 +1497,15 @@ BOOL CChangeDiskDialog2::OnOK(WORD wNotifyCode, WORD wID, HWND hwndCtl)
     {
         char buffer[SAL_SHORTTEXT_U8]; // feature 527: UTF-8
         SalamanderGeneral->SalMessageBox(Dlg, SalamanderGeneral->GetGFNErrorTextU8(err, buffer, _countof(buffer)),
-                                         LoadStr(IDS_ERROR), MB_OK | MB_ICONERROR);
+                                         LoadStrU8(IDS_ERROR), MB_OK | MB_ICONERROR);
         return TRUE;
     }
 
     DWORD attr = SalamanderGeneral->SalGetFileAttributes(FileName);
     if (attr == 0xFFFFFFFF || (attr & FILE_ATTRIBUTE_DIRECTORY))
     {
-        SalamanderGeneral->SalMessageBox(Dlg, LoadStr(IDS_NOTFOUND),
-                                         LoadStr(IDS_ERROR), MB_OK | MB_ICONERROR);
+        SalamanderGeneral->SalMessageBox(Dlg, LoadStrU8(IDS_NOTFOUND),
+                                         LoadStrU8(IDS_ERROR), MB_OK | MB_ICONERROR);
         SetDlgItemTextU8(Dlg, IDC_FILENAME, FileName);
         return TRUE;
     }
@@ -1595,10 +1594,10 @@ INT_PTR CChangeDiskDialog3::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 BOOL CChangeDiskDialog3::OnInit(WPARAM wParam, LPARAM lParam)
 {
     CALL_STACK_MESSAGE3("CChangeDiskDialog3::OnInit(0x%IX, 0x%IX)", wParam, lParam);
-    char buf[128];
+    char buf[500];
 
-    sprintf(buf, LoadStr(IDS_CHDISKTEXT2), VolumeNumber);
-    SendDlgItemMessage(Dlg, IDC_CHDISKTEXT, WM_SETTEXT, 0, (LPARAM)buf);
+    sprintf(buf, LoadStrU8(IDS_CHDISKTEXT2), VolumeNumber);
+    SalSendDlgItemTextU8(Dlg, IDC_CHDISKTEXT, WM_SETTEXT, 0, buf);
     SendDlgItemMessage(Dlg, IDC_FILENAME, EM_SETLIMITTEXT, MAX_LONG_PATH_CHARS, 0);
     if (*Flags & CHD_SEQNAMES)
     {
@@ -1683,7 +1682,7 @@ BOOL CChangeDiskDialog3::OnBrowse(WORD wNotifyCode, WORD wID, HWND hwndCtl)
                         wNotifyCode, wID);
     OPENFILENAME ofn;
     memset(&ofn, 0, sizeof(ofn));
-    char buf[128];
+    char buf[500];
     char nameU8[U8_MAX_NAME + MAX_PATH];
 
     ofn.lStructSize = sizeof(OPENFILENAME);
@@ -1691,8 +1690,8 @@ BOOL CChangeDiskDialog3::OnBrowse(WORD wNotifyCode, WORD wID, HWND hwndCtl)
     ofn.hInstance = 0;
     sprintf(buf, "%s%c%s%c"
                  "%s%c%s%c",
-            LoadStr(IDS_ZIPARCHIVES), 0, LoadStr(IDS_ZIPARCHIVESEXTS), 0,
-            LoadStr(IDS_ALLFILES), 0, "*.*", 0);
+            LoadStrU8(IDS_ZIPARCHIVES), 0, LoadStrU8(IDS_ZIPARCHIVESEXTS), 0,
+            LoadStrU8(IDS_ALLFILES), 0, "*.*", 0);
     ofn.lpstrFilter = buf;
     ofn.lpstrCustomFilter = NULL;
     ofn.nMaxCustFilter = 0;
@@ -1705,7 +1704,7 @@ BOOL CChangeDiskDialog3::OnBrowse(WORD wNotifyCode, WORD wID, HWND hwndCtl)
     ofn.lpstrFileTitle = NULL;
     ofn.nMaxFileTitle = 0;
     ofn.lpstrInitialDir = NULL;
-    ofn.lpstrTitle = LoadStr(IDS_BROWSEARCHIVETITLE);
+    ofn.lpstrTitle = LoadStrU8(IDS_BROWSEARCHIVETITLE);
     ofn.Flags = OFN_EXPLORER | OFN_FILEMUSTEXIST | OFN_HIDEREADONLY | OFN_NOCHANGEDIR;
     ofn.nFileOffset = 0;
     ofn.nFileExtension = 0;
@@ -1736,15 +1735,15 @@ BOOL CChangeDiskDialog3::OnOK(WORD wNotifyCode, WORD wID, HWND hwndCtl)
     {
         char buffer[SAL_SHORTTEXT_U8]; // feature 527: UTF-8
         SalamanderGeneral->SalMessageBox(Dlg, SalamanderGeneral->GetGFNErrorTextU8(err, buffer, _countof(buffer)),
-                                         LoadStr(IDS_ERROR), MB_OK | MB_ICONERROR);
+                                         LoadStrU8(IDS_ERROR), MB_OK | MB_ICONERROR);
         return TRUE;
     }
 
     DWORD attr = SalamanderGeneral->SalGetFileAttributes(OldName);
     if (attr == 0xFFFFFFFF || (attr & FILE_ATTRIBUTE_DIRECTORY))
     {
-        SalamanderGeneral->SalMessageBox(Dlg, LoadStr(IDS_NOTFOUND),
-                                         LoadStr(IDS_ERROR), MB_OK | MB_ICONERROR);
+        SalamanderGeneral->SalMessageBox(Dlg, LoadStrU8(IDS_NOTFOUND),
+                                         LoadStrU8(IDS_ERROR), MB_OK | MB_ICONERROR);
         SetDlgItemTextU8(Dlg, IDC_FILENAME, OldName);
         return TRUE;
     }
@@ -1856,13 +1855,13 @@ BOOL COverwriteDialog::OnInit(WPARAM wParam, LPARAM lParam)
     // feature 104: TextControlProc (see SubClassStatic) now keeps the label a
     // Unicode window and paints it wide, so the name shows every character.
     if (!SetDlgItemTextU8(Dlg, IDC_FILE, File))
-        SendDlgItemMessage(Dlg, IDC_FILE, WM_SETTEXT, 0, (LPARAM)File);
+        SalSendDlgItemTextU8(Dlg, IDC_FILE, WM_SETTEXT, 0, File);
     // feature 069 (D02): 'Attr' is UTF-8 now (GetInfo takes the date and time
     // wide, so it no longer mixes them with NumberToStr's UTF-8 separator) -
     // the same sink its IDC_FILE neighbour above already uses, with the raw
     // ANSI call kept for anything that does not convert
     if (!SetDlgItemTextU8(Dlg, IDC_FILEATTR, Attr))
-        SendDlgItemMessage(Dlg, IDC_FILEATTR, WM_SETTEXT, 0, (LPARAM)Attr);
+        SalSendDlgItemTextU8(Dlg, IDC_FILEATTR, WM_SETTEXT, 0, Attr);
     CenterDlgToParent();
     return TRUE;
 }
@@ -1949,13 +1948,13 @@ BOOL COverwriteDialog2::OnInit(WPARAM wParam, LPARAM lParam)
     SubClassStatic(IDC_FILE, true);
     // feature 068 (F-P5-08): see the note in COverwriteDialog::OnInit
     if (!SetDlgItemTextU8(Dlg, IDC_FILE, File))
-        SendDlgItemMessage(Dlg, IDC_FILE, WM_SETTEXT, 0, (LPARAM)File);
+        SalSendDlgItemTextU8(Dlg, IDC_FILE, WM_SETTEXT, 0, File);
     // feature 069 (D02): 'Attr' is UTF-8 now (GetInfo takes the date and time
     // wide, so it no longer mixes them with NumberToStr's UTF-8 separator) -
     // the same sink its IDC_FILE neighbour above already uses, with the raw
     // ANSI call kept for anything that does not convert
     if (!SetDlgItemTextU8(Dlg, IDC_FILEATTR, Attr))
-        SendDlgItemMessage(Dlg, IDC_FILEATTR, WM_SETTEXT, 0, (LPARAM)Attr);
+        SalSendDlgItemTextU8(Dlg, IDC_FILEATTR, WM_SETTEXT, 0, Attr);
     CenterDlgToParent();
     return TRUE;
 }
@@ -2036,10 +2035,10 @@ BOOL CRenFavDialog::OnInit(WPARAM wParam, LPARAM lParam)
     CALL_STACK_MESSAGE3("CRenFavDialog::OnInit(0x%IX, 0x%IX)", wParam, lParam);
     // feature 131: the name is UTF-8 (a text that is not is shown as code-page text, as before)
     if (!SetDlgItemTextU8(Dlg, IDC_NAME, Name))
-        SendDlgItemMessage(Dlg, IDC_NAME, WM_SETTEXT, 0, (LPARAM)Name);
+        SalSendDlgItemTextU8(Dlg, IDC_NAME, WM_SETTEXT, 0, Name);
     SendDlgItemMessage(Dlg, IDC_NAME, EM_SETLIMITTEXT, MAX_FAVNAME - 1, 0);
     if (Rename)
-        SetWindowText(Dlg, LoadStr(IDS_RENAMEFAVSET));
+        SalSetWindowTextU8(Dlg, LoadStrU8(IDS_RENAMEFAVSET));
     CenterDlgToParent();
     return TRUE;
 }
@@ -2058,12 +2057,12 @@ BOOL CRenFavDialog::OnOK(WORD wNotifyCode, WORD wID, HWND hwndCtl)
     {
         // there is no text of the plug-in for this (the edit line's limit keeps the name shorter)
         SalamanderGeneral->SalMessageBox(Dlg, SalamanderGeneral->GetErrorText(ERROR_BUFFER_OVERFLOW),
-                                         LoadStr(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
+                                         LoadStrU8(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
         return TRUE;
     }
     if (lstrlen(TrimTralingSpaces(buf)) == 0)
     {
-        SalamanderGeneral->SalMessageBox(Dlg, LoadStr(IDS_NONTEXT), LoadStr(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
+        SalamanderGeneral->SalMessageBox(Dlg, LoadStrU8(IDS_NONTEXT), LoadStrU8(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
         return TRUE;
     }
     int index;
@@ -2071,7 +2070,7 @@ BOOL CRenFavDialog::OnOK(WORD wNotifyCode, WORD wID, HWND hwndCtl)
     {
         if (CompareMenuItems(buf, Favorities[index]->Name) == 0)
         {
-            SalamanderGeneral->SalMessageBox(Dlg, LoadStr(IDS_USEDNAME), LoadStr(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
+            SalamanderGeneral->SalMessageBox(Dlg, LoadStrU8(IDS_USEDNAME), LoadStrU8(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
             return TRUE;
         }
     }
@@ -2164,8 +2163,8 @@ BOOL CCreateSFXDialog::OnInit(WPARAM wParam, LPARAM lParam)
     if (!PackObject)
     {
         EnableWindow(GetDlgItem(Dlg, IDC_ADVANCED), FALSE);
-        SetWindowText(GetDlgItem(Dlg, IDC_SOURCE), LoadStr(IDS_SOURCEHEADING));
-        SetWindowText(GetDlgItem(Dlg, IDC_TARGET), LoadStr(IDS_TARGETHEADING));
+        SalSetWindowTextU8(GetDlgItem(Dlg, IDC_SOURCE), LoadStrU8(IDS_SOURCEHEADING));
+        SalSetWindowTextU8(GetDlgItem(Dlg, IDC_TARGET), LoadStrU8(IDS_TARGETHEADING));
     }
 
     CenterDlgToParent();
@@ -2177,12 +2176,12 @@ BOOL CCreateSFXDialog::OnOK(WORD wNotifyCode, WORD wID, HWND hwndCtl)
     CALL_STACK_MESSAGE3("CCreateSFXDialog::OnOK(0x%X, 0x%X, )", wNotifyCode, wID);
     if (GetDlgItemTextU8(Dlg, IDC_ARCHIVE, ZipName, U8_MAX_PATH) <= 0)
     {
-        SalamanderGeneral->SalMessageBox(Dlg, LoadStr(IDS_NOARCHIVETYPED), LoadStr(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
+        SalamanderGeneral->SalMessageBox(Dlg, LoadStrU8(IDS_NOARCHIVETYPED), LoadStrU8(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
         return TRUE;
     }
     if (GetDlgItemTextU8(Dlg, IDC_NEWARCHIVE, ExeName, U8_MAX_PATH) <= 0)
     {
-        SalamanderGeneral->SalMessageBox(Dlg, LoadStr(PackObject ? IDS_NOEXETYPED : IDS_NOARCHIVETYPED), LoadStr(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
+        SalamanderGeneral->SalMessageBox(Dlg, LoadStrU8(PackObject ? IDS_NOEXETYPED : IDS_NOARCHIVETYPED), LoadStrU8(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
         return TRUE;
     }
 
@@ -2205,7 +2204,7 @@ BOOL ZipGetDlgFieldCp(HWND dlg, int ctrlID, char* buf, int bufSize)
     SalGetDlgItemTextCp(dlg, ctrlID, buf, bufSize, &whole);
     if (!whole)
     {
-        SalamanderGeneral->SalMessageBox(dlg, LoadStr(IDS_TEXTTOOLONG), LoadStr(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
+        SalamanderGeneral->SalMessageBox(dlg, LoadStrU8(IDS_TEXTTOOLONG), LoadStrU8(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
         HWND ctrl = GetDlgItem(dlg, ctrlID);
         SetFocus(ctrl);
         SendMessage(ctrl, EM_SETSEL, 0, -1);

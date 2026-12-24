@@ -364,7 +364,7 @@ void CControlConnectionSocket::CloseControlConnection(HWND parent)
     int logUID = LogUID;
     HANDLES(LeaveCriticalSection(&SocketCritSect));
 
-    Logs.LogMessage(logUID, LoadStr(IDS_LOGMSGDISCONNECT), -1, TRUE);
+    Logs.LogMessage(logUID, LoadStrU8(IDS_LOGMSGDISCONNECT), -1, TRUE);
 
     BOOL socketClosed = FALSE;
     int cmdLen;
@@ -415,13 +415,13 @@ void CControlConnectionSocket::CloseControlConnection(HWND parent)
                 case ccsevESC:
                 {
                     waitWnd.Show(FALSE);
-                    if (SalamanderGeneral->SalMessageBox(parent, LoadStr(IDS_CLOSECONESC),
-                                                         LoadStr(IDS_FTPPLUGINTITLE),
+                    if (SalamanderGeneral->SalMessageBox(parent, LoadStrU8(IDS_CLOSECONESC),
+                                                         LoadStrU8(IDS_FTPPLUGINTITLE),
                                                          MB_YESNO | MSGBOXEX_ESCAPEENABLED |
                                                              MB_ICONQUESTION) == IDYES)
                     { // the user wants to force the connection to terminate
                         run = FALSE;
-                        Logs.LogMessage(logUID, LoadStr(IDS_LOGMSGACTIONCANCELED), -1, TRUE); // record that ESC (Cancel) was pressed
+                        Logs.LogMessage(logUID, LoadStrU8(IDS_LOGMSGACTIONCANCELED), -1, TRUE); // record that ESC (Cancel) was pressed
                     }
                     else
                     {
@@ -433,7 +433,7 @@ void CControlConnectionSocket::CloseControlConnection(HWND parent)
 
                 case ccsevTimeout:
                 {
-                    Logs.LogMessage(logUID, LoadStr(IDS_LOGMSGDISCONTIMEOUT), -1, TRUE); // record the disconnection timeout in the log
+                    Logs.LogMessage(logUID, LoadStrU8(IDS_LOGMSGDISCONTIMEOUT), -1, TRUE); // record the disconnection timeout in the log
                     run = FALSE;
                     break;
                 }
@@ -576,7 +576,7 @@ void CControlConnectionSocket::CheckCtrlConClose(BOOL notInPanel, BOOL leftPanel
                 else
                 {
                     if (error == NO_ERROR)
-                        strcpy(errBuf, LoadStr(IDS_NONEREPLY));
+                        strcpy(errBuf, LoadStrU8(IDS_NONEREPLY));
                     else
                         FTPGetErrorText(error, errBuf, 300);
                 }
@@ -620,9 +620,9 @@ void CControlConnectionSocket::CheckCtrlConClose(BOOL notInPanel, BOOL leftPanel
                 memset(&params, 0, sizeof(params));
                 params.HParent = parent;
                 params.Flags = MSGBOXEX_OK | MSGBOXEX_ICONINFORMATION | MSGBOXEX_HINT;
-                params.Caption = LoadStr(IDS_FTPPLUGINTITLE);
+                params.Caption = LoadStrU8(IDS_FTPPLUGINTITLE);
                 params.Text = buf;
-                params.CheckBoxText = LoadStr(IDS_WARNWHENCONLOST);
+                params.CheckBoxText = LoadStrU8(IDS_WARNWHENCONLOST);
                 int doNotWarnWhenConLost = !Config.WarnWhenConLost;
                 params.CheckBoxValue = &doNotWarnWhenConLost;
                 SalamanderGeneral->SalMessageBoxEx(&params);
@@ -1048,7 +1048,7 @@ void CControlConnectionSocket::ReceiveNetEvent(LPARAM lParam, int index)
                         HANDLES(LeaveCriticalSection(&SocketCritSect));
                         leave = FALSE;
 
-                        Logs.LogMessage(logUID, LoadStr(IDS_LOGMSGKAPASVNOTSUPPORTED), -1, TRUE);
+                        Logs.LogMessage(logUID, LoadStrU8(IDS_LOGMSGKAPASVNOTSUPPORTED), -1, TRUE);
                         ReleaseKeepAlive();
                         run = FALSE; // abort...
                     }
@@ -1613,7 +1613,7 @@ void CLogs::AddLogsToCombo(HWND combo, int prevItemUID, int* focusIndex, BOOL* e
     }
     else
     {
-        SendMessage(combo, CB_ADDSTRING, 0, (LPARAM)LoadStr(IDS_NOLOGS));
+        SalSendTextU8(combo, CB_ADDSTRING, 0, LoadStrU8(IDS_NOLOGS));
         SendMessage(combo, CB_SETITEMDATA, 0, -1);
     }
     HANDLES(LeaveCriticalSection(&LogCritSect));
@@ -1664,7 +1664,7 @@ void CLogs::SetLogToEdit(HWND edit, int logUID, BOOL update)
                 free(logW);
             }
             else
-                SetWindowText(edit, d->Text.GetString());
+                SalSetWindowTextU8(edit, d->Text.GetString());
             SendMessage(edit, EM_SETSEL, d->Text.Length, d->Text.Length);
             SendMessage(edit, EM_SCROLLCARET, 0, 0);
             if (lockUpdate)
@@ -1707,7 +1707,7 @@ void CLogs::SetLogToEdit(HWND edit, int logUID, BOOL update)
                 free(logW);
             }
             else
-                SetWindowText(edit, d->Text.GetString());
+                SalSetWindowTextU8(edit, d->Text.GetString());
             SendMessage(edit, EM_SETSEL, pos, pos);
             if (scrollCaret)
                 SendMessage(edit, EM_SCROLLCARET, 0, 0);
@@ -1721,7 +1721,7 @@ void CLogs::SetLogToEdit(HWND edit, int logUID, BOOL update)
         }
     }
     else
-        SetWindowText(edit, ""); // unknown log -> clear the edit
+        SalSetWindowTextU8(edit, ""); // unknown log -> clear the edit
     HANDLES(LeaveCriticalSection(&LogCritSect));
 }
 
@@ -2161,20 +2161,14 @@ void CLogs::SaveLog(HWND parent, const char* itemName, int uid)
     memset(&ofn, 0, sizeof(OPENFILENAME));
     ofn.lStructSize = sizeof(OPENFILENAME);
     ofn.hwndOwner = parent;
-    char* s = LoadStr(IDS_SAVELOGFILTER);
-    ofn.lpstrFilter = s;
-    while (*s != 0) // create a double-null-terminated list
-    {
-        if (*s == '|')
-            *s = 0;
-        s++;
-    }
+    char filter[1024];
+    ofn.lpstrFilter = SalFileFilterU8(LoadStrU8(IDS_SAVELOGFILTER), filter, _countof(filter));
     ofn.lpstrFile = fileName;
     ofn.nMaxFile = MAX_PATH;
     ofn.lpstrInitialDir = initDir;
     ofn.lpstrDefExt = "log";
     ofn.nFilterIndex = 1;
-    ofn.lpstrTitle = LoadStr(itemName == NULL ? IDS_SAVEALLASTITLE : IDS_SAVEASTITLE);
+    ofn.lpstrTitle = LoadStrU8(itemName == NULL ? IDS_SAVEALLASTITLE : IDS_SAVEASTITLE);
     ofn.Flags = OFN_PATHMUSTEXIST | OFN_LONGNAMES | OFN_NOCHANGEDIR | OFN_OVERWRITEPROMPT |
                 OFN_NOTESTFILECREATE | OFN_HIDEREADONLY;
 
@@ -2186,7 +2180,7 @@ void CLogs::SaveLog(HWND parent, const char* itemName, int uid)
     {
         HCURSOR oldCur = SetCursor(LoadCursor(NULL, IDC_WAIT));
 
-        s = strrchr(fileName, '\\');
+        char* s = strrchr(fileName, '\\');
         if (s != NULL)
         {
             memcpy(initDir, fileName, s - fileName);
@@ -2262,7 +2256,7 @@ void CLogs::SaveLog(HWND parent, const char* itemName, int uid)
                 // feature 134: GetErrorText is UTF-8 - the template too
                 _snprintf_s(buf, _TRUNCATE, LoadStrU8(IDS_SAVELOGERROR), SalamanderGeneral->GetErrorText(err));
                 SplU8TrimTornTail(buf);
-                SalamanderGeneral->SalMessageBox(parent, buf, LoadStr(IDS_FTPERRORTITLE),
+                SalamanderGeneral->SalMessageBox(parent, buf, LoadStrU8(IDS_FTPERRORTITLE),
                                                  MB_OK | MB_ICONEXCLAMATION);
                 FTPDeleteFileU8(fileName); // delete the file when an error occurs
             }
@@ -2277,7 +2271,7 @@ void CLogs::SaveLog(HWND parent, const char* itemName, int uid)
             SetCursor(oldCur);
             _snprintf_s(buf, _TRUNCATE, LoadStrU8(IDS_SAVELOGERROR), SalamanderGeneral->GetErrorText(err)); // feature 134
             SplU8TrimTornTail(buf);
-            SalamanderGeneral->SalMessageBox(parent, buf, LoadStr(IDS_FTPERRORTITLE),
+            SalamanderGeneral->SalMessageBox(parent, buf, LoadStrU8(IDS_FTPERRORTITLE),
                                              MB_OK | MB_ICONEXCLAMATION);
         }
     }
@@ -2310,14 +2304,14 @@ void CLogs::CopyLog(HWND parent, const char* itemName, int uid)
     {
         if (!err)
         {
-            SalamanderGeneral->SalMessageBox(parent, LoadStr(IDS_TEXTCOPIEDTOCLIPBOARD),
-                                             LoadStr(IDS_FTPPLUGINTITLE),
+            SalamanderGeneral->SalMessageBox(parent, LoadStrU8(IDS_TEXTCOPIEDTOCLIPBOARD),
+                                             LoadStrU8(IDS_FTPPLUGINTITLE),
                                              MB_OK | MB_ICONINFORMATION);
         }
         else
         {
-            SalamanderGeneral->SalMessageBox(parent, LoadStr(IDS_COPYTOCLIPBOARDERROR),
-                                             LoadStr(IDS_FTPERRORTITLE),
+            SalamanderGeneral->SalMessageBox(parent, LoadStrU8(IDS_COPYTOCLIPBOARDERROR),
+                                             LoadStrU8(IDS_FTPERRORTITLE),
                                              MB_OK | MB_ICONEXCLAMATION);
         }
     }
@@ -2334,7 +2328,7 @@ void CLogs::ClearLog(HWND parent, const char* itemName, int uid)
     memset(&params, 0, sizeof(params));
     params.HParent = parent;
     params.Flags = MSGBOXEX_YESNO | MSGBOXEX_ESCAPEENABLED | MSGBOXEX_ICONQUESTION | MSGBOXEX_SILENT;
-    params.Caption = LoadStr(IDS_FTPPLUGINTITLE);
+    params.Caption = LoadStrU8(IDS_FTPPLUGINTITLE);
     params.Text = buf;
     if (SalamanderGeneral->SalMessageBoxEx(&params) == IDYES)
     {
@@ -2366,7 +2360,7 @@ void CLogs::RemoveLog(HWND parent, const char* itemName, int uid)
     memset(&params, 0, sizeof(params));
     params.HParent = parent;
     params.Flags = MSGBOXEX_YESNO | MSGBOXEX_ESCAPEENABLED | MSGBOXEX_ICONQUESTION | MSGBOXEX_SILENT;
-    params.Caption = LoadStr(IDS_FTPPLUGINTITLE);
+    params.Caption = LoadStrU8(IDS_FTPPLUGINTITLE);
     params.Text = buf;
     if (SalamanderGeneral->SalMessageBoxEx(&params) == IDYES)
     {
@@ -2436,14 +2430,14 @@ void CLogs::CopyAllLogs(HWND parent)
 
     if (!err)
     {
-        SalamanderGeneral->SalMessageBox(parent, LoadStr(IDS_TEXTCOPIEDTOCLIPBOARD),
-                                         LoadStr(IDS_FTPPLUGINTITLE),
+        SalamanderGeneral->SalMessageBox(parent, LoadStrU8(IDS_TEXTCOPIEDTOCLIPBOARD),
+                                         LoadStrU8(IDS_FTPPLUGINTITLE),
                                          MB_OK | MB_ICONINFORMATION);
     }
     else
     {
-        SalamanderGeneral->SalMessageBox(parent, LoadStr(IDS_COPYTOCLIPBOARDERROR),
-                                         LoadStr(IDS_FTPERRORTITLE),
+        SalamanderGeneral->SalMessageBox(parent, LoadStrU8(IDS_COPYTOCLIPBOARDERROR),
+                                         LoadStrU8(IDS_FTPERRORTITLE),
                                          MB_OK | MB_ICONEXCLAMATION);
     }
 }
@@ -2454,8 +2448,8 @@ void CLogs::RemoveAllLogs(HWND parent)
     memset(&params, 0, sizeof(params));
     params.HParent = parent;
     params.Flags = MSGBOXEX_YESNO | MSGBOXEX_ESCAPEENABLED | MSGBOXEX_ICONQUESTION | MSGBOXEX_SILENT;
-    params.Caption = LoadStr(IDS_FTPPLUGINTITLE);
-    params.Text = LoadStr(IDS_REMOVEALLLOGSQUESTION);
+    params.Caption = LoadStrU8(IDS_FTPPLUGINTITLE);
+    params.Text = (char*)LoadStrU8(IDS_REMOVEALLLOGSQUESTION);
     if (SalamanderGeneral->SalMessageBoxEx(&params) == IDYES)
     {
         HANDLES(EnterCriticalSection(&LogCritSect));

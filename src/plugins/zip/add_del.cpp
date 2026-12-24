@@ -208,7 +208,7 @@ int CZipPack::DeleteFromArchive(SalEnumSelection next, void* param)
     Options.Action = PA_NORMAL;
     Options.Encrypt = false;
     OpenProgressDialogU8(Salamander, IDS_DELPROGTITLE, SalamanderGeneral->SalPathFindFileName(ZipName), TRUE); // feature 130
-    Salamander->ProgressDialogAddText(LoadStr(IDS_PREPAREDATA), FALSE);
+    Salamander->ProgressDialogAddText(LoadStrU8(IDS_PREPAREDATA), FALSE);
     ErrorID = CheckZip();
     if (!ErrorID && EOCentrDir.DiskNum == 0xFFFF)
         ErrorID = IDS_MODIFICATION_NOT_SUPPORTED;
@@ -386,11 +386,11 @@ BOOL CZipPack::LoadDefaults()
             char err[512];
             _snprintf_s(err, _TRUNCATE, LoadStrU8(IDS_UNABLEREADSFX2), file); // feature 130: 'file' is UTF-8
             SplU8TrimTornTail(err);
-            SalamanderGeneral->ShowMessageBox(err, LoadStr(IDS_ERROR), MSGBOX_ERROR);
-            lstrcpy(Options.SfxSettings.Text, LoadStr(IDS_DEFAULTTEXT));
-            lstrcpy(Options.SfxSettings.Title, LoadStr(IDS_DEFSFXTITLE));
+            SalamanderGeneral->ShowMessageBox(err, LoadStrU8(IDS_ERROR), MSGBOX_ERROR);
+            LoadStrCpBuf(IDS_DEFAULTTEXT, Options.SfxSettings.Text, _countof(Options.SfxSettings.Text));
+            LoadStrCpBuf(IDS_DEFSFXTITLE, Options.SfxSettings.Title, _countof(Options.SfxSettings.Title));
             lstrcpy(Options.About, "Version 1.40");
-            lstrcpy(Options.SfxSettings.ExtractBtnText, LoadStr(IDS_DEFEXTRBUTTON));
+            LoadStrCpBuf(IDS_DEFEXTRBUTTON, Options.SfxSettings.ExtractBtnText, _countof(Options.SfxSettings.ExtractBtnText));
             lstrcpy(Options.SfxSettings.Vendor, "Self-Extractor © 2000-2026 Open Salamander Authors, © 2026 " VERSINFO_HOLDER_TANDEM);
             lstrcpy(Options.SfxSettings.WWW, "https://tandemcommander.org");
         }
@@ -428,7 +428,7 @@ BOOL CZipPack::LoadDefaults()
         {
             char buffer[1024];
             int e = GetLastError();
-            SalamanderGeneral->ShowMessageBox(FormatMessage(buffer, ret, e), LoadStr(IDS_ERROR), MSGBOX_ERROR);
+            SalamanderGeneral->ShowMessageBox(ErrorTextU8(buffer, ret, e), LoadStrU8(IDS_ERROR), MSGBOX_ERROR);
             return FALSE;
         }
     }
@@ -478,7 +478,7 @@ int CZipPack::CreateSFX()
     //MenuSfx = true;
     if (!*Config.DefSfxFile)
     {
-        SalamanderGeneral->ShowMessageBox(LoadStr(IDS_NOSFXINSTALLED), LoadStr(IDS_ERROR), MSGBOX_ERROR);
+        SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_NOSFXINSTALLED), LoadStrU8(IDS_ERROR), MSGBOX_ERROR);
         return ErrorID = IDS_NODISPLAY;
     }
 
@@ -550,7 +550,7 @@ int CZipPack::CreateSFX()
             ErrorID = IDS_NODISPLAY;
         else
         {
-            Salamander->ProgressDialogAddText(LoadStr(IDS_COPYDATA), FALSE);
+            Salamander->ProgressDialogAddText(LoadStrU8(IDS_COPYDATA), FALSE);
             char* buffer = (char*)malloc(DECOMPRESS_INBUFFER_SIZE);
             if (!buffer)
                 ErrorID = IDS_LOWMEM;
@@ -601,7 +601,7 @@ int CZipPack::CommentArchive()
 
     if (MultiVol)
     {
-        SalamanderGeneral->ShowMessageBox(LoadStr(IDS_COMMENTMV), LoadStr(IDS_PLUGINNAME), MSGBOX_INFO);
+        SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_COMMENTMV), LoadStrU8(IDS_PLUGINNAME), MSGBOX_INFO);
     }
 
     EONewCentrDir = EOCentrDir;

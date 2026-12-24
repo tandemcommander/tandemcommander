@@ -111,7 +111,7 @@ static void FormatNameMessageU8(char* out, int outSize, const char* cpTemplate, 
 // feature 111: the same for the wallpaper commands (render2.cpp)
 void FormatSaveErrorU8(char* out, int outSize, const char* detailU8)
 {
-    FormatNameMessageU8(out, outSize, LoadStr(IDS_SAVEERROR), detailU8);
+    FormatNameMessageU8(out, outSize, LoadStrU8(IDS_SAVEERROR), detailU8);
 }
 
 typedef struct tagProgBarInfo
@@ -268,7 +268,7 @@ void FillCombo(HWND hWnd, int controlID, TwoDWords* pData, DWORD value)
 
     while (pData[0][0])
     {
-        LRESULT index = SendMessage(hWnd, CB_ADDSTRING, 0, (LPARAM)LoadStr(pData[0][0]));
+        LRESULT index = SalSendTextU8(hWnd, CB_ADDSTRING, 0, LoadStrU8(pData[0][0]));
         SendMessage(hWnd, CB_SETITEMDATA, index, pData[0][1]);
         if (!index || (pData[0][1] == value))
         {
@@ -378,7 +378,7 @@ void FillTypeFmt(HWND hDlg, OPENFILENAME* lpOFN, BOOL bUpdCompressions, BOOL bUp
                     if (PVW32DLL.PVIsOutCombSupported(format, compr, colorDepths[i][0],
                                                       colorDepths[i][1] != IDS_CLRS_256GR ? PVCM_RGB : PVCM_GRAYS) != -1)
                     {
-                        index = SendMessage(hCtrl, CB_ADDSTRING, 0, (LPARAM)LoadStr(colorDepths[i][1]));
+                        index = SalSendTextU8(hCtrl, CB_ADDSTRING, 0, LoadStrU8(colorDepths[i][1]));
                         SendMessage(hCtrl, CB_SETITEMDATA, index, colorDepths[i][0] | (colorDepths[i][1] != IDS_CLRS_256GR ? 0 : SAVEAS_GRAY_FLAG));
                         if ((clrs == colorDepths[i][0]) && ((colorDepths[i][1] != IDS_CLRS_256GR) ^ (cm == PVCM_GRAYS)))
                         {
@@ -446,7 +446,7 @@ void FillTypeFmt(HWND hDlg, OPENFILENAME* lpOFN, BOOL bUpdCompressions, BOOL bUp
                 if (PVW32DLL.PVIsOutCombSupported(format, ctype->type, clrs,
                                                   cm == PVCM_CMYK ? PVCM_RGB : cm) != -1)
                 {
-                    index = SendMessage(hCtrl, CB_ADDSTRING, 0, (LPARAM)ctype->ext);
+                    index = SalSendTextU8(hCtrl, CB_ADDSTRING, 0, ctype->ext);
                     SendMessage(hCtrl, CB_SETITEMDATA, index, ctype->type);
                     if (ctype->type == oldCompr)
                     {
@@ -461,7 +461,7 @@ void FillTypeFmt(HWND hDlg, OPENFILENAME* lpOFN, BOOL bUpdCompressions, BOOL bUp
             if (cnt != 1)
             {
                 // Note: cnt is zero for formats not directly supporting this bit depth (i.e. saving TC img as GIF)
-                SendMessage(hCtrl, CB_INSERTSTRING, 0, (LPARAM)LoadStr(IDS_SAVE_DEFAULT));
+                SalSendTextU8(hCtrl, CB_INSERTSTRING, 0, LoadStrU8(IDS_SAVE_DEFAULT));
             }
             if (!bSelected)
             {
@@ -611,8 +611,8 @@ UINT_PTR CALLBACK SaveAsDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lPar
         SetDlgItemInt(hDlg, IDC_SAVE_JPEG_QUALITY, G.Save.JPEGQuality, FALSE);
         SendDlgItemMessage(hDlg, IDC_SAVE_JPEG_QUALITY, EM_LIMITTEXT, 3, 0);
         hCtrl = GetDlgItem(hDlg, IDC_SAVE_JPEG_SUBSAMPLING);
-        SendMessage(hCtrl, CB_ADDSTRING, 0, (LPARAM) _T("1:1:1"));
-        SendMessage(hCtrl, CB_ADDSTRING, 0, (LPARAM) _T("2:1:1"));
+        SalSendTextU8(hCtrl, CB_ADDSTRING, 0, _T("1:1:1"));
+        SalSendTextU8(hCtrl, CB_ADDSTRING, 0, _T("2:1:1"));
         SendMessage(hCtrl, CB_SETCURSEL, G.Save.JPEGSubsampling, 0);
         SetDlgItemInt(hDlg, IDC_SAVE_TIFF_STRIP_SIZE, G.Save.TIFFStripSize, FALSE);
         SendDlgItemMessage(hDlg, IDC_SAVE_COMMENT, EM_LIMITTEXT, SAVEAS_MAX_COMMENT_SIZE - 1, 0);
@@ -743,7 +743,7 @@ static BOOL SaveAsDialogU8(OPENFILENAME* ofn)
         if (SplWToU8(file, ofn->lpstrFile, ofn->nMaxFile) == 0)
         {
             ofn->lpstrFile[0] = 0;
-            SplShowNameTooLong(ofn->hwndOwner, LoadStr(IDS_ERRORTITLE));
+            SplShowNameTooLong(ofn->hwndOwner, LoadStrU8(IDS_ERRORTITLE));
             ret = FALSE;
         }
         else
@@ -797,9 +797,9 @@ BOOL CRendererWindow::OnFileSaveAs(LPCTSTR pInitDir)
 
      memset(&mboxParams, 0, sizeof(mboxParams));
      mboxParams.HParent = HWindow;
-     mboxParams.Text = LoadStr(IDS_SAVE_LOST_ALPHA); mboxParams.Caption = LoadStr(IDS_PLUGINNAME);
+     mboxParams.Text = (char*)LoadStrU8(IDS_SAVE_LOST_ALPHA); mboxParams.Caption = LoadStrU8(IDS_PLUGINNAME);
      mboxParams.Flags = MSGBOXEX_YESNO | MSGBOXEX_ICONQUESTION | MSGBOXEX_SILENT | MSGBOXEX_ESCAPEENABLED;
-     mboxParams.CheckBoxText = LoadStr(IDS_DONT_SHOW_AGAIN);
+     mboxParams.CheckBoxText = LoadStrU8(IDS_DONT_SHOW_AGAIN);
 */
         if (!(G.DontShowAnymore & DSA_ALPHA_LOST))
         {
@@ -858,17 +858,17 @@ BOOL CRendererWindow::OnFileSaveAs(LPCTSTR pInitDir)
     {
         int nameID;
 
-        if (!_tcscmp(FileName, LoadStr(IDS_CLIPBOARD_TITLE)))
+        if (!_tcscmp(FileName, LoadStrU8(IDS_CLIPBOARD_TITLE)))
         {
             nameID = IDS_CLIPBOARD_FNAME;
             pCnt = &cntClipboard;
         }
-        else if (!_tcscmp(FileName, LoadStr(IDS_CAPTURE_TITLE)))
+        else if (!_tcscmp(FileName, LoadStrU8(IDS_CAPTURE_TITLE)))
         {
             nameID = IDS_CAPTURE_FNAME;
             pCnt = &cntCapture;
         }
-        else if (!_tcscmp(FileName, LoadStr(IDS_SCAN_TITLE)))
+        else if (!_tcscmp(FileName, LoadStrU8(IDS_SCAN_TITLE)))
         {
             nameID = IDS_SCAN_FNAME;
             pCnt = &cntScan;
@@ -893,16 +893,16 @@ BOOL CRendererWindow::OnFileSaveAs(LPCTSTR pInitDir)
     // feature 105: the dialog offers only the formats the Windows encoders write. The language's
     // list (IDS_SAVEASFILTER*) is filtered here; G.LastSaveAsFilterIndex* keep counting in the
     // whole list, as before (the stored value means the same to every version)
-    TCHAR filterAll[1000];
-    TCHAR filterStr[1000];
+    TCHAR filterAll[3000];
+    TCHAR filterStr[3000];
     int* lastFilterIndex = srcInfo.Colors == 2 ? &G.LastSaveAsFilterIndexMono : &G.LastSaveAsFilterIndexColor;
-    lstrcpyn(filterAll, LoadStr(srcInfo.Colors == 2 ? IDS_SAVEASFILTERMONO : IDS_SAVEASFILTERCOLOR), SizeOf(filterAll));
+    lstrcpyn(filterAll, LoadStrU8(srcInfo.Colors == 2 ? IDS_SAVEASFILTERMONO : IDS_SAVEASFILTERCOLOR), SizeOf(filterAll));
     int keptFull[64]; // 1-based indexes into the whole list of the offered entries
     int keptCount = BuildSaveFilter(filterAll, filterStr, SizeOf(filterStr), keptFull, _countof(keptFull));
     if (keptCount == 0) // a broken translation: nothing to offer, nothing touched
     {
-        _stprintf(errBuff, LoadStr(IDS_SAVEERROR), PVW32DLL.PVGetErrorText(PVC_UNSUP_OUT_PARAMS));
-        SalamanderGeneral->SalMessageBox(HWindow, errBuff, LoadStr(IDS_ERRORTITLE), MB_ICONEXCLAMATION | MB_OK);
+        _stprintf(errBuff, LoadStrU8(IDS_SAVEERROR), PVW32DLL.PVGetErrorText(PVC_UNSUP_OUT_PARAMS));
+        SalamanderGeneral->SalMessageBox(HWindow, errBuff, LoadStrU8(IDS_ERRORTITLE), MB_ICONEXCLAMATION | MB_OK);
         return FALSE;
     }
     ofn.ofn.nFilterIndex = SaveFilterShownIndex(*lastFilterIndex, filterStr, keptFull, keptCount);
@@ -1014,8 +1014,8 @@ BOOL CRendererWindow::OnFileSaveAs(LPCTSTR pInitDir)
                     _tcscat(ext, s); // append the default suffix
                 else
                 {
-                    SalamanderGeneral->SalMessageBox(HWindow, LoadStr(IDS_TOOLONGNAME),
-                                                     LoadStr(IDS_ERRORTITLE),
+                    SalamanderGeneral->SalMessageBox(HWindow, LoadStrU8(IDS_TOOLONGNAME),
+                                                     LoadStrU8(IDS_ERRORTITLE),
                                                      MB_OK | MB_ICONEXCLAMATION);
                     return FALSE;
                 }
@@ -1025,8 +1025,8 @@ BOOL CRendererWindow::OnFileSaveAs(LPCTSTR pInitDir)
         // is touched (the filtered list offers none; this is the backstop)
         if (!WicCanEncodeFormat(format))
         {
-            _stprintf(errBuff, LoadStr(IDS_SAVEERROR), PVW32DLL.PVGetErrorText(PVC_UNSUP_OUT_PARAMS));
-            SalamanderGeneral->SalMessageBox(HWindow, errBuff, LoadStr(IDS_ERRORTITLE), MB_ICONEXCLAMATION | MB_OK);
+            _stprintf(errBuff, LoadStrU8(IDS_SAVEERROR), PVW32DLL.PVGetErrorText(PVC_UNSUP_OUT_PARAMS));
+            SalamanderGeneral->SalMessageBox(HWindow, errBuff, LoadStrU8(IDS_ERRORTITLE), MB_ICONEXCLAMATION | MB_OK);
             storeOptions();
             return TRUE;
         }
@@ -1048,7 +1048,7 @@ BOOL CRendererWindow::OnFileSaveAs(LPCTSTR pInitDir)
             {
                 SalamanderGeneral->GetErrorText(ERROR_ALREADY_EXISTS, errBuff, SizeOf(errBuff));
                 if (IDCANCEL == SalamanderGeneral->SalMessageBox(HWindow, errBuff,
-                                                                 LoadStr(IDS_ERRORTITLE), MB_ICONEXCLAMATION | MB_OKCANCEL))
+                                                                 LoadStrU8(IDS_ERRORTITLE), MB_ICONEXCLAMATION | MB_OKCANCEL))
                 {
                     storeOptions();
                     return TRUE;
@@ -1057,9 +1057,9 @@ BOOL CRendererWindow::OnFileSaveAs(LPCTSTR pInitDir)
             }
             // a read-only file: the read-only question only (as before)
             BOOL readOnly = (fad.dwFileAttributes & FILE_ATTRIBUTE_READONLY) != 0;
-            FormatNameMessageU8(errBuff, SizeOf(errBuff), LoadStr(readOnly ? IDS_READ_ONLY_REWRITE : IDS_SAVE_ERR_EXISTS_OVERWRITE), fileName); // feature 104
+            FormatNameMessageU8(errBuff, SizeOf(errBuff), LoadStrU8(readOnly ? IDS_READ_ONLY_REWRITE : IDS_SAVE_ERR_EXISTS_OVERWRITE), fileName); // feature 104
             ret = SalamanderGeneral->SalMessageBox(HWindow, errBuff,
-                                                   LoadStr(IDS_ERRORTITLE), MB_ICONEXCLAMATION | MB_YESNOCANCEL);
+                                                   LoadStrU8(IDS_ERRORTITLE), MB_ICONEXCLAMATION | MB_YESNOCANCEL);
             if (ret == IDCANCEL)
             {
                 // store options
@@ -1080,7 +1080,7 @@ BOOL CRendererWindow::OnFileSaveAs(LPCTSTR pInitDir)
         // the target cannot be looked at (no access to the folder, an invalid name, ...): say why
         SalamanderGeneral->GetErrorText(findErr, errBuff, SizeOf(errBuff));
         if (IDCANCEL == SalamanderGeneral->SalMessageBox(HWindow, errBuff,
-                                                         LoadStr(IDS_ERRORTITLE), MB_ICONEXCLAMATION | MB_OKCANCEL))
+                                                         LoadStrU8(IDS_ERRORTITLE), MB_ICONEXCLAMATION | MB_OKCANCEL))
         {
             storeOptions();
             return TRUE;
@@ -1116,15 +1116,15 @@ BOOL CRendererWindow::OnFileSaveAs(LPCTSTR pInitDir)
                 else
                     strcpy_s(detail, detailSize, errText);
             }
-            FormatNameMessageU8(errBuff, SizeOf(errBuff), LoadStr(IDS_SAVEERROR), detail != NULL ? detail : errText);
+            FormatNameMessageU8(errBuff, SizeOf(errBuff), LoadStrU8(IDS_SAVEERROR), detail != NULL ? detail : errText);
             free(detail);
-            SalamanderGeneral->SalMessageBox(HWindow, errBuff, LoadStr(IDS_ERRORTITLE),
+            SalamanderGeneral->SalMessageBox(HWindow, errBuff, LoadStrU8(IDS_ERRORTITLE),
                                              MB_ICONEXCLAMATION | MB_OK);
         }
         else
         {
-            SalamanderGeneral->SalMessageBox(HWindow, LoadStr(IDS_CANCELED_BY_USER),
-                                             LoadStr(IDS_PLUGINNAME), MB_OK | MB_ICONINFORMATION | MSGBOXEX_SILENT);
+            SalamanderGeneral->SalMessageBox(HWindow, LoadStrU8(IDS_CANCELED_BY_USER),
+                                             LoadStrU8(IDS_PLUGINNAME), MB_OK | MB_ICONINFORMATION | MSGBOXEX_SILENT);
         }
     }
     else

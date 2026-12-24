@@ -80,7 +80,7 @@ static BOOL RunExportTool(BOOL wholeRegistry, const WCHAR* keyArg, const WCHAR* 
         return ErrorL(GetLastError(), IDS_PROCESS2, toolName);
     }
 
-    SG->CreateSafeWaitWindow(LoadStr(IDS_EXPORTING), LoadStr(IDS_PLUGINNAME), 500, FALSE, SG->GetMainWindowHWND());
+    SG->CreateSafeWaitWindow(LoadStrU8(IDS_EXPORTING), LoadStrU8(IDS_PLUGINNAME), 500, FALSE, SG->GetMainWindowHWND());
 
     // reg.exe gets /y and writes only into the file reserved for it, so it cannot stop at its
     // "overwrite?" prompt on the hidden console; regedit.exe overwrites silently (measured)
@@ -246,7 +246,7 @@ BOOL ExportKey(LPWSTR fullName)
                 Error(IDS_FILENAMEISDIR);
                 continue; // show the dialog again
             }
-            if (SG->DialogQuestion(GetParent(), BUTTONS_YESNOCANCEL, targetU8, LoadStr(IDS_OVERWRITE), LoadStr(IDS_OVERWRITETITLE)) != DIALOG_YES)
+            if (SG->DialogQuestion(GetParent(), BUTTONS_YESNOCANCEL, targetU8, LoadStrU8(IDS_OVERWRITE), LoadStrU8(IDS_OVERWRITETITLE)) != DIALOG_YES)
             {
                 free(targetU8);
                 free(targetW);

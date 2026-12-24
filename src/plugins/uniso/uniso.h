@@ -157,7 +157,6 @@ struct COptions
 
 extern COptions Options; // configuration
 
-char* LoadStr(int resID);
 const char* LoadStrU8(int resID); // UTF-8, valid until the plug-in unloads (feature 130)
 void GetInfo(char* buffer, FILETIME* lastWrite, unsigned size);
 BOOL Error(int resID, BOOL quiet = FALSE, ...);

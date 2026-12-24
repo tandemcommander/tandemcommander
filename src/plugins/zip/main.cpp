@@ -131,7 +131,7 @@ CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbs
     // ensure the plugin runs on the current Salamander version or newer
     if (salamander->GetVersion() < LAST_VERSION_OF_SALAMANDER)
     { // reject older versions
-        MessageBox(salamander->GetParentWindow(),
+        SalWinMessageBoxU8(salamander->GetParentWindow(),
                    REQUIRE_LAST_VERSION_OF_SALAMANDER,
                    "ZIP" /* neprekladat! */, MB_OK | MB_ICONERROR);
         return NULL;
@@ -159,19 +159,19 @@ CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbs
   GetLocalTime(&st);
   if (st.wYear == 2001 && st.wMonth > 2 || st.wYear > 2001)
   {
-    SalamanderGeneral->ShowMessageBox(LoadStr(IDS_EXPIRE), LoadStr(IDS_PLUGINNAME), MSGBOX_INFO);
+    SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_EXPIRE), LoadStrU8(IDS_PLUGINNAME), MSGBOX_INFO);
     return NULL;
   }
   */
 
     // provide the basic plugin information
-    salamander->SetBasicPluginData(LoadStr(IDS_PLUGINNAME),
+    salamander->SetBasicPluginData(LoadStrU8(IDS_PLUGINNAME),
                                    FUNCTION_PANELARCHIVERVIEW | FUNCTION_PANELARCHIVEREDIT |
                                        FUNCTION_CUSTOMARCHIVERPACK | FUNCTION_CUSTOMARCHIVERUNPACK |
                                        FUNCTION_CONFIGURATION | FUNCTION_LOADSAVECONFIGURATION,
                                    VERSINFO_VERSION_NO_PLATFORM,
                                    VERSINFO_COPYRIGHT,
-                                   LoadStr(IDS_PLUGIN_DESCRIPTION),
+                                   LoadStrU8(IDS_PLUGIN_DESCRIPTION),
                                    "ZIP" /* neprekladat! */, "zip;pk3;pk4;jar");
 
     // register the plugin home page URL
@@ -191,9 +191,9 @@ void CPluginInterface::About(HWND parent)
     _snprintf_s(buf, _TRUNCATE,
                 "%s " VERSINFO_VERSION "\n\n" VERSINFO_COPYRIGHT "\n\n"
                 "%s",
-                LoadStr(IDS_PLUGINNAME),
-                LoadStr(IDS_PLUGIN_DESCRIPTION));
-    SalamanderGeneral->SalMessageBox(parent, buf, LoadStr(IDS_ABOUTPLUGINTITLE), MB_OK | MB_ICONINFORMATION);
+                LoadStrU8(IDS_PLUGINNAME),
+                LoadStrU8(IDS_PLUGIN_DESCRIPTION));
+    SalamanderGeneral->SalMessageBox(parent, buf, LoadStrU8(IDS_ABOUTPLUGINTITLE), MB_OK | MB_ICONINFORMATION);
 }
 
 BOOL CPluginInterface::Release(HWND parent, BOOL force)
@@ -358,7 +358,7 @@ void CPluginInterface::LoadConfiguration(HWND parent, HKEY regKey, CSalamanderRe
                                     {
                                         if (newSetting)
                                             delete newSetting;
-                                        SalamanderGeneral->SalMessageBox(parent, LoadStr(IDS_ERRLOADCONFIG), LoadStr(IDS_PLUGINNAME), MB_OK | MB_ICONEXCLAMATION);
+                                        SalamanderGeneral->SalMessageBox(parent, LoadStrU8(IDS_ERRLOADCONFIG), LoadStrU8(IDS_PLUGINNAME), MB_OK | MB_ICONEXCLAMATION);
                                         break;
                                     }
                                 }
@@ -529,12 +529,12 @@ MENU_TEMPLATE_ITEM PluginMenu[] =
 };
 */
 
-    salamander->AddMenuItem(-1, LoadStr(IDS_MENUCOMMENT), 0, MID_COMMENT, TRUE, 0, 0,
+    salamander->AddMenuItem(-1, LoadStrU8(IDS_MENUCOMMENT), 0, MID_COMMENT, TRUE, 0, 0,
                             MENU_SKILLLEVEL_INTERMEDIATE | MENU_SKILLLEVEL_ADVANCED);
-    salamander->AddMenuItem(-1, LoadStr(IDS_MENUCREATESFX), 0, MID_CREATESFX, TRUE, 0, 0,
+    salamander->AddMenuItem(-1, LoadStrU8(IDS_MENUCREATESFX), 0, MID_CREATESFX, TRUE, 0, 0,
                             MENU_SKILLLEVEL_ALL);
-    //salamander->AddMenuItem(LoadStr(IDS_MENUREPAIR), 0, MID_REPAIR, TRUE, 0, 0);
-    salamander->AddMenuItem(-1, LoadStr(IDS_MENUTEST), 0, MID_TEST, TRUE, 0, 0, MENU_SKILLLEVEL_ALL);
+    //salamander->AddMenuItem(LoadStrU8(IDS_MENUREPAIR), 0, MID_REPAIR, TRUE, 0, 0);
+    salamander->AddMenuItem(-1, LoadStrU8(IDS_MENUTEST), 0, MID_TEST, TRUE, 0, 0, MENU_SKILLLEVEL_ALL);
 
     if (Config.Version < 2) // before SS 1.6 beta 4
     {
@@ -665,7 +665,7 @@ BOOL CPluginInterfaceForMenuExt::ExecuteMenuItem(CSalamanderForOperationsAbstrac
                 continue;
         }
 
-        if (!ok && SalamanderGeneral->ShowMessageBox(LoadStr(IDS_CONTINUE), LoadStr(IDS_PLUGINNAME),
+        if (!ok && SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_CONTINUE), LoadStrU8(IDS_PLUGINNAME),
                                                      MSGBOX_QUESTION) != IDYES)
         {
             free(zipFile);
@@ -684,8 +684,8 @@ BOOL CPluginInterfaceForMenuExt::ExecuteMenuItem(CSalamanderForOperationsAbstrac
             if (pack.ErrorID || pack.CommentArchive())
             {
                 if (pack.ErrorID != IDS_NODISPLAY)
-                    SalamanderGeneral->ShowMessageBox(LoadStr(pack.ErrorID),
-                                                      LoadStr(IDS_PLUGINNAME), MSGBOX_ERROR);
+                    SalamanderGeneral->ShowMessageBox(LoadStrU8(pack.ErrorID),
+                                                      LoadStrU8(IDS_PLUGINNAME), MSGBOX_ERROR);
                 ok = FALSE;
             }
             if (pack.UserBreak)
@@ -702,8 +702,8 @@ BOOL CPluginInterfaceForMenuExt::ExecuteMenuItem(CSalamanderForOperationsAbstrac
             if (pack.ErrorID || pack.CreateSFX())
             {
                 if (pack.ErrorID != IDS_NODISPLAY)
-                    SalamanderGeneral->ShowMessageBox(LoadStr(pack.ErrorID),
-                                                      LoadStr(IDS_PLUGINNAME), MSGBOX_ERROR);
+                    SalamanderGeneral->ShowMessageBox(LoadStrU8(pack.ErrorID),
+                                                      LoadStrU8(IDS_PLUGINNAME), MSGBOX_ERROR);
                 ok = FALSE;
             }
             if (pack.UserBreak)
@@ -724,8 +724,8 @@ BOOL CPluginInterfaceForMenuExt::ExecuteMenuItem(CSalamanderForOperationsAbstrac
             if (unpack.ErrorID || unpack.UnpackWholeArchive("*.*", ""))
             {
                 if (unpack.ErrorID != IDS_NODISPLAY)
-                    SalamanderGeneral->ShowMessageBox(LoadStr(unpack.ErrorID),
-                                                      LoadStr(IDS_PLUGINNAME), MSGBOX_ERROR);
+                    SalamanderGeneral->ShowMessageBox(LoadStrU8(unpack.ErrorID),
+                                                      LoadStrU8(IDS_PLUGINNAME), MSGBOX_ERROR);
                 ok = FALSE;
             }
             if (unpack.UserBreak)
@@ -736,7 +736,7 @@ BOOL CPluginInterfaceForMenuExt::ExecuteMenuItem(CSalamanderForOperationsAbstrac
                 // feature 130: 'zipFile' is UTF-8, so is the template
                 _snprintf_s(buf, _TRUNCATE, unpack.AllFilesOK ? LoadStrU8(IDS_TESTOK) : LoadStrU8(IDS_TESTKO), zipFile);
                 SplU8TrimTornTail(buf);
-                SalamanderGeneral->ShowMessageBox(buf, LoadStr(IDS_PLUGINNAME), MSGBOX_INFO);
+                SalamanderGeneral->ShowMessageBox(buf, LoadStrU8(IDS_PLUGINNAME), MSGBOX_INFO);
             }
             break;
         }
@@ -850,8 +850,8 @@ CPluginDataInterface::SetupView(BOOL leftPanel, CSalamanderViewAbstract* view, c
                     break;
                 }
 
-            _tcscpy(column.Name, LoadStr(IDS_LISTINFO_PAKEDSIZE));
-            _tcscpy(column.Description, LoadStr(IDS_LISTINFO_PAKEDSIZE_DESC));
+            _tcscpy(column.Name, LoadStrU8(IDS_LISTINFO_PAKEDSIZE));
+            _tcscpy(column.Description, LoadStrU8(IDS_LISTINFO_PAKEDSIZE_DESC));
             column.GetText = GetPackedSizeText;
             column.SupportSorting = 0;
             column.LeftAlignment = 0;
@@ -907,8 +907,8 @@ BOOL CPluginInterfaceForArchiver::ListArchive(CSalamanderForOperationsAbstract* 
     {
         if (list.ErrorID != IDS_NODISPLAY)
         {
-            SalamanderGeneral->ShowMessageBox(LoadStr(list.ErrorID),
-                                              LoadStr(IDS_PLUGINNAME), MSGBOX_ERROR);
+            SalamanderGeneral->ShowMessageBox(LoadStrU8(list.ErrorID),
+                                              LoadStrU8(IDS_PLUGINNAME), MSGBOX_ERROR);
         }
         if (!haveFiles)
             return FALSE;
@@ -944,7 +944,7 @@ BOOL CPluginInterfaceForArchiver::UnpackArchive(CSalamanderForOperationsAbstract
         if (unpack.ErrorID || unpack.UnpackArchive(targetDir, next, nextParam))
         {
             if (unpack.ErrorID != IDS_NODISPLAY)
-                SalamanderGeneral->ShowMessageBox(LoadStr(unpack.ErrorID), LoadStr(IDS_PLUGINNAME), MSGBOX_ERROR);
+                SalamanderGeneral->ShowMessageBox(LoadStrU8(unpack.ErrorID), LoadStrU8(IDS_PLUGINNAME), MSGBOX_ERROR);
             if (unpack.Fatal)
                 return TRUE;
             else
@@ -984,8 +984,8 @@ BOOL CPluginInterfaceForArchiver::UnpackOneFile(CSalamanderForOperationsAbstract
         if (unpack.ErrorID || unpack.UnpackOneFile(nameInArchive, fileData, targetDir, newFileName))
         {
             if (unpack.ErrorID != IDS_NODISPLAY)
-                SalamanderGeneral->ShowMessageBox(LoadStr(unpack.ErrorID),
-                                                  LoadStr(IDS_PLUGINNAME), MSGBOX_ERROR);
+                SalamanderGeneral->ShowMessageBox(LoadStrU8(unpack.ErrorID),
+                                                  LoadStrU8(IDS_PLUGINNAME), MSGBOX_ERROR);
             return FALSE;
         }
         if (unpack.UserBreak)
@@ -1019,11 +1019,11 @@ BOOL CPluginInterfaceForArchiver::PackToArchive(CSalamanderForOperationsAbstract
         if (pack.ErrorID || pack.PackToArchive(move, sourcePath, next, nextParam))
         {
             if (pack.ErrorID != IDS_NODISPLAY)
-                SalamanderGeneral->ShowMessageBox(LoadStr(pack.ErrorID),
-                                                  LoadStr(IDS_PLUGINNAME), MSGBOX_ERROR);
+                SalamanderGeneral->ShowMessageBox(LoadStrU8(pack.ErrorID),
+                                                  LoadStrU8(IDS_PLUGINNAME), MSGBOX_ERROR);
             if (!pack.RecoverOK)
-                SalamanderGeneral->ShowMessageBox(LoadStr(IDS_ERRRECOVER),
-                                                  LoadStr(IDS_PLUGINNAME), MSGBOX_ERROR);
+                SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_ERRRECOVER),
+                                                  LoadStrU8(IDS_PLUGINNAME), MSGBOX_ERROR);
             if (pack.Fatal)
                 return TRUE;
             else
@@ -1057,11 +1057,11 @@ BOOL CPluginInterfaceForArchiver::DeleteFromArchive(CSalamanderForOperationsAbst
         if (pack.ErrorID || pack.DeleteFromArchive(next, nextParam))
         {
             if (pack.ErrorID != IDS_NODISPLAY)
-                SalamanderGeneral->ShowMessageBox(LoadStr(pack.ErrorID),
-                                                  LoadStr(IDS_PLUGINNAME), MSGBOX_ERROR);
+                SalamanderGeneral->ShowMessageBox(LoadStrU8(pack.ErrorID),
+                                                  LoadStrU8(IDS_PLUGINNAME), MSGBOX_ERROR);
             if (!pack.RecoverOK)
-                SalamanderGeneral->ShowMessageBox(LoadStr(IDS_ERRRECOVER),
-                                                  LoadStr(IDS_PLUGINNAME), MSGBOX_ERROR);
+                SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_ERRRECOVER),
+                                                  LoadStrU8(IDS_PLUGINNAME), MSGBOX_ERROR);
 
             if (pack.Fatal)
                 return TRUE;
@@ -1121,8 +1121,8 @@ BOOL CPluginInterfaceForArchiver::UnpackWholeArchive(CSalamanderForOperationsAbs
         if (unpack.ErrorID || unpack.UnpackWholeArchive(mask, targetDir))
         {
             if (unpack.ErrorID != IDS_NODISPLAY)
-                SalamanderGeneral->ShowMessageBox(LoadStr(unpack.ErrorID),
-                                                  LoadStr(IDS_PLUGINNAME), MSGBOX_ERROR);
+                SalamanderGeneral->ShowMessageBox(LoadStrU8(unpack.ErrorID),
+                                                  LoadStrU8(IDS_PLUGINNAME), MSGBOX_ERROR);
             /*    // Petr: I really do not know what this was for... I have to disable it now, otherwise a fatal error with 'delArchiveWhenDone'==TRUE would delete the archive, which is unacceptable
       if (unpack.Fatal)
         return TRUE;

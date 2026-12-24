@@ -916,8 +916,8 @@ int C7zClient::Decompress(CSalamanderForOperationsAbstract* salamander, const ch
         {
             // a count after a colon, not a plural form: the text is machine-translated
             char msg[1024];
-            _snprintf_s(msg, _TRUNCATE, LoadStr(IDS_LINKS_SKIPPED), extractCallbackSpec->LinksSkipped);
-            SalamanderGeneral->SalMessageBox(SalamanderGeneral->GetMsgBoxParent(), msg, LoadStr(IDS_PLUGINNAME),
+            _snprintf_s(msg, _TRUNCATE, LoadStrU8(IDS_LINKS_SKIPPED), extractCallbackSpec->LinksSkipped);
+            SalamanderGeneral->SalMessageBox(SalamanderGeneral->GetMsgBoxParent(), msg, LoadStrU8(IDS_PLUGINNAME),
                                              MB_OK | MB_ICONINFORMATION);
         }
     }

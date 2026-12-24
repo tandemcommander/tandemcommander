@@ -76,11 +76,6 @@ HINSTANCE HLanguage = NULL;   // handle to the SLG - language-dependent resource
 //
 
 // loads a string from the DLL
-char* LoadStr(int resID)
-{
-    return SalamanderGeneral->LoadStr(HLanguage, resID);
-}
-
 const char* LoadStrU8(int resID)
 {
     return SplLoadStrU8(SalamanderGeneral, HLanguage, resID);
@@ -216,7 +211,7 @@ CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbs
     // this plugin is built for the current Salamander version and newer - perform a check
     if (salamander->GetVersion() < LAST_VERSION_OF_SALAMANDER)
     { // reject older versions
-        MessageBox(salamander->GetParentWindow(),
+        SalWinMessageBoxU8(salamander->GetParentWindow(),
                    REQUIRE_LAST_VERSION_OF_SALAMANDER,
                    "TAR" /* neprekladat! */, MB_OK | MB_ICONERROR);
         return NULL;
@@ -235,13 +230,13 @@ CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbs
     TRACE_I("SalamanderPluginEntry called, Salamander version " << salamander->GetVersion());
 
     // set basic plugin information
-    salamander->SetBasicPluginData(LoadStr(IDS_PLUGINNAME),
+    salamander->SetBasicPluginData(LoadStrU8(IDS_PLUGINNAME),
                                    FUNCTION_LOADSAVECONFIGURATION |
                                        FUNCTION_PANELARCHIVERVIEW | FUNCTION_CUSTOMARCHIVERUNPACK |
                                        FUNCTION_VIEWER,
                                    VERSINFO_VERSION_NO_PLATFORM,
                                    VERSINFO_COPYRIGHT,
-                                   LoadStr(IDS_PLUGIN_DESCRIPTION),
+                                   LoadStrU8(IDS_PLUGIN_DESCRIPTION),
                                    "TAR" /* neprekladat! */, "tar;tgz;taz;tbz;gz;bz;bz2;z;rpm;cpio;deb");
 
     salamander->SetPluginHomePageURL("www.tandemcommander.org");
@@ -255,9 +250,9 @@ void CPluginInterface::About(HWND parent)
     _snprintf_s(buf, _TRUNCATE,
                 "%s " VERSINFO_VERSION "\n\n" VERSINFO_COPYRIGHT "\nbzip2 library Copyright © 1996-2010 Julian R Seward\n\n"
                 "%s",
-                LoadStr(IDS_PLUGINNAME),
-                LoadStr(IDS_PLUGIN_DESCRIPTION));
-    SalamanderGeneral->SalMessageBox(parent, buf, LoadStr(IDS_ABOUT), MB_OK | MB_ICONINFORMATION);
+                LoadStrU8(IDS_PLUGINNAME),
+                LoadStrU8(IDS_PLUGIN_DESCRIPTION));
+    SalamanderGeneral->SalMessageBox(parent, buf, LoadStrU8(IDS_ABOUT), MB_OK | MB_ICONINFORMATION);
 }
 
 void CPluginInterface::LoadConfiguration(HWND parent, HKEY regKey, CSalamanderRegistryAbstract* registry)
@@ -503,7 +498,7 @@ BOOL CPluginInterfaceForViewer::ViewFile(const char* name, int left, int top, in
         int err = GetLastError();
         SetCursor(hOldCur);
         SalamanderGeneral->ShowMessageBox(LoadErr(IDS_GZERR_FOPEN, err),
-                                          LoadStr(IDS_GZERR_TITLE), MSGBOX_ERROR);
+                                          LoadStrU8(IDS_GZERR_TITLE), MSGBOX_ERROR);
         return FALSE;
     }
     // allocate a buffer for reading the file
@@ -511,7 +506,7 @@ BOOL CPluginInterfaceForViewer::ViewFile(const char* name, int left, int top, in
     if (buffer == NULL)
     {
         SetCursor(hOldCur);
-        SalamanderGeneral->ShowMessageBox(LoadStr(IDS_ERR_MEMORY), LoadStr(IDS_GZERR_TITLE),
+        SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_ERR_MEMORY), LoadStrU8(IDS_GZERR_TITLE),
                                           MSGBOX_ERROR);
         CloseHandle(file);
         return FALSE;
@@ -525,7 +520,7 @@ BOOL CPluginInterfaceForViewer::ViewFile(const char* name, int left, int top, in
         SetCursor(hOldCur);
         free(buffer);
         CloseHandle(file);
-        SalamanderGeneral->ShowMessageBox(LoadErr(IDS_ERR_FREAD, err), LoadStr(IDS_GZERR_TITLE), MSGBOX_ERROR);
+        SalamanderGeneral->ShowMessageBox(LoadErr(IDS_ERR_FREAD, err), LoadStrU8(IDS_GZERR_TITLE), MSGBOX_ERROR);
         return FALSE;
     }
     // obtain a name for the temporary text file with the results
@@ -535,7 +530,7 @@ BOOL CPluginInterfaceForViewer::ViewFile(const char* name, int left, int top, in
         SetCursor(hOldCur);
         free(buffer);
         CloseHandle(file);
-        SalamanderGeneral->ShowMessageBox(LoadStr(IDS_RPMERR_TMPNAME), LoadStr(IDS_ERR_RPMTITLE), MSGBOX_ERROR);
+        SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_RPMERR_TMPNAME), LoadStrU8(IDS_ERR_RPMTITLE), MSGBOX_ERROR);
         return FALSE;
     }
 
@@ -552,7 +547,7 @@ BOOL CPluginInterfaceForViewer::ViewFile(const char* name, int left, int top, in
         // feature 130: 'name' is UTF-8, so is the text in front of it
         _snprintf_s(buff, _TRUNCATE, "%s%s", LoadStrU8(IDS_RPMERR_TMPFILE), name);
         SplU8TrimTornTail(buff);
-        SalamanderGeneral->ShowMessageBox(buff, LoadStr(IDS_ERR_RPMTITLE), MSGBOX_ERROR);
+        SalamanderGeneral->ShowMessageBox(buff, LoadStrU8(IDS_ERR_RPMTITLE), MSGBOX_ERROR);
         return FALSE;
     }
     // create the RPM object and fill the temporary file with information
@@ -564,7 +559,7 @@ BOOL CPluginInterfaceForViewer::ViewFile(const char* name, int left, int top, in
         DeleteFileU8(tempFileName);
         free(buffer);
         CloseHandle(file);
-        SalamanderGeneral->ShowMessageBox(LoadStr(IDS_ERR_MEMORY), LoadStr(IDS_ERR_RPMTITLE), MSGBOX_ERROR);
+        SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_ERR_MEMORY), LoadStrU8(IDS_ERR_RPMTITLE), MSGBOX_ERROR);
         return FALSE;
     }
     // TODO: probably make sure errors are not reported inside and only a flag is set according to the error
@@ -576,10 +571,10 @@ BOOL CPluginInterfaceForViewer::ViewFile(const char* name, int left, int top, in
         free(buffer);
         CloseHandle(file);
         if (archive->GetErrorCode() == 0)
-            SalamanderGeneral->ShowMessageBox(LoadStr(IDS_ERR_NORPM), LoadStr(IDS_ERR_RPMTITLE), MSGBOX_ERROR);
+            SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_ERR_NORPM), LoadStrU8(IDS_ERR_RPMTITLE), MSGBOX_ERROR);
         else
-            SalamanderGeneral->ShowMessageBox(LoadStr(archive->GetErrorCode()),
-                                              LoadStr(IDS_ERR_RPMTITLE), MSGBOX_ERROR);
+            SalamanderGeneral->ShowMessageBox(LoadStrU8(archive->GetErrorCode()),
+                                              LoadStrU8(IDS_ERR_RPMTITLE), MSGBOX_ERROR);
         delete archive;
         return FALSE;
     }

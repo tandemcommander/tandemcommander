@@ -152,9 +152,9 @@ void CParserInterfaceAbstract::ShowParserError(HWND hParent, CParserStatusEnum s
     }
     else
     {
-        text = LoadStr(strID);
+        text = LoadStrU8(strID);
     }
-    SalGeneral->SalMessageBox(hParent, text, LoadStr(IDS_PLUGINNAME), MB_OK | MB_ICONEXCLAMATION);
+    SalGeneral->SalMessageBox(hParent, text, LoadStrU8(IDS_PLUGINNAME), MB_OK | MB_ICONEXCLAMATION);
     if (this != NULL)
         bShowingError = false;
 }
@@ -280,7 +280,7 @@ BOOL CParserInterfaceDBF::GetFileInfo(HWND hEdit)
 
     char buff2[1000]; // feature 527: UTF-8
 
-    SetWindowText(hEdit, "");
+    SalSetWindowTextU8(hEdit, "");
     DWORD tab = 80;
     SendMessage(hEdit, EM_SETTABSTOPS, 1, (LPARAM)&tab);
     // FileName is UTF-8: push it to the edit control as UTF-16 (edit controls are Unicode windows)
@@ -288,9 +288,9 @@ BOOL CParserInterfaceDBF::GetFileInfo(HWND hEdit)
     if (wFileName != NULL)
         SendMessageW(hEdit, EM_REPLACESEL, FALSE, (LPARAM)wFileName);
     else
-        SendMessage(hEdit, EM_REPLACESEL, FALSE, (LPARAM)FileName);
+        SalSendTextU8(hEdit, EM_REPLACESEL, FALSE, FileName);
     free(wFileName);
-    SendMessage(hEdit, EM_REPLACESEL, FALSE, (LPARAM)"\r\n\r\n");
+    SalSendTextU8(hEdit, EM_REPLACESEL, FALSE, "\r\n\r\n");
 
     // obtain file information (size, date & time); FileName is UTF-8 -> W API
     WCHAR* wPath = SplU8ToWExtAlloc(FileName);
@@ -423,7 +423,7 @@ BOOL CParserInterfaceDBF::GetFieldInfo(DWORD index, CFieldInfo* info)
     info->TextMax = info->FieldLen = field->len;
     if (field->type == DBF_FTYPE_LOGIC)
     {
-        info->TextMax = (int)max(strlen(LoadStr(IDS_TRUE)), strlen(LoadStr(IDS_FALSE)));
+        info->TextMax = max(lstrlenW(SalGeneral->LoadStrW(HLanguage, IDS_TRUE)), lstrlenW(SalGeneral->LoadStrW(HLanguage, IDS_FALSE))); // letters, not bytes
     }
     else if (field->type == DBF_FTYPE_DATE)
     {
@@ -494,7 +494,7 @@ BOOL CParserInterfaceDBF::GetFieldInfo(DWORD index, CFieldInfo* info)
             textResID = IDS_FTYPE_UNKOWN;
             break;
         }
-        lstrcpyn(info->Type, LoadStr(textResID), 100);
+        SplU8CopyTrunc(info->Type, 100, LoadStrU8(textResID));
     }
 
     if (field->type == DBF_FTYPE_NUM)
@@ -593,6 +593,29 @@ void TimeStampToDate(int jdays, int* pDay, int* pMon, int* pYear, BOOL bJulianDa
     *pDay = jdays;
 } /* TimeStampToDate */
 
+// the text of a logical field's value; 0 = the field has no value
+static int LogicFieldTextID(char value)
+{
+    if (value == 'T' || value == 't' || value == 'Y' || value == 'y')
+        return IDS_TRUE;
+    if (value == 'F' || value == 'f' || value == 'N' || value == 'n' || value == '0')
+        return IDS_FALSE;
+    return 0;
+}
+
+const char*
+CParserInterfaceDBF::GetCellUIText(DWORD index)
+{
+    if (Dbf == NULL || index >= DbfHdr->fieldsCnt || DbfFields[index].type != DBF_FTYPE_LOGIC)
+        return NULL;
+    DBF_FIELD* field = DbfFields + index;
+    if (Record == NULL || !SalDbfFieldFits(field->posInRecord, field->len, field->type,
+                                           DbfHdr->version == DBF_FOXPRO, DbfHdr->recordSize))
+        return NULL;
+    int textID = LogicFieldTextID(Record[field->posInRecord]);
+    return textID != 0 ? LoadStrU8(textID) : NULL;
+}
+
 const char*
 CParserInterfaceDBF::GetCellText(DWORD index, size_t* textLen)
 {
@@ -632,7 +655,8 @@ CParserInterfaceDBF::GetCellText(DWORD index, size_t* textLen)
         st.wDay = atoi(Buffer);
         if (st.wYear != 0 && st.wMonth != 0 && st.wDay != 0)
         {
-            buffLen = GetDateFormat(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &st, NULL, Buffer, 99);
+#pragma warning(suppress : 4995) // code-page call: a cell of the database, shown and copied as text of the code page
+            buffLen = GetDateFormatA(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &st, NULL, Buffer, 99);
             if (buffLen == 0)
             {
                 sprintf(Buffer, "%u.%u.%u", st.wDay, st.wMonth, st.wYear);
@@ -647,16 +671,11 @@ CParserInterfaceDBF::GetCellText(DWORD index, size_t* textLen)
 
     case DBF_FTYPE_LOGIC:
     {
-        if (*text == 'T' || *text == 't' || *text == 'Y' || *text == 'y')
-        {
-            lstrcpy(Buffer, LoadStr(IDS_TRUE));
-        }
-        else if (*text == 'F' || *text == 'f' || *text == 'N' || *text == 'n' || *text == '0')
-        {
-            lstrcpy(Buffer, LoadStr(IDS_FALSE));
-        }
-        else
-            Buffer[0] = 0; // Not initialised (default)
+        // the code-page form, for searching and the clipboard's 8-bit data; the shown one is GetCellUIText
+        int textID = LogicFieldTextID(*text);
+        Buffer[0] = 0; // Not initialised (default)
+        if (textID != 0)
+            SalWToCpBuf(CP_ACP, SalGeneral->LoadStrW(HLanguage, textID), -1, Buffer, _countof(Buffer), NULL);
         *textLen = strlen(Buffer);
         return Buffer;
     }
@@ -1017,7 +1036,7 @@ BOOL CParserInterfaceCSV::GetFileInfo(HWND hEdit)
 
     char buff2[1000]; // feature 527: UTF-8
 
-    SetWindowText(hEdit, "");
+    SalSetWindowTextU8(hEdit, "");
     DWORD tab = 80;
     SendMessage(hEdit, EM_SETTABSTOPS, 1, (LPARAM)&tab);
     // FileName is UTF-8: push it to the edit control as UTF-16 (edit controls are Unicode windows)
@@ -1025,9 +1044,9 @@ BOOL CParserInterfaceCSV::GetFileInfo(HWND hEdit)
     if (wFileName != NULL)
         SendMessageW(hEdit, EM_REPLACESEL, FALSE, (LPARAM)wFileName);
     else
-        SendMessage(hEdit, EM_REPLACESEL, FALSE, (LPARAM)FileName);
+        SalSendTextU8(hEdit, EM_REPLACESEL, FALSE, FileName);
     free(wFileName);
-    SendMessage(hEdit, EM_REPLACESEL, FALSE, (LPARAM)"\r\n\r\n");
+    SalSendTextU8(hEdit, EM_REPLACESEL, FALSE, "\r\n\r\n");
 
     // obtain file information (size, date & time); FileName is UTF-8 -> W API
     WCHAR* wPath = SplU8ToWExtAlloc(FileName);
@@ -1142,7 +1161,7 @@ BOOL CParserInterfaceCSV::GetFieldInfo(DWORD index, CFieldInfo* info)
     info->TextMax = Csv->GetColumnMaxLen(index);
 
     if (info->Type != NULL)
-        lstrcpyn(info->Type, LoadStr(IDS_FTYPE_CHAR), 100);
+        SplU8CopyTrunc(info->Type, 100, LoadStrU8(IDS_FTYPE_CHAR));
 
     info->FieldLen = info->Decimals = -1;
 

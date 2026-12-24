@@ -63,13 +63,13 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
 };
 */
     _stprintf(btnBuffer, _T("%d\t%s\t%d\t%s"),
-              DIALOG_RETRY, LoadStr(IDS_BTN_RETRY),
-              DIALOG_CANCEL, LoadStr(IDS_BTN_ABORT));
+              DIALOG_RETRY, LoadStrU8(IDS_BTN_RETRY),
+              DIALOG_CANCEL, LoadStrU8(IDS_BTN_ABORT));
 
     MSGBOXEX_PARAMS mbep;
     ZeroMemory(&mbep, sizeof(mbep));
     mbep.HParent = hParentWnd;
-    mbep.Caption = LoadStr(IDS_PLUGINNAME);
+    mbep.Caption = LoadStrU8(IDS_PLUGINNAME);
     mbep.Text = buf;
     mbep.Flags = MSGBOXEX_RETRYCANCEL | MSGBOXEX_ICONEXCLAMATION;
     mbep.AliasBtnNames = btnBuffer;

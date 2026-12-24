@@ -16,7 +16,16 @@ CZLocalizer::CZLocalizer(HINSTANCE HModule)
     this->_bufferend = this->_buffer + sizeof(_buffer);
     for (int i = IDS_DISKMAP_FIRST; i <= IDS_DISKMAP_LAST; i++)
     {
-        int size = LoadString(HModule, i, this->_freepos, (int)(this->_bufferend - this->_freepos));
+        // feature 546: UTF-8, as the names are (it was loaded in the code page)
+        WCHAR textW[1000];
+        int size = LoadStringW(HModule, i, textW, _countof(textW));
+        if (size != 0)
+        {
+            int room = (int)(this->_bufferend - this->_freepos);
+            size = room > 0 ? SplWToU8(textW, this->_freepos, room) - 1 : 0; // without the terminator
+            if (size < 0)
+                size = 0; // does not fit
+        }
         if (size == 0) //not found
         {
             this->_start[i - IDS_DISKMAP_FIRST] = szStrLoadError;

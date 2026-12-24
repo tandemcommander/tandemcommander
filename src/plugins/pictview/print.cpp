@@ -413,7 +413,7 @@ void SetNumber(HWND hWnd, double value)
         if (*s == '.')
             *s = 0;
     }
-    SetWindowText(hWnd, text);
+    SalSetWindowTextU8(hWnd, text);
 } /* SetNumber */
 
 // fills the combo box with units, selects the first one
@@ -426,7 +426,7 @@ void FillUnits(HWND hDlg, int cbResID, CUnitsEnum select, double value)
     int i;
     for (i = 0; UnitsIDs[i] != -1; i++)
     {
-        LRESULT index = SendMessage(hCombo, CB_ADDSTRING, 0, (LPARAM)LoadStr(UnitsIDs[i]));
+        LRESULT index = SalSendTextU8(hCombo, CB_ADDSTRING, 0, LoadStrU8(UnitsIDs[i]));
         SendMessage(hCombo, CB_SETITEMDATA, index, (LPARAM)Units[i]);
         if (select == Units[i])
             selectIndex = i;
@@ -645,7 +645,7 @@ BOOL CPrintDlg::MyGetDefaultPrinter()
         }
         LeaveCriticalSection(&G.CS);
         // FIXME: Quick and dirty error reporting
-        SalamanderGeneral->SalMessageBox(Parent, "Could not create device context for the printer", LoadStr(IDS_ERRORTITLE),
+        SalamanderGeneral->SalMessageBox(Parent, "Could not create device context for the printer", LoadStrU8(IDS_ERRORTITLE),
                                          MB_OK | MB_ICONEXCLAMATION);
         return FALSE;
     }
@@ -743,7 +743,7 @@ BOOL CPrintDlg::MyGetDefaultPrinter()
                 resID = IDS_PRINT_NOPRINTERS;
             }
         }
-        SalamanderGeneral->SalMessageBox(Parent, LoadStr(resID), LoadStr(IDS_ERRORTITLE),
+        SalamanderGeneral->SalMessageBox(Parent, LoadStrU8(resID), LoadStrU8(IDS_ERRORTITLE),
                                          MB_OK | MB_ICONEXCLAMATION);
         return FALSE;
     }
@@ -1016,7 +1016,7 @@ void CPrintDlg::SetScale()
         if (*s == '.')
             *s = 0;
     }
-    SetWindowText(GetDlgItem(HWindow, IDC_PRINT_SCALE), text);
+    SalSetWindowTextU8(GetDlgItem(HWindow, IDC_PRINT_SCALE), text);
 } /* CPrintDlg::SetScale */
 
 void CPrintDlg::SetAspect()
@@ -1049,7 +1049,7 @@ INT_PTR CPrintDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         Params.Scale = 100;
         Params.Width = origImgWidth;
         Params.Height = origImgHeight;
-        SetDlgItemText(HWindow, IDC_PRINT_PRINTER, printerName);
+        SalSetDlgItemTextU8(HWindow, IDC_PRINT_PRINTER, printerName);
         break;
     }
 
@@ -1161,7 +1161,7 @@ INT_PTR CPrintDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         case IDC_PRINT_SETUP:
             OnPrintSetup();
             if (HWindow != NULL) // when closing from another thread (shutdown / closing Salamander main window) the dialog may no longer exist
-                SetDlgItemText(HWindow, IDC_PRINT_PRINTER, printerName);
+                SalSetDlgItemTextU8(HWindow, IDC_PRINT_PRINTER, printerName);
             break;
         }
         break;

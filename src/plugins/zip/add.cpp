@@ -85,7 +85,7 @@ int CZipPack::PackNormal(SalEnumSelection2 next, void* param)
         else
             return ErrorID = IDS_NODISPLAY;
     OpenProgressDialogU8(Salamander, IDS_ADDPROGTITLE, SalamanderGeneral->SalPathFindFileName(ZipName), TRUE); // feature 130
-    Salamander->ProgressDialogAddText(LoadStr(IDS_PREPAREDATA), FALSE);
+    Salamander->ProgressDialogAddText(LoadStrU8(IDS_PREPAREDATA), FALSE);
     ErrorID = CheckZip();
     if (ZeroZip)
     {
@@ -121,8 +121,8 @@ int CZipPack::PackNormal(SalEnumSelection2 next, void* param)
                     int addCount;
                     ErrorID = MatchFiles(addCount);
                     if (!ErrorID && addCount > 0xFFFF &&
-                        SalamanderGeneral->ShowMessageBox(LoadStr(IDS_LOTFILES),
-                                                          LoadStr(IDS_PLUGINNAME), MSGBOX_EX_QUESTION) != IDYES)
+                        SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_LOTFILES),
+                                                          LoadStrU8(IDS_PLUGINNAME), MSGBOX_EX_QUESTION) != IDYES)
                     {
                         ErrorID = IDS_NODISPLAY;
                         UserBreak = TRUE;
@@ -286,7 +286,7 @@ int CZipPack::PackMultiVol(SalEnumSelection2 next, void* param)
     // feature 106: the files to pack are listed before any output exists - the first volume (and
     // the self-extractor) used to be created first, so a selected file of the same name was
     // truncated before it was read; every output is now checked against this list
-    Salamander->ProgressDialogAddText(LoadStr(IDS_PREPAREDATA), FALSE);
+    Salamander->ProgressDialogAddText(LoadStrU8(IDS_PREPAREDATA), FALSE);
     ErrorID = EnumFiles2(next, param);
     if (!ErrorID)
     {
@@ -295,14 +295,14 @@ int CZipPack::PackMultiVol(SalEnumSelection2 next, void* param)
         {
             if (Options.Action & PA_SELFEXTRACT)
             {
-                SalamanderGeneral->ShowMessageBox(LoadStr(IDS_LOTFILESSFX), LoadStr(IDS_PLUGINNAME), MSGBOX_ERROR);
+                SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_LOTFILESSFX), LoadStrU8(IDS_PLUGINNAME), MSGBOX_ERROR);
                 ErrorID = IDS_NODISPLAY;
                 UserBreak = TRUE;
             }
             else
             {
-                if (SalamanderGeneral->ShowMessageBox(LoadStr(IDS_LOTFILES),
-                                                      LoadStr(IDS_PLUGINNAME), MSGBOX_EX_QUESTION) != IDYES)
+                if (SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_LOTFILES),
+                                                      LoadStrU8(IDS_PLUGINNAME), MSGBOX_EX_QUESTION) != IDYES)
                 {
                     ErrorID = IDS_NODISPLAY;
                     UserBreak = TRUE;
@@ -318,7 +318,7 @@ int CZipPack::PackMultiVol(SalEnumSelection2 next, void* param)
 
     if (Options.Action & PA_SELFEXTRACT)
     {
-        Salamander->ProgressDialogAddText(LoadStr(IDS_WRITINGEXE), FALSE);
+        Salamander->ProgressDialogAddText(LoadStrU8(IDS_WRITINGEXE), FALSE);
 
         char* name = (char*)malloc(U8_MAX_PATH); // full path (UTF-8) -> heap
         if (name == NULL)
@@ -411,8 +411,8 @@ int CZipPack::PackMultiVol(SalEnumSelection2 next, void* param)
         {
             if (Removable)
             {
-                char buf[256];
-                sprintf(buf, LoadStr(IDS_CHDISKTEXT), 1, 2);
+                char buf[500];
+                sprintf(buf, LoadStrU8(IDS_CHDISKTEXT), 1, 2);
                 if (ChangeDiskDialog(SalamanderGeneral->GetMsgBoxParent(), buf) != IDOK)
                 {
                     Salamander->CloseProgressDialog();
@@ -643,7 +643,7 @@ int CZipPack::PackSelfExtract(SalEnumSelection2 next, void* param)
     NewCentrDir = NULL;
     EONewCentrDir = EOCentrDir;
     OpenProgressDialogU8(Salamander, IDS_ADDPROGTITLE, SalamanderGeneral->SalPathFindFileName(ZipName), TRUE); // feature 130
-    Salamander->ProgressDialogAddText(LoadStr(IDS_PREPAREDATA), FALSE);
+    Salamander->ProgressDialogAddText(LoadStrU8(IDS_PREPAREDATA), FALSE);
     if (!ErrorID)
     {
         // (the files were listed above, feature 106)
@@ -652,8 +652,8 @@ int CZipPack::PackSelfExtract(SalEnumSelection2 next, void* param)
             MatchAll();
             if (AddFiles.Count > 0xFFFF)
             {
-                SalamanderGeneral->ShowMessageBox(LoadStr(IDS_LOTFILESSFX),
-                                                  LoadStr(IDS_PLUGINNAME), MSGBOX_ERROR);
+                SalamanderGeneral->ShowMessageBox(LoadStrU8(IDS_LOTFILESSFX),
+                                                  LoadStrU8(IDS_PLUGINNAME), MSGBOX_ERROR);
                 ErrorID = IDS_NODISPLAY;
                 UserBreak = TRUE;
             }
@@ -1800,7 +1800,7 @@ int CZipPack::BackupZip()
     buffer = (char*)malloc(DECOMPRESS_INBUFFER_SIZE);
     if (!buffer)
         return IDS_LOWMEM;
-    Salamander->ProgressDialogAddText(LoadStr(IDS_BACKUPING), TRUE);
+    Salamander->ProgressDialogAddText(LoadStrU8(IDS_BACKUPING), TRUE);
     Salamander->ProgressSetTotalSize(CQuadWord().SetUI64(CentrDirOffs), ProgressTotalSize);
     int ret = MoveData(0, 0, /*EOCentrDir.*/ CentrDirOffs, buffer);
     free(buffer);
@@ -1935,7 +1935,7 @@ int CZipPack::PackFiles()
     SplU8CopyTrunc(progrTextBuf, PROGRESS_PREFIX_SIZE, sour);
     progrPrefixLen = (int)strlen(progrTextBuf);
     progrText = progrTextBuf + progrPrefixLen;
-    Salamander->ProgressDialogAddText(LoadStr(IDS_ADDFILES), FALSE);
+    Salamander->ProgressDialogAddText(LoadStrU8(IDS_ADDFILES), FALSE);
     if ((Options.Action & (PA_SELFEXTRACT | PA_MULTIVOL)) == PA_SELFEXTRACT)
         writePos = ArchiveDataOffs;
     else
@@ -2888,7 +2888,7 @@ int CZipPack::CreateNextFile(bool firstSfxDisk)
                 text = NULL;
                 if (freesp < CQuadWord(MIN_VOLSIZE, 0))
                 {
-                    text = LoadStr(IDS_TOOLOWSPACE);
+                    text = LoadStrU8(IDS_TOOLOWSPACE);
                     flags |= LSD_NOIGNORE;
                 }
                 else
@@ -2901,7 +2901,7 @@ int CZipPack::CreateNextFile(bool firstSfxDisk)
                             DiskSize = 0xFFFFFFFF;
                         if (freesp < CQuadWord(SMALL_VOLSIZE, 0) && !firstSfxDisk && testSpace)
                         {
-                            text = LoadStr(IDS_LOWSPACE2);
+                            text = LoadStrU8(IDS_LOWSPACE2);
                         }
                     }
                     else
@@ -2919,7 +2919,7 @@ int CZipPack::CreateNextFile(bool firstSfxDisk)
                         }
                         if ((freesp.Value < DiskSize) && testSpace)
                         {
-                            text = LoadStr(IDS_LOWSPACE);
+                            text = LoadStrU8(IDS_LOWSPACE);
                         }
                     }
                 }
@@ -3124,7 +3124,7 @@ int CZipPack::MatchAll()
 int CZipPack::NextDisk()
 {
     CALL_STACK_MESSAGE1("CZipPack::NextDisk()");
-    char buf[256];
+    char buf[500];
     INT_PTR i;
 
     if (TempFile)
@@ -3145,9 +3145,9 @@ int CZipPack::NextDisk()
     if (Removable)
     {
         if (SeccondPass)
-            sprintf(buf, LoadStr(IDS_CHDISKTEXT3), DiskNum + 1);
+            sprintf(buf, LoadStrU8(IDS_CHDISKTEXT3), DiskNum + 1);
         else
-            sprintf(buf, LoadStr(IDS_CHDISKTEXT), DiskNum, DiskNum + 1);
+            sprintf(buf, LoadStrU8(IDS_CHDISKTEXT), DiskNum, DiskNum + 1);
         i = ChangeDiskDialog(SalamanderGeneral->GetMsgBoxParent(), buf);
     }
     else
@@ -3228,7 +3228,7 @@ int CZipPack::WriteSfxExecutable(const char* sfxFile, const char* sfxPackage, BO
     if (!preview && !(Options.Action & PA_MULTIVOL))
     {
         ProgressTotalSize += CQuadWord(size, 0);
-        Salamander->ProgressDialogAddText(LoadStr(IDS_WRITINGEXE), FALSE);
+        Salamander->ProgressDialogAddText(LoadStrU8(IDS_WRITINGEXE), FALSE);
         if (progressMode == 1)
         {
             Salamander->ProgressSetTotalSize(ProgressTotalSize, CQuadWord(-1, -1));
@@ -3287,7 +3287,7 @@ int CZipPack::WriteSfxExecutable(const char* sfxFile, const char* sfxPackage, BO
                         if (!Salamander->ProgressAddSize(size, TRUE))
                         {
                             UserBreak = true;
-                            Salamander->ProgressDialogAddText(LoadStr(IDS_CANCELING), FALSE);
+                            Salamander->ProgressDialogAddText(LoadStrU8(IDS_CANCELING), FALSE);
                             Salamander->ProgressEnableCancel(FALSE);
                         }
                     }
@@ -3605,16 +3605,16 @@ BOOL CZipPack::LoadDefaults()
     {
       char err[512];
       // encoding-check: allow mixed-composition - inside the commented-out old CZipPack::LoadDefaults - not compiled; the live copy in add_del.cpp uses LoadStrU8 (130, 255)
-      sprintf(err, LoadStr(IDS_UNABLEREADSFX2), file);
-      SalamanderGeneral->ShowMessageBox(err, LoadStr(IDS_ERROR), MSGBOX_ERROR);
-      lstrcpy(Options.SfxSettings.Text, LoadStr(IDS_DEFAULTTEXT));
-      lstrcpy(Options.SfxSettings.Title, LoadStr(IDS_DEFSFXTITLE));
+      sprintf(err, LoadStrU8(IDS_UNABLEREADSFX2), file);
+      SalamanderGeneral->ShowMessageBox(err, LoadStrU8(IDS_ERROR), MSGBOX_ERROR);
+      lstrcpy(Options.SfxSettings.Text, LoadStrU8(IDS_DEFAULTTEXT));
+      lstrcpy(Options.SfxSettings.Title, LoadStrU8(IDS_DEFSFXTITLE));
       lstrcpy(Options.About, "Version 1.0 beta, Personal Edition\r\n\r\n"
                                   "Coded by Lukas Cerman\r\n\r\n"
                                   "ATTENTION: This selfextractor edition is licenced only for "
                                   "personal use and may not be used in business or for programs "
                                   "distribution.");
-      lstrcpy(Options.SfxSettings.ExtractBtnText, LoadStr(IDS_DEFEXTRBUTTON));
+      lstrcpy(Options.SfxSettings.ExtractBtnText, LoadStrU8(IDS_DEFEXTRBUTTON));
     }
     else
     {
@@ -3632,8 +3632,8 @@ BOOL CZipPack::LoadDefaults()
     if (ret)
     {
       char buffer[1024];
-      SalamanderGeneral->ShowMessageBox(FormatMessage(buffer, ret, GetLastError()),
-                                        LoadStr(IDS_ERROR), MSGBOX_ERROR);
+      SalamanderGeneral->ShowMessageBox(ErrorTextU8(buffer, ret, GetLastError()),
+                                        LoadStrU8(IDS_ERROR), MSGBOX_ERROR);
       return FALSE;
     }
   }
@@ -3766,8 +3766,8 @@ int CZipPack::WriteSFXECRec(QWORD offset)
     CALL_STACK_MESSAGE2("CZipPack::WriteSFXECRec(0x%I64X)", offset);
     if (Removable && DiskNum != 0)
     {
-        char buf[256];
-        sprintf(buf, LoadStr(IDS_CHDISKTEXT3), 1);
+        char buf[500];
+        sprintf(buf, LoadStrU8(IDS_CHDISKTEXT3), 1);
         if (ChangeDiskDialog(SalamanderGeneral->GetMsgBoxParent(), buf) != IDOK)
         {
             return IDS_NODISPLAY;
@@ -3815,8 +3815,8 @@ int CZipPack::WriteSFXCentralDir()
     CALL_STACK_MESSAGE1("CZipPack::WriteSFXCentralDir()");
     if (Removable && DiskNum != EONewCentrDir.StartDisk)
     {
-        char buf[256];
-        sprintf(buf, LoadStr(IDS_CHDISKTEXT3), EONewCentrDir.StartDisk + 1);
+        char buf[500];
+        sprintf(buf, LoadStrU8(IDS_CHDISKTEXT3), EONewCentrDir.StartDisk + 1);
         if (ChangeDiskDialog(SalamanderGeneral->GetMsgBoxParent(), buf) != IDOK)
         {
             return IDS_NODISPLAY;

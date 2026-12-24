@@ -353,7 +353,7 @@ void CFTPOperationsList::StopWorkers(HWND parent, int operUID, int workerInd)
     BOOL postWM_CLOSE = FALSE;
     int lastWorkerMayBeClosedState = -1;
     CWaitWindow waitWnd(parent, TRUE);
-    waitWnd.SetText(LoadStr(closConResID));
+    waitWnd.SetText(LoadStrU8(closConResID));
     waitWnd.Create(WAITWND_CLWORKCON);
     int serverTimeout = Config.GetServerRepliesTimeout() * 1000;
     if (serverTimeout < 1000)
@@ -376,8 +376,8 @@ void CFTPOperationsList::StopWorkers(HWND parent, int operUID, int workerInd)
         case wwsrEsc:
         {
             waitWnd.Show(FALSE);
-            if (SalamanderGeneral->SalMessageBox(parent, LoadStr(termConResID),
-                                                 LoadStr(IDS_FTPPLUGINTITLE),
+            if (SalamanderGeneral->SalMessageBox(parent, LoadStrU8(termConResID),
+                                                 LoadStrU8(IDS_FTPPLUGINTITLE),
                                                  MB_YESNO | MSGBOXEX_ESCAPEENABLED |
                                                      MB_ICONQUESTION) == IDYES)
             { // cancel
@@ -1347,7 +1347,7 @@ void CFTPQueue::GetListViewDataFor(int index, NMLVDISPINFO* lvdi, char* buf, int
                 switch (item->GetItemState())
                 {
                 case sqisDone:
-                    _snprintf_s(buf, bufSize, _TRUNCATE, LoadStr(IDS_OPERDLGOPSTS_FINISHED));
+                    _snprintf_s(buf, bufSize, _TRUNCATE, LoadStrU8(IDS_OPERDLGOPSTS_FINISHED));
                     break;
 
                 case sqisSkipped:
@@ -1367,7 +1367,7 @@ void CFTPQueue::GetListViewDataFor(int index, NMLVDISPINFO* lvdi, char* buf, int
                 }
 
                 case sqisForcedToFail:
-                    _snprintf_s(buf, bufSize, _TRUNCATE, LoadStr(IDS_OPERDLGOPSTS_FORCEDTOFAIL));
+                    _snprintf_s(buf, bufSize, _TRUNCATE, LoadStrU8(IDS_OPERDLGOPSTS_FORCEDTOFAIL));
                     break;
 
                 case sqisUserInputNeeded:
@@ -1379,13 +1379,13 @@ void CFTPQueue::GetListViewDataFor(int index, NMLVDISPINFO* lvdi, char* buf, int
                 }
 
                 case sqisWaiting:
-                    _snprintf_s(buf, bufSize, _TRUNCATE, LoadStr(IDS_OPERDLGOPSTS_WAITING));
+                    _snprintf_s(buf, bufSize, _TRUNCATE, LoadStrU8(IDS_OPERDLGOPSTS_WAITING));
                     break;
                 case sqisProcessing:
-                    _snprintf_s(buf, bufSize, _TRUNCATE, LoadStr(IDS_OPERDLGOPSTS_PROCESSING));
+                    _snprintf_s(buf, bufSize, _TRUNCATE, LoadStrU8(IDS_OPERDLGOPSTS_PROCESSING));
                     break;
                 case sqisDelayed:
-                    _snprintf_s(buf, bufSize, _TRUNCATE, LoadStr(IDS_OPERDLGOPSTS_DELAYED));
+                    _snprintf_s(buf, bufSize, _TRUNCATE, LoadStrU8(IDS_OPERDLGOPSTS_DELAYED));
                     break;
 
                 default:
@@ -1689,9 +1689,9 @@ int CFTPQueue::SolveErrorOnItem(HWND parent, int UID, CFTPOperation* oper)
                     else
                     {
                         if (found->ProblemID == ITEMPR_UPLOADCANNOTLISTTGTPATH)
-                            lstrcpyn(errDescrBuf, LoadStr(IDS_OPERDOPPR_UPLCANTLISTTGTPATH), 500);
+                            lstrcpyn(errDescrBuf, LoadStrU8(IDS_OPERDOPPR_UPLCANTLISTTGTPATH), 500);
                         else
-                            lstrcpyn(errDescrBuf, LoadStr(IDS_UNKNOWNERROR), 500);
+                            lstrcpyn(errDescrBuf, LoadStrU8(IDS_UNKNOWNERROR), 500);
                     }
                 }
                 break;
@@ -1707,7 +1707,7 @@ int CFTPQueue::SolveErrorOnItem(HWND parent, int UID, CFTPOperation* oper)
                     if (found->WinError != NO_ERROR)
                         FTPGetErrorText(found->WinError, errDescrBuf, 500);
                     else
-                        lstrcpyn(errDescrBuf, LoadStr(IDS_UNKNOWNERROR), 500);
+                        lstrcpyn(errDescrBuf, LoadStrU8(IDS_UNKNOWNERROR), 500);
                 }
                 break;
             }
@@ -1726,7 +1726,7 @@ int CFTPQueue::SolveErrorOnItem(HWND parent, int UID, CFTPOperation* oper)
                 if (found->WinError != NO_ERROR)
                     FTPGetErrorText(found->WinError, errDescrBuf, 500);
                 else
-                    lstrcpyn(errDescrBuf, LoadStr(IDS_UNKNOWNERROR), 500);
+                    lstrcpyn(errDescrBuf, LoadStrU8(IDS_UNKNOWNERROR), 500);
                 break;
             }
 
@@ -1753,7 +1753,7 @@ int CFTPQueue::SolveErrorOnItem(HWND parent, int UID, CFTPOperation* oper)
                     FTPCopyWholeChars(diskPath, found->Path, FTP_MAX_PATH);
                     FTPCopyWholeChars(diskName, found->Name, FTP_MAX_PATH);
                 }
-                lstrcpyn(errDescrBuf, LoadStr(found->ProblemID == ITEMPR_UNABLETORESUME ? IDS_SSCD2_UNABLETORESUME : IDS_SSCD2_RESUMETESTFAILED), 500);
+                lstrcpyn(errDescrBuf, LoadStrU8(found->ProblemID == ITEMPR_UNABLETORESUME ? IDS_SSCD2_UNABLETORESUME : IDS_SSCD2_RESUMETESTFAILED), 500);
                 openDlgWithID = found->ProblemID == ITEMPR_UNABLETORESUME ? (found->Type == fqitUploadCopyFile ||
                                                                                      found->Type == fqitUploadMoveFile
                                                                                  ? 45
@@ -1773,7 +1773,7 @@ int CFTPQueue::SolveErrorOnItem(HWND parent, int UID, CFTPOperation* oper)
                 if (found->WinError != NO_ERROR)
                     FTPGetErrorText(found->WinError, errDescrBuf, 500);
                 else
-                    lstrcpyn(errDescrBuf, LoadStr(IDS_UNKNOWNERROR), 500);
+                    lstrcpyn(errDescrBuf, LoadStrU8(IDS_UNKNOWNERROR), 500);
                 openDlgWithID = found->ProblemID == ITEMPR_TGTFILEREADERROR ? 23 : 24;
                 break;
             }
@@ -1799,16 +1799,16 @@ int CFTPQueue::SolveErrorOnItem(HWND parent, int UID, CFTPOperation* oper)
                 switch (found->ProblemID)
                 {
                 case ITEMPR_UPLOADASCIIRESUMENOTSUP:
-                    lstrcpyn(errDescrBuf, LoadStr(IDS_UPLERR_UPLCANTRESUMINASC), 500);
+                    lstrcpyn(errDescrBuf, LoadStrU8(IDS_UPLERR_UPLCANTRESUMINASC), 500);
                     break;
                 case ITEMPR_UPLOADUNABLETORESUMEUNKSIZ:
-                    lstrcpyn(errDescrBuf, LoadStr(IDS_OPERDOPPR_UPUNABLERESUNKSIZ), 500);
+                    lstrcpyn(errDescrBuf, LoadStrU8(IDS_OPERDOPPR_UPUNABLERESUNKSIZ), 500);
                     break;
                 case ITEMPR_UPLOADUNABLETORESUMEBIGTGT:
-                    lstrcpyn(errDescrBuf, LoadStr(IDS_UPLERR_UPLCANTRESUMBIGTGT), 500);
+                    lstrcpyn(errDescrBuf, LoadStrU8(IDS_UPLERR_UPLCANTRESUMBIGTGT), 500);
                     break;
                 case ITEMPR_UPLOADTESTIFFINISHEDNOTSUP:
-                    lstrcpyn(errDescrBuf, LoadStr(IDS_UPLERR_UPLTESTIFFINNOTSUP), 500);
+                    lstrcpyn(errDescrBuf, LoadStrU8(IDS_UPLERR_UPLTESTIFFINNOTSUP), 500);
                     break;
 
                 default:
@@ -1820,7 +1820,7 @@ int CFTPQueue::SolveErrorOnItem(HWND parent, int UID, CFTPOperation* oper)
                         if (found->WinError != NO_ERROR)
                             FTPGetErrorText(found->WinError, errDescrBuf, 500);
                         else
-                            lstrcpyn(errDescrBuf, LoadStr(IDS_UNKNOWNERROR), 500);
+                            lstrcpyn(errDescrBuf, LoadStrU8(IDS_UNKNOWNERROR), 500);
                     }
                     break;
                 }
@@ -1933,9 +1933,9 @@ int CFTPQueue::SolveErrorOnItem(HWND parent, int UID, CFTPOperation* oper)
                             else
                             {
                                 if (found->WinError == ERROR_ALREADY_EXISTS)
-                                    lstrcpyn(errDescrBuf, LoadStr(IDS_UPLERR_CANTCRTGTDIRFILEEX), 500);
+                                    lstrcpyn(errDescrBuf, LoadStrU8(IDS_UPLERR_CANTCRTGTDIRFILEEX), 500);
                                 else
-                                    lstrcpyn(errDescrBuf, LoadStr(IDS_UPLERR_CANTCRTGTDIRINV), 500);
+                                    lstrcpyn(errDescrBuf, LoadStrU8(IDS_UPLERR_CANTCRTGTDIRINV), 500);
                             }
                             openDlgWithID = 28;
                             break;
@@ -2002,7 +2002,7 @@ int CFTPQueue::SolveErrorOnItem(HWND parent, int UID, CFTPOperation* oper)
                         {
                             if (found->ErrAllocDescr == NULL)
                             {
-                                lstrcpyn(errDescrBuf, LoadStr(found->WinError == ERROR_ALREADY_EXISTS ? IDS_UPLERR_CANTCRTGTFILEDIREX : IDS_UPLERR_CANTCRTGTFILEINV), 500);
+                                lstrcpyn(errDescrBuf, LoadStrU8(found->WinError == ERROR_ALREADY_EXISTS ? IDS_UPLERR_CANTCRTGTFILEDIREX : IDS_UPLERR_CANTCRTGTFILEINV), 500);
                             }
                             else
                                 lstrcpyn(errDescrBuf, found->ErrAllocDescr, 500);

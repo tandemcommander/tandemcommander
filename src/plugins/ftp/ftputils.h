@@ -244,14 +244,11 @@ inline void FTPCellTextToW(const char* text, WCHAR* out, int outSize)
     }
 }
 
-// feature 134: FTPGetErrorText as UTF-8 (FTPGetErrorText itself stays code page - its other
-// callers rely on that). Returns 'buf'.
+// feature 134: the name used where the text joins a UTF-8 message (since feature 546 FTPGetErrorText
+// itself gives UTF-8). Returns 'buf'.
 inline char* FTPGetErrorTextU8(int err, char* buf, int bufSize)
 {
-    char acp[400];
-    FTPGetErrorText(err, acp, sizeof(acp));
-    FTPTextToU8(acp, buf, bufSize);
-    return buf;
+    return FTPGetErrorText(err, buf, bufSize);
 }
 
 // feature 134: for a log message that _snprintf_s(buf, _TRUNCATE, ...) had to cut (it returned

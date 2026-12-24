@@ -144,9 +144,9 @@ BOOL WINAPI CPluginInterfaceForMenuExt::ExecuteMenuItem(CSalamanderForOperations
     return FALSE;
 }
 
-char* LoadStr(int resID)
+const char* LoadStrU8(int resID)
 {
-    return SalamanderGeneral->LoadStr(HLanguage, resID);
+    return SplLoadStrU8(SalamanderGeneral, HLanguage, resID);
 }
 
 void OnAbout(HWND hParent)
@@ -154,8 +154,8 @@ void OnAbout(HWND hParent)
     char buf[1000];
     _snprintf_s(buf, _TRUNCATE,
                 "%s " VERSINFO_VERSION "\n\n" VERSINFO_COPYRIGHT "\n\n%s",
-                LoadStr(IDS_PLUGINNAME), LoadStr(IDS_PLUGIN_DESCRIPTION));
-    SalamanderGeneral->SalMessageBox(hParent, buf, LoadStr(IDS_ABOUT), MB_OK | MB_ICONINFORMATION);
+                LoadStrU8(IDS_PLUGINNAME), LoadStrU8(IDS_PLUGIN_DESCRIPTION));
+    SalamanderGeneral->SalMessageBox(hParent, buf, LoadStrU8(IDS_ABOUT), MB_OK | MB_ICONINFORMATION);
 }
 
 int WINAPI SalamanderPluginGetReqVer()
@@ -172,7 +172,7 @@ CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbs
 
     if (SalamanderVersion < LAST_VERSION_OF_SALAMANDER)
     {
-        MessageBox(salamander->GetParentWindow(), REQUIRE_LAST_VERSION_OF_SALAMANDER,
+        SalWinMessageBoxU8(salamander->GetParentWindow(), REQUIRE_LAST_VERSION_OF_SALAMANDER,
                    PluginNameEN, MB_OK | MB_ICONERROR);
         return NULL;
     }
@@ -199,12 +199,12 @@ CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbs
     if (!InitViewer())
         return NULL;
 
-    salamander->SetBasicPluginData(LoadStr(IDS_PLUGINNAME),
+    salamander->SetBasicPluginData(LoadStrU8(IDS_PLUGINNAME),
                                    FUNCTION_CONFIGURATION | FUNCTION_LOADSAVECONFIGURATION | FUNCTION_VIEWER,
                                    VERSINFO_VERSION_NO_PLATFORM, VERSINFO_COPYRIGHT,
-                                   LoadStr(IDS_PLUGIN_DESCRIPTION), "CODEVIEW", NULL, NULL);
+                                   LoadStrU8(IDS_PLUGIN_DESCRIPTION), "CODEVIEW", NULL, NULL);
 
-    salamander->SetPluginHomePageURL(LoadStr(IDS_PLUGIN_HOME));
+    salamander->SetPluginHomePageURL(LoadStrU8(IDS_PLUGIN_HOME));
 
     return &PluginInterface;
 }
@@ -225,8 +225,8 @@ BOOL WINAPI CPluginInterface::Release(HWND parent, BOOL force)
     BOOL unattended = !force && SalamanderGeneral->IsUnattendedClose();
     if (!ret && unattended)
         ret = ViewerWindowQueue.CloseAllWindows(FALSE, 5000);
-    else if (!ret && (force || SalamanderGeneral->SalMessageBox(parent, LoadStr(IDS_VIEWER_OPENWNDS),
-                                                           LoadStr(IDS_PLUGINNAME),
+    else if (!ret && (force || SalamanderGeneral->SalMessageBox(parent, LoadStrU8(IDS_VIEWER_OPENWNDS),
+                                                           LoadStrU8(IDS_PLUGINNAME),
                                                            MB_YESNO | MB_ICONQUESTION) == IDYES))
     {
         ret = ViewerWindowQueue.CloseAllWindows(force) || force;

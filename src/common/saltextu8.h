@@ -32,6 +32,7 @@
 #include "winlib.h"
 #else
 #include "../plugins/shared/splunicode.h"
+#include "salwintext.h"
 #endif
 
 // ---------------------------------------------------------------- decoding
@@ -267,6 +268,19 @@ inline LRESULT SalSendDlgItemTextU8(HWND dlg, int id, UINT msg, WPARAM wParam, c
     return SalSendTextU8(GetDlgItem(dlg, id), msg, wParam, text);
 }
 
+// Data kept in the ANSI code page (a stored setting, a comment of an archive, lines of a listing) that is shown
+// and read back in the code page (SalGetWindowTextCp): always the code page, never taken for UTF-8 - text that
+// happens to be valid UTF-8 would come back changed. Never for a text of the program (LoadStrU8).
+inline void SalSetWindowTextCp(HWND hWnd, const char* text)
+{
+    SendMessageA(hWnd, WM_SETTEXT, 0, (LPARAM)text); // code-page text: data in the code page, see above
+}
+
+inline LRESULT SalSendDlgItemTextCp(HWND dlg, int id, UINT msg, WPARAM wParam, const char* text)
+{
+    return SendMessageA(GetDlgItem(dlg, id), msg, wParam, (LPARAM)text); // code-page text: data in the code page
+}
+
 // ---------------------------------------------------------------- common controls
 
 inline int SalListViewInsertColumnU8(HWND lv, int index, const LVCOLUMNA* col)
@@ -325,6 +339,21 @@ inline void SalListViewSetItemTextU8(HWND lv, int item, int subItem, const char*
     CSalShownItemText w(text);
     i.pszText = w.Item;
     SendMessageW(lv, LVM_SETITEMTEXTW, item, (LPARAM)&i);
+}
+
+// the text of a cell as UTF-8, the counterpart of SalListViewSetItemTextU8 (a code-page read gives '?' and
+// never equals the text of the program it is compared with); cut only at a whole letter
+inline void SalListViewGetItemTextU8(HWND lv, int item, int subItem, char* buf, int bufSize)
+{
+    WCHAR w[1024];
+    w[0] = 0;
+    LVITEMW i = {0};
+    i.iSubItem = subItem;
+    i.pszText = w;
+    i.cchTextMax = _countof(w);
+    SendMessageW(lv, LVM_GETITEMTEXTW, item, (LPARAM)&i);
+    BOOL whole;
+    SalWToCpBuf(CP_UTF8, i.pszText, (int)wcslen(i.pszText), buf, bufSize, &whole);
 }
 #endif // INSIDE_SALAMANDER
 
@@ -423,6 +452,18 @@ inline LRESULT SalToolTipMsgU8(HWND tip, UINT msgW, const TOOLINFOA* ti)
 // ---------------------------------------------------------------- menus
 
 // InsertMenu, AppendMenu, ModifyMenu: a bitmap or owner-drawn item has no text
+// a band of a rebar; its text (RBBIM_TEXT) is UTF-8
+inline LRESULT SalRebarBandMsgU8(HWND rebar, UINT msgW, WPARAM index, const REBARBANDINFOA* band)
+{
+    REBARBANDINFOW w;
+    memset(&w, 0, sizeof(w));
+    memcpy(&w, band, band->cbSize < sizeof(w) ? band->cbSize : sizeof(w)); // only the type of the text differs
+    CSalShownText text((band->fMask & RBBIM_TEXT) ? band->lpText : NULL);
+    if (band->fMask & RBBIM_TEXT)
+        w.lpText = (WCHAR*)text.Text;
+    return SendMessageW(rebar, msgW, index, (LPARAM)&w);
+}
+
 inline BOOL SalMenuFlagsHaveText(UINT flags) { return (flags & (MF_BITMAP | MF_OWNERDRAW | MF_SEPARATOR)) == 0; }
 
 inline BOOL SalInsertMenuU8(HMENU menu, UINT position, UINT flags, UINT_PTR id, const char* text)
@@ -523,4 +564,79 @@ inline BOOL SalGetTextExtentExPointAcp(HDC hdc, const char* text, int len, int m
 #pragma warning(suppress : 4995) // code-page call: per-byte extents of a text that is not UTF-8
     return GetTextExtentExPointA(hdc, text, len, maxExtent, fit, dx, sz);
 }
+#endif // INSIDE_SALAMANDER
+
+#ifndef INSIDE_SALAMANDER // the core has these in salunicode.cpp
+
+// texts Windows makes itself (a date, a time, a number, a setting of the user's locale) as UTF-8. Return the
+// bytes written with the terminator, 0 = failed or the buffer is too small - the counting of the functions
+// they replace. 'u8Format' may be NULL
+inline int SalLocaleTextToU8(const WCHAR* w, int units, char* buf, int bufSize)
+{
+    int n = units > 0 ? SplWToU8(w, buf, bufSize) : 0;
+    if (n == 0 && buf != NULL && bufSize > 0)
+        buf[0] = 0;
+    return n;
+}
+
+inline int SalGetLocaleInfoU8(LCID locale, LCTYPE type, char* buf, int bufSize)
+{
+    WCHAR w[512];
+    return SalLocaleTextToU8(w, GetLocaleInfoW(locale, type, w, 512), buf, bufSize);
+}
+
+inline int SalGetDateFormatU8(LCID locale, DWORD flags, const SYSTEMTIME* date, const char* u8Format, char* buf,
+                              int bufSize)
+{
+    WCHAR* format = u8Format != NULL ? SplU8ToWAlloc(u8Format) : NULL;
+    WCHAR w[512];
+    int units = u8Format == NULL || format != NULL ? GetDateFormatW(locale, flags, date, format, w, 512) : 0;
+    free(format);
+    return SalLocaleTextToU8(w, units, buf, bufSize);
+}
+
+inline int SalGetTimeFormatU8(LCID locale, DWORD flags, const SYSTEMTIME* time, const char* u8Format, char* buf,
+                              int bufSize)
+{
+    WCHAR* format = u8Format != NULL ? SplU8ToWAlloc(u8Format) : NULL;
+    WCHAR w[512];
+    int units = u8Format == NULL || format != NULL ? GetTimeFormatW(locale, flags, time, format, w, 512) : 0;
+    free(format);
+    return SalLocaleTextToU8(w, units, buf, bufSize);
+}
+
+// "Text files|*.txt|All files|*.*|" (a text of a language module, UTF-8) -> the filter of a file dialog in 'buf'
+// (the texts end with a null each, the list with one more). Returns 'buf'
+inline char* SalFileFilterU8(const char* text, char* buf, int bufSize)
+{
+    SplU8CopyTrunc(buf, bufSize - 1, text);
+    buf[strlen(buf) + 1] = 0;
+    for (char* s = buf; *s != 0; s++)
+    {
+        if (*s == '|')
+            *s = 0;
+    }
+    return buf;
+}
+
+// the text of a system error as UTF-8 (empty when Windows has none), cut at a whole letter when 'buf' is too
+// small; returns its length in bytes
+inline int SalSystemErrorTextU8(DWORD err, char* buf, int bufSize)
+{
+    if (buf == NULL || bufSize <= 0)
+        return 0;
+    buf[0] = 0;
+    WCHAR* w = NULL;
+    FormatMessageW(FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS, NULL,
+                   err, MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT), (WCHAR*)&w, 0, NULL);
+    if (w == NULL)
+        return 0;
+    char* u8 = SplWToU8Alloc(w);
+    LocalFree(w);
+    if (u8 != NULL)
+        SplU8CopyTrunc(buf, bufSize, u8);
+    free(u8);
+    return (int)strlen(buf);
+}
+
 #endif // INSIDE_SALAMANDER

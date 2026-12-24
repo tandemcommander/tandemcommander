@@ -16,7 +16,7 @@ extern CSalamanderGeneralAbstract* SalamanderGeneral;
 extern CSalamanderGUIAbstract* SalamanderGUI;
 extern int SalamanderVersion;
 
-char* LoadStr(int resID);
+const char* LoadStrU8(int resID); // UTF-8, valid until the plug-in unloads (feature 546)
 // the language module's text as UTF-16 (the .slg is compiled from UTF-8, its strings are
 // UTF-16 resources); any thread; "" when the id is missing
 const std::wstring& GcStr(int resID);

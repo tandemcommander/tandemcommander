@@ -1214,7 +1214,7 @@ void CGZip::Cleanup()
         }
     }
     if (ErrorCode != 0)
-        SalamanderGeneral->ShowMessageBox(LoadErr(ErrorCode, LastError), LoadStr(IDS_GZERR_TITLE),
+        SalamanderGeneral->ShowMessageBox(LoadErr(ErrorCode, LastError), LoadStrU8(IDS_GZERR_TITLE),
                                           MSGBOX_ERROR);
 }
 

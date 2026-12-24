@@ -11,7 +11,7 @@ extern HINSTANCE HLanguage;   // .SLG (language-dependent) resources
 extern CSalamanderGeneralAbstract* SalamanderGeneral;
 extern CSalamanderGUIAbstract* SalamanderGUI;
 
-char* LoadStr(int resID);
+const char* LoadStrU8(int resID); // UTF-8, valid until the plug-in unloads (feature 546)
 
 BOOL InitViewer();
 void ReleaseViewer();

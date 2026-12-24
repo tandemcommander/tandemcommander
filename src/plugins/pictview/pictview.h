@@ -464,7 +464,6 @@ protected:
 // Functions
 //
 
-char* LoadStr(int resID);
 WCHAR* LoadStrW(int resID);
 // feature 130: the text as UTF-8 (valid until the plug-in is unloaded) - for a sentence that
 // holds a file name or GetErrorText(); every other piece and the sink must be UTF-8 too

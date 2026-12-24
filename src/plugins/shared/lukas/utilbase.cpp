@@ -60,7 +60,7 @@ BOOL InitLCUtils(CSalamanderPluginEntryAbstract* salamander, const char* pluginN
     // tento plugin je delany pro aktualni verzi Salamandera a vyssi - provedeme kontrolu
     if (SalamanderVersion < LAST_VERSION_OF_SALAMANDER)
     { // tady nelze volat Error, protoze pouziva SG->SalMessageBox (SG neni inicializovane + jde o nekompatibilni rozhrani)
-        MessageBox(salamander->GetParentWindow(),
+        SalWinMessageBoxU8(salamander->GetParentWindow(),
                    REQUIRE_LAST_VERSION_OF_SALAMANDER,
                    pluginName, MB_OK | MB_ICONERROR);
         return FALSE;
@@ -89,34 +89,36 @@ void ReleaseLCUtils()
     CALL_STACK_MESSAGE_NONE
 }
 
-char* LoadStr(int resID)
-{
-    return SG->LoadStr(HLanguage, resID);
-}
-
 BOOL ErrorHelper(HWND parent, const char* message, int lastError, va_list arglist)
 {
     CALL_STACK_MESSAGE3("ErrorHelper(, %s, %d, )", message, lastError);
-    char buf[1024];
+    char buf[4096]; // UTF-8 (feature 546); a text that does not fit is shown without its last torn letter
     *buf = 0;
-    vsprintf(buf, message, arglist);
+    _vsnprintf_s(buf, _TRUNCATE, message, arglist);
     if (lastError != ERROR_SUCCESS)
     {
-        int l = lstrlen(buf);
-        FormatMessage(FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS, NULL, lastError,
-                      MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT), buf + l, 1024 - l, NULL);
+        WCHAR sysErr[1024];
+        if (FormatMessageW(FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS, NULL, lastError,
+                           MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT), sysErr, _countof(sysErr), NULL) != 0)
+        {
+            char* sysErrU8 = SplWToU8Alloc(sysErr);
+            int l = (int)strlen(buf);
+            if (sysErrU8 != NULL)
+                SplU8CopyTrunc(buf + l, (int)sizeof(buf) - l, sysErrU8);
+            free(sysErrU8);
+        }
     }
     if (SG)
     {
         if (parent == HWND(-1))
             parent = GetCurrentThreadId() == MainThreadID ? SG->GetMsgBoxParent() : NULL;
-        SG->SalMessageBox(parent, buf, LoadStr(IDS_SPLERROR), MB_OK | MB_ICONERROR | (parent == NULL && AlwaysOnTop ? MB_TOPMOST : 0));
+        SG->SalMessageBox(parent, buf, LoadStrU8(IDS_SPLERROR), MB_OK | MB_ICONERROR | (parent == NULL && AlwaysOnTop ? MB_TOPMOST : 0));
     }
     else
     {
         if (parent == HWND(-1))
             parent = 0;
-        MessageBox(parent, buf, LoadStr(IDS_SPLERROR), MB_OK | MB_ICONERROR | (parent == NULL && AlwaysOnTop ? MB_TOPMOST : 0));
+        SalWinMessageBoxU8(parent, buf, LoadStrU8(IDS_SPLERROR), MB_OK | MB_ICONERROR | (parent == NULL && AlwaysOnTop ? MB_TOPMOST : 0));
     }
     return FALSE;
 }
@@ -128,7 +130,7 @@ BOOL Error(HWND parent, int error, ...)
     CALL_STACK_MESSAGE2("Error(, %d, )", error);
     va_list arglist;
     va_start(arglist, error);
-    BOOL ret = ErrorHelper(parent, LoadStr(error), lastError, arglist);
+    BOOL ret = ErrorHelper(parent, LoadStrU8(error), lastError, arglist);
     va_end(arglist);
     return ret;
 }
@@ -152,7 +154,7 @@ BOOL Error(int error, ...)
     CALL_STACK_MESSAGE2("Error(%d, )", error);
     va_list arglist;
     va_start(arglist, error);
-    BOOL ret = ErrorHelper(DialogStack.Peek(), LoadStr(error), lastError, arglist);
+    BOOL ret = ErrorHelper(DialogStack.Peek(), LoadStrU8(error), lastError, arglist);
     va_end(arglist);
     return ret;
 }
@@ -162,7 +164,7 @@ BOOL ErrorL(int lastError, HWND parent, int error, ...)
     CALL_STACK_MESSAGE3("ErrorL(%d, , %d, )", lastError, error);
     va_list arglist;
     va_start(arglist, error);
-    BOOL ret = ErrorHelper(parent, LoadStr(error), lastError, arglist);
+    BOOL ret = ErrorHelper(parent, LoadStrU8(error), lastError, arglist);
     va_end(arglist);
     return ret;
 }
@@ -172,7 +174,7 @@ BOOL ErrorL(int lastError, int error, ...)
     CALL_STACK_MESSAGE3("ErrorL(%d, %d, )", lastError, error);
     va_list arglist;
     va_start(arglist, error);
-    BOOL ret = ErrorHelper(DialogStack.Peek(), LoadStr(error), lastError, arglist);
+    BOOL ret = ErrorHelper(DialogStack.Peek(), LoadStrU8(error), lastError, arglist);
     va_end(arglist);
     return ret;
 }

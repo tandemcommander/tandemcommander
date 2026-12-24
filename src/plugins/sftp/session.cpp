@@ -1428,7 +1428,7 @@ BOOL CSFTPSession::RunConnectAttemptOnWorker(HWND parent, CSFTPHostKeyList* trus
     char waitText[512];
     _snprintf_s(waitText, _TRUNCATE, LoadStrU8(IDS_CONNECTING), Params.Host); // feature 130: UTF-8 like the host
     SplU8TrimTornTail(waitText);
-    SalamanderGeneral->CreateSafeWaitWindow(waitText, LoadStr(IDS_PLUGINNAME), 500, TRUE,
+    SalamanderGeneral->CreateSafeWaitWindow(waitText, LoadStrU8(IDS_PLUGINNAME), 500, TRUE,
                                             SalamanderGeneral->GetMainWindowHWND());
     HANDLE waitFor[2] = {hThread, AskEvent};
     for (;;)
@@ -1444,7 +1444,7 @@ BOOL CSFTPSession::RunConnectAttemptOnWorker(HWND parent, CSFTPHostKeyList* trus
             QuestionAnswered = !closePressed && !IsCancelRequested() &&
                                ShowKbdQuestion(UserParent, Params.Host, Params.User, Question);
             SetEvent(AnswerEvent);
-            SalamanderGeneral->CreateSafeWaitWindow(waitText, LoadStr(IDS_PLUGINNAME), 500, TRUE,
+            SalamanderGeneral->CreateSafeWaitWindow(waitText, LoadStrU8(IDS_PLUGINNAME), 500, TRUE,
                                                     SalamanderGeneral->GetMainWindowHWND());
             continue;
         }

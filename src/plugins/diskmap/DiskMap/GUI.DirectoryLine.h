@@ -487,25 +487,25 @@ protected:
         trct.bottom = rct.top + 1 + 2;
         trct.left = rct.left;
         trct.right = rct.right;
-        ExtTextOut(hdc, 0, 0, ETO_OPAQUE, &trct, NULL, 0, NULL);
+        ExtTextOutW(hdc, 0, 0, ETO_OPAQUE, &trct, NULL, 0, NULL);
 
         // left section (behind the icon) - TODO: draw in segments to remove all flicker
         trct.top = rct.top + 3;
         trct.bottom = rct.bottom - 3;
         trct.right = rct.left + this->_cxSmIcon + 7 + 1;
-        ExtTextOut(hdc, 0, 0, ETO_OPAQUE, &trct, NULL, 0, NULL);
+        ExtTextOutW(hdc, 0, 0, ETO_OPAQUE, &trct, NULL, 0, NULL);
 
         //right part
         trct.left = rct.right - 1;
         trct.right = rct.right;
-        ExtTextOut(hdc, 0, 0, ETO_OPAQUE, &trct, NULL, 0, NULL);
+        ExtTextOutW(hdc, 0, 0, ETO_OPAQUE, &trct, NULL, 0, NULL);
 
         //bottom part
         trct.top = rct.bottom - 3;
         trct.bottom = rct.bottom - 1;
         trct.left = rct.left;
         trct.right = rct.right;
-        ExtTextOut(hdc, 0, 0, ETO_OPAQUE, &trct, NULL, 0, NULL);
+        ExtTextOutW(hdc, 0, 0, ETO_OPAQUE, &trct, NULL, 0, NULL);
 
         if (this->_hicon)
             DrawIconEx(hdc, rct.left + 1 + 3, rct.top + 1 + 3 + this->_iconTop, this->_hicon, 0, 0, 0, DirLineSysColorBrush(COLOR_BTNFACE), DI_NORMAL);
@@ -853,7 +853,7 @@ public:
         HFONT hfold = SelectFont(hdc, this->_hfont);
 
         SIZE sz;
-        GetTextExtentPoint32(hdc, TEXT("..."), 3, &sz); //obtain the width of "..." and character height
+        SalGetTextExtentPoint32U8(hdc, TEXT("..."), 3, &sz); //obtain the width of "..." and character height
         this->_dotsWidth = sz.cx;
         this->_height = max(sz.cy, this->_cySmIcon) + 8;
 

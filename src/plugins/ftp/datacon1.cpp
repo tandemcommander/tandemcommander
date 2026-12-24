@@ -159,12 +159,12 @@ BOOL CDataConnectionBaseSocket::PassiveConnect(DWORD* error)
                 while (s > errBuf && (*(s - 1) == '\n' || *(s - 1) == '\r'))
                     s--;
                 *s = 0; // trim newline characters from the error text
-                _snprintf_s(buf, _TRUNCATE, LoadStr(connectToProxy ? IDS_LOGMSGUNABLETOCONPRX2 : IDS_LOGMSGUNABLETOOPEN2), inet_ntoa(srvAddr),
+                _snprintf_s(buf, _TRUNCATE, LoadStrU8(connectToProxy ? IDS_LOGMSGUNABLETOCONPRX2 : IDS_LOGMSGUNABLETOOPEN2), inet_ntoa(srvAddr),
                             (connectToProxy ? ProxyServer->ProxyPort : auxServerPort), errBuf);
             }
             else
             {
-                _snprintf_s(buf, _TRUNCATE, LoadStr(connectToProxy ? IDS_LOGMSGUNABLETOCONPRX : IDS_LOGMSGUNABLETOOPEN), inet_ntoa(srvAddr),
+                _snprintf_s(buf, _TRUNCATE, LoadStrU8(connectToProxy ? IDS_LOGMSGUNABLETOCONPRX : IDS_LOGMSGUNABLETOOPEN), inet_ntoa(srvAddr),
                             (connectToProxy ? ProxyServer->ProxyPort : auxServerPort));
             }
             Logs.LogMessage(logUID, buf, -1, TRUE);
@@ -247,7 +247,7 @@ void CDataConnectionBaseSocket::ActivateConnection()
     if (passiveModeRetry) // in passive mode the first connection attempt was rejected, perform a second attempt
     {
         // CloseSocketEx(NULL);           // there is no point in closing the socket of the old "data connection" (it must already be closed)
-        Logs.LogMessage(logUID, LoadStr(IDS_LOGMSGDATACONRECON), -1, TRUE);
+        Logs.LogMessage(logUID, LoadStrU8(IDS_LOGMSGDATACONRECON), -1, TRUE);
         PassiveConnect(NULL);
     }
 }
@@ -519,7 +519,7 @@ char* CDataConnectionSocket::GiveData(int* length, BOOL* decomprErr)
                             TRACE_E("CDataConnectionSocket::GiveData(): SalZLIB->Inflate returns unexpected error: " << err);
                         if (err != SAL_Z_BUF_ERROR || zi.avail_in != 0) // with incomplete data we assume the stream is otherwise OK and the decompressed data are OK as well
                         {
-                            Logs.LogMessage(LogUID, LoadStr(IDS_LOGMSGDECOMPRERROR), -1, TRUE);
+                            Logs.LogMessage(LogUID, LoadStrU8(IDS_LOGMSGDECOMPRERROR), -1, TRUE);
                             *decomprErr = TRUE;
                             *length = 0; // when decompression fails the data may be completely garbage (CRC failed), so we discard them entirely
                         }
@@ -1575,7 +1575,7 @@ BOOL CDataConnectionSocket::GiveFlushData(char** flushBuffer, int* validBytesInF
                     TRACE_E("CDataConnectionSocket::GiveFlushData(): SalZLIB->Inflate returns unexpected error: " << err);
 
                 DecomprErrorOccured = TRUE;
-                Logs.LogMessage(LogUID, LoadStr(IDS_LOGMSGDECOMPRERROR), -1, TRUE);
+                Logs.LogMessage(LogUID, LoadStrU8(IDS_LOGMSGDECOMPRERROR), -1, TRUE);
                 if (Socket != INVALID_SOCKET)
                     CloseSocketEx(NULL); // close the "data connection", there is no point in continuing
                 FreeFlushData();
@@ -1844,7 +1844,7 @@ void CDataConnectionSocket::ReceiveTimer(DWORD id, void* param)
                 (GetTickCount() - LastActivityTime) / 1000 >= (DWORD)Config.GetNoDataTransferTimeout())
             { // timeout occurred, close the data connection - simulate that the server did it
                 NoDataTransTimeout = TRUE;
-                Logs.LogMessage(LogUID, LoadStr(IDS_LOGMSGNODATATRTIMEOUT), -1, TRUE);
+                Logs.LogMessage(LogUID, LoadStrU8(IDS_LOGMSGNODATATRTIMEOUT), -1, TRUE);
                 HANDLES(LeaveCriticalSection(&SocketCritSect));
                 CSocket::ReceiveNetEvent(MAKELPARAM(FD_CLOSE, WSAECONNRESET), GetMsgIndex()); // call the base method
                 HANDLES(EnterCriticalSection(&SocketCritSect));

@@ -618,12 +618,12 @@ BOOL CProgressDlg::Cancelled() const
 
 VOID CProgressDlg::SetTitle(PCTSTR pszTitle)
 {
-    SetWindowText(m_hDlg, pszTitle);
+    SalSetWindowTextU8(m_hDlg, pszTitle);
 }
 
 VOID CProgressDlg::SetMessage(PCTSTR pszMessage)
 {
-    SetDlgItemText(m_hDlg, IDC_WIAPROGR_MESSAGE, pszMessage);
+    SalSetDlgItemTextU8(m_hDlg, IDC_WIAPROGR_MESSAGE, pszMessage);
 }
 
 VOID CProgressDlg::SetPercent(UINT nPercent)
@@ -693,7 +693,7 @@ CProgressDlg::DialogProc(
             // the user will see the cancel command is received and
             // is being processed
 
-            SetDlgItemText(hDlg, IDCANCEL, LoadStr(IDS_WIA_WAIT));
+            SalSetDlgItemTextU8(hDlg, IDCANCEL, LoadStrU8(IDS_WIA_WAIT));
 
             return TRUE;
         }
@@ -1650,7 +1650,7 @@ DefaultProgressCallback(
 
     TCHAR szStatusText[300];
 
-    _sntprintf_s(szStatusText, _TRUNCATE, LoadStr(uID), lPercentComplete);
+    _sntprintf_s(szStatusText, _TRUNCATE, LoadStrU8(uID), lPercentComplete);
 
     // Update the progress bar values
 
@@ -2333,8 +2333,8 @@ CWiaWrap::AcquireImage(HWND parent, TDirectArray<HBITMAP>** extraScanImages, BOO
     {
         _com_error err(hr);
         char buf[1000];
-        _snprintf_s(buf, _TRUNCATE, LoadStr(IDS_WIA_ERROR_ACQUIREIMG), hr, err.ErrorMessage());
-        SalamanderGeneral->SalMessageBox(parent, buf, LoadStr(IDS_PLUGINNAME), MB_ICONEXCLAMATION | MB_OK);
+        _snprintf_s(buf, _TRUNCATE, LoadStrU8(IDS_WIA_ERROR_ACQUIREIMG), hr, err.ErrorMessage());
+        SalamanderGeneral->SalMessageBox(parent, buf, LoadStrU8(IDS_PLUGINNAME), MB_ICONEXCLAMATION | MB_OK);
     }
     AcquiringImage = FALSE;
     if (ShouldCloseParentAfterAcquiring)

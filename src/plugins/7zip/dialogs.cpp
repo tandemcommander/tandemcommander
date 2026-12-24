@@ -202,7 +202,7 @@ void CCompressParamsDlg::FillCompressLevelCombo()
     for (i = 0; i < sizeof(CompressLevel) / sizeof(CResDataPair); i++)
     {
         // insert an item
-        int res = (int)SendMessage(GetDlgItem(HWindow, IDCfgCompressLevel), CB_ADDSTRING, 0, (LPARAM)LoadStr(CompressLevel[i].ResId));
+        int res = (int)SalSendTextU8(GetDlgItem(HWindow, IDCfgCompressLevel), CB_ADDSTRING, 0, LoadStrU8(CompressLevel[i].ResId));
         if (res != CB_ERR)
             // set the data
             SendMessage(GetDlgItem(HWindow, IDCfgCompressLevel), CB_SETITEMDATA, (WPARAM)res, (LPARAM)CompressLevel[i].Data);
@@ -217,7 +217,7 @@ void CCompressParamsDlg::FillCompressMethodCombo()
     for (i = 0; i < sizeof(CompressMethod) / sizeof(CResDataPair); i++)
     {
         // insert an item
-        int res = (int)SendMessage(GetDlgItem(HWindow, IDCfgCompressMethod), CB_ADDSTRING, 0, (LPARAM)LoadStr(CompressMethod[i].ResId));
+        int res = (int)SalSendTextU8(GetDlgItem(HWindow, IDCfgCompressMethod), CB_ADDSTRING, 0, LoadStrU8(CompressMethod[i].ResId));
         if (res != CB_ERR)
             // set the data
             SendMessage(GetDlgItem(HWindow, IDCfgCompressMethod), CB_SETITEMDATA, (WPARAM)res, (LPARAM)CompressMethod[i].Data);
@@ -234,7 +234,7 @@ void CCompressParamsDlg::FillDictSizeCombo(int values[], int size)
         // insert an item
         TCHAR buffer[64];
         FormatBytes(buffer, values[i]);
-        int res = (int)SendMessage(GetDlgItem(HWindow, IDCfgDictSize), CB_ADDSTRING, 0, (LPARAM)buffer);
+        int res = (int)SalSendTextU8(GetDlgItem(HWindow, IDCfgDictSize), CB_ADDSTRING, 0, buffer);
         if (res != CB_ERR)
             // set the data
             SendMessage(GetDlgItem(HWindow, IDCfgDictSize), CB_SETITEMDATA, (WPARAM)res, (LPARAM)values[i]);
@@ -251,7 +251,7 @@ void CCompressParamsDlg::FillWordSizeCombo(int values[], int size)
         // insert an item
         TCHAR buffer[64];
         _stprintf(buffer, _T("%d"), values[i]);
-        int res = (int)SendMessage(GetDlgItem(HWindow, IDCfgWordSize), CB_ADDSTRING, 0, (LPARAM)buffer);
+        int res = (int)SalSendTextU8(GetDlgItem(HWindow, IDCfgWordSize), CB_ADDSTRING, 0, buffer);
         if (res != CB_ERR)
             // set the data
             SendMessage(GetDlgItem(HWindow, IDCfgWordSize), CB_SETITEMDATA, (WPARAM)res, (LPARAM)values[i]);
@@ -587,7 +587,7 @@ CExtOptionsDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     case WM_INITDIALOG:
     {
         if (Title != NULL)
-            SetWindowText(HWindow, Title);
+            SalSetWindowTextU8(HWindow, Title);
 
         if (!CreateChilds())
         {
@@ -599,7 +599,7 @@ CExtOptionsDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         // set archive name (UTF-8). The A call is right here: the control is the core's static
         // text attached above, its window procedure gets these bytes unchanged and reads them as
         // UTF-8 (a W call would be converted to the code page on the way - feature 131)
-        SetWindowText(GetDlgItem(HWindow, IDC_NA_ARCHIVE), Archive);
+        SalSetWindowTextU8(GetDlgItem(HWindow, IDC_NA_ARCHIVE), Archive);
 
         // do not encrypt files by default
         EnableWindow(GetDlgItem(HWindow, IDC_NA_PASSWORD), FALSE);
@@ -622,14 +622,14 @@ CExtOptionsDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 {
                     if (Password[0] == 0)
                     {
-                        SalamanderGeneral->SalMessageBox(HWindow, LoadStr(IDS_EMPTYPASSWORD), LoadStr(IDS_ERROR),
+                        SalamanderGeneral->SalMessageBox(HWindow, LoadStrU8(IDS_EMPTYPASSWORD), LoadStrU8(IDS_ERROR),
                                                          MB_OK | MB_ICONEXCLAMATION);
                         return TRUE;
                     }
 
                     if (wcscmp(Password, ConfirmedPassword) != 0) // exact, unit by unit
                     {
-                        SalamanderGeneral->SalMessageBox(HWindow, LoadStr(IDS_PASSWORDSNOTMATCH), LoadStr(IDS_ERROR),
+                        SalamanderGeneral->SalMessageBox(HWindow, LoadStrU8(IDS_PASSWORDSNOTMATCH), LoadStrU8(IDS_ERROR),
                                                          MB_OK | MB_ICONEXCLAMATION);
                         return TRUE;
                     }

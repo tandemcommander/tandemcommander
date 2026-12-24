@@ -81,7 +81,7 @@ BOOL String<CHAR>::InitStr()
     }
     if (!StringBuffer)
     {
-        MessageBoxA(NULL, "Insufficient memory", "Undelete", MB_OK | MB_ICONWARNING);
+        SalWinMessageBoxU8(NULL, "Insufficient memory", "Undelete", MB_OK | MB_ICONWARNING);
         return FALSE;
     }
     return TRUE;

@@ -249,11 +249,6 @@ BOOL WINAPI DllMain(HINSTANCE hinstDLL, DWORD fdwReason, LPVOID lpvReserved)
 // LoadStr
 //
 
-char* LoadStr(int resID)
-{
-    return SalGeneral->LoadStr(HLanguage, resID);
-}
-
 // feature 130: the text as UTF-8, for a sentence or title that holds a file name
 const char* LoadStrU8(int resID)
 {
@@ -349,7 +344,7 @@ CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbs
     // this plugin targets the current Salamander version and newer - perform a check
     if (SalamanderVersion < LAST_VERSION_OF_SALAMANDER)
     { // reject older versions
-        MessageBox(salamander->GetParentWindow(),
+        SalWinMessageBoxU8(salamander->GetParentWindow(),
                    REQUIRE_LAST_VERSION_OF_SALAMANDER,
                    READABLE_EN_PLUGIN_NAME, MB_OK | MB_ICONERROR);
         return NULL;
@@ -373,12 +368,12 @@ CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbs
         return NULL; // error
 
     // set the basic plugin information
-    salamander->SetBasicPluginData(LoadStr(IDS_PLUGINNAME),
+    salamander->SetBasicPluginData(LoadStrU8(IDS_PLUGINNAME),
                                    FUNCTION_LOADSAVECONFIGURATION | FUNCTION_VIEWER |
                                        FUNCTION_CONFIGURATION,
                                    VERSINFO_VERSION_NO_PLATFORM,
                                    VERSINFO_COPYRIGHT,
-                                   LoadStr(IDS_PLUGIN_DESCRIPTION),
+                                   LoadStrU8(IDS_PLUGIN_DESCRIPTION),
                                    "DBVIEWER");
 
     salamander->SetPluginHomePageURL("www.tandemcommander.org");
@@ -397,9 +392,9 @@ void DBFViewAbout(HWND parent)
     _snprintf_s(buf, _TRUNCATE,
                 "%s " VERSINFO_VERSION "\n\n" VERSINFO_COPYRIGHT "\n\n"
                 "%s",
-                LoadStr(IDS_PLUGINNAME),
-                LoadStr(IDS_PLUGIN_DESCRIPTION));
-    SalGeneral->SalMessageBox(parent, buf, LoadStr(IDS_ABOUT), MB_OK | MB_ICONINFORMATION);
+                LoadStrU8(IDS_PLUGINNAME),
+                LoadStrU8(IDS_PLUGIN_DESCRIPTION));
+    SalGeneral->SalMessageBox(parent, buf, LoadStrU8(IDS_ABOUT), MB_OK | MB_ICONINFORMATION);
 }
 
 void CPluginInterface::About(HWND parent)
@@ -416,7 +411,7 @@ BOOL CPluginInterface::Release(HWND parent, BOOL force)
     BOOL unattended = !force && SalGeneral->IsUnattendedClose();
     if (!ret && unattended)
         ret = ViewerWindowQueue.CloseAllWindows(FALSE, 5000);
-    else if (!ret && (force || MessageBox(parent, LoadStr(IDS_OPENED_WINDOWS), LoadStr(IDS_PLUGINNAME),
+    else if (!ret && (force || SalWinMessageBoxU8(parent, LoadStrU8(IDS_OPENED_WINDOWS), LoadStrU8(IDS_PLUGINNAME),
                                           MB_YESNO | MB_ICONQUESTION) == IDYES))
     {
         ret = ViewerWindowQueue.CloseAllWindows(force) || force;
@@ -584,7 +579,7 @@ void OnConfiguration(HWND hParent, BOOL bFromSalamander)
     if (InConfiguration)
     {
         SalGeneral->SalMessageBox(hParent,
-                                  LoadStr(IDS_CFG_CONFLICT), LoadStr(IDS_PLUGINNAME),
+                                  LoadStrU8(IDS_CFG_CONFLICT), LoadStrU8(IDS_PLUGINNAME),
                                   MB_ICONINFORMATION | MB_OK);
         return;
     }
@@ -671,7 +666,7 @@ unsigned WINAPI ViewerThreadBody(void* param)
             }
             if (window->CreateEx(data->AlwaysOnTop ? WS_EX_TOPMOST : 0,
                                  CWINDOW_CLASSNAME2,
-                                 LoadStr(IDS_PLUGINNAME),
+                                 LoadStrU8(IDS_PLUGINNAME),
                                  WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN,
                                  data->Left,
                                  data->Top,
@@ -911,13 +906,13 @@ void CViewerWindow::ApplyRebarColors(BOOL resetInDefault)
     int bands = (int)SendMessage(HRebar, RB_GETBANDCOUNT, 0, 0);
     for (int i = 0; i < bands; i++)
     {
-        REBARBANDINFO rbbi;
+        REBARBANDINFOW rbbi;
         memset(&rbbi, 0, sizeof(rbbi));
-        rbbi.cbSize = sizeof(REBARBANDINFO);
+        rbbi.cbSize = sizeof(REBARBANDINFOW);
         rbbi.fMask = RBBIM_COLORS;
         rbbi.clrFore = dark ? SalGeneral->GetThemeSysColor(COLOR_BTNTEXT) : CLR_DEFAULT;
         rbbi.clrBack = dark ? SalGeneral->GetThemeSysColor(COLOR_BTNFACE) : CLR_DEFAULT;
-        SendMessage(HRebar, RB_SETBANDINFO, i, (LPARAM)&rbbi);
+        SendMessage(HRebar, RB_SETBANDINFOW, i, (LPARAM)&rbbi);
     }
     RedrawWindow(HRebar, NULL, NULL, RDW_INVALIDATE | RDW_ERASE | RDW_FRAME | RDW_ALLCHILDREN);
 }
@@ -974,26 +969,26 @@ BOOL CViewerWindow::FillToolBar()
 
 BOOL CViewerWindow::InsertMenuBand()
 {
-    REBARBANDINFO rbbi;
+    REBARBANDINFOW rbbi;
     ZeroMemory(&rbbi, sizeof(rbbi));
 
-    rbbi.cbSize = sizeof(REBARBANDINFO);
+    rbbi.cbSize = sizeof(REBARBANDINFOW);
     rbbi.fMask = RBBIM_CHILD | RBBIM_CHILDSIZE | RBBIM_STYLE | RBBIM_ID;
     rbbi.cxMinChild = MenuBar->GetNeededWidth();
     rbbi.cyMinChild = MenuBar->GetNeededHeight();
     rbbi.fStyle = RBBS_NOGRIPPER;
     rbbi.hwndChild = MenuBar->GetHWND();
     rbbi.wID = BANDID_MENU;
-    SendMessage(HRebar, RB_INSERTBAND, (WPARAM)0, (LPARAM)&rbbi);
+    SendMessage(HRebar, RB_INSERTBANDW, (WPARAM)0, (LPARAM)&rbbi);
     return TRUE;
 }
 
 BOOL CViewerWindow::InsertToolBarBand()
 {
-    REBARBANDINFO rbbi;
+    REBARBANDINFOW rbbi;
     ZeroMemory(&rbbi, sizeof(rbbi));
 
-    rbbi.cbSize = sizeof(REBARBANDINFO);
+    rbbi.cbSize = sizeof(REBARBANDINFOW);
     rbbi.fMask = RBBIM_SIZE | RBBIM_CHILD | RBBIM_CHILDSIZE | RBBIM_STYLE | RBBIM_ID;
     rbbi.cxMinChild = ToolBar->GetNeededWidth();
     rbbi.cyMinChild = ToolBar->GetNeededHeight();
@@ -1001,7 +996,7 @@ BOOL CViewerWindow::InsertToolBarBand()
     rbbi.fStyle = RBBS_NOGRIPPER;
     rbbi.hwndChild = ToolBar->GetHWND();
     rbbi.wID = BANDID_TOOLBAR;
-    SendMessage(HRebar, RB_INSERTBAND, (WPARAM)1, (LPARAM)&rbbi);
+    SendMessage(HRebar, RB_INSERTBANDW, (WPARAM)1, (LPARAM)&rbbi);
     return TRUE;
 }
 
@@ -1333,7 +1328,7 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
         RECT r;
         GetClientRect(HWindow, &r);
-        HRebar = CreateWindowEx(WS_EX_TOOLWINDOW, REBARCLASSNAME, "",
+        HRebar = SalCreateWindowExU8(WS_EX_TOOLWINDOW, REBARCLASSNAME, "",
                                 WS_VISIBLE | /*WS_BORDER |  */ WS_CHILD |
                                     WS_CLIPCHILDREN | WS_CLIPSIBLINGS |
                                     RBS_VARHEIGHT | CCS_NODIVIDER |
@@ -1586,7 +1581,7 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     case WM_USER_TBGETTOOLTIP:
     {
         TOOLBAR_TOOLTIP* tt = (TOOLBAR_TOOLTIP*)lParam;
-        lstrcpy(tt->Buffer, LoadStr(ToolBarButtons[tt->Index].ToolTipResID));
+        lstrcpy(tt->Buffer, LoadStrU8(ToolBarButtons[tt->Index].ToolTipResID));
         SalamanderGUI->PrepareToolTipText(tt->Buffer, FALSE);
         return TRUE;
     }
@@ -1642,7 +1637,7 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         {
             LPCTSTR FileName = Renderer.Database.GetFileName();
 
-            if (!FileName || !*FileName || (*FileName != '<') /* || !strcmp(FileName, LoadStr(IDS_DELETED_TITLE))*/)
+            if (!FileName || !*FileName || (*FileName != '<') /* || !strcmp(FileName, LoadStrU8(IDS_DELETED_TITLE))*/)
             {
                 BOOL ok = FALSE;
                 BOOL srcBusy = FALSE;

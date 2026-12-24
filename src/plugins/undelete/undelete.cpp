@@ -206,7 +206,7 @@ BOOL WINAPI DllMain(HINSTANCE hinstDLL, DWORD fdwReason, LPVOID lpvReserved)
         initCtrls.dwICC = ICC_USEREX_CLASSES;
         if (!InitCommonControlsEx(&initCtrls))
         {
-            MessageBox(NULL, "InitCommonControlsEx failed!", "Error", MB_OK | MB_ICONERROR);
+            SalWinMessageBoxU8(NULL, "InitCommonControlsEx failed!", "Error", MB_OK | MB_ICONERROR);
             return FALSE; // DLL won't start
         }
     }
@@ -230,7 +230,7 @@ CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbs
     // works with current and newer Salamander version - check it out
     if (SalamanderVersion < LAST_VERSION_OF_SALAMANDER)
     { // deny old versions
-        MessageBox(salamander->GetParentWindow(), REQUIRE_LAST_VERSION_OF_SALAMANDER,
+        SalWinMessageBoxU8(salamander->GetParentWindow(), REQUIRE_LAST_VERSION_OF_SALAMANDER,
                    "Undelete" /* DO NOT TRANSLATE! */, MB_OK | MB_ICONERROR);
         return NULL;
     }
