@@ -96,6 +96,23 @@ static void TestExactWide545()
     free(e);
 }
 
+static bool NewNameIs545(const WCHAR* path, const WCHAR* want)
+{
+    WCHAR b[100];
+    wcscpy_s(b, path);
+    BOOL changed = SalNewNameLikeWindowsW(b);
+    return wcscmp(b, want) == 0 && (changed != FALSE) == (wcscmp(path, want) != 0);
+}
+
+static void TestNewName545()
+{
+    CHECK(NewNameIs545(L"\\\\?\\C:\\dir.\\key.reg ", L"\\\\?\\C:\\dir.\\key.reg"));
+    CHECK(NewNameIs545(L"\\\\?\\C:\\dir.\\key.reg. .", L"\\\\?\\C:\\dir.\\key.reg"));
+    CHECK(NewNameIs545(L"\\\\?\\C:\\dir.\\key.reg", L"\\\\?\\C:\\dir.\\key.reg"));
+    CHECK(NewNameIs545(L"\\\\?\\C:\\dir.\\...", L"\\\\?\\C:\\dir.\\")); // (a folder: refused by the caller)
+    CHECK(NewNameIs545(L"", L"") && !SalNewNameLikeWindowsW(NULL));
+}
+
 // feature 545: which run of Git would touch another file than the one it names
 static std::string AlteredOf545(std::vector<std::string> args, const std::string& input = std::string())
 {
@@ -179,6 +196,15 @@ static void TestGitMoves545()
     CHECK(!SalGitMayEnterSubmodules({"reset", "-q", "--", "."}) && !SalGitMayEnterSubmodules({"merge", "x"}));
     CHECK(!SalGitMayEnterSubmodules({"rebase", "x"}) && !SalGitMayEnterSubmodules({}));
 
+    CHECK(SalGitRunSweepsTracked({"lfs", "checkout"}) && SalGitRunSweepsTracked({"lfs", "pull"}));
+    CHECK(!SalGitRunSweepsTracked({"lfs", "fetch"}) && !SalGitRunSweepsTracked({"lfs"}));
+
+    // a change that may follow a rename of the current branch
+    CHECK(SalGitChangeMayFollowRename("a.txt" + z, "one" + z + "twin." + z));
+    CHECK(!SalGitChangeMayFollowRename("one" + z, "one" + z + "twin." + z));
+    CHECK(SalGitChangeMayFollowRename("one" + z + "a.txt", "one" + z));
+    CHECK(!SalGitChangeMayFollowRename("", "one" + z) && !SalGitChangeMayFollowRename("", ""));
+
     // the queue of a stopped rebase or cherry-pick
     CHECK(SalGitTodoCommits("pick 0123abcd first\nfixup -C 0123abce x\r\nmerge -C 0123abcf side # t\np 0123abd0") ==
           "0123abcd\n0123abce\n0123abcf\n0123abd0\n");
@@ -248,6 +274,7 @@ static void TestGitNames545()
     CHECK(!SalGitRunSweepsTracked({"checkout", "main"})); // (judged by the names that differ, below)
     CHECK(!SalGitRunSweepsTracked({}));
     TestGitMoves545();
+    TestNewName545();
     // the names are asked for by patterns; a stash with untracked files needs Git's own ':/'
     CHECK(!SalGitLiteralPathspecsFor(SalGitAlteredTrackedArgs()));
     CHECK(!SalGitLiteralPathspecsFor(SalGitAlteredTouchedArgs("a..b")));

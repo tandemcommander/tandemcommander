@@ -307,6 +307,8 @@ class Judge:
         # changed by a method of its own: what stands behind it is not seen (append only adds behind)
         if re.search(r"(?<![\w.])(?<!->)%s\s*\.\s*(?:assign|swap|replace|insert|erase|resize|pop_back)\s*\(" % n, self.code):
             return None
+        if re.search(r"(?<![\w])(?:swap|exchange)\s*\([^;()]*?(?<![\w.>])%s\b" % n, code):
+            return None
         # another name for the same variable: a change through it is not seen
         if re.search(r"(?<!const )\b(?:%s|auto)\s*&\s*\w+\s*=\s*%s\s*;" % (STRINGS, n), code):
             return None
@@ -462,6 +464,7 @@ BAD = [
     "namespace fs = std::filesystem;\nvoid f()\n{\n    fs::remove(p);\n}", "using namespace std;\nvoid f()\n{\n    ofstream o(p);\n}",
     "void f()\n{\n    std::wstring w = GcExact(p);\n    w.resize(3);\n    DeleteFileW(w.c_str());\n}",
     "void f()\n{\n    std::wstring w = GcExact(p);\n    std::wstring& r = w;\n    r = p;\n    DeleteFileW(w.c_str());\n}",
+    "void f()\n{\n    WCHAR* w = SplU8ToWExtAlloc(p);\n    std::swap(w, q);\n    DeleteFileW(w);\n}",
     "void f()\n{\n    IFileOperation* o = NULL;\n    o->DeleteItem(i, NULL);\n}",
     "void f()\n{\n    BOOL(WINAPI * del)(LPCWSTR) = DeleteFileW;\n    del(p);\n}", "void f()\n{\n    auto m = &MoveFileExW;\n    m(p, q, 0);\n}",
     "void f()\n{\n    std::wstring w = GcExact(p);\n    w.assign(q);\n    DeleteFileW(w.c_str());\n}",

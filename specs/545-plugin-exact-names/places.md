@@ -4,7 +4,7 @@ Written by `python tools/check_plain_paths.py --list` at the end of feature 545;
 current. *exact*: the call gets the exact form (`\\?\...`), so Windows takes the name as it is written. *literal*: a fixed
 text of the program or NULL. *plain*: the plain path is right there, the reason stands as a mark in the source.
 
-Total: 500 places - 338 exact, 145 plain, 17 literal.
+Total: 501 places - 339 exact, 145 plain, 17 literal.
 
 ## src/common
 
@@ -263,14 +263,14 @@ Total: 500 places - 338 exact, 145 plain, 17 literal.
 | `gcprocess.cpp:563` | `GetFullPathName(p.c_str(), 0, NULL, NULL)` | plain - asks on purpose for the name Windows makes of it (its exact form is then looked for: a |
 | `gcprocess.cpp:566` | `GetFullPathName(p.c_str(), n, &full[0], NULL)` | plain - asks on purpose for the name Windows makes of it |
 | `gcprocess.cpp:624` | `GetFileAttributes(GcExact(p).c_str())` | exact |
-| `gcprocess.cpp:945` | `FindFirstFileEx(GcExact(folder + L"").c_str())` | exact |
-| `gcprocess.cpp:977` | `CreateFile(GcExact(path).c_str())` | exact |
-| `gcprocess.cpp:1058` | `GetFileAttributes(p.c_str())` | exact |
-| `gcprocess.cpp:1060` | `DeleteFile(p.c_str())` | exact |
-| `gcprocess.cpp:1506` | `CreateProcess(exe.c_str(), cmdBuf.data(), NULL, NULL, TRUE, flags, env.data(), ru...)` | plain - the Git found on PATH; the working folder was judged by GcRunNamesOk |
-| `gcprocess.cpp:1970` | `GetFileAttributes(GcExact(cloneTarget).c_str())` | exact |
-| `gcprocess.cpp:2011` | `GetFileAttributes(GcExact(cloneTarget).c_str())` | exact |
-| `gcprocess.cpp:2017` | `GetFileAttributes(GcExact(cloneTarget).c_str())` | exact |
+| `gcprocess.cpp:966` | `FindFirstFileEx(GcExact(folder + L"").c_str())` | exact |
+| `gcprocess.cpp:998` | `CreateFile(GcExact(path).c_str())` | exact |
+| `gcprocess.cpp:1079` | `GetFileAttributes(p.c_str())` | exact |
+| `gcprocess.cpp:1081` | `DeleteFile(p.c_str())` | exact |
+| `gcprocess.cpp:1527` | `CreateProcess(exe.c_str(), cmdBuf.data(), NULL, NULL, TRUE, flags, env.data(), ru...)` | plain - the Git found on PATH; the working folder was judged by GcRunNamesOk |
+| `gcprocess.cpp:1991` | `GetFileAttributes(GcExact(cloneTarget).c_str())` | exact |
+| `gcprocess.cpp:2032` | `GetFileAttributes(GcExact(cloneTarget).c_str())` | exact |
+| `gcprocess.cpp:2038` | `GetFileAttributes(GcExact(cloneTarget).c_str())` | exact |
 | `gcprogress.cpp:750` | `LoadLibraryEx(L"", NULL, LOAD_LIBRARY_SEARCH_SYSTEM32)` | literal |
 | `gcsignin.cpp:864` | `GetFileAttributes(GcExact(p).c_str())` | exact |
 | `gcsignin.cpp:876` | `GetFileAttributes(GcExact(hd + hp).c_str())` | exact |
@@ -425,12 +425,13 @@ Total: 500 places - 338 exact, 145 plain, 17 literal.
 | `export.cpp:77` | `CreateProcess(NULL, &line[0], NULL, NULL, FALSE, flags, env.empty() ? NULL : (LPV...)` | plain - reg.exe / regedit.exe by its full path; the file is in its exact form |
 | `export.cpp:121` | `GetFullPathName(raw, 0, NULL, NULL)` | plain - a relative name Windows reads as another one was refused above |
 | `export.cpp:124` | `GetFullPathName(raw, need, abs, NULL)` | plain - a relative name Windows reads as another one was refused above |
-| `export.cpp:225` | `GetFileAttributes(targetW)` | plain - ExportFullPathAlloc gave the exact form |
-| `export.cpp:253` | `CreateFile(targetW)` | plain - ExportFullPathAlloc gave the exact form |
-| `export.cpp:258` | `SalReplaceTargetOfLink(targetW)` | plain - ExportFullPathAlloc gave the exact form |
-| `export.cpp:273` | `SalCreateTempNextTo(target)` | plain - ExportFullPathAlloc gave the exact form |
-| `export.cpp:283` | `SalReplaceWithTemp(target)` | plain - ExportFullPathAlloc gave the exact form |
-| `export.cpp:301` | `DeleteFile(tmp)` | exact |
+| `export.cpp:132` | `GetFileAttributes(full)` | exact |
+| `export.cpp:230` | `GetFileAttributes(targetW)` | plain - ExportFullPathAlloc gave the exact form |
+| `export.cpp:258` | `CreateFile(targetW)` | plain - ExportFullPathAlloc gave the exact form |
+| `export.cpp:263` | `SalReplaceTargetOfLink(targetW)` | plain - ExportFullPathAlloc gave the exact form |
+| `export.cpp:278` | `SalCreateTempNextTo(target)` | plain - ExportFullPathAlloc gave the exact form |
+| `export.cpp:288` | `SalReplaceWithTemp(target)` | plain - ExportFullPathAlloc gave the exact form |
+| `export.cpp:306` | `DeleteFile(tmp)` | exact |
 | `finddlg2.cpp:769` | `LoadLibraryEx(L"", NULL, LOAD_LIBRARY_AS_DATAFILE)` | literal |
 | `finddlg2.cpp:771` | `LoadLibraryEx(L"", NULL, LOAD_LIBRARY_AS_DATAFILE)` | literal |
 | `fs3.cpp:404` | `CreateFile(tmpFileNameW)` | exact |

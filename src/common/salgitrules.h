@@ -1970,6 +1970,9 @@ inline bool SalGitRunSweepsTracked(const std::vector<std::string>& args)
     // core.protectNTFS a merge then ends with an error and leaves the changes of every file in no stash
     if (args[0] == "merge" || args[0] == "rebase" || args[0] == "pull")
         return has({"--autostash"});
+    // Git LFS writes the content of such a name into its neighbour, whatever core.protectNTFS says (measured)
+    if (args[0] == "lfs")
+        return args.size() > 1 && (args[1] == "checkout" || args[1] == "pull");
     return false;
 }
 
@@ -2140,6 +2143,37 @@ inline CSalGitMove SalGitMoveOf(const std::vector<std::string>& args)
         m.Pairs.push_back({"MERGE_AUTOSTASH^", "MERGE_AUTOSTASH"});
     }
     return m;
+}
+
+// the files a change ("from" -> "to") modifies or removes; new ones have nothing they could follow
+inline std::vector<std::string> SalGitChangedFilesArgs(const std::string& from, const std::string& to)
+{
+    return {"diff-tree", "-r", "-z", "--no-renames", "--name-only", "--diff-filter=MDT", from, to};
+}
+
+// Git follows renames: a change of 'a.txt' is written into 'twin.' when the current branch renamed it. TRUE = one
+// of the files (NUL-separated) is not in the index, so the change may go to a name that is not seen
+inline bool SalGitChangeMayFollowRename(const std::string& changedZ, const std::string& indexZ)
+{
+    std::set<std::string> have;
+    for (int pass = 0; pass < 2; pass++)
+    {
+        const std::string& z = pass == 0 ? indexZ : changedZ;
+        size_t s = 0;
+        while (s < z.size())
+        {
+            size_t e = z.find('\0', s);
+            if (e == std::string::npos)
+                e = z.size();
+            std::string n = z.substr(s, e - s);
+            if (pass == 0)
+                have.insert(n);
+            else if (!n.empty() && have.count(n) == 0)
+                return true;
+            s = e + 1;
+        }
+    }
+    return false;
 }
 
 // a commit's full or shortened id

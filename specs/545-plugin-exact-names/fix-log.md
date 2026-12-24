@@ -46,6 +46,8 @@ Git, also with its default `core.protectNTFS=true`:
 | the same with `core.protectNTFS=false`, and `rebase --autostash` | `twin` is overwritten |
 | `dir./x` in the index or in the target, a file `dir` of the user (review 3), `core.protectNTFS=false`: `stash push`, `reset --hard`, `switch`, `merge` | `dir` is deleted, Git makes a folder of it |
 | `switch`, `pull`, `pull --rebase`, `reset --hard` with `submodule.recurse=true`, a submodule with `core.protectNTFS=false` | the neighbour in the submodule is overwritten; with `-c core.protectNTFS=true` on the run refused by Git, in the submodule too. `merge` and `rebase` do not enter submodules |
+| `cherry-pick`, `revert`, `stash pop` of a change to `a.txt` that the current branch renamed to `twin.` (review 4), `core.protectNTFS=false`, `twin` with the same content | the change is written into `twin`; other content is refused by Git |
+| `git lfs checkout` with `twin.` in the index | writes `twin` when it is missing or an LFS pointer, whatever `core.protectNTFS` says |
 | `git --literal-pathspecs stash push -u` | the untracked files are in the stash and stay in the work tree, too: Git's own `clean :/` is read literally |
 
 Recycle Bin (measured in 542): a folder with `twin.` and `twin` inside is recycled whole; with a lone `dot.` inside 0x80070002,
@@ -55,8 +57,9 @@ nothing touched.
 
 `tools/check_plain_paths.py` looks at every call of a listed function of Windows, the shell and the C library in the sources of
 the 21 shipped plug-ins, their helpers, the shared plug-in code and the shell extension. First run 308 places without a
-judgement, at the end `TOTAL: 0 finding(s), 500 places in 778 files`; the list is `places.md`. Self-test: 66 cases, 0 failed.
-Known limits: `LoadImage` is looked at only when the call itself says `LR_LOADFROMFILE`; vendored code (7za, exif) is reported, not checked.
+judgement, at the end `TOTAL: 0 finding(s), 501 places in 778 files`; the list is `places.md`. Self-test: 67 cases, 0 failed.
+Known limits: a listed call inside a `#define`, `IPersistFile::Load` / `Save`, GDI+ files and the `...Transacted` functions are not looked at
+(read once: the one place, the shortcut reader of the shared file dialog, leaves such folders out); `LoadImage` is looked at only when the call itself says `LR_LOADFROMFILE`; vendored code (7za, exif) is reported, not checked.
 A converter gives a relative path back as it is (only a full path has an exact form); the check does not see that.
 
 Negative control (T022), in a copy of the tree: one call with a plain path (`DeleteFileW`, `SHFileOperationW`, `CreateFileW`,
@@ -86,6 +89,14 @@ Negative control (T022), in a copy of the tree: one call with a plain path (`Del
 - **What counts as a neighbour**: the item with the name Windows makes of the path (`GetFullPathNameW`, then its exact form, so a path of
   more than 260 characters is found, too), and a file or a link that stands where a folder of the name would be. An empty folder `dir`
   beside an empty `dir.` is not seen (Git lists no empty folders): *Stash* with untracked files may remove it; nothing in it can be lost.
+- **Renames**: Git writes a picked change into the new name of a renamed file. A cherry-pick, a revert and a *Pop* are refused when the
+  index has a name with a neighbour and the change touches a file that is not in the index.
+- **A pull in one step** fetches, is judged, and fetches again: a commit pushed in between is not judged. The program's own pull takes
+  two steps when it knows the branch.
+- **A new name the user types** (Registry Editor, export) gets the name Windows gives it, as before: `a.reg ` stands for `a.reg`. Only
+  the folders above it, and a file with exactly that name, are taken as they are written.
+- **ZIP**: making a self-extractor in a folder `dir.` ends with "cannot add the icon", as before 545 (Windows cannot load the module by
+  its exact name); no other file is touched. The message does not name the folder (SC-004): a known limit.
 - **Submodules** are not looked into: a run that may enter them (`submodule.recurse`) is started with `core.protectNTFS` switched on.
 - **Who is held by this**: with `core.protectNTFS=false` and only `twin.` in the repository Git's own checkout makes the file `twin`; from
   then on *Stage All*, *Stash* and a switch to a branch without `twin.` are refused until one of the two ways out is taken. Nothing
@@ -191,6 +202,16 @@ words for the Recycle Bin. `translate.slt --verify`: 306 files byte-exact.
 | NOTE: one row of `guard545.py` proved nothing | corrected |
 | NOTE: the row G-OPEN shows that the wrong repository is not opened, not the message | as in review 1: the reason is painted text, the picture was looked at |
 
+### Review 4 (8eaf61c99): no MUST, 2 SHOULD, 4 NOTE
+
+| Finding | Done |
+|---|---|
+| SHOULD: Registry Editor: a name typed with a space or a dot at its end made such a file and skipped the question (row DOT of 486) | fixed: `SalNewNameLikeWindowsW`; probe rows R-EXPSPACE, R-EXPDOT |
+| SHOULD: cherry-pick, revert and stash pop follow a rename to `twin.` | fixed: `SalGitChangeMayFollowRename`; measured |
+| NOTE: `lfs checkout` was not judged | fixed: judged as a run that writes the files of the index |
+| NOTE: the check: `std::swap`, five rare forms | swap fixed; the others named as limits |
+| NOTE: the ZIP message, a pull in one step | recorded above |
+
 ## Probe before and after
 
 `probe/exact545_sbx.ps1` in Windows Sandbox (Windows 11 26300), Release builds.
@@ -237,8 +258,9 @@ In short: before 23 FAIL of 35, after 0.
 
 G-STASHCTL fails before because of the stash defect named in *Findings fixed on the way*.
 
-`probe/guard545.py` (the Git Client's own start of Git against real Git, without the program): 62 rows with `core.protectNTFS` switched off
-and with its default, 0 wrong. The build of review 3 fails 12 of them. Ordinary repositories, marked files and a rebase without a
+`probe/guard545.py` (the Git Client's own start of Git against real Git, without the program): 76 rows with `core.protectNTFS` switched off
+and with its default, 0 wrong. The build of review 3 failed 12 of the 62 rows made for it, the build of
+review 4 five of the new 14. Ordinary repositories, marked files and a rebase without a
 neighbour run. The message it shows is Windows' text of error 123, because the plug-in's texts are not loaded there.
 
 ## Checks
@@ -247,6 +269,6 @@ neighbour run. The message it shows is Windows' text of error 123, because the p
 |---|---|
 | `build.cmd` (Debug) | BUILD SUCCEEDED |
 | `build.cmd full release` | BUILD SUCCEEDED |
-| `probe/guard545.py` | 62 rows, 0 wrong |
-| `saltests` | 777,498 checks, 0 failed |
+| `probe/guard545.py` | 76 rows, 0 wrong |
+| `saltests` | 777,509 checks, 0 failed |
 | the source guards | 0 findings each |

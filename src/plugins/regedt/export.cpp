@@ -127,6 +127,11 @@ static WCHAR* ExportFullPathAlloc(const char* file)
         free(abs);
     }
     free(raw);
+    // a dot or a space typed behind a new name: the file gets the name Windows gives it, as before 545 - 'a.reg '
+    // stands for the 'a.reg' that is there (486). Only a file with exactly that name is taken as it is typed
+    if (full != NULL && GetFileAttributesW(full) == INVALID_FILE_ATTRIBUTES &&
+        (GetLastError() == ERROR_FILE_NOT_FOUND || GetLastError() == ERROR_PATH_NOT_FOUND))
+        SalNewNameLikeWindowsW(full);
     return full;
 }
 

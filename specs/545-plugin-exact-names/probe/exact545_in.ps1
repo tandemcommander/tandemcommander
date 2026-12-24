@@ -387,17 +387,17 @@ if (Want 'R-EXP') {
     # (every start of the program gets the saved configuration back)
     & cmd.exe /c "reg export `"HKCU\Software\Tandem Commander`" `"$env:TEMP\tc523_config.reg`" /y >nul 2>&1"
     [void](New-Item 'HKCU:\Software\TcProbe545' -Force); Set-ItemProperty 'HKCU:\Software\TcProbe545' -Name v -Value 'exported'
-    foreach ($c in @(@('R-EXP', 'dir.'), @('R-EXPCTL', 'dir'))) {
+    foreach ($c in @(@('R-EXP', 'dir.', 'key.reg'), @('R-EXPCTL', 'dir', 'key.reg'), @('R-EXPSPACE', 'dir', 'key.reg '), @('R-EXPDOT', 'dir', 'key.reg.'))) {
         Wipe $S; foreach ($x in @('dir.', 'dir')) { MkD "$S\$x" }; Put "$S\dir\key.reg" 'plain old'
         $app = App 'C:\P'; $script:hits = @(); $script:odd = @(); $known = @(Get-Tops $app); $note = "hot key set $set"
         Press-Combo (Get-Main $app) @(0x11, 0x10) 0x4B
         $w = Wait-NewWin $app $known 12
         if ($w -ne [IntPtr]::Zero) {
-            [void](Set-Field $w 101 'reg:\HKEY_CURRENT_USER\Software\TcProbe545'); [void](Set-Field $w 102 "$S\$($c[1])\key.reg"); [void](Shot "$Label`_$($c[0])" $w)
+            [void](Set-Field $w 101 'reg:\HKEY_CURRENT_USER\Software\TcProbe545'); [void](Set-Field $w 102 "$S\$($c[1])\$($c[2])"); [void](Shot "$Label`_$($c[0])" $w)
             [void][Tc523.Win]::Post($w, 0x0111, 1, 0); Start-Sleep -Milliseconds 2500; Answer $app $c[0] @(, @('already exists|verwrite|eplace', '^Yes$'))
         } else { $note += ', no Export window' }
         $td = (St "$S\dir.\key.reg") -replace "\0", ''; $tp = (St "$S\dir\key.reg") -replace "\0", ''
-        $ok = $(if ($c[0] -eq 'R-EXP') { $td -match 'exported' -and $tp -ceq 'plain old' } else { $tp -match 'exported' -and $td -eq '-' })
+        $ok = $(if ($c[0] -eq 'R-EXP') { $td -match 'exported' -and $tp -ceq 'plain old' } else { $tp -match 'exported' -and $td -eq '-' -and $script:hits.Count -eq 1 -and -not (There "$S\dir\key.reg ") -and -not (There "$S\dir\key.reg.") })
         Judge $c[0] $ok "dir.\key.reg exported $($td -match 'exported'), dir\key.reg $(if ($tp -match 'exported') { 'exported' } else { $tp }); $note"
     }
     End-Life

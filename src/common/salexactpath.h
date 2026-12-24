@@ -27,6 +27,7 @@
 //   SalNameEndingKept         a target name keeps the trailing dots and spaces of its source (542)
 //   SalPathWin32AltersW       the rule for a wide path (feature 545: the plug-ins), '/' separates too and
 //                             the steps '.' and '..' are no names
+//   SalNewNameLikeWindowsW    a new name without the dots and spaces at its end, as Windows makes it (545)
 //   SalExactPathWAlloc        the \\?\ form of any wide full path, for the file functions of Windows (545)
 //
 // Header-only, no globals; saltests checks it.
@@ -197,6 +198,19 @@ inline BOOL SalNameEndingKept(const char* source, const char* target)
     size_t s = SalTrailingAlteredLen(source);
     return s > 0 && s == SalTrailingAlteredLen(target) &&
            memcmp(source + strlen(source) - s, target + strlen(target) - s, s) == 0;
+}
+
+// feature 545: cuts the dots and spaces the last component of 'path' ends with - a name the user typed for a new
+// file, when there is none with exactly that name. The folders above it stay as they are. TRUE = it was changed
+inline BOOL SalNewNameLikeWindowsW(WCHAR* path)
+{
+    size_t len = path != NULL ? wcslen(path) : 0;
+    size_t end = len;
+    while (end > 0 && (path[end - 1] == L'.' || path[end - 1] == L' '))
+        end--;
+    if (path != NULL)
+        path[end] = 0;
+    return end < len;
 }
 
 // ---------------------------------------------------------------------------

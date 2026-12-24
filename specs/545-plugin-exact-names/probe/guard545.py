@@ -102,6 +102,19 @@ if __name__=='__main__':
                 put(d,'twin',b'USER')
                 if raw: subprocess.run([GIT,'-C',d,*a],capture_output=True); rows.append(get(d,'twin')!=b'USER'); print('%-4s raw Git, %-35s twin %s'%('ok' if rows[-1] else 'BAD',name,get(d,'twin')))
                 else: row("'twin./x', %s %s"%(name,q),'refused' if p or not incoming else 'any',d,1,*a)
+        # a change that follows a rename to 'twin.' (review 4)
+        for name in('cherry-pick','revert','stash pop','lfs checkout'):
+            for hit in(True,False):
+                d=base('rn%s%s%s'%(name.replace(' ',''),hit,q),p); text=b''.join(b'line %d\n'%i for i in range(40)); put(d,'a.txt',text); G(d,'add','a.txt'); cm(d,'a')
+                f='a.txt' if hit else 'one.txt'
+                if name=='cherry-pick': G(d,'switch','-q','-c','side'); put(d,f,get(d,f)+b'more\n'); G(d,'add',f); a=['cherry-pick',cm(d,'side')]; G(d,'switch','-q','main')
+                if name=='revert': put(d,f,get(d,f)+b'more\n'); G(d,'add',f); a=['revert','--no-edit',cm(d,'more')]; text=get(d,'a.txt')
+                if name=='stash pop': put(d,f,get(d,f)+b'more\n'); G(d,'stash','push','-q'); a=['stash','pop']
+                if name=='lfs checkout':
+                    if not hit: continue
+                    a=['lfs','checkout']
+                G(d,'rm','-q','--cached','a.txt'); os.remove(ex(d,'a.txt')); dot(d,text); cm(d,'renamed'); put(d,'twin',text)
+                row("%s of a file renamed to twin.%s %s"%(name,'' if hit else ': control',q),('refused' if p or name=='lfs checkout' else 'any') if hit else ('run' if p else 'any'),d,1,*a)
         # the neighbour behind a path of more than 260 characters, in a program that is not aware of long paths
         d=base('lp'+q,p,b'twin*\n'); G(d,'config','core.longpaths','true'); deep='/'.join(['f'*50]*5); G(d,'switch','-q','-c','up'); h=G(d,'hash-object','-w','--stdin',inp=b'dotted')
         G(d,'-c','core.protectNTFS=false','update-index','--add','--cacheinfo','100644,%s,%s/twin.'%(h,deep)); cm(d,'x'); G(d,'-c','core.protectNTFS=false','symbolic-ref','HEAD','refs/heads/main'); G(d,'read-tree','main')

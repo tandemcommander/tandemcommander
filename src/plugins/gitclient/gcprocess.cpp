@@ -816,6 +816,11 @@ static bool GcRunNamesOk(const CGcRun& run, CGcResult* r, bool* protect)
                 if (bad.empty() && !touched(range, std::string(), &l) && (l.OutCut || exists(range.substr(0, range.find("..")))))
                     return unknown(l);
             }
+            // a name of the index whose neighbour is there, for a change that follows a rename
+            std::string neighbour;
+            for (const auto& n : index)
+                if (neighbour.empty() && GcAlteredOnDisk(dir, n.first, false))
+                    neighbour = n.first;
             for (const auto& p : move.Pairs)
             {
                 if (!bad.empty())
@@ -848,6 +853,22 @@ static bool GcRunNamesOk(const CGcRun& run, CGcResult* r, bool* protect)
                         bad = GcW(n);
                         break;
                     }
+                if (bad.empty() && !p.first.empty() && !neighbour.empty())
+                {
+                    CGcResult c = ask(SalGitChangedFilesArgs(p.first, p.second)), l;
+                    if (c.Ok() && c.Out.empty())
+                        continue;
+                    if (c.Ok() && !c.OutCut)
+                        l = ask({"ls-files", "-z", "--cached"});
+                    if (!c.Ok() && !c.Cancelled && c.Started && !exists(p.first))
+                        continue; // (a first commit: it changes nothing that was there)
+                    if (!c.Ok() || c.OutCut)
+                        return unknown(c);
+                    if (!l.Ok() || l.OutCut)
+                        return unknown(l);
+                    if (SalGitChangeMayFollowRename(c.Out, l.Out))
+                        bad = GcW(neighbour);
+                }
             }
         }
     }
