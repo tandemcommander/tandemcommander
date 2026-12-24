@@ -10,6 +10,8 @@ leaves hundreds of clipped labels in a language with long words. This pass does 
 * a text of several lines may also grow downwards into free space;
 * a dialog that is a window of its own (no page of a settings window) gets wider when that is not enough.
 
+The texts the program writes into a control at run time (``runtime_texts.tsv``) count like the text of the resource.
+
 Nothing leaves the dialog or the group box it stands in, nothing overlaps that did not before (such a step is undone),
 and what still does not fit is reported for a shorter wording. Off Windows nothing can be measured: the caller then
 falls back to ``widen``.
@@ -24,6 +26,7 @@ from dataclasses import dataclass, replace
 from functools import lru_cache
 from pathlib import Path
 
+from . import runtime_texts
 from .slt import Section
 
 #: A Chinese Windows draws the dialog font with SimSun.
@@ -51,12 +54,15 @@ class Kind:
     name: str
     wraps: bool = False  # a static that breaks its text into lines
     arrow: int = 0       # a button the program draws with an arrow behind its text: the pixels of that part at 96 DPI
+    dummy: bool = False  # its text in the resource is only a place holder
     closed: str = ""     # the name of a drop-down list without an edit: it shows whole texts of the program
 
 
 class Controls(list):
     """The kinds of the controls of one dialog; ``child`` = a page of a fixed size inside another window."""
     child = False
+    runtime: dict[int, list] = {}  #: control id -> what runtime_texts.for_dialog says
+    names: dict[str, int] = {}
 
 
 def _kind(stmt: str) -> Kind:
@@ -90,7 +96,7 @@ def _kind(stmt: str) -> Kind:
                                                      "BUTTON" in word or "STATE" in word else Kind("other"))
 
 
-def load_kinds(lang_dir: Path) -> dict[int, Controls]:
+def load_kinds(lang_dir: Path, module: str = "") -> dict[int, Controls]:
     """Dialog id -> the kinds of its controls in the order of the resource (the order of the ``.slt`` rows)."""
     def text(paths) -> str:
         return "\n".join(p.read_text(encoding="utf-8-sig", errors="replace") for p in sorted(paths))
@@ -115,6 +121,9 @@ def load_kinds(lang_dir: Path) -> dict[int, Controls]:
         elif line.strip() in ("END", "}"):
             out[dialog] = Controls(_with_arrow(_kind(s), s, arrows) for s in stmts)
             out[dialog].child = child
+            if module:
+                out[dialog].runtime = runtime_texts.for_dialog(module, lang_dir, dialog)
+                out[dialog].names = runtime_texts.symbols(lang_dir)
             dialog = None
         elif _STMT.match(line):
             stmts.append(line)
@@ -130,6 +139,8 @@ def arrow_buttons(source_dir: Path) -> set[str]:
 
 
 def _with_arrow(kind: Kind, stmt: str, arrows: set[str]) -> Kind:
+    if re.search(r'^\s*\w+\s+"dummy"', stmt):
+        kind = replace(kind, dummy=True)
     symbol = re.search(r'"\s*,\s*(\w+)', stmt)
     return replace(kind, arrow=ARROW_PIXELS) if kind.name == "push" and symbol and symbol[1] in arrows else kind
 
@@ -175,7 +186,7 @@ def _gdi() -> _Gdi | None:
 
 
 #: pixels at 96 DPI a control spends besides its text
-_PAD = {"check": 17, "push": 8, "group": 18}
+_PAD = {"check": 17, "push": 8, "group": 18, "edit": 10}
 
 
 def _plain(text: str) -> str:
@@ -221,11 +232,12 @@ class _Box:
     y: int
     cx: int
     cy: int
-    text: str
+    texts: list[str]  # its own text and those the program writes there
     edge: int = 0     # its right side in the English layout
     width0: int = 0   # and its width there
     need: int = 0     # the width of its text on one line, 0 = no text of its own
     floor: int = 0    # it may shrink to this width
+    value: bool = False  # it shows a value of the program, not a text of the resource
     span: tuple[int, int] = (0, 0)  # where it starts and ends in the English layout: what stood behind it stays behind it
 
     @property
@@ -241,24 +253,36 @@ class _Box:
 
 
 class _Dialog:
-    def __init__(self, section: Section, kinds: Controls, faces: tuple[str, ...], closed: int = 75) -> None:
+    def __init__(self, section: Section, kinds: Controls, faces: tuple[str, ...], closed: int = 75, strings: dict[int, str] | None = None) -> None:
         self.section, self.faces = section, faces
         self.margin = PAGE_MARGIN if getattr(kinds, "child", False) else MARGIN
         self.left: list[_Box] = []  # what still does not fit after the pass
         self.width, self.height = section.rows[0].numbers[0], section.rows[0].numbers[1]
         self.boxes: list[_Box] = []
+        self.outside: list[_Box] = []
         for i, (row, kind) in enumerate(zip(section.rows[1:], kinds), 1):
             _, x, y, cx, cy = row.numbers[:5]
-            b = _Box(i, kind, x, y, cx, cy, row.text, x + cx, cx, span=(x, x + cx))
-            real = row.text != "dummy"  # a text the program replaces: the room of the English layout is its measure
-            if real and row.text.strip() and x < self.width and kind.name in ("text", "right", "center", "check", "push", "group"):
-                b.need = need_width(row.text, kind.name, faces, kind.arrow)
+            real = row.text != "dummy" and not kind.dummy  # a text the program replaces: the room of the English layout is its measure
+            texts = [row.text] if real and row.text.strip() and kind.name != "edit" else []
+            wide = 0  # how far right a text may reach that the code gives more room than the control has
+            for alternative, note in kinds.runtime.get(row.numbers[0], ()) if strings else ():
+                text = runtime_texts.make(alternative, lambda s: strings.get(kinds.names[s], ""), row.text)
+                if note == "edge":
+                    wide = max(wide, x + need_width(text, kind.name, faces))
+                else:
+                    texts.append(text)
+            b = _Box(i, kind, x, y, cx, cy, texts, x + cx, cx, value=not row.text.strip() and kind.name == "text", span=(x, x + cx))
+            if wide > self.width - MARGIN:
+                self.outside.append(b)
+            if texts and x < self.width and kind.name in ("text", "right", "center", "check", "push", "group", "edit"):
+                b.need = max(need_width(t, kind.name, faces, kind.arrow) for t in texts)
             if kind.name == "edit" or kind.name == "combo":
                 b.floor = -(-cx * closed // 100) if kind.closed else min(cx, max(26 if cx < 60 else 40, cx * 55 // 100))
+                b.floor = min(cx, max(b.floor, b.need))
             elif not real:
                 b.floor = cx
-            elif kind.name in ("text", "right") and not b.need:  # a value the program shows: it may do with less
-                b.floor = min(cx, max(40, cx * (88 if cx > 200 else 70) // 100))
+            elif kind.name in ("text", "right") and not row.text.strip():  # a value the program shows: it may do with less
+                b.floor = min(cx, max(40, b.need, cx * (88 if cx > 200 else 70) // 100))
             elif kind.name == "other":
                 b.floor = min(cx, max(60, cx * 80 // 100))
             elif kind.name == "line":
@@ -304,7 +328,7 @@ class _Dialog:
     def push(self, b: _Box, d: int, seen: set[int], start: int | None = None) -> bool:
         """Moves the left edge of ``b`` right by ``d``: it shrinks as far as it may, the rest is a move of its right edge."""
         fields = ("edit", "combo", "value")
-        name = lambda v: "value" if v.kind.name == "text" and not v.need else v.kind.name  # noqa: E731
+        name = lambda v: "value" if v.value else v.kind.name  # noqa: E731
         column = [o for o in self.boxes if o is b or (name(o) == name(b) and name(b) in ("push", "check", "other") or
                                                       name(o) in fields and name(b) in fields)
                   and o.x == b.x and o.row not in seen and self.limit(o) == self.limit(b) and not self._between(o, b)]
@@ -360,7 +384,7 @@ class _Dialog:
         for b in self.boxes:
             for o in self.boxes:  # one that got its room keeps it when the next ones push
                 if o.need and o.need <= o.cx:
-                    o.floor = o.need
+                    o.floor = max(o.need, o.floor if o.value or o.kind.name == "edit" else 0)
             if not b.need or b.kind.name == "group" and b.need <= b.cx:
                 continue
             tall = b.kind.wraps and b.cy >= 15  # a text of several lines already in English
@@ -390,7 +414,7 @@ class _Dialog:
                 self.mirror()
             if b.kind.wraps and not self.fits(b):
                 self.taller(b)
-        return [b for b in self.boxes if b.need and not self.fits(b)]
+        return [b for b in self.boxes if b.need and not self.fits(b)] + self.outside
 
     def from_field(self, b: _Box) -> None:
         """A label right behind a field that has nowhere to go takes the missing units from that field."""
@@ -424,10 +448,14 @@ class _Dialog:
     def fits(self, b: _Box) -> bool:
         if b.need <= b.cx:
             return True
-        return b.kind.wraps and b.cy >= 14 and need_height(b.text, b.cx, self.faces) <= b.cy
+        return b.kind.wraps and b.cy >= 14 and self.height_of(b) <= b.cy
+
+    def height_of(self, b: _Box) -> int:
+        pad = -(-_PAD.get(b.kind.name, 0) * 2 // 3)  # a check box spends a part of its width for the mark
+        return max(need_height(t, b.cx - pad, self.faces) for t in b.texts)
 
     def taller(self, b: _Box) -> None:
-        h = need_height(b.text, b.cx, self.faces)
+        h = self.height_of(b)
         if h == 9999 or h <= b.cy:
             return
         room = self.height - MARGIN
@@ -451,33 +479,38 @@ class _Dialog:
         return n
 
 
-def fit_dialog(section: Section, kinds: dict[int, Controls], language: str) -> tuple[int, list[str]] | None:
-    """Lays the dialog out in place. Returns the number of changed controls and the texts that still do not fit,
+def fit_dialog(section: Section, kinds: dict[int, Controls], language: str,
+               strings: dict[int, str] | None = None) -> tuple[int, list[str]] | None:
+    """Lays the dialog out in place; ``strings`` = the string tables of the module in this language. Returns the number of changed controls and the texts that still do not fit,
     None = this pass does not apply."""
     if section.kind != "DIALOG" or not section.rows or _gdi() is None:
         return None
     k = kinds.get(section.number)
     if k is None or len(k) != len(section.rows) - 1 or any(len(r.numbers) != 6 for r in section.rows[1:]):
         return None
-    d = lay_out(section, k, FACES.get(language, SHELL_FACES))
-    return d.store(), [f"dialog {section.number} #{section.rows[b.row].numbers[0]}: needs {b.need} units, has {b.cx} | {b.text}"
+    d = lay_out(section, k, FACES.get(language, SHELL_FACES), strings)
+    return d.store(), [f"dialog {section.number} #{section.rows[b.row].numbers[0]}: needs {b.need} units, has {b.cx} | {' | '.join(b.texts)}"
                        for b in d.left]
 
 
-def lay_out(section: Section, kinds: Controls, faces: tuple[str, ...]) -> _Dialog:
+def strings_of(sections: list[Section]) -> dict[int, str]:
+    return {row.numbers[0]: row.text for s in sections if s.kind == "STRINGTABLE" for row in s.rows}
+
+
+def lay_out(section: Section, kinds: Controls, faces: tuple[str, ...], strings: dict[int, str] | None = None) -> _Dialog:
     """The dialog laid out; a window of its own gets as much wider as its texts need, up to a quarter.
 
     This pass does not know the texts of a closed drop-down list, so such a list keeps its width (100 %) and gives up
     a part of it, a quarter at most, only when a text of the dialog has no other room."""
     best, left = None, []
     for closed in (100, 88, 75) if any(k.closed for k in kinds) else (75,):
-        first = _Dialog(section, kinds, faces, closed)
+        first = _Dialog(section, kinds, faces, closed, strings)
         now = first.fit()
         if best is None or len(now) < len(left):
             best, left = first, now
         if left and not kinds.child:
             for w in range(8, max(24, first.width // 4) + 1, 8):
-                d = _Dialog(section, kinds, faces, closed)
+                d = _Dialog(section, kinds, faces, closed, strings)
                 before = d.collisions()
                 d.wider(w)
                 now = d.fit()

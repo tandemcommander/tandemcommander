@@ -262,7 +262,7 @@ COMMENT,"Deutsche Version"
 
 [STRINGTABLE 10]
 160,1,"Eigentümer / Gruppe ändern"
-161,1,"„Eigentümer/Gruppe von ‚%s‘ kann nicht geändert werden“: %s"
+161,1,"Eigentümer/Gruppe von „%s“ kann nicht geändert werden: %s"
 162,1,"&Eigentümer/Gruppe ändern..."
 163,1,"Aktiviere das Feld und gib einen numerischen Eigentümer (UID) oder eine Gruppe (GID) ein, um die Änderung vorzunehmen."
 

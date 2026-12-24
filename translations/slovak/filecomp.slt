@@ -237,9 +237,9 @@ COMMENT,"Slovenská verzia"
 1047,1,"%d %s"
 1050,1,"Nie je možné sprístupniť súbor. "
 1051,1,"{!}%d: %s bajt{ zmenen|1|y zmenené|4|ov zmenených} v offsete %s"
-1052,1,"{!}%s bajt{ zmenen|1|y zmeneny|4|ov zmenených} v offsete %s"
+1052,1,"{!}%s bajt{ zmenen|1|y zmenené|4|ov zmenených} v offsete %s"
 1053,1,"%d: Vložený riadok %d v pravom súbore (%s) po riadku %d v ľavom súbore (%s)"
-1054,1,"%d: Vložene riadky %d-%d v pravom súbore (%s) po riadku %d v ľavom súbore (%s)"
+1054,1,"%d: Vložené riadky %d-%d v pravom súbore (%s) po riadku %d v ľavom súbore (%s)"
 1055,1,"%d: Odstránený riadok %d v ľavom súbore (%s)"
 
 [STRINGTABLE 4]

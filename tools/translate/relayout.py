@@ -32,7 +32,7 @@ from pathlib import Path
 
 from . import REPO_ROOT
 from .config import ConfigError, load_enabled_modules, load_languages
-from .fit import Controls, fit_dialog, load_kinds
+from .fit import Controls, fit_dialog, load_kinds, strings_of
 from .layout import ControlClasses, load_control_classes, widen
 from .slt import load
 
@@ -59,6 +59,7 @@ def relayout_file(template_path: Path, target_path: Path, write: bool,
     changed = 0
     widened = 0
     problems: list[str] = []
+    strings = strings_of(target.sections)
 
     for section in target.sections:
         if section.kind != "DIALOG":
@@ -84,7 +85,7 @@ def relayout_file(template_path: Path, target_path: Path, write: bool,
             if new_numbers != row.numbers:
                 row.numbers = new_numbers
                 changed += 1
-        fitted = fit_dialog(section, kinds or {}, target_path.parent.name)
+        fitted = fit_dialog(section, kinds or {}, target_path.parent.name, strings)
         if fitted is None:
             widened += len(widen(section, classes))
         else:
@@ -133,7 +134,7 @@ def main(argv: list[str] | None = None) -> int:
     # glyph allowance, dropdowns stop walling off the free-space scan (063)
     rh_path = modules[args.module].rh_path
     classes = load_control_classes(rh_path.with_name("lang.rc"), rh_path)
-    kinds = load_kinds(rh_path.parent)
+    kinds = load_kinds(rh_path.parent, args.module)
     if args.languages:
         wanted = set(args.languages)
         languages = [l for l in languages if l.folder in wanted]

@@ -20,7 +20,7 @@ COMMENT,"Versiunea romana"
 11207,1,"Eroare alocare memorie."
 
 [STRINGTABLE 1]
-11240,1,"Archivele LZH nu sunt încă suportate."
+11240,1,"Arhivele LZH nu sunt încă suportate."
 
 [STRINGTABLE 2]
 11250,1,"Dezarhivare"
@@ -39,7 +39,7 @@ COMMENT,"Versiunea romana"
 11268,1,"Eroare scriere în fișierul de ieșire: "
 11269,1,"Funcția ScrieFișier refuză să scrie toate datele cerute."
 11270,1,"Bloc invalid în șirul GZip, nu pot extrage."
-11271,1,"Eroare internă în plugin-ul TAR, vă rugăm anunțați eroarea la www.tandemcommander.org."
+11271,1,"Eroare internă în plugin-ul TAR, vă rugăm raportați eroarea pe github.com/tandemcommander/tandemcommander/issues."
 11272,1,"Eroare alocare memorie."
 11273,1,"Eroare CRC."
 11274,1,"Date neașteptate în șirul comprimat, arhivă coruptă."

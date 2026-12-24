@@ -95,7 +95,7 @@ COMMENT,"Versión en español"
 141,227,46,16,12,1,""
 305,12,62,77,8,1,"&Tamaño de tabulador:"
 143,92,60,16,12,1,""
-306,12,76,79,8,1,"C&aracter en blanco:"
+306,12,76,79,8,1,"C&arácter en blanco:"
 138,92,74,55,98,1,""
 139,12,91,189,12,1,"Ver &diferencias detalladas por defecto"
 140,12,103,189,12,1,"Dividir &horizontalmente la vista"
@@ -170,7 +170,7 @@ COMMENT,"Versión en español"
 630,1,"&Acerca de"
 
 [MENU 601]
-609,1,"Seleccionat &todos"
+609,1,"Seleccionar &todos"
 604,1,"&Copiar"
 
 [MENU 602]
@@ -193,7 +193,7 @@ COMMENT,"Versión en español"
 1002,1,"Comparar ficheros..."
 1004,1,"Imposible leer desde el fichero '%s'. "
 1005,1,"Imposible acceder al fichero '%s'. "
-1006,1,"Error internop en el algoritmo de comparación."
+1006,1,"Error interno en el algoritmo de comparación."
 1007,1,"Imposible abrir el fichero '%s' para comparar texto; el fichero es demasiado largo.\nUse comparación binaria."
 
 [STRINGTABLE 1]
@@ -275,7 +275,7 @@ COMMENT,"Versión en español"
 1083,1,"Falló la conversión a Unicode."
 1084,1,"Automático"
 1085,1,"ASCII-8"
-1086,1,"No hacer conversiónd e entrada"
+1086,1,"No hacer conversión de entrada"
 1087,1,"Conversión de entrada automática"
 
 [STRINGTABLE 6]

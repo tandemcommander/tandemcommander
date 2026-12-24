@@ -118,8 +118,8 @@ BEGIN
     LTEXT           "minutes",IDC_STATIC_11,156,120,34,8
     CONTROL         "",IDC_STATIC_12,"Static",SS_ETCHEDHORZ | WS_GROUP,95,145,296,1
     LTEXT           "Default file transfer mode",IDC_STATIC_13,5,141,88,8
-    CONTROL         "&Binary mode (no changes during tranfers)",IDC_BINARYMODE,
-                    "Button",BS_AUTORADIOBUTTON | WS_GROUP | WS_TABSTOP,14,151,154,12
+    CONTROL         "&Binary mode (no changes during transfers)",IDC_BINARYMODE,
+                    "Button",BS_AUTORADIOBUTTON | WS_GROUP | WS_TABSTOP,14,151,160,12
     CONTROL         "AS&CII mode (convert files to use system default line ends)",IDC_ASCIIMODE,
                     "Button",BS_AUTORADIOBUTTON,14,164,207,12
     CONTROL         "A&utomatic - ASCII mode for:",IDC_AUTODETECT,"Button",BS_AUTORADIOBUTTON,14,177,108,12
@@ -354,9 +354,9 @@ BEGIN
     PUSHBUTTON      "Cancel",IDCANCEL,139,140,50,14
     CONTROL         "",IDC_STATIC_6,"Static",SS_ETCHEDHORZ | WS_GROUP,7,162,254,1
     CONTROL         "&Retry without asking next time (for this connection only)",IDC_RETRYWITHOUTASK,
-                    "Button",BS_AUTOCHECKBOX | WS_GROUP | WS_TABSTOP,7,167,200,12
+                    "Button",BS_AUTOCHECKBOX | WS_GROUP | WS_TABSTOP,7,167,253,12
     CONTROL         "Appl&y to connections with error now",IDC_APPLYTOALL,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,7,179,133,12
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,7,179,253,12
     CONTROL         "",IDT_CONNECTINGTO,"Static",SS_LEFTNOWORDWRAP | WS_GROUP,7,7,253,8
     LTEXT           "Server reply:",IDT_ERRORTITLE,7,22,255,8
     EDITTEXT        IDE_SERVERREPLY,5,32,255,18,ES_MULTILINE | ES_AUTOVSCROLL | ES_AUTOHSCROLL | ES_READONLY | NOT WS_BORDER | WS_GROUP

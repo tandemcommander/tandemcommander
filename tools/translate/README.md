@@ -62,6 +62,7 @@ Only stage 3 runs on every build.
 | `merge.py` | Orchestrates: template + legacy + machine → committed `.slt` |
 | `style.py` | The writing habits of the people who translated a language (colon, quotes, brackets, `ё`, apostrophe), applied to every translated row of a merge (feature 549) |
 | `fit.py` | Lays the dialogs out after the measured width of their texts (feature 549, see *Room for the texts*) |
+| `runtime_texts.py`, `.tsv` | The texts the program writes into the controls of a dialog while it runs, for `fit.py` (feature 549) |
 | `relayout.py` | Refreshes only the geometry of committed files from the templates (`--module <name> --language <folder>`) |
 | `menucheck.py` | Fails when a translated menu gives two popups one caption whose English differs (feature 517) |
 
@@ -160,7 +161,10 @@ Chinese Windows); then labels grow, the fields behind them move as one column,
 what stood behind a field stays behind it, two controls on one place (one shown
 instead of the other) leave each other alone, a button with an arrow keeps room
 for it, notes grow downwards and a window of its own gets up to a quarter wider;
-a page of a property sheet keeps its size. What still does not fit needs a
+a page of a property sheet keeps its size. A text the program writes into a
+control at run time (`SetDlgItemText*(…, LoadStr*(IDS_X))`) is measured when it
+has its row in `runtime_texts.tsv`; `python tools/test_translate_fit.py` fails
+for a call without one. What still does not fit needs a
 shorter text (a pin). `specs/549-chinese-russian-ukrainian-on/probe/layout549.py`
 measures the built modules and must report 0 for every language. Off Windows
 nothing can be measured: the older widening (`layout.py`) estimates the width

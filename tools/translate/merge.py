@@ -35,7 +35,7 @@ from .config import (
     load_enabled_modules,
     load_languages,
 )
-from .fit import fit_dialog, load_kinds
+from .fit import fit_dialog, load_kinds, strings_of
 from .layout import dedupe_accelerators, dedupe_bracket_accelerators, load_control_classes, widen
 from .deepl import TARGET_CODES, Client, DeepLError, load_key
 from .match import match, origin_key, section_keys
@@ -208,7 +208,7 @@ def build_slt(
     # allowance + dropdowns no longer wall off the free-space scan
     classes = (load_control_classes(module.rh_path.with_name("lang.rc"), module.rh_path)
                if module is not None else None)
-    kinds = load_kinds(module.rh_path.parent) if module is not None else {}
+    kinds = load_kinds(module.rh_path.parent, module.name) if module is not None else {}
 
     origin: dict[str, str] = {}
     bracket_keys = TARGET_CODES.get(language.folder, "").startswith("ZH")
@@ -340,15 +340,6 @@ def build_slt(
                 frozen_rows.add(len(section.rows) - 1)
             origin[origin_key(key)] = kind
 
-        # Grow controls the translation outgrew, before the accelerator check.
-        if section.kind == "DIALOG":
-            changed = fit_dialog(section, kinds, language.folder)  # feature 549; None = nothing can be measured here
-            if changed is None:
-                cov.widened += len(widen(section, classes))
-            else:
-                cov.widened += changed[0]
-                cov.short += changed[1]
-
         # Windows cycles between controls that share an accelerator instead of
         # activating one, so a duplicate within a dialog or menu is a real
         # keyboard-navigation defect (spec SC-006), and machine translation
@@ -376,6 +367,17 @@ def build_slt(
             cov.menu_repeats += repeated_popup_captions(tpl_section, section)
 
         out.sections.append(section)
+
+    # Grow controls the translation outgrew. Last, because a dialog also shows texts of the string tables (feature 549).
+    strings = strings_of(out.sections)
+    for section in out.sections:
+        if section.kind == "DIALOG":
+            changed = fit_dialog(section, kinds, language.folder, strings)  # None = nothing can be measured here
+            if changed is None:
+                cov.widened += len(widen(section, classes))
+            else:
+                cov.widened += changed[0]
+                cov.short += changed[1]
 
     return out, origin
 

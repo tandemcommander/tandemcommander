@@ -20,9 +20,9 @@
       "#Create, browse, and extract 7-Zip archives.": "Создание, просмотр и распаковка архивов 7-Zip.",
       "#Cannot get method CreateObject.": "Не удается получить адрес функции CreateObject.",
       "#Cannot get class object.": "Не удается получить объект класса.",
-      "#An error occured when updating archive.\\n\\nThis is not a fault of Tandem Commander 7zip plugin. The problem is in 7za.dll,\\nso please do NOT send us bugreports, we know about this problem.": "При обновлении архива произошла ошибка.\\n\\nМодуль 7-Zip программы Tandem Commander в этом не виноват. Проблема в библиотеке 7za.dll,\\nпоэтому НЕ отправляйте нам отчеты об этой ошибке. Мы уже знаем о ней.",
+      "#An error occurred when updating archive.\\n\\nThis is not a fault of Tandem Commander 7zip plugin. The problem is in 7za.dll,\\nso please do NOT send us bugreports, we know about this problem.": "При обновлении архива произошла ошибка.\\n\\nМодуль 7-Zip программы Tandem Commander в этом не виноват. Проблема в библиотеке 7za.dll,\\nпоэтому НЕ отправляйте нам отчеты об этой ошибке. Мы уже знаем о ней.",
       "#Overwrite File": "Перезаписать файл",
-      "#An error occured while unpacking the archive.": "При распаковке архива произошла ошибка.",
+      "#An error occurred while unpacking the archive.": "При распаковке архива произошла ошибка.",
       "#Unsupported or unrecognized archive type.\\nThe archive file may have been heavily damaged.": "Неподдерживаемый или нераспознанный тип архива.\\nВозможно, файл архива сильно поврежден.",
       "#Cannot add 1 or more files to the list. The total path is too long.\\nSome directories or files may be missing in the archive listing.": "Не удается добавить в список один или несколько файлов. Полный путь слишком длинный.\\nНекоторые папки или файлы могут отсутствовать в списке содержимого архива.",
       "#Cannot add 1 or more directories to the list. The total path is too long.\\nSome directories or files may be missing in the archive listing.": "Не удается добавить в список одну или несколько папок. Полный путь слишком длинный.\\nНекоторые папки или файлы могут отсутствовать в списке содержимого архива."
@@ -39,12 +39,12 @@
       "#Reading directory tree...": "Читання дерева папок...",
       "#Test Archive": "Перевірити архів",
       "#The password is incorrect. Please retype the password. Letters in password must\\nbe typed using the correct case. Make sure that CapsLock is not accidentally on.": "Пароль неправильний. Будь ласка, введіть пароль ще раз. Літери в паролі слід\\nвводити з урахуванням регістру. Переконайтеся, що режим CapsLock випадково не ввімкнено.",
-      "#An error occured when updating archive.\\n\\nThis is not a fault of Tandem Commander 7zip plugin. The problem is in 7za.dll,\\nso please do NOT send us bugreports, we know about this problem.": "Під час оновлення архіву сталася помилка.\\n\\nПричина помилки не в плагіні 7-Zip для Tandem Commander. Проблема у файлі 7za.dll,\\nтому, будь ласка, НЕ надсилайте нам звітів про цю помилку. Нам уже відомо про неї.",
+      "#An error occurred when updating archive.\\n\\nThis is not a fault of Tandem Commander 7zip plugin. The problem is in 7za.dll,\\nso please do NOT send us bugreports, we know about this problem.": "Під час оновлення архіву сталася помилка.\\n\\nПричина помилки не в плагіні 7-Zip для Tandem Commander. Проблема у файлі 7za.dll,\\nтому, будь ласка, НЕ надсилайте нам звітів про цю помилку. Нам уже відомо про неї.",
       "#Packing...": "Пакування...",
       "#The archive file is read only. Please clear the read only attribute first.": "Архівний файл доступний лише для читання. Спочатку зніміть атрибут «лише для читання».",
       "#Cannot remove directory '%s'": "Неможливо видалити папку «%s»",
       "#Store": "Без стиснення",
-      "#An error occured while packing/updating the archive.": "Під час пакування або оновлення архіву сталася помилка.",
+      "#An error occurred while packing/updating the archive.": "Під час пакування або оновлення архіву сталася помилка.",
       "#Packed size of file": "Розмір файлу після пакування",
       "#Retry": "Повторити",
       "#Abort": "Перервати",
@@ -57,14 +57,15 @@
       "Shorter texts that fit their place in the dialog.",
       "Corrected after an independent review (codex): the inherited text was wrong or unclear.",
       "Corrected after an independent review (codex): the machine text was wrong or used another term.",
-      "Another access key: the first one was used twice in its dialog."
+      "Another access key: the first one was used twice in its dialog.",
+      "Shorter texts that fit the closed lists and their windows."
     ],
     "chinesesimplified": {
       "#Symbolic and hard links stored in an archive are never created. Links that were not unpacked: %d": "解压压缩包时，不会创建其中保存的符号链接和硬链接。未解压的链接：%d",
       "#Show extended &info when listing archive": "列出压缩包内容时显示扩展信息(&I)",
       "#Packed": "压缩后大小",
       "#Password should be at least one character long.": "密码至少应包含一个字符。",
-      "#An error occured when updating archive.\\n\\nThis is not a fault of Tandem Commander 7zip plugin. The problem is in 7za.dll,\\nso please do NOT send us bugreports, we know about this problem.": "更新压缩包时发生错误。\\n\\n这不是 Tandem Commander 7-Zip 插件的问题。问题出在 7za.dll，\\n我们已知晓此问题，请勿向我们提交错误报告。",
+      "#An error occurred when updating archive.\\n\\nThis is not a fault of Tandem Commander 7zip plugin. The problem is in 7za.dll,\\nso please do NOT send us bugreports, we know about this problem.": "更新压缩包时发生错误。\\n\\n这不是 Tandem Commander 7-Zip 插件的问题。问题出在 7za.dll，\\n我们已知晓此问题，请勿向我们提交错误报告。",
       "#Cannot update archive '%s'.": "无法更新压缩包 '%s'。",
       "#Cannot remove directory '%s'": "无法删除目录 '%s'",
       "#Error reading from the archive file.": "读取压缩包文件时出错。",
@@ -73,6 +74,9 @@
     "french": {
       "#Display dialog box with extended &options before packing": "Afficher les &options étendues avant la compression",
       "#&Don't show this dialog box again (you can change it later in config dialog)": "Ne plus afficher cette &boîte de dialogue (modifiable dans la configuration)"
+    },
+    "german": {
+      "IDS_CANT_REMOVE_DIRECTORY": "Kann das Verzeichnis '%s' nicht löschen"
     }
   },
   "sftp": {
@@ -138,7 +142,8 @@
       "IDS_ERR_GENERIC": "SFTP-Fehler %d: %s",
       "IDS_KBD_SERVERASKS": "Der Server %s benötigt weitere Angaben für die Anmeldung als %s. Der folgende Text wurde vom Server gesendet.",
       "IDS_ERR_LOGINREFUSED": "Die Authentifizierung ist fehlgeschlagen: Der Server hat die Anmeldung nicht akzeptiert.",
-      "IDS_PASSWORD_NOTPROTECTED": "Windows kann das Passwort nicht schützen. Es wird jetzt verwendet, aber nicht gespeichert."
+      "IDS_PASSWORD_NOTPROTECTED": "Windows kann das Passwort nicht schützen. Es wird jetzt verwendet, aber nicht gespeichert.",
+      "IDS_ERR_CHOWN": "Eigentümer/Gruppe von „%s“ kann nicht geändert werden: %s"
     },
     "dutch": {
       "IDS_ERR_GENERIC": "SFTP-fout %d: %s",
@@ -149,7 +154,8 @@
     "hungarian": {
       "IDS_KBD_SERVERASKS": "A(z) %s kiszolgáló további adatokat kér a következő felhasználó bejelentkezéséhez: %s. Az alábbi szöveget a kiszolgáló küldte.",
       "IDS_ERR_LOGINREFUSED": "A hitelesítés sikertelen: a kiszolgáló nem fogadta el a bejelentkezést.",
-      "IDS_PASSWORD_NOTPROTECTED": "A Windows nem tudja védeni a jelszót. A program most használja, de nem menti."
+      "IDS_PASSWORD_NOTPROTECTED": "A Windows nem tudja védeni a jelszót. A program most használja, de nem menti.",
+      "IDS_ERR_DELETE": "A(z) „%s” nem törölhető: %s"
     },
     "_feature_531": [
       "The login question dialog. IDS_KBD_SERVERASKS, IDS_ERR_LOGINREFUSED and IDS_PASSWORD_NOTPROTECTED of all languages but Czech were written by the feature's run (the DeepL quota was exhausted), after the wording of the module's existing texts."
@@ -785,7 +791,18 @@
       "IDC_VIEW_LEFT_SMARTMODE": "&Levý panel (jen pro volnou šířku sloupce Název; Ctrl+N v levém panelu)",
       "IDC_DRVSPEC_REMOTEACT": "&Neaktualizovat při aktivaci Tandem Commanderu (případně aktualizujte ručně)",
       "IDC_SHIFTFORHOTPATHS": "Po&užívat Shift+číslici pro adresářové zkratky (koliduje s národní klávesnicí)",
-      "IDS_SIZEMODE_MIXED": "Zkráceně (například 15 B, 3,41 KB nebo 12,5 MB)"
+      "IDS_SIZEMODE_MIXED": "Zkráceně (například 15 B, 3,41 KB nebo 12,5 MB)",
+      "IDS_MENU_HELP_FORUM": "Nahlásit problé&m na GitHubu",
+      "IDS_BUGREPORTCNFRM_TEXT": "Pro oznámení chyb nebo žádosti o novou vlastnost programu prosím použijte nabídku Nápověda > Nahlásit problém na GitHubu.\\n\\nToto hlášení chyby použijte pouze pro odeslání citlivých dat nebo pokud Vás o to požádáme.",
+      "#A Master Password is used to protect sensitive information like FTP passwords by strong AES cipher. If you create a Master Password you will be asked to enter it once per session when Tandem Commander retrieves protected information.": "Hlavní heslo je používáno pro zabezpečení citlivých informací, jako FTP hesel silnou AES šifrou. Pokud vytvoříte hlavní heslo, budete požádáni o jeho zadání jednou za relaci, když Tandem Commander přistupuje k zabezpečeným informacím.",
+      "#Your Master Password is used to protect sensitive information like FTP passwords. If you remove your Master Password your information will not be protected if your computer is compromised.": "Hlavní heslo je používáno pro zabezpečení citlivých informací, jako FTP hesel. Pokud odeberete hlavní heslo, nebudou Vaše informace při ohrožení bezpečnosti Vašeho počítače zabezpečeny.",
+      "IDS_MASTERPASSWORD_SET": "Hlavní heslo bylo úspěšně změněno. Vaše uložená hesla (například FTP) jsou nyní zabezpečena AES šifrou.",
+      "IDS_CFGIMP_PWDWRONG": "Toto není hlavní heslo pro %s.",
+      "IDS_CFGIMP_LN_NOSLOT": "%s: všech 30 míst pro adresářové zkratky je obsazeno",
+      "IDS_CFGIMP_INTRO": "Tento průvodce přenese vaše nastavení z programů Altap Salamander nebo Open Salamander do programu Tandem Commander: adresářové zkratky, připojení FTP, uživatelské menu, klávesové zkratky příkazů pluginů a další. Nastavení starého programu se pouze načtou; nikdy se nemění. V programu Tandem Commander se nic nezmění, dokud nepotvrdíte náhled.",
+      "IDS_CFGIMP_OFFER": "Na tomto počítači byla nalezena nastavení programu %s.\\n\\nChcete nyní importovat své adresářové zkratky, připojení FTP, uživatelské menu a další nastavení? Dokud nepotvrdíte náhled, nic se nezmění.\\n\\nMůžete to provést i později: Možnosti > Importovat nastavení z programu Salamander.",
+      "IDS_CFGIMP_GRP_HOTPATHS": "Adresářové zkratky",
+      "IDS_HOTPATH_NAMEWITHOUTPATH": "Adresářová zkratka má název, ale nemá cestu. Zadejte prosím cestu nebo název smažte."
     },
     "slovak": {
       "IDS_SHDEL_SETASIDE": "Windows nemôže tieto položky presunúť do Koša (ich cesty sú preň príliš dlhé, sú preň príliš veľké, obsahujú názvy, s ktorými si Kôš neporadí, alebo ich disk nemá Kôš):\\n\\n%s\\n\\nChcete ich natrvalo odstrániť? Nie je možné ich obnoviť.",
@@ -871,7 +888,17 @@
       "IDC_QUICKSEARCH_ALT": "Presmerovať pís&anie z panelu do príkazového riadku (rýchle hľadanie: Alt)",
       "IDC_SORTDIRSBYEXT": "Zaobchádzať s adresármi, ako by mali príp&ony (prípony aj v stĺpci Prípona)",
       "IDC_TABS_BROWSERKEYS": "Klávesové sk&ratky kariet ako v prehliadači (Ctrl+T, Ctrl+W, Ctrl+Page Up/Down)",
-      "IDS_SIZEMODE_MIXED": "Skrátene (napríklad 15 B, 3,41 KB alebo 12,5 MB)"
+      "IDS_SIZEMODE_MIXED": "Skrátene (napríklad 15 B, 3,41 KB alebo 12,5 MB)",
+      "IDS_MENU_HELP_FORUM": "Nahlásiť problé&m na GitHube",
+      "IDS_BUGREPORTCNFRM_TEXT": "Na oznámenie chýb alebo žiadostí o novú vlastnosť programu prosím použite ponuku Nápoveda > Nahlásiť problém na GitHube.\\n\\nToto hlásenie chyby použite iba na odoslanie citlivých dát alebo pokiaľ Vás o to požiadame.",
+      "#A Master Password is used to protect sensitive information like FTP passwords by strong AES cipher. If you create a Master Password you will be asked to enter it once per session when Tandem Commander retrieves protected information.": "Hlavné heslo sa používa na zabezpečenie citlivých informácií, ako FTP hesiel silnou AES šifrou. Ak vytvoríte hlavné heslo, budete požiadaní o jeho zadanie jedenkrát za reláciu, keď Tandem Commander pristupuje k zabezpečeným informáciám.",
+      "#Your Master Password is used to protect sensitive information like FTP passwords. If you remove your Master Password your information will not be protected if your computer is compromised.": "Hlavné heslo sa používa na zabezpečenie citlivých informácií, ako FTP hesiel. Ak odoberiete hlavné heslo, nebudú Vaše informácie pri ohrození bezpečnosti Vášho počítača zabezpečené.",
+      "IDS_MASTERPASSWORD_SET": "Hlavné heslo bolo úspešne zmenené. Vaše uložené heslá (napríklad FTP) sú teraz zabezpečené AES šifrou.",
+      "IDS_CFGIMP_LN_NOSLOT": "%s: všetkých 30 miest pre adresárové skratky je obsadených",
+      "IDS_CFGIMP_INTRO": "Tento sprievodca prenesie vaše nastavenia z programov Altap Salamander alebo Open Salamander do programu Tandem Commander: adresárové skratky, FTP pripojenia, používateľské menu, skratky príkazov doplnkov a ďalšie. Nastavenia starého programu sú iba na čítanie; nikdy sa nemenia. V programe Tandem Commander sa nič nezmení, kým nepotvrdíte náhľad.",
+      "IDS_CFGIMP_OFFER": "Na tomto počítači boli nájdené nastavenia programu %s.\\n\\nChcete teraz importovať svoje adresárové skratky, FTP pripojenia, používateľské menu a ďalšie nastavenia? Pred potvrdením náhľadu sa nič nezmení.\\n\\nMôžete to urobiť aj neskôr: Možnosti > Importovať nastavenia z programu Salamander.",
+      "IDS_CFGIMP_GRP_HOTPATHS": "Adresárové skratky",
+      "IDS_HOTPATH_NAMEWITHOUTPATH": "Adresárová skratka má názov, ale nemá cestu. Zadajte prosím cestu alebo vymažte názov."
     },
     "german": {
       "IDS_SHDEL_SETASIDE": "Windows kann diese Elemente nicht in den Papierkorb verschieben (ihre Pfade sind dafür zu lang, sie sind dafür zu groß, sie enthalten Namen, mit denen er nicht umgehen kann, oder ihr Laufwerk hat keinen Papierkorb):\\n\\n%s\\n\\nMöchten Sie sie endgültig löschen? Sie können nicht wiederhergestellt werden.",
@@ -986,7 +1013,28 @@
       "#Hold SHIFT to delete files and directories permanently.": "Mit UMSCHALT löschen Sie Dateien und Verzeichnisse endgültig.",
       "#Confirmations are driven by Recycle Bin properties.": "Bestätigungen erfolgen entsprechend den Papierkorbeigenschaften.",
       "#Hold SHIFT to move files and directories to the Recycle Bin.": "Mit UMSCHALT verschieben Sie Dateien und Verzeichnisse in den Papierkorb.",
-      "#Confirmations are driven by Confirmations page.": "Es gelten die Einstellungen unter 'Bestätigungen'."
+      "#Confirmations are driven by Confirmations page.": "Es gelten die Einstellungen unter 'Bestätigungen'.",
+      "IDS_MENU_HELP_FORUM": "Problem auf GitHub &melden",
+      "IDS_BUGREPORTCNFRM_TEXT": "Für einen Fehlerbericht oder eine Anfrage wählen Sie im Menü Hilfe > Problem auf GitHub melden.\\n\\nBenutzen Sie diesen Fehlerbericht nur um uns sensible Daten zu senden oder wenn wir Sie danach fragen.",
+      "#A Master Password is used to protect sensitive information like FTP passwords by strong AES cipher. If you create a Master Password you will be asked to enter it once per session when Tandem Commander retrieves protected information.": "Ein Master-Passwort wird verwendet um vertrauliche Informationen wie FTP-Passwörter durch die starke AES-Verschlüsselung zu schützen. Wenn Sie ein Master-Passwort erstellen, werden Sie einmal pro Sitzung danach gefragt, sobald Tandem Commander geschützte Informationen abrufen muss.",
+      "#Your Master Password is used to protect sensitive information like FTP passwords. If you remove your Master Password your information will not be protected if your computer is compromised.": "Das Master-Passwort wird verwendet, um vertrauliche Informationen wie FTP-Passwörter zu schützen. Wenn Sie Ihr Master-Passwort entfernen, werden Ihre Informationen, sollte Ihr Computer gefährdet sein, nicht mehr geschützt.",
+      "IDS_MASTERPASSWORD_SET": "Das Master-Passwort wurde erfolgreich geändert. Ihre gespeicherten Passwörter (z. B. FTP) sind jetzt durch AES-Verschlüsselung gesichert.",
+      "IDS_CFGIMP_SRC_TOOOLD": "%s (wird nicht unterstützt: älter als Altap Salamander 2.5)",
+      "IDS_CFGIMP_SRC_TOONEW": "%s (wird nicht unterstützt: von einem neueren Programm erstellt)",
+      "IDS_COLORLABEL_NORMAL": "Normal",
+      "IDS_UNABLETOLOADPLUGIN": "Laden des Plugins %s (%s) oder einer seiner Komponenten nicht möglich.\\nFehler: %s\\nPrüfen Sie die Angaben unter 'Plugins'/'Plugins anpassen'.",
+      "IDS_INVALIDESCAPEPATH": "Der Pfad, zu dem gewechselt werden soll, wenn kein Zugriff auf den aktuellen Pfad des Dateifensters besteht, ist ungültig. Bitte korrigieren Sie diesen Pfad unter 'Konfiguration/Laufwerke'.",
+      "IDS_INCOMPATIBLEARGS": "Sie benutzen inkompatible Variablen. Einige Variable arbeiten mit allen ausgewählten Namen (ListOfSelectedNames, FileToCompareLeft, etc.) andere (FullName, Name, etc.) arbeiten mit einzelnen Namen (der Benutzermenübefehl wird für jeden gewählten Namen ausgeführt).",
+      "IDS_NOTDEFFULLPATHLEFT": "Dieser Benutzermenübefehl verwendet die Variable FullPathLeft (voller Pfad im linken Fenster), die nicht in diesem Kontext definiert wurde (benutzt vom Suchfenster oder das linke Fenster enthält einen Archiv- oder Dateisystem-Plugin-Pfad).",
+      "IDS_NOTDEFFULLPATHRIGHT": "Dieser Benutzermenübefehl verwendet die Variable FullPathRight (voller Pfad im rechten Fenster), die nicht in diesem Kontext definiert wurde (benutzt vom Suchfenster oder das rechte Fenster enthält einen Archiv- oder Dateisystem-Plugin-Pfad).",
+      "IDS_NOTDEFFULLPATHINACTIVE": "Dieser Benutzermenübefehl verwendet die Variable FullPathInactive (voller Pfad im inaktiven Fenster), die nicht in diesem Kontext definiert wurde (benutzt vom Suchfenster oder das inaktive Fenster enthält einen Archiv- oder Dateisystem-Plugin-Pfad).",
+      "IDS_COMPAREARGSCOLISION": "Sie verwenden inkompatible Variablen zum Vergleichen. Sie können nur ein Paar dieser Variablen verwenden.",
+      "IDS_COMPARENEEDSBOTHARGS": "Sie verwenden nur eine Variable zum Vergleichen. Sie müssen ein Paar dieser Variablen verwenden.",
+      "IDS_CFGIMP_LN_NOSLOT": "%s: Alle 30 Plätze für Favoriten sind belegt",
+      "IDS_CFGIMP_INTRO": "Dieser Assistent überträgt Ihre Einstellungen aus Altap Salamander oder Open Salamander in Tandem Commander: Favoriten, FTP-Verbindungen, Benutzermenü, Tastenkombinationen für Plugin-Befehle und vieles mehr. Die Einstellungen des alten Programms werden lediglich gelesen; sie werden niemals geändert. In Tandem Commander ändert sich nichts, bis Sie die Vorschau bestätigen.",
+      "IDS_CFGIMP_OFFER": "Auf diesem Computer wurden Einstellungen von %s gefunden.\\n\\nMöchten Sie Ihre Favoriten, FTP-Verbindungen, Ihr Benutzermenü und andere Einstellungen jetzt importieren? Es werden keine Änderungen vorgenommen, bevor Sie die Vorschau bestätigen.\\n\\nSie können dies auch später tun: Optionen > Einstellungen aus Salamander importieren.",
+      "IDS_CFGIMP_GRP_HOTPATHS": "Favoriten",
+      "IDS_HOTPATH_NAMEWITHOUTPATH": "Der Favorit hat einen Namen, aber keinen Pfad. Bitte geben Sie den Pfad ein oder löschen Sie den Namen."
     },
     "french": {
       "IDS_SHDEL_SETASIDE": "Windows ne peut pas placer ces éléments dans la Corbeille (leurs chemins d’accès sont trop longs pour celle-ci, ils sont trop volumineux pour celle-ci, ils contiennent des noms qu’elle ne peut pas traiter, ou leur lecteur n’a pas de Corbeille) :\\n\\n%s\\n\\nSouhaitez-vous les supprimer définitivement ? Ils ne pourront pas être restaurés.",
@@ -1111,7 +1159,7 @@
       "IDC_TREE_REMEMBER": "Mémo&riser les dossiers développés (les 10 dernières racines de chaque onglet)",
       "#You can choose whether deleted files and directories will be placed in the Recycle Bin or will be permanently deleted from your disk.": "Décider si les fichiers et répertoires supprimés sont placés dans la Corbeille avant leur destruction définitive du disque.",
       "#You can choose whether recently used values (history) will be stored in Registry as a part of configuration of Tandem Commander and plugins.": "Il est possible de décider que l'historique soit enregistré dans le Registre, comme élément de la configuration d'Tandem Commander et des modules.",
-      "IDS_CFGIMP_LN_NOSLOT": "%s : les 30 emplacements de raccourcis sont tous utilisés",
+      "IDS_CFGIMP_LN_NOSLOT": "%s : les 30 emplacements des répertoires favoris sont tous utilisés",
       "IDS_CFGIMP_LN_TOOLONG": "%s : trop long pour Tandem Commander",
       "IDS_CFGIMP_LN_NOPLUGIN": "%s : le plugin %s ne fait pas partie de Tandem Commander",
       "IDS_CFGIMP_LN_COVERED": "%s : Tandem Commander dispose déjà d’une entrée pour ces fichiers",
@@ -1121,7 +1169,19 @@
       "IDS_SALAMANDBUSY": "L'instance d'Tandem Commander est occupée.\\nEn ouvrir une nouvelle ?",
       "IDS_CONFIGEXPUPTOXP": "Si vous voulez relire la configuration lors de chaque démarrage d'Tandem Commander, l'exporter vers le répertoire d'installation dans un fichier intitulé config.reg. Pour importer un autre fichier de configuration utiliser le paramètre -C (e.g. \"tandemcommander.exe -C myconfig.reg\") de la ligne de commande.\\n\\nIl est recommandé d'effacer la configuration du registre après enregistrement de celle-ci dans un fichier. Autrement, les éléments de la configuration lue seraient ajoutés à ceux déjà présents dans le registre : il pourrait en résulter une configuration incohérente.",
       "IDS_COLORITEM_BLENDEDICONS": "Couleur des icônes du panneau",
-      "IDC_VIEW_TEXT4": " Largeur des colonnes sélectionnées dans la liste des colonnes disponibles : "
+      "IDC_VIEW_TEXT4": " Largeur des colonnes sélectionnées dans la liste des colonnes disponibles : ",
+      "IDS_MENU_HELP_FORUM": "&Signaler un problème sur GitHub",
+      "IDS_BUGREPORTCNFRM_TEXT": "Pour rapporter une anomalie lors du fonctionnement du logiciel (bogue), utiliser le menu Aide > Signaler un problème sur GitHub.\\n\\nN'utiliser ce rapport d'anomalie que pour nous envoyer des données ou bien à notre demande.",
+      "#A Master Password is used to protect sensitive information like FTP passwords by strong AES cipher. If you create a Master Password you will be asked to enter it once per session when Tandem Commander retrieves protected information.": "On utilise un mot de passe principal et un chiffre AES robuste pour protéger des données confidentielles comme des mots de passe FTP. Si vous utilisez un mot de passe principal, il vous sera demandé une fois par session, lorsque Tandem Commander devra lire des données protégées.",
+      "#Your Master Password is used to protect sensitive information like FTP passwords. If you remove your Master Password your information will not be protected if your computer is compromised.": "On utilise un mot de passe principal pour protéger des données confidentielles comme des mots de passe FTP. Si le mot de passe principal est enlevé, cette information ne sera plus protégée en cas d'accès à l'ordinateur par un tiers.",
+      "IDS_MASTERPASSWORD_SET": "Votre mot de passe principal a été modifié. Les mots de passe enregistrés (par exemple FTP) sont maintenant protégés par un chiffrement AES.",
+      "IDS_PLUGINSAVEFAILED": "Impossible de sauvegarder la configuration du module %s (erreur à l'ouverture de la clé de configuration de Tandem Commander).\\n\\nVoulez-vous le décharger quand même ?",
+      "IDS_COMPAREARGSCOLISION": "Utilisation de variables incompatibles pour le comparateur. On ne peut utiliser qu'une paire de ces variables.",
+      "IDS_COMPARENEEDSBOTHARGS": "Utilisation d'une seule variable pour le comparateur. On doit utiliser une paire complète de ces variables.",
+      "IDS_CFGIMP_INTRO": "Cet assistant transfère vos paramètres d’Altap Salamander ou d’Open Salamander vers Tandem Commander : répertoires favoris, connexions FTP, menu utilisateur, raccourcis vers les commandes des plugins, etc. Les paramètres de l’ancien programme sont uniquement lus ; ils ne sont jamais modifiés. Rien ne change dans Tandem Commander tant que vous n’avez pas validé l’aperçu.",
+      "IDS_CFGIMP_OFFER": "Les paramètres de %s ont été détectés sur cet ordinateur.\\n\\nSouhaitez-vous importer dès maintenant vos répertoires favoris, vos connexions FTP, votre menu utilisateur et vos autres paramètres ? Aucune modification ne sera effectuée tant que vous n’aurez pas validé l’aperçu.\\n\\nVous pouvez également effectuer cette opération ultérieurement : Options > Importer les paramètres depuis Salamander.",
+      "IDS_CFGIMP_GRP_HOTPATHS": "Répertoires favoris",
+      "IDS_HOTPATH_NAMEWITHOUTPATH": "Le répertoire favori a un nom mais pas de chemin d'accès. Veuillez entrer le chemin d'accès ou effacer le nom."
     },
     "dutch": {
       "IDS_UPDATE_HINT_NOTIFYONLY": "Tandem Commander werkt zichzelf op deze computer niet bij. Nieuwe versies worden door de beheerder van de computer geïnstalleerd.",
@@ -1201,7 +1261,21 @@
       "#When name agrees to mask, check attributes:": "Als naam aan masker voldoet, attributen testen:",
       "IDC_TABS_BROWSERKEYS": "Sneltoetsen voo&r tabbladen als in browser (Ctrl+T, Ctrl+W, Ctrl+Page Up/Down)",
       "#Hold SHIFT to delete files and directories permanently.": "Houd SHIFT vast om bestanden en mappen permanent te wissen.",
-      "#Confirmations are driven by Confirmations page.": "Bevestigingen worden gehanteerd conform de 'Bevestigingen' pagina."
+      "#Confirmations are driven by Confirmations page.": "Bevestigingen worden gehanteerd conform de 'Bevestigingen' pagina.",
+      "IDS_MENU_HELP_FORUM": "&Probleem melden op GitHub",
+      "IDS_BUGREPORTCNFRM_TEXT": "Voor foutmeldingen of functieverzoeken kunt u gebruik maken van menu Help > Probleem melden op GitHub.\\n\\nGebruik dit foutrapport alleen voor het sturen van gevoelige gegevens of wanneer wij u specifiek hierom vragen.",
+      "#A Master Password is used to protect sensitive information like FTP passwords by strong AES cipher. If you create a Master Password you will be asked to enter it once per session when Tandem Commander retrieves protected information.": "Een Hoofd Wachtwoord wordt gebruikt om gevoelige informatie zoals FTP-wachtwoorden via AES cipher te beveiligen. Wanneer u een Hoofd Wachtwoord aanlegt, wordt u een keer per sessie naar dit wachtwoord gevraagd als Tandem Commander gevoelige informatie ophaalt.",
+      "#Your Master Password is used to protect sensitive information like FTP passwords. If you remove your Master Password your information will not be protected if your computer is compromised.": "Een Hoofd Wachtwoord wordt gebruikt om gevoelige informatie zoals FTP-wachtwoorden te beveiligen. Wanneer u een Hoofd Wachtwoord wist, wordt uw informatie niet meer beveiligd als uw computer gecompromitteerd wordt.",
+      "IDS_MASTERPASSWORD_SET": "Master wachtwoord succesvol gewijzigd. Uw opgeslagen wachtwoorden (bijvoorbeeld FTP) worden nu beveiligd door AES versleuteling.",
+      "IDS_MASKS_HINT": "'*' betekent een willekeurig aantal karakters. '?' betekent een willekeurig karakter.\\nVoorbeeld: *.a? (.a1, anything.ai, etc)\\nMaskers worden door punt-komma gescheiden. Voorbeeld: *.txt;*.doc (a.txt, b.doc, etc)\\nExclusief maskers worden achter '|' geplaatst. Voorbeeld: |*.txt;*.doc (alles behalve *.txt;*.doc)\\nMocht het masker een letterlijke punt-komma bevatten, moet dit twee keer geschreven worden. Voorbeeld: een; masker",
+      "IDS_INCOMPATIBLEARGS": "U maakt gebruik van incompatibele variabelen. Sommige variabelen worden tegelijkertijd met alle geselecteerde namen gebruikt (ListOfSelectedNames, FileToCompareLeft, enz.) terwijl sommige anderen (FullName, Name, etc.) een voor een werken (gebruikersmenu opdracht wordt uitgevoerd voor elke geselecteerde naam).",
+      "IDS_COMPAREARGSCOLISION": "U gebruikt incompatibele variabelen voor Vergelijker. U kunt slechts één paar van deze variabelen gebruiken.",
+      "IDS_COMPARENEEDSBOTHARGS": "U maakt gebruik van slechts een variabele voor Vergelijker. U moet een heel paar van deze variabelen gebruiken.",
+      "IDS_CFGIMP_LN_NOSLOT": "%s: alle 30 plaatsen voor favorieten zijn in gebruik",
+      "IDS_CFGIMP_INTRO": "Deze wizard brengt uw instellingen uit Altap Salamander of Open Salamander over naar Tandem Commander: favorieten, FTP-verbindingen, het gebruikersmenu, sneltoetsen voor plug-inopdrachten en meer. De instellingen van het oude programma worden alleen gelezen; ze worden nooit gewijzigd. Er verandert niets in Tandem Commander totdat u het voorbeeld bevestigt.",
+      "IDS_CFGIMP_OFFER": "Er zijn instellingen van %s op deze computer aangetroffen.\\n\\nWilt u nu uw favorieten, FTP-verbindingen, gebruikersmenu en andere instellingen importeren? Er wordt niets gewijzigd voordat u het voorbeeld bevestigt.\\n\\nU kunt dit ook later doen: Opties > Instellingen importeren uit Salamander.",
+      "IDS_CFGIMP_GRP_HOTPATHS": "Favorieten",
+      "IDS_HOTPATH_NAMEWITHOUTPATH": "De favoriet heeft een naam maar geen pad. Voer het pad in of wis de naam."
     },
     "hungarian": {
       "IDS_SHDEL_SETASIDE": "A Windows nem tudja ezeket az elemeket a lomtárba helyezni (az elérési útjuk túl hosszú ahhoz, túl nagyok hozzá, olyan neveket tartalmaznak, amelyeket az nem tud kezelni, vagy a meghajtójukon nincs lomtár):\\n\\n%s\\n\\nVéglegesen törölni szeretné őket? Ezeket nem lehet visszaállítani.",
@@ -1214,7 +1288,7 @@
       "IDS_MENU_OPT_VSB_TABS": "Lap&sáv",
       "IDS_MENU_TAB_REOPEN": "Be&zárt lap újbóli megnyitása",
       "IDT_TABS_KEYLIST": "Lapok gyor&sbillentyűi:",
-      "IDS_CFGIMP_OFFER": "A számítógépen a(z) %s beállításai találhatók.\\n\\nSzeretné most importálni a gyorselérési útvonalakat, az FTP-kapcsolatokat, a felhasználói menüt és a többi beállítást? Amíg nem hagyja jóvá az előnézetet, semmi sem változik.\\n\\nKésőbb is megteheti: Beállítások > Beállítások importálása a Salamanderből.",
+      "IDS_CFGIMP_OFFER": "A számítógépen a(z) %s beállításai találhatók.\\n\\nSzeretné most importálni a gyors elérési utakat, az FTP-kapcsolatokat, a felhasználói menüt és a többi beállítást? Amíg nem hagyja jóvá az előnézetet, semmi sem változik.\\n\\nKésőbb is megteheti: Beállítások > Beállítások importálása a Salamanderből.",
       "IDS_CMDSHELL_ERRNOTFOUND": "A kiválasztott parancssori program (%s) nem található ezen a számítógépen.\\n\\nVálasszon másik programot a Konfiguráció / Parancssor menüpontban.",
       "IDS_CMDSHELL_ERREXEC": "Nem lehet elindítani a parancssor programot:\\n%s\\n\\n%s\\n\\nA programot a Konfiguráció / Parancssor menüpontban módosíthatja.",
       "IDS_TABS_CLOSECONFIRM": "%d lap bezárul a lapok kikapcsolásakor. Folytatja?",
@@ -1281,7 +1355,24 @@
       "#Copy files: use faster asy&nchronous algorithm on network (Windows 7 and later)": "Fájlok másolása: gyorsabb aszi&nkron algoritmus hálózaton (Windows 7 és újabb)",
       "#Choose a language for Tandem Commander. The setting affects the language for text that appears in dialog boxes, menus and toolbars.": "Válasszon nyelvet a Tandem Commanderhez. A nyelvi beállítások az ablakok szövegeire, a menükre és az eszköztárakra lesznek hatással.",
       "#Unable to exit Tandem Commander until all disk operations are finished. Please wait until these operations are finished or cancel them now. If you do not want to exit Tandem Commander now, press the Cancel button.": "Most nem lehet kilépni az Tandem Commander-ből, míg minden lemezművelet be nem fejeződik. Várjon amíg a műveletek befejeződnek vagy szakítsa meg őket. Ha mégsem akar most kilépni a Tandem Commander-ből, nyomja meg a Mégse gombot.",
-      "IDS_FORCEDSHUTDOWNDISKOPER": "A Windows elutasítja a leállítás megszakítását. Ez az üzenet ideiglenesen blokkolja.\\n\\nNéhány lemezművelet még folyamatban van. Meg akarja őket szakítani? Csak akkor válassza, hogy Nem, ha manuálisan megszakította a leállítást, különben kockáztatja, hogy befejezetlen fájlok maradhatnak a lemezen.\\n\\nKérem, manuálisan szakítsa meg a leállítást, mielőtt bezárja ezt az üzenetet, különben az Tandem Commander a beállítások mentése nélkül áll le."
+      "IDS_FORCEDSHUTDOWNDISKOPER": "A Windows elutasítja a leállítás megszakítását. Ez az üzenet ideiglenesen blokkolja.\\n\\nNéhány lemezművelet még folyamatban van. Meg akarja őket szakítani? Csak akkor válassza, hogy Nem, ha manuálisan megszakította a leállítást, különben kockáztatja, hogy befejezetlen fájlok maradhatnak a lemezen.\\n\\nKérem, manuálisan szakítsa meg a leállítást, mielőtt bezárja ezt az üzenetet, különben az Tandem Commander a beállítások mentése nélkül áll le.",
+      "IDS_MENU_HELP_FORUM": "&Hiba jelentése a GitHubon",
+      "IDS_BUGREPORTCNFRM_TEXT": "Hiba jelentéséhez vagy szolgáltatás kéréséhez, használja a Súgó > Hiba jelentése a GitHubon menüpontot.\\n\\nA hibajelentést csak kényes adatok küldésére használja vagy mikor mi kérjük rá.",
+      "#A Master Password is used to protect sensitive information like FTP passwords by strong AES cipher. If you create a Master Password you will be asked to enter it once per session when Tandem Commander retrieves protected information.": "A mester jelszó erős AES titkosítással védi le az olyan kényes információit, mint az FTP jelszavak. Ha létrehoz egy mester jelszót, munkamenetenként egyszer meg kell adnia, amikor a Tandem Commander védett információkhoz fér hozzá.",
+      "#Your Master Password is used to protect sensitive information like FTP passwords. If you remove your Master Password your information will not be protected if your computer is compromised.": "A mester jelszó megvédi az olyan kényes információit, mint az FTP jelszavak. Ha eltávolítja a mester jelszót, az információi nem lesznek levédve, ha a számítógépe rossz kezekbe kerül.",
+      "IDS_MASTERPASSWORD_SET": "A mester jelszó sikeresen módosítva. A tárolt jelszavai (pl. FTP) már AES titkosítással vannak védve.",
+      "IDS_CFGIMP_SRC_TOOOLD": "%s (nem támogatott: régebbi, mint az Altap Salamander 2.5)",
+      "IDS_CFGIMP_SRC_TOONEW": "%s (nem támogatott: egy újabb program írta)",
+      "IDS_CMPDIRS_IGNDSTDIFFS": "{!}Az összehasonlított mappák legalább %d pár{|1|} fájlt tartalmaznak pontosan 1 vagy 2 órás eltéréssel. Ez a különbség{|1|} a DST (nyári időszámítás) miatt figyelmen kívül lett hagyva. A Beállítások Általános részében kikapcsolhatja.",
+      "IDS_CMPDIRS_IGNDSTDIFFSEXACT": "{!}Az összehasonlított mappák %d pár{|1|} fájlt tartalmaznak pontosan 1 vagy 2 órás eltéréssel. Ez a különbség{|1|} a DST (nyári időszámítás) miatt figyelmen kívül lett hagyva. A Beállítások Általános részében kikapcsolhatja.",
+      "IDS_INCOMPATIBLEARGS": "Összeférhetetlen változókat használ. Néhány változó az össze kijelölt névvel egyszerre dolgozik (ListOfSelectedNames, FileToCompareLeft, stb.) míg a többi (FullName, Name, stb.) egyesével dolgozza fel őket (az egyéni menü parancs minden kijelölt névvel lefut).",
+      "IDS_NOTDEFFULLPATHLEFT": "Ez az egyéni menü parancs a FullPathLeft (bal panel teljes elérési útja) változót használ, amely nem értelmezhető ebben a környezetben (Keresés ablak vagy bal paneli archívum vagy fájlrendszer plugin út használatakor).",
+      "IDS_NOTDEFFULLPATHRIGHT": "Ez az egyéni menü parancs a FullPathRight (jobb panel teljes elérési útja) változót használ, amely nem értelmezhető ebben a környezetben (Keresés ablak vagy jobb paneli archívum vagy fájlrendszer plugin út használatakor).",
+      "IDS_NOTDEFFULLPATHINACTIVE": "Ez az egyéni menü parancs a FullPathInactive (inaktív panel teljes elérési útja) változót használ, amely nem értelmezhető ebben a környezetben (Keresés ablak vagy inaktív paneli archívum vagy fájlrendszer plugin út használatakor).",
+      "IDS_CFGIMP_LN_NOSLOT": "%s: mind a 30 gyors elérési út foglalt",
+      "IDS_CFGIMP_INTRO": "Ez a varázsló átviszi az Altap Salamander vagy az Open Salamander beállításait a Tandem Commanderbe: gyors elérési utakat, FTP-kapcsolatokat, felhasználói menüt, bővítményparancsok gyorsbillentyűit és egyebeket. A régi program beállításait csak beolvassa; azokat soha nem módosítja. A Tandem Commanderben semmi sem változik, amíg meg nem erősíti az előnézetet.",
+      "IDS_CFGIMP_GRP_HOTPATHS": "Gyors elérési utak",
+      "IDS_HOTPATH_NAMEWITHOUTPATH": "A gyors elérési útnak van neve, de nincs elérési útja. Kérjük, adja meg az elérési utat, vagy törölje a nevet."
     },
     "romanian": {
       "IDS_UPDATE_HINT_NOTIFYONLY": "Tandem Commander nu se actualizează singur pe acest computer. Versiunile noi sunt instalate de administratorul computerului.",
@@ -1299,7 +1390,7 @@
       "IDS_CMDSHELL_ERRNOTFOUND": "Programul de tip shell de comandă selectat (%s) nu a fost găsit pe acest computer.\\n\\nAlegeți un alt program în Configurare / Comanda Shell.",
       "IDS_CMDSHELL_ERREXEC": "Nu se poate porni programul shell de comandă:\\n%s\\n\\n%s\\n\\nPuteți schimba programul în Configurare / Comanda Shell.",
       "IDS_TABS_CLOSECONFIRM": "%d file vor fi închise când filele vor fi dezactivate. Continuați?",
-      "IDS_PACKERR_EXEMISSING": "Arhivatorul „%1” nu a fost găsit. Setați locația sa în pagina „Localizarile Arhivatorilor Externi” din configurație sau folosiți comanda „Autoconfigurare Archivatori” din meniul Optiuni.",
+      "IDS_PACKERR_EXEMISSING": "Arhivatorul „%1” nu a fost găsit. Setați locația sa în pagina „Localizările Arhivatorilor Externi” din configurație sau folosiți comanda „Autoconfigurare Arhivatori” din meniul Opțiuni.",
       "IDC_CHECKNEWVERSION": "Verificați &la pornire dacă există o versiune nouă de Tandem Commander",
       "IDS_UPDATE_RELEASED": "Lansată la %s",
       "IDS_UPDATE_ABOUT_LATEST": "Aceasta este cea mai recentă versiune (verificată la %s).",
@@ -1323,9 +1414,9 @@
       "IDS_UPDATE_HINT_DLI": "„Descărcare && instalare” descarcă programul de instalare, îl verifică și instalează actualizarea; apoi Tandem Commander pornește din nou, iar setările dvs. sunt păstrate. „Descărcare” îl deschide în browserul dvs. web.",
       "IDS_PORTABLE_PWDNOTE_CONTINUE": "Nu &acum",
       "IDS_PORTABLE_IMPORTPENDING": "Configurația din acest fișier va fi importată la următoarea pornire a Tandem Commander (dacă nu este deschisă nicio altă fereastră a acestei copii portabile):\\n%s\\n\\nPână atunci rămân setările actuale. Doriți să închideți Tandem Commander acum?",
-      "IDS_PORTABLE_EXPORTHINT": "Pentru a utiliza configurația exportată într-o altă copie portabilă, alegeți acolo Optiuni > Importa Configuratia. Un Tandem Commander instalat o importă atunci când deschideți fișierul (Editorul de registry o adaugă în registry).\\n\\nVă recomandăm să adăugați ștergerea configurației existente direct în fișierul exportat. În caz contrar, configurația importată se combină cu cea actuală, ceea ce poate duce la setări incoerente.",
+      "IDS_PORTABLE_EXPORTHINT": "Pentru a utiliza configurația exportată într-o altă copie portabilă, alegeți acolo Opțiuni > Importa Configurația. Un Tandem Commander instalat o importă atunci când deschideți fișierul (Editorul de registry o adaugă în registry).\\n\\nVă recomandăm să adăugați ștergerea configurației existente direct în fișierul exportat. În caz contrar, configurația importată se combină cu cea actuală, ceea ce poate duce la setări incoerente.",
       "IDS_BTBTEXTS_S": "CtxHelp,,ActFolder,EditNew,,RedenPeLoc,ChDir,Șterge,CăiRapide,CtxMenu,,",
-      "IDS_VIEWERFIND_NOTINCP": "Nu se poate găsi „%s”. Textul conține caractere pe care pagina de cod în care este afișat acest fișier nu le poate afișa; dacă fișierul este în UTF-8, alegeți UTF-8 din meniul „Converteste”.",
+      "IDS_VIEWERFIND_NOTINCP": "Nu se poate găsi „%s”. Textul conține caractere pe care pagina de cod în care este afișat acest fișier nu le poate afișa; dacă fișierul este în UTF-8, alegeți UTF-8 din meniul „Convertește”.",
       "IDS_TREE_VIEW_NAME": "Arbore",
       "IDS_TREE_TOODEEP": "Acest folder se află prea adânc sub rădăcină pentru a fi afișat în arbore. Stabiliți-l pe acesta sau un folder de deasupra lui ca rădăcină cu „Stabilește ca rădăcină a arborelui”.",
       "IDS_TREE_MOREFOLDERS": "Această comandă acționează asupra elementelor unui singur folder. Selectați doar elemente dintr-un singur folder.",
@@ -1362,7 +1453,21 @@
       "IDC_VIEW_TEXT7": " Mod inteligent (coloana Nume îngustă, mai puțină derulare) în vizualizarea din: ",
       "#CR = Carriage Return": "CR = Retur de car",
       "#Shortcuts for Tandem Commander commands cannot be changed in this version.": "Scurtăturile comenzilor Tandem Commander nu pot fi schimbate în această versiune.",
-      "IDS_MENU_CMD_FLD_DESKTOP": "De&sktop"
+      "IDS_MENU_CMD_FLD_DESKTOP": "De&sktop",
+      "IDS_MENU_HELP_FORUM": "&Raportează o problemă pe GitHub",
+      "IDS_BUGREPORTCNFRM_TEXT": "Pentru raportarea erorilor sau cereri de funcții noi vă rugăm folosiți meniul Help > Raportează o problemă pe GitHub.\\n\\nFolosiți acest raport de bug doar pentru a ne trimite date sensibile sau când vă cerem noi.",
+      "#A Master Password is used to protect sensitive information like FTP passwords by strong AES cipher. If you create a Master Password you will be asked to enter it once per session when Tandem Commander retrieves protected information.": "O Parolă Master este folosită pentru a proteja informații sensibile ca parolele FTP prin cifrul puternic AES. Dacă creați o Parolă Master, vi se va cere să o introduceți o dată pe sesiune când Tandem Commander preia informații protejate.",
+      "#Your Master Password is used to protect sensitive information like FTP passwords. If you remove your Master Password your information will not be protected if your computer is compromised.": "Parola Master e folosită pentru a proteja informații sensibile ca parolele FTP. Dacă scoateți Parola Master informația dvs nu va mai fi protejată dacă computerul dvs e compromis.",
+      "IDS_MASTERPASSWORD_SET": "Parola Master a fost schimbată cu succes. Parolele dvs stocate sunt securizate acum de cifrarea AES (de exemplu FTP).",
+      "IDS_CFGIMP_PWDWRONG": "Aceasta nu este parola principală pentru %s.",
+      "IDS_INCOMPATIBLEARGS": "Dumneavoastră folosiți variabile incompatibile. Câteva variabile pot lucra cu toate numele selectate odată (ListOfSelectedNames, FileToCompareLeft, etc.) în timp ce altele (FullName, Name, etc.) lucrează cu ele una câte una (comanda Meniu Utilizator este executată pentru fiecare nume selectat).",
+      "IDS_NOTDEFFULLPATHLEFT": "Această comandă Meniu Utilizator folosește variabila FullPathLeft (calea întreagă în panoul stânga) care nu e definit în acest context (folosit din fereastra Găsește sau panou stânga conține arhivă sau calea plugin fișier sistem).",
+      "IDS_NOTDEFFULLPATHRIGHT": "Această comandă Utilizator Meniu folosește variabila FullPathRight (calea întreagă în panou dreapta) care nu e definită în acest context (folosită din fereastra Găsește sau panou dreapta conține cale arhivă sau plugin fișier sistem).",
+      "IDS_NOTDEFFULLPATHINACTIVE": "Această comandă Meniu Utilizator folosește variabila FullPathInactive (calea întreagă în panoul inactiv) care nu e definită în acest context (folosită din fereastra Găsește sau din panou inactiv conține cale arhivă sau plugin fișier sistem).",
+      "#&Custom text prefix in main window title:": "Prefix &personalizat în titlul ferestrei principale:",
+      "IDS_NEWHOTPATH": "(Cale Rapidă Nouă)\\tCtrl+Shift+=",
+      "IDS_EMPTYHOTPATHS": "Gol (Folosește combinația Ctrl+Shift+number pentru a asigna Calea Rapidă)",
+      "#You can use Ctrl+Shift+number to assign Hot Path from panel.": "Puteți folosi Ctrl+Shift+număr pentru a desemna o Cale Rapidă din panou."
     },
     "russian": {
       "IDS_UPDATE_HINT_NOTIFYONLY": "Tandem Commander не обновляется самостоятельно на этом компьютере. Новые версии устанавливает администратор компьютера.",
@@ -1861,7 +1966,7 @@
       "#&Turn on Always on Top without asking next time\\thow to revert\\tYou can change this option later on the Confirmations page in the Configuration.": "В следующий раз &включить режим \"Поверх остальных окон\" без подтверждения\\tкак вернуть запрос\\tПозже этот параметр можно изменить на странице \"Подтверждения\" в окне \"Настройка\".",
       "#&Close Tandem Commander without asking next time\\thow to revert\\tYou can change this option later on the Confirmations page in the Configuration.": "В следующий раз &закрыть Tandem Commander без подтверждения\\tкак вернуть запрос\\tПозже этот параметр можно изменить на странице \"Подтверждения\" в окне \"Настройка\".",
       "#&Create directory without asking next time\\thow to revert\\tYou can change this option later on the Confirmations page in the Configuration.": "В следующий раз &создать папку без подтверждения\\tкак вернуть запрос\\tПозже этот параметр можно изменить на странице \"Подтверждения\" в окне \"Настройка\".",
-      "#This shortcuts belongs to Tandem Commander. Please, choose another one.": "Это сочетание клавиш используется в Tandem Commander. Выберите другое.",
+      "#This shortcut belongs to Tandem Commander. Please, choose another one.": "Это сочетание клавиш используется в Tandem Commander. Выберите другое.",
       "#Make File List Output": "Вывод списка файлов",
       "#Owners and permissions cannot be preserved. They are not supported\\non target path (it is not NTFS volume).\\n\\nDo you want to continue?": "Не удается сохранить сведения о владельцах и правах доступа. Они не поддерживаются\\nв месте назначения (это не том NTFS).\\n\\nПродолжить?",
       "#For bug reports or feature requests please use menu Help > Report Issue on GitHub.\\n\\nUse this bug report only for sending us sensitive data or when we ask you.": "Чтобы сообщить об ошибке или предложить новую возможность, выберите \"Справка > Сообщить о проблеме на GitHub\".\\n\\nИспользуйте эту форму только для отправки конфиденциальных данных или по нашей просьбе.",
@@ -2600,7 +2705,7 @@
       "#This folder is too deep below the root to be shown in the tree. Make it, or a folder above it, the root with Set as Tree Root.": "Ця папка розташована надто глибоко відносно кореня дерева, тому її неможливо показати. Застосуйте команду «Встановити як корінь дерева» до цієї папки або до папки вищого рівня.",
       "#This folder cannot be listed: %s": "Не вдалося отримати список вмісту папки: %s",
       "#Directory name (in %s):": "Назва папки (у %s):",
-      "#This shortcuts belongs to Tandem Commander. Please, choose another one.": "Це сполучення клавіш уже призначено в Tandem Commander. Виберіть інше.",
+      "#This shortcut belongs to Tandem Commander. Please, choose another one.": "Це сполучення клавіш уже призначено в Tandem Commander. Виберіть інше.",
       "#From:": "Звідки:",
       "#Make File List Output": "Виведення списку файлів",
       "#Owners and permissions cannot be preserved. They are not supported\\non target path (it is not NTFS volume).\\n\\nDo you want to continue?": "Неможливо зберегти відомості про власників і права доступу. Ці дані не підтримуються\\nв місці призначення (це не том NTFS).\\n\\nЧи бажаєте продовжити?",
@@ -3050,7 +3155,7 @@
       "#Archive is about to close... (only if editing files from archive)": "压缩包即将关闭... (仅在编辑压缩包中的文件时)",
       "#To change the current directory use the Change Directory command (Shift+F7).": "要切换当前目录，请使用“切换目录”命令 (Shift+F7)。",
       "#&Close Find without asking next time\\thow to revert\\tYou can change this option later on the Confirmations page in the Configuration.": "下次关闭查找窗口时不再询问(&C)\\t如何恢复\\t以后您可以在“配置”对话框的“确认”页面上更改此选项。",
-      "#This shortcuts belongs to Tandem Commander. Please, choose another one.": "此快捷键已由 Tandem Commander 占用。请选择其他快捷键。",
+      "#This shortcut belongs to Tandem Commander. Please, choose another one.": "此快捷键已由 Tandem Commander 占用。请选择其他快捷键。",
       "#Make File List Output": "文件列表输出",
       "#Owners and permissions cannot be preserved. They are not supported\\non target path (it is not NTFS volume).\\n\\nDo you want to continue?": "无法保留所有者和权限，因为目标路径不支持这些信息\\n（所在的卷不是 NTFS 卷）。\\n\\n是否继续？",
       "#For bug reports or feature requests please use menu Help > Report Issue on GitHub.\\n\\nUse this bug report only for sending us sensitive data or when we ask you.": "如需报告缺陷或提出功能请求，请选择“帮助 > 在 GitHub 上报告问题”。\\n\\n仅在需要向我们发送敏感数据或我们请您这样做时，才使用此缺陷报告。",
@@ -3154,7 +3259,15 @@
       "IDS_FILELISTLINE_HINT": "Puede ajustar el valor del ancho de variable a un nº de caracteres o 'max' (ajustar el valor más grande).\\nPor ejemplo: $(FileName:20) o $(FileName:max).",
       "IDC_VIEW_LEFT_SMARTMODE": "Panel i&zquierdo (sólo si ancho no fijo de columna Nombre; Ctrl+N en él)",
       "IDC_DRVSPEC_REMOTEACT": "N&o refrescar al activar Tandem Commander (puede requerir refresco manual)",
-      "IDS_CFGIMP_LN_COVERED": "%s: Tandem Commander ya tiene una entrada para estos archivos"
+      "IDS_CFGIMP_LN_COVERED": "%s: Tandem Commander ya tiene una entrada para estos archivos",
+      "IDS_MENU_HELP_FORUM": "&Informar de un problema en GitHub",
+      "IDS_BUGREPORTCNFRM_TEXT": "Para informes de fallos o peticiones de funcionalidades use el menú Ayuda > Informar de un problema en GitHub.\\n\\nUse este informe de fallos sólo para enviarnos datos confidenciales o cuando se lo pidamos.",
+      "#A Master Password is used to protect sensitive information like FTP passwords by strong AES cipher. If you create a Master Password you will be asked to enter it once per session when Tandem Commander retrieves protected information.": "Una contraseña maestra se usa para proteger información confidencial como contraseñas de FTP mediante cifrado AES fuerte. Si genera una contraseña maestra se le pedirá que la escriba una vez por sesión cuando Tandem Commander vaya a recoger información protegida.",
+      "#Your Master Password is used to protect sensitive information like FTP passwords. If you remove your Master Password your information will not be protected if your computer is compromised.": "Su contraseña maestra se utiliza para proteger información confidencial como contraseñas de FTP. Si elimina su contraseña maestra su información no estará protegida en caso de que la seguridad de su ordenador esté en riesgo.",
+      "IDS_MASTERPASSWORD_SET": "Contraseña maestra cambiada con éxito. Sus contraseñas guardadas (por ejemplo para FTP) están seguras ahora por cifrado AES.",
+      "IDS_CORRUPTEDCONFIGFOUND": "La configuración guardada en el registro está mal, y no puede ser cargada. Tandem Commander probablemente se cerró mientras guardaba la configuración. Esto suele pasar cuando Tandem Commander todavía está en uso cuando apaga Windows (o cierra la sesión). Para impedir este problema, cierre Tandem Commander antes de apagar (o cerrar sesión).\\n\\nPuede salvar copia de la configuración ahora (ejecute RegEdit.exe, cambie de nombre la clave HKEY_CURRENT_USER\\\\%s). Más tarde puede intentar conseguir parte de la configuración de esta copia (Menú de usuario, rutas rápidas, marcas FTP, etc.); visite github.com/tandemcommander/tandemcommander para más detalles.\\n\\nLa configuración errónea debe ser retirada del registro antes de iniciar Tandem Commander.",
+      "IDS_CFGIMP_GRP_HOTPATHS": "Rutas rápidas",
+      "IDS_HOTPATH_NAMEWITHOUTPATH": "La ruta rápida tiene un nombre pero no una ruta. Introduzca la ruta o borre el nombre."
     },
     "_feature_078": [
       "Panel tabs (feature 078): the term for a tab follows each language's platform",
@@ -3342,18 +3455,59 @@
     },
     "spanish": {
       "IDS_PLUGINNAME": "ZIP",
-      "IDS_PACKEDSOURCE": "Este fichero es uno de los ficheros que se están comprimiendo. El archivo no puede sobrescribirlo."
+      "IDS_PACKEDSOURCE": "Este fichero es uno de los ficheros que se están comprimiendo. El archivo no puede sobrescribirlo.",
+      "IDS_REMOVEWARNTITLE": "Eliminar ajustes preferidos",
+      "#Note: To define menu hot-key for this favorite settings type ampersand (&&) just before the character you want to be the hot-key.": "Nota: Para definir tecla rápida para estos ajustes teclee un ampersand (&&) justo antes del carácter para el que quiere la tecla rápida."
     },
     "dutch": {
       "IDS_PLUGINNAME": "ZIP",
       "IDS_PACKEDSOURCE": "Dit bestand is een van de bestanden die worden ingepakt. Het kan niet door het archief worden overschreven.",
       "#Use &temporary copy of archive for its modifications (recommended, crash immune)": "Gebruik bij &wijzigingen een tijdelijke kopie van het archief (aanbevolen, crash-bestendig)",
       "#This file is encrypted. Please enter password for decryption.": "Dit bestand is versleuteld. Voer het wachtwoord in.",
-      "#If you believe, it should be a multi-volume archive, please insert a disk with the last part of the archive or locate the file on the fixed disk. Press OK when ready.": "Is dit een meerdelig archief, plaats dan de schijf met het laatste deel van het archief of zoek het bestand op de vaste schijf. Druk op OK wanneer u klaar bent."
+      "#If you believe, it should be a multi-volume archive, please insert a disk with the last part of the archive or locate the file on the fixed disk. Press OK when ready.": "Is dit een meerdelig archief, plaats dan de schijf met het laatste deel van het archief of zoek het bestand op de vaste schijf. Druk op OK wanneer u klaar bent.",
+      "IDS_BADTEMP2": "Kan het instellings-bestand niet laden, slechte waarde van 'target_dir': $(Temp) kan en mag door geen enkel karakter worden gevolgd.",
+      "IDS_MISBAR2": "Kan het instellings-bestand niet laden, slechte waarde van 'target_dir': missende afsluitbalk in de $() sequence.",
+      "IDS_BADVAR2": "Kan het instellings-bestand niet laden, slechte waarde van 'target_dir': onbekende $() variabel.",
+      "IDS_BADKEY2": "Kan het instellings-bestand niet laden, slechte waarde van 'target_dir': verkeerde sleutel naam."
     },
     "hungarian": {
       "IDS_PLUGINNAME": "ZIP",
-      "IDS_PACKEDSOURCE": "Ez a fájl a csomagolandó fájlok egyike. Az archívum nem írhatja felül."
+      "IDS_PACKEDSOURCE": "Ez a fájl a csomagolandó fájlok egyike. Az archívum nem írhatja felül.",
+      "IDS_BADTEMP2": "Beállítások fájl nem tölthető be, hibás 'target_dir' érték: $(Temp) után nem lehet semmilyen karakter.",
+      "IDS_MISBAR2": "Beállítások fájl nem tölthető be, hibás 'target_dir' érték: hiányzó $() lezárás.",
+      "IDS_BADVAR2": "Beállítások fájl nem tölthető be, hibás 'target_dir' érték: ismeretlen $() változó.",
+      "IDS_BADKEY2": "Beállítások fájl nem tölthető be, hibás 'target_dir' érték: érvénytelen kulcsnév.",
+      "IDS_SFX_COMMENT_HEAD4": ";Minden karakterlánc-értéket, beleértve a null karakterláncokat is,\\r\\n;dupla idézőjelek közé kell tenni. Dupla idézőjelek beírásához a karakterláncban két\\r\\n;egymást követő dupla idézőjelet kell használni.\\r\\n;\\r\\n;A számokat nem lehet dupla idézőjelek közé tenni.\\r\\n\\r\\n",
+      "IDS_SFX_COMMENT_VERSION": "\\r\\n;a beállítási fájl verziója, az aktuális verzió a 2\\r\\n;ez az egyetlen kötelező változó\\r\\n\\r\\n",
+      "IDS_SFX_COMMENT_TARGDIR1": "\\r\\n;célkönyvtár megadása, lehet abszolút elérési út\\r\\n;vagy relatív elérési út; a relatív elérési út az aktuális könyvtárhoz viszonyul\\r\\n;az SFX futtatható fájl elindításakor\\r\\n",
+      "IDS_SFX_COMMENT_TARGDIR2": ";a 'target_dir' karakterlánc elején előre definiált változókat\\r\\n;is használhat:\\r\\n;\\r\\n",
+      "IDS_SFX_COMMENT_TARGDIR3": ";  $(Temp)      ideiglenes könyvtár, csak önmagában állhat\\r\\n;               a target_dir mezőben, utána nem következhet\\r\\n;               az elérési út további része\\r\\n",
+      "IDS_SFX_COMMENT_TARGDIR4": ";  $(ProgFiles) a felhasználó 'Program Files' mappája\\r\\n;  $(WinDir)    Windows könyvtár\\r\\n;  $(SysDir)    rendszerkönyvtár\\r\\n",
+      "IDS_SFX_COMMENT_TARGDIR5": ";  $[variable]  a 'variable' nevű környezeti\\r\\n;               változó értéke\\r\\n;  $<regkey>    a 'regkey' rendszerleíró kulcs értéke\\r\\n;  pl. SOFTWARE\\\\Microsoft\\\\Windows\\\\CurrentVersion\\\\ProgramFilesDir\\r\\n\\r\\n",
+      "IDS_SFX_COMMENT_ALLOWCHANGE": "\\r\\n;meghatározza, hogy a felhasználó megváltoztathatja-e a célmappát, amikor\\r\\n;kicsomagol\\r\\n;állítsa az értékét 1-re, ha ezt engedélyezni szeretné\\r\\n\\r\\n",
+      "IDS_SFX_COMMENT_REMOVE1": "\\r\\n;meghatározza, hogy eltávolítsák-e a kibontott fájlokat az ideiglenes mappából\\r\\n;amikor a 'command' változóval megadott program befejeződött\\r\\n",
+      "IDS_SFX_COMMENT_REMOVE2": ";állítsa az értékét 1-re, ha el szeretné távolítani az ideiglenes fájlokat\\r\\n;ennek a változónak a használata csak akkor értelmes, ha a 'target_dir' értéke\\r\\n;\"$(Temp)\", ellenkező esetben az értéket figyelmen kívül hagyja\\r\\n\\r\\n",
+      "IDS_SFX_COMMENT_AUTO": "\\r\\n;meghatározza, hogy az önkicsomagoló archívum indításakor\\r\\n;a kibontás automatikusan elinduljon-e\\r\\n;állítsa az értéket 1-re, ha azt szeretné, hogy a kibontás automatikusan megkezdődjön\\r\\n\\r\\n",
+      "IDS_SFX_COMMENT_SUMMARY": "\\r\\n;meghatározza, hogy a fájlok kibontása után megjelenjen-e egy üzenetablak\\r\\n;a művelet sikeréről\\r\\n;állítsa az értékét 1-re, ha meg szeretné jeleníteni a művelet összefoglalóját\\r\\n\\r\\n",
+      "IDS_SFX_COMMENT_HIDE": "\\r\\n;adja meg, hogy megjelenjen-e az önkicsomagoló fő párbeszédablaka\\r\\n;állítsa az értékét 1-re, ha nem szeretné megjeleníteni az SFX fő párbeszédablakát\\r\\n;ennek a változónak a használata csak akkor értelmezhető, ha az 'autostart' értéke 1,\\r\\n;ellenkező esetben az értéket figyelmen kívül hagyja a rendszer\\r\\n\\r\\n",
+      "IDS_SFX_COMMENT_OVERWRITE": "\\r\\n;adja meg, hogy automatikusan felülírja-e az összes fájlt a cél\\r\\n;könyvtárban\\r\\n;állítsa az értéket 1-re, ha azt szeretné, hogy a fájlokat automatikusan felülírja\\r\\n;\\r\\n\\r\\n",
+      "IDS_SFX_COMMENT_AUTODIR": "\\r\\n;meghatározza, hogy a célmappa automatikusan, a felhasználó megkérdezése\\r\\n;nélkül jöjjön-e létre\\r\\n;állítsa az értéket 1-re, ha azt szeretné, hogy a célmappa automatikusan létrejöjjön\\r\\n;\\r\\n\\r\\n",
+      "IDS_SFX_COMMENT_COMMAND": "\\r\\n;program, http-link vagy dokumentum, amelyet futtatni/megnyitni kell, amikor a fájlok\\r\\n;kicsomagolása sikeresen befejeződött; az elérési út a\\r\\n;kicsomagolási célmappához viszonyított; ha programot ad meg, akkor\\r\\n;megadhatja annak argumentumait is\\r\\n\\r\\n",
+      "IDS_SFX_COMMENT_PACKAGE": "\\r\\n;az önkicsomagoló archívum létrehozásakor használandó sfx-csomag\\r\\n;a relatív elérési út a zip2sfx.exe fájlt tartalmazó könyvtárhoz viszonyított\\r\\n\\r\\n",
+      "IDS_SFX_COMMENT_MBUT": "\\r\\n;gombok az opcionális üzenetablakban\\r\\n;a következők közül lehet: \"ok\", \"ok_cancel\", \"yes_no\",\\r\\n;\"agree_disagree\"\\r\\n\\r\\n",
+      "IDS_SFX_COMMENT_MICO": "\\r\\n;az opcionális üzenetablak típusa\\r\\n;a következők közül lehet: \"simple\", \"exclamation\", \"information\",\\r\\n;\"question\", \"long_message\"\\r\\n\\r\\n",
+      "IDS_SFX_COMMENT_MBOX": "\\r\\n;az opcionális üzenetablak szövege és címe, amely a kibontás megkezdése előtt jelenik meg\\r\\n;\\r\\n;ha nem szeretne üzenetablakot megjeleníteni, hagyja mindkét mezőt\\r\\n;üresen (\"\")\\r\\n\\r\\n",
+      "IDS_SFX_COMMENT_TEXT": "\\r\\n;a fő önkicsomagoló párbeszédablakában megjelenő szöveg\\r\\n\\r\\n",
+      "IDS_SFX_COMMENT_TITLE": "\\r\\n;a fő önkicsomagoló párbeszédablak címe\\r\\n\\r\\n",
+      "IDS_SFX_COMMENT_BUTTON": "\\r\\n;szöveg a fő SFX párbeszédpanel kibontás gombján\\r\\n\\r\\n",
+      "IDS_SFX_COMMENT_VENDOR": "\\r\\n;gyártó neve az SFX fő párbeszédablak bal alsó sarkában\\r\\n\\r\\n",
+      "IDS_SFX_COMMENT_WWW": "\\r\\n;www-link az SFX fő párbeszédablak jobb alsó sarkában\\r\\n\\r\\n",
+      "IDS_SFX_COMMENT_ICOFILE": "\\r\\n;ikonadatokat tartalmazó fájlok, lehet ICO-fájl vagy PE-fájl\\r\\n;az ikont tartalmazó futtatható fájl (például win32 EXE-k vagy DLL-ek)\\r\\n;a relatív elérési út a zip2sfx.exe fájlt tartalmazó könyvtárhoz viszonyított\\r\\n\\r\\n",
+      "IDS_SFX_COMMENT_ICOINDEX": "\\r\\n;a pozitív érték a végrehajtható fájlban található ikon indexét jelenti\\r\\n;az 'icon_file' változó határozza meg\\r\\n;a negatív érték az ikon erőforrás-azonosítóját jelenti\\r\\n;ICO fájlok esetén az index mindig 0, és az értéke figyelmen kívül marad\\r\\n\\r\\n",
+      "IDS_SFX_COMMENT_WAITFOR1": "\\r\\n;Ez az opció lehetővé teszi, hogy a 'command' mezőben megadott folyamaton kívül egy másik folyamatra is várjon\\r\\n;Miután ez a folyamat befejeződött\\r\\n;az önkicsomagoló eltávolítja az ideiglenes fájlokat, majd leáll.\\r\\n",
+      "IDS_SFX_COMMENT_WAITFOR2": ";Ez csak akkor szükséges, ha a telepítőprogram elindít egy másik\\r\\n;futtatható fájlt, amely folytatja a telepítést, miközben az eredeti telepítő\\r\\n;program befejeződött.\\r\\n",
+      "IDS_SFX_COMMENT_WAITFOR3": ";Így viselkedik pl. az Install Shield egyes verziói.\\r\\n;Ezt az opciót a rendszer figyelmen kívül hagyja, hacsak a 'remove_temp' értéke nem 1.\\r\\n\\r\\n",
+      "IDS_SFX_COMMENT_REQUIRESADMIN": "\\r\\n;Windows Vista vagy újabb rendszereken a futtatáshoz rendszergazdai jogosultságok szükségesek\\r\\n\\r\\n"
     },
     "romanian": {
       "IDS_PLUGINNAME": "ZIP",
@@ -3688,32 +3842,47 @@
       "IDS_MOVETOITSELF": "Kann die Datei nicht auf sich selbst verschieben.",
       "IDS_MOVEDIRTOITSELF": "Kann das Verzeichnis nicht auf sich selbst verschieben.",
       "IDS_E_ALTEREDDIR": "Windows und andere Programme lesen den Namen dieses Ordners als einen anderen Namen, daher würde der Befehl die Dateien eines anderen Ordners bearbeiten:\\n\\n%s\\n\\nEs wurde nichts ausgeführt. Benennen Sie den Ordner zuerst um.",
-      "#Hint: Use 0 to specify whole matched expression.": "Hinweis: 0 steht für den ganzen Treffer."
+      "#Hint: Use 0 to specify whole matched expression.": "Hinweis: 0 steht für den ganzen Treffer.",
+      "IDS_EXP_EXPECTCUTORCASE": "Erwarte Angabe zur Schreibweise ('lower', 'upper', 'mixed' oder 'stripdia') oder Schnittangabe (zwei Ganzzahlen).",
+      "IDS_REP_EXPCLOSEPAR1": "Erwarte eine schließende Klammer oder Angabe zur Schreibweise ('lower', 'upper', 'mixed' oder 'stripdia').",
+      "IDS_REP_EXPCLOSEPAR3": "Erwarte eine schließende Klammer oder das Zeichen ':' gefolgt von einer Groß/Klein-Angabe ('lower', 'upper', 'mixed' oder 'stripdia')."
     },
     "french": {
       "IDS_MOVETOITSELF": "Impossible de déplacer un fichier sur lui-même.",
       "IDS_MOVEDIRTOITSELF": "Impossible de déplacer un répertoire sur lui-même.",
       "IDS_E_ALTEREDDIR": "Windows et d’autres programmes lisent le nom de ce dossier comme un autre nom ; la commande utiliserait donc les fichiers d’un autre dossier :\\n\\n%s\\n\\nRien n’a été effectué. Renommez d’abord le dossier.",
       "#Case sensi&tive": "&Casse exacte",
-      "IDS_VAR_ORIGNAME": "$(OriginalName)"
+      "IDS_VAR_ORIGNAME": "$(OriginalName)",
+      "IDS_EXP_EXPECTCUTORCASE": "Spécification de casse attendue ('lower', 'upper', 'mixed' ou 'stripdia') ou coupe de nom (deux nombres entiers).",
+      "IDS_REP_EXPCLOSEPAR1": "Parenthèse fermante ou spécification de casse attendue ('lower', 'upper', 'mixed' ou 'stripdia').",
+      "IDS_REP_EXPCLOSEPAR3": "Parenthèse fermante ou caractère ':' suivi d'une spécification de casse attendu ('lower', 'upper', 'mixed' ou 'stripdia')."
     },
     "dutch": {
       "IDS_MOVETOITSELF": "Kan bestand niet naar zichzelf verschuiven.",
       "IDS_MOVEDIRTOITSELF": "Kan map niet naar zichzelf verschuiven.",
       "IDS_E_ALTEREDDIR": "Windows en andere programma’s lezen de naam van deze map als een andere naam, waardoor de opdracht met de bestanden van een andere map zou werken:\\n\\n%s\\n\\nEr is niets uitgevoerd. Wijzig eerst de naam van de map.",
       "IDS_VAR_ORIGNAME": "$(OriginalName)",
-      "#To include ']' character write it at the beginning of the set.\\n\\nTo include '^' character in the positive character set write it anywhere but not at the beginning of the set.": "Om het ']' teken toe te voegen schrijft het aan het begin van de set.\\n\\nOm het '^' teken toe te voegen in de positieve tekenreeks schrijf het ergens maar niet in het begin van de set."
+      "#To include ']' character write it at the beginning of the set.\\n\\nTo include '^' character in the positive character set write it anywhere but not at the beginning of the set.": "Om het ']' teken toe te voegen schrijf het aan het begin van de set.\\n\\nOm het '^' teken toe te voegen in de positieve tekenreeks schrijf het ergens maar niet in het begin van de set.",
+      "IDS_EXP_EXPECTCUTORCASE": "Verwacht hoofd/klein letter specificatie ('lower', 'upper', 'mixed' of 'stripdia') of naam deel specificatie (twee gehele getallen).",
+      "IDS_REP_EXPCLOSEPAR1": "Verwacht een sluitend haakje of hoofd/klein letter specificatie ('lower', 'upper', 'mixed' of 'stripdia').",
+      "IDS_REP_EXPCLOSEPAR3": "Verwacht een sluitend haakje of een dubbele punt ':' gevolgd door hoofd/klein letter specificatie ('lower', 'upper', 'mixed' of 'stripdia')."
     },
     "hungarian": {
       "IDS_MOVETOITSELF": "Nem helyezhető át a fájl önmagába.",
       "IDS_MOVEDIRTOITSELF": "Nem helyezhető át a mappa önmagába.",
-      "IDS_E_ALTEREDDIR": "A Windows és más programok ennek a mappának a nevét más névként olvassák, ezért a parancs egy másik mappa fájljaival dolgozna:\\n\\n%s\\n\\nNem történt semmi. Először nevezze át a mappát."
+      "IDS_E_ALTEREDDIR": "A Windows és más programok ennek a mappának a nevét más névként olvassák, ezért a parancs egy másik mappa fájljaival dolgozna:\\n\\n%s\\n\\nNem történt semmi. Először nevezze át a mappát.",
+      "IDS_EXP_EXPECTCUTORCASE": "Betűméret megadása szükséges ('lower', 'upper', 'mixed' vagy 'stripdia') vagy névlevágás (két egész szám).",
+      "IDS_REP_EXPCLOSEPAR1": "Lezáró zárójel vagy betűméret megadása ('lower', 'upper', 'mixed' vagy 'stripdia') szükséges.",
+      "IDS_REP_EXPCLOSEPAR3": "Lezáró zárójel vagy ':' karakter után betűméret megadása szükséges ('lower', 'upper', 'mixed' vagy 'stripdia')."
     },
     "romanian": {
       "IDS_MOVETOITSELF": "Nu pot muta un fișier peste el însuși.",
       "IDS_MOVEDIRTOITSELF": "Nu pot muta un director peste el însuși.",
       "IDS_E_ALTEREDDIR": "Windows și alte programe citesc numele acestui folder ca pe un alt nume, astfel încât comanda ar lucra cu fișierele altui folder:\\n\\n%s\\n\\nNu s-a efectuat nimic. Redenumiți mai întâi folderul.",
-      "IDS_VAR_ORIGNAME": "$(OriginalName)"
+      "IDS_VAR_ORIGNAME": "$(OriginalName)",
+      "IDS_EXP_EXPECTCUTORCASE": "Se așteaptă specificarea literelor ('lower', 'upper', 'mixed' sau 'stripdia') sau specificarea tăierii numelui (două numere întregi).",
+      "IDS_REP_EXPCLOSEPAR1": "Se așteaptă paranteza închisă sau specificarea literelor ('lower', 'upper', 'mixed' sau 'stripdia').",
+      "IDS_REP_EXPCLOSEPAR3": "Se așteaptă paranteza închisă sau caracterul ':' urmat de specificarea literelor ('lower', 'upper', 'mixed' sau 'stripdia')."
     },
     "slovak": {
       "IDS_MOVETOITSELF": "Nie je možné presunúť súbor do seba samého.",
@@ -3784,7 +3953,11 @@
       "#DOS Drive": "Диск DOS",
       "#DOS System Directory": "Путь DOS к системной папке",
       "#The configuration is already opened.": "Окно настройки уже открыто.",
-      "#&Close Batch Rename without asking next time": "В дальнейшем &закрывать групповое переименование без подтверждения"
+      "#&Close Batch Rename without asking next time": "В дальнейшем &закрывать групповое переименование без подтверждения",
+      "IDS_RENAMING": "Переименование файлов, отмена - ESC...",
+      "IDS_PREPARING": "Подготовка данных для переименования...",
+      "IDS_CANCELING": "Отмена операции, подождите...",
+      "IDS_UNDOING": "Отмена переименования..."
     },
     "_feature_549": [
       "The machine texts of Chinese, Russian and Ukrainian were read against the English by codex with a glossary of the terms the human translators use; its corrections are the texts here (549, review549.py).",
@@ -3824,7 +3997,7 @@
       "#Printable Characters Other than Space (graph)": "空格以外的可打印字符 (graph)",
       "#Lowercase Characters (lower)": "小写字符 (lower)",
       "#Printable Characters (print)": "可打印字符 (print)",
-      "#Punctation Characters (punct)": "标点符号 (punct)",
+      "#Punctuation Characters (punct)": "标点符号 (punct)",
       "#Whitespace Characters (space)": "空白字符 (space)",
       "#Uppercase Characters (upper)": "大写字符 (upper)",
       "#Alphanumeric Characters + '_' (word)": "字母数字字符 + '_' (word)",
@@ -4038,47 +4211,65 @@
       "IDS_ERR_HFS_BTREE_DAMAGED": "Soubor katalogu oddílu HFS Plus je poškozen.\\nOddíl nelze přečíst.",
       "IDS_ERR_HFS_FILE_COMPRESSED": "Soubor je komprimován souborovým systémem HFS Plus, který není podporován.\\nSoubor nebude extrahován.",
       "IDS_INFO_NO_SESSION": "\\nStopy, které nepatří do žádné sekce\\n",
-      "IDS_ERR_BF_ADC": "Extrahování ADC-komprimovaného bloku selhalo. Tento obraz disku je poškozený."
+      "IDS_ERR_BF_ADC": "Extrahování ADC-komprimovaného bloku selhalo. Tento obraz disku je poškozený.",
+      "IDS_UNKNOWN_FILE_FORMAT": "Neznámý formát souboru nebo neplatný ISO obraz.\\n\\nPokud jste si jistý, že je to platný ISO obraz, nahlaste to prosím na github.com/tandemcommander/tandemcommander/issues a pomozte nám s podporou tohoto formátu.",
+      "IDS_UDF_UNKNOWN_ALLOCATION_STRATEGY": "Neznámá alokační strategie (%d).\\n\\nNahlaste to prosím na github.com/tandemcommander/tandemcommander/issues a pomozte nám opravit tento problém."
     },
     "slovak": {
       "IDS_ERR_HFS_BTREE_DAMAGED": "Súbor katalógu oddielu HFS Plus je poškodený.\\nOddiel sa nedá prečítať.",
       "IDS_ERR_HFS_FILE_COMPRESSED": "Súbor je komprimovaný súborovým systémom HFS Plus, ktorý nie je podporovaný.\\nSúbor nebude extrahovaný.",
       "IDS_INFO_NO_SESSION": "\\nStopy, ktoré nepatria do žiadnej sekcie\\n",
-      "IDS_ERR_BF_ADC": "Extrahovanie ADC-komprimovaného bloku zlyhalo. Tento obraz disku je poškodený."
+      "IDS_ERR_BF_ADC": "Extrahovanie ADC-komprimovaného bloku zlyhalo. Tento obraz disku je poškodený.",
+      "IDS_UNKNOWN_FILE_FORMAT": "Neznámy formát súboru alebo neplatný ISO obraz.\\n\\nAk ste si istý, že je to platný ISO obraz, nahláste to prosím na github.com/tandemcommander/tandemcommander/issues a pomôžte nám s podporou tohto formátu.",
+      "IDS_UDF_UNKNOWN_ALLOCATION_STRATEGY": "Neznáma alokačná stratégia (%d).\\n\\nNahláste to prosím na github.com/tandemcommander/tandemcommander/issues a pomôžte nám opraviť tento problém."
     },
     "german": {
       "IDS_ERR_HFS_BTREE_DAMAGED": "Die Katalogdatei der HFS-Plus-Partition ist beschädigt.\\nDie Partition kann nicht gelesen werden.",
       "IDS_ERR_HFS_FILE_RSRC_ONLY": "Der Inhalt der Datei ist ausschließlich in ihrer Ressourcen-Fork gespeichert, die nicht entpackt werden kann.\\nDie Datei wird nicht entpackt.",
-      "IDS_ERR_BF_ADC": "Das Entpacken des mit ADC komprimierten Blocks ist fehlgeschlagen. Das Disk-Image scheint beschädigt zu sein."
+      "IDS_ERR_BF_ADC": "Das Entpacken des mit ADC komprimierten Blocks ist fehlgeschlagen. Das Disk-Image scheint beschädigt zu sein.",
+      "IDS_UNKNOWN_FILE_FORMAT": "Unbekanntes Dateiformat oder ungültiges ISO-Image.\\n\\nWenn Sie sicher sind, dass das ISO-Image gültig ist, melden Sie es bitte auf github.com/tandemcommander/tandemcommander/issues und helfen Sie uns bei der Unterstützung dieses Formats.",
+      "IDS_UDF_UNKNOWN_ALLOCATION_STRATEGY": "Unbekannte Aufteilungsstrategie (%d).\\n\\nBitte melden Sie es auf github.com/tandemcommander/tandemcommander/issues und helfen Sie uns, dieses Problem zu beseitigen."
     },
     "french": {
       "IDS_ERR_HFS_BTREE_DAMAGED": "Le fichier Catalogue de la partition HFS Plus est endommagé.\\nLa partition est illisible.",
       "IDS_ERR_BF_ADC": "La décompression d'un bloc compressé avec ADC a échoué. L'image disque semble corrompue.",
       "#&Clear read-only attribute when copying from archive": "&Supprimer l'attribut Lecture seule à l'extraction",
-      "#&Show session as directory (allow access to all sessions)": "&Afficher chaque session comme dossier (accès à toutes)"
+      "#&Show session as directory (allow access to all sessions)": "&Afficher chaque session comme dossier (accès à toutes)",
+      "IDS_UNKNOWN_FILE_FORMAT": "Format de fichier inconnu ou image ISO invalide.\\n\\nSi vous êtes certain(e) qu'il s'agit d'une image ISO valide, veuillez le signaler sur github.com/tandemcommander/tandemcommander/issues pour nous aider à prendre en charge ce format.",
+      "IDS_UDF_UNKNOWN_ALLOCATION_STRATEGY": "Stratégie d'allocation inconnue (%d).\\n\\nVeuillez le signaler sur github.com/tandemcommander/tandemcommander/issues pour nous aider à corriger ce problème."
     },
     "spanish": {
       "IDS_ERR_HFS_BTREE_DAMAGED": "El fichero Catálogo de la partición HFS Plus está dañado.\\nNo se puede leer la partición.",
       "IDS_ERR_HFS_FILE_COMPRESSED": "El fichero está comprimido por el sistema de archivos HFS Plus, lo cual no es admitido.\\nEl fichero no será extraído.",
       "IDS_ERR_HFS_FILE_RSRC_ONLY": "El contenido del fichero está almacenado únicamente en su bifurcación de recursos, que no se puede extraer.\\nEl fichero no será extraído.",
-      "IDS_ERR_BF_ADC": "Falló la descompresión de un bloque comprimido con ADC. La imagen del disco parece corrupta."
+      "IDS_ERR_BF_ADC": "Falló la descompresión de un bloque comprimido con ADC. La imagen del disco parece corrupta.",
+      "IDS_UNKNOWN_FILE_FORMAT": "Formato de fichero desconocido o imagen ISO no válida.\\n\\nSi está seguro de que es una imagen ISO válida, notifíquelo en github.com/tandemcommander/tandemcommander/issues y ayúdenos a admitir este formato.",
+      "IDS_UDF_UNKNOWN_ALLOCATION_STRATEGY": "Estrategia de asignación desconocida (%d).\\n\\nNotifíquelo en github.com/tandemcommander/tandemcommander/issues y ayúdenos a solucionar este problema."
     },
     "dutch": {
       "IDS_ERR_HFS_BTREE_DAMAGED": "Het catalogusbestand van de HFS Plus-partitie is beschadigd.\\nDe partitie kan niet worden gelezen.",
       "IDS_ERR_BF_ADC": "Uitpakken van een ADC-gecomprimeerd blok is mislukt. De disk image schijnt corrupt te zijn.",
-      "#&Clear read-only attribute when copying from archive": "&Verwijder het kenmerk Alleen-lezen bij kopiëren uit archief"
+      "#&Clear read-only attribute when copying from archive": "&Verwijder het kenmerk Alleen-lezen bij kopiëren uit archief",
+      "IDS_UNKNOWN_FILE_FORMAT": "Onbekend bestandsformaat of ongeldig ISO image.\\n\\nAls u zeker weet dat dit een geldige ISO image is, meld het dan op github.com/tandemcommander/tandemcommander/issues en help ons dit formaat te ondersteunen.",
+      "IDS_UDF_UNKNOWN_ALLOCATION_STRATEGY": "Onbekende allocatie strategie (%d).\\n\\nMeld het op github.com/tandemcommander/tandemcommander/issues en help ons dit probleem op te lossen."
     },
     "hungarian": {
       "IDS_ERR_HFS_BTREE_DAMAGED": "A HFS Plus partíció katalógusfájlja sérült.\\nA partíció nem olvasható.",
       "IDS_INFO_NO_SESSION": "\\nSávok, amelyek egyik menethez sem tartoznak\\n",
-      "IDS_ERR_BF_ADC": "Az ADC tömörítésű blokk kibontása sikertelen. A lemezkép sérültnek tűnik."
+      "IDS_ERR_BF_ADC": "Az ADC tömörítésű blokk kibontása sikertelen. A lemezkép sérültnek tűnik.",
+      "IDS_UNKNOWN_FILE_FORMAT": "Ismeretlen fájl formátum vagy nem érvényes ISO kép.\\n\\nHa biztos benne, hogy ez érvényes ISO kép, jelentse itt: github.com/tandemcommander/tandemcommander/issues, és segítsen támogatni ezt a formátumot.",
+      "IDS_UDF_UNKNOWN_ALLOCATION_STRATEGY": "Ismeretlen kiosztási stratégia (%d).\\n\\nJelentse itt: github.com/tandemcommander/tandemcommander/issues, és segítsen kijavítani ezt a problémát.",
+      "IDS_PLUGINNAME": "UnISO"
     },
     "_feature_370": [
       "IDS_INFO_NO_SESSION: the module's terms of the image information (strings 1152-1156): cs/sk 'stopa' and 'sekce/sekcia' (DeepL 'skladby' / 'relace/relácia'), hu 'sáv' and 'menet' (DeepL 'számok' / 'munkamenet'), ro 'track' and 'sesiune' (DeepL 'piese')."
     ],
     "romanian": {
       "IDS_INFO_NO_SESSION": "\\nTrack-uri care nu fac parte din nicio sesiune\\n",
-      "IDS_ERR_BF_ADC": "Dezarhivarea unui bloc comprimat ADC a eșuat. Imaginea discului pare coruptă."
+      "IDS_ERR_BF_ADC": "Dezarhivarea unui bloc comprimat ADC a eșuat. Imaginea discului pare coruptă.",
+      "IDS_UNKNOWN_FILE_FORMAT": "Format de fișier necunoscut sau imagine ISO invalidă.\\n\\nDacă sunteți sigur-ă că aceasta e o imagine validă ISO, vă rugăm raportați pe github.com/tandemcommander/tandemcommander/issues și ajutați-ne să suportăm acest format.",
+      "IDS_UDF_UNKNOWN_ALLOCATION_STRATEGY": "Strategie de alocare necunoscută (%d).\\n\\nVă rugăm raportați pe github.com/tandemcommander/tandemcommander/issues și ajutați-ne să rezolvăm această problemă.",
+      "IDS_UDF_BAD_ROOT_ICB": "ICB rădăcină deteriorat.\\n\\nNu pot citi structura directoarelor."
     },
     "_feature_475": [
       "IDS_ERR_BF_ADC: worded as the module's ZLIB / BZIP2 block errors 1079 / 1080 in each language (cs 'Extrahování ... selhalo. Tento obraz disku je poškozený.', nl 'De disk image', hu 'kibontása', ro 'Dezarhivarea ... Imaginea disk', sk 'Extrahovanie', es 'la imagen del disco', fr straight apostrophes); DeepL chose other words for the same thing."
@@ -4090,7 +4281,7 @@
       "#Browse and extract CD/DVD ISO image files.": "Просмотр образов CD/DVD в формате ISO и извлечение файлов из них.",
       "#Cannot delete temporary file.": "Невозможно удалить временный файл.",
       "#Unknown file format or not a valid ISO image.\\n\\nIf you are sure this is a valid ISO image, Please report it at github.com/tandemcommander/tandemcommander/issues and help us to support this format.": "Неизвестный формат файла или некорректный образ ISO.\\n\\nЕсли вы уверены, что образ ISO корректен, пожалуйста, сообщите об этом на github.com/tandemcommander/tandemcommander/issues и помогите нам добавить поддержку этого формата.",
-      "#Some error(s) occured while reading multisession image.\\n\\nShowing only correctly read sessions.": "Произошли ошибки при чтении мультисессионного образа.\\n\\nОтображаются только успешно прочитанные сессии.",
+      "#Some error(s) occurred while reading multisession image.\\n\\nShowing only correctly read sessions.": "Произошли ошибки при чтении мультисессионного образа.\\n\\nОтображаются только успешно прочитанные сессии.",
       "#Unknown allocation strategy (%d).\\n\\nPlease report it at github.com/tandemcommander/tandemcommander/issues and help us fix this problem.": "Неизвестный способ размещения (%d).\\n\\nПожалуйста, сообщите об этом на github.com/tandemcommander/tandemcommander/issues и помогите нам устранить эту проблему.",
       "#Invalid UDF Tag ID.": "Недопустимый идентификатор тега UDF.",
       "#Error reading directory structure at sector #%08X.\\n\\nIncomplete content of ISO image.": "Ошибка чтения структуры папок в секторе #%08X.\\n\\nСодержимое образа ISO отображается не полностью.",
@@ -4112,14 +4303,15 @@
       "The machine texts of Chinese, Russian and Ukrainian were read against the English by codex with a glossary of the terms the human translators use; its corrections are the texts here (549, review549.py).",
       "Shorter texts that fit their place in the dialog.",
       "Corrected after an independent review (codex): the inherited text was wrong or unclear.",
-      "Corrected after an independent review (codex): the machine text was wrong or used another term."
+      "Corrected after an independent review (codex): the machine text was wrong or used another term.",
+      "Shorter texts that fit the closed lists and their windows."
     ],
     "chinesesimplified": {
       "#The file is compressed by the HFS Plus file system, which is not supported.\\nThe file will not be extracted.": "此文件使用了 HFS Plus 文件系统的压缩功能，当前不支持此类压缩。\\n将不会解压此文件。",
       "#\\nTracks not in any session\\n": "\\n未归入任何会话的轨道\\n",
       "#S&how boot image disk as file": "将启动磁盘镜像显示为文件(&H)",
       "#Unknown file format or not a valid ISO image.\\n\\nIf you are sure this is a valid ISO image, Please report it at github.com/tandemcommander/tandemcommander/issues and help us to support this format.": "未知文件格式或无效的 ISO 镜像。\\n\\n如果您确定这是有效的 ISO 镜像，请在 github.com/tandemcommander/tandemcommander/issues 报告此问题，帮助我们支持该格式。",
-      "#Some error(s) occured while reading multisession image.\\n\\nShowing only correctly read sessions.": "读取多会话镜像时发生错误。\\n\\n仅显示成功读取的会话。",
+      "#Some error(s) occurred while reading multisession image.\\n\\nShowing only correctly read sessions.": "读取多会话镜像时发生错误。\\n\\n仅显示成功读取的会话。",
       "#Unknown allocation strategy (%d).\\n\\nPlease report it at github.com/tandemcommander/tandemcommander/issues and help us fix this problem.": "未知的分配策略 (%d)。\\n\\n请在 github.com/tandemcommander/tandemcommander/issues 报告此问题，帮助我们修复它。",
       "#Internal plugin error.": "插件内部错误。",
       "#Error reading virtual allocation table at sector #%08X.": "读取扇区 #%08X 处的虚拟分配表时出错。",
@@ -4143,7 +4335,7 @@
       "#S&how boot image disk as file": "&Показати образ завантажувального диска як файл",
       "#Cannot create temporary directory.": "Неможливо створити тимчасову папку.",
       "#Cannot create directory '%s'.": "Не вдалося створити папку «%s».",
-      "#Some error(s) occured while reading multisession image.\\n\\nShowing only correctly read sessions.": "Під час читання багатосеансового образу виникли помилки.\\n\\nВідображаються лише правильно прочитані сеанси.",
+      "#Some error(s) occurred while reading multisession image.\\n\\nShowing only correctly read sessions.": "Під час читання багатосеансового образу виникли помилки.\\n\\nВідображаються лише правильно прочитані сеанси.",
       "#Error reading directory structure at sector #%08X.\\n\\nIncomplete content of ISO image.": "Помилка під час зчитування структури папок у секторі № %08X.\\n\\nНеповний вміст образу ISO.",
       "#Bad root ICB.\\n\\nCannot read directory structure.": "Помилка кореневого ICB.\\n\\nНеможливо прочитати структуру папок.",
       "#This file appears to be a floppy disk or hard disk or hard disk partition image.\\nTry renaming the file to .ima to activate the UnFAT plugin.": "Цей файл, схоже, є образом дискети, жорсткого диска або розділу жорсткого диска.\\nСпробуйте змінити розширення файлу на .ima, щоб активувати плагін UnFAT.",
@@ -4171,7 +4363,10 @@
       "#bytes": "Bytes",
       "#T&ry to resume copying only if already copied part of file is at least:": "Kopieren nur fortsetzen, wenn der bereits kopierte &Teil mindestens so groß ist:",
       "IDS_OPERATIONSUSEEXISTINGDIR": "Vorhandenes benutzen",
-      "IDS_ADVSTRMODEZ": "MODE Z"
+      "IDS_ADVSTRMODEZ": "MODE Z",
+      "IDS_UNKNOWNSRVTYPEINFO": "Kann die Liste der Dateien und Verzeichnisse des Servers nicht analysieren. Nur die eindeutige Textliste wird im Fenster angezeigt.\\n\\nBitte prüfen Sie, ob es eine neuere Version von Tandem Commander gibt. Wenn Sie die aktuelle Version benutzen, fügen Sie bitte die einfache Auflistung (falls nicht vertraulich; im Fenster rechts klicken > Einfache Liste zeigen > Speichern unter) einer Meldung auf github.com/tandemcommander/tandemcommander/issues bei. Bitte helfen Sie uns möglichst viele Typen von Servern zu unterstützen.",
+      "IDS_UPLERR_UPLCANTRESUMINASC": "Fortsetzen wird vom ASCII-Übertragungsmodus nicht unterstützt\\r\\nHinweis: Laden Sie die Datei im Binär-Modus hoch, wenn sie das Fortsetzen benötigen.",
+      "IDS_SOLVEERRRETRY": "Im&mer neu verbinden (auch bei dauerhaftem Anmeldefehler)"
     },
     "french": {
       "#mask hints": "aide sur les masques",
@@ -4198,7 +4393,9 @@
       "#again in binary transfer mode (without this unwanted conversion). Or if you know the": "retélécharger ce fichier en mode de transfert binaire (sans cette mauvaise conversion). Ou, si vous",
       "IDS_IMPORT_TYPEKEPT": "%s : un type de serveur portant ce nom existe déjà ; le vôtre est conservé",
       "IDS_IMPORT_NOPASSWORD": "%s - importé sans son mot de passe enregistré",
-      "IDS_IMPORT_NOPROXY": "%s : son serveur proxy est absent des anciens paramètres ; le serveur proxy par défaut est utilisé"
+      "IDS_IMPORT_NOPROXY": "%s : son serveur proxy est absent des anciens paramètres ; le serveur proxy par défaut est utilisé",
+      "IDS_UNKNOWNSRVTYPEINFO": "Impossible d'analyser la liste des fichiers et répertoires depuis le serveur. Seul le texte de la liste sera affiché dans le panneau.\\n\\nVeuillez vérifier s'il existe une nouvelle version de Tandem Commander. Si vous utilisez la dernière version, veuillez joindre la liste brute (si elle n'est pas confidentielle; cliquez droit dans le panneau > Voir la liste brute > Enregistrer sous) à un rapport sur github.com/tandemcommander/tandemcommander/issues. Merci de nous aider à supporter le plus grand nombre possible de types de serveurs.",
+      "#&Give priority to connections used in panels (faster browsing)": "&Donner la priorité aux connexions utilisées dans les panneaux (navigation plus rapide)"
     },
     "spanish": {
       "#mask hints": "ayuda de plantillas",
@@ -4224,7 +4421,9 @@
       "IDS_WORKERLOGHEADER": "Host: \"%s\", puerto: %d.\\r\\nUID registro %d, tiempo %s.\\r\\n\\r\\n",
       "IDS_PRXSCRERR_HOSTEMPTY": "El host no puede quedar en blanco.",
       "IDS_PRXSCRERR_INVHOSTORPORT": "Host o puerto especificado incorrecto (use el formato \"host\" o \"host:puerto\").",
-      "IDS_PROXYERRHOSTUNR": "Host inalcanzable."
+      "IDS_PROXYERRHOSTUNR": "Host inalcanzable.",
+      "IDS_UNKNOWNSRVTYPEINFO": "Imposible analizar listado de ficheros y directorios del servidor. Sólo se mostrará el texto del listado en el panel.\\n\\nCompruebe si hay una nueva versión de Tandem Commander. Si está usando la última versión, adjunte el listado bruto (si no es confidencial; haga click derecho en panel > Ver listado bruto > Guardar como) a un informe en github.com/tandemcommander/tandemcommander/issues. Ayúdenos a poder usar tantos tipos de servidor como sea posible.",
+      "IDS_REMOVEALLLOGSQUESTION": "¿Está seguro de querer eliminar todos los registros?"
     },
     "romanian": {
       "#mask hints": "indicii pentru măști",
@@ -4243,19 +4442,23 @@
       "IDS_ADVSTRMODEZ": "MODE Z",
       "IDS_ADVSTRNOMODEZ": "Fără MODE Z",
       "IDS_PRXSCRERR_HOSTVARSONLY": "Puteți folosi doar $(ProxyHost) sau $(Host) ca variabile aici.",
-      "IDS_PRXSCRERR_3XXONFIRSTLINE": "Nu puteți folosi condiția \"3xx:\" pentru prima comandă, este necesară o comandă precedentă (de obicei \"USER\")."
+      "IDS_PRXSCRERR_3XXONFIRSTLINE": "Nu puteți folosi condiția \"3xx:\" pentru prima comandă, este necesară o comandă precedentă (de obicei \"USER\").",
+      "IDS_UNKNOWNSRVTYPEINFO": "Nu pot analiza listarea fișierelor și directoarelor de pe server. Numai tip text din listare va fi afișat în panou.\\n\\nVă rugăm verificați dacă există o versiune mai nouă a Tandem Commander. Dacă folosiți ultima versiune, vă rugăm să atașați listarea raw (dacă nu e confidențială; click dreapta în panou > Arată Listare Raw > Salvează Ca) la un raport pe github.com/tandemcommander/tandemcommander/issues. Vă rugăm ajutați-ne să susținem cât mai multe tipuri de servere.",
+      "#&Total speed limit for FTP client:": "Limita &totală de viteză pentru clientul FTP:"
     },
     "czech": {
       "#&Log": "&Log",
       "IDS_SAVEPASSWORD_ACCOUNT": "chráněno účtem systému Windows",
-      "IDS_ADVSTRMODEZ": "MODE Z"
+      "IDS_ADVSTRMODEZ": "MODE Z",
+      "IDS_UNKNOWNSRVTYPEINFO": "Nelze analyzovat výpis souborů a adresářů ze serveru. V panelu bude zobrazen jen čistý text výpisu.\\n\\nPodívejte se prosím, zda není k dispozici novější verze programu Tandem Commander. Pokud používáte poslední verzi, přiložte prosím raw výpis (pokud není důvěrný; pravý klik v panelu > Zobrazit Raw výpis > Uložit jako) k hlášení na github.com/tandemcommander/tandemcommander/issues. Prosím pomozte nám s podporou dalších typů serverů, pokud je to možné."
     },
     "slovak": {
       "#&Log": "&Log",
       "IDS_SAVEPASSWORD_ACCOUNT": "chránené účtom systému Windows",
       "#E&xecute (Access)": "&Spúšťať (Prístup)",
       "#Exe&cute (Access)": "Sp&úšťať (Prístup)",
-      "IDS_ADVSTRMODEZ": "MODE Z"
+      "IDS_ADVSTRMODEZ": "MODE Z",
+      "IDS_UNKNOWNSRVTYPEINFO": "Nie je možné analyzovať výpis súborov a adresárov zo servera. V paneli bude zobrazený len čistý text výpisu.\\n\\nPozrite sa prosím, či nie je k dispozícii novšia verzia programu Tandem Commander. Ak používate poslednú verziu, priložte prosím raw výpis (ak nie je dôverný; pravý klik v paneli > Zobraziť Raw výpis > Uložiť ako) k hláseniu na github.com/tandemcommander/tandemcommander/issues. Prosím pomôžte nám s podporou ďalších typov serverov, ak je to možné."
     },
     "_feature_517": [
       "#&Log: the FTP log window's menu (MENU 1105). The cs/sk/ro translators kept the English 'Log'",
@@ -4272,14 +4475,19 @@
       "#Show m&essage \"If you always want to list hidden files and directories on this FTP server, ...\"": "Beric&ht weergeven \"Als u altijd verborgen bestanden en mappen wilt weergeven op deze ...\"",
       "#bytes": "bytes",
       "#T&ry to resume copying only if already copied part of file is at least:": "P&robeer kopiëren alleen te hervatten bij een gekopieerd deel van minstens:",
-      "IDS_ADVSTRMODEZ": "MODE Z"
+      "IDS_ADVSTRMODEZ": "MODE Z",
+      "IDS_UNKNOWNSRVTYPEINFO": "Kan de lijst van bestanden en mappen van de server niet analyseren. Alleen de normale text lijst kan in het paneel weergegeven worden.\\n\\nKijk aub of er een nieuwere versie van Tandem Commander is. Als u de nieuwste versie al gebruikt, voeg dan aub de ruwe weergave lijst (indien niet vertrouwelijk; rechtse klik in het paneel > Ruwe Lijst Weergave > Opslaan Als) toe aan een melding op github.com/tandemcommander/tandemcommander/issues. Help ons aub om zoveel mogelijk servers te ondersteunen als mogelijk.",
+      "IDS_STPAR_ERR_MISSINGSTREND": "Ontbrekend einde van tekenreeks (symbool '\"').",
+      "IDS_REMOVEALLLOGSQUESTION": "Weet u zeker dat u alle logboeken wilt wissen?"
     },
     "hungarian": {
       "IDS_SAVEPASSWORD_ACCOUNT": "az Ön Windows-fiókja védi",
       "IDS_ADCSTR_SYSTCONTAINS": "SYST válasz tartalma",
       "IDS_ADCSTR_SYSTCONTAINSREG": "Szabályos kifejezés található a SYST válaszban",
       "IDS_ERRDATACONDECOMPRERROR": "Az adat sérült vagy hiányos, így nem tömöríthető ki helyesen (MODE Z).",
-      "IDS_PROXYSERVER_USER5": "USER felhaszn.@proxy-felhasználó@host:port"
+      "IDS_PROXYSERVER_USER5": "USER felhaszn.@proxy-felhasználó@host:port",
+      "IDS_UNKNOWNSRVTYPEINFO": "Nem lehet elemezni a szerver fájljainak és mappáinak listázását. Csak formázatlan szöveges listázás fog megjelenni a panelen.\\n\\nNézze meg, van-e újabb verziója a Tandem Commandernek. Ha a legfrissebb verziót használja, csatolja a raw listázást (ha nem titkos; jobb kattintás a panelen > Raw listázás > Mentés mint) egy hibajelentéshez itt: github.com/tandemcommander/tandemcommander/issues. Segítsen nekünk minél több szervertípust támogatni.",
+      "IDS_ADVSTRTARGETPATH": "Cél elérési út: %s"
     },
     "_feature_531": [
       "IDS_SAVEPASSWORD_ACCOUNT (the hint next to 'Save password' without a Master Password) was written by the feature's run in all languages (the DeepL quota was exhausted), after the module's own texts."
@@ -4505,7 +4713,7 @@
       "#Unable to resume file because target file is bigger than source file\\r\\n(file has changed).": "无法续传文件，因为目标文件大于源文件\\r\\n(文件已更改)。",
       "#Unable to check if target name is not already used. Do you want to continue?": "无法确认目标名称是否已被使用。是否继续？",
       "#SITE host port": "SITE 主机 端口",
-      "#You cannot use \"3xx:\" condition for the first command, some preceeding command (typically \"USER\") is neccessary.": "不能在第一个命令中使用 \"3xx:\" 条件，前面必须有其他命令（通常为 \"USER\"）。",
+      "#You cannot use \"3xx:\" condition for the first command, some preceding command (typically \"USER\") is necessary.": "不能在第一个命令中使用 \"3xx:\" 条件，前面必须有其他命令（通常为 \"USER\"）。",
       "#Transparent proxy with empty user name has no sense. Please enter user name or connect without setting proxy server.": "使用空用户名的透明代理没有意义。请输入用户名，或在不设置代理服务器的情况下连接。",
       "#Proxy script is probably incomplete. See server reply to last script command for details.\\r\\n\\r\\nServer reply: %s": "代理脚本可能不完整。有关详细信息，请参阅服务器对最后一条脚本命令的回应。\\r\\n\\r\\n服务器回应: %s",
       "#Proxy script is probably incomplete. All commands from script were skipped.": "代理脚本可能不完整。该脚本中的所有命令均已跳过。",
@@ -4541,7 +4749,7 @@
       "#Some FTP passwords are not secured. Please enter the Master Password into the following dialog box.\\n\\nNote: if you click the Cancel button, these passwords will be stored without the Master Password.": "Некоторые пароли FTP не защищены. Введите мастер-пароль в следующем диалоговом окне.\\n\\nПримечание: если вы нажмёте кнопку «Отмена», эти пароли будут сохранены без мастер-пароля.",
       "#The password cannot be decrypted.\\n\\nIt was probably encrypted using another Master Password, or saved by another Windows account or on another computer.\\nTry to change the Master Password to decrypt this password.\\nAlternatively you can clear it.\\n\\nDo you want to clear this password?": "Пароль не удаётся расшифровать.\\n\\nВероятно, он был зашифрован с другим мастер-паролем либо сохранён под другой учётной записью Windows или на другом компьютере.\\nПопробуйте изменить мастер-пароль, чтобы расшифровать этот пароль.\\nТакже можно удалить пароль.\\n\\nХотите удалить этот пароль?",
       "#Connect to po&rt:": "Со&единиться с портом:",
-      "#Proxy server does not support username+password authentification, please try anonymous access (clear username and password in proxy server definition).": "Прокси-сервер не поддерживает вход по имени и паролю. Попробуйте анонимный доступ (удалите имя и пароль в настройках прокси-сервера).",
+      "#Proxy server does not support username+password authentication, please try anonymous access (clear username and password in proxy server definition).": "Прокси-сервер не поддерживает вход по имени и паролю. Попробуйте анонимный доступ (удалите имя и пароль в настройках прокси-сервера).",
       "IDS_PROXYERRUSERPASSAUTHUNSUP": "Прокси-сервер не поддерживает вход по имени пользователя и паролю, попробуйте подключиться анонимно (очистите имя и пароль в настройках прокси-сервера).",
       "#&Give priority to connections used in panels (faster browsing)": "Приоритет &соединениям панелей (быстрее просмотр)",
       "#&Total speed limit for FTP client:": "&Общий лимит скорости:",
@@ -4699,7 +4907,7 @@
       "#Resume is not supported in ASCII transfer mode.\\r\\nHint: upload file again in binary mode if you need to resume.": "Докачка в режиме передачи ASCII не поддерживается.\\r\\nСовет: если нужна докачка, загрузите файл на сервер заново в двоичном режиме.",
       "#Unable to get file byte-size to test if file upload was successful (whole\\r\\nfile was sent but server did not confirm receiving of this file).": "Не удается определить размер файла в байтах для проверки успешности его загрузки (файл был\\r\\nотправлен целиком, но сервер не подтвердил его получение).",
       "#Unable to check if target name is not already used. Do you want to continue?": "Не удается проверить, используется ли уже конечное имя. Продолжить?",
-      "#You cannot use \"3xx:\" condition for the first command, some preceeding command (typically \"USER\") is neccessary.": "Нельзя использовать условие \"3xx:\" для первой команды: необходима предшествующая команда (обычно \"USER\").",
+      "#You cannot use \"3xx:\" condition for the first command, some preceding command (typically \"USER\") is necessary.": "Нельзя использовать условие \"3xx:\" для первой команды: необходима предшествующая команда (обычно \"USER\").",
       "#Unable to connect to identd on client (you probably need to install identd service).": "Не удается соединиться со службой identd на стороне клиента (вероятно, необходимо установить службу identd).",
       "#Unable to connect to proxy server or proxy server rejects opening of active data connection.": "Не удается соединиться с прокси-сервером, либо он отказывает в установлении активного соединения для передачи данных.",
       "#Proxy server does not support opening of active data connection.": "Прокси-сервер не поддерживает установление активного соединения для передачи данных.",
@@ -4990,7 +5198,7 @@
       "#Script must begin with \"Connect to:\".": "Скрипт повинен починатися з «Connect to:».",
       "#Connection was rejected or failed.": "З'єднання відхилено або не вдалося його встановити.",
       "#Proxy server rejects anonymous users, please add your username and password to proxy server definition.": "Проксі-сервер відхиляє анонімних користувачів. Будь ласка, додайте своє ім'я користувача та пароль до налаштувань проксі-сервера.",
-      "#Proxy server does not support username+password authentification, please try anonymous access (clear username and password in proxy server definition).": "Проксі-сервер не підтримує автентифікацію за іменем користувача та паролем, спробуйте анонімний доступ (видаліть ім'я користувача та пароль у налаштуваннях проксі-сервера).",
+      "#Proxy server does not support username+password authentication, please try anonymous access (clear username and password in proxy server definition).": "Проксі-сервер не підтримує автентифікацію за іменем користувача та паролем, спробуйте анонімний доступ (видаліть ім'я користувача та пароль у налаштуваннях проксі-сервера).",
       "#Deleting directory \"%s\"...\\r\\n": "Видалення папки «%s»...\\r\\n",
       "#Deleting directory link \"%s\"...\\r\\n": "Видалення посилання на папку «%s»...\\r\\n",
       "#Changing attributes of directory \"%s\"...\\r\\n": "Зміна атрибутів папки «%s»...\\r\\n",
@@ -5015,7 +5223,7 @@
       "#Bookmark %s (%s)": "Закладка %s (%s)",
       "#R&ead Raw Listing from File...": "&Зчитати список із файлу...",
       "#KB/s": "КБ/с",
-      "#&Binary mode (no changes during tranfers)": "&Двійковий режим (без змін під час передачі)",
+      "#&Binary mode (no changes during transfers)": "&Двійковий режим (без змін під час передачі)",
       "#KB": "КБ",
       "#Downloading file with binary content in ASCII transfer mode. It can produce corrupted": "Завантаження файлу з двійковим вмістом у режимі передачі ASCII. Це може призвести до пошкодження",
       "#&Binary": "&Двійковий",
@@ -5033,7 +5241,8 @@
       "IDS_PROXYSERVER_USER2": "USER логін@хост порт",
       "IDS_PROXYSERVER_USER3": "USER проксі-логін@хост:порт",
       "IDS_PROXYSERVER_USER4": "USER логін@хост:порт проксі-логін",
-      "IDS_PROXYSERVER_USER5": "USER логін@проксі-логін@хост:порт"
+      "IDS_PROXYSERVER_USER5": "USER логін@проксі-логін@хост:порт",
+      "IDS_SOLVEERRRETRY": "&Завжди відновлювати з'єднання (навіть за постійної помилки входу)"
     },
     "_feature_549": [
       "Plural texts of the three languages written by hand (contracts/plural-rule.md): Russian and Ukrainian need three forms (21 is one, 22 is few, 25 is many), Chinese one form and its measure word.",
@@ -9877,7 +10086,7 @@
       "#%d pt. %s": "%d пт. %s",
       "#%s lines %d-%d from right file (%s)": "%s рядки %d–%d з правого файлу (%s)",
       "#Focused difference": "Поточна відмінність",
-      "#Unchanged text in focused differece": "Незмінений текст у поточній відмінності",
+      "#Unchanged text in focused difference": "Незмінений текст у поточній відмінності",
       "#Unchanged + focused": "Незмінений + у фокусі",
       "#Invalid arguments. Usage:\\n\\tfilecomp.exe [options] first second\\nOptions are:\\n\\t-w\\tWait until File Comparator closes.\\n\\t--wait\\tWait until File Comparator closes.": "Неприпустимі аргументи. Використання:\\n\\tfilecomp.exe [параметри] перший_файл другий_файл\\nПараметри:\\n\\t-w\\tДочекатися закриття «Порівнювача файлів».\\n\\t--wait\\tДочекатися закриття «Порівнювача файлів».",
       "#Cannot send message to File Comparator plugin. Ensure 'Launch on Tandem Commander start' option is set in File Comparator configuration.": "Не вдалося надіслати повідомлення плагіну «Порівнювач файлів». Переконайтеся, що в конфігурації плагіна ввімкнено параметр «Запускати під час запуску Tandem Commander».",
@@ -9888,7 +10097,8 @@
       "IDS_MAXRIGHTVIEW": "Розгорнути &праве вікно перегляду файлу\\tCtrl+.",
       "#&Binary": "&Двійковий",
       "#Binary files differ.": "Двійкові файли відрізняються.",
-      "#The comparison in text mode failed because not enough memory is available or the files are too large. You may try binary comparison.": "Порівняння в текстовому режимі завершилося невдачею через недостатню кількість пам'яті або занадто великий розмір файлів. Ви можете спробувати двійкове порівняння."
+      "#The comparison in text mode failed because not enough memory is available or the files are too large. You may try binary comparison.": "Порівняння в текстовому режимі завершилося невдачею через недостатню кількість пам'яті або занадто великий розмір файлів. Ви можете спробувати двійкове порівняння.",
+      "IDS_FOCUSEDFRAME": "Рамка навколо поточної відмінності"
     },
     "_feature_549": [
       "Plural texts of the three languages written by hand (contracts/plural-rule.md): Russian and Ukrainian need three forms (21 is one, 22 is few, 25 is many), Chinese one form and its measure word.",
@@ -9943,7 +10153,7 @@
       "#%s line %d from right file (%s)": "%s 第 %d 行（右侧文件 %s）",
       "#%s lines %d-%d from right file (%s)": "%s 第 %d 至 %d 行（右侧文件 %s）",
       "#Focused difference": "当前差异",
-      "#Unchanged text in focused differece": "当前差异中的未更改文本",
+      "#Unchanged text in focused difference": "当前差异中的未更改文本",
       "#You have canceled operation while computing detailed differences. The analysis of detailed differences may take a lot of time, especially for files with large differing blocks.\\n\\nDo you wish to turn the detailed differences off and run the comparison again?": "您在计算详细差异时取消了操作。分析详细差异可能需要很长时间，尤其是当文件中有大段内容不同时。\\n\\n是否关闭详细差异并重新比较？",
       "#Invalid arguments. Usage:\\n\\tfilecomp.exe [options] first second\\nOptions are:\\n\\t-w\\tWait until File Comparator closes.\\n\\t--wait\\tWait until File Comparator closes.": "参数无效。用法：\\n\\tfilecomp.exe [选项] 文件一 文件二\\n选项：\\n\\t-w\\t等待文件比较器关闭。\\n\\t--wait\\t等待文件比较器关闭.",
       "#No input conversion": "不转换输入",
@@ -9970,7 +10180,8 @@
       "IDS_REGEXPHELP": "Entrez une expression régulière."
     },
     "dutch": {
-      "IDS_REGEXPHELP": "Voer een reguliere expressie in."
+      "IDS_REGEXPHELP": "Voer een reguliere expressie in.",
+      "IDS_DELVAL": "Fout bij verwijderen van registerwaarde"
     },
     "hungarian": {
       "IDS_REGEXPHELP": "Adjon meg szabályos kifejezést."
@@ -10019,7 +10230,7 @@
       "#Unable to set value: ": "Не удалось задать значение параметра: ",
       "#Invalid Path Name. ": "Недопустимый путь. ",
       "#One or more subkeys or values could not be listed - %s\\nContinue listing?": "Не удалось перечислить один или несколько вложенных разделов или параметров - %s\\nПродолжить перечисление?",
-      "#This operation has no sense. All selected files and directories have the same target name (they would ovewrite one another).": "Операция не имеет смысла. Все выделенные объекты имеют одинаковое имя назначения (они будут перезаписывать друг друга).",
+      "#This operation has no sense. All selected files and directories have the same target name (they would overwrite one another).": "Операция не имеет смысла. Все выделенные объекты имеют одинаковое имя назначения (они будут перезаписывать друг друга).",
       "#Unable to set a registry key value. ": "Не удалось задать значение параметра раздела реестра. ",
       "#Error Copying Registry Key Value": "Ошибка копирования параметра раздела реестра",
       "#Error Moving Registry Key Value": "Ошибка перемещения параметра раздела реестра",
@@ -10027,7 +10238,7 @@
       "#Move/Rename": "Переместить/Переименовать",
       "#Copying keys to the registry root is not possible.": "Копирование разделов в корень реестра невозможно.",
       "#Browse, view, and modify Windows Registry.": "Навигация по реестру Windows, просмотр и изменение его данных.",
-      "#Enter string, decimal number or hexadecimal number prefiixed by 0x. Empty string matches all entries.": "Введите строку, десятичное число или шестнадцатеричное число с префиксом 0x. Пустая строка соответствует всем элементам.",
+      "#Enter string, decimal number or hexadecimal number prefixed by 0x. Empty string matches all entries.": "Введите строку, десятичное число или шестнадцатеричное число с префиксом 0x. Пустая строка соответствует всем элементам.",
       "#Enter hexadecimal pattern in format: 1a 2b \"foo\" 3c. Use \" for unicode and ' for ASCII strings patterns.": "Введите шестнадцатеричный шаблон в формате: 1a 2b \"foo\" 3c. Для строк в Unicode используйте кавычки \", для строк в ASCII — кавычки '.",
       "#System Directory": "Системная папка",
       "#DOS System Directory": "Путь DOS к системной папке",
@@ -10093,7 +10304,7 @@
       "#Rename key \"%s\" to": "Перейменувати розділ «%s» на",
       "#Rename value \"%s\" to": "Перейменувати параметр «%s» на",
       "#Copy": "Копіювати",
-      "#This operation has no sense. All selected files and directories have the same target name (they would ovewrite one another).": "Ця операція не має сенсу. Усі вибрані файли та папки мають однакову назву призначення (вони перезапишуть один одного).",
+      "#This operation has no sense. All selected files and directories have the same target name (they would overwrite one another).": "Ця операція не має сенсу. Усі вибрані файли та папки мають однакову назву призначення (вони перезапишуть один одного).",
       "#Unable to open registry key \"%ls\\\\%ls\". ": "Не вдалося відкрити розділ реєстру «%ls\\\\%ls». ",
       "#Unable to access registry key \"%ls\\\\%ls\". ": "Не вдалося отримати доступ до розділу реєстру «%ls\\\\%ls». ",
       "#Can't copy key or value to itself.": "Неможливо скопіювати розділ або параметр у самого себе.",
@@ -10125,7 +10336,7 @@
       "#&Search in Windows Registry...": "&Шукати в реєстрі Windows...",
       "#Browse, view, and modify Windows Registry.": "Навігація реєстром Windows, перегляд і редагування його вмісту.",
       "#String is not valid hexadecimal pattern.": "Рядок не є допустимим шістнадцятковим шаблоном.",
-      "#Enter string, decimal number or hexadecimal number prefiixed by 0x. Empty string matches all entries.": "Введіть рядок, десяткове число або шістнадцяткове число з префіксом 0x. Порожній рядок відповідає всім записам.",
+      "#Enter string, decimal number or hexadecimal number prefixed by 0x. Empty string matches all entries.": "Введіть рядок, десяткове число або шістнадцяткове число з префіксом 0x. Порожній рядок відповідає всім записам.",
       "#Enter hexadecimal pattern in format: 1a 2b \"foo\" 3c. Use \" for unicode and ' for ASCII strings patterns.": "Введіть шістнадцятковий шаблон у форматі: 1a 2b \"foo\" 3c. Використовуйте \" для шаблонів рядків Unicode та ' для шаблонів рядків ASCII.",
       "#Ra&w Edit...": "&Редагувати у вихідному форматі...",
       "#Windows Directory": "Папка Windows",
@@ -10435,13 +10646,16 @@
       "Another access key: the first one was used twice in its dialog.",
       "Written by hand (Claude): one term for one thing after the review.",
       "Shorter texts that fit the closed lists and their windows."
-    ]
+    ],
+    "romanian": {
+      "IDS_READ_ONLY_REWRITE": "Fișierul %s este doar în citire. Îl suprascrieți oricum?"
+    }
   },
   "peviewer": {
     "chinesesimplified": {
       "#Portable Executable Viewer": "可移植可执行文件查看器",
       "#Portable Executable Viewer Configuration": "PE 文件查看器配置",
-      "#Exception has occured.\\n\\nViewed file: %s\\n\\nIf you think that viewed file is not corrupted, please attach this file to an issue at github.com/tandemcommander/tandemcommander/issues.\\nWe will reproduce and fix the viewer bug. Thanks for cooperation!": "发生异常。\\n\\n正在查看的文件: %s\\n\\n如果您认为该文件没有损坏，请在 github.com/tandemcommander/tandemcommander/issues 提交问题并附上此文件。\\n我们将重现并修复此查看器故障。感谢您的合作！",
+      "#Exception has occurred.\\n\\nViewed file: %s\\n\\nIf you think that viewed file is not corrupted, please attach this file to an issue at github.com/tandemcommander/tandemcommander/issues.\\nWe will reproduce and fix the viewer bug. Thanks for cooperation!": "发生异常。\\n\\n正在查看的文件: %s\\n\\n如果您认为该文件没有损坏，请在 github.com/tandemcommander/tandemcommander/issues 提交问题并附上此文件。\\n我们将重现并修复此查看器故障。感谢您的合作！",
       "#Display information about Portable Executable files such as EXE, DLL, etc.": "显示 EXE、DLL 等可移植可执行（PE）文件的信息。",
       "#No Portable Executable section selected in plugin configuration was found.\\nUse menu Options > Plugin Configuration > Portable Executable Viewer\\nin Tandem Commander main window to setup visible sections.": "未找到插件配置中选定的任何 PE 文件部分。\\n请在 Tandem Commander 主窗口中使用“选项 > 插件配置 > PE 文件查看器”菜单\\n设置要显示的部分。"
     },
@@ -10454,17 +10668,39 @@
     "ukrainian": {
       "#Portable Executable Viewer Configuration": "Конфігурація засобу перегляду файлів PE",
       "#Portable Executable Viewer": "Засіб перегляду файлів PE",
-      "#Exception has occured.\\n\\nViewed file: %s\\n\\nIf you think that viewed file is not corrupted, please attach this file to an issue at github.com/tandemcommander/tandemcommander/issues.\\nWe will reproduce and fix the viewer bug. Thanks for cooperation!": "Стався виняток.\\n\\nФайл, що переглядається: %s\\n\\nЯкщо ви вважаєте, що файл не пошкоджений, будь ласка, прикріпіть його до повідомлення про проблему на github.com/tandemcommander/tandemcommander/issues.\\nМи відтворимо та виправимо помилку засобу перегляду. Дякуємо за співпрацю!",
+      "#Exception has occurred.\\n\\nViewed file: %s\\n\\nIf you think that viewed file is not corrupted, please attach this file to an issue at github.com/tandemcommander/tandemcommander/issues.\\nWe will reproduce and fix the viewer bug. Thanks for cooperation!": "Стався виняток.\\n\\nФайл, що переглядається: %s\\n\\nЯкщо ви вважаєте, що файл не пошкоджений, будь ласка, прикріпіть його до повідомлення про проблему на github.com/tandemcommander/tandemcommander/issues.\\nМи відтворимо та виправимо помилку засобу перегляду. Дякуємо за співпрацю!",
       "#Display information about Portable Executable files such as EXE, DLL, etc.": "Відображати інформацію про файли формату PE (Portable Executable), як-от EXE, DLL тощо.",
       "#No Portable Executable section selected in plugin configuration was found.\\nUse menu Options > Plugin Configuration > Portable Executable Viewer\\nin Tandem Commander main window to setup visible sections.": "Не знайдено жодного розділу файлу PE з вибраних у конфігурації плагіна.\\nСкористайтеся меню «Параметри» > «Конфігурація плагіна» > «Засіб перегляду файлів PE»\\nу головному вікні Tandem Commander, щоб налаштувати видимі розділи."
     },
     "russian": {
       "#Portable Executable Viewer Configuration": "Настройка средства просмотра исполняемых файлов (PE)",
-      "#Exception has occured.\\n\\nViewed file: %s\\n\\nIf you think that viewed file is not corrupted, please attach this file to an issue at github.com/tandemcommander/tandemcommander/issues.\\nWe will reproduce and fix the viewer bug. Thanks for cooperation!": "Произошло исключение.\\n\\nПросматриваемый файл: %s\\n\\nЕсли вы считаете, что файл не поврежден, приложите его к сообщению об ошибке на github.com/tandemcommander/tandemcommander/issues.\\nМы воспроизведем и исправим ошибку средства просмотра. Спасибо за сотрудничество!",
+      "#Exception has occurred.\\n\\nViewed file: %s\\n\\nIf you think that viewed file is not corrupted, please attach this file to an issue at github.com/tandemcommander/tandemcommander/issues.\\nWe will reproduce and fix the viewer bug. Thanks for cooperation!": "Произошло исключение.\\n\\nПросматриваемый файл: %s\\n\\nЕсли вы считаете, что файл не поврежден, приложите его к сообщению об ошибке на github.com/tandemcommander/tandemcommander/issues.\\nМы воспроизведем и исправим ошибку средства просмотра. Спасибо за сотрудничество!",
       "#No Portable Executable section selected in plugin configuration was found.\\nUse menu Options > Plugin Configuration > Portable Executable Viewer\\nin Tandem Commander main window to setup visible sections.": "В файле не найдено ни одной секции PE из числа выбранных в настройках модуля.\\nВоспользуйтесь меню \"Параметры - Настройка модуля - Средство просмотра исполняемых файлов (PE)\"\\nв главном окне Tandem Commander для выбора отображаемых секций."
     },
     "french": {
-      "IDS_HIDDEN_SECTIONS": "Aucune section d'exécutable n'a été sélectionnée dans la configuration du module.\\nUtilisez le menu Options > Configuration de module > Visualiseur de fichier exécutable\\ndans la fenêtre principale d'Tandem Commander pour définir les sections visibles."
+      "IDS_HIDDEN_SECTIONS": "Aucune section d'exécutable n'a été sélectionnée dans la configuration du module.\\nUtilisez le menu Options > Configuration de module > Visualiseur de fichier exécutable\\ndans la fenêtre principale d'Tandem Commander pour définir les sections visibles.",
+      "IDS_EXCEPTION": "Une exception s'est produite.\\n\\nFichier visualisé: %s\\n\\nSi vous pensez que le fichier visualisé n'est pas corrompu, veuillez le joindre à un rapport sur github.com/tandemcommander/tandemcommander/issues.\\nNous reproduirons et réparerons le bogue du visualiseur. Merci de votre coopération!"
+    },
+    "czech": {
+      "IDS_EXCEPTION": "Došlo k výjimce.\\n\\nProhlížený soubor: %s\\n\\nPokud si myslíte, že prohlížený soubor není poškozený, prosím přiložte tento soubor k hlášení na github.com/tandemcommander/tandemcommander/issues.\\nChybu prohlížeče zopakujeme a opravíme. Děkujeme za spolupráci!"
+    },
+    "dutch": {
+      "IDS_EXCEPTION": "Uitzondering opgetreden.\\n\\nGeopend bestand: %s\\n\\nAls u er zeker van bent dat dit bestand niet is beschadigd, voeg dit bestand dan a.u.b. toe aan een melding op github.com/tandemcommander/tandemcommander/issues.\\nWij zullen uw probleem reproduceren en het voor u oplossen. Alvast bedankt voor uw medewerking!"
+    },
+    "german": {
+      "IDS_EXCEPTION": "Ausnahmefehler aufgetreten.\\n\\nAngesehene Datei: %s\\n\\nWenn die angezeigte Datei nach Ihrer Meinung nicht defekt ist, fügen Sie die Datei bitte einer Meldung auf github.com/tandemcommander/tandemcommander/issues bei.\\nWir werden den Fehler im Betrachter beseitigen. Vielen Dank für die Kooperation!"
+    },
+    "hungarian": {
+      "IDS_EXCEPTION": "Kivétel lépett fel.\\n\\nNézett fájl: %s\\n\\nHa biztos, hogy a megnézett fájl nem sérült, csatolja a fájlt egy hibajelentéshez itt: github.com/tandemcommander/tandemcommander/issues.\\nÚjra előidézzük és kijavítjuk a hibát. Köszönjük az együttműködését!"
+    },
+    "romanian": {
+      "IDS_EXCEPTION": "A apărut o excepție.\\n\\nFișierul vizualizat: %s\\n\\nDacă considerați că fișierul vizualizat nu este corupt, vă rugăm atașați acest fișier la un raport pe github.com/tandemcommander/tandemcommander/issues.\\nVom reface și fixa defectul vizualizatorului. Mulțumiri pentru cooperare!"
+    },
+    "slovak": {
+      "IDS_EXCEPTION": "Vyskytla sa výnimka.\\n\\nPrehliadaný súbor: %s\\n\\nAk si myslíte, že prehliadaný súbor nie je poškodený, prosím priložte tento súbor k hláseniu na github.com/tandemcommander/tandemcommander/issues.\\nMy preveríme a opravíme chybu prehliadača. Ďakujeme za spoluprácu!"
+    },
+    "spanish": {
+      "IDS_EXCEPTION": "Ha sucedido una excepción.\\n\\nFichero visto: %s\\n\\nSi cree que el fichero visto no está corrupto, adjunte este fichero a un informe en github.com/tandemcommander/tandemcommander/issues.\\nLo reproduciremos y corregiremos el fallo. ¡Gracias por su cooperación!"
     }
   },
   "dbviewer": {
@@ -10616,7 +10852,8 @@
     },
     "_feature_549": [
       "Corrected after an independent review (codex): the inherited text was wrong or unclear.",
-      "Corrected after an independent review (codex): the machine text was wrong or used another term."
+      "Corrected after an independent review (codex): the machine text was wrong or used another term.",
+      "Shorter texts that fit the closed lists and their windows."
     ],
     "ukrainian": {
       "#This file is a part of a multipart archive. Multipart GZip archives are not supported.": "Цей файл є частиною багатотомного архіву. Багатотомні архіви GZip не підтримуються.",
@@ -10635,6 +10872,30 @@
       "#Internal error in TAR plugin, please report it at github.com/tandemcommander/tandemcommander/issues.": "Внутренняя ошибка модуля TAR. Пожалуйста, сообщите о ней по адресу github.com/tandemcommander/tandemcommander/issues.",
       "#Error seeking in archive file: ": "Ошибка позиционирования в файле архива: ",
       "#Browse and extract Unix archives.": "Просмотр и распаковка архивов Unix."
+    },
+    "czech": {
+      "IDS_ERR_INTERNAL": "Interní chyba v pluginu TAR, nahlaste ji prosím na github.com/tandemcommander/tandemcommander/issues."
+    },
+    "dutch": {
+      "IDS_ERR_INTERNAL": "Interne fout in TAR plugin, meld dit aub op github.com/tandemcommander/tandemcommander/issues."
+    },
+    "french": {
+      "IDS_ERR_INTERNAL": "Erreur interne dans le module TAR, veuillez la signaler sur github.com/tandemcommander/tandemcommander/issues."
+    },
+    "german": {
+      "IDS_ERR_INTERNAL": "Interner Fehler im TAR-Plugin, bitte melden Sie ihn auf github.com/tandemcommander/tandemcommander/issues."
+    },
+    "hungarian": {
+      "IDS_ERR_INTERNAL": "Belső hiba a TAR pluginban, jelentse itt: github.com/tandemcommander/tandemcommander/issues."
+    },
+    "romanian": {
+      "IDS_ERR_INTERNAL": "Eroare internă în plugin-ul TAR, vă rugăm raportați eroarea pe github.com/tandemcommander/tandemcommander/issues."
+    },
+    "slovak": {
+      "IDS_ERR_INTERNAL": "Interná chyba v plugine TAR, nahláste ju prosím na github.com/tandemcommander/tandemcommander/issues."
+    },
+    "spanish": {
+      "IDS_ERR_INTERNAL": "Error interno en plugin TAR; por favor, notifíquelo en github.com/tandemcommander/tandemcommander/issues."
     }
   }
 }

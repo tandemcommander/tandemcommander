@@ -128,7 +128,7 @@ COMMENT,"Versión en español"
 11151,1,"Entero"
 
 [STRINGTABLE 4]
-11152,1,"Desconocoido"
+11152,1,"Desconocido"
 11153,1,"Doble"
 11154,1,"Tiempo"
 11155,1,"AutoIncremento"
@@ -183,7 +183,7 @@ COMMENT,"Versión en español"
 11231,1,"&Ir al registro...\tG"
 
 [STRINGTABLE 9]
-11232,1,"&Camposs...\tI"
+11232,1,"&Campos...\tI"
 11233,1,"&Pantalla completa\tF11"
 
 [STRINGTABLE 10]
@@ -207,7 +207,7 @@ COMMENT,"Versión en español"
 11500,1,"Copiar\tCtrl+C"
 11501,1,"Abrir\tCtrl+O"
 11502,1,"Buscar\tCtrl+F"
-11503,1,"Propierdades\tCtrl+F1"
+11503,1,"Propiedades\tCtrl+F1"
 
 [STRINGTABLE 14]
 11504,1,"Pantalla completa\tF11"

@@ -221,6 +221,9 @@ Each is one line of a longer story; the number is the feature whose entry in
   DeepL drifts to the informal register for de/fr/nl/es — pin in
   `translations/ui-overrides.json`. `PackErrorHandler` shows ids >= 11101 as
   questions.
+- Every text fits its place in all 11 languages: `translate.merge` / `relayout` print what "does not fit" (shorten it or give the dialog
+  room); a text the code writes into a control at run time needs its row in `tools/translate/runtime_texts.tsv`, else
+  `tools/test_translate_fit.py` fails (549).
 
 ## Working method
 

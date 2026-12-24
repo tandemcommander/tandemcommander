@@ -153,7 +153,7 @@ STRINGTABLE
  IDS_QUICKRENAMEFILEERR, "Unable to rename file on FTP server.\n\nName: %s\nRename to: %s\n"
  IDS_QUICKRENAMEFILEERRSUF1, "Error: Source file is locked by another operation."
  IDS_QUICKRENAMEFILEERRSUF2, "Error: Target file is locked by another operation."
- IDS_ERRINPROXYSCRIPT, "Error has occured while processing proxy server script.\n\nError: %s"
+ IDS_ERRINPROXYSCRIPT, "Error has occurred while processing proxy server script.\n\nError: %s"
  IDS_PROXYSRVADREMPTY, "Proxy server address is empty."
  IDS_PROXYOPENCONERROR, "Proxy server is not able to open connection to FTP server ""%s"" (port: %d).\n\nError: %%s"
  IDS_PROXYSENDREQERROR, "Unable to send request to proxy server.\n\nError: %%s"
@@ -813,7 +813,7 @@ STRINGTABLE
  IDS_PRXSCRERR_UNKNOWNVAR, "Script contains unknown variable."
  IDS_PRXSCRERR_HOSTVARSONLY, "You can use only $(ProxyHost) or $(Host) variables here."
  IDS_PRXSCRERR_INVPORT, "You can set port only as number or as $(ProxyPort) or $(Port) variable."
- IDS_PRXSCRERR_3XXONFIRSTLINE, "You cannot use ""3xx:"" condition for the first command, some preceeding command (typically ""USER"") is neccessary."
+ IDS_PRXSCRERR_3XXONFIRSTLINE, "You cannot use ""3xx:"" condition for the first command, some preceding command (typically ""USER"") is necessary."
  IDS_PRXSCRERR_NONECMDS, "Proxy script must contain at least one command."
 
  IDS_EDITPROXYSRVTITLE, "Edit Proxy Server"
@@ -847,7 +847,7 @@ STRINGTABLE
  IDS_PROXYERROPENACTDATA, "Unable to connect to proxy server or proxy server rejects opening of active data connection."
  IDS_PROXYERRUNABLETOCON2, "Unable to connect to proxy server, error: %s"
  IDS_PROXYERRNOAUTHUNSUP, "Proxy server rejects anonymous users, please add your username and password to proxy server definition."
- IDS_PROXYERRUSERPASSAUTHUNSUP, "Proxy server does not support username+password authentification, please try anonymous access (clear username and password in proxy server definition)."
+ IDS_PROXYERRUSERPASSAUTHUNSUP, "Proxy server does not support username+password authentication, please try anonymous access (clear username and password in proxy server definition)."
  IDS_PROXYERRUSERPASSFAIL, "Proxy server rejects your username and password."
  IDS_PROXYERRLISTENUNSUP, "Proxy server does not support opening of active data connection."
 
@@ -869,7 +869,7 @@ STRINGTABLE
  IDS_PROXYERRADRTYPEUNSUP, "Address type not supported."
 
  IDS_HTTPNEEDPASSIVETRMODE, "Type of your default proxy server is HTTP 1.1. It supports only passive transfer mode. Please change your default transfer mode to passive (or change your default proxy server)."
- IDS_HTTPNEEDPASSIVETRMODE2, "You are connecting to FTP server through proxy server. Type of this proxy server is HTTP 1.1. It supports only passive transfer mode. Please change transfer mode to passive (click Advaced button, see Use passive transfer mode checkbox)."
+ IDS_HTTPNEEDPASSIVETRMODE2, "You are connecting to FTP server through proxy server. Type of this proxy server is HTTP 1.1. It supports only passive transfer mode. Please change transfer mode to passive (click Advanced button, see Use passive transfer mode checkbox)."
  
  IDS_HINTLISTHIDDENFILES, "If you always want to list hidden files and directories on this FTP server, go to menu Plugins/FTP Client/Connect to FTP Server, find this server in bookmarks, click Advanced button, and set Command for listing to ""LIST -a""."
  IDS_DONOTSHOWHINTLISTHF, "&Do not show this hint next time\thow to revert\tYou can change this option later on Confirmations page in FTP Configuration"

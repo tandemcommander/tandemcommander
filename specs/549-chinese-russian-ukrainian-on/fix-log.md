@@ -137,7 +137,7 @@ missing printer of the Sandbox. NOT DRIVEN there and on the host: the four plug-
 
 | # | Finding | What was done |
 |---|---|---|
-| 1 MUST (5) | Texts were cut at 125 % (1 to 8 a language, 8 in English): layout and probe measured 100, 150 and 200 % only (the layout also 125 %) | `fit.DPIS` and `layout549.py` measure every scaling of Windows: 100, 125, 150, 175, 200, 225, 250, 300, 350 % |
+| 1 MUST (5) | Texts were cut at 125 % (1 to 8 a language, 8 in English): layout and probe measured 100, 150 and 200 % only (the layout also 125 %) | `fit.DPIS` and `layout549.py` measure every step of scaling Windows offers from 100 to 350 %: 100, 125, 150, 175, 200, 225, 250, 300, 350 % |
 | 2 MUST (6) | At 175 % the letters are relatively 3.5 to 5.4 % wider than at 100 %: hundreds of cut labels a language (Russian 451, Ukrainian 520); 225 % less so | the same; the layout solved all but 75 texts, those got a shorter wording. English 10 -> 0: more room in seven dialogs, one shorter text (*Drives*). A page of the settings may be used up to one unit from its edge |
 | 3 MUST (4) | With 21, 31, 101 five Russian and four Ukrainian sentences said "this file" | the second half of these sentences names no number; the limit stands in `contracts/plural-rule.md` |
 | 4 SHOULD (4) | `translate.merge` / `relayout` did not say which texts do not fit | both print them with dialog, control, needed and present width; 0 now (test `test_what_does_not_fit_is_reported`) |
@@ -149,3 +149,30 @@ Found on the way: the closed lists at the new scalings (14 texts) and three FTP,
 ran `rm -rf /tmp/*.py`, which deleted the `.py` files directly in the maintainer's `%TEMP%` (see the closing report).
 Measured after: `layout549.py` 0 for 11 languages, English and Chinese in SimSun at nine scalings; `lists549.py` 0; relayout "does not fit" 0; `buffers549.py` 0 over;
 `dialogs549.py` nothing lost, outside, covered or out of order; `build.cmd full` and `build.cmd full release`: BUILD SUCCEEDED.
+
+### Round 2 (2026-12-24, at dc7545787, reject: 1 MUST)
+
+| # | Finding | What was done |
+|---|---|---|
+| M1 MUST (5) | A text the program writes into a control at run time was not measured: "Копирование" and "Перемещение" in the progress window, "защищено ..." under a password, the notes of the settings import were cut | `tools/translate/runtime_texts.tsv` names the controls and their texts (about 100 rows, `runtime_texts.py` explains the form); the layout and `layout549.py` measure them like the text of the resource, 189 texts a language. A test compares the table with the calls of the sources: a new `SetDlgItemText(..., IDC_X, LoadStr(IDS_Y))` without a row fails it |
+| S1 SHOULD (4) | Texts named what does not exist any more: an official support forum in the Help menu, WinSCP, an e-mail address for reports | the command says "report an issue on GitHub", the others name the issues page (all eight older languages) |
+| S2 SHOULD (3) | Stray quotation marks and brackets | corrected |
+| S3 SHOULD (4) | Names of variables and key words were translated (12455-12458, `lower`, `upper`, `mixed`, `stripdia`, `target_dir`) | the names of the program are back |
+| S4, S5 SHOULD (3) | Two words for hot paths in one language; line ends lost in the comments of the Hungarian self-extractor settings | one word a language; the line ends are back |
+| N1-N4 NOTE | "every scaling" | the papers say: every step Windows offers from 100 to 350 % |
+
+Negative control of M1: the new `layout549.py` on the tree of dc7545787 finds about 120 texts in ten languages, among them all of the reviewer's; on the tree now 0.
+The table without the row of the *Pause* button: the test fails and names it.
+
+Found on the way and corrected (the maintainer's decision: defects of texts of every shipped language, whatever the severity):
+
+- **Spelling**: `probe/spell549.py` (public Hunspell dictionaries) and a search for words one letter away from a frequent one: about 830 texts of the eight older
+  languages ("srveur", "Comfirnar", "beeindigd", "fișiercând", "Vereichnis"). Russian, Ukrainian and Chinese: none. Each correction of a short text was compared
+  with the English one; that found two texts that said the opposite: the Spanish "at least 1 GB" for "at most 1 GB", and "Move Down" of the Dutch menu, which the first correction
+  had made "Move Up".
+- **English**: 13 misspelled words in 17 texts ("occured", "tranfers", "neccessary", "Advaced"); the pins that name a text by its English were renamed with them.
+  Three controls of the FTP Client dialogs got more room.
+- "Tandem Commander Project" as the name of the program (Dutch, French, Hungarian, Spanish), a German sentence in a Dutch text, an English one in a German text.
+
+Measured after: `layout549.py` 0 for 11 languages, English and Chinese in SimSun; `lists549.py` 0; relayout "does not fit" 0; `buffers549.py` 789 calls, 0 over; `dialogs549.py` as
+before; `test_translate_{fit,accel_zh,match}.py` OK; `build.cmd full` and `build.cmd full release`: BUILD SUCCEEDED, 264 modules, menu check 0.

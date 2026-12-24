@@ -10,7 +10,7 @@ WEB,"www.tandemcommander.org"
 COMMENT,"Slovenská verzia"
 
 [DIALOG 8501]
-346,154,1,"Prehliadač spustitelných súborov - Konfigurácia"
+346,154,1,"Prehliadač spustiteľných súborov - Konfigurácia"
 1300,7,7,64,8,1,"Do&stupné sekcie:"
 8700,7,17,105,130,1,""
 8702,119,17,50,14,1,"&Pridať ->"
@@ -27,10 +27,10 @@ COMMENT,"Slovenská verzia"
 1016,1,"O plugine"
 
 [STRINGTABLE 1]
-10100,1,"Prehliadač spustitelných súborov"
+10100,1,"Prehliadač spustiteľných súborov"
 10101,1,"Nie je možné otvoriť súbor %s."
 10102,1,"Vytvorenie dočasného súboru zlyhalo."
-10103,1,"Vyskytla sa výnimka.\n\nPrehliadaný súbor: %s\n\nAk si myslíte, že prehliadaný súbor nie je poškodený, prosím pošlite tento súbor na www.tandemcommander.org.\nMy preveríme a opravíme chybu prehliadača. Ďakujeme za spoluprácu!"
+10103,1,"Vyskytla sa výnimka.\n\nPrehliadaný súbor: %s\n\nAk si myslíte, že prehliadaný súbor nie je poškodený, prosím priložte tento súbor k hláseniu na github.com/tandemcommander/tandemcommander/issues.\nMy preveríme a opravíme chybu prehliadača. Ďakujeme za spoluprácu!"
 10104,1,"Zobrazí informácie o prenosných spustiteľných súboroch, napr.: EXE, DLL, atď."
 
 [STRINGTABLE 2]

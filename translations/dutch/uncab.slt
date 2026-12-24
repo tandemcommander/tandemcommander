@@ -31,7 +31,7 @@ COMMENT,"Nederlandse versie"
 302,36,23,312,20,1,"Bestand kan niet uitgepakt worden omdat het gecontinueerd wordt vanaf het vorige volume. Om het bestand uit te pakken moet je beginnen met het volume waar het bestand begint."
 105,36,44,183,12,1,"&Toon dit bericht niet in het vervolg."
 108,91,63,50,14,1,"&Overslaan"
-109,151,63,52,14,1,"&Alles oveslaan"
+109,151,63,55,14,1,"&Alles overslaan"
 2,211,63,50,14,1,"Annuleren"
 
 [DIALOG 106]
@@ -90,7 +90,7 @@ COMMENT,"Nederlandse versie"
 [STRINGTABLE 3]
 1040,1,"Plaats disk met cabinet volume nummer %d of zoek het juiste cabinet bestand op de disk.\n\nDruk op OK indien gereed."
 1041,1,"Fout"
-1042,1,"Bladderen en CAB archieven uitpakken."
+1042,1,"Bladeren en CAB archieven uitpakken."
 1043,1,"Omtrent plugin"
 1044,1,"Het cabinet bestand benoemt het volgende volume of de volgende disk met een pad in plaats van een gewone naam. Het cabinet bestand is geweigerd."
 

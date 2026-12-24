@@ -5,7 +5,8 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from translate import fit  # noqa: E402
+from translate import fit, runtime_texts  # noqa: E402
+from translate.config import load_enabled_modules  # noqa: E402
 from translate.slt import Row, Section  # noqa: E402
 
 FACE = ("MS Shell Dlg",)
@@ -184,6 +185,76 @@ class Fit(unittest.TestCase):
                                            "SalGUI->AttachButton(HWindow, IDB_X, BTF_MORE | BTF_CHECKBOX);\n", encoding="utf-8")
             self.assertEqual([k.arrow > 0 for k in fit.load_kinds(p)[10]], [True, True, False])
         self.assertGreater(fit.need_width("Поиск", "push", FACE, 16), fit.need_width("Поиск", "push", FACE))
+
+    def test_a_text_written_at_run_time_gets_its_room(self):
+        def width(runtime):
+            s = Section(kind="DIALOG", number=1, rows=[Row(numbers=[200, 60, 1], text="T"), Row(numbers=[9, 5, 5, 40, 12, 1], text="Пауза")])
+            kinds = fit.Controls([K("push")])
+            kinds.runtime, kinds.names = runtime, {"IDS_RESUME": 77}
+            changed, short = fit.fit_dialog(s, {1: kinds}, "russian", {77: "Продолжить операцию"})
+            self.assertEqual(short, [])
+            return s.rows[1].numbers[3]
+        self.assertEqual(width({}), 40)
+        self.assertGreater(width({9: [((("IDS_RESUME", ()),), "")]}), 60)
+
+
+class RuntimeTexts(unittest.TestCase):
+    """The table of the texts the program writes into its dialogs (tools/translate/runtime_texts.tsv)."""
+
+    def text(self, source, own="", **strings):
+        return [runtime_texts.make(a, strings.__getitem__, own) for a in runtime_texts._parse(source)]
+
+    def test_the_language_of_the_table(self):
+        self.assertEqual(self.text('IDS_A | IDS_B + "\\n" + IDS_A', IDS_A="one", IDS_B="two"), ["one", "two\none"])
+        self.assertEqual(self.text('@("FTP Client")', "Show %s in 100%%"), ["Show FTP Client in 100%"])
+        self.assertEqual(self.text('IDS_COPY(IDS_N("9999"))', IDS_COPY="Copy %s to", IDS_N="{!}%d file{s|0||1|s}"), ["Copy 9999 files to"])
+        self.assertEqual(self.text('IDS_N("9")', IDS_N="{!}%d файл{ов|0||1|а|4|ов}"), ["9 файлов"])
+        for bad in ('IDS_A IDS_B', 'IDS_A("x"', 'FOO', 'IDS_A |'):
+            with self.subTest(bad=bad), self.assertRaises((ValueError, IndexError)):
+                runtime_texts._parse(bad)
+
+    def test_the_names_of_the_table_exist(self):
+        modules = {m.name: m for m in load_enabled_modules()}
+        for line in runtime_texts.TABLE.read_text(encoding="utf-8").splitlines():
+            if line.strip() and not line.startswith("#"):
+                self.assertIn(line.split("\t")[0], modules)
+        for name, m in modules.items():
+            known = runtime_texts.symbols(m.rh_path.parent)
+            for e in runtime_texts.entries(name):
+                with self.subTest(module=name, control=e.control):
+                    self.assertTrue(e.dialog == "*" or e.dialog in known, e.dialog)
+                    self.assertIn(e.control, known)
+                    self.assertTrue(e.texts or e.note, "left out without a reason")
+                    self.assertLessEqual(names(e.texts), known.keys())
+
+    def test_every_written_text_is_in_the_table(self):
+        """SetDlgItemText(dlg, IDC_X, LoadStr(IDS_Y)): somebody has to look whether IDS_Y has its room."""
+        missing = []
+        for m in load_enabled_modules():
+            lang = m.rh_path.parent
+            table = {}
+            for e in runtime_texts.entries(m.name):
+                table.setdefault(e.control, set()).update(names(e.texts) if e.texts else {"*"})
+            for control, text in sorted(runtime_texts.written(lang.parent, m.name != "salamand")):
+                if not table.get(control, set()) & {text, "*"}:
+                    missing.append(f"{m.name}: {control} <- {text}")
+        self.assertEqual(missing, [], "add a row to tools/translate/runtime_texts.tsv")
+
+    def test_a_new_call_is_found(self):
+        with tempfile.TemporaryDirectory() as t:
+            (Path(t) / "a.cpp").write_text('SetDlgItemTextU8(HWindow, IDC_A, LoadStrU8(IDS_A)); // SetDlgItemText(h, IDC_B, LoadStr(IDS_B));\n'
+                                           'SetWindowTextU8(GetDlgItem(HWindow, IDC_C),\n  on ? LoadStrU8(IDS_C) : LoadStrU8(IDS_D));\n'
+                                           'SetDlgItemTextU8(HWindow, IDC_E, name);\n', encoding="utf-8")
+            self.assertEqual(runtime_texts.written(Path(t), True), {("IDC_A", "IDS_A"), ("IDC_C", "IDS_C"), ("IDC_C", "IDS_D")})
+
+
+def names(parts):
+    """The strings of the alternatives of a row, without @."""
+    out = set()
+    for p in parts:
+        if isinstance(p, tuple):
+            out |= ({p[0]} - {"@"} if p and isinstance(p[0], str) and p[0].startswith(("IDS_", "@")) else set()) | names(p)
+    return out
 
 
 if __name__ == "__main__":

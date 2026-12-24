@@ -14,7 +14,9 @@ Outcome: closed
 - `tools/translate/rebrand.py`: the word before the name follows it - "de Tandem Commander" (47 French texts said "d'Tandem Commander"), "a Tandem Commander"
   (68 Hungarian texts said "az").
 - One English text is shorter: "(may need manual refresh)" on the *Drives* page.
-- Romanian texts have their diacritics; typing errors in Romanian, French, Hungarian, German and Spanish are corrected.
+- A text the program writes into a dialog while it runs has its room, too: `tools/translate/runtime_texts.tsv` names them, a test finds a new one.
+- Romanian texts have their diacritics; about 830 texts of the eight older languages with typing errors are corrected, and 17 English ones.
+- The Help menu of these languages says what the command does (report an issue on GitHub); it still named an official forum.
 
 ### Where the texts come from (7,658 a language)
 
@@ -42,11 +44,12 @@ opinions were compared (the decision says "where possible").
 |---|---|---|
 | texts without a translation: Chinese / Russian / Ukrainian | 1,369 / 1,369 / 1,394 | 0 / 0 / 0 |
 | old translations of another meaning (string slots used again) | 29 | 0 |
-| `probe/layout549.py`, texts that do not fit (257 dialogs, 3,002 controls; before: 100, 150 and 200 %, after: every scaling of Windows from 100 to 350 %): Russian / Ukrainian / Chinese in SimSun | 404 / 473 / 96 | 0 |
+| `probe/layout549.py`, texts that do not fit (257 dialogs, 3,002 controls; before: 100, 150 and 200 %, after: every step Windows offers from 100 to 350 %): Russian / Ukrainian / Chinese in SimSun | 404 / 473 / 96 | 0 |
 | the same: cs / de / fr / nl / hu / ro / sk / es | 151 / 218 / 296 / 190 / 94 / 181 / 182 / 183 | 0 |
 | English texts that do not fit at 125 % or 175 % | 10 | 0 |
 | `probe/lists549.py`, texts of 63 closed lists, 11 languages | 147 found by its first, smaller version | 0 |
 | names of the program translated in Spanish, French, Romanian, ... (variables / FTP commands) | 10 / 47 | 0 |
+| texts the program writes at run time (189 a language) that do not fit, ten languages together | about 120 | 0 |
 | `probe/buffers549.py`, 789 calls with a fixed buffer | 3 cut, 1 crash | 0 |
 | `probe/dialogs549.py`, the eight languages against the start | - | 0 lost, outside, covered, out of order (its one ROW a language is dialog 410, moved on purpose) |
 | `probe/run549.ps1`, 239 windows of the program and 21 plug-ins, 11 languages, light and dark, 150 % | 52 cut texts in the first Ukrainian walk, 44 in Czech | 0 cut, 0 lost letters; the rows that say FAIL are explained in `fix-log.md` |
@@ -80,6 +83,10 @@ attempts and ten review rounds are a decision about the procedure; no limit was 
 - One line added to `manual-checks-owed-before-the-next-release`: access keys on a Russian / Ukrainian keyboard, a Chinese input method, a Chinese Windows (SimSun), a real
   scaling of 150 % / 200 %, the opinion of a native speaker.
 - The CHANGELOG entry above.
+
+- Look at `%TEMP%`: a reviewer of this run deleted the `*.py` files that lay directly in it (`rm -rf /tmp/*.py`, against the rules). By the names seen earlier that day these may be
+  `e_common.py`, `ed.py`, `ed524.py`, `lib542.py` - working files of older runs.
+- `D:\rev549b` (476 MB, the working copies of the second reviewer) was not removed, the permission guard refused the command. It can be deleted.
 
 ## Findings fixed on the way
 

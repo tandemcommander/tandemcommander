@@ -1687,7 +1687,7 @@ STRINGTABLE
  IDS_DONTSHOWAGAIN2, "&Don't show this message again"
 
  IDS_HOTKEY_PLUGIN_CONFLICT, "Currently assigned to: %s"
- IDS_HOTKEY_SAL_CONFLICT, "This shortcuts belongs to Tandem Commander. Please, choose another one."
+ IDS_HOTKEY_SAL_CONFLICT, "This shortcut belongs to Tandem Commander. Please, choose another one."
 
  IDS_FINDIGNORE_RESET, "Are you sure you want to set paths to default values?"
 

@@ -726,7 +726,7 @@ STRINGTABLE
   IDS_PRINT_SETUPFAILED, "Print setup dialog failed."
   IDS_PRINTING, "Printing..."
   IDS_PRINTING_FAILED,  "Printing failed.\n%s"
-  IDS_UNKNOWN_ERROR,    "An unknown error occured.\n"
+  IDS_UNKNOWN_ERROR,    "An unknown error occurred.\n"
   IDS_CHECK_EVENTLOG,   "Please check Event Viewer to see the exact error message."
   // The following 2 strings are concatenated together
   IDS_EXCEPT_INFO1,     "An exception in PictView has occurred, please inform the authors!\nIf you were working with some image file when the exception occurred,\n"

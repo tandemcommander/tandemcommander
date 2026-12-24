@@ -190,7 +190,7 @@ STRINGTABLE
   IDS_FILENOTFOUND, "File not found."
   IDS_ALLFILES, "All Files (*.*)"
   IDS_NOTFOUND, "File not found."
-  IDS_BADMSGBOXTYPE, """I Agree + I Disagree"" buttons can be used only with conjuction with ""Long Message"" message box type."
+  IDS_BADMSGBOXTYPE, """I Agree + I Disagree"" buttons can be used only in conjunction with ""Long Message"" message box type."
   IDS_LOTFILES, "You are going to create ZIP archive containing more than 65535 entries. Such archive is not compatible with original ZIP format and some archivers may not be able to unpack it.\n\nDo you want to continue?"
   IDS_LOTFILESSFX, "Cannot create self-extracting ZIP archive containing more than 65535 entries."
   IDS_BADAES, "File is encrypted with unknown AES version."

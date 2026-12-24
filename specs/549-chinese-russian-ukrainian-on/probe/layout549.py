@@ -5,7 +5,8 @@
 For each dialog of each module (tandemcommander + plug-ins) the font of the dialog is made at each display scaling, the
 units are computed as Windows does, and each text is compared with its control: one line against the width, a text that
 may wrap against the height it needs (DrawText). OVERLAP: two controls that touch each other here and not in English.
-A finding is counted once per control, with the worst scaling. A control parked outside its window (FTP keeps some that
+The texts the program writes into a control at run time (tools/translate/runtime_texts.tsv) are measured the same way,
+with the strings of the same module; kind RUN:... A finding is counted once per control, with the worst scaling. A control parked outside its window (FTP keeps some that
 nobody sees) is left out; a button the program draws with an arrow (CButton) needs 14 pixels more.
 """
 import ctypes, glob, json, os, struct, sys
@@ -24,6 +25,7 @@ g.CreateFontW.restype = g.CreateCompatibleDC.restype = P
 g.SelectObject.argtypes = [P, P]; g.SelectObject.restype = P
 g.GetTextExtentPoint32W.argtypes = [P, ctypes.c_wchar_p, ctypes.c_int, P]
 g.GetTextMetricsW.argtypes = [P, P]
+u.LoadStringW.argtypes = [P, ctypes.c_uint, ctypes.c_wchar_p, ctypes.c_int]
 u.DrawTextW.argtypes = [P, ctypes.c_wchar_p, ctypes.c_int, P, ctypes.c_uint]
 dc = g.CreateCompatibleDC(None)
 A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'
@@ -109,10 +111,40 @@ def arrow_ids(module):
     return {ids[s] for s in fit.arrow_buttons(src) if s in ids}
 
 
+def written(module, path, dialog, ctl):
+    """The controls of a dialog with the texts of the program, one list per alternative: [(ctl, text for text)]"""
+    sys.path.insert(0, os.path.join(REPO, 'tools'))
+    from pathlib import Path
+    from translate import runtime_texts as rt
+    lang = Path(REPO) / 'src/lang' if module == 'salamand' else Path(REPO) / 'src/plugins' / module / 'lang'
+    if not rt.entries(module):
+        return []
+    table, ids = rt.for_dialog(module, lang, dialog), rt.symbols(lang)
+    if not any(c[0] in table for c in ctl):
+        return []
+    m = k.LoadLibraryExW(path, None, 2)
+
+    def string(name):
+        buf = ctypes.create_unicode_buffer(4096)
+        if not u.LoadStringW(m, ids[name], buf, 4096):
+            raise SystemExit('no string %s in %s' % (name, path))
+        return buf.value
+    out = []
+    for n in range(max(len(v) for v in table.values())):
+        row = []
+        for c in ctl:
+            v = table.get(c[0], [])
+            row.append((*c[:7], '') if n >= len(v) else
+                       (*c[:2], c[2] | 0x10000000, *c[3:5], 10000 if v[n][1] == 'edge' else c[5], c[6], rt.make(v[n][0], string, c[7])))
+        out.append(row)
+    k.FreeLibrary(m)
+    return out
+
+
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), *['..'] * 3))
 
 
-def judge(d, dpis, face_over, arrows=()):
+def judge(d, dpis, face_over, arrows=(), written_now=False):
     title, face, pt, weight, cx, cy, ctl = d
     bad = {}
     for dpi in dpis:
@@ -124,7 +156,9 @@ def judge(d, dpis, face_over, arrows=()):
             if not t.strip() or not st & 0x10000000 or x >= cx:
                 continue
             W, H = X(x + a) - X(x), Y(y + b) - Y(y)
-            c = cls if isinstance(cls, int) else {'BUTTON': 0x80, 'STATIC': 0x82}.get(cls.upper(), 0)
+            c = cls if isinstance(cls, int) else {'BUTTON': 0x80, 'STATIC': 0x82, 'EDIT': 0x81}.get(cls.upper(), 0)
+            if a == 10000:  # the code gives it the room to the right side of the dialog
+                W = X(cx - 4) - X(x)
             kind = need = have = None
             if c == 0x82:
                 ty = st & 0x1F
@@ -139,6 +173,10 @@ def judge(d, dpis, face_over, arrows=()):
                     mw, mh = draw(t, W, 0x20 | np)
                     if mw > W:
                         kind, need, have = 'WIDE', mw, W
+            elif c == 0x81 and written_now and not st & 4:
+                mw, pad = draw(t, W, 0x20 | 0x800)[0], int(10 * sc)
+                if mw + pad > W:
+                    kind, need, have = 'WIDE', mw + pad, W
             elif c == 0x80:
                 ty = st & 0xF
                 if ty in (0, 1):
@@ -191,7 +229,7 @@ if __name__ == '__main__':
     mods = [os.path.join(root, 'lang')] + sorted(glob.glob(os.path.join(root, 'plugins', '*', 'lang')))
     for l in langs:
         res[l] = []
-        nd = nc = 0
+        nd = nc = nr = 0
         for m in mods:
             f, en = os.path.join(m, l), os.path.join(m, 'english.slg')
             if not os.path.exists(f):
@@ -204,6 +242,11 @@ if __name__ == '__main__':
                 eb = judge(base[i], dpis, None, arrows) if i in base else {}
                 for n, (kind, q, need, have, dpi, id_, t, r) in judge(d, dpis, face, arrows).items():
                     res[l].append(dict(module=name, dialog=i, id=id_, index=n, kind=kind, ratio=round(q, 3), need=need, have=have, dpi=dpi, text=t, en=base[i][6][n][7], rect=r, english_too=n in eb))
+                for alt, en_alt in zip(written(name, f, i, d[6]), written(name, en, i, base[i][6]) if i in base else ()):
+                    nr += sum(bool(c[7]) for c in alt)
+                    eb = judge((*base[i][:6], en_alt), dpis, None, arrows, True)
+                    for n, (kind, q, need, have, dpi, id_, t, r) in judge((*d[:6], alt), dpis, face, arrows, True).items():
+                        res[l].append(dict(module=name, dialog=i, id=id_, index=n, kind='RUN:' + kind, ratio=round(q, 3), need=need, have=have, dpi=dpi, text=t, en=en_alt[n][7], rect=r, english_too=n in eb))
                 eo = overlaps(base[i])
                 for p, q2 in overlaps(d) - eo:
                     res[l].append(dict(module=name, dialog=i, id=d[6][p][0], index=p, kind='OVERLAP', ratio=1, need=0, have=0, dpi=0, text=d[6][p][7] + ' <> ' + d[6][q2][7] + ' #%d' % d[6][q2][0], en=base[i][6][p][7], rect=d[6][p][3:7], english_too=False))
@@ -211,7 +254,7 @@ if __name__ == '__main__':
         by = {}
         for x in v:
             by[x['kind']] = by.get(x['kind'], 0) + 1
-        print('%-22s %d dialogs %d controls: %s; over 5 %%: %d; not in English: %d' % (l, nd, nc, by, sum(x['ratio'] > 1.05 for x in v), sum(not x['english_too'] for x in v)))
+        print('%-22s %d dialogs %d controls, %d texts of the program: %s; over 5 %%: %d; not in English: %d' % (l, nd, nc, nr, by, sum(x['ratio'] > 1.05 for x in v), sum(not x['english_too'] for x in v)))
         if '--list' in a:
             for x in sorted(v, key=lambda x: -x['ratio']):
                 print('  %s %.2f %s %d #%d @%d need %d have %d%s | %s' % (x['kind'], x['ratio'], x['module'], x['dialog'], x['id'], x['dpi'], x['need'], x['have'], ' (en too)' if x['english_too'] else '', x['text'][:120].replace('\n', '/')))

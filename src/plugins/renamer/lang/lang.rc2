@@ -166,7 +166,7 @@ STRINGTABLE
   IDS_RE_POSIX_GRAPH, "Printable Characters Other than Space (graph)"
   IDS_RE_POSIX_LOWER, "Lowercase Characters (lower)"
   IDS_RE_POSIX_PRINT, "Printable Characters (print)"
-  IDS_RE_POSIX_PUNCT, "Punctation Characters (punct)"
+  IDS_RE_POSIX_PUNCT, "Punctuation Characters (punct)"
   IDS_RE_POSIX_SPACE, "Whitespace Characters (space)"
   IDS_RE_POSIX_UPPER, "Uppercase Characters (upper)"
   IDS_RE_POSIX_WORD, "Alphanumeric Characters + '_' (word)"

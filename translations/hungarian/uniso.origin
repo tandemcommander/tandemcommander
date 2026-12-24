@@ -6,7 +6,7 @@
 "DIALOG:1200:1203": "human",
 "DIALOG:1200:2": "human",
 "DIALOG:1200:3000": "skip",
-"STRINGTABLE:0:1000": "machine",
+"STRINGTABLE:0:1000": "human",
 "STRINGTABLE:0:1001": "human",
 "STRINGTABLE:0:1002": "human",
 "STRINGTABLE:0:1003": "human",

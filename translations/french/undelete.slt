@@ -34,14 +34,14 @@ COMMENT,"Version française"
 
 [DIALOG 1200]
 353,102,1,"Récupération"
-1205,3,11,46,8,1,"Récupération"
-1201,51,11,297,8,1,""
+1205,3,11,75,8,1,"Récupération"
+1201,80,11,268,8,1,""
 3000,3,23,40,8,1,"sur"
-1202,51,23,297,8,1,""
+1202,80,23,268,8,1,""
 3001,3,41,40,8,1,"Fichier:"
-1203,51,40,289,12,1,""
+1203,80,40,260,12,1,""
 3002,3,56,40,8,1,"Total :"
-1204,51,55,289,12,1,""
+1204,80,55,260,12,1,""
 2,151,78,50,14,1,"Annuler"
 
 [DIALOG 1300]
@@ -65,7 +65,7 @@ COMMENT,"Version française"
 
 [DIALOG 1500]
 276,95,1,"Restauration de fichiers cryptés depuis une sauvegarde"
-3000,7,7,262,32,1,"Cette fonction va restaurer des fichiers cryptés précédemment récupérés vers une partition sans support du Système d'encryption de fichier (EFS), tel que la FAT. Les fichiers ordinaires (autres que *.bak) seront copiés sans modifications."
+3000,7,7,262,32,1,"Cette fonction va restaurer des fichiers cryptés précédemment récupérés vers une partition sans support du Système de chiffrement de fichier (EFS), tel que la FAT. Les fichiers ordinaires (autres que *.bak) seront copiés sans modifications."
 1201,7,41,262,8,1,"&Restaurer %s vers:"
 1501,7,51,244,14,1,""
 1402,255,51,14,14,0,"..."
@@ -144,7 +144,7 @@ COMMENT,"Version française"
 73,1,"Le volume cible ne supporte pas l'Encrypting File System (EFS)."
 74,1,"Lecture des répertoires..."
 75,1,"{Métafichiers}"
-77,1,"Le module Récupération n'a pas pu examiner toute la MFT (Master File Table). Voulez-vous affichier le résultat partiel?"
+77,1,"Le module Récupération n'a pas pu examiner toute la MFT (Master File Table). Voulez-vous afficher le résultat partiel?"
 
 [STRINGTABLE 5]
 80,1,"Point de montage"
