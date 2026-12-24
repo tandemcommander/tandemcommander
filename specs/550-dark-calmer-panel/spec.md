@@ -25,6 +25,14 @@ exactly what it describes." From backlog item dark-push-buttons-have-too-bright-
 - The three parts (buttons, FTP wait windows, panel) are one feature and are not split; each part is a commit of its own, so that the look of the panel can be taken back alone (2026-12-24) - binding
 - Stop rules 2 and 3 count ten here, not three: ten honest fix attempts, each different and recorded in `fix-log.md`, and ten review rounds with MUST findings (a stop for no progress only when three reviews in a row repeat the same MUST finding unchanged) - the same as every item planned with this batch (2026-12-24) - not followed (procedure): it decides how the run works, not what is built (SKILL.md step 3.0); the maintainer's instructions for this batch set the same limits, so the run keeps them
 
+### Session 2026-12-24
+
+- Q: Are the size and date lines of the Tiles and Thumbnails views other columns? → A: no, the table is for the views with columns (Detailed, Tree); there the text keeps the name's colour (autonomous run: item)
+- Q: Is the picture of a dragged item dimmed? → A: its icon is, because the panel draws it; its text colours stay as now (autonomous run: item)
+- Q: Which tab icons are dimmed? → A: only the folder icon; drives, archives and plug-in file systems stay (autonomous run: item)
+- Q: At 125 % and more the wider band also recolours a line inside a button under the mouse. Does that stay? → A: no, the outline is one pixel at every scaling, so the band is the same at every scaling and the inside is left alone (autonomous run: conservative)
+- Q: A pressed button without the focus has an inside brighter than its outline. What is the corner then? → A: the outline's colour, also in the two pixels next to the arc that are brighter than the inside (autonomous run: item, "no pixel of the corners is brighter")
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Smooth corners of push buttons (Priority: P1)
