@@ -1,16 +1,16 @@
 ---
 title: Under a code page that cannot write the UI language, LoadStr texts lose their letters
 type: bug
-status: open
+status: in-progress
 severity: 3
 area: encoding
 source: measure:464
 who: agent
 created: 2026-12-11
-updated: 2026-12-23
-verified: -
+updated: 2026-12-24
+verified: 2026-12-24 9c86ff311
 effort: L
-feature: -
+feature: 546
 related: []
 depends-on: []
 reason: -
@@ -65,3 +65,5 @@ The same holds for every plug-in that is `on` in `plugins.cfg`: its dialogs, mes
 - 2026-12-23 — added to Evidence
 - 2026-12-23 — added to Expected
 - 2026-12-23 — added to Decisions
+- 2026-12-24 — verified at 9c86ff311: window probe of 527 with patched languages at 9c86ff311: LoadStr texts of DB Viewer, Batch Rename, File Comparator and Code Viewer show ? for letters outside the code page
+- 2026-12-24 — run started, feature 546
