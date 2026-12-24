@@ -788,6 +788,18 @@ static HICON TabIconFromList(int index)
 {
     if (SimpleIconLists[ICONSIZE_16] == NULL)
         return NULL;
+    if (IsDarkThemeActive()) // feature 550: calm as the icons of the panel; the shared list stays
+    {
+        CIconList dimmed;
+        if (dimmed.Create(IconSizes[ICONSIZE_16], IconSizes[ICONSIZE_16], 1) &&
+            dimmed.Copy(0, SimpleIconLists[ICONSIZE_16], index))
+        {
+            dimmed.DimImage(0);
+            HICON icon = dimmed.GetIcon(0, TRUE);
+            if (icon != NULL)
+                return icon;
+        }
+    }
     return SimpleIconLists[ICONSIZE_16]->GetIcon(index, TRUE);
 }
 

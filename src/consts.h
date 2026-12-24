@@ -1523,7 +1523,7 @@ typedef DWORD SALCOLOR;
 // SALCOLOR flags
 #define SCF_DEFAULT 0x01 // barevna slozka se ignoruje a pouzije se default hodnota
 
-#define GetCOLORREF(rgbf) ((COLORREF)rgbf & 0x00ffffff)
+#define GetCOLORREF(rgbf) ((COLORREF)(rgbf) & 0x00ffffff)
 #define RGBF(r, g, b, f) ((COLORREF)(((BYTE)(r) | ((WORD)((BYTE)(g)) << 8)) | (((DWORD)(BYTE)(b)) << 16) | (((DWORD)(BYTE)(f)) << 24)))
 #define GetFValue(rgbf) ((BYTE)((rgbf) >> 24))
 

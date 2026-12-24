@@ -3,6 +3,8 @@
 
 #pragma once
 
+#include "salgrayscale.h" // GetGrayscaleFromRGB
+
 /************************************************************************************
 
 Co lze vytahnout z HICON, ktere nam dodava OS?
@@ -88,6 +90,7 @@ Co lze vytahnout z HICON, ktere nam dodava OS?
 #define IL_DRAW_TRANSPARENT 0x00000002 // pri kresleni se zachova puvodni pozadi (pokud neni specifikovano, pouzije vyplni se pozadi definovanou barvou)
 #define IL_DRAW_ASALPHA 0x00000004     // pouzije (invertovanou) barvu v BLUE kanalu jako alpha, pomoci ktere k pozadi primicha specifikovanou barvu popredi; zatim slouzi pro throbber
 #define IL_DRAW_MASK 0x00000010        // vykreslit masku
+#define IL_DRAW_DIM 0x00000020         // feature 550: the calm icons of the Dark panel (themes_palette.h); DrawOnBk() only, the stored image is not changed
 
 class CIconList : public CGUIIconListAbstract
 {
@@ -162,6 +165,10 @@ public:
     // background (a searching panel's tint); not virtual - the plug-in interface is unchanged
     BOOL DrawOnBk(int index, HDC hDC, int x, int y, COLORREF bkColor, COLORREF blendClr, DWORD flags);
 
+    // feature 550: dims the stored image 'index' as IL_DRAW_DIM does when drawing; for a list whose
+    // image is used another way (an icon made by GetIcon()). An inverting image is kept.
+    void DimImage(int index);
+
     virtual BOOL WINAPI SetBkColor(COLORREF bkColor);
     virtual COLORREF WINAPI GetBkColor();
 
@@ -185,9 +192,9 @@ private:
     // renderovani bod po bodu a nasledny BitBlt je v RELEASE verzi
     // pouze o 30% pomalejsi proti cistemu BitBlt
 
-    BOOL DrawALPHA(HDC hDC, int x, int y, int index, COLORREF bkColor);
+    BOOL DrawALPHA(HDC hDC, int x, int y, int index, COLORREF bkColor, BOOL dim = FALSE);
     BOOL DrawXOR(HDC hDC, int x, int y, int index, COLORREF bkColor);
-    BOOL AlphaBlend(HDC hDC, int x, int y, int index, COLORREF bkColor, COLORREF fgColor);
+    BOOL AlphaBlend(HDC hDC, int x, int y, int index, COLORREF bkColor, COLORREF fgColor, BOOL dim = FALSE);
     BOOL DrawMask(HDC hDC, int x, int y, int index, COLORREF fgColor, COLORREF bkColor);
     BOOL DrawALPHALeaveBackground(HDC hDC, int x, int y, int index);
     BOOL DrawAsAlphaLeaveBackground(HDC hDC, int x, int y, int index, COLORREF fgColor);
@@ -206,13 +213,3 @@ private:
 
 HBITMAP LoadPNGBitmap(HINSTANCE hInstance, LPCTSTR lpBitmapName, DWORD flags);
 HBITMAP LoadRawPNGBitmap(const void* rawPNG, DWORD rawPNGSize, DWORD flags);
-
-inline BYTE GetGrayscaleFromRGB(int red, int green, int blue)
-{
-    //  int brightness = (76*(int)red + 150*(int)green + 29*(int)blue) / 255;
-    int brightness = (55 * (int)red + 183 * (int)green + 19 * (int)blue) / 255;
-    //  int brightness = (40*(int)red + 175*(int)green + 60*(int)blue) / 255;
-    if (brightness > 255)
-        brightness = 255;
-    return (BYTE)brightness;
-}

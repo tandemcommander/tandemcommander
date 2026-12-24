@@ -2695,9 +2695,9 @@ BOOL InitializeGraphics(BOOL colorsOnly, BOOL dpiOnly)
     clrMap[0].from = RGB(255, 0, 255);
     clrMap[0].to = ThemeSysColor(COLOR_BTNFACE);
     clrMap[1].from = RGB(255, 255, 255);
-    clrMap[1].to = glyphHilight;
+    clrMap[1].to = darkGlyphs ? THEME_DARK_SORT_ARROW : glyphHilight; // feature 550: calm in Dark
     clrMap[2].from = RGB(128, 128, 128);
-    clrMap[2].to = glyphShadow;
+    clrMap[2].to = darkGlyphs ? THEME_DARK_SORT_ARROW_SHADOW : glyphShadow;
     HHeaderSort = HANDLES(CreateMappedBitmap(HInstance, IDB_HEADER, 0, clrMap, 3));
     if (HHeaderSort == NULL)
     {

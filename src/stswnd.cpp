@@ -1148,7 +1148,7 @@ void CStatusWindow::Paint(HDC hdc, BOOL highlightText, BOOL highlightHotTrackOnl
             }
             else
             {
-                SetTextColor(dc, ThemeSysColor(COLOR_BTNTEXT));
+                SetTextColor(dc, isDirectoryLine ? ThemeSysColor(COLOR_BTNTEXT) : ThemePanelChromeText());
                 if (highlightText && !highlightHotTrackOnly)
                     SetTextColor(dc, ThemeSysColor(COLOR_HIGHLIGHTTEXT));
             }
@@ -1305,7 +1305,7 @@ void CStatusWindow::Paint(HDC hdc, BOOL highlightText, BOOL highlightHotTrackOnl
                 if (isDirectoryLine && Configuration.ShowPanelCaption)
                     SetTextColor(dc, GetCOLORREF(CurrentColors[activeCaption ? ACTIVE_CAPTION_FG : INACTIVE_CAPTION_FG]));
                 else
-                    SetTextColor(dc, ThemeSysColor(COLOR_BTNTEXT));
+                    SetTextColor(dc, isDirectoryLine ? ThemeSysColor(COLOR_BTNTEXT) : ThemePanelChromeText());
             }
 
             HFONT hOldFont = NULL;

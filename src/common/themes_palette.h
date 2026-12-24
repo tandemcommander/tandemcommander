@@ -3,6 +3,8 @@
 
 #pragma once
 
+#include "salgrayscale.h" // GetGrayscaleFromRGB (feature 550)
+
 // Feature 028: single source of truth for the Dark theme palettes.
 // Pure data - needs only <windows.h> (COLOR_* indexes). Consumed by:
 //   - src/themes.cpp    dark chrome palette (ThemeSysColor LUT)
@@ -56,25 +58,25 @@
 // flag 0 (never SCF_DEFAULT - UpdateDefaultColors must not rewrite them).
 
 #define THEME_DARK_PANEL_COLORS(ENTRY) \
-    ENTRY(FOCUS_ACTIVE_NORMAL, 240, 240, 240) \
-    ENTRY(FOCUS_ACTIVE_SELECTED, 255, 160, 160) \
+    ENTRY(FOCUS_ACTIVE_NORMAL, 219, 219, 219) \
+    ENTRY(FOCUS_ACTIVE_SELECTED, 232, 148, 148) \
     ENTRY(FOCUS_FG_INACTIVE_NORMAL, 128, 128, 128) \
     ENTRY(FOCUS_FG_INACTIVE_SELECTED, 200, 120, 120) \
     ENTRY(FOCUS_BK_INACTIVE_NORMAL, 32, 32, 32) \
     ENTRY(FOCUS_BK_INACTIVE_SELECTED, 32, 32, 32) \
-    ENTRY(ITEM_FG_NORMAL, 240, 240, 240) \
-    ENTRY(ITEM_FG_SELECTED, 255, 110, 110) \
-    ENTRY(ITEM_FG_FOCUSED, 255, 255, 255) \
-    ENTRY(ITEM_FG_FOCSEL, 255, 128, 128) \
-    ENTRY(ITEM_FG_HIGHLIGHT, 240, 240, 240) \
+    ENTRY(ITEM_FG_NORMAL, 200, 200, 200) \
+    ENTRY(ITEM_FG_SELECTED, 232, 108, 108) \
+    ENTRY(ITEM_FG_FOCUSED, 232, 232, 232) \
+    ENTRY(ITEM_FG_FOCSEL, 244, 136, 136) \
+    ENTRY(ITEM_FG_HIGHLIGHT, 158, 158, 158) \
     ENTRY(ITEM_BK_NORMAL, 32, 32, 32) \
     ENTRY(ITEM_BK_SELECTED, 32, 32, 32) \
     ENTRY(ITEM_BK_FOCUSED, 58, 58, 58) \
     ENTRY(ITEM_BK_FOCSEL, 58, 58, 58) \
     ENTRY(ITEM_BK_HIGHLIGHT, 48, 48, 48) \
-    ENTRY(ICON_BLEND_SELECTED, 255, 128, 128) \
+    ENTRY(ICON_BLEND_SELECTED, 216, 104, 104) \
     ENTRY(ICON_BLEND_FOCUSED, 128, 128, 128) \
-    ENTRY(ICON_BLEND_FOCSEL, 255, 96, 96) \
+    ENTRY(ICON_BLEND_FOCSEL, 216, 80, 80) \
     ENTRY(PROGRESS_FG_NORMAL, 130, 180, 255) \
     ENTRY(PROGRESS_FG_SELECTED, 255, 255, 255) \
     ENTRY(PROGRESS_BK_NORMAL, 32, 32, 32) \
@@ -87,9 +89,35 @@
     ENTRY(INACTIVE_CAPTION_FG, 170, 170, 170) \
     ENTRY(INACTIVE_CAPTION_BK, 45, 45, 45) \
     ENTRY(THUMBNAIL_FRAME_NORMAL, 96, 96, 96) \
-    ENTRY(THUMBNAIL_FRAME_FOCUSED, 240, 240, 240) \
-    ENTRY(THUMBNAIL_FRAME_SELECTED, 255, 110, 110) \
+    ENTRY(THUMBNAIL_FRAME_FOCUSED, 219, 219, 219) \
+    ENTRY(THUMBNAIL_FRAME_SELECTED, 232, 108, 108) \
     ENTRY(THUMBNAIL_FRAME_FOCSEL, 200, 80, 80)
+
+// ---------------------------------------------------------------------------
+// Feature 550: the rest of the calm look of the Dark panel. These values are not in CurrentColors (no
+// colour of the Colors page, nothing stored). To make the look stronger or weaker, change a number here.
+
+const COLORREF THEME_DARK_PANEL_COLUMN = RGB(142, 142, 142);        // text of the columns other than Name and Ext
+const COLORREF THEME_DARK_PANEL_COLUMN_TINTED = RGB(158, 158, 158); // the same while quick search tints the panel
+const COLORREF THEME_DARK_PANEL_CHROME = RGB(176, 176, 176);        // text of the column header and the information line
+const COLORREF THEME_DARK_SORT_ARROW = RGB(149, 149, 149);          // sort arrow of the column header
+const COLORREF THEME_DARK_SORT_ARROW_SHADOW = RGB(116, 116, 116);   // its shaded edge
+const int THEME_DARK_ICON_SATURATION = 205;                         // colour kept by an icon, of 256 (80 %)
+const int THEME_DARK_ICON_OPACITY = 210;                            // opacity of an icon, of 256 (82 %)
+
+// one pixel of an icon (0xAARRGGBB, colours not multiplied by alpha) as the Dark panel shows it: a little
+// less colour, a little less opacity. A transparent pixel stays transparent.
+inline DWORD ThemeDarkDimIconPixel(DWORD argb)
+{
+    int gray = GetGrayscaleFromRGB((argb >> 16) & 0xFF, (argb >> 8) & 0xFF, argb & 0xFF);
+    DWORD out = (((argb >> 24) * THEME_DARK_ICON_OPACITY + 128) / 256) << 24;
+    for (int shift = 0; shift <= 16; shift += 8)
+    {
+        int c = gray + ((int)((argb >> shift) & 0xFF) - gray) * THEME_DARK_ICON_SATURATION / 256;
+        out |= (DWORD)(c < 0 ? 0 : (c > 255 ? 255 : c)) << shift;
+    }
+    return out;
+}
 
 // Dark viewer scheme: ENTRY(indexName, r, g, b); order = VIEWER_FG_NORMAL,
 // VIEWER_BK_NORMAL, VIEWER_FG_SELECTED, VIEWER_BK_SELECTED (src/consts.h)

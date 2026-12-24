@@ -110,6 +110,11 @@ COLORREF ThemeSysColor(int index)
     return GetSysColor(index);
 }
 
+COLORREF ThemePanelChromeText()
+{
+    return IsDarkThemeActive() ? THEME_DARK_PANEL_CHROME : GetSysColor(COLOR_BTNTEXT);
+}
+
 //
 // ****************************************************************************
 // Brush cache (engine-owned solid brushes for the dark palette)

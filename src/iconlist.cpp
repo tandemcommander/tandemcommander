@@ -4,6 +4,7 @@
 #include "precomp.h"
 
 #include "dep\pnglite\\pnglite.h"
+#include "salicondim.h" // feature 550: SalDrawDimmedIconRow, ThemeDarkDimIconPixel
 
 //******************************************************************************
 //
@@ -717,12 +718,36 @@ BOOL CIconList::DrawOnBk(int index, HDC hDC, int x, int y, COLORREF bkColor, COL
     }
     if (flags & (IL_DRAW_MASK | IL_DRAW_ASALPHA | IL_DRAW_TRANSPARENT)) // these do not use the background colour
         return Draw(index, hDC, x, y, blendClr, flags);
+    BOOL dim = (flags & IL_DRAW_DIM) != 0; // an inverting image has no colours of its own: never dimmed
     if (flags & IL_DRAW_BLEND)
-        return AlphaBlend(hDC, x, y, index, bkColor, blendClr);
+        return AlphaBlend(hDC, x, y, index, bkColor, blendClr, dim);
     if (ImageFlags[index] == IL_TYPE_XOR)
         return DrawXOR(hDC, x, y, index, bkColor);
     // IL_TYPE_ALPHA, and IL_TYPE_NORMAL whose transparent pixels keep alpha 0 (SetBkColor)
-    return DrawALPHA(hDC, x, y, index, bkColor);
+    return DrawALPHA(hDC, x, y, index, bkColor, dim);
+}
+
+void CIconList::DimImage(int index)
+{
+    if (index < 0 || index >= ImageCount)
+    {
+        TRACE_E("CIconList::DimImage() Index is out of range! index=" << index << " ImageCount=" << ImageCount);
+        return;
+    }
+    HANDLES(EnterCriticalSection(&CriticalSection));
+    if (ImageFlags[index] != IL_TYPE_XOR)
+    {
+        int iX = ImageWidth * (index % IL_ITEMS_IN_ROW);
+        int iY = ImageHeight * (index / IL_ITEMS_IN_ROW);
+        for (int row = 0; row < ImageHeight; row++)
+        {
+            DWORD* imagePtr = ImageRaw + iX + (iY + row) * BitmapWidth;
+            for (int col = 0; col < ImageWidth; col++, imagePtr++)
+                *imagePtr = (*imagePtr >> 24) != 0 ? ThemeDarkDimIconPixel(*imagePtr) : 0;
+        }
+        ImageFlags[index] = IL_TYPE_ALPHA; // no pixel is opaque any more
+    }
+    HANDLES(LeaveCriticalSection(&CriticalSection));
 }
 
 BOOL CIconList::DrawMask(HDC hDC, int x, int y, int index, COLORREF fgColor, COLORREF bkColor)
@@ -814,7 +839,7 @@ BOOL CIconList::DrawXOR(HDC hDC, int x, int y, int index, COLORREF bkColor)
     return TRUE;
 }
 
-BOOL CIconList::DrawALPHA(HDC hDC, int x, int y, int index, COLORREF bkColor)
+BOOL CIconList::DrawALPHA(HDC hDC, int x, int y, int index, COLORREF bkColor, BOOL dim)
 {
     HANDLES(EnterCriticalSection(&CriticalSection));
 
@@ -835,6 +860,11 @@ BOOL CIconList::DrawALPHA(HDC hDC, int x, int y, int index, COLORREF bkColor)
     {
         DWORD* imagePtr = ImageRaw + iX + (iY + row) * BitmapWidth;
         DWORD* tmpPtr = TmpImageRaw + row * TmpImageWidth;
+        if (dim)
+        {
+            SalDrawDimmedIconRow(tmpPtr, imagePtr, ImageWidth, bkColor);
+            continue;
+        }
         int col;
         for (col = 0; col < ImageWidth; col++)
         {
@@ -981,7 +1011,7 @@ BOOL CIconList::DrawAsAlphaLeaveBackground(HDC hDC, int x, int y, int index, COL
     return TRUE;
 }
 
-BOOL CIconList::AlphaBlend(HDC hDC, int x, int y, int index, COLORREF bkColor, COLORREF fgColor)
+BOOL CIconList::AlphaBlend(HDC hDC, int x, int y, int index, COLORREF bkColor, COLORREF fgColor, BOOL dim)
 {
     HANDLES(EnterCriticalSection(&CriticalSection));
 
@@ -1074,6 +1104,12 @@ BOOL CIconList::AlphaBlend(HDC hDC, int x, int y, int index, COLORREF bkColor, C
                 }
                 else
                 {
+                    BYTE origAlpha = alpha; // decides where the icon is tinted, dimmed or not
+                    if (dim && !xorType && alpha != 0)
+                    {
+                        argb = ThemeDarkDimIconPixel(argb);
+                        alpha = (BYTE)(argb >> 24);
+                    }
                     BYTE r = (BYTE)((argb & 0x00FF0000) >> 16);
                     BYTE g = (BYTE)((argb & 0x0000FF00) >> 8);
                     BYTE b = (BYTE)((argb & 0x000000FF));
@@ -1088,7 +1124,7 @@ BOOL CIconList::AlphaBlend(HDC hDC, int x, int y, int index, COLORREF bkColor, C
                     BYTE newG = (BYTE)((DWORD)g * alpha50 / 255 + (DWORD)bkG * (255 - alpha50) / 255);
                     BYTE newB = (BYTE)((DWORD)b * alpha50 / 255 + (DWORD)bkB * (255 - alpha50) / 255);
 
-                    if (fgColor != CLR_NONE && alpha > 127)
+                    if (fgColor != CLR_NONE && origAlpha > 127)
                     {
                         newR = newR / 2 + GetRValue(fgColor) / 2;
                         newG = newG / 2 + GetGValue(fgColor) / 2;
@@ -1196,7 +1232,7 @@ BOOL CIconList::Copy(int dstIndex, CIconList* srcIL, int srcIndex)
     int row;
     for (row = 0; row < ImageHeight; row++)
     {
-        DWORD* srcPtr = srcIL->ImageRaw + srcX + (srcY + row) * BitmapWidth;
+        DWORD* srcPtr = srcIL->ImageRaw + srcX + (srcY + row) * srcIL->BitmapWidth; // its own width: a list of fewer than four images is narrower (feature 550)
         DWORD* ptr = ImageRaw + dstX + (dstY + row) * BitmapWidth;
         int col;
         for (col = 0; col < ImageWidth; col++)

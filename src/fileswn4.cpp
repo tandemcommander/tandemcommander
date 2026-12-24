@@ -11,6 +11,8 @@
 #include "filesbox.h"
 #include "shiconov.h"
 #include "common/salu8extents.h"
+#include "themes_palette.h" // feature 550: the colours of the calm Dark panel
+#include "themes_panel.h"   // ... and which column takes which
 
 //****************************************************************************
 //
@@ -872,19 +874,28 @@ void CFilesWindow::DrawBriefDetailedItem(HDC hTgtDC, int itemIndex, RECT* itemRe
                     adjR.bottom++;
                     forFrameAdjusted = FALSE;
                 }
-                // set colors for the remaining columns
-                SALCOLOR* fgColor = (highlightMasksItem == NULL) ? &CurrentColors[ITEM_FG_NORMAL] : &highlightMasksItem->NormalFg;
+                // set colors for the remaining columns (the text color is set for each of them below)
                 SALCOLOR* bkColor = (highlightMasksItem == NULL) ? &CurrentColors[ITEM_BK_NORMAL] : &highlightMasksItem->NormalBk;
                 if (fullRowHighlight && isItemFocusedOrEditMode)
                 {
-                    fgColor = (highlightMasksItem == NULL) ? &CurrentColors[ITEM_FG_HIGHLIGHT] : &highlightMasksItem->HighlightFg;
                     bkColor = (highlightMasksItem == NULL) ? &CurrentColors[ITEM_BK_HIGHLIGHT] : &highlightMasksItem->HighlightBk;
                 }
-                SetTextColor(hDC, GetCOLORREF(*fgColor));
                 SetBkColor(hDC, QFPanelBk(GetCOLORREF(*bkColor)));
                 if (drawFlags & DRAWFLAG_MASK) // mask is b&w; we must not paint a colored background into it
                     SetBkColor(hDC, RGB(255, 255, 255));
             }
+
+            // feature 550: in the Dark theme the columns other than Name and Ext step back
+            BOOL hotItem = TrackingSingleClick && SingleClickIndex == itemIndex;
+            CPanelColumnRow inkRow;
+            inkRow.Dimmed = IsDarkThemeActive() && (drawFlags & (DRAWFLAG_MASK | DRAWFLAG_DRAGDROP)) == 0;
+            inkRow.FullRowSelect = Configuration.FullRowSelect != FALSE;
+            inkRow.Highlighted = fullRowHighlight && isItemFocusedOrEditMode;
+            inkRow.NameIsPlain = f->Selected == 0 && !isItemFocusedOrEditMode && !hotItem;
+            inkRow.Tinted = QFTintBrush != NULL;
+            inkRow.MaskOwnNormalFg = highlightMasksItem != NULL && (GetFValue(highlightMasksItem->NormalFg) & SCF_DEFAULT) == 0;
+            inkRow.MaskOwnHighlightFg = highlightMasksItem != NULL && (GetFValue(highlightMasksItem->HighlightFg) & SCF_DEFAULT) == 0;
+            COLORREF nameColor = GetTextColor(hDC); // set by SetFontAndColors
 
             // the order of additional columns is optional => their content will be obtained using
             // callback that fill the buffer with text and then we draw the column
@@ -927,6 +938,28 @@ void CFilesWindow::DrawBriefDetailedItem(HDC hTgtDC, int itemIndex, RECT* itemRe
                             if (TransferLen > 0)
                                 MoveMemory(TransferBuffer, TransferBuffer + (f->Ext - f->Name), TransferLen); // buffer overlap may occur
                         }
+                    }
+
+                    switch (PanelColumnInk(inkRow, column->ID == COLUMN_ID_EXTENSION))
+                    {
+                    case pciNormal:
+                        SetTextColor(hDC, highlightMasksItem == NULL ? GetCOLORREF(CurrentColors[ITEM_FG_NORMAL]) : GetCOLORREF(highlightMasksItem->NormalFg));
+                        break;
+                    case pciHighlight:
+                        SetTextColor(hDC, highlightMasksItem == NULL ? GetCOLORREF(CurrentColors[ITEM_FG_HIGHLIGHT]) : GetCOLORREF(highlightMasksItem->HighlightFg));
+                        break;
+                    case pciHighlightBase:
+                        SetTextColor(hDC, GetCOLORREF(CurrentColors[ITEM_FG_HIGHLIGHT]));
+                        break;
+                    case pciDim:
+                        SetTextColor(hDC, THEME_DARK_PANEL_COLUMN);
+                        break;
+                    case pciDimTinted:
+                        SetTextColor(hDC, THEME_DARK_PANEL_COLUMN_TINTED);
+                        break;
+                    default: // pciAsName
+                        SetTextColor(hDC, nameColor);
+                        break;
                     }
 
                     // column text is UTF-8 (file names, plugin data): convert for wide GDI calls
@@ -2280,7 +2313,11 @@ BOOL StateImageList_Draw(CIconList* iconList, int imageIndex, HDC hDC, int xDst,
     {
         if (!overlayOnly)
         {
-            if (panelBk != CLR_NONE) // feature 244: over the searching panel's tint
+            if (IsDarkThemeActive()) // feature 550: the icons of the Dark panel are dimmed while they are drawn
+                iconList->DrawOnBk(imageIndex, hDC, xDst, yDst,
+                                   panelBk != CLR_NONE ? panelBk : GetCOLORREF(CurrentColors[ITEM_BK_NORMAL]),
+                                   rgbFg, (blend ? IL_DRAW_BLEND : 0) | IL_DRAW_DIM);
+            else if (panelBk != CLR_NONE) // feature 244: over the searching panel's tint
                 iconList->DrawOnBk(imageIndex, hDC, xDst, yDst, panelBk, rgbFg, blend ? IL_DRAW_BLEND : 0);
             else
                 iconList->Draw(imageIndex, hDC, xDst, yDst, rgbFg, blend ? IL_DRAW_BLEND : 0);

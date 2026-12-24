@@ -34,6 +34,10 @@ void RefreshThemeHighContrastState();
 // entry (fallback GetSysColor for unmapped indices)
 COLORREF ThemeSysColor(int index);
 
+// text of the column header and the information line of a panel: calmer than the rest of the window
+// chrome in the Dark theme (feature 550), COLOR_BTNTEXT otherwise
+COLORREF ThemePanelChromeText();
+
 // GetSysColorBrush / (HBRUSH)(COLOR_X + 1) replacement for fills; the
 // returned brush is engine-owned (do not delete); valid until process exit
 HBRUSH ThemeSysColorBrush(int index);
