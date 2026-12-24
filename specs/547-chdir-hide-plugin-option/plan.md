@@ -14,7 +14,7 @@ Maintainer decisions followed: hidden where it does nothing, shown only for a pl
 **Language/Version**: C++20 (MSVC v143), WinAPI only
 **Primary Dependencies**: none
 **Storage**: N/A
-**Testing**: `probe/chdir547_probe.ps1` on the hidden desktop (100 %, nine languages, both themes, behaviour); the same probe in Windows Sandbox at 150 % and 200 %
+**Testing**: `probe/chdir547_probe.ps1` on the hidden desktop (100 %, nine languages, both themes, behaviour); the same with the dialog's font of 150 % and 200 %; one row that needs a system policy in Windows Sandbox
 **Target Platform**: Windows 11+
 **Constraints**: no change of `lang.rc` (no `.slt` refresh), no registry change, no plug-in interface change
 **Scale/Scope**: one dialog, one caller

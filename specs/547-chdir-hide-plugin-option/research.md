@@ -23,4 +23,7 @@
 
 ## R5 - Scaling
 
-- **Decision**: Windows scales the open dialog itself (536: only dialogs that place controls *later* switch that off). Measured in Windows Sandbox: a start at 150 % and 200 %, and a change while the dialog is open.
+- **Decision**: every distance is measured after `ChangeToIconButton`, which gives the browse button the height of the path field.
+- **Rationale**: at 150 % the button is 4 px and at 200 % 8 px higher than the field until then; measured before it, the gap was too big by that. At 100 % both have the same height.
+- **How it is measured**: the template's font is 8 points; Windows takes the same font at 144 DPI as 12 points at 96 DPI, and every place of a dialog is in units of its font, so a copy of the language modules with 12 / 16 points gives the layout of 150 % / 200 %. Windows Sandbox allows only 100 % (measured: error 5).
+- A change of the scaling while the dialog is open is done by Windows itself (536: only on a real change): a person's check.

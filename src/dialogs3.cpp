@@ -1326,11 +1326,13 @@ CChangeDirDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     {
     case WM_INITDIALOG:
     {
-        if (SendDirectlyToPlugin == NULL)
-            RemoveSendDirectlyRow(); // before CCommonDialog centres the dialog
         InstallWordBreakProc(GetDlgItem(HWindow, IDE_PATH));    // install WordBreakProc into the combobox
         CreateKeyForwarder(HWindow, IDE_PATH);                  // so that we receive WM_USER_KEYDOWN
         ChangeToIconButton(HWindow, IDB_BROWSE, IDI_DIRECTORY); // the button will have a folder icon and an arrow to the right
+        // after ChangeToIconButton, which gives the button the height of the path field (they differ at a
+        // higher scaling), and before CCommonDialog, which centres the dialog
+        if (SendDirectlyToPlugin == NULL)
+            RemoveSendDirectlyRow();
         // feature 453: the "path hints" hyperlink was removed (the maintainer's decision: not needed,
         // and its translated text was cut)
         break;

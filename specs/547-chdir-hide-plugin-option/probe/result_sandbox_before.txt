@@ -1,0 +1,16 @@
+chdir547_probe sandbox_base; 2026-12-24 05:45
+BEH        PLAIN  PASS        box clear: C:\Windows 
+BEH        SENT   PASS        box ticked: reg:\HKEY_CURRENT_USER\Software\TcProbe547\base\C:\Windows 
+BEH        AGAIN  PASS        dialog back True, ticked True; panel reg:\HKEY_CURRENT_USER\Software\TcProbe547\base; [#32770 'Editor registru - Chyba'] [Static id=2477] Nelze otev\u0159\u00EDt kl\u00ED\u010D registru "HKEY_CURRENT_USER\Software\TcProbe547\base\C:\Nothing". Syst\u00E9m nem\u016F\u017Ee nal\u00E9zt uveden\u00FD soubor.  | [Button id=1] OK 
+BEH        LEFTFS FAIL        right disk active: active client 392x127; field..52; box 55..75 disabled; buttons 89..112, left command client 392x127; field..52; box 55..75 disabled; buttons 89..112; left active: right command client 392x127; field..52; box 55..75 enabled; buttons 89..112
+BEH        FOLDERS PASS        dpi 96; client 392x127; field..52; box 55..75 enabled; buttons 89..112; text needs 150 of 191 px
+BEH        LEAVES FAIL        came back with "reg:\HKEY_CURRENT_USER\Software\TcProbe547\base\C:\Nothing\x": client 392x127; field..52; box 55..75 enabled; buttons 89..112; then C:\Windows: panel at C:\ [#32770 'Chyba p\u0159i zm\u011Bn\u011B adres\u00E1\u0159e'] [Static id=2477] Cesta: "C:\Windows" Chyba: Specifikovan\u00E1 cesta je ne\u00FApln\u00E1, pros\u00EDm bl\u00ED\u017Ee ur\u010Dit plnou cestu. | [Button id=1] OK
+BEH        END    FAIL        exit did not exit in 30 s - ended by the probe; alive True; WM_NULL True; stray 146 ([#32770 'Konfigurace'] [#32770 id=0] Jednotky | [Static id=1159] &Disketov\u00E9 jednotky | [Button id=477] Pou\u017E\u00EDt automatickou aktualizaci | [Button id=478] Pou\u017E\u00EDt jednoduch\u00E9 ikony | [Static id=1151] &Ostatn\u00ED vym\u011Bniteln\u00E9 jednotky (nap\u0159. USB flash disky, ZIP a JAZ jednotky) | [ ...(674)... 487] &Neaktualizovat p\u0159i aktivaci Tandem Commanderu (m\u016F\u017Ee vy\u017Eadovat manu\u00E1ln\u00ED aktualizaci) | [Static id=1158] Pokud je cesta v panelu nedo&stupn\u00E1, p\u0159ej\u00EDt na: | [Button id=360] ... | [Button id=5] OK | [Button id=2] Storno | [Button id=9] N\u00E1pov\u011Bda || at exit: [#32770 'Konfigurace'] [#32770 id=0] Jednotky | [Static id=1159] &Disketov\u00E9 jednotky | [Button id=477] Pou\u017E\u00EDt automaticko ... (cut)
+ENG-default DISK   FAIL        dpi 96; client 392x127; field..52; box 55..75 disabled; buttons 89..112; space above the buttons 37 (with the box 14); moved up 0
+ENG-default ZIP    FAIL        dpi 96; client 392x127; field..52; box 55..75 disabled; buttons 89..112; space above the buttons 37 (with the box 14); moved up 0
+ENG-default REG    PASS        dpi 96; client 392x127; field..52; box 55..75 enabled; buttons 89..112; text needs 150 of 191 px
+ENG-default TAB    PASS        disk 210,362,1,2,9; archive 210,362,1,2,9; plug-in 210,362,456,1,2,9
+ENG-default KEYS   FAIL        disk ZP; plug-in ZP
+ENG-default END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+Registry: key did not exist before - deleted
+Rows: PASS 7, FAIL 6, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True

@@ -1,0 +1,16 @@
+chdir547_probe sandbox_new; 2026-12-24 05:47
+BEH        PLAIN  PASS        box clear: C:\Windows 
+BEH        SENT   PASS        box ticked: reg:\HKEY_CURRENT_USER\Software\TcProbe547\base\C:\Windows 
+BEH        AGAIN  PASS        dialog back True, ticked True; panel reg:\HKEY_CURRENT_USER\Software\TcProbe547\base; [#32770 'Editor registru - Chyba'] [Static id=2477] Nelze otev\u0159\u00EDt kl\u00ED\u010D registru "HKEY_CURRENT_USER\Software\TcProbe547\base\C:\Nothing". Syst\u00E9m nem\u016F\u017Ee nal\u00E9zt uveden\u00FD soubor.  | [Button id=1] OK 
+BEH        LEFTFS PASS        right disk active: active client 392x104; field..52; box 55..75 hidden; buttons 66..89, left command client 392x104; field..52; box 55..75 hidden; buttons 66..89; left active: right command client 392x127; field..52; box 55..75 enabled; buttons 89..112
+BEH        FOLDERS PASS        dpi 96; client 392x127; field..52; box 55..75 enabled; buttons 89..112; text needs 150 of 191 px
+BEH        LEAVES PASS        came back with "reg:\HKEY_CURRENT_USER\Software\TcProbe547\base\C:\Nothing\x": client 392x104; field..52; box 55..75 hidden; buttons 66..89; then C:\Windows: panel at C:\Windows 
+BEH        END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+ENG-default DISK   PASS        dpi 96; client 392x104; field..52; box 55..75 hidden; buttons 66..89; space above the buttons 14 (with the box 14); moved up 23
+ENG-default ZIP    PASS        dpi 96; client 392x104; field..52; box 55..75 hidden; buttons 66..89; space above the buttons 14 (with the box 14); moved up 23
+ENG-default REG    PASS        dpi 96; client 392x127; field..52; box 55..75 enabled; buttons 89..112; text needs 150 of 191 px
+ENG-default TAB    PASS        disk 210,362,1,2,9; archive 210,362,1,2,9; plug-in 210,362,456,1,2,9
+ENG-default KEYS   PASS        disk Z; plug-in ZP
+ENG-default END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+Registry: key did not exist before - deleted
+Rows: PASS 13, FAIL 0, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True

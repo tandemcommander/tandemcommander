@@ -1,0 +1,111 @@
+chdir547_probe scale200; 2026-12-24 05:42
+ENG-default DISK   PASS        dpi 192; client 783x192; field..92; box 106..144 hidden; buttons 120..164; space above the buttons 28 (with the box 28); moved up 52
+ENG-default ZIP    PASS        dpi 192; client 783x192; field..92; box 106..144 hidden; buttons 120..164; space above the buttons 28 (with the box 28); moved up 52
+ENG-default REG    PASS        dpi 192; client 783x244; field..92; box 106..144 enabled; buttons 172..216; text needs 295 of 318 px
+ENG-default TAB    PASS        disk 210,362,1,2,9; archive 210,362,1,2,9; plug-in 210,362,456,1,2,9
+ENG-default KEYS   PASS        disk C; plug-in CS
+ENG-default END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+CZE-default DISK   PASS        dpi 192; client 783x192; field..92; box 106..144 hidden; buttons 120..164; space above the buttons 28 (with the box 28); moved up 52
+CZE-default ZIP    PASS        dpi 192; client 783x192; field..92; box 106..144 hidden; buttons 120..164; space above the buttons 28 (with the box 28); moved up 52
+CZE-default REG    PASS        dpi 192; client 783x244; field..92; box 106..144 enabled; buttons 172..216; text needs 304 of 381 px
+CZE-default TAB    PASS        disk 210,362,1,2,9; archive 210,362,1,2,9; plug-in 210,362,456,1,2,9
+CZE-default KEYS   PASS        disk Z; plug-in ZP
+CZE-default END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+GER-default DISK   PASS        dpi 192; client 783x192; field..92; box 106..144 hidden; buttons 120..164; space above the buttons 28 (with the box 28); moved up 52
+GER-default ZIP    PASS        dpi 192; client 783x192; field..92; box 106..144 hidden; buttons 120..164; space above the buttons 28 (with the box 28); moved up 52
+GER-default REG    PASS        dpi 192; client 783x244; field..92; box 106..144 enabled; buttons 172..216; text needs 326 of 393 px
+GER-default TAB    PASS        disk 210,362,1,2,9; archive 210,362,1,2,9; plug-in 210,362,456,1,2,9
+GER-default KEYS   PASS        disk C; plug-in CS
+GER-default END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+FRE-default DISK   PASS        dpi 192; client 783x192; field..92; box 106..144 hidden; buttons 120..164; space above the buttons 28 (with the box 28); moved up 52
+FRE-default ZIP    PASS        dpi 192; client 783x192; field..92; box 106..144 hidden; buttons 120..164; space above the buttons 28 (with the box 28); moved up 52
+FRE-default REG    PASS        dpi 192; client 783x244; field..92; box 106..144 enabled; buttons 172..216; text needs 317 of 369 px
+FRE-default TAB    PASS        disk 210,362,1,2,9; archive 210,362,1,2,9; plug-in 210,362,456,1,2,9
+FRE-default KEYS   PASS        disk C; plug-in CE
+FRE-default END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+DUT-default DISK   PASS        dpi 192; client 783x192; field..92; box 106..144 hidden; buttons 120..164; space above the buttons 28 (with the box 28); moved up 52
+DUT-default ZIP    PASS        dpi 192; client 783x192; field..92; box 106..144 hidden; buttons 120..164; space above the buttons 28 (with the box 28); moved up 52
+DUT-default REG    PASS        dpi 192; client 783x244; field..92; box 106..144 enabled; buttons 172..216; text needs 325 of 393 px
+DUT-default TAB    PASS        disk 210,362,1,2,9; archive 210,362,1,2,9; plug-in 210,362,456,1,2,9
+DUT-default KEYS   PASS        disk W; plug-in WM
+DUT-default END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+HUN-default DISK   PASS        dpi 192; client 783x192; field..92; box 106..144 hidden; buttons 120..164; space above the buttons 28 (with the box 28); moved up 52
+HUN-default ZIP    PASS        dpi 192; client 783x192; field..92; box 106..144 hidden; buttons 120..164; space above the buttons 28 (with the box 28); moved up 52
+HUN-default REG    PASS        dpi 192; client 783x244; field..92; box 106..144 enabled; buttons 172..216; text needs 311 of 393 px
+HUN-default TAB    PASS        disk 210,362,1,2,9; archive 210,362,1,2,9; plug-in 210,362,456,1,2,9
+HUN-default KEYS   PASS        disk E; plug-in ES
+HUN-default END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+ROM-default DISK   PASS        dpi 192; client 783x192; field..92; box 106..144 hidden; buttons 120..164; space above the buttons 28 (with the box 28); moved up 52
+ROM-default ZIP    PASS        dpi 192; client 783x192; field..92; box 106..144 hidden; buttons 120..164; space above the buttons 28 (with the box 28); moved up 52
+ROM-default REG    PASS        dpi 192; client 783x244; field..92; box 106..144 enabled; buttons 172..216; text needs 303 of 405 px
+ROM-default TAB    PASS        disk 210,362,1,2,9; archive 210,362,1,2,9; plug-in 210,362,456,1,2,9
+ROM-default KEYS   PASS        disk S; plug-in ST
+ROM-default END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+SLO-default DISK   PASS        dpi 192; client 783x192; field..92; box 106..144 hidden; buttons 120..164; space above the buttons 28 (with the box 28); moved up 52
+SLO-default ZIP    PASS        dpi 192; client 783x192; field..92; box 106..144 hidden; buttons 120..164; space above the buttons 28 (with the box 28); moved up 52
+SLO-default REG    PASS        dpi 192; client 783x244; field..92; box 106..144 enabled; buttons 172..216; text needs 317 of 393 px
+SLO-default TAB    PASS        disk 210,362,1,2,9; archive 210,362,1,2,9; plug-in 210,362,456,1,2,9
+SLO-default KEYS   PASS        disk Z; plug-in ZP
+SLO-default END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+SPA-default DISK   PASS        dpi 192; client 783x192; field..92; box 106..144 hidden; buttons 120..164; space above the buttons 28 (with the box 28); moved up 52
+SPA-default ZIP    PASS        dpi 192; client 783x192; field..92; box 106..144 hidden; buttons 120..164; space above the buttons 28 (with the box 28); moved up 52
+SPA-default REG    PASS        dpi 192; client 783x244; field..92; box 106..144 enabled; buttons 172..216; text needs 355 of 453 px
+SPA-default TAB    PASS        disk 210,362,1,2,9; archive 210,362,1,2,9; plug-in 210,362,456,1,2,9
+SPA-default KEYS   PASS        disk C; plug-in CE
+SPA-default END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+ENG-dark   DISK   PASS        dpi 192; client 783x192; field..92; box 106..144 hidden; buttons 120..164; space above the buttons 28 (with the box 28); moved up 52
+ENG-dark   ZIP    PASS        dpi 192; client 783x192; field..92; box 106..144 hidden; buttons 120..164; space above the buttons 28 (with the box 28); moved up 52
+ENG-dark   REG    PASS        dpi 192; client 783x244; field..92; box 106..144 enabled; buttons 172..216; text needs 295 of 318 px
+ENG-dark   TAB    PASS        disk 210,362,1,2,9; archive 210,362,1,2,9; plug-in 210,362,456,1,2,9
+ENG-dark   KEYS   PASS        disk C; plug-in CS
+ENG-dark   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+CZE-dark   DISK   PASS        dpi 192; client 783x192; field..92; box 106..144 hidden; buttons 120..164; space above the buttons 28 (with the box 28); moved up 52
+CZE-dark   ZIP    PASS        dpi 192; client 783x192; field..92; box 106..144 hidden; buttons 120..164; space above the buttons 28 (with the box 28); moved up 52
+CZE-dark   REG    PASS        dpi 192; client 783x244; field..92; box 106..144 enabled; buttons 172..216; text needs 304 of 381 px
+CZE-dark   TAB    PASS        disk 210,362,1,2,9; archive 210,362,1,2,9; plug-in 210,362,456,1,2,9
+CZE-dark   KEYS   PASS        disk Z; plug-in ZP
+CZE-dark   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+GER-dark   DISK   PASS        dpi 192; client 783x192; field..92; box 106..144 hidden; buttons 120..164; space above the buttons 28 (with the box 28); moved up 52
+GER-dark   ZIP    PASS        dpi 192; client 783x192; field..92; box 106..144 hidden; buttons 120..164; space above the buttons 28 (with the box 28); moved up 52
+GER-dark   REG    PASS        dpi 192; client 783x244; field..92; box 106..144 enabled; buttons 172..216; text needs 326 of 393 px
+GER-dark   TAB    PASS        disk 210,362,1,2,9; archive 210,362,1,2,9; plug-in 210,362,456,1,2,9
+GER-dark   KEYS   PASS        disk C; plug-in CS
+GER-dark   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+FRE-dark   DISK   PASS        dpi 192; client 783x192; field..92; box 106..144 hidden; buttons 120..164; space above the buttons 28 (with the box 28); moved up 52
+FRE-dark   ZIP    PASS        dpi 192; client 783x192; field..92; box 106..144 hidden; buttons 120..164; space above the buttons 28 (with the box 28); moved up 52
+FRE-dark   REG    PASS        dpi 192; client 783x244; field..92; box 106..144 enabled; buttons 172..216; text needs 317 of 369 px
+FRE-dark   TAB    PASS        disk 210,362,1,2,9; archive 210,362,1,2,9; plug-in 210,362,456,1,2,9
+FRE-dark   KEYS   PASS        disk C; plug-in CE
+FRE-dark   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+DUT-dark   DISK   PASS        dpi 192; client 783x192; field..92; box 106..144 hidden; buttons 120..164; space above the buttons 28 (with the box 28); moved up 52
+DUT-dark   ZIP    PASS        dpi 192; client 783x192; field..92; box 106..144 hidden; buttons 120..164; space above the buttons 28 (with the box 28); moved up 52
+DUT-dark   REG    PASS        dpi 192; client 783x244; field..92; box 106..144 enabled; buttons 172..216; text needs 325 of 393 px
+DUT-dark   TAB    PASS        disk 210,362,1,2,9; archive 210,362,1,2,9; plug-in 210,362,456,1,2,9
+DUT-dark   KEYS   PASS        disk W; plug-in WM
+DUT-dark   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+HUN-dark   DISK   PASS        dpi 192; client 783x192; field..92; box 106..144 hidden; buttons 120..164; space above the buttons 28 (with the box 28); moved up 52
+HUN-dark   ZIP    PASS        dpi 192; client 783x192; field..92; box 106..144 hidden; buttons 120..164; space above the buttons 28 (with the box 28); moved up 52
+HUN-dark   REG    PASS        dpi 192; client 783x244; field..92; box 106..144 enabled; buttons 172..216; text needs 311 of 393 px
+HUN-dark   TAB    PASS        disk 210,362,1,2,9; archive 210,362,1,2,9; plug-in 210,362,456,1,2,9
+HUN-dark   KEYS   PASS        disk E; plug-in ES
+HUN-dark   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+ROM-dark   DISK   PASS        dpi 192; client 783x192; field..92; box 106..144 hidden; buttons 120..164; space above the buttons 28 (with the box 28); moved up 52
+ROM-dark   ZIP    PASS        dpi 192; client 783x192; field..92; box 106..144 hidden; buttons 120..164; space above the buttons 28 (with the box 28); moved up 52
+ROM-dark   REG    PASS        dpi 192; client 783x244; field..92; box 106..144 enabled; buttons 172..216; text needs 303 of 405 px
+ROM-dark   TAB    PASS        disk 210,362,1,2,9; archive 210,362,1,2,9; plug-in 210,362,456,1,2,9
+ROM-dark   KEYS   PASS        disk S; plug-in ST
+ROM-dark   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+SLO-dark   DISK   PASS        dpi 192; client 783x192; field..92; box 106..144 hidden; buttons 120..164; space above the buttons 28 (with the box 28); moved up 52
+SLO-dark   ZIP    PASS        dpi 192; client 783x192; field..92; box 106..144 hidden; buttons 120..164; space above the buttons 28 (with the box 28); moved up 52
+SLO-dark   REG    PASS        dpi 192; client 783x244; field..92; box 106..144 enabled; buttons 172..216; text needs 317 of 393 px
+SLO-dark   TAB    PASS        disk 210,362,1,2,9; archive 210,362,1,2,9; plug-in 210,362,456,1,2,9
+SLO-dark   KEYS   PASS        disk Z; plug-in ZP
+SLO-dark   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+SPA-dark   DISK   PASS        dpi 192; client 783x192; field..92; box 106..144 hidden; buttons 120..164; space above the buttons 28 (with the box 28); moved up 52
+SPA-dark   ZIP    PASS        dpi 192; client 783x192; field..92; box 106..144 hidden; buttons 120..164; space above the buttons 28 (with the box 28); moved up 52
+SPA-dark   REG    PASS        dpi 192; client 783x244; field..92; box 106..144 enabled; buttons 172..216; text needs 355 of 453 px
+SPA-dark   TAB    PASS        disk 210,362,1,2,9; archive 210,362,1,2,9; plug-in 210,362,456,1,2,9
+SPA-dark   KEYS   PASS        disk C; plug-in CE
+SPA-dark   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+Registry: restored; identical=True; SHA-256 before 48E1693DFB65A23A54D86869B6BAC715329FD10773F13D77B3F5D69BA1F37B2D / after 48E1693DFB65A23A54D86869B6BAC715329FD10773F13D77B3F5D69BA1F37B2D
+Rows: PASS 108, FAIL 0, NOT DRIVEN 0. Left running: 0; fixture removed: True; registry restored+identical: True

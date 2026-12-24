@@ -22,12 +22,12 @@
       FOLDERS  the box is visible and enabled in that file system too (Undelete needs administrator rights)
       LEFTFS   the option belongs to the ACTIVE panel: left = plug-in, right (disk) active,
                Left > Change Directory: hidden; right > Change Directory with the left one active: shown
-    -Sandbox (Windows Sandbox only; both change the system):
+    -Sandbox (Windows Sandbox only, it changes a system policy):
       LEAVES   the policy DisableRegistryTools is set while the dialog is open in the plug-in's panel with the box
                ticked: the plug-in refuses the path and the old one, the panel falls back to the disk and the
                dialog comes back - without the box; C:\Windows is then opened on the disk
-      LIVE     the display scaling is changed while the dialog without the box is open: the layout is the one
-               of a dialog opened at the new scaling (3 px), nothing cut
+    -LayoutDpi 144 / 192: the tree was prepared by scale547.py, its dialog has the font Windows takes at that
+    scaling (8 points at 144 DPI = 12 points at 96 DPI), so the layout is the one of 150 % / 200 %.
     -Shots <folder>: pictures by tools\probe_capture.ps1, the field holds "C:\Data" in them.
     MUST run through tools\run_on_hidden_desktop.ps1 (or in Windows Sandbox). Registry exported, restored
     and verified. Exit code = number of FAIL rows.
@@ -40,6 +40,7 @@ param(
     [string[]]$Themes = @('default', 'dark'),
     [switch]$Behaviour,
     [switch]$Sandbox,
+    [int]$LayoutDpi,
     [string]$Shots,
     [string]$OutFile,
     [string]$Repo,
@@ -97,28 +98,7 @@ public static class Dlg547
 }
 '@
 }
-if ($Sandbox -and -not ('Scale547' -as [type])) { # the scaling of the first display, as Windows Settings change it
-    if ($env:USERNAME -ne 'WDAGUtilityAccount') { Write-Output 'REFUSED: -Sandbox changes the system, Windows Sandbox only'; exit 97 }
-    Add-Type -TypeDefinition @'
-using System;
-using System.Runtime.InteropServices;
-public static class Scale547
-{
-    [DllImport("user32.dll")] static extern int GetDisplayConfigBufferSizes(uint f, out uint p, out uint m);
-    [DllImport("user32.dll")] static extern int QueryDisplayConfig(uint f, ref uint p, byte[] pa, ref uint m, byte[] ma, IntPtr t);
-    [DllImport("user32.dll")] static extern int DisplayConfigGetDeviceInfo(byte[] h);
-    [DllImport("user32.dll")] static extern int DisplayConfigSetDeviceInfo(byte[] h);
-    static byte[] Packet(int type, int size) // adapter and id of the source of the first active path (72 bytes a path)
-    {
-        uint p, m; GetDisplayConfigBufferSizes(2, out p, out m); var pa = new byte[72 * p]; var ma = new byte[64 * m];
-        QueryDisplayConfig(2, ref p, pa, ref m, ma, IntPtr.Zero);
-        var b = new byte[size]; BitConverter.GetBytes(type).CopyTo(b, 0); BitConverter.GetBytes(size).CopyTo(b, 4); Array.Copy(pa, 0, b, 8, 12); return b;
-    }
-    public static int[] Get() { var b = Packet(-3, 32); int e = DisplayConfigGetDeviceInfo(b); return new int[] { BitConverter.ToInt32(b, 20), BitConverter.ToInt32(b, 24), BitConverter.ToInt32(b, 28), e }; }
-    public static int Set(int rel) { var b = Packet(-4, 24); BitConverter.GetBytes(rel).CopyTo(b, 20); return DisplayConfigSetDeviceInfo(b); }
-}
-'@
-}
+if ($Sandbox -and $env:USERNAME -ne 'WDAGUtilityAccount') { Write-Output 'REFUSED: -Sandbox changes the system, Windows Sandbox only'; exit 97 }
 [void][Dlg547]::SetThreadDpiAwarenessContext([IntPtr](-4)) # true pixels of the per-monitor windows
 $Root = $TempRoot + '\tc547_fix'
 $StartDir = $Root + '\start'
@@ -139,7 +119,7 @@ function Go([int]$Id, [string]$Path, [string]$At = $Path) {
 }
 # what the dialog looks like: rectangles in its client area
 function Look([IntPtr]$D) {
-    $o = [ordered]@{ Dpi = [int][Dlg547]::GetDpiForWindow($D); Client = [Dlg547]::Client($D); Win = [Dlg547]::Win($D); Ctl = @{}; Tab = ''; Keys = ''; Text = '' }
+    $o = [ordered]@{ Dpi = $(if ($LayoutDpi) { $LayoutDpi } else { [int][Dlg547]::GetDpiForWindow($D) }); Client = [Dlg547]::Client($D); Win = [Dlg547]::Win($D); Ctl = @{}; Tab = ''; Keys = ''; Text = '' }
     foreach ($id in 1150, 210, 362, 456, 1, 2, 9) {
         $w = [Dlg547]::GetDlgItem($D, $id); if ($w -eq [IntPtr]::Zero) { continue }
         $o.Ctl[$id] = [pscustomobject]@{ R = [Dlg547]::Rel($D, $w); Visible = [Drv098f]::IsWindowVisible($w); Enabled = [Drv098f]::IsWindowEnabled($w); Text = [Drv098f]::Txt($w) }
@@ -236,23 +216,11 @@ function Run-Leaves([int]$Id) {
     finally { $pol.DeleteValue('DisableRegistryTools', $false); $pol.Close() }
     $l = Look $a; $on = [Drv098f]::GetText((Find-Ctl $a 210), 5000)
     [void][Drv098f]::SetText((Find-Ctl $a 210), 'C:\Windows', 5000); Click-Ok $a; Start-Sleep -Milliseconds 1500
-    $m = @(foreach ($w in @(Get-Tops $Id | Where-Object { [Drv098f]::Cls($_) -ne $MainClass })) { WinDesc $w; if ([Drv098f]::IsWindowEnabled($w)) { Close-Win $w; Start-Sleep -Milliseconds 400 } }) -join ' '
+    # (the core offers its Drives page, control 477, after a path was lost - before the change too)
+    $m = @(foreach ($w in @(Get-Tops $Id | Where-Object { [Drv098f]::Cls($_) -ne $MainClass })) { $t = WinDesc $w; if ($t -notmatch 'id=477\]') { $t }; if ([Drv098f]::IsWindowEnabled($w)) { Close-Win $w; Start-Sleep -Milliseconds 400 } }) -join ' '
     foreach ($w in @(Get-Tops $Id | Where-Object { [Drv098f]::Cls($_) -ne $MainClass })) { Close-Win $w; Start-Sleep -Milliseconds 400 }
     $loc = Get-Loc $Id
     Row 'BEH' 'LEAVES' (V (-not $l.Ctl[456].Visible -and -not $l.Ctl[456].Enabled -and -not $m -and $loc.TrimEnd('\') -ieq 'C:\Windows')) ('came back with "{0}": {1}; then C:\Windows: panel at {2} {3}' -f $on, (Geo $l), $loc, $m)
-}
-function Run-Live([int]$Id) {
-    Go $Id 'C:\Windows'
-    $was = [Scale547]::Get(); $d = Open-Cd $Id; $a = Look $d
-    $to = $(if ($was[1] -gt $was[0]) { -1 } else { 1 })
-    $e = [Scale547]::Set($was[1] + $to); Start-Sleep -Milliseconds 4000
-    $b = Look $d; Shot $d 'live'; Close-Win $d; Start-Sleep -Milliseconds 600
-    $c = See $Id 'live_new'
-    [void][Scale547]::Set($was[1]); Start-Sleep -Milliseconds 3000
-    if ($e -ne 0 -or $b.Dpi -eq $a.Dpi) { Row 'BEH' 'LIVE' 'NOT DRIVEN' ('scaling not changed: result {0}, steps {1}, dpi {2} -> {3}' -f $e, ($was -join ','), $a.Dpi, $b.Dpi); return }
-    $worst = 0; foreach ($i in 1, 2, 9, 210, 362) { foreach ($f in 'L', 'T', 'R', 'B') { $worst = [Math]::Max($worst, [Math]::Abs($b.Ctl[$i].R.$f - $c.Ctl[$i].R.$f)) } }
-    $worst = [Math]::Max($worst, [Math]::Abs($b.Client.B - $c.Client.B))
-    Row 'BEH' 'LIVE' (V ($worst -le 3 -and -not $b.Ctl[456].Visible -and $b.Ctl[1].R.B -lt $b.Client.B)) ('dpi {0} -> {1}: {2}; after: {3}; opened there: {4}; worst difference {5} px' -f $a.Dpi, $b.Dpi, (Geo $a), (Geo $b), (Geo $c), $worst)
 }
 function Run-Behaviour {
     $id = $DrivePid; $before = Reports
@@ -282,7 +250,7 @@ function Run-Behaviour {
             }
             catch { Row 'BEH' $p[0] 'FAIL' $_.Exception.Message }
         }
-        if ($Sandbox) { Run-Leaves $id; Run-Live $id }
+        if ($Sandbox) { Run-Leaves $id }
     }
     catch { Row 'BEH' 'ERROR' 'FAIL' ($_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
     finally { if ($id) { End-Row 'BEH' $id $null $before } }
@@ -312,6 +280,7 @@ function Run-Wave([string[]]$Cases) {
     foreach ($r in $run) {
         $cl = '-NoProfile -ExecutionPolicy Bypass -File "{0}" -Exe "{1}" -Repo "{2}" -Label "{3}" -DrivePid {4} -DriveCase {5} -OutFile "{6}"' -f $PSCommandPath, $Exe, $Repo, $Label, $r.Id, $r.Case, $r.Out
         if ($Sandbox) { $cl += ' -Sandbox' }
+        if ($LayoutDpi) { $cl += ' -LayoutDpi ' + $LayoutDpi }
         if ($Shots) { $cl += ' -Shots "{0}"' -f $Shots }
         $r.W = Start-Process powershell.exe -PassThru -NoNewWindow -RedirectStandardOutput ($r.Out + '.log') -ArgumentList $cl
     }
