@@ -42,6 +42,7 @@ language's own name) and in the list for a plug-in (10 of 11); the other rows PA
 |---|---|
 | `run551.ps1`, 6 runs side by side (English, Czech, Russian, Chinese; Default and Dark; the list for ZIP without its Russian module), 21 s | 37 rows PASS, 0 FAIL (`evidence/result_after.txt`) |
 | pictures (`evidence/*.png`) | looked at: Cyrillic and Chinese readable, nothing cut, nothing private |
+| `saltests` | 778,877 checks, 0 failed (105 of them new) |
 | `check_encoding.py --strict` | `TOTAL: 0 finding(s)` |
 | `build.cmd full portable`, `build.cmd full` | `BUILD SUCCEEDED`, 264 language modules |
 | `translator.vcxproj` (Release, Win32) rebuilt into an empty folder | exit 0 |
@@ -49,4 +50,18 @@ language's own name) and in the list for a plug-in (10 of 11); the other rows PA
 Attempts that were the probe's own faults: the first plug-in run had no `plugins.ver` in its copy, so ZIP was not installed there and no list opened.
 
 No text, menu or dialog changed: no `.slt` refresh. NOT DRIVEN: a Windows in another display language (the unit tests ask in a thread whose preferred language is
-English and then Czech).
+English and then Czech); a display scaling other than the one of this machine.
+
+The item's *Evidence* names the first start: since feature 472 the program picks the language there without this window, so nothing is to be tested.
+
+## Findings fixed on the way
+
+- Severity 2: the columns were set only when the window opened. Opened with 3 language modules and then *Refresh* with 9 or more, a vertical scroll bar came and the
+  columns no longer fitted: a horizontal bar appeared and hid a row. Measured by the reviewer's own probe with 1, 3, 6, 7, 8, 9 and 12 modules: before the bar
+  appears, after it does not, in Default and Dark (columns 246 + 149 without a vertical bar, 236 + 142 with one).
+
+## Review
+
+One independent refute-first review: 0 MUST, 0 SHOULD, 6 NOTE. It repeated the probe before and after with the same results and showed that the unit tests fail (22 of
+105) when `LOCALE_SLANGUAGE` is put back. The longest own name of 394 Windows locales has 134 bytes, the buffers have 200. The notes: an outdated comment in
+`src/dialogs4.cpp` (corrected), the first start, the finding above, the missing `saltests` row and the scaling (recorded here), the closing records (written).

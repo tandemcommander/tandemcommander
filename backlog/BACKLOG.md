@@ -13,13 +13,12 @@ procedure: `RELEASE.md`.
 
 Last triaged: 2026-12-25
 
-Go to: [In progress](#in-progress) (1) · [Next](#next) (188) · [Decisions for the maintainer](#decisions-for-the-maintainer) (31) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (93) · [Parked](#parked) (50) · [Rejected](#rejected) (48) · [Legend](#legend)
+Go to: [In progress](#in-progress) (0) · [Next](#next) (188) · [Decisions for the maintainer](#decisions-for-the-maintainer) (31) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (93) · [Parked](#parked) (50) · [Rejected](#rejected) (48) · [Legend](#legend)
 
 ## In progress
 
 | # | Item | Type | Sev | Area | Feature |
 |---|---|---|---|---|---|
-| 1 | [The language list shows names in the language of Windows](items/the-language-list-shows-names-in-the-language-of-windows/desc.md) | bug | 3 | panels-ui | 551 |
 
 ## Next
 

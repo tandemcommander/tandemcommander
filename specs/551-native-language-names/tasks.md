@@ -23,7 +23,7 @@
 
 ## Phase 5: Polish
 
-- [ ] T008 Encoding guard, `build.cmd full`, `saltests`, `translator.vcxproj` (Release|Win32) from scratch
-- [ ] T009 Independent review, closing records
+- [X] T008 Encoding guard, `build.cmd full`, `saltests`, `translator.vcxproj` (Release|Win32) from scratch
+- [X] T009 Independent review, closing records
 
 **Dependencies**: T001 before T004; T002 before T003 and T004; T006 and T007 after T005 and run in parallel copies. **MVP**: User Story 1.

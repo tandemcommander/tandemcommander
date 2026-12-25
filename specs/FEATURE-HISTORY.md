@@ -27,7 +27,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | Build, signing, installer, winget, CI | 002, 050, 072, 077, 080, 091, 428, 441, 443, 447, 456, 496, 535 |
 | Backlog and project tooling | 242, 243, 247, 265, 342, 344, 371, 411, 412, 414, 415, 419, 426, 429, 435, 437, 438, 439, 470 |
 | Releases and pre-release reviews | 056, 068, 243, 343, 533 |
-| Translations (pipeline, policy, pins) | 038, 039, 055, 409, 462 (Git terminology, access-key clashes), 517 (popup and string identity, menu check), 549 (Chinese, Russian, Ukrainian; layout measured with the real fonts, plural rule, Chinese access keys); string additions in 084, 101, 106, 123, 420, 421 |
+| Translations (pipeline, policy, pins) | 038, 039, 055, 409, 462 (Git terminology, access-key clashes), 517 (popup and string identity, menu check), 549 (Chinese, Russian, Ukrainian; layout measured with the real fonts, plural rule, Chinese access keys); string additions in 084, 101, 106, 123, 420, 421, 551 (names in the language list) |
 | Rebrand, identity | 046 |
 | Encoding: UTF-8 / WTF-8 contracts, names, dialogs, titles | 052, 058, 066, 068, 069, 075, 092, 093, 100, 101, 121, 248, 256, 261, 264, 283, 289, 300, 379, 381, 397, 398, 445, 446, 453, 464, 465, 519, 520, 521, 522, 526, 527, 530, 546 |
 | Long paths, buffers | 088, 095, 097, 098, 121, 251, 259, 270, 274, 276, 280, 286, 291, 293, 295, 298, 299, 301, 304, 305, 311, 315, 380, 386, 389, 392, 468, 469, 498, 516, 518, 523 (whole-program regression suite), 524, 525, 528, 529, 542, 545 |
@@ -10323,3 +10323,10 @@ a few early ones are out of sequence).
   source wrongly. On the way: `.ico` files opened by a Store app all showed the icon of the first. Limits: a selected name during quick search has a contrast of 4.35 : 1 (the
   maintainer's colour); the windows of ZIP, Disk Map, PictView and File Comparator were not seen running. From backlog item `dark-push-buttons-have-too-bright-corners`.
   Probe `run550.ps1` / `judge550.py`: Dark as specified, Default the same pixel by pixel, painting 5.3 ms before and after; one review without a MUST.
+- 551-native-language-names: the language list and the *Language* page of the configuration named the languages in the display language of Windows, whatever language the
+  program ran in - now every language is written in itself with a capital first letter, the same on every Windows (`SalGetNativeLanguageNameW` in `src/common/sallangname.h`, used by
+  `CLanguage::GetLanguageName`, the one source of the name; also the list for a plug-in without the program's language). Traps: Windows gives most native names with a
+  lower-case first letter, the capital follows the language's own rule (`LCMAP_LINGUISTIC_CASING`); the Spanish name is the longest one (it names the sort order).
+  On the way: the columns of the list are set after each filling, so *Refresh* with more modules brings no horizontal bar.
+  The names in ZIP's self-extractor and in PE Viewer still follow Windows: they name the language of a package or a resource.
+  From backlog item `the-language-list-shows-names-in-the-language-of-windows`. Probe `run551.ps1` 11 of 12 rows wrong -> 0 (37 rows PASS, six runs side by side in 21 s); one review without a MUST.
