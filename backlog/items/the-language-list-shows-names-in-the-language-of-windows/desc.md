@@ -1,16 +1,16 @@
 ---
 title: The language list shows names in the language of Windows
 type: bug
-status: open
+status: in-progress
 severity: 3
 area: panels-ui
 source: manual
 who: agent
 created: 2026-12-25
 updated: 2026-12-25
-verified: -
+verified: 2026-12-25 4285cec6e
 effort: S
-feature: -
+feature: 551
 related: []
 depends-on: []
 reason: -
@@ -59,3 +59,5 @@ Not covered by the decision: the language names of the ZIP plug-in's self-extrac
 - 2026-12-25 — edited Approach
 - 2026-12-25 — edited Notes
 - 2026-12-25 — moved to Next position 1
+- 2026-12-25 — verified at 4285cec6e: GetLocaleInfoW at 4285cec6e: LOCALE_SLANGUAGE gives Czech names for all 11 languages on a Czech Windows, LOCALE_SNATIVEDISPLAYNAME the native ones
+- 2026-12-25 — run started, feature 551
