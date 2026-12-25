@@ -907,12 +907,10 @@ void CLanguageSelectorDialog::LoadListView()
         lvi.iSubItem = 0;
         SalListViewInsertItemU8(HListView, &lvi);
 
-        // feature 043: GetLanguageName() returns UTF-8 (it reads the locale
-        // display name through SalGetLocaleInfoU8, feature 041). The ANSI
+        // feature 043: GetLanguageName() returns UTF-8. The ANSI
         // ListView_SetItemText drew those bytes as legacy code-page text, so
-        // every language name in the picker was mojibake - "Cestina" rendered
-        // as two wrong characters. Invisible in an English build, because
-        // English locale names are ASCII.
+        // every language name in the picker was mojibake.
+        // Feature 551: it is the name the language uses for itself.
         Items[i].GetLanguageName(buff, 200);
         SalListViewSetItemTextU8(HListView, i, 0, buff);
         sprintf(buff, "lang\\%s", Items[i].FileName);
@@ -927,6 +925,16 @@ void CLanguageSelectorDialog::LoadListView()
     ListView_EnsureVisible(HListView, preferredIndex, FALSE);
 
     FillControls();
+
+    // we do not want a horizontal scrollbar, so first fill items and only then set the column widths;
+    // feature 551: the names take the room the longest of them needs (also after Refresh)
+    RECT r;
+    GetClientRect(HListView, &r);
+    int nameWidth = (int)(r.right / 1.6);
+    ListView_SetColumnWidth(HListView, 0, LVSCW_AUTOSIZE);
+    if (ListView_GetColumnWidth(HListView, 0) < nameWidth)
+        ListView_SetColumnWidth(HListView, 0, nameWidth);
+    ListView_SetColumnWidth(HListView, 1, LVSCW_AUTOSIZE_USEHEADER);
 }
 
 void CLanguageSelectorDialog::Transfer(CTransferInfo& ti)
@@ -937,12 +945,6 @@ void CLanguageSelectorDialog::Transfer(CTransferInfo& ti)
     if (ti.Type == ttDataToWindow)
     {
         LoadListView();
-
-        // we do not want a horizontal scrollbar, so first fill items and only then set the column widths
-        RECT r;
-        GetClientRect(HListView, &r);
-        ListView_SetColumnWidth(HListView, 0, r.right / 1.6);
-        ListView_SetColumnWidth(HListView, 1, LVSCW_AUTOSIZE_USEHEADER);
     }
     else
     {

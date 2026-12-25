@@ -12,6 +12,7 @@
 #include "salbatchtext.h"   // feature 229
 #include "salsubst.h"       // feature 301
 #include "salloadstr.h"     // feature 464
+#include "sallangname.h"    // feature 551
 
 #include "cfgdlg.h"
 #include "mainwnd.h"
@@ -3613,7 +3614,10 @@ BOOL CLanguage::Init(const char* fileName, HINSTANCE modul)
 
 BOOL CLanguage::GetLanguageName(char* buffer, int bufferSize)
 {
-    if (SalGetLocaleInfoU8(MAKELCID(LanguageID, SORT_DEFAULT), LOCALE_SLANGUAGE, buffer, bufferSize) == 0)
+    // feature 551: the name the language uses for itself, the same on every Windows and in every
+    // language of the program (LOCALE_SLANGUAGE is in the display language of Windows)
+    WCHAR name[256];
+    if (!SalGetNativeLanguageNameW(LanguageID, name, _countof(name)) || SalWToU8(name, -1, buffer, bufferSize) == 0)
     {
         lstrcpyn(buffer, "?", bufferSize);
     }

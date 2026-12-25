@@ -25,3 +25,28 @@ Callers of `CLanguage::GetLanguageName`: `CLanguageSelectorDialog::LoadListView`
 
 The dry run of `create-new-feature.sh` took over two minutes (three processes for each of 594 branches and 540 folders); the number was computed by one
 pipeline over the same sources instead (highest 550), the branch itself was made by the script.
+
+`probe/run551.ps1` on a portable build of 4285cec6e (`evidence/result_before.txt`): NAMES FAIL in an English and a Czech program (11 of 12 rows not in the
+language's own name) and in the list for a plug-in (10 of 11); the other rows PASS.
+
+## Change
+
+- `src/common/sallangname.h` (new): the own name of a language and its first letter as a capital by the rules of that language; a name that does not fit is refused.
+- `CLanguage::GetLanguageName` uses it; an unknown language is still `?`.
+- The columns of the list are set after each filling (they were set only at the opening, not after *Refresh*); the first one grows to the longest name. The
+  longest name now is the Spanish one: 220 pixels in a column of 236, so nothing moved at 100 %.
+
+## After
+
+| Check | Result |
+|---|---|
+| `run551.ps1`, 6 runs side by side (English, Czech, Russian, Chinese; Default and Dark; the list for ZIP without its Russian module), 21 s | 37 rows PASS, 0 FAIL (`evidence/result_after.txt`) |
+| pictures (`evidence/*.png`) | looked at: Cyrillic and Chinese readable, nothing cut, nothing private |
+| `check_encoding.py --strict` | `TOTAL: 0 finding(s)` |
+| `build.cmd full portable`, `build.cmd full` | `BUILD SUCCEEDED`, 264 language modules |
+| `translator.vcxproj` (Release, Win32) rebuilt into an empty folder | exit 0 |
+
+Attempts that were the probe's own faults: the first plug-in run had no `plugins.ver` in its copy, so ZIP was not installed there and no list opened.
+
+No text, menu or dialog changed: no `.slt` refresh. NOT DRIVEN: a Windows in another display language (the unit tests ask in a thread whose preferred language is
+English and then Czech).

@@ -1,0 +1,56 @@
+=== run_chinesesimplified_dark.txt
+names551 chinesesimplified dark; Windows display language cs-CZ
+LIST       NAMES  PASS        12 rows, order of the files True, not the own name: 0 
+LIST       FIT    PASS        columns 236 + 142, widest name 220, widest path 120, horizontal bar False, cut: 
+LIST       SELECT PASS        row 0: \u4E2D\u6587(\u4E2D\u56FD)
+PAGE       FIELD  PASS        field \u4E2D\u6587(\u4E2D\u56FD)
+REFRESH    NAMES  PASS        12 rows, order of the files True, not the own name: 0 
+REFRESH    FIT    PASS        columns 236 + 142, widest name 220, widest path 120, horizontal bar False, cut: 
+PAGE       CHOSEN PASS        row 1, field \u010Ce\u0161tina (\u010Cesko)
+Rows: PASS 7, FAIL 0
+=== run_czech_dark.txt
+names551 czech dark; Windows display language cs-CZ
+LIST       NAMES  PASS        12 rows, order of the files True, not the own name: 0 
+LIST       FIT    PASS        columns 243 + 147, widest name 220, widest path 120, horizontal bar False, cut: 
+LIST       SELECT PASS        row 1: \u010Ce\u0161tina (\u010Cesko)
+PAGE       FIELD  PASS        field \u010Ce\u0161tina (\u010Cesko)
+REFRESH    NAMES  PASS        12 rows, order of the files True, not the own name: 0 
+REFRESH    FIT    PASS        columns 243 + 147, widest name 220, widest path 120, horizontal bar False, cut: 
+PAGE       CHOSEN PASS        row 0, field \u4E2D\u6587(\u4E2D\u56FD)
+Rows: PASS 7, FAIL 0
+=== run_english_dark.txt
+names551 english dark; Windows display language cs-CZ
+LIST       NAMES  PASS        12 rows, order of the files True, not the own name: 0 
+LIST       FIT    PASS        columns 236 + 142, widest name 220, widest path 120, horizontal bar False, cut: 
+LIST       SELECT PASS        row 3: English (United States)
+PAGE       FIELD  PASS        field English (United States)
+REFRESH    NAMES  PASS        12 rows, order of the files True, not the own name: 0 
+REFRESH    FIT    PASS        columns 236 + 142, widest name 220, widest path 120, horizontal bar False, cut: 
+PAGE       CHOSEN PASS        row 2, field Nederlands (Nederland)
+Rows: PASS 7, FAIL 0
+=== run_english_default.txt
+names551 english default; Windows display language cs-CZ
+LIST       NAMES  PASS        12 rows, order of the files True, not the own name: 0 
+LIST       FIT    PASS        columns 236 + 142, widest name 220, widest path 120, horizontal bar False, cut: 
+LIST       SELECT PASS        row 3: English (United States)
+PAGE       FIELD  PASS        field English (United States)
+REFRESH    NAMES  PASS        12 rows, order of the files True, not the own name: 0 
+REFRESH    FIT    PASS        columns 236 + 142, widest name 220, widest path 120, horizontal bar False, cut: 
+PAGE       CHOSEN PASS        row 2, field Nederlands (Nederland)
+Rows: PASS 7, FAIL 0
+=== run_russian_default.txt
+names551 russian default; Windows display language cs-CZ
+LIST       NAMES  PASS        12 rows, order of the files True, not the own name: 0 
+LIST       FIT    PASS        columns 236 + 142, widest name 220, widest path 120, horizontal bar False, cut: 
+LIST       SELECT PASS        row 8: \u0420\u0443\u0441\u0441\u043A\u0438\u0439 (\u0420\u043E\u0441\u0441\u0438\u044F)
+PAGE       FIELD  PASS        field \u0420\u0443\u0441\u0441\u043A\u0438\u0439 (\u0420\u043E\u0441\u0441\u0438\u044F)
+REFRESH    NAMES  PASS        12 rows, order of the files True, not the own name: 0 
+REFRESH    FIT    PASS        columns 236 + 142, widest name 220, widest path 120, horizontal bar False, cut: 
+PAGE       CHOSEN PASS        row 7, field Rom\u00E2n\u0103 (Rom\u00E2nia)
+Rows: PASS 7, FAIL 0
+=== run_russian_default_plugin.txt
+names551 russian default; Windows display language cs-CZ
+  box: [#32770 'ZIP'] [Static id=2477] \u041D\u0435 \u0443\u0434\u0430\u0435\u0442\u0441\u044F \u0437\u0430\u0433\u0440\u0443\u0437\u0438\u0442\u044C \u043C\u043E\u0434\u0443\u043B\u044C \u043D\u0430 \u0442\u0435\u043A\u0443\u0449\u0435\u043C \u044F\u0437\u044B\u043A\u0435 \u0438\u043D\u0442\u0435\u0440\u0444\u0435\u0439 ...(637)... \u044F (.SLG). | [Button id=1] OK | [Button id=2478] &\u041D\u0435 \u043F\u043E\u043A\u0430\u0437\u044B\u0432\u0430\u0442\u044C \u044D\u0442\u043E \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0435 \u0434\u043B\u044F \u0434\u0440\u0443\u0433\u0438\u0445 \u043C\u043E\u0434\u0443\u043B\u0435\u0439
+PLUGIN     NAMES  PASS        11 rows, order of the files True, not the own name: 0 
+PLUGIN     FIT    PASS        columns 303 + 183, widest name 220, widest path 120, horizontal bar False, cut: 
+Rows: PASS 2, FAIL 0

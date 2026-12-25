@@ -34983,6 +34983,7 @@ static void TestDarkControls512()
 #include "texts546_tests.inc"      // feature 546: texts of the user interface
 #include "plural549_tests.inc"     // feature 549: plural forms of Russian and Ukrainian
 #include "panel550_tests.inc"      // feature 550: the calm panel of the Dark theme
+#include "lang551_tests.inc"       // feature 551: every language by its own name
 
 // feature 535: the tests build their folders below the temporary folder and compare paths with the ones
 // the system resolves. Where TEMP is an 8.3 path (GitHub's runners: C:\Users\RUNNER~1\...) both differ,
@@ -35360,6 +35361,7 @@ int main(int argc, char** argv)
     TestTexts546();
     TestPlural549();
     TestCalmPanel550();
+    TestLangName551();
     TestGitNames545();
     RunTests544();
     TestImageBuf537();
