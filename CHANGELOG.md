@@ -10,6 +10,257 @@ numbering*): a release with new features raises MINOR, a fixes-only release
 raises PATCH. Each release also carries an internal build number shared by the
 application and every plugin. Versions up to 0.1.10 raised only the third number.
 
+## [Unreleased]
+
+- **The language list named the languages in the language of Windows** (feature 551): on a Czech Windows the
+  window *Select Language* showed "Němčina (Německo)" also in an English program. Every language is now written
+  in itself - "Čeština (Česko)", "Deutsch (Deutschland)", "Русский (Россия)", "中文(中国)" - in the list, on the
+  *Language* page of the configuration and in the list for a plug-in that lacks the program's language.
+  *Refresh* with more language files no longer brings a horizontal scroll bar.
+- **The Dark theme is calmer to read** (feature 550): in the panels names are a softer white and the other
+  columns, the column header and the information line step back, so the eye finds the names first; the frame of
+  the cursor and the red of selected items are softer, and icons are shown with a little less colour. The
+  corners of buttons no longer shine, and the windows of the FTP client shown while it connects and reads a
+  folder are dark, too, as are a few tooltips and windows of File Comparator, PictView, Disk Map and ZIP. The
+  Default theme, High Contrast, your own colours and highlighting stay as they were.
+- **All `.ico` files showed the same icon** (feature 550): when icon files are opened by a Store app, such as
+  Photos of Windows 11, every one of them showed the icon of the first. Each shows its own now.
+- **Simplified Chinese, Russian and Ukrainian are back** (feature 549): the program, its 21 plug-ins and the
+  installer are complete in these languages, 11 besides English in all. Numbers take the right form of a word in
+  Russian and Ukrainian, Chinese menus have their access keys in the usual form.
+- **Texts are no longer cut in translated windows** (feature 549): in Czech, German, French, Dutch, Hungarian,
+  Romanian, Slovak and Spanish 94 to 296 texts of dialogs, among them the values of drop-down lists, did not fit
+  their place. All windows were measured and laid out again. Romanian has its diacritics. Every text of the
+  eleven languages was read against the English and about 7,700 were corrected, among them questions and hints
+  that said the opposite.
+- **Help buttons that led nowhere are gone** (feature 548): many dialogs of the program and its plug-ins had a
+  Help button, the viewers had Help commands and F1 was meant to open the manual - but no manual is shipped and
+  all of it ended in *Unable to find help file*. These buttons, commands and links are no longer shown and F1
+  opens nothing. *About*, the check for a new version and the hints of the dialogs stay. A plug-in of another
+  author that installs its own help file can still open it.
+- **Change Directory offered an option that did nothing** (feature 547): on a disk and in an archive the dialog
+  (Shift+F7) showed the check box *Send path directly to plugin* greyed out. Now it is shown only in a panel
+  with a plug-in's file system (Registry Editor, FTP, ...), where it works as before; elsewhere the dialog is
+  smaller. Also, when a plug-in gives up its path and the panel falls back to a disk, a tick made before no
+  longer makes the program refuse a disk path.
+- **Letters missing in the program's texts when Windows uses another code page than the program's language**
+  (feature 546): with Czech texts on a Windows set to Western European (code page 1252) the program showed
+  `Zmenit atributy` or `?` instead of the right letters - in messages, menus, dialog titles, lists and in the
+  plug-ins. Now every text of the program and of the plug-ins it ships with keeps all its letters on any
+  Windows, also when it is joined with a file name. Under the usual code page, names with letters of other
+  languages in an archive's panel title, in the overwrite question and in an FTP download are shown right as
+  well. Limit: a plug-in made for an older version still gets its texts in the code page, as before.
+- **PictView, the Git Client and other plug-ins: another file deleted, copied or opened when a name ends with a
+  dot or a space** (feature 545): with `dir.\photo.png` beside `dir\photo.png`, PictView's *Delete* and *Copy
+  To* took the other picture, and *Discard* in the Git Client deleted `twin` instead of `twin.`. Now they act on
+  exactly the chosen file; it cannot go to the Recycle Bin, so the program asks before it deletes it. A Git
+  command that would read, overwrite or remove the other file is refused with a message, because Git cannot be
+  given such a name. The same is corrected in Renamer (commands), Disk Map (opening), Registry Editor (export),
+  Checksum, File Comparator, SFTP, ZIP and Undelete. *Stash* with *Include untracked files* now also takes the
+  files out of the working tree; before, they stayed and a later *Pop* failed. Limit: Git commands stay refused
+  in such a repository until the file beside is renamed or Git stops tracking the name.
+- **Files → Email could end the program, and with the new Outlook as the default mail app it did not create a
+  message** (feature 544). With several selected files the program wrote behind its memory; a long file name was
+  enough to end it. The command also ignored the default mail app: it called whichever program was registered
+  for the old Windows mail interface, typically classic Outlook with its "create a profile" window. Now the
+  message opens in the mail app you chose in Windows (Settings > Apps > Default apps, link type MAILTO) with all
+  files attached, also those with accented or other national letters in their names. When no mail app is chosen,
+  the app cannot take files (a web browser), a file cannot be read or the app reports an error, the program
+  tells you what happened and what to do. An app without the old interface, such as the new Outlook, gets the
+  files in a temporary message file, which the program deletes after an hour; the files can then have at most
+  150 MB together. Nothing is sent until you send the message in the mail app.
+- **Files whose name ends with a dot or a space: the wrong file in Windows actions, no copy and no delete**
+  (feature 542): Properties or the context menu of `twin.` worked with the file `twin` beside it, dragging it
+  did nothing, moving it to an SFTP server sent and deleted `twin`, and copying, moving or permanently deleting
+  it ended with an error. Now dragging, copying, moving, uploading and deleting work with exactly the selected
+  file, and a command that Windows or another program would run on another file (Properties, opening, e-mail,
+  external archivers, Command Shell) is refused with a message. Items the Recycle Bin cannot take are really
+  deleted after you agree to delete them permanently, and a folder with such names inside is offered the same
+  way. Limit: Explorer and other programs may not accept such a file when it is dropped or pasted.
+- **SFTP: with a keepalive interval shorter than the operation time-out, slow operations failed and dead ones
+  never ended** (feature 541): an operation the server answered later than the keepalive interval ended with a
+  time-out, and an upload to a server that had stopped reading could wait without end and use a whole processor
+  core. Now only the operation time-out ends an operation, and it always does. A transfer that is slow but moves
+  data goes on. Limit: a server that keeps sending data in very small pieces is not timed out.
+- **Closing a window while its menu was open crashed the program** (feature 540): with a menu of Database
+  Viewer, PictView, Batch Rename or Find open, closing the window from outside (the program's exit, the taskbar,
+  Task Manager) ended in a crash report or left a hanging part of the program behind, and the main window
+  ignored the request. Now the menu closes first and the window after it. Limit: a dialog or message box of a
+  viewer that is open at that moment is not covered.
+- **Moving a folder over a folder of the same name lost the data streams of the folder itself** (feature 539):
+  some programs keep data in alternate streams of a folder. When such a folder was moved or copied to a place
+  where a folder of that name existed, the streams were left out without a word and a move then deleted them
+  with the source. They now get into the existing folder. If it has a stream of the same name with other data,
+  the usual overwrite question comes; *Skip* keeps both, each on its side. On a disk that cannot hold streams
+  (FAT32) the "streams will be lost" question comes, and *Skip* or *Cancel* leaves the source as it was.
+- **A hostile or broken SFTP server could crash the program or make it read foreign memory** (feature 538):
+  packets, link targets, file handles and keys with false lengths are now refused. The fixes libssh2 made since
+  its last release are included. Transfers over a connection whose keys are renewed no longer leak memory, can
+  change the cipher, and no longer stop when the server sends a keepalive or a message at an unlucky moment. A
+  lost end of a file listing or a closed channel is reported at once instead of after the time-out. Remaining
+  limit: cancelling an upload in the middle of a request can still end the connection.
+- **PictView could hang or end the program on unusual pictures** (feature 537): a file claiming an extremely
+  wide picture no longer hangs the viewer, and turning a very flat picture with different horizontal and
+  vertical resolutions no longer ends the program. The memory for a picture is computed exactly and refused when
+  it does not fit; Image Information shows the true size of pictures over 2 GB. Pictures over 2 GB in memory
+  still cannot be shown.
+- **The program was blurry on a monitor with another display scaling** (feature 536): moving Tandem Commander to
+  a monitor with another scaling, changing the scaling in Settings or reconnecting a Remote Desktop session from
+  another computer made Windows stretch the whole window. The main window, dialogs, Find and the internal viewer
+  now redraw themselves sharp for the new scaling. Windows some plug-ins open on their own (File Comparator,
+  PictView and others) keep the right size but may still be blurry there.
+- **A download could not be checked against a published hash** (feature 535): the text of every GitHub release
+  now lists the SHA-256 of the installer and of the portable ZIP. `Get-FileHash <file>` in PowerShell shows the
+  one of your file.
+- **Managed computers were offered updates their users cannot install** (feature 534): an installation for all
+  users now only tells a user who is not an administrator about a new version; so does every installation on a
+  Remote Desktop Session Host or Windows Enterprise multi-session. Nothing is downloaded there and the window
+  links the release notes. Other installations update as before.
+- **An older installer replaced a newer version without a word** (feature 534): it now refuses, also in a silent
+  run (exit code 1). To go back to an older version, uninstall first. Installers up to 0.6.1 do not have this
+  check.
+- **There was no security policy and no private way to report a vulnerability** (feature 533): `SECURITY.md` now
+  says which versions get security fixes (the latest MINOR version, and for serious defects the previous one for
+  30 days), how to report a vulnerability privately on GitHub, and where advisories are published. No response
+  times are guaranteed.
+- **Bundled libraries were years old** (feature 532): zlib is now 1.4 (was 1.2.11), SQLite 3.55.0 (was 3.28.0),
+  and the SFTP plug-in identifies libssh2 as the release 1.11.1 instead of a development version, so security
+  scanners recognise it. No known fault of the old versions was reachable in the program. libssh2's fixes made
+  after 1.11.1 are included as well (feature 538).
+- **SFTP servers that ask for a one-time code refused the login, and saved passwords were weakly protected**
+  (feature 531): the SFTP plug-in answered every question of the server with the saved password. It now shows
+  you each question that is not the password prompt, such as a one-time code, and saves nothing you type there;
+  a key or a password followed by a second step works too. Saved FTP, FTP proxy and SFTP passwords are now
+  encrypted by Windows for your account, and with a Master Password by AES-256 with a much stronger key
+  derivation. Passwords saved before still work and are converted when the configuration is next saved. Limits:
+  once converted, saved passwords cannot be read by 0.6.1 or older; without a Master Password they cannot be
+  read under another Windows account or on another computer; the portable edition without a Master Password
+  still only scrambles them.
+- **The internal viewer showed UTF-16 text as garbage, and Find Files and the Database Viewer missed text in
+  other languages** (feature 530): the viewer now shows UTF-16 files (little and big endian) as text, by itself
+  or by *Convert*, and finds, selects, copies and wraps whole letters in them and in UTF-8 files. Find Files
+  finds a text in UTF-8, UTF-16 and code page files and ignores letter case in all languages, not only in
+  English. The Database Viewer finds any letters in Unicode tables. A search by a regular expression in a file
+  over 40 MB with a very long line no longer runs for ever. Limits: a letter written with a separate accent is
+  not found as the single letter in the viewer and Find Files; a regular expression is not compared with UTF-16
+  text inside a binary file.
+- **FTP transfers into or out of a local folder deeper than 259 characters failed, and Batch Rename refused long
+  names** (feature 529): downloads and uploads stopped with "too long path" or were left in the queue, sooner
+  with names in Czech, Chinese and other scripts; Batch Rename showed "Expanded string is too large", could not
+  read deep subfolders and did not open in a deep folder. Both now work up to Windows' own limits - 255
+  characters for a name, about 32,700 for a path - and never shorten a name; Batch Rename walks folders of any
+  depth and reads a long manual-mode line as one line. Limits: View (F3) of an FTP file with a very long name is
+  still refused by the program's disk cache.
+- **Folders deeper than 259 bytes in archives, on SFTP and FTP servers and in the Registry Editor could not be
+  used** (feature 528): they were left out of the panel, refused, or showed an error box at every step, sooner
+  with names in Czech, Chinese and other scripts. They now open, copy, delete and rename like any other, up to
+  32,767 characters as in Windows (Registry Editor 512). The Registry Editor no longer deletes or renames
+  another key than the selected one when the name does not fit, and 7-Zip keeps the old archive until the new
+  one is in place. Plug-ins built for older versions work as before (plug-in interface 113). Limits: CAB keeps
+  255 bytes (its format), an SFTP request about 32,000 bytes of paths.
+- **Plug-ins showed `?` or broken letters in sizes, times, counts and error texts, and could be given another
+  folder than the one picked** (feature 527): the program handed these texts to plug-ins in the system code
+  page. The plug-ins now get them whole, in any language. Registry Editor exports into folders with long names
+  in any script. Plug-ins built for older versions work as before (plug-in interface 112).
+- **Names with letters outside the system code page were garbled in the last few places** (feature 526): the
+  question about alternate streams showed `??` for their names and left some out; a command typed in the command
+  line failed when the COMSPEC shell is in a folder with such letters; a custom external packer got a wrong name
+  in its file list. The names are whole now, and a name an old packer cannot be given is refused with a message.
+  A shell forbidden by the "Don't run specified Windows applications" policy could still be started from the
+  command line when its path has a space; it no longer can. Limit: a packer with *Need list of files in ANSI
+  charset* checked now really gets that code page - one that in fact reads UTF-8 (7-Zip without `-scsWIN`) needs
+  `$(ListUnicodeFullName)` or its own switch.
+- **Long folders lost the automatic refresh, and Convert and Make File List refused them** (feature 525): a
+  panel in a folder over 780 characters did not show new files until Ctrl+R; *Convert* and *Make File List*
+  failed in folders Windows opens; the folder last visited on a drive was forgotten when its path had more than
+  259 bytes (87 Chinese letters). All of them take a path of any length now. *Make File List* with *Append* no
+  longer deletes your file when the list cannot be written (a full disk). Limit: the tree view refuses a folder
+  780 bytes or more below its root.
+- **Folders whose path has more than 259 bytes - about 87 Chinese or Japanese letters - were "too long" in many
+  places although Windows takes them** (feature 524): Compare Directories, `-L/-R/-A/-c` on the command line
+  (also handed to a running copy), hot paths, 7-Zip and other external archivers, Pack and Unpack with an
+  external archiver (Pack also with the ZIP plug-in), the User Menu, Archive Update > Copy Selected To, the "If
+  the path is inaccessible, go to" folder, the folder picker and in-place list edits now count a path as Windows
+  does and take what Windows takes at that place. A path that still does not fit is refused, never cut. Limits:
+  the target folder of an archive that a plug-in unpacks and the folder picker in some plug-in dialogs still
+  take 259 bytes; RAR is held to 259 characters.
+- **Copying a name ending with a dot or a space, or a device name, to the clipboard copied nothing or the wrong
+  item** (feature 523): Ctrl+C / Ctrl+X of `name.` or `name ` put nothing on the clipboard, and with `twin.`
+  beside `twin` the other item - a paste then copied or moved `twin`. Such an item now goes on the clipboard in
+  its exact form, so a receiver gets exactly that item or refuses it.
+- **Archives made on older systems showed question marks instead of accented letters with "Beta: Use Unicode
+  UTF-8"** (feature 523): names in ZIP archives without the UTF-8 flag, TAR archives, cabinets and ISO 9660
+  images are now read in the legacy code page of the system's language, as on a system without that setting.
+- **The viewer's title of a very long path showed its beginning** (feature 523): it now shows `...` and the end
+  of the path, so the file's name is visible.
+- **Names with an unpaired surrogate in ISO and TAR images, Renamer's preview and DB Viewer's field length
+  showed or stored the wrong text** (feature 522). UnISO now keeps such a name exactly in HFS+ (it became
+  U+FFFD) and in Joliet / ISO 9660 / UDF / XDVDFS names and TAR entries (they were re-read in the code page and
+  garbled); Renamer's preview shows the name as it is; DB Viewer's *Columns* dialog shows a length of 1000 or
+  more with the real thousands separator (it showed `1Â 024` in locales whose separator is a no-break space). A
+  long HFS+ volume name is no longer refused: it becomes the part's label when it fits, otherwise the volume is
+  a folder as before.
+- **Some places named another file or failed for names with accented or Chinese letters, or long paths**
+  (feature 520): the drive bar and the Disconnect / Connect dialogs with network drives named outside the system
+  code page, Drive Information and free space of such folders, icons of overlay handlers installed under such a
+  folder, and `file://` addresses with %-escaped letters (as a browser copies them) or longer than 260
+  characters. They now work with the exact name. Limits: older plug-ins that hand code-page text to the
+  program's services keep the old behaviour.
+- **Names outside the system code page broke five operations** (feature 519). With a Czech, Chinese or other
+  name outside the system code page, or a long path:
+  - moving a file or folder within one drive with *Copy security* on stopped with "Error Reading or Writing
+    Owner or Permissions" - it now moves and keeps owner, group and permissions;
+  - *Calculate Occupied Space* said "Unable to get compressed file size" for compressed files on drives without
+    short (8.3) names - the size on disk is now counted;
+  - *Drive Information* in a mount folder named outside ASCII showed no mount point and no GUID path - both are
+    shown now;
+  - a network share named outside the code page could not be listed, connected or signed in to when Windows
+    first refused it - Windows' sign-in dialog now gets the share's real name;
+  - a crash report written by a copy installed in such a folder showed `?` in the program's path and command
+    line - both are written exactly.
+
+  Limits: the volume checks still work on paths of at most 259 bytes of UTF-8 (a longer one is not resolved
+  through mount points).
+- **Deleting to the Recycle Bin could destroy files permanently without a word** (feature 518). This happened
+  when a folder held a path too long for the Recycle Bin. Once one item was destroyed, the short items after it
+  in the same delete went too (panel, masks mode and the Find window). Now:
+  - nothing the Recycle Bin cannot take is destroyed without a question. Such items are set aside and named in
+    one question: "delete permanently?", default No;
+  - a report lists what was not deleted, and why;
+  - the delete goes as deep as File Explorer's;
+  - path lengths are counted as Windows counts them, so names in Cyrillic, Greek or Chinese are no longer
+    refused as "too long" while still within Windows' limit;
+  - when Windows' "Display delete confirmation dialog" is on, the program asks its own "move to the Recycle
+    Bin?" question.
+
+  Limits: the system's own progress and "file in use" windows still appear.
+- **Translated menus showed the same caption on every top menu** (feature 517) - in all eight translations the
+  internal viewer, File Comparator, Disk Map, the FTP log and rules menus and the ZIP self-extractor menu named
+  every menu after the last one (Czech viewer: seven times "Nápověda"). Each menu has its own caption again.
+  Limit: a few restored captions share an Alt letter with a control of the ZIP self-extractor dialog or File
+  Comparator's shortcuts; that menu is then reached with F10.
+- **Dropping files with long or non-Latin names could crash the program or pick another file** (feature 516): a
+  file dragged onto the user menu bar with a long name could overwrite memory, a name with letters outside the
+  system code page became question marks, the command line refused or shortened long paths and the viewer opened
+  a shortened name. Now the user menu bar, the command line, the viewer and the directory line take the whole
+  path - up to Windows' own limit - and the user menu keeps, runs and reloads such a button; a path that does
+  not fit the command line is refused with a message instead of being cut, and pasted files whose names cannot
+  be read exactly are refused instead of guessed. An older version removes a user menu item whose name or
+  command is longer than 259 bytes when it saves its settings.
+- **The program crashed when it was closed while the internal viewer asked about a very long line**
+  (feature 515): with the question "This file contains line with more than 10000 characters ... hexadecimal mode?" open -
+  first seen after F3 on a 32,000-character path - closing the program, or closing the viewer from the taskbar,
+  corrupted the program's memory; it ended with an error and the next start said the configuration was
+  corrupted. The same happened with the viewer's context menu open. Now the viewer closes only after its
+  question, dialog or menu has ended: the question is answered No (the file stays in text mode), a dialog is
+  cancelled, a menu closes without a command. A box that only informs (OK alone) waits for you when you close
+  the viewer, and is closed for you when the program exits.
+- **Disk Map corrupted the program's memory on a folder with millions of files** (feature 514): from about 5.5
+  million files the map wrote past an internal table, and the program crashed or stopped responding. The number
+  of files is now limited only by the computer's memory. When the memory runs out, Disk Map ends the scan or the
+  drawing and says "Not enough memory to show the map..." in its window; Ctrl+R tries again. Maps of ordinary
+  folders look exactly as before.
+
 ## [0.6.1] — 2026-12-18
 
 **Build 200.** Bug-fix release, mostly for security. A crafted archive, disc
