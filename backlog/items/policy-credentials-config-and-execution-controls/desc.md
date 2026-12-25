@@ -1,7 +1,7 @@
 ---
 title: Group Policy: credentials, configuration export/import and command execution
 type: feature
-status: open
+status: rejected
 severity: 5
 area: enterprise
 source: manual
@@ -12,8 +12,8 @@ verified: -
 effort: M
 feature: -
 related: []
-depends-on: [policy-layer-foundation, policy-admx-adml-templates]
-reason: -
+depends-on: [policy-layer-foundation]
+reason: merged into plugin-governance-enforcement to save runs - one run does the work of all its parts; maintainer 2026-12-25
 ---
 
 # Group Policy: credentials, configuration export/import and command execution
@@ -49,3 +49,5 @@ The listed policies exist in the catalog and the ADMX and are enforced at each s
 - 2026-12-13 — extended from analysis:2026_12_13 (SEC-11)
 - 2026-12-13 — moved to Next
 - 2026-12-25 — maintainer decisions of 2026-12-25 recorded
+- 2026-12-25 — policy-admx-adml-templates was merged into policy-update-check-and-install
+- 2026-12-25 — moved to Rejected: merged into plugin-governance-enforcement to save runs - one run does the work of all its parts; maintainer 2026-12-25

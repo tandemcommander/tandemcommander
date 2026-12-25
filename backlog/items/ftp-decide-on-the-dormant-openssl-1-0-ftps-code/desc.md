@@ -7,11 +7,11 @@ area: ftp
 source: analysis:2026_12_13
 who: person
 created: 2026-12-13
-updated: 2026-12-13
+updated: 2026-12-25
 verified: -
 effort: ?
 feature: -
-related: [dll-search-order-hardening, sbom-and-vendored-cve-check-per-release]
+related: [dll-search-order-hardening]
 depends-on: []
 reason: -
 ---
@@ -59,3 +59,4 @@ A, unless FTPS is wanted soon (then B). Severity 2: the code is not shipped in a
 
 - 2026-12-13 — created (source analysis:2026_12_13)
 - 2026-12-13 — moved to Decisions for the maintainer
+- 2026-12-25 — sbom-and-vendored-cve-check-per-release was merged into dll-search-order-hardening

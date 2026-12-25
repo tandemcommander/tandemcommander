@@ -7,12 +7,12 @@ area: enterprise
 source: manual
 who: agent
 created: 2026-12-13
-updated: 2026-12-13
+updated: 2026-12-25
 verified: -
 effort: S
 feature: -
 related: []
-depends-on: [policy-admx-adml-templates]
+depends-on: [policy-update-check-and-install]
 reason: -
 ---
 
@@ -37,3 +37,4 @@ ADMLs for every enabled language generated complete in one run with English fall
 - 2026-12-13 — created (source manual)
 - 2026-12-13 — depends-on restored: recorded as related by mistake at creation (feature 470)
 - 2026-12-13 — moved to Next
+- 2026-12-25 — policy-admx-adml-templates was merged into policy-update-check-and-install
