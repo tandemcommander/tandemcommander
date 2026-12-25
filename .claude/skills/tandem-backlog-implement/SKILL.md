@@ -67,7 +67,7 @@ is English.
    waiting (now <holder>)` means the lock is no longer this run's: never
    repeat it or use `--force`; name the line under *Lock* in §11.
 9. **Every `BL new` of a run** (findings, leftovers, person steps,
-   decisions, split parts) follows `/tandem-backlog` `SKILL.md` §0.2
+   decisions) follows `/tandem-backlog` `SKILL.md` §0.2
    (quoting, no backslash on the command line) and §2.1 steps 2–7 (look for
    an existing item, decide the fields by its `reference.md` §3, title and
    slug, create, complete the body with the editor, then
@@ -236,7 +236,7 @@ Then establish **at HEAD** whether the defect or gap still exists:
 | not present, **fixed**: you can name the feature or commit that fixed it (`git log -S`, FEATURE-HISTORY) **and** confirm it — the fix's diff touches the *Evidence* site, or the defect reproduces at the parent of that commit — or the code it describes is gone. Then a refute-first check: one Agent (`general-purpose`) given the item's *Problem* / *Evidence* and your finding, asked to show the defect still reachable at HEAD; it shows it → row "still present" | **close it**: `BL verify <SLUG> --note 'not reproduced: <short>'` → a `github#N` item: first a `person-step` item (§0.9, `--who person`, `--source leftover:<NNN of the feature that fixed it>`, else `manual`; *Evidence* cites the issue) titled `Answer GitHub issue #N: <short>`, its *Steps* the answer to post and the issue to close, with the draft in its body (the item's `reply.md` when it holds more than the import placeholder, else written now), and `PERSON` = that slug → `BL remove <SLUG> --reason 'not reproduced at <HEAD0>: <fixed by NNN / commit <hash> / code gone: …>, confirmed by <how>; agent YYYY-MM-DD'` → `BL run-log --outcome not-reproduced --slug <SLUG> --inbox <INBOX> --person '<PERSON>' --note '<one line>'` → `BL check` (TOTAL: 0) → `git add backlog` → commit `backlog: <SLUG> closed - not reproduced at <HEAD0>` → `BL lock release --slug <SLUG>` → end `not-reproduced` |
 | not present, but no fix can be named, or only unreachable in the shipped configuration (an `off` plug-in or language, a guard that hides it — switching it on is the maintainer's, stop-rules §1 *Shipping*) | `BL verify <SLUG> --note 'not reproduced: <short>'` → `BL block <SLUG> --reason 'not reproduced at <HEAD0>: <cause unknown / unreachable because …>'` → `BL run-log --outcome not-reproduced --slug <SLUG> --note '<one line>'` → `BL check` (TOTAL: 0) → `git add backlog` → commit `backlog: <SLUG> not reproduced at <HEAD0>` → `BL lock release --slug <SLUG>` → end `not-reproduced` (no person-step item) |
 | needs a person to tell | stop (step 10, no branch): a `person-step` item with the exact check; reason `needs a person to confirm: <what>` |
-| larger than one feature | **almost never a stop.** A large item is implemented as **one** feature: more commits and a longer run, never a reason to split. Split (stop, step 10, no branch, outcome `split`) **only in the extreme case** of `stop-rules.md` row 5 — every condition there holds, and the reason names the concrete one. In doubt: implement it whole |
+| larger than one feature | **never a stop and never a split** (maintainer rule 2026-12-25, `stop-rules.md` row 5). A large item, also one merged from several, is implemented whole as **one** feature: more commits and a longer run |
 | a maintainer decision cannot be followed (3.0: contradicts a standing rule, the constitution or another decision; names as existing what is not there at HEAD; leaves nothing of *Expected* reachable; needs an unstated public-claim change) | stop (step 10, no branch - with the branch when it shows later; outcome `blocked`): a `decision` item (§0.9) - *Problem*: the decision and what it collides with; *Evidence*: the decision verbatim, the rule or code with its file, feature number and `file:line`; *Expected*: the maintainer chooses, the item's `## Decisions` is changed or the rule amended, the item is unblocked; *Question*: which of the two holds; *Options*: **A** follow the decision (the rule / the other text is amended), **B** follow the rule (the decision is changed); *Recommendation*: B unless the decision itself says why the rule must change. The block reason is your own one-line paraphrase given through `--input-json` (`{"reason": "a maintainer decision contradicts <rule, feature NNN>: <short>"}`), never item text on the command line (§0.7) |
 | a maintainer-owned question (stop-rules §1) that no decision of the item answers | stop (step 10, no branch): a `decision` item |
 
@@ -393,7 +393,7 @@ two-stage `.slt` refresh itself (stop-rules §2.13) — never a reason to
 stop. A part of *Expected* that cannot be reached: stop-rules §2.14
 (record, Inbox item, close — not a stop).
 
-A check that still fails after three honest fix attempts (each recorded in
+A check that still fails after ten honest fix attempts (each recorded in
 `fix-log.md`) → step 10.
 
 ## 7. Independent review
@@ -465,8 +465,8 @@ with file:line and a reproduction.
   <files>` and rebuild) before step 8.
 - MUST findings: fix them, repeat the affected checks of step 6, launch a
   fresh review with the same prompt plus `Previous findings: <list>`.
-- A third review with MUST findings, or a second one that repeats a MUST
-  finding of the first unchanged → step 10 (stop-rules §3 #3).
+- A tenth review with MUST findings, or three reviews in a row that repeat
+  the same MUST finding unchanged → step 10 (stop-rules §3 #3).
 - SHOULD and NOTE findings: fix those inside the item's scope. For the
   others, `stop-rules.md` rule 11 decides:
   - severity 5 or less: fix them here, then repeat the affected checks and
@@ -692,30 +692,18 @@ Whenever stop-rules §3 or a step above says "step 10".
    - a maintainer-owned question → `--type decision`, *Question* /
      *Options* (with consequences) / *Recommendation*, `--related <SLUG>`;
    - needs a person → `--type person-step --who person`, *Steps*;
-   - a split (only by `stop-rules.md` row 5) → **two or three** items,
-     each one feature's worth, `--related <SLUG>`; each part's *Notes*
-     says `Part of a split of <SLUG>; never split again.`
    Source `measure:<NNN>`, or `manual` when no number exists yet.
 4. `BL block <SLUG> --reason '<reason> (feature <NNN>, branch <BRANCH>)'`
-   (without a branch: just the reason). **A split closes the item
-   instead**, once every part is recorded and each part's *Problem* /
-   *Evidence* / *Expected* carries its share of the item's text (the parts
-   replace it): `BL remove <SLUG> --reason 'split into: <slugs> (feature <NNN>, branch <BRANCH>); agent YYYY-MM-DD'`
-   (the branch part only when one exists; the tool copies the reason into
-   each part's *Log*, which step 4.6 reads).
-   Only when `BL list --needs <SLUG>` lists dependents (removing would
-   release them before the parts are done): block it as above and
-   `BL log <SLUG> 'split into: <slugs>'`.
-5. `BL run-log --outcome <blocked|split> --slug <SLUG> [--feature <NNN> --branch <BRANCH>] --inbox <INBOX> --person '<PERSON>' --note '<reason, short>'`
+   (without a branch: just the reason).
+5. `BL run-log --outcome blocked --slug <SLUG> [--feature <NNN> --branch <BRANCH>] --inbox <INBOX> --person '<PERSON>' --note '<reason, short>'`
 6. `BL check` → `TOTAL: 0`; `git add backlog`; commit
-   `backlog: <SLUG> blocked (<NNN>)` (no branch: `backlog: <SLUG> blocked before specify`;
-   a split that closed it: `backlog: <SLUG> split into <n> items`).
+   `backlog: <SLUG> blocked (<NNN>)` (no branch: `backlog: <SLUG> blocked before specify`).
 7. **No branch exists but specify ran** (it failed before the branch was
    made): `git status --porcelain` must be empty now — if specify left a
    `specs/<folder>` or a changed `.specify/feature.json` on `main`, remove
    them (`git restore .specify/feature.json`; delete the folder) and name
    them in the final message.
-8. `BL lock release --slug <SLUG>`; end `blocked` or `split`.
+8. `BL lock release --slug <SLUG>`; end `blocked`.
 
 A stop before step 4 (no branch): skip 10.1, 10.2 and 10.2a; leave `NNN` /
 `BRANCH` out of the reason, the journal and the commit message.
@@ -729,10 +717,10 @@ First, if the run scheduled any wakeup: `ScheduleWakeup` with `stop: true`
 (step 7, feature 426). Then the message:
 
 ```text
-Outcome: closed | blocked | split | not-reproduced | nothing-to-do | dry-run | refused (<why>)
+Outcome: closed | blocked | not-reproduced | nothing-to-do | dry-run | refused (<why>)
 Item: <SLUG> - <TITLE>                    (or -)
 Feature / branch: <NNN> / <BRANCH>        (or -)
-Reason: <for blocked / split / not-reproduced / refused, one or two lines>  (or -)
+Reason: <for blocked / not-reproduced / refused, one or two lines>  (or -)
 Owed to a person: <PERSON>                (or -)
 New Inbox items: <slug - title; …>        (or -)
 Report: specs/<BRANCH>/closing-report.md  (or -)

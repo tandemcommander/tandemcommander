@@ -273,8 +273,9 @@ Each is one line of a longer story; the number is the feature whose entry in
   - person checks: lines of the one *Manual checks owed before the next
     release* item, not items of their own.
 
-  An item is split only in the extreme case (stop-rules row 5). Agents
-  only add to *Inbox*; the maintainer triages and orders (242).
+  A run never splits an item; a failing check stops it only after ten honest fix attempts,
+  a rejected fix only after ten reviews (stop-rules §3, rule of 2026-12-25). Agents only add to *Inbox*;
+  the maintainer triages and orders (242).
 - Do not push or publish from an implementation session; build, tag, GitHub
   release and winget submission are the maintainer's steps. Version, build,
   release dates and the dated changelog heading are set only by

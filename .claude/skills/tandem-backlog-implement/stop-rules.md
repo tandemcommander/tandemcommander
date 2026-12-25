@@ -11,7 +11,7 @@ reason to stop and never a step handed to the maintainer. A run stops only
 for what needs the maintainer's judgement (§1, the maintainer-owned list),
 a person's hands (a real keyboard, a server, another machine — and then
 only when the change cannot be trusted without them, §3 #4), or a check
-that still fails after three honest attempts. "It is a lot of work",
+that still fails after ten honest attempts. "It is a lot of work",
 "it spends DeepL characters" and "a person may want to look at it" are not
 reasons to stop.
 
@@ -331,7 +331,14 @@ miss.
 
 ## §3 Stop conditions
 
-**Before any stop except #1, #5, #6, #7 and #10** (a conflict outside SKILL.md
+**The limits are ten, and an item is never split** (maintainer rule
+2026-12-25, for every run; it was the rule of the batches of 2026-12-20 and
+2026-12-23): success matters more than speed. Ten honest fix attempts (#2) and
+ten review rounds with MUST findings (#3) come before a stop; the size of an
+item, the number of its parts and the length of a run are never a reason to
+stop or to split it.
+
+**Before any stop except #1, #6, #7 and #10** (a conflict outside SKILL.md
 step 9's table is never resolved to avoid a stop), try to remove its cause: an
 honest fix attempt is a *different* approach each time (another site,
 another design inside the item's limits, another test method — not the
@@ -346,10 +353,10 @@ Stop (SKILL.md step 10) — never silently, never by just ending — when:
 | # | Condition | Record for the maintainer | Outcome |
 |---|---|---|---|
 | 1 | a maintainer-owned question (§1) | a `decision` item: *Question*, *Options* with consequences, *Recommendation* | `blocked` |
-| 2 | the build, `saltests`, the encoding check or a probe still fail after **three** honest fix attempts (each attempt recorded in `fix-log.md`), or a tool a required step depends on is unavailable after three attempts (DeepL down, quota exhausted). A step a repository tool can do — the `.slt` refresh, the manual, the changelog, a merge — is never this reason: do it (§2.13) | in the item's block reason and `fix-log.md` | `blocked` |
-| 3 | the independent review rejects the fix (MUST findings) **three times**, or twice with a MUST finding the second review repeats unchanged from the first (no progress) | the review findings in `fix-log.md`; the reason names them | `blocked` |
+| 2 | the build, `saltests`, the encoding check or a probe still fail after **ten** honest fix attempts (each attempt recorded in `fix-log.md`), or a tool a required step depends on is unavailable after three attempts to reach it (DeepL down, quota exhausted). A step a repository tool can do — the `.slt` refresh, the manual, the changelog, a merge — is never this reason: do it (§2.13) | in the item's block reason and `fix-log.md` | `blocked` |
+| 3 | the independent review rejects the fix (MUST findings) **ten times**, or **three reviews in a row** repeat the same MUST finding unchanged (no progress) | the review findings in `fix-log.md`; the reason names them | `blocked` |
 | 4 | the change cannot be trusted without a person (real keyboard / clipboard / printer / server / other machine / admin) — when the change is sound and only a confirmation is owed, do **not** stop: finish and add the check to the release checklist (rule 9) | a `person-step` item with exact *Steps* | `blocked` |
-| 5 | **extreme case only** (maintainer rule 2026-11-06: splitting made the loop create items faster than it closed them): the item bundles work that **cannot** be one feature — **all** of (a) the parts touch unrelated code with no shared design or test, each closable alone; (b) doing them together is impossible in one run for a named concrete reason (not size, not effort, not "many defects"); (c) the item does **not** say it is one feature or must not be split; (d) the item is **not itself a part** of an earlier split (its *Log* or *Notes* holds no `split into` / `Part of a split`). Size or a long run is never a reason; in doubt, implement it whole | **two or three** new items, each one feature's worth, `related` to the item, each with `Part of a split of <SLUG>; never split again.` in *Notes*; the reason names which concrete condition (b) is | `split` |
+| 5 | *(no longer a stop, maintainer rule 2026-12-25)* **An item is never split by a run**, however large it is and however many parts it has: it is implemented whole, as one feature with more commits. A single part of *Expected* that cannot be reached follows §2.14. Only the maintainer splits an item | - | - |
 | 6 | `main` cannot take the branch: the item changed on `main` during the run (SKILL.md step 9's guard), SKILL.md step 9 found a conflict outside its table, or the checks after merging `main` into the branch still fail after three attempts. (A `main` that only moved on is not this reason — step 9 merges it.) | the reason text of SKILL.md step 9, word for word (it carries the merge recipe) | `blocked` |
 | 7 | the work would need to push, publish, or touch another item's work in progress (not a step a maintainer decision of the item asks for: `SKILL.md` step 3.0 leaves that step to the maintainer in `PERSON` and the run goes on) | reason | `blocked` |
 | 8 | Spec Kit did not create the feature (no branch, or no `specs/<BRANCH>` even after renaming the folder it made) | reason | `blocked` |
