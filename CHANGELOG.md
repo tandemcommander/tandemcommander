@@ -10,7 +10,20 @@ numbering*): a release with new features raises MINOR, a fixes-only release
 raises PATCH. Each release also carries an internal build number shared by the
 application and every plugin. Versions up to 0.1.10 raised only the third number.
 
-## [Unreleased]
+## [0.7.0] — 2026-12-25
+
+**Build 201.** Feature release. Deleting to the Recycle Bin no longer destroys
+files with very long paths without asking, and with a name ending with a dot
+or a space the program no longer deletes, copies or opens another file.
+Simplified Chinese, Russian and Ukrainian are back, and the program stays
+sharp on monitors with different scaling. Folders deeper than 259 characters
+work in archives, on SFTP and FTP servers and in the Registry Editor. The
+viewer shows UTF-16 text. SFTP accepts one-time codes, and a hostile server
+can no longer crash the program. Saved FTP and SFTP passwords are encrypted by
+Windows, except in the portable edition; 0.6.1 and older cannot read them
+afterwards. Files > Email uses the default mail app, also the new Outlook.
+Windows that some plug-ins open on their own may still be blurry on a second
+monitor.
 
 - **The language list named the languages in the language of Windows** (feature 551): on a Czech Windows the
   window *Select Language* showed "Němčina (Německo)" also in an English program. Every language is now written

@@ -9,23 +9,19 @@ publishing and the winget submission are the maintainer's steps; an agent
 session only prepares the tree. Steps that need a person and are not
 repeated per release are items in `BACKLOG.md` (*Person steps*).
 
-## Current release: 0.6.1 (build 200) — published
+## Current release: 0.7.0 (build 201) — prepared, not published
 
-- Published on 2026-12-18: tag `v0.6.1` on the commit "Version 0.6.1: the
-  tree prepared for the release (2026-12-18)", the GitHub release with
-  `tandemcommander-0.6.1-x64-setup.exe` and
-  `tandemcommander-0.6.1-x64-portable.zip`, `microsoft/winget-pkgs#510151`
-  merged. It carries features 471–513 (everything since `v0.6.0`; 470 and
-  496 are backlog and release tooling without a changelog entry, 493 does
-  not exist), a bug-fix release, mostly for security. The earlier
-  preparation (commit `55cb1f11`, 2026-12-16) was never tagged - never tag
-  it.
-- The README stayed at 0.2.0 through 0.3.0–0.6.1; it was reviewed whole for
-  0.6.1 on 2026-12-20, and since then it is the ninth release record
-  (*Release records*).
-- The previous release, 0.6.0 (build 199): tag `v0.6.0`, the
-  GitHub release with its installer and portable ZIP,
-  `microsoft/winget-pkgs#504793` merged.
+- The state to release is `main` at the commit "Version 0.7.0: the tree
+  prepared for the release (2026-12-25)" (prepared by `/tandem-release`). It
+  carries features 514–551 (everything since `v0.6.1`; 521 and 543 are
+  internal, without a changelog entry). A feature release, so MINOR.
+- The changelog section was put together on the release day from the drafts in
+  the closing reports of the features (the tree had no `## [Unreleased]`
+  section).
+- The person checks of `manual-checks-owed-before-the-next-release` stay open;
+  the maintainer decided on 2026-12-25 that none of them gates this release.
+- The previous release, 0.6.1 (build 200): tag `v0.6.1`, the GitHub release
+  with its installer and portable ZIP, `microsoft/winget-pkgs#510151` merged.
 - Branches that must not be tagged: `release-0.1.10` (on `origin`) —
   feature 132 without 135, whose *Update Thumbnail* damages the maker notes
   of real camera files; `release-0.1.10-final` (on `origin`) — features

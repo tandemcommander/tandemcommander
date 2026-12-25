@@ -35,8 +35,8 @@
 // Since feature 343 the numbers follow Semantic Versioning MAJOR.MINOR.PATCH (the rule:
 // backlog/RELEASE.md, "Version numbering"); the configuration root does not depend on them.
 #define VERSINFO_SALAMANDER_MAJOR 0
-#define VERSINFO_SALAMANDER_MINORA 6
-#define VERSINFO_SALAMANDER_MINORB 1
+#define VERSINFO_SALAMANDER_MINORA 7
+#define VERSINFO_SALAMANDER_MINORB 0
 
 #define VERSINFO_SALAMANDER_VERSION VERSINFO_xstr(VERSINFO_SALAMANDER_MAJOR) "." VERSINFO_xstr(VERSINFO_SALAMANDER_MINORA) "." VERSINFO_xstr(VERSINFO_SALAMANDER_MINORB) VERSINFO_BETAVERSION_TXT
 // the crash report name's version tag: dotted (feature 343) - digits run together are ambiguous
@@ -301,10 +301,26 @@
 //       features 511-513; a first start without a language window -
 //       feature 472; long panel filters - feature 498; viewers survive an
 //       ended WebView2 helper - feature 497; see CHANGELOG.md)
+// 201 - Tandem Commander 0.7.0 (no loss of data: the Recycle Bin and long
+//       paths, names ending with a dot or a space, streams of a folder on a
+//       move, Registry Editor keys - features 518, 523, 528, 539, 542, 545;
+//       Simplified Chinese, Russian and Ukrainian, every text read and fitted,
+//       the language list - features 549, 551; per-monitor scaling - feature
+//       536; long paths in the core, the plug-ins, FTP and Batch Rename, plugin
+//       interfaces 112 and 113 - features 516, 524, 525, 527-529; names and
+//       texts outside the code page - features 517, 519-523, 526, 546; UTF-16
+//       in the viewer, Find in any language - feature 530; SFTP: one-time
+//       codes, saved passwords by Windows and AES-GCM, libssh2 fixes, keepalive
+//       - features 531, 538, 541; Email by the default mail app - feature 544;
+//       crashes: closing with an open menu or box, Disk Map, PictView -
+//       features 514, 515, 537, 540; managed updates, no downgrade by the
+//       installer - feature 534; zlib, SQLite, a security policy, release
+//       hashes - features 532, 533, 535; a calmer Dark theme - feature 550; no
+//       Help buttons, Change Directory - features 547, 548; see CHANGELOG.md)
 
 // ! DULEZITE: nova cisla buildu je nutne zapsat do vetve "default", a pak
 //             teprve do vedlejsi vetve (kompletni seznam je jen v "default" vetvi)
-#define VERSINFO_BUILDNUMBER 200
+#define VERSINFO_BUILDNUMBER 201
 
 // VERSINFO_BETAVERSION_TXT:
 //
@@ -473,6 +489,6 @@
 //         specs/528-plugin-long-paths/contracts/plugin-api-113.md
 
 #define LAST_VERSION_OF_SALAMANDER 113
-#define REQUIRE_LAST_VERSION_OF_SALAMANDER "This plugin requires a newer version of Tandem Commander (" SAL_VER_PLATFORM "): plugin interface 113, first shipped after version 0.6.1."
+#define REQUIRE_LAST_VERSION_OF_SALAMANDER "This plugin requires a newer version of Tandem Commander (" SAL_VER_PLATFORM "): plugin interface 113, first shipped in version 0.7.0."
 
 #endif // __SPL_VERS_H

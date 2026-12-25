@@ -764,36 +764,46 @@ project's repository.
 
 ---
 
-This statement describes Tandem Commander 0.6.1 (`CHANGELOG.md`). In 0.6.0,
-the version before it, the Registry Editor plugin's *Export* deletes an
-existing file of the chosen name first and writes the export under that name
-directly, with no temporary file. In 0.5.0: the Git Client does not keep which
-of the repository tabs to reopen was active. In 0.4.0: there is no Git Client,
-so the program keeps none of its settings, files, passwords or safety
-snapshots and runs no Git; a panel has no Tree view and remembers no expanded
-folders; the Code Viewer remembers no search text; the installer copies no
-licence texts; and while the viewer engine is kept ready, the addresses the
-viewers use internally (which do not contain your file names) are sent to
-Microsoft's SmartScreen service. In 0.3.0: there is no portable edition: the
-program is offered only with its installer. In 0.2.0: the program downloads
-and installs nothing: it keeps no *Update Level*, *Install* and *Download
-Refused* values and no `Updates` folder, and *Download* always hands the
-address to your web browser. In 0.1.10: the settings are kept in the subkey
-`0.1` (the `Update Check` values under `0.1\Update Check`) and no `Moved To
-Settings` value is written; the program offers no import of settings from
-Altap Salamander or Open Salamander, keeps no `Settings backups` folder, and
-does not read the names you gave mapped network drives in File Explorer. In
-0.1.9: the program does not ask a server for the list of its shared folders.
-In 0.1.8: there is no check for a new version, so the program never contacts
-the internet on its own and keeps no `Update Check` values; a password typed
-as part of an address is saved in history as plain text; a Markdown document
-can open a link without a click; remote images identify as
-`OpenSalamander-mdview`, and the viewer may answer a server's request for
-Windows sign-in with your Windows account; cancelling the Master Password
-prompt saves an SFTP password or passphrase scrambled; the viewer engine's
-crash reports follow your Windows diagnostic-data settings; and the
-placeholder sent on an anonymous FTP login is `name@someserver.com`; a crash
-that happens while the ZIP plugin is using a password can write that password
-into the crash report; and PictView's wallpaper commands wrote no picture file
-(*Restore Previous* and *None* did write the three `Prev...` values).
-Last updated 2026-12-18.
+This statement describes Tandem Commander 0.7.0 (`CHANGELOG.md`). In 0.6.1,
+the version before it, passwords saved without a Master Password are only
+scrambled, also in the installed edition, and the key of a Master Password is
+derived in the weaker way described above; the SFTP plugin does not show you
+the questions of a server but answers them with the password; *Files → Email*
+writes no message file and keeps no `TandemCommanderMail` folder, and passes
+the files to the e-mail program registered for Simple MAPI; the program also
+downloads the installer of a new version for a user who is not an
+administrator in an installation for all users, and on a Windows that several
+users work on at the same time; and SSH servers are told the version of the
+connection software with `_DEV` at its end. In 0.6.0: the Registry Editor
+plugin's *Export* deletes an existing file of the chosen name first and writes
+the export under that name directly, with no temporary file. In 0.5.0: the Git
+Client does not keep which of the repository tabs to reopen was active. In
+0.4.0: there is no Git Client, so the program keeps none of its settings,
+files, passwords or safety snapshots and runs no Git; a panel has no Tree view
+and remembers no expanded folders; the Code Viewer remembers no search text;
+the installer copies no licence texts; and while the viewer engine is kept
+ready, the addresses the viewers use internally (which do not contain your
+file names) are sent to Microsoft's SmartScreen service. In 0.3.0: there is no
+portable edition: the program is offered only with its installer. In 0.2.0:
+the program downloads and installs nothing: it keeps no *Update Level*,
+*Install* and *Download Refused* values and no `Updates` folder, and
+*Download* always hands the address to your web browser. In 0.1.10: the
+settings are kept in the subkey `0.1` (the `Update Check` values under
+`0.1\Update Check`) and no `Moved To Settings` value is written; the program
+offers no import of settings from Altap Salamander or Open Salamander, keeps
+no `Settings backups` folder, and does not read the names you gave mapped
+network drives in File Explorer. In 0.1.9: the program does not ask a server
+for the list of its shared folders. In 0.1.8: there is no check for a new
+version, so the program never contacts the internet on its own and keeps no
+`Update Check` values; a password typed as part of an address is saved in
+history as plain text; a Markdown document can open a link without a click;
+remote images identify as `OpenSalamander-mdview`, and the viewer may answer a
+server's request for Windows sign-in with your Windows account; cancelling the
+Master Password prompt saves an SFTP password or passphrase scrambled; the
+viewer engine's crash reports follow your Windows diagnostic-data settings;
+and the placeholder sent on an anonymous FTP login is `name@someserver.com`; a
+crash that happens while the ZIP plugin is using a password can write that
+password into the crash report; and PictView's wallpaper commands wrote no
+picture file (*Restore Previous* and *None* did write the three `Prev...`
+values).
+Last updated 2026-12-25.
