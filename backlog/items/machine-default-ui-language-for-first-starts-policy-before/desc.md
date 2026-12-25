@@ -7,11 +7,11 @@ area: enterprise
 source: leftover:472
 who: agent
 created: 2026-12-13
-updated: 2026-12-13
+updated: 2026-12-25
 verified: -
 effort: S
 feature: -
-related: [machine-wide-defaults-for-new-profiles, enterprise-decide-policy-root-and-semantics]
+related: [machine-wide-defaults-for-new-profiles]
 depends-on: [policy-layer-foundation]
 reason: -
 ---
@@ -41,3 +41,4 @@ A machine default language from the policy layer (a recommended `Language` polic
 
 - 2026-12-13 — created (source leftover:472)
 - 2026-12-13 — moved to Next
+- 2026-12-25 — related item enterprise-decide-policy-root-and-semantics closed: SOFTWARE\Policies\Tandem Commander in HKLM and HKCU, HKLM wins; Recommended subkey; malformed values ignored and shown, unreadable allow lists deny; read at start with a restart note; the portable edition honours policies; the Mark of the Web is propagated always, without a policy

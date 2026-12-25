@@ -733,23 +733,23 @@ releases apart.
    with a local feed or the extracted `wix.exe`.
 2. MSI scope (per machine only?) and coexistence with an Inno install
    (refuse or migrate; the reverse guard in Inno).
-3. The policy root (permanent): `Software\Policies\Tandem Commander`? HKLM
+3. *Decided 2026-12-25 (option A), recorded in `policy-layer-foundation`.* The policy root (permanent): `Software\Policies\Tandem Commander`? HKLM
    only or also HKCU? Mandatory only or also recommended? A malformed value:
    ignored or most restrictive? Start-only with a restart note, or live?
    Does the portable edition honour policies, and is `DisablePortableEdition`
    offered?
-4. Supported platforms: Windows 11+ only, or also Server 2022/2025 and
+4. *Decided 2026-12-25 (option A: Windows 11 and Server 2025).* Supported platforms: Windows 11+ only, or also Server 2022/2025 and
    Windows 10 LTSC (constitution IV).
 5. *Decided 2026-12-21 (option A), done by features 533 and 534.* Update default for managed installs (`sulOffer` → notify-only for
    non-administrators and multi-session hosts?); MSI installs never
    self-update?; the support window (latest MINOR, or +30 days).
-6. Mark of the Web: propagation as the default behaviour (a security fix in
+6. *Decided 2026-12-25: always, without a policy.* Mark of the Web: propagation as the default behaviour (a security fix in
    itself) or only by policy.
-7. Plug-ins: install-folder-only by default even without policy; signature
+7. *Decided 2026-12-25 (option A: by policy only), recorded in `plugin-governance-enforcement`.* Plug-ins: install-folder-only by default even without policy; signature
    check in the program or rely on WDAC; `.slg` as data; interface 112.
-8. Where the administrator guide lives: the website, an in-repository
+8. *Decided 2026-12-25 (option A: `docs/admin/`).* Where the administrator guide lives: the website, an in-repository
    `docs/`, or the manual (ties to `help-contents-fails-no-manual-shipped`).
-9. Test infrastructure: VM, Windows Sandbox, an Intune test tenant, a test
+9. *Decided 2026-12-25 (option A: Windows Sandbox first).* Test infrastructure: VM, Windows Sandbox, an Intune test tenant, a test
    domain; who runs the elevated rows.
 
 ## 14. Not measured (needs a probe or a person)

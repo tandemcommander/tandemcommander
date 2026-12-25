@@ -7,7 +7,7 @@ area: enterprise
 source: manual
 who: agent
 created: 2026-12-13
-updated: 2026-12-13
+updated: 2026-12-25
 verified: -
 effort: M
 feature: -
@@ -38,9 +38,14 @@ the "block exporting a configuration that contains passwords" control must cover
 
 The listed policies exist in the catalog and the ADMX and are enforced at each site (FTP/SFTP through the header-only reader or interface 112 per the plug-in decision); every enforcement has a probe; `PRIVACY.md` updated where network behaviour changes.
 
+## Decisions
+
+- FTP and SFTP read their policies through the header-only reader, not through a new plug-in interface (2026-12-25)
+
 ## Log
 
 - 2026-12-13 — created (source manual)
 - 2026-12-13 — depends-on restored: recorded as related by mistake at creation (feature 470)
 - 2026-12-13 — extended from analysis:2026_12_13 (SEC-11)
 - 2026-12-13 — moved to Next
+- 2026-12-25 — maintainer decisions of 2026-12-25 recorded

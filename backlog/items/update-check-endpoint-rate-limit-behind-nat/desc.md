@@ -7,11 +7,11 @@ area: enterprise
 source: manual
 who: agent
 created: 2026-12-13
-updated: 2026-12-13
+updated: 2026-12-25
 verified: -
 effort: M
 feature: -
-related: [updates-notify-only-for-non-admin-and-multi-session]
+related: []
 depends-on: []
 reason: -
 ---
@@ -36,3 +36,4 @@ The check reads a static manifest (for example `releases/latest/download/<file>`
 
 - 2026-12-13 — created (source manual)
 - 2026-12-13 — moved to Next
+- 2026-12-25 — related item updates-notify-only-for-non-admin-and-multi-session closed: fixed by feature 534; maintainer 2026-12-25

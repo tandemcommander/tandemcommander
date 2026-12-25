@@ -7,7 +7,7 @@ area: build-release
 source: github#6
 who: person
 created: 2026-10-13
-updated: 2026-10-17
+updated: 2026-12-25
 verified: -
 effort: -
 feature: -
@@ -46,3 +46,4 @@ A until a reason appears: the start on Windows 7 SP1 is still unconfirmed (a per
 ## Log
 
 - 2026-10-17 — migrated from specs/NEXT-WORK.md §D (GitHub issues after 0.1.9) (feature 242)
+- 2026-12-25 — maintainer decision 2026-12-25 for the enterprise channel: Windows 11 and Windows Server 2025 (option A of enterprise-decide-supported-platforms); this item stays open

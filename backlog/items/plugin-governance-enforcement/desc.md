@@ -7,12 +7,12 @@ area: enterprise
 source: manual
 who: agent
 created: 2026-12-13
-updated: 2026-12-13
+updated: 2026-12-25
 verified: -
 effort: M
 feature: -
 related: []
-depends-on: [policy-layer-foundation, enterprise-decide-plugin-governance-defaults]
+depends-on: [policy-layer-foundation]
 reason: -
 ---
 
@@ -42,9 +42,18 @@ elevated.
 
 In `InitDLL`, before any load: policies install-folder-only (final path resolved), allow list and deny list by plug-in folder name, block Add/Remove in the Plugins Manager; a blocked plug-in stays in the saved list flagged and fails quietly (no repeated boxes from archive, viewer or drive entries); start-up reconciliation drops missing files and force-adds allowed ones; language-module names are validated (no separators, no `..`); probes for each.
 
+## Decisions
+
+- Restrictions come from policy only, the defaults without a policy do not change: install-folder-only, allow and deny lists by plug-in folder name, block Add (2026-12-25)
+- No change of the plug-in interface: a plug-in that needs a policy includes the header-only reader (2026-12-25)
+- No signature check in the program: that is left to App Control (WDAC), with a sample policy in the administrator guide (2026-12-25)
+- An allow list that cannot be read denies (2026-12-25)
+
 ## Log
 
 - 2026-12-13 — created (source manual)
 - 2026-12-13 — depends-on restored: recorded as related by mistake at creation (feature 470)
 - 2026-12-13 — extended from analysis:2026_12_13 (TC-SEC-012, SEC-19)
 - 2026-12-13 — moved to Next
+- 2026-12-25 — maintainer decisions of 2026-12-25 recorded
+- 2026-12-25 — dependency enterprise-decide-plugin-governance-defaults closed: policy only, defaults unchanged; header-only reader for plug-ins, no interface change; signature checks left to App Control

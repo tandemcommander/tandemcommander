@@ -7,12 +7,12 @@ area: enterprise
 source: manual
 who: person
 created: 2026-12-13
-updated: 2026-12-13
+updated: 2026-12-25
 verified: -
 effort: M
 feature: -
 related: []
-depends-on: [enterprise-decide-test-infrastructure]
+depends-on: []
 reason: -
 ---
 
@@ -32,6 +32,10 @@ Inno closing protocol 080/088/118; `src/updinstall.cpp:651-673`; Restart Manager
 
 Each row below has a recorded result (exit code, whether the program closed and restarted, what the user saw) in the item's log, and the admin guide uses only measured statements.
 
+## Decisions
+
+- Windows Sandbox for the msiexec and policy rows, by scripts the agent writes and the maintainer runs; a Hyper-V VM with a test domain and an RDS role before the first enterprise release; an Intune tenant once the ADMX import is documented (2026-12-25)
+
 ## Steps
 
 - [ ] Program running in a user session; as SYSTEM (PsExec -s or an Intune test) run the Inno setup with `/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /ALLUSERS` → record exit code, whether the program closed and whether it restarted (and in which session); repeat with `/NORESTARTAPPLICATIONS`.
@@ -45,3 +49,5 @@ Each row below has a recorded result (exit code, whether the program closed and 
 - 2026-12-13 — created (source manual)
 - 2026-12-13 — depends-on restored: recorded as related by mistake at creation (feature 470)
 - 2026-12-13 — moved to Person steps
+- 2026-12-25 — maintainer decisions of 2026-12-25 recorded
+- 2026-12-25 — dependency enterprise-decide-test-infrastructure closed: Windows Sandbox with scripts the maintainer runs; a Hyper-V VM with a domain and RDS before the first enterprise release; Intune tenant later
