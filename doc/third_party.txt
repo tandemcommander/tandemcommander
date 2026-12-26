@@ -12,7 +12,7 @@ https://github.com/tandemcommander/tandemcommander (the release tag of this
 version).
 
 === 7-Zip (Igor Pavlov) ===
-The 7-Zip plugin uses the 7-Zip file archiver library (7za.dll, version 26.03,
+The 7-Zip plugin uses the 7-Zip file archiver library (7za.dll, version 26.06,
 reduced to the 7z and RAR formats and modified for Tandem Commander; the
 changes are listed in src/plugins/7zip/7za/TC-PATCHES.md of the source code).
 7-Zip Copyright (C) 1999-2026 Igor Pavlov

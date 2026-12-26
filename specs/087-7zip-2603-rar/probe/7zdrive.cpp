@@ -14,10 +14,13 @@
 //   7zdrive extract <dll> <archive> <outdir> [-p<pw>] [-mem=<bytes>]
 //   7zdrive test    <dll> <archive> [-p<pw>]
 //   7zdrive create  <dll> <archive.7z> <srcdir> [-p<pw>] [-mhe] [-ms=off] [-mx=<n>]
+//   7zdrive update  <dll> <in.7z> <out.7z> <srcdir> [-p<pw>]  (keeps every item, adds the files of srcdir; feature 553)
 //   7zdrive hostile <dll> <archive.7z>        (entries with unsafe names)
 //   7zdrive bigtree <dll> <archive.7z> <n>    (n tiny entries, for timing)
 //   any -p<pw> may be given as -pu:<hex>,<hex>,... (UTF-16 units; feature 093)
 //   7zdrive props   <dll> [-i4]               (every compression setting of the plugin's dialog)
+//   any command: -failat=<offset>[:<hex hr>]  (while extracting, reads of the archive fail from the offset on - as the
+//                 plug-in's stream does with E_ABORT when a network drive is lost and the user chooses Abort)
 //   any command: -spl=<obj\spl\7zip.spl>      (thread trampoline check, fakespl.c)
 //
 // Exit code: 0 = success, 1 = operation error(s), 2 = usage / load error.
@@ -110,6 +113,9 @@ struct CProp
 static std::wstring g_password;
 static bool g_havePassword = false;
 static UInt64 g_memLimit = 0; // 0 = default rule
+static UInt64 g_failAt = (UInt64)(Int64)-1; // the archive cannot be read from this offset on
+static HRESULT g_failResult = E_ABORT;
+static bool g_failArmed = false; // set when the extraction starts (the listing reads to the end)
 
 // the plugin's rule (contracts/plugin-engine.md P5)
 static UInt64 AllowedMemory()
@@ -146,6 +152,21 @@ public:
 Z7_COM7F_IMF(CInFile::Read(void* data, UInt32 size, UInt32* processed))
 {
     DWORD rd = 0;
+    if (g_failArmed)
+    {
+        LARGE_INTEGER zero = {0}, pos;
+        SetFilePointerEx(H, zero, &pos, FILE_CURRENT);
+        if ((UInt64)pos.QuadPart >= g_failAt)
+        {
+            if (processed)
+                *processed = 0;
+            printf("  read refused at %llu\n", (unsigned long long)pos.QuadPart);
+            fflush(stdout);
+            return g_failResult;
+        }
+        if (size > g_failAt - (UInt64)pos.QuadPart)
+            size = (UInt32)(g_failAt - (UInt64)pos.QuadPart);
+    }
     BOOL ok = ReadFile(H, data, size, &rd, NULL);
     if (processed)
         *processed = rd;
@@ -429,26 +450,30 @@ class CUpdateCallback Z7_final : public IArchiveUpdateCallback, public ICryptoGe
     Z7_IFACE_COM7_IMP(IProgress)
 public:
     std::vector<CNewItem> Items;
+    UInt32 Keep = 0; // feature 553: the first items are kept from the opened archive
 };
 
 Z7_COM7F_IMF(CUpdateCallback::SetTotal(UInt64)) { return S_OK; }
 Z7_COM7F_IMF(CUpdateCallback::SetCompleted(const UInt64*)) { return S_OK; }
 
-Z7_COM7F_IMF(CUpdateCallback::GetUpdateItemInfo(UInt32, Int32* newData, Int32* newProps, UInt32* indexInArchive))
+Z7_COM7F_IMF(CUpdateCallback::GetUpdateItemInfo(UInt32 index, Int32* newData, Int32* newProps, UInt32* indexInArchive))
 {
+    bool keep = index < Keep;
     if (newData)
-        *newData = 1;
+        *newData = keep ? 0 : 1;
     if (newProps)
-        *newProps = 1;
+        *newProps = keep ? 0 : 1;
     if (indexInArchive)
-        *indexInArchive = (UInt32)(Int32)-1;
+        *indexInArchive = keep ? index : (UInt32)(Int32)-1;
     return S_OK;
 }
 
 Z7_COM7F_IMF(CUpdateCallback::GetProperty(UInt32 index, PROPID propID, PROPVARIANT* value))
 {
     PropVariantInit(value);
-    const CNewItem& it = Items[index];
+    if (index < Keep)
+        return S_OK;
+    const CNewItem& it = Items[index - Keep];
     switch (propID)
     {
     case kpidIsAnti: value->vt = VT_BOOL; value->boolVal = VARIANT_FALSE; break;
@@ -484,7 +509,9 @@ Z7_COM7F_IMF(CUpdateCallback::GetProperty(UInt32 index, PROPID propID, PROPVARIA
 Z7_COM7F_IMF(CUpdateCallback::GetStream(UInt32 index, ISequentialInStream** inStream))
 {
     *inStream = NULL;
-    const CNewItem& it = Items[index];
+    if (index < Keep)
+        return E_FAIL; // a kept item's data come from the archive
+    const CNewItem& it = Items[index - Keep];
     if (it.IsDir)
         return S_OK;
     if (!it.DiskPath.empty())
@@ -642,6 +669,7 @@ static int CmdExtract(const std::wstring& path, const std::wstring& outDir)
     cb->OutDir = outDir;
     if (!outDir.empty())
         CreateDirs(outDir);
+    g_failArmed = g_failAt != (UInt64)(Int64)-1;
     HRESULT hr = arc->Extract(NULL, (UInt32)(Int32)-1, outDir.empty() ? 1 : 0, cb);
     printf("%s: result 0x%08lX, files %d, errors %d, alt streams skipped %d, links skipped %d\n",
            outDir.empty() ? "test" : "extract", (unsigned long)hr, cb->Files, cb->Errors, cb->Skipped, cb->Links);
@@ -705,6 +733,28 @@ static int Create(const std::wstring& arcPath, CUpdateCallback* cb, bool encrypt
         return 2;
     HRESULT hr = out->UpdateItems(os, (UInt32)cb->Items.size(), cb);
     printf("create: result 0x%08lX, items %u\n", (unsigned long)hr, (unsigned)cb->Items.size());
+    return hr == S_OK ? 0 : 1;
+}
+
+// feature 553: a new archive with every item of the old one (its packed data are copied) and new files
+static int CmdUpdate(const std::wstring& oldPath, const std::wstring& newPath, const std::wstring& srcDir)
+{
+    CMyComPtr<IInArchive> arc;
+    if (OpenArchive(oldPath, arc, NULL) != S_OK)
+        return 1;
+    CMyComPtr<IOutArchive> out;
+    if (arc->QueryInterface(IID_IOutArchive, (void**)&out) != S_OK || !out)
+        return 2;
+    CUpdateCallback* cb = new CUpdateCallback;
+    CMyComPtr<IArchiveUpdateCallback> keep = cb;
+    arc->GetNumberOfItems(&cb->Keep);
+    AddTree(srcDir, L"", cb->Items);
+    COutFile* f = new COutFile;
+    CMyComPtr<ISequentialOutStream> os = f;
+    if (!f->Create(newPath))
+        return 2;
+    HRESULT hr = out->UpdateItems(os, cb->Keep + (UInt32)cb->Items.size(), cb);
+    printf("update: result 0x%08lX, kept %u, added %u\n", (unsigned long)hr, cb->Keep, (unsigned)cb->Items.size());
     return hr == S_OK ? 0 : 1;
 }
 
@@ -874,6 +924,13 @@ static int Run(int argc, char** argv)
             solid = false;
         else if (a.rfind("-mx=", 0) == 0)
             level = atoi(a.c_str() + 4);
+        else if (a.rfind("-failat=", 0) == 0)
+        {
+            char* end;
+            g_failAt = _strtoui64(a.c_str() + 8, &end, 10);
+            if (*end == ':')
+                g_failResult = (HRESULT)strtoul(end + 1, NULL, 16);
+        }
         else if (a.rfind("-mem=", 0) == 0)
             g_memLimit = _strtoui64(a.c_str() + 5, NULL, 10);
         else
@@ -895,6 +952,8 @@ static int Run(int argc, char** argv)
         AddTree(ArgW(pos[1].c_str()), L"", cb->Items);
         return Create(ArgW(pos[0].c_str()), cb, he, solid, level);
     }
+    if (cmd == "update" && pos.size() == 3)
+        return CmdUpdate(ArgW(pos[0].c_str()), ArgW(pos[1].c_str()), ArgW(pos[2].c_str()));
     if (cmd == "hostile" && pos.size() == 1)
     {
         CUpdateCallback* cb = new CUpdateCallback;

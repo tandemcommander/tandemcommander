@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""The versions of the vendored zlib, SQLite and libssh2 are named alike everywhere (feature 532).
+"""The versions of the vendored zlib, SQLite, libssh2 and 7-Zip are named alike everywhere (features 532, 553).
 
 A security review reads the version from the built file and from doc/third_party.txt; an update that
 misses one place makes the two disagree. This check takes the version from the library's own header
@@ -21,6 +21,7 @@ VER = r'([0-9]+(?:\.[0-9]+)+(?:[-_][0-9A-Za-z]+)?)'
 DEP = 'src/common/dep/'
 THIRD = 'doc/third_party.txt'
 ARCH = 'architecture/04-dependencies.md'
+ZIP7 = 'src/plugins/7zip/7za/'
 
 # library -> (file with the version, pattern), [(file, pattern, how many places)]
 LIBS = {
@@ -43,6 +44,17 @@ LIBS = {
         (ARCH, r'\| libssh2 ' + VER + r' \|', 1),
         ('architecture/12-project-reference.md', r'SFTP plugin: vendored libssh2 ' + VER, 1),
         ('PRIVACY.md', r'SSH-2\.0-libssh2_' + VER, 1),
+    ]),
+    '7-Zip': ((ZIP7 + 'C/7zVersion.h', r'#define MY_VERSION_NUMBERS "([^"]+)"'), [
+        (ZIP7 + 'TC-PATCHES.md', r'pristine subset of 7-Zip ' + VER + r'\*\*', 1),
+        (ZIP7 + 'TC-PATCHES.md', r'\| Version \| 7-Zip \*\*' + VER + r'\*\*', 1),
+        (ZIP7 + 'TC-PATCHES.md', r'releases/download/' + VER + '/7z', 1),
+        (THIRD, r'\(7za\.dll, version ' + VER + ',', 1),
+        ('README.md', r'\(7-Zip engine ' + VER + r'\)', 1),
+        ('architecture/02-solution-structure.md', r'7-Zip archive engine \(' + VER + ';', 1),
+        (ARCH, r'source-built engine — 7-Zip ' + VER + ' —', 1),
+        ('architecture/09-plugin-catalog.md', r'bundled 7-Zip ' + VER + ' engine', 1),
+        ('architecture/12-project-reference.md', r'own engine \(feature 087\), 7-Zip ' + VER + ' since', 1),
     ]),
 }
 

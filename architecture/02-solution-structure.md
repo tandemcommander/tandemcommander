@@ -150,7 +150,7 @@ only UI strings, dialogs, and menus.
 
 | Project | Path | Output | Description |
 |---------|------|--------|-------------|
-| 7za | plugins/7zip/vcxproj/7ZA/7za.dll.vcxproj | .dll | 7-Zip archive engine (26.03; 7z, RAR, RAR5 only — feature 087) |
+| 7za | plugins/7zip/vcxproj/7ZA/7za.dll.vcxproj | .dll | 7-Zip archive engine (26.06; 7z, RAR, RAR5 only — feature 087) |
 | chmlib | plugins/unchm/vcxproj/chmlib/chmlib.vcxproj | .lib | CHM parsing library |
 | exif | plugins/pictview/vcxproj/exif/exif.vcxproj | .lib | EXIF metadata library |
 | fcremote | plugins/filecomp/vcxproj/fcremote/fcremote.vcxproj | .exe | File comparison remote helper |

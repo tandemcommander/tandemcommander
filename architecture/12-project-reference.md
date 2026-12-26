@@ -201,7 +201,7 @@ Alternative scripts in `src\vcxproj\`: `build.cmd` (simple), `rebuild.cmd` (inte
   imports resolve there; the signing sweep leaves Microsoft's signature on
   them. Plugin authors: toolset no newer than the shipped runtime.
 - **Missing deps**: unrar.dll (unrar - not needed: RAR is read by the
-  7zip plug-in's own engine, 7-Zip 26.03 since feature 087, whose RAR
+  7zip plug-in's own engine (feature 087), 7-Zip 26.06 since 553, whose RAR
   decoder carries the "unRAR restriction" the maintainer accepted in
   feature 084; unrar.dll *is* redistributable, the issue is GPL
   compatibility), OpenSSL (ftp); pictview runs on

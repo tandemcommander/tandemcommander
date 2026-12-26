@@ -1,0 +1,37 @@
+engine: C:\Users\pavel\AppData\Local\Temp\tc7z2606\relbuild\tandemcommander\Release_x64\plugins\7zip\7za.dll (2606-release)
+formats: 3
+PASS 7Z every offered compression setting accepted - props: 4722 combinations, 0 rejected
+PASS RAR test_read_format_rar.rar extracts identical - 2 files, links skipped (not created): 1
+PASS RAR test_read_format_rar_unicode.rar extracts identical - 3 files, links skipped (not created): 1
+PASS RAR test_read_format_rar_encryption_data.rar -p12345678 extracts identical - 2 files
+PASS RAR test_read_format_rar_encryption_header.rar -p12345678 extracts identical - 2 files
+PASS RAR test_read_format_rar_encryption_data.rar -pwrong fails cleanly - extract: result 0x00000000, files 2, errors 2, alt streams skipped 0, links skipped 0
+PASS RAR test_read_format_rar_encryption_header.rar fails cleanly - Open failed 0x80004004
+PASS RAR test_read_format_rar4_encrypted.rar fails cleanly - extract: result 0x80004004, files 2, errors 0, alt streams skipped 0, links skipped 0
+PASS RAR test_read_format_rar4_encrypted_filenames.rar -ppassword extracts identical - 4 files
+PASS RAR test_read_format_rar5_compressed.rar extracts identical - 1 files
+PASS RAR test_read_format_rar5_encrypted.rar fails cleanly - extract: result 0x80004004, files 2, errors 0, alt streams skipped 0, links skipped 0
+PASS RAR test_read_format_rar5_encrypted_filenames.rar -ppassword extracts identical - 4 files
+PASS RAR test_read_format_rar5_unicode.rar extracts identical - 1 files, links skipped (not created): 2
+PASS RAR test_read_format_rar_multivolume.part0001.rar extracts identical - 4 files, links skipped (not created): 1
+PASS RAR test_read_format_rar5_multiarchive.part01.rar extracts identical - 2 files
+PASS RAR test_read_format_rar_multivolume.part0002.rar fails cleanly - extract: result 0x00000000, files 4, errors 1, alt streams skipped 0, links skipped 1
+PASS RAR test_read_format_rar5_multiarchive.part02.rar fails cleanly - extract: result 0x00000000, files 2, errors 1, alt streams skipped 0, links skipped 0
+PASS RAR damaged_rar5.rar fails cleanly - extract: result 0x00000000, files 1, errors 1, alt streams skipped 0, links skipped 0
+PASS RAR5 set with a missing part fails cleanly - extract: result 0x00000000, files 1, errors 1, alt streams skipped 0, links skipped 0
+PASS 7Z fixture unicode.7z extracts identical - 5 files
+PASS 7Z create plain: reference tests OK, round trip identical - 3 files
+PASS 7Z create store: reference tests OK, round trip identical - 3 files
+PASS 7Z create nonsolid: reference tests OK, round trip identical - 3 files
+PASS 7Z create encrypted: reference tests OK, round trip identical - 3 files
+PASS 7Z encrypted with a wrong password fails - extract: result 0x00000000, files 1, errors 2, alt streams skipped 0, links skipped 0
+PASS 7Z create encrypted_headers: reference tests OK, round trip identical - 3 files
+PASS 7Z encrypted_headers with a wrong password fails - Open failed 0x00000001
+PASS NAMES hostile archive: nothing outside the target - 12 files inside
+PASS NAMES hostile archive: no alternate data stream - []
+PASS NAMES hostile archive: nothing written to C:\ - []
+PASS MEM dict128g.rar refused - extract: result 0x8007000E, files 0, errors 0, alt streams skipped 0, links skipped 0
+PASS MEM dict2g.rar -mem=1073741824 refused - extract: result 0x8007000E, files 0, errors 0, alt streams skipped 0, links skipped 0
+PASS MEM dict2g.rar allowed - extract: result 0x00000000, files 1, errors 0, alt streams skipped 0, links skipped 0
+TIME listing 10,000 entries: 0.021 s (rc 0)
+engine probe (2606-release): 0 failed

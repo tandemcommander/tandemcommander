@@ -45,9 +45,9 @@ the folder of Google Backup and Sync with it (`src/shiconov.cpp`). Built as a se
 **libssh2** — SSH2 / SFTP client. The 1.11.1 release with local patches
 (listed in its `readme.txt`), compiled into the SFTP plugin.
 
-The versions of zlib, SQLite and libssh2 above, in `doc/third_party.txt`
-and in the sources are compared by `tools/check_vendored_versions.py`
-on every build (feature 532).
+The versions of zlib, SQLite and libssh2 above, that of the 7-Zip engine
+(`src/plugins/7zip/7za`), in `doc/third_party.txt` and in the sources are
+compared by `tools/check_vendored_versions.py` on every build (features 532, 553).
 
 **WIL (Windows Implementation Library)** — Microsoft's lightweight
 C++ helpers for Windows programming. Header-only library providing
@@ -71,7 +71,7 @@ in the repository.
 | Dependency | Required By | Issue | Impact | Proposed Solution |
 |------------|-------------|-------|--------|-------------------|
 | pvw32cnv.dll | pictview | Proprietary image engine, not open-sourced | PictView cannot convert all image formats | Replace with [WIC](https://learn.microsoft.com/en-us/windows/win32/wic/-wic-about-windows-imaging-codec) (Windows Imaging Component) |
-| unrar.dll | unrar (off in `plugins.cfg`) | Not shipped. The UnRAR licence **permits** redistribution (clause 3, <https://spdx.org/licenses/UnRAR.html>); the real issue is that the "unRAR restriction" is not GPL-compatible (feature 084 research R4) | RAR archives are read by the 7zip plug-in (feature 087), whose source-built engine — 7-Zip 26.03 — contains 7-Zip's RAR decoder (same unRAR restriction, documented in `doc/third_party.txt`) | Keep the plug-in off |
+| unrar.dll | unrar (off in `plugins.cfg`) | Not shipped. The UnRAR licence **permits** redistribution (clause 3, <https://spdx.org/licenses/UnRAR.html>); the real issue is that the "unRAR restriction" is not GPL-compatible (feature 084 research R4) | RAR archives are read by the 7zip plug-in (feature 087), whose source-built engine — 7-Zip 26.06 — contains 7-Zip's RAR decoder (same unRAR restriction, documented in `doc/third_party.txt`) | Keep the plug-in off |
 | OpenSSL | ftp | Libraries not included | FTP plugin lacks FTPS (SSL/TLS) support | Build from [openssl.org](https://www.openssl.org/) source or use vcpkg |
 
 ### Build Impact of Missing Dependencies

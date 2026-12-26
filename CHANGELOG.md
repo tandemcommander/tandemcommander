@@ -12,6 +12,10 @@ application and every plugin. Versions up to 0.1.10 raised only the third number
 
 ## [Unreleased]
 
+- **Current 7-Zip engine** (feature 553): 7z and RAR archives were read by 7-Zip 26.03 (2026-09-03), and its author
+  has released security fixes three times since. The program now carries 7-Zip 26.06, whose reading of RAR archives
+  with text compression is safer when the archive cannot be read to the end. Everything works as before, and archives
+  made by either version open in the other.
 - **Light title bars in the Dark theme** (feature 552): the small wait window ("Reading directory tree, press ESC to cancel..."), shown before a copy
   and by many other operations, had a light title bar over its dark content. It is dark now, from the first moment. So are the progress window of a
   scan in PictView, the frame of the window shown while an external archiver runs, and the main window after a start that imports settings with the

@@ -1,0 +1,15 @@
+rar553_probe (feature 553) 
+Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
+Date    : 2026-12-26 10:24; ACP 1250; registry key existed True
+
+rar-ppmd   RUN    PASS        lost=False; windows as expected: True; focus held True; field was '...ppData\Local\Temp\tc553_rar\rar-ppmd\tgt', set '...pData\Local\Temp\tc553_rar\rar-ppmd\tgt\'; on disk: files 1 of 1, identical True, links made 0; asked: nothing
+rar-ppmd   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+rar-links  RUN    PASS        lost=False; windows as expected: True; focus held True; field was '', set '...Data\Local\Temp\tc553_rar\rar-links\tgt\'; on disk: files 3 of 3, identical True, links made 0; asked: [#32770 '7-Zip'] Symbolic and hard links stored in an archive are never created. Links that were not unpacked: 1 |
+rar-links  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+rar5-parts RUN    PASS        lost=False; windows as expected: True; focus held True; field was '', set '...ata\Local\Temp\tc553_rar\rar5-parts\tgt\'; on disk: files 2 of 2, identical True, links made 0; asked: nothing
+rar5-parts END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+rar5-bad   RUN    PASS        lost=False; windows as expected: True; focus held True; field was '', set '...pData\Local\Temp\tc553_rar\rar5-bad\tgt\'; on disk: files left: 0; asked: [#32770 '7-Zip'] Error processing file 'test.bin'. Do you want to delete or keep this file? |
+rar5-bad   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+Registry: restored; identical=True; SHA-256 before 280ABFBE61DBED73DBC8FA6EC25E5261BBFDF20D459192731D626772962E9097 / after 280ABFBE61DBED73DBC8FA6EC25E5261BBFDF20D459192731D626772962E9097
+
+Rows: PASS 8, FAIL 0, NOT DRIVEN 0. Left running: 0; fixture removed: True; subst removed: True; registry restored+identical: True

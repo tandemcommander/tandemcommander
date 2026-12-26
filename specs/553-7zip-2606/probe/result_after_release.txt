@@ -1,0 +1,59 @@
+PASS ENGINE file version - 26.06 (old 26.03)
+PASS ENGINE formats - formats: 3 7z Rar5 Rar
+PASS ENGINE exports unchanged - CreateObject, GetHandlerProperty, GetHandlerProperty2, GetMethodProperty, GetNumberOfFormats, GetNumberOfMethods
+PASS PPMD test_read_format_rar_compress_best.rar identical - extract: result 0x00000000, files 3, errors 0, alt streams skipped 0, links skipped 1
+PASS PPMD test_read_format_rar_ppmd_lzss_conversion.rar identical - extract: result 0x00000000, files 1, errors 0, alt streams skipped 0, links skipped 0
+PASS PPMD test_read_format_rar_ppmd_use_after_free.rar refused - Open failed 0x00000001
+PASS PPMD test_read_format_rar_ppmd_use_after_free2.rar refused - Open failed 0x00000001
+PASS READ RAR PPMd fails at 95 with 80004004, as before - test: result 0x80004004, files 0, errors 0, alt streams skipped 0, links skipped 0
+PASS READ RAR PPMd fails at 95 with 80004005, as before - test: result 0x80004005, files 0, errors 0, alt streams skipped 0, links skipped 0
+PASS READ RAR PPMd fails at 1000 with 80004004, as before - test: result 0x80004004, files 0, errors 0, alt streams skipped 0, links skipped 0
+PASS READ RAR PPMd fails at 1000 with 80004005, as before - test: result 0x80004005, files 0, errors 0, alt streams skipped 0, links skipped 0
+PASS READ RAR PPMd fails at 100000 with 80004004, as before - test: result 0x80004004, files 0, errors 0, alt streams skipped 0, links skipped 0
+PASS READ RAR PPMd fails at 100000 with 80004005, as before - test: result 0x80004005, files 0, errors 0, alt streams skipped 0, links skipped 0
+PASS READ RAR LZ fails at 1000 with 80004004, as before - test: result 0x80004004, files 0, errors 0, alt streams skipped 0, links skipped 0
+PASS READ RAR LZ fails at 1000 with 80004005, as before - test: result 0x80004005, files 0, errors 0, alt streams skipped 0, links skipped 0
+PASS READ RAR LZ fails at 30000 with 80004004, as before - test: result 0x80004004, files 0, errors 0, alt streams skipped 0, links skipped 0
+PASS READ RAR LZ fails at 30000 with 80004005, as before - test: result 0x80004005, files 0, errors 0, alt streams skipped 0, links skipped 0
+PASS READ RAR5 fails at 100 with 80004004, as before - test: result 0x00000000, files 0, errors 1, alt streams skipped 0, links skipped 0
+PASS READ RAR5 fails at 100 with 80004005, as before - test: result 0x00000000, files 0, errors 1, alt streams skipped 0, links skipped 0
+PASS READ RAR5 fails at 200 with 80004004, as before - test: result 0x80004004, files 0, errors 0, alt streams skipped 0, links skipped 0
+PASS READ RAR5 fails at 200 with 80004005, as before - test: result 0x80004005, files 0, errors 0, alt streams skipped 0, links skipped 0
+PASS READ 7z fails at 1000 with 80004004, as before - test: result 0x80004004, files 0, errors 0, alt streams skipped 0, links skipped 0
+PASS READ 7z fails at 1000 with 80004005, as before - test: result 0x80004005, files 0, errors 0, alt streams skipped 0, links skipped 0
+PASS READ 7z fails at 100000 with 80004004, as before - test: result 0x80004004, files 0, errors 0, alt streams skipped 0, links skipped 0
+PASS READ 7z fails at 100000 with 80004005, as before - test: result 0x80004005, files 0, errors 0, alt streams skipped 0, links skipped 0
+PASS METHOD LZMA identical - extract: result 0x00000000, files 4, errors 0, alt streams skipped 0, links skipped 0
+PASS METHOD LZMA2 identical - extract: result 0x00000000, files 4, errors 0, alt streams skipped 0, links skipped 0
+PASS METHOD PPMd identical - extract: result 0x00000000, files 4, errors 0, alt streams skipped 0, links skipped 0
+PASS METHOD BZip2 identical - extract: result 0x00000000, files 4, errors 0, alt streams skipped 0, links skipped 0
+PASS METHOD Deflate identical - extract: result 0x00000000, files 4, errors 0, alt streams skipped 0, links skipped 0
+PASS METHOD Copy identical - extract: result 0x00000000, files 4, errors 0, alt streams skipped 0, links skipped 0
+PASS METHOD BCJ identical - extract: result 0x00000000, files 4, errors 0, alt streams skipped 0, links skipped 0
+PASS METHOD BCJ2 identical - extract: result 0x00000000, files 4, errors 0, alt streams skipped 0, links skipped 0
+PASS METHOD ARM identical - extract: result 0x00000000, files 4, errors 0, alt streams skipped 0, links skipped 0
+PASS METHOD ARMT identical - extract: result 0x00000000, files 4, errors 0, alt streams skipped 0, links skipped 0
+PASS METHOD IA64 identical - extract: result 0x00000000, files 4, errors 0, alt streams skipped 0, links skipped 0
+PASS METHOD PPC identical - extract: result 0x00000000, files 4, errors 0, alt streams skipped 0, links skipped 0
+PASS METHOD SPARC identical - extract: result 0x00000000, files 4, errors 0, alt streams skipped 0, links skipped 0
+PASS METHOD Delta identical - extract: result 0x00000000, files 4, errors 0, alt streams skipped 0, links skipped 0
+PASS METHOD Deflate + AES identical - extract: result 0x00000000, files 4, errors 0, alt streams skipped 0, links skipped 0
+PASS CROSS plain old -> new identical - extract: result 0x00000000, files 4, errors 0, alt streams skipped 0, links skipped 0
+PASS CROSS plain new -> old identical - extract: result 0x00000000, files 4, errors 0, alt streams skipped 0, links skipped 0
+PASS CROSS store old -> new identical - extract: result 0x00000000, files 4, errors 0, alt streams skipped 0, links skipped 0
+PASS CROSS store new -> old identical - extract: result 0x00000000, files 4, errors 0, alt streams skipped 0, links skipped 0
+PASS CROSS nonsolid old -> new identical - extract: result 0x00000000, files 4, errors 0, alt streams skipped 0, links skipped 0
+PASS CROSS nonsolid new -> old identical - extract: result 0x00000000, files 4, errors 0, alt streams skipped 0, links skipped 0
+PASS CROSS encrypted old -> new identical - extract: result 0x00000000, files 4, errors 0, alt streams skipped 0, links skipped 0
+PASS CROSS encrypted new -> old identical - extract: result 0x00000000, files 4, errors 0, alt streams skipped 0, links skipped 0
+PASS CROSS encrypted names old -> new identical - extract: result 0x00000000, files 4, errors 0, alt streams skipped 0, links skipped 0
+PASS CROSS encrypted names new -> old identical - extract: result 0x00000000, files 4, errors 0, alt streams skipped 0, links skipped 0
+PASS UPDATE solid: reference tests OK, identical - update: result 0x00000000, kept 5, added 1
+PASS UPDATE not solid: reference tests OK, identical - update: result 0x00000000, kept 5, added 1
+PASS UPDATE stored: reference tests OK, identical - update: result 0x00000000, kept 5, added 1
+PASS THREADS while packing - threads: engine 5, through the trampoline 5, system 0, engine threads NOT wrapped 0
+PASS THREADS while testing - threads: engine 1, through the trampoline 1, system 0, engine threads NOT wrapped 0
+PASS DAMAGE 600 archives, no crash - unpacked 109, refused 491
+PASS DAMAGE the same answer as the old engine - 0 differ 
+PASS TIME listing 10,000 entries - new 0.018 s, old 0.018 s
+engine553 probe: 0 failed

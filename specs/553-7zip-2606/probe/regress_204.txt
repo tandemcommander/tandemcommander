@@ -1,0 +1,12 @@
+unpack_dir_probe (feature 204) 
+Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
+Date    : 2026-12-26 10:14; ACP 1250; registry key existed True
+WebDAV  : NOT AVAILABLE - not used by this probe
+
+7z-dir     RUN    PASS        lost=False; windows as 103 expects: True; focus held True; field was '...l\AppData\Local\Temp\tc204_ud\7z-dir\tgt', set '...\AppData\Local\Temp\tc204_ud\7z-dir\tgt\'; on disk: LONGDI~1/; longdirname/; longdirname holds: keep.txt; keep.txt: PRECIOUS-D; own LONGDI~1 with a.txt: True; asked: nothing
+7z-dir     END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+7z-held    RUN    PASS        lost=False; windows as 103 expects: True; focus held True; field was '...\AppData\Local\Temp\tc204_ud\7z-held\tgt', set '...AppData\Local\Temp\tc204_ud\7z-held\tgt\'; on disk: longdirname/; longdirname holds: keep.txt; asked: [#32770 'Error Creating Directory'] Name: | Error: | (5) P\u0159\u00EDstup byl odep\u0159en.  | || [#32770 'Error Creating Directory'] Name: | Error: | (5) P\u0159\u00EDstup byl odep\u0159en.  |
+7z-held    END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+Registry: restored; identical=True; SHA-256 before 280ABFBE61DBED73DBC8FA6EC25E5261BBFDF20D459192731D626772962E9097 / after 280ABFBE61DBED73DBC8FA6EC25E5261BBFDF20D459192731D626772962E9097
+
+Rows: PASS 4, FAIL 0, NOT DRIVEN 0. Left running: 0; fixture removed: True; subst removed: True; registry restored+identical: True

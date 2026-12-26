@@ -557,7 +557,8 @@ Ordered by how likely a corporate security review flags it.
    reachable), SQLite 3.28.0 (`utils\sqlite.dll`, only for the Google Drive
    database, `shiconov.cpp:58-93`), libssh2 "1.11.1_DEV" (unmatchable by
    scanners). *Done by feature 532: zlib 1.4, SQLite 3.55.0, libssh2 as the
-   1.11.1 release.* 7-Zip 26.03 is current; unrar is off.
+   1.11.1 release.* 7-Zip 26.03 lacked the
+   security fixes of 26.04-26.06. *Done by feature 553: 7-Zip 26.06.* unrar is off.
 2. **No `SECURITY.md`, no SBOM, no advisory channel** (*`SECURITY.md` and the
    advisory channel done by feature 533; the maintainer switches private
    reporting on in the repository settings*); `doc/third_party.txt`
