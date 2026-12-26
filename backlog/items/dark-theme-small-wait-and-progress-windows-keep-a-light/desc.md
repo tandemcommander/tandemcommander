@@ -1,16 +1,16 @@
 ---
 title: Dark theme: small wait and progress windows keep a light title bar
 type: bug
-status: open
+status: in-progress
 severity: 3
 area: panels-ui
 source: manual
 who: agent
 created: 2026-12-26
 updated: 2026-12-26
-verified: -
+verified: 2026-12-26 a7e00ebf0
 effort: M
-feature: -
+feature: 552
 related: []
 depends-on: []
 reason: -
@@ -39,3 +39,5 @@ In the Dark theme every titled window that the core or a shipped plug-in creates
 
 - 2026-12-26 — created (source manual)
 - 2026-12-26 — moved to Next position 1
+- 2026-12-26 — verified at a7e00ebf0: measured at a7e00ebf0 on the hidden desktop: in Dark the wait window and the Saving configuration window have DWMWA_USE_IMMERSIVE_DARK_MODE 0, the main window 1
+- 2026-12-26 — run started, feature 552
