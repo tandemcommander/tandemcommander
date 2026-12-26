@@ -1,7 +1,7 @@
 ---
 title: Undelete can write a damaged file after Retry on a write error
 type: bug
-status: new
+status: open
 severity: 6
 area: other-plugins
 source: review:554
@@ -33,3 +33,4 @@ After *Retry* the restored file is the same as without an error, or the restore 
 ## Log
 
 - 2026-12-26 — created (source review:554)
+- 2026-12-26 — moved to Next position 2
