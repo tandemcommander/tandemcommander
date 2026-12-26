@@ -823,7 +823,8 @@ BOOL PackUniversalUncompress(HWND parent, const char* command, TPackErrorTable* 
                              const BOOL supportLongNames, const char* archiveFileName,
                              const char* targetDir, const char* archiveRoot,
                              SalEnumSelection nextName, void* param, BOOL needANSIListFile,
-                             BOOL ownCommand = FALSE); // feature 524: TRUE = the program's own command (every path absolute)
+                             BOOL ownCommand = FALSE, // feature 524: TRUE = the program's own command (every path absolute)
+                             class CArchiveTargetWatch* watch = NULL); // feature 555: ends with the program
 
 // extract a single file from the archive (for viewer)
 BOOL PackUnpackOneFile(CFilesWindow* panel, const char* archiveFileName,
@@ -857,7 +858,8 @@ void PackAutoconfig(HWND parent);
 void PackMigrateArchiversTo106();
 
 // runs the external program cmdLine and interprets the return code according to errorTable
-BOOL PackExecute(HWND parent, char* cmdLine, const char* currentDir, TPackErrorTable* const errorTable);
+BOOL PackExecute(HWND parent, char* cmdLine, const char* currentDir, TPackErrorTable* const errorTable,
+                 class CArchiveTargetWatch* watch = NULL);
 
 // callback for enumeration by mask (used to extract all files matching the mask)
 const char* WINAPI PackEnumMask(HWND parent, int enumFiles, BOOL* isDir, CQuadWord* size,

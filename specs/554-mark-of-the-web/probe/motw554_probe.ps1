@@ -177,6 +177,7 @@ $Cmd555 = @(
     @('parent', $Tar, '-xf "$(ArchiveFullName)" -C ..\pout', '..\pout'),
     @('start', $Cmd, ('/c start "" /min ' + $Root + '\slow.cmd "$(ArchiveFileName)"'), $Files3),
     @('beside', $Python, ('"' + $Root + '\beside.py" "$(ArchiveFileName)"'), 'NAME.out'),
+    @('aot', $SevenZip, 'x -y -aot "$(ArchiveFileName)"', 'doc554.txt,ro.txt,sub\in.txt'),
     @('7zpath', $SevenZip, 'x -y "$(ArchiveFileName)"', $Files3),
     @('7zv', '$(SevenZipExecutable)', 'x -y "$(ArchiveFileName)"', $Files3),
     @('7zvfull', '$(SevenZipExecutable)', 'x -y "$(ArchiveFullName)"', $Files3),
@@ -185,7 +186,7 @@ $Cmd555 = @(
     @('7zvdir', '$(SevenZipExecutable)', 'x -y "$(ArchiveFileName)" -o"$(ArchiveFileName)_dir"', 'NAME_dir\doc554.txt,NAME_dir\ro.txt,NAME_dir\sub\in.txt')
 )
 # the X rows with a rule of their own
-$Extra555 = @('helper', 'parent', 'start')
+$Extra555 = @('helper', 'parent', 'start', 'aot')
 # waits for the end of an operation: the windows met. A window with a choice goes to Serve
 function Settle([int]$Id, [double]$Seconds = 40) {
     $sw = [Diagnostics.Stopwatch]::StartNew(); $quiet = $null
@@ -240,18 +241,20 @@ function Case555([int]$Id, $X, [string]$T) {
     Row $c 'RUN' (V $ok) ("files $($f.Count)$(if ($names -ceq $want) { '' } else { " [$names]" }); marked $marked; files that were there untouched, no mark $kept; temporary folders $dirs; archive kept $([IO.File]::Exists($a)); asked $asked; error $err; windows: " + (Tail $m 110))
 }
 # 'helper': a list file that is only in the target; 'parent': unpacks into the folder beside the target; 'start': files that
-# appear after the end of the command (parent, start: PASS = there, not marked, as before feature 554)
+# appear after the end of the command (parent, start: PASS = there, not marked, as before feature 554); 'aot': 7-Zip renames the
+# user's old file to doc554_1.txt and that one gets no mark
 function Case555x([int]$Id, $X, [string]$T) {
     $c = "X-$($X[0])-$T"; $d = "$Root\x\$c"; NewDir $d; $a = "$d\a.cwd"; [IO.File]::Copy($arc['cwd'], $a, $true); Set-Mark $a $(if ($T -eq 'plain') { '' } else { $Mark }); $o = $d
     if ($X[0] -eq 'helper') { WriteFile "$d\list.txt" "doc554.txt`nsub/in.txt`n" }
+    if ($X[0] -eq 'aot') { WriteFile "$d\doc554.txt" 'OLD' }; $bak = "$d\doc554_1.txt"
     if ($X[0] -eq 'parent') { $o = "$Root\x\pout"; if ([IO.Directory]::Exists($o)) { & cmd.exe /c "attrib -r `"$o\*`" /s & rd /s /q `"$o`"" | Out-Null }; NewDir $o }
     $m = Unpack $Id $d $(if ($T -eq 'same') { $d } else { '' }) "X555 $($X[0]) .*"
     if ($X[0] -eq 'start') { $n = 0; while (-not [IO.File]::Exists("$d\sub\in.txt") -and $n++ -lt 60) { Start-Sleep -Milliseconds 200 }; Start-Sleep -Milliseconds 500 }
-    $f = @(Files-Of $o | Where-Object { ($_ -ne $a) -and ($_ -ne "$d\list.txt") }); $names = @($f | ForEach-Object { $_.Substring($o.Length + 1) } | Sort-Object) -join ','
+    $f = @(Files-Of $o | Where-Object { ($_ -ne $a) -and ($_ -ne "$d\list.txt") -and ($_ -ne $bak) }); $names = @($f | ForEach-Object { $_.Substring($o.Length + 1) } | Sort-Object) -join ','
     $want = $(switch ($X[0]) { 'parent' { $Files3 } default { $X[3] } })
     $marked = @($f | Where-Object { (Get-Mark $_) -ceq $Mark }).Count; $in = @([IO.Directory]::GetDirectories($d) | Where-Object { [IO.Path]::GetFileName($_) -match '^(PACK|~)' }).Count
     $wm = $(if ($T -eq 'plain' -or $X[0] -eq 'parent' -or $X[0] -eq 'start') { 0 } else { $f.Count })   # parent, start: as before feature 554
-    Row $c 'RUN' (V (($names -ceq $want) -and ($marked -eq $wm) -and ($in -eq 0) -and ($m -eq 'no window') -and [IO.File]::Exists($a) -and -not (Get-Mark "$d\list.txt"))) ("files $($f.Count)$(if ($names -ceq $want) { '' } else { " [$names]" }); marked $marked; temporary folders $in; windows: " + (Tail $m 110))
+    Row $c 'RUN' (V (($names -ceq $want) -and ($marked -eq $wm) -and ($in -eq 0) -and ($m -eq 'no window') -and [IO.File]::Exists($a) -and -not (Get-Mark "$d\list.txt") -and ($X[0] -ne 'aot' -or ([IO.File]::ReadAllText($bak) -ceq 'OLD' -and $null -eq (Get-Mark $bak))))) ("files $($f.Count)$(if ($names -ceq $want) { '' } else { " [$names]" }); marked $marked; temporary folders $in; windows: " + (Tail $m 110))
 }
 # the unpacker does not end: Cancel in the wait window once doc554.txt and sub\in.txt are unpacked
 function Unpack-Cancel([int]$Id, [string]$Dir, [string]$Tgt, [string]$Like) {

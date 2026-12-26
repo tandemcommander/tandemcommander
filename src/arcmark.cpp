@@ -157,12 +157,17 @@ CArchiveTargetWatch::CArchiveTargetWatch(const char* archiveFileName, const char
 
 CArchiveTargetWatch::~CArchiveTargetWatch()
 {
-    CALL_STACK_MESSAGE1("~CArchiveTargetWatch()");
+    Finish();
+    delete Data;
+}
+
+void CArchiveTargetWatch::Finish()
+{
+    CALL_STACK_MESSAGE1("CArchiveTargetWatch::Finish()");
     if (Data == NULL)
         return;
     DWORD err;
     int failed = Data->Watch.Finish(&err);
     if (failed != 0)
         TRACE_E("CArchiveTargetWatch: the Mark of the Web was not written to " << failed << " items: " << GetErrorText(err));
-    delete Data;
 }

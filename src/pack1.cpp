@@ -439,7 +439,7 @@ BOOL PackUniversalUncompress(HWND parent, const char* command, TPackErrorTable* 
                              const BOOL supportLongNames, const char* archiveFileName,
                              const char* targetDir, const char* archiveRoot,
                              SalEnumSelection nextName, void* param, BOOL needANSIListFile,
-                             BOOL ownCommand)
+                             BOOL ownCommand, CArchiveTargetWatch* watch)
 {
     CALL_STACK_MESSAGE9("PackUniversalUncompress(, %s, , %s, %d, , %d, %s, %s, %s, , , %d)",
                         command, initDir, expandInitDir, supportLongNames, archiveFileName,
@@ -677,7 +677,7 @@ BOOL PackUniversalUncompress(HWND parent, const char* command, TPackErrorTable* 
     }
 
     // and run the external program
-    if (!PackExecute(NULL, cmdLine, currentDir, errorTable))
+    if (!PackExecute(NULL, cmdLine, currentDir, errorTable, watch))
     {
         SalDeleteFile(tmpListNameBuf);
         RemoveTemporaryDir(tmpDirNameBuf);

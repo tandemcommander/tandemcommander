@@ -14,7 +14,9 @@
 // the start, by their change time: archivers set the other times to those of the archive.
 //
 // A file another program writes in the folder in that time gets the mark as well: nothing tells who
-// wrote it. The archive itself never gets it.
+// wrote it. The archive itself never gets it, nor does a file that was there and was only renamed or
+// moved (a backup the program makes; the search cannot tell this one). A mark a file has already is
+// replaced only by a stricter one.
 //
 // All paths are in the exact form ("\\?\"). Header-only; saltests checks it (TestZoneWatch555).
 //
@@ -22,9 +24,9 @@
 
 #include <windows.h>
 #include <process.h>
+#include <map>
 #include <new>
 #include <string>
-#include <unordered_map>
 #include <vector>
 
 #include "salzonemark.h"
@@ -119,8 +121,7 @@ public:
             {
                 for (const auto& change : Changes)
                 {
-                    if (!IsBelowNewFolder(change.first))
-                        MarkEntry(Dir + change.first, change.second, to, &failed, firstErr);
+                    MarkEntry(change.first, change.second, to, &failed, firstErr);
                 }
             }
         }
@@ -228,14 +229,30 @@ private:
                     SetEvent(Seen);
                     break;
                 }
-                bool added = info->Action == FILE_ACTION_ADDED || info->Action == FILE_ACTION_RENAMED_NEW_NAME;
-                if (added || info->Action == FILE_ACTION_MODIFIED)
+                switch (info->Action)
                 {
-                    bool& isNew = Changes[name];
-                    isNew = isNew || added;
+                case FILE_ACTION_MODIFIED:
+                    Changes.emplace(name, false); // a new one stays new
+                    Moved = false;
+                    break;
+
+                case FILE_ACTION_REMOVED:
+                case FILE_ACTION_RENAMED_OLD_NAME:
+                    MovedFrom = name;
+                    Moved = true;
+                    break;
+
+                case FILE_ACTION_ADDED:
+                case FILE_ACTION_RENAMED_NEW_NAME:
+                    // a move to another folder is reported as removed and added, one right after the other
+                    if (Moved && (info->Action == FILE_ACTION_RENAMED_NEW_NAME ||
+                                  name != MovedFrom && LeafOf(name) == LeafOf(MovedFrom)))
+                        Move(MovedFrom, name);
+                    else
+                        Changes[name] = true;
+                    Moved = false;
+                    break;
                 }
-                else
-                    Changes.erase(name); // it is no longer there under this name
                 if (info->NextEntryOffset == 0)
                     break;
                 p += info->NextEntryOffset;
@@ -245,6 +262,28 @@ private:
         catch (const std::bad_alloc&)
         {
             return false;
+        }
+    }
+
+    static std::wstring LeafOf(const std::wstring& name) { return name.substr(name.rfind(L'\\') + 1); }
+
+    // 'from' was renamed to 'to': what is known of it and of all below it goes with it. An entry nothing is known of
+    // was there before the start: it is not new under its new name
+    void Move(const std::wstring& from, const std::wstring& to)
+    {
+        bool isNew = IsBelowNewFolder(from);
+        std::vector<std::pair<std::wstring, bool>> below;
+        auto entry = Changes.find(from);
+        if (entry != Changes.end())
+            below.push_back(std::make_pair(to, entry->second));
+        else if (isNew)
+            below.push_back(std::make_pair(to, true));
+        for (auto i = Changes.lower_bound(from + L'\\'); i != Changes.end() && i->first.compare(0, from.size() + 1, from + L'\\') == 0; ++i)
+            below.push_back(std::make_pair(to + i->first.substr(from.size()), i->second));
+        for (const auto& i : below)
+        {
+            bool& known = Changes[i.first];
+            known = known || i.second;
         }
     }
 
@@ -293,8 +332,9 @@ private:
         return false;
     }
 
-    void MarkEntry(const std::wstring& path, bool isNew, LONGLONG to, int* failed, DWORD* firstErr)
+    void MarkEntry(const std::wstring& name, bool isNew, LONGLONG to, int* failed, DWORD* firstErr)
     {
+        std::wstring path = Dir + name;
         WIN32_FIND_DATAW data;
         // plain path: made of the exact form
         HANDLE find = FindFirstFileW(path.c_str(), &data);
@@ -310,7 +350,7 @@ private:
             return; // a link: what it leads to was not unpacked here
         if ((data.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0)
             MarkOne(path, failed, firstErr);
-        else if (isNew) // else only something in it has changed, which is reported by itself
+        else if (isNew && !IsBelowNewFolder(name)) // else only something in it has changed, which is reported by itself
             MarkChanged(path + L'\\', to, failed, firstErr);
     }
 
@@ -326,7 +366,10 @@ private:
         else
         {
             BY_HANDLE_FILE_INFORMATION info;
-            if (FileID == 0 || !GetFileInformationByHandle(file, &info) || info.dwVolumeSerialNumber != VolumeID || IdOf(info) != FileID)
+            CSalZoneMark own; // of another download that ended here meanwhile, or the one we have just given
+            own.Read(path.c_str());
+            bool strict = !own.IsEmpty() && SalZoneOfText(own.Data(), own.GetSize()) >= SalZoneOfText(Mark->Data(), Mark->GetSize());
+            if (!strict && (FileID == 0 || !GetFileInformationByHandle(file, &info) || info.dwVolumeSerialNumber != VolumeID || IdOf(info) != FileID))
                 err = SalZoneMarkFile(file, path.c_str(), *Mark, true);
             CloseHandle(file);
         }
@@ -386,7 +429,9 @@ private:
 
     std::wstring Dir; // with a backslash at its end
     const CSalZoneMark* Mark = NULL;
-    std::unordered_map<std::wstring, bool> Changes; // below 'Dir': TRUE = a new entry, FALSE = written to. The thread's until it ends
+    std::map<std::wstring, bool> Changes; // below 'Dir': TRUE = a new entry, FALSE = written to. The thread's until it ends
+    std::wstring MovedFrom;               // the last change: this entry was removed or renamed ('Moved')
+    bool Moved = false;
     std::vector<DWORD> Buffer;
     OVERLAPPED Ov = {0};
     WCHAR LastName[50] = {0};

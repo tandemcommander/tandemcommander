@@ -118,8 +118,8 @@
 #include "saltarlink.h"       // feature 309
 #include "salcpiolink.h"      // feature 310
 #include "salunpackdefault.h" // feature 315
-#include "salzonemark.h"
-#include "salzonewatch.h"      // feature 554
+#include "salzonemark.h"      // feature 554
+#include "salzonewatch.h"     // feature 555
 #include "salpackname.h"      // feature 317
 #include "sallistingname.h"   // feature 321
 #include "salhfscatalog.h"    // feature 322
@@ -35003,7 +35003,6 @@ static void UseLongTempPath535()
     }
 }
 
-// feature 554: the Mark of the Web of an archive on the files unpacked from it (salzonemark.h)
 // feature 555: what another program writes into a folder gets the mark, nothing else does. 'buffer' 16 bytes: the watch loses the changes and
 // the folder is searched
 static void TestZoneWatch555(DWORD buffer)
@@ -35025,6 +35024,31 @@ static void TestZoneWatch555(DWORD buffer)
     { return GetFileAttributesW((dir + name + S).c_str()) != INVALID_FILE_ATTRIBUTES; };
     CHECK(CreateDirectoryW(dir.c_str(), NULL) && CreateDirectoryW((dir + L"\\old").c_str(), NULL) && CreateDirectoryW((dir + L"\\old\\deep").c_str(), NULL));
     CHECK(put(dir + L"\\a.zip", "zip") && put(dir + L"\\same.txt", "1") && put(dir + L"\\over.txt", "1") && put(dir + L"\\ro.txt", "1") && put(dir + L"\\ren.txt", "1"));
+    std::wstring out = dir + L"_out"; // beside it
+    const std::string other = "[ZoneTransfer]\r\nZoneId=3\r\nHostUrl=https://example.invalid/other\r\n";
+    CHECK(CreateDirectoryW(out.c_str(), NULL) && put(out + L"\\o.txt", "1") && CreateDirectoryW((dir + L"\\fold").c_str(), NULL));
+    CHECK(put(dir + L"\\fold\\w.txt", "1") && put(dir + L"\\fold\\same.txt", "1") && put(dir + L"\\old\\mv.txt", "1"));
+    auto link = [&](const std::wstring& name) // a junction to 'out'
+    {
+        std::wstring to = L"\\??\\" + out.substr(4);
+        struct
+        {
+            DWORD Tag;
+            WORD Size, Reserved, SubstOffset, SubstLen, PrintOffset, PrintLen;
+            WCHAR Path[MAX_PATH + 50];
+        } r = {IO_REPARSE_TAG_MOUNT_POINT};
+        wcscpy_s(r.Path, to.c_str());
+        r.SubstLen = (WORD)(to.size() * sizeof(WCHAR));
+        r.PrintOffset = r.SubstLen + sizeof(WCHAR);
+        r.Size = 8 + r.PrintOffset + sizeof(WCHAR);
+        DWORD w;
+        HANDLE h = CreateDirectoryW(name.c_str(), NULL) ? CreateFileW(name.c_str(), GENERIC_WRITE, 0, NULL, OPEN_EXISTING, FILE_FLAG_OPEN_REPARSE_POINT | FILE_FLAG_BACKUP_SEMANTICS, NULL)
+                                                        : INVALID_HANDLE_VALUE;
+        BOOL ok = h != INVALID_HANDLE_VALUE && DeviceIoControl(h, FSCTL_SET_REPARSE_POINT, &r, r.Size + 8, NULL, 0, &w, NULL);
+        if (h != INVALID_HANDLE_VALUE)
+            CloseHandle(h);
+        return ok;
+    };
     CHECK(put(dir + L"\\old\\same.txt", "1") && put(dir + L"\\old\\deep\\over.txt", "1") && put(dir + L"\\old\\deep\\same.txt", "1"));
     if (!put(dir + L"\\a.zip" + S, "[ZoneTransfer]\r\nZoneId=3\r\n"))
         printf("skipping TestZoneWatch555 (%%TEMP%% has no named streams)\n");
@@ -35047,16 +35071,33 @@ static void TestZoneWatch555(DWORD buffer)
         w.Start(dir.c_str(), (dir + L"\\a.zip").c_str(), &m, buffer);
         CHECK(put(dir + L"\\new.txt", "x", CREATE_ALWAYS, true) && put(dir + L"\\over.txt", "2", OPEN_EXISTING, true)); // replaced: the same size, old times
         CHECK(put(dir + L"\\old\\deep\\over.txt", "2", OPEN_EXISTING, true) && put(dir + L"\\old\\deep\\new.txt", "x", CREATE_ALWAYS, true));
+        // links to a folder elsewhere, one of them in a new folder: what they lead to is written to, but not here
+        CHECK(CreateDirectoryW((dir + L"\\lnk").c_str(), NULL) && link(dir + L"\\junc") && link(dir + L"\\lnk\\junc") && put(dir + L"\\junc\\o.txt", "2"));
         CHECK(CreateDirectoryW((dir + L"\\sub").c_str(), NULL) && CreateDirectoryW((dir + L"\\sub\\sub2").c_str(), NULL) && put(dir + L"\\sub\\sub2\\in.txt", "x", CREATE_ALWAYS, true));
         CHECK(CreateDirectoryW((dir + L"\\tmp").c_str(), NULL) && put(dir + L"\\tmp\\in.txt", "x") && MoveFileW((dir + L"\\tmp").c_str(), (dir + L"\\moved").c_str())); // unpacked aside, then renamed
         CHECK(put(dir + L"\\gone.txt", "x") && DeleteFileW((dir + L"\\gone.txt").c_str()));
         CHECK(put(dir + L"\\ronew.txt", "x") && SetFileAttributesW((dir + L"\\ronew.txt").c_str(), FILE_ATTRIBUTE_READONLY));
+        // the user's files renamed or moved by the program (a backup) and not written to; a folder of theirs renamed, one file in it written
+        CHECK(MoveFileW((dir + L"\\ren.txt").c_str(), (dir + L"\\ren.txt~").c_str()) && put(dir + L"\\ren.txt", "x"));
+        CHECK(MoveFileW((dir + L"\\old\\mv.txt").c_str(), (dir + L"\\old\\deep\\mv.txt").c_str()));
+        CHECK(put(dir + L"\\fold\\w.txt", "2", OPEN_EXISTING) && MoveFileW((dir + L"\\fold").c_str(), (dir + L"\\fold2").c_str()));
+        // another download ends here: its mark is stricter or the same with other addresses
+        CHECK(put(dir + L"\\dl.exe", "x") && put(dir + L"\\dl.exe" + S, other) && put(dir + L"\\dl1.exe", "x") && put(dir + L"\\dl1.exe" + S, "[ZoneTransfer]\r\nZoneId=1\r\n"));
         CHECK(put(dir + L"\\a.zip", "zip", OPEN_EXISTING)); // the program wrote to the archive itself
         CHECK(DeleteFileW((dir + L"\\a.zip" + S).c_str()));
         CHECK(w.Finish(&err) == 0 && err == ERROR_SUCCESS);
         CHECK(w.HasLost() == (buffer != 0));
         CHECK(marked(L"\\new.txt") && marked(L"\\over.txt") && marked(L"\\old\\deep\\over.txt") && marked(L"\\old\\deep\\new.txt"));
         CHECK(marked(L"\\sub\\sub2\\in.txt") && marked(L"\\moved\\in.txt") && marked(L"\\ronew.txt"));
+        CHECK(marked(L"\\ren.txt") && marked(L"\\fold2\\w.txt") && !marked(L"\\fold2\\same.txt"));
+        if (buffer == 0) // the search cannot tell
+            CHECK(!marked(L"\\ren.txt~") && !marked(L"\\old\\deep\\mv.txt"));
+        CSalZoneMark is;
+        is.Read((dir + L"\\dl.exe").c_str());
+        CHECK(std::string(is.Data(), is.GetSize()) == other);
+        is.Read((dir + L"\\dl1.exe").c_str());
+        CHECK(std::string(is.Data(), is.GetSize()) == std::string(m.Data(), m.GetSize()));
+        CHECK(GetFileAttributesW((out + L"\\o.txt" + S).c_str()) == INVALID_FILE_ATTRIBUTES); // behind a link
         CHECK(!marked(L"\\same.txt") && !marked(L"\\old\\same.txt") && !marked(L"\\old\\deep\\same.txt") && !marked(L"\\plain.txt") && !marked(L"\\a.zip"));
         WIN32_FILE_ATTRIBUTE_DATA data;
         CHECK(GetFileAttributesExW((dir + L"\\over.txt").c_str(), GetFileExInfoStandard, &data) && data.ftLastWriteTime.dwHighDateTime == 0x01C00000);
@@ -35084,13 +35125,17 @@ static void TestZoneWatch555(DWORD buffer)
         }
     }
     for (const WCHAR* f : {L"a.zip", L"same.txt", L"over.txt", L"ro.txt", L"ren.txt", L"plain.txt", L"new.txt", L"ronew.txt", L"late.txt", L"old\\same.txt", L"old\\deep\\over.txt",
-                           L"old\\deep\\same.txt", L"old\\deep\\new.txt", L"sub\\sub2\\in.txt", L"moved\\in.txt"})
+                           L"old\\deep\\same.txt", L"old\\deep\\new.txt", L"sub\\sub2\\in.txt", L"moved\\in.txt", L"ren.txt~", L"old\\mv.txt", L"old\\deep\\mv.txt", L"fold\\w.txt", L"fold\\same.txt",
+                           L"fold2\\w.txt", L"fold2\\same.txt", L"dl.exe", L"dl1.exe"})
         DeleteFileW((dir + L"\\" + f).c_str());
-    for (const WCHAR* d : {L"\\old\\deep", L"\\old", L"\\sub\\sub2", L"\\sub", L"\\moved", L""})
+    DeleteFileW((out + L"\\o.txt").c_str());
+    RemoveDirectoryW(out.c_str());
+    for (const WCHAR* d : {L"\\junc", L"\\lnk\\junc", L"\\lnk", L"\\fold", L"\\fold2", L"\\old\\deep", L"\\old", L"\\sub\\sub2", L"\\sub", L"\\moved", L""})
         RemoveDirectoryW((dir + d).c_str());
     CHECK(GetFileAttributesW(dir.c_str()) == INVALID_FILE_ATTRIBUTES);
 }
 
+// feature 554: the Mark of the Web of an archive on the files unpacked from it (salzonemark.h)
 static void TestZoneMark554()
 {
     // --- the rules ---

@@ -19,11 +19,12 @@ application and every plugin. Versions up to 0.1.10 raised only the third number
   gets the same mark, addresses included; so does a file you view, open or edit inside an archive, and what you unpack from
   an archive inside an archive. Content, attributes and times stay as they were. The Windows setting *Do not preserve zone
   information in file attachments* is honoured. An unpacker you added in the settings whose command does not name
-  `$(TargetPath)` runs as in 0.7.0, straight in the target folder, and decides itself about files that are there; what it
-  wrote gets the mark when it ends (features 554 and 555). Limits: a disk that cannot hold marks (FAT, exFAT) gets none; FTP and SFTP
-  downloads and Git checkouts are not marked, nor is a self-extracting program you create from a marked ZIP, nor what
-  such an added unpacker writes outside the target folder or after it has ended; a file another program writes into the
-  target folder while it runs gets the mark too; unpacking takes about 1 ms longer per file.
+  `$(TargetPath)` runs as in 0.7.0, straight in the target folder, and what it wrote there gets the mark when it ends; as in
+  0.7.0, the program does not ask before such an unpacker replaces your files - add `$(TargetPath)` to its command to be asked
+  (features 554 and 555). Limits: a disk that cannot hold marks (FAT, exFAT) gets none; FTP and SFTP downloads and Git
+  checkouts are not marked, nor is a self-extracting program you create from a marked ZIP, nor what such an added unpacker
+  writes outside the target folder or after it has ended; a file another program writes into the target folder or below it
+  while such an unpacker runs gets the mark too; unpacking takes about 1 ms longer per file, about 3 ms on a network folder.
 - **Current 7-Zip engine** (feature 553): 7z and RAR archives were read by 7-Zip 26.03 (2026-09-03), and its author
   has released security fixes three times since. The program now carries 7-Zip 26.06, whose reading of RAR archives
   with text compression is safer when the archive cannot be read to the end. Everything works as before, and archives

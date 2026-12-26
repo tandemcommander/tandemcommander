@@ -11,6 +11,7 @@
 #include "execute.h"
 #include "plugins.h"
 #include "pack.h"
+#include "arcmark.h" // feature 555
 #include "fileswnd.h"
 #include "common/sallonglimits.h" // feature 524
 #include "common/salexactpath.h"  // feature 542
@@ -2017,13 +2018,18 @@ EPackRunResult PackRunArchiver(HWND parent, const char* cmdLineIn, const char* c
 //        cmdLine is the command line to execute
 //        currentDir is the full current directory for the launched program or NULL if it doesn't matter
 //        errorTable is a pointer to the return code table (if NULL, no table)
+//        watch (feature 555, may be NULL) ends with the program, before an error is shown
 
-BOOL PackExecute(HWND parent, char* cmdLine, const char* currentDir, TPackErrorTable* const errorTable)
+BOOL PackExecute(HWND parent, char* cmdLine, const char* currentDir, TPackErrorTable* const errorTable,
+                 CArchiveTargetWatch* watch)
 {
     CALL_STACK_MESSAGE3("PackExecute(, %s, %s, ,)", cmdLine, currentDir);
     PackLastRunCancelled = FALSE;
     DWORD exitCode;
-    switch (PackRunArchiver(parent, cmdLine, currentDir, NULL, &exitCode))
+    EPackRunResult run = PackRunArchiver(parent, cmdLine, currentDir, NULL, &exitCode);
+    if (watch != NULL)
+        watch->Finish();
+    switch (run)
     {
     case PACKRUN_FAILED:
         return FALSE; // already reported
