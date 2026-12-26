@@ -10313,6 +10313,8 @@ a few early ones are out of sequence).
   (an access key twice in a menu, also one built by calls), `translate.validate` (filters, plurals, addresses, options, comment lines). A corrected text whose pin in
   `ui-overrides.json` is not changed comes back at the next merge. Not covered: message boxes and *Cancel* of a property sheet are in the language of Windows; the engine texts of
   PictView and the section names of PE Viewer are English in every language. From backlog item `chinese-russian-and-ukrainian-are-switched-on-again`.
+  **A wider window** (fix of 2026-12-26): only what reached to the right side followed it, so in *Copy* / *Move* a gap opened between the path and the folder button; `follow` in
+  `fit.py` gives the room to the field before a control that moved, `test_no_field_stands_far_from_its_button` watches all languages.
   Probes `run549.ps1` (239 windows a language) and `sbx549.ps1` (code pages 1252, 1250); eight reviews, the last without a MUST.
 - 550-dark-calmer-panel: in the Dark theme everything in a panel was equally bright, the corners of push buttons shone and the FTP wait windows were light - now names are
   200 and the other columns 142, header and information line 176, icons are drawn with 80 % of their colour and 82 % of their opacity, a button's corner is never

@@ -55,7 +55,7 @@ COMMENT,"Version française"
 [DIALOG 1400]
 281,100,1,"Configuration de la récupération"
 3000,7,7,218,8,1,"Répertoire &temporaire alternatif pour la visualisation des fichiers:"
-1401,7,17,222,14,1,""
+1401,7,17,246,14,1,""
 1402,259,17,16,14,0,"..."
 1403,7,39,206,10,1,"Toujours &réutiliser les infos de cluster de FAT précédentes"
 1404,7,50,234,10,1,"Ne pas avertir lors d'une récupération sur le &même disque logique"

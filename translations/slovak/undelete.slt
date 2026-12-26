@@ -55,7 +55,7 @@ COMMENT,"Slovenská verzia"
 [DIALOG 1400]
 289,100,1,"Obnovenie súborov a adresárov - Konfigurácia"
 3000,7,7,183,8,1,"Alternatívny &dočasný adresár pre zobrazované súbory:"
-1401,7,17,222,14,1,""
+1401,7,17,254,14,1,""
 1402,267,17,16,14,0,"..."
 1403,7,39,251,10,1,"&Vždy použiť predchádzajúce informácie zo skenovania clusterov na FAT"
 1404,7,50,237,10,1,"Nezobraziť upozornenie pri obnovení do &rovnakého logického disku"

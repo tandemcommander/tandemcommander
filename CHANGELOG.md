@@ -10,6 +10,15 @@ numbering*): a release with new features raises MINOR, a fixes-only release
 raises PATCH. Each release also carries an internal build number shared by the
 application and every plugin. Versions up to 0.1.10 raised only the third number.
 
+## [Unreleased]
+
+- **A gap between the path and its button in translated windows** (a defect of 0.7.0, feature 549): where a window
+  got wider for a translated text, the button moved to the right side but the field before it kept its width - in
+  *Copy* and *Move* (F5, F6) the button that chooses a folder stood far from the path in every language except English
+  and Chinese. The field now takes the whole room, in all windows and languages where this happened: also in *Edit New File*,
+  *Plugins Manager*, *Find*, *Choose Files to Compare* and in windows of the FTP Client, Registry Editor, Renamer,
+  File Comparator, PictView, UnCAB, Undelete and ZIP.
+
 ## [0.7.0] — 2026-12-25
 
 **Build 201.** Feature release. Deleting to the Recycle Bin no longer destroys

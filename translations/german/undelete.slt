@@ -55,7 +55,7 @@ COMMENT,"Deutsche Version"
 [DIALOG 1400]
 313,100,1,"Wiederherstellen - Konfiguration"
 3000,7,7,213,8,1,"&Alternatives temporäres Verzeichnis zum Anzeigen der Dateien:"
-1401,7,17,222,14,1,""
+1401,7,17,278,14,1,""
 1402,291,17,16,14,0,"..."
 1403,7,39,229,10,1,"Informationen früherer &Clusterscans über FAT wiederverwenden"
 1404,7,50,243,10,1,"Keine &Warnung beim Wiederherstellen in dasselbe logische Laufwerk"

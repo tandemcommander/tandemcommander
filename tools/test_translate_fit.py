@@ -75,6 +75,38 @@ class Fit(unittest.TestCase):
         kinds.child = True
         self.assertEqual(fit.lay_out(section(), kinds, FACE).width, 100)
 
+    def widened(self, rows, kinds, w=40, size=(255, 90)):
+        d, _, _ = dialog(rows, kinds, size)
+        d.wider(w)
+        return [(b.x, b.cx) for b in d.boxes]
+
+    def test_a_field_stays_beside_its_button_in_a_wider_window(self):  # Copy and Move: a gap of 45 units before the button
+        subject, path, browse, ok = self.widened([(10, 9, 207, 8), (10, 19, 208, 130), (223, 18, 23, 14), (100, 70, 50, 14, "OK")],
+                                                 [K("text"), K("combo"), K("push"), K("push")])
+        self.assertEqual((subject, path, browse, ok), ((10, 247), (10, 248), (263, 23), (120, 50)))
+
+    def test_a_list_follows_all_its_buttons(self):
+        rows = [(5, 5, 200, 40), (211, 5, 40, 14, "A"), (211, 22, 40, 14, "B"), (60, 50, 145, 8), (5, 50, 50, 8, "Text")]
+        kinds = [K("other"), K("push"), K("push"), K("text"), K("text", True)]
+        self.assertEqual(self.widened(rows, kinds), [(5, 240), (251, 40), (251, 40), (60, 185), (5, 50)])
+
+    def test_a_narrow_field_grows_and_keeps_its_place(self):
+        label, name, size, unit = self.widened([(5, 7, 40, 8, "Text"), (50, 5, 100, 12), (155, 5, 40, 12), (200, 5, 50, 14, "B")],
+                                               [K("text"), K("edit"), K("edit"), K("push")])
+        self.assertEqual((label, name, size, unit), ((5, 40), (50, 100), (155, 80), (240, 50)))
+
+    def test_a_field_with_something_fixed_behind_it_stays(self):
+        rows = [(5, 5, 90, 30), (100, 5, 60, 12, "Text"), (102, 20, 140, 14, "B")]
+        self.assertEqual(self.widened(rows, [K("other"), K("check"), K("push")]), [(5, 90), (100, 60), (142, 140)])
+
+    def test_a_list_follows_a_button_of_the_low_row_that_moved(self):
+        rows = [(5, 5, 180, 75), (194, 5, 50, 14, "A"), (194, 72, 50, 14, "B")]
+        self.assertEqual(self.widened(rows, [K("other"), K("push"), K("push")]), [(5, 220), (234, 50), (234, 50)])
+
+    def test_a_field_stays_in_its_group(self):
+        rows = [(5, 5, 190, 40, "G"), (10, 15, 180, 12), (200, 15, 50, 14, "B")]
+        self.assertEqual(self.widened(rows, [K("group"), K("edit"), K("push")]), [(5, 190), (10, 180), (240, 50)])
+
     def test_label_takes_from_the_field_before_it(self):
         s = Section(kind="DIALOG", number=1, rows=[
             Row(numbers=[120, 60, 1], text="T"), Row(numbers=[1, 5, 5, 70, 12, 1], text=""),
@@ -430,6 +462,26 @@ void Connect(CSalamanderConnectAbstract* salamander)
                         broken += [f"{language.name}/{m.name} {a.kind} {a.number} {x.numbers[0]}: {p.kind} {p.detail}"
                                    for p in validate.check(x.text, y.text).problems if p.kind in kinds and x.text.strip()]
         self.assertEqual(broken, [])
+
+    @unittest.skipUnless(menukeys.DEFAULT_TEMPLATES.is_dir(), "no English texts: build_langs.cmd --export-templates")
+    def test_no_field_stands_far_from_its_button(self):
+        """A field and the control right behind it stay as near to each other as in English, in every language."""
+        apart = []
+        for m in load_enabled_modules():
+            kinds = fit.load_kinds(m.rh_path.parent, m.name)
+            english = load(menukeys.DEFAULT_TEMPLATES / f"{m.name}.slt").sections
+            for language in sorted(p for p in self.TEXTS.iterdir() if p.is_dir()):
+                for a, b in zip(english, load(language / f"{m.name}.slt").sections):
+                    k = kinds.get(a.number) if a.kind == "DIALOG" else None
+                    if k is None or not len(a.rows) == len(b.rows) == len(k) + 1:
+                        continue
+                    old, new = ([fit._Box(i, kind, *r.numbers[1:5], []) for i, (r, kind) in enumerate(zip(s.rows[1:], k))] for s in (a, b))
+                    for f in old:
+                        if f.kind.name in ("edit", "combo", "other") or f.kind.name == "text" and not a.rows[f.row + 1].text.strip():
+                            apart += [f"{language.name}/{m.name} {a.number}: {a.rows[f.row + 1].numbers[0]} - {a.rows[o.row + 1].numbers[0]}"
+                                      for o in old if o is not f and o.kind.name != "group" and f.beside(o) and 0 <= o.x - f.right <= 12
+                                      and new[o.row].x - new[f.row].right > o.x - f.right + 5]
+        self.assertEqual(apart, [])
 
 
 if __name__ == "__main__":

@@ -295,6 +295,7 @@ class _Dialog:
             else:
                 b.floor = min(cx, b.need) if b.need else cx
             self.boxes.append(b)
+        self.start = [(b.y, b.cy) for b in self.boxes]
         # Two controls on one place are shown one instead of the other: neither pushes the other away.
         self.instead = {(a.row, b.row) for a in self.boxes for b in self.boxes
                         if a is not b and "group" not in (a.kind.name, b.kind.name) and a.beside(b)
@@ -440,12 +441,13 @@ class _Dialog:
                 return
 
     def wider(self, w: int) -> None:
-        """Gives the whole dialog ``w`` more units: what reaches to its right side follows it, the buttons below keep
-        their place in the row (in the middle or at the right side)."""
+        """Gives the whole dialog ``w`` more units: what reaches to its right side follows it, a field in front of a button
+        that follows gets the units, the buttons below keep their place in the row (in the middle or at the right side)."""
         old = self.width
         self.width += w
         low = [b for b in self.boxes if b.kind.name == "push" and b.y + b.cy > self.height - 24]
         left, right = min((b.x for b in low), default=0), old - max((b.right for b in low), default=0)
+        was = {b.row: (b.x, b.right) for b in self.boxes}
         for b in self.boxes:
             if b.x >= old:  # parked outside the window: it stays outside
                 b.x += w
@@ -456,12 +458,49 @@ class _Dialog:
                     b.cx += w
                 else:
                     b.x += w
+        self.follow(w, old, was, low)
+        for b in self.boxes:
             b.edge, b.span = max(b.edge, b.right), (b.x, b.right)
+
+    def follow(self, w: int, old: int, was: dict[int, tuple[int, int]], low: list[_Box]) -> None:
+        """The second half of ``wider``: a path field stood 5 units before its button and 45 after the button alone had moved.
+        A field right before a control that moved grows by ``w`` - it never moves, its label and its column stand on its left -
+        and so does what ends in one line with a field that grew. ``was`` = the left and right sides before."""
+        def ahead(b: _Box) -> list[_Box]:  # what stands right of it in the English layout
+            return [o for o in self.boxes if o is not b and o.kind.name != "group" and o.cx > 0 and was[o.row][0] < old
+                    and b.beside(o) and was[o.row][0] >= was[b.row][1]]
+
+        still = [b for b in self.boxes if b not in low and b.kind.name != "group" and b.cx > 0 and was[b.row][0] < old
+                 and (b.x, b.right) == was[b.row]]
+        grown: list[_Box] = []
+        again = True
+        while again:
+            again = False
+            for b in list(still):
+                right = ahead(b)
+                if any(o in still or o in low and o.x < was[o.row][0] + w for o in right) or any(
+                        g.kind.name == "group" and was[g.row][0] < was[b.row][0] < was[g.row][1] and g.y < b.y + 1 and
+                        b.y + b.high <= g.y + g.cy + 1 and b.right + w > g.right - 1 for g in self.boxes):
+                    continue  # something behind it stays, or the group box around it: there is no room
+                gap = min((was[o.row][0] - was[b.row][1] for o in right if o.x > was[o.row][0]), default=99)
+                field = b.kind.name in ("edit", "combo", "other") or b.value
+                if field and gap <= 12:
+                    grown.append(b)
+                elif not ((field or b.kind.name in ("line", "text", "check")) and b.cx > old // 4 and any(
+                        abs(was[b.row][1] - was[g.row][1]) <= 2 for g in grown)):
+                    continue
+                b.cx += w
+                still.remove(b)
+                again = True
 
     def fits(self, b: _Box) -> bool:
         if b.need <= b.cx and not b.lines:
             return True
         return (b.kind.wraps or b.need <= b.cx) and b.cy >= 14 and self.height_of(b) <= b.cy
+
+    def broken(self) -> int:
+        """How many labels of one line in English take two lines now."""
+        return sum(b.kind.name == "text" and b.y == y and b.need > b.cx and b.cy >= 14 > cy for b, (y, cy) in zip(self.boxes, self.start))
 
     def height_of(self, b: _Box) -> int:
         pad = -(-_PAD.get(b.kind.name, 0) * 2 // 3)  # a check box spends a part of its width for the mark
@@ -541,10 +580,11 @@ def lay_out(section: Section, kinds: Controls, faces: tuple[str, ...], strings: 
                 before = d.collisions()
                 d.wider(w)
                 now = d.fit()
-                if len(now) < len(left) and d.collisions() <= before:
+                if d.collisions() <= before and (len(now) < len(left) or not left and not now and d.broken() < best.broken() and
+                                                   all(b.cx >= o.cx for b, o in zip(d.boxes, best.boxes) if o.kind.name in ("edit", "combo"))):
                     best, left = d, now
-                if not left:
-                    break
+                if not left and (not best.broken() or w >= best.width - first.width + 8):
+                    break  # one more step only for a label that would take two lines, never at the cost of a field
         if not left:
             break
     best.left = left

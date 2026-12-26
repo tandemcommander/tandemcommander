@@ -167,7 +167,9 @@ the fonts and at the scalings Windows uses (Chinese also in SimSun, the font of 
 Chinese Windows); then labels grow, the fields behind them move as one column,
 what stood behind a field stays behind it, two controls on one place (one shown
 instead of the other) leave each other alone, a button with an arrow keeps room
-for it, notes grow downwards and a window of its own gets up to a quarter wider;
+for it, notes grow downwards and a window of its own gets up to a quarter wider
+(what reaches to its right side follows, and a field in front of a button that
+follows gets the room, so no gap opens between them);
 a page of a property sheet keeps its size. A text the program writes into a
 control at run time is measured when it has its row in `runtime_texts.tsv`.
 (`module:IDS_X` there is a text of another module, such as the description of a

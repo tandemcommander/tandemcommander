@@ -55,7 +55,7 @@ COMMENT,"Česká verze"
 [DIALOG 1400]
 281,100,1,"Obnovení souborů a adresářů - Konfigurace"
 3000,7,7,185,8,1,"Alternativní &dočasný adresář pro zobrazované soubory:"
-1401,7,17,222,14,1,""
+1401,7,17,246,14,1,""
 1402,259,17,16,14,0,"..."
 1403,7,39,220,10,1,"&Vždy použít předchozí informace ze skenování clusterů na FAT"
 1404,7,50,226,10,1,"Nezobrazit upozornění při obnovení do &stejného logického disku"

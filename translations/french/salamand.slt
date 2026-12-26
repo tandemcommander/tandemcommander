@@ -156,8 +156,8 @@ SLGINCOMPLETE,""
 
 [DIALOG 205]
 295,213,1,""
-209,10,9,207,8,1,""
-210,10,19,208,131,1,""
+209,10,9,247,8,1,""
+210,10,19,248,131,1,""
 362,263,18,23,14,1,""
 222,10,36,240,12,1,"&Attendre la fin des opérations de copie ou de déplacement en cours"
 213,10,49,281,12,1,"&Écraser sans avertissement les fichiers plus anciens et sauter les autres existants"

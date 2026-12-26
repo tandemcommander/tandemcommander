@@ -343,3 +343,19 @@ It read the 7,319 rows changed since round 7 in all eleven languages. All 15 fin
 
 After round 8: `build.cmd full` and `build.cmd full release` BUILD SUCCEEDED, 264 language modules, menu check 0; saltests 777,698 checks, 0 failed; no control too small in 11 languages, English
 and SimSun; `lists549` 0 of 693, `buffers549` 0 over, `dialogs549` 0, `coverage549` exit 0; `translate.slt --verify` byte-exact (312 files, 103,242 entries); encoding guard TOTAL 0; tests OK.
+
+## After the release: a gap between a field and its button (2026-12-26, reported by the maintainer)
+
+*Copy* and *Move* in Czech showed 45 units between the path and the folder button (English: 5). Not feature 548 (Help buttons): `_Dialog.wider` of `fit.py` moved
+the button with the right side of the wider window, but a field was made wider only when it reached to that side itself. Measured over all modules and languages: 155 pairs
+(field, control right behind it) in 18 windows.
+
+- Fix: `_Dialog.follow` - a field right before a control that moved gets the room (it never moves: its label and its column stand on its left), and so does what ends
+  in one line with it, such as the subject above the path. Then `translate.relayout` for the 22 modules; before the fix the same pass changed nothing, so the difference is the fix alone.
+- After: 87 windows of the eleven languages changed, no text changed, no new overlap, nothing outside a window, 1 pair left (Russian Checksum: 5 units, pushed by a longer label).
+- Tests: six of `wider`, and `test_no_field_stands_far_from_its_button` over the shipped texts of all languages. With the code and the texts of 0.7.0 the tests that ask for a wider
+  field and the one over the languages fail; those that say where a field must not grow pass either way.
+- All 211 English windows made 40 units wider: 0 gaps, 0 new overlaps. In the program (`run549.ps1`, Czech dark, Ukrainian light) the pictures of the changed windows it opens are right.
+- Independent review: accept, 0 MUST. Its findings (severity 1 to 3) are corrected: a list beside buttons of which the last stands in the low row grows too (six windows, none of them wrong
+  in a shipped language); a field never grows out of its group box; a window that gets wider anyway takes one more step when a label would else break into two lines (Spanish File
+  Comparator 130, German *Compare Directories* 191), never at the cost of a field.

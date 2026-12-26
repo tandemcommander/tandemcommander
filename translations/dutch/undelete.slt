@@ -55,7 +55,7 @@ COMMENT,"Nederlandse versie"
 [DIALOG 1400]
 297,100,1,"Undelete configuratie"
 3000,7,7,179,8,1,"Alternatieve &tijdelijke map om bestanden te bekijken:"
-1401,7,17,222,14,1,""
+1401,7,17,262,14,1,""
 1402,275,17,16,14,0,"..."
 1403,7,39,236,10,1,"He&rgebruik altijd de eerder gebruikte clusterscaninformatie op FAT"
 1404,7,50,286,10,1,"Geef geen waarschuwing wanneer er wordt hersteld naar &dezelfde logische schijf"
