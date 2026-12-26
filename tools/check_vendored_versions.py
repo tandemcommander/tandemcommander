@@ -49,12 +49,15 @@ LIBS = {
         (ZIP7 + 'TC-PATCHES.md', r'pristine subset of 7-Zip ' + VER + r'\*\*', 1),
         (ZIP7 + 'TC-PATCHES.md', r'\| Version \| 7-Zip \*\*' + VER + r'\*\*', 1),
         (ZIP7 + 'TC-PATCHES.md', r'releases/download/' + VER + '/7z', 1),
+        (ZIP7 + 'TC-PATCHES.md', r'\| Archive \| `7z([0-9]+)-src', 1),
+        (ZIP7 + 'TC-PATCHES.md', r'/7z([0-9]+)-src', 1),
         (THIRD, r'\(7za\.dll, version ' + VER + ',', 1),
         ('README.md', r'\(7-Zip engine ' + VER + r'\)', 1),
         ('architecture/02-solution-structure.md', r'7-Zip archive engine \(' + VER + ';', 1),
         (ARCH, r'source-built engine — 7-Zip ' + VER + ' —', 1),
         ('architecture/09-plugin-catalog.md', r'bundled 7-Zip ' + VER + ' engine', 1),
         ('architecture/12-project-reference.md', r'own engine \(feature 087\), 7-Zip ' + VER + ' since', 1),
+        ('architecture/13-enterprise-readiness.md', r'feature 553; the engine is 7-Zip ' + VER + r'\.\*', 1),
     ]),
 }
 
@@ -88,7 +91,8 @@ def check(root):
             if len(got) != count:
                 out.append('%s: %s names the version %d times, expected %d (%s)' % (lib, rel, len(got), count, p))
             for g in got:
-                if g.replace(',', '.') != want:
+                # an archive's name has no dots: 7z2606-src is 26.06
+                if g.replace(',', '.') != (want.replace('.', '') if g.isdigit() else want):
                     out.append('%s: %s says %s, the source is %s' % (lib, rel, g, want))
     return out
 

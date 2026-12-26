@@ -20,6 +20,7 @@ no file was added or removed.
 | `Common/FilterCoder.cpp` | smallest buffer 64 KB instead of 4 KB | BCJ / ARM / RISCV filters |
 | `Compress/CopyCoder.*`, `7zUpdate.cpp`, `Rar*Handler.cpp` | the copy loop became a class without COM | refactoring; updating a 7z copies unchanged blocks through it |
 | `Common/MyVector.h` | overflow checks in one helper, sort with `size_t` | index arithmetic at very large counts |
+| `7zDecode.cpp`, `7zHandler.cpp`, `7zIn.cpp`, `LimitedStreams.cpp`, `StreamBinder.cpp`, `RandGen.cpp`, `UTFConvert.cpp`, `FileFind.cpp` | annotations, a warning pragma, code used only outside Windows | none at run time |
 | `C/CpuArch.h`, `Archive/DllExports2.cpp`, headers | constants, `Z7_lifetimebound` annotations | none at run time |
 
 Not compiled here: `XzDec.c`, `MultiStream`, Lzx / Quantum / Shrink / Z / Lzh decoders and all other handlers - where the rest of the fixes lies.

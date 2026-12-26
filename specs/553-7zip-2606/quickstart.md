@@ -5,4 +5,5 @@
 3. `python specs/553-7zip-2606/probe/engine553_probe.py <new 7za.dll> --old <26.03 7za.dll>` -> `0 failed`.
 4. `python tools/check_vendored_versions.py` -> `TOTAL: 0`.
 
-Engines are in `build\tandemcommander\<Config>_x64\plugins\7zip\7za.dll`; the 26.03 one is in the installed 0.7.0.
+Engines are in `build\tandemcommander\<Config>_x64\plugins\7zip\7za.dll`; the 26.03 one is in the installed 0.6.1
+or is built from a commit before this feature.

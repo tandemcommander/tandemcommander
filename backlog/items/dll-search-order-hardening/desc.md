@@ -7,11 +7,11 @@ area: enterprise
 source: manual
 who: agent
 created: 2026-12-13
-updated: 2026-12-25
+updated: 2026-12-26
 verified: -
 effort: L
 feature: -
-related: [binary-hardening-flags-cetcompat-qspectre, sbom-and-vendored-cve-check-per-release, update-the-7-zip-engine-from-26-03-to-26-06]
+related: [binary-hardening-flags-cetcompat-qspectre, sbom-and-vendored-cve-check-per-release]
 depends-on: []
 reason: -
 ---
@@ -125,3 +125,4 @@ Order of the parts: DLL loading, then the compiler and linker flags, then one bu
 - 2026-12-25 — Expected extended by the merge of binary-hardening-flags-cetcompat-qspectre, sbom-and-vendored-cve-check-per-release
 - 2026-12-25 — Approach extended by the merge of binary-hardening-flags-cetcompat-qspectre, sbom-and-vendored-cve-check-per-release
 - 2026-12-25 — merged with binary-hardening-flags-cetcompat-qspectre, sbom-and-vendored-cve-check-per-release to save runs; maintainer 2026-12-25
+- 2026-12-26 — related item update-the-7-zip-engine-from-26-03-to-26-06 done in feature 553

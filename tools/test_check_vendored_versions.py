@@ -47,7 +47,7 @@ class Tests(unittest.TestCase):
     def test_every_place_is_compared(self):
         for lib, (_, places) in cvv.LIBS.items():
             for rel, pat, _ in places:
-                new = '9,9,9' if 'FILEVERSION' in pat else '9.9.9'
+                new = '9,9,9' if 'FILEVERSION' in pat else '999' if '-src' in pat else '9.9.9'
                 with self.subTest(lib=lib, rel=rel, pat=pat):
                     found = self.break_place(rel, pat, new)
                     self.assertEqual(len(found), 1, found)

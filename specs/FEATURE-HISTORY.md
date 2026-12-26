@@ -34,7 +34,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | Data-loss guards (same file, links, safe replace, pack over source) | 098, 099, 103, 105, 106, 107, 119, 249, 253, 263, 268, 272, 281, 292, 294, 296, 297, 343, 390, 391, 406, 433, 539, 545 |
 | Archives in the core, disk cache, external archivers | 084, 095, 096, 097, 108, 109, 112, 144, 252, 260, 273, 275, 306, 308, 309, 310, 316, 317, 318, 319, 321, 325, 326, 327, 328, 329, 330, 331, 332, 333, 334, 335, 336, 337, 338, 339, 340, 349, 350, 351, 352, 353, 354, 355, 356, 357, 358, 359, 360, 361, 362, 363, 364, 365, 366, 367, 368, 369, 370, 377, 378, 382, 383, 393, 394, 395, 396, 400, 401, 402, 403, 471, 475, 478, 479, 484, 488, 492, 499, 500, 501, 502, 505, 509 |
 | ZIP plug-in | 086, 094, 106, 110, 113, 119, 271, 290, 320, 399, 480, 481, 490 |
-| 7zip plug-in (engine 26.03, RAR) | 087, 089, 093, 113 |
+| 7zip plug-in (engine 26.06, RAR) | 087, 089, 093, 113, 553 |
 | Plug-in interface 107/108/109/110/111/112/113, closing for an update (Restart Manager) | 080, 088, 118, 121, 245, 428, 432, 449, 527, 528, 548 |
 | Git Client plug-in (window, Git engine, operations, Undo, LFS, progress window, New Tab page, sidebar, repository lock, tab order and drag) | 449, 451, 452, 455, 457, 458, 459, 460, 461, 462, 463, 466, 483, 503, 504, 507, 508, 510, 545 |
 | WebView2 viewers (Markdown, Code) | 081, 085, 262, 314, 408, 424, 430, 450, 497 |
@@ -10340,3 +10340,10 @@ a few early ones are out of sequence).
   (`ThemePaintPopupFrame`). Limits: the content of an open Git Client form keeps the old look; the scan window and High Contrast were not driven.
   From backlog item `dark-theme-small-wait-and-progress-windows-keep-a-light`. `tools/check_dark_titles.py` guards the build. Probe `run552.ps1`: Dark 14 rows wrong -> 0, Default 11 -> 0;
   two reviews, the second without a MUST.
+- 553-7zip-2606: 7z and RAR archives were opened by 7-Zip 26.03, three releases with security fixes behind - now the engine is 26.06 (66 of the 527 files of the
+  subset; the only local patch stays `C/Threads.c`; how to upgrade: `src/plugins/7zip/7za/TC-PATCHES.md`). The one decoder fix in what we compile is a read error in a
+  RAR 1.5-4 archive with PPMd (an exception left a `throw()` function through C code): undefined behaviour, measured not to crash in our C++14 build, so no fixed crash is claimed.
+  Traps: 7z.exe without administrator rights writes an archive's link as a plain file, so it is no reference for links; a damaged first block of a RAR5 item gives
+  "data error" also for a read error (upstream, both versions); Windows PowerShell started below PowerShell 7 does not find `Get-FileHash` (`Restore-Reg` counts by .NET now).
+  From backlog item `update-the-7-zip-engine-from-26-03-to-26-06`. `tools/check_vendored_versions.py` compares 12 places with the engine's version. Probes `engine553_probe.py` (new against
+  old engine, 600 damaged archives) 0 failed, `rar553_probe.ps1` PASS 8; one review without a MUST.

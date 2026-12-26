@@ -19,7 +19,7 @@ From backlog item `update-the-7-zip-engine-from-26-03-to-26-06`. Test data: `%TE
   added or removed upstream in the subset; the makefile of `Format7z` is the same, so the project needs no change.
 - Debug (`build.cmd`) and Release (`7za.dll.vcxproj` into a temporary folder - `build\...\Release_x64` is the prepared 0.7.0 tree and was left
   alone): no warning in the 7zip projects.
-- `tools/check_vendored_versions.py` knows 7-Zip: 9 places in 7 files; its test changes each once and wants exactly that place reported.
+- `tools/check_vendored_versions.py` knows 7-Zip: 12 places in 8 files; its test changes each once and wants exactly that place reported.
 - 7zdrive (087) got `-failat` and `update`.
 
 ## After
@@ -38,7 +38,7 @@ GUI probes, Debug build with the new engine, hidden desktop, registry saved and 
 
 | Probe | Result |
 |---|---|
-| `rar553_probe.ps1` (RAR 1.5-4 PPMd, a link, RAR5 in two parts, damaged RAR5) | PASS 8, FAIL 0 (`probe/result_rar_gui.txt`) |
+| `rar553_probe.ps1` (RAR 1.5-4 PPMd, a link, RAR5 in eight parts, damaged RAR5) | PASS 8, FAIL 0 (`probe/result_rar_gui.txt`) |
 | 204, 7z rows (unpacking into a folder) | PASS 4, FAIL 0 (`probe/regress_204.txt`) |
 | 176, 7z rows | PASS 4, FAIL 0 (`probe/regress_176.txt`) |
 | 119, 7z rows | PASS 8, FAIL 0, NOT DRIVEN 5 (`probe/regress_119.txt`) |
@@ -62,6 +62,21 @@ Checks: `build.cmd full` BUILD SUCCEEDED (264 language modules, 21 plug-ins); `c
   with the test of the tool.
 - A read error in the first block of a RAR5 item is reported as "data error", by 26.03 and 26.06 alike (severity 1, upstream's behaviour):
   not patched, a local patch of a decoder would have to be carried through every upgrade.
+
+- `Restore-Reg` of the shared probe library (`specs/098-long-path-overruns/probe/fix_probe_lib.ps1`) stopped after the import, before it
+  compared, when a probe was started below PowerShell 7: Windows PowerShell inherits its module path and does not find `Get-FileHash`
+  (severity 3; the registry was restored, but not proved, and the backup stayed). It and `rar553_probe.ps1` now count the SHA-256 by .NET.
+
+## Review
+
+1. Independent, refute-first (2026-12-26): **no MUST**; 2 SHOULD, 5 NOTE. It repeated the comparison with the archives, the 087 and 553 probes on both
+   configurations and the RAR GUI probe (PASS 8), tried 324 read errors (no crash, same output from both engines), found the data packed by both engines
+   byte-identical, built `7zip.spl` and `7za.dll` in Release from scratch without a warning, and showed that the thread check fails
+   on an unpatched engine. All seven findings corrected:
+   - the version check did not look at `architecture/13` and at the archive's name in `TC-PATCHES.md` (12 places in 8 files now);
+   - the contract of 087 says where the current version is;
+   - records: T006, "eight parts", the compiled files without effect in R2, where the 26.03 engine is;
+   - `Restore-Reg` above.
 
 ## Translations
 

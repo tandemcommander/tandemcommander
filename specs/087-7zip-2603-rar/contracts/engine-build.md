@@ -1,5 +1,8 @@
 # Contract: the engine build (087, FR-001–FR-004)
 
+Since feature 553 the engine is a newer 7-Zip: `src/plugins/7zip/7za/TC-PATCHES.md` holds the current version, archive
+and SHA-256. The version numbers below are those of feature 087; everything else stays in force.
+
 ## E1 — Source
 
 `src/plugins/7zip/7za/` = a pristine subset of 7-Zip 26.03

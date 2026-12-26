@@ -199,7 +199,7 @@ $FixB = (Resolve-Path (Join-Path $PSScriptRoot '..\..\084-archiver-cleanup\probe
 function Tree([string]$Dir) {   # "relative name|SHA-256", links left out
     $n = @()
     foreach ($f in @(Get-ChildItem -LiteralPath $Dir -Recurse -Force | Where-Object { -not $_.PSIsContainer -and -not $_.LinkType })) {
-        $n += ((Esc $f.FullName.Substring($Dir.Length + 1)) + '|' + (Get-FileHash -LiteralPath $f.FullName -Algorithm SHA256).Hash)
+        $n += ((Esc $f.FullName.Substring($Dir.Length + 1)) + '|' + [BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash([IO.File]::ReadAllBytes($f.FullName))).Replace('-', ''))
     }
     return @($n | Sort-Object)
 }

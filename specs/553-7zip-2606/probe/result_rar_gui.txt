@@ -1,6 +1,6 @@
 rar553_probe (feature 553) 
 Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
-Date    : 2026-12-26 10:24; ACP 1250; registry key existed True
+Date    : 2026-12-26 10:38; ACP 1250; registry key existed True
 
 rar-ppmd   RUN    PASS        lost=False; windows as expected: True; focus held True; field was '...ppData\Local\Temp\tc553_rar\rar-ppmd\tgt', set '...pData\Local\Temp\tc553_rar\rar-ppmd\tgt\'; on disk: files 1 of 1, identical True, links made 0; asked: nothing
 rar-ppmd   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0

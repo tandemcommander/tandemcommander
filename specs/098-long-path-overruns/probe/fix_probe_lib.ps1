@@ -170,7 +170,9 @@ function Restore-Reg([string]$File, [bool]$Existed) {
     if ($LASTEXITCODE -ne 0) { Out "Registry: IMPORT FAILED - restore by hand from $File"; return $false }
     $check = "$File.check"
     & cmd.exe /c "reg export `"$RegKey`" `"$check`" /y >nul 2>&1"
-    $ha = (Get-FileHash -LiteralPath $File).Hash; $hb = (Get-FileHash -LiteralPath $check).Hash
+    # not Get-FileHash: Windows PowerShell started below PowerShell 7 inherits its module path and does not find it (553)
+    $ha = [BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash([IO.File]::ReadAllBytes($File))).Replace('-', '')
+    $hb = [BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash([IO.File]::ReadAllBytes($check))).Replace('-', '')
     Out ("Registry: restored; identical={0}; SHA-256 before {1} / after {2}" -f ($ha -eq $hb), $ha, $hb)
     Remove-Item -LiteralPath $check -Force
     return ($ha -eq $hb)

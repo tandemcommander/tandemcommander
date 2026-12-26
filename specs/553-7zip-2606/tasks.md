@@ -17,7 +17,7 @@
 
 - [X] T004 [US1] Replace the changed files of the subset in `src/plugins/7zip/7za/{C,CPP,DOC}` from the verified 26.06 archive; `C/Threads.c` keeps its patch; compare the whole tree with the archive
 - [X] T005 [US1] Update `src/plugins/7zip/7za/TC-PATCHES.md` (version, archive, SHA-256, commit, changes that matter here, how to upgrade)
-- [X] T006 [US1] Build Debug and Release `7za.dll` and `7zip.spl`; no new warning; file version 26.06, exports unchanged
+- [X] T006 [US1] Build `7za.dll` (Debug and Release) and `7zip.spl` (Debug; Release built by the review); no new warning; file version 26.06, exports unchanged
 
 ## Phase 4: User Story 2 - nothing else changes (P1)
 
