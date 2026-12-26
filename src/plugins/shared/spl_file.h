@@ -59,6 +59,10 @@
 // Salamander rezervuje cast bitoveho pole pro vnitrni stavy pluginu.
 // Jedna se o jednickove bity v SILENT_RESERVED_FOR_PLUGINS.
 //
+// While the core has a plug-in unpack an archive (UnpackArchive, UnpackOneFile, UnpackWholeArchive), a file
+// made by SafeFileCreate gets the archive's Mark of the Web (its stream Zone.Identifier) before the method
+// returns (feature 554). A plug-in that makes its files another way loses the mark.
+//
 // Pokud neni u ukazatelu predavanych do metody rozhrani specifikovano jinak,
 // nesmeji mit hodnotu NULL.
 //

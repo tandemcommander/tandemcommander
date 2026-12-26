@@ -13,12 +13,14 @@
       VIEW-zip    the marked ZIP entered, F3 on doc554.txt: PASS = the copy in %TEMP% has the stream
       VIEW-7zext  the same in x.arj, which the 7-Zip console program (external archiver) unpacks
       OVER-zip    an existing unmarked doc554.txt is overwritten from the marked ZIP: PASS = marked
+      OVER-cwd    the same by the unpacker 'cwd' (below): PASS = asked, marked, no temporary folder left
       ZONE1-zip   the archive's mark says ZoneId 1 with no addresses: PASS = the same bytes
       NEST-zip    an archive unpacked from a marked archive is unpacked in turn: PASS = marked
       NOADS-zip   only with -NoAds <folder on a volume without named streams: FAT, exFAT, a WSL share>:
                   PASS = the files are there, no window, no other entry in the folder
       PERF-zip    2,000 small files without and with a mark: PASS = at most 1 ms longer per file
-    Kinds: zip 7z tar tgz gz cab iso rar 7zext (x.arj, the 7-Zip console program).
+    Kinds: zip 7z tar tgz gz cab iso rar 7zext (x.arj, the 7-Zip console program) cwd (an unpacker added in the settings, Windows'
+    tar.exe, whose command does not name $(TargetPath): it writes into its working folder).
     MUST run through tools\run_on_hidden_desktop.ps1. Registry exported, restored and verified.
     Exit code = number of FAIL rows.
 .NOTES
@@ -117,6 +119,16 @@ function Set-7zPath {
     }
     return $false
 }
+# a custom unpacker that is not told where to unpack, as the settings page leads to: its menu does not offer $(TargetPath)
+function Add-CwdUnpacker {
+    $k = $RKey + '\Packers & Unpackers\Custom Unpackers'
+    if (-not (Test-Path $k)) { return $false }
+    $i = 1; while (Test-Path "$k\$i") { $i++ }
+    [void](New-Item "$k\$i"); $v = "$k\$i"
+    foreach ($p in @(@('Type', 0), @('Support Long Names', 1), @('Need ANSI List', 0))) { Set-ItemProperty -LiteralPath $v -Name $p[0] -Value $p[1] -Type DWord }
+    foreach ($p in @(@('Title', 'Cwd554'), @('Ext', '*.cwd'), @('Extract Command', "$env:SystemRoot\System32\tar.exe"), @('Extract Arguments', '-xf "$(ArchiveFullName)"'))) { Set-ItemProperty -LiteralPath $v -Name $p[0] -Value $p[1] -Type String }
+    return $true
+}
 # waits for the end of an operation: the windows met. A window with a choice goes to Serve
 function Settle([int]$Id, [double]$Seconds = 40) {
     $sw = [Diagnostics.Stopwatch]::StartNew(); $quiet = $null
@@ -182,12 +194,12 @@ try {
     foreach ($f in (Files-Of $src)) { [IO.File]::SetLastWriteTime($f, [DateTime]'2021-03-04T05:06:08') }
     [IO.File]::SetAttributes("$src\ro.txt", 'ReadOnly')
     $arc = [ordered]@{}
-    foreach ($k in 'zip', '7z', 'tar', 'tgz', 'gz', 'cab', 'iso', 'rar', '7zext') { NewDir "$Root\arc\$k"; $arc[$k] = "$Root\arc\$k\a.$k" }
+    foreach ($k in 'zip', '7z', 'tar', 'tgz', 'gz', 'cab', 'iso', 'rar', '7zext', 'cwd') { NewDir "$Root\arc\$k"; $arc[$k] = "$Root\arc\$k\a.$k" }
     $arc['gz'] = "$Root\arc\gz\one.txt.gz"; $arc['7zext'] = "$Root\arc\7zext\x.arj"
     Push-Location $src
     & $SevenZip a -tzip $arc['zip'] '*' | Out-Null; & $SevenZip a -t7z $arc['7z'] '*' | Out-Null; & $SevenZip a -ttar $arc['tar'] '*' | Out-Null
     & $SevenZip a -tgzip $arc['tgz'] $arc['tar'] | Out-Null; & $SevenZip a -tgzip $arc['gz'] 'doc554.txt' | Out-Null
-    [IO.File]::Copy($arc['7z'], $arc['7zext'])
+    [IO.File]::Copy($arc['7z'], $arc['7zext']); [IO.File]::Copy($arc['zip'], $arc['cwd'])
     [IO.File]::WriteAllLines("$Root\cab.ddf", @('.Set DiskDirectoryTemplate=', ".Set CabinetName1=$($arc['cab'])", '.Set Cabinet=on', '.Set Compress=on', '.Set RptFileName=nul', '.Set InfFileName=nul', "`"$src\doc554.txt`" doc554.txt", "`"$src\ro.txt`" ro.txt /attr=R", "`"$src\sub\in.txt`" sub\in.txt"))
     & makecab.exe /F "$Root\cab.ddf" | Out-Null
     Pop-Location
@@ -199,13 +211,13 @@ try {
     Out ('archives: {0} ({1:N0} s)' -f ($kinds -join ' '), $t.Elapsed.TotalSeconds)
 
     if (-not (Test-Path ($RKey + '\Packers & Unpackers')) -and -not (Test-Path ($RKey + '\Configuration\Packers & Unpackers'))) { $id = Start-Tc $StartDir; Stop-Tc $id; $id = 0 }
-    $set7 = Set-7zPath
+    $set7 = Set-7zPath; if (-not (Add-CwdUnpacker)) { throw 'no list of unpackers in the registry' }
     $id = Start-Tc $StartDir
 
     foreach ($k in $kinds) {
         if (-not ((Want "U-$k") -or (Want "N-$k"))) { continue }
         try {
-            $like = ''; $not = ''; if ($k -eq '7zext') { $like = '*7-Zip*'; $not = '*Plugin*' }; if ($k -eq 'rar') { $like = '7-Zip*Plugin*' }
+            $like = ''; $not = ''; if ($k -eq '7zext') { $like = '*7-Zip*'; $not = '*Plugin*' }; if ($k -eq 'rar') { $like = '7-Zip*Plugin*' }; if ($k -eq 'cwd') { $like = 'Cwd554*' }
             $dir = "$Root\arc\$k"; $u = "$Root\out\$k-u"; $n = "$Root\out\$k-n"; NewDir $u; NewDir $n
             Set-Mark $arc[$k] ''
             $m = Unpack $id $dir $n $like $not
@@ -225,6 +237,11 @@ try {
         $o = "$Root\out\over"; NewDir $o; WriteFile "$o\doc554.txt" 'OLD'
         $m = Unpack $id "$Root\arc\zip" $o
         Judge 'OVER-zip' $o $Mark $m 3 ('; doc554.txt = ' + [IO.File]::ReadAllText("$o\doc554.txt")) ([IO.File]::ReadAllText("$o\doc554.txt") -ceq 'DOC554')
+    }
+    if (Want 'OVER-cwd') {
+        $o = "$Root\out\overcwd"; NewDir $o; WriteFile "$o\doc554.txt" 'OLD'; Set-Mark $arc['cwd'] $Mark
+        $m = Unpack $id "$Root\arc\cwd" $o 'Cwd554*'; $asked = ($m -match '&?Yes'); $left = @([IO.Directory]::GetDirectories($o) | ForEach-Object { [IO.Path]::GetFileName($_) }) -join ','
+        Judge 'OVER-cwd' $o $Mark $m 3 ('; doc554.txt = ' + [IO.File]::ReadAllText("$o\doc554.txt") + "; asked $asked; folders $left") (([IO.File]::ReadAllText("$o\doc554.txt") -ceq 'DOC554') -and $asked -and $left -eq 'sub')
     }
     if (Want 'ZONE1-zip') {
         $o = "$Root\out\zone1"; NewDir $o; Set-Mark $arc['zip'] $Mark1

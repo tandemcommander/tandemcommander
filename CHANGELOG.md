@@ -18,8 +18,11 @@ application and every plugin. Versions up to 0.1.10 raised only the third number
   marked archive - ZIP, 7z, RAR, TAR and compressed TAR, GZ, CAB, ISO, and archives handled by an external program - now
   gets the same mark, addresses included; so does a file you view, open or edit inside an archive, and what you unpack from
   an archive inside an archive. Content, attributes and times stay as they were. The Windows setting *Do not preserve zone
-  information in file attachments* is honoured. Limits: a disk that cannot hold marks (FAT, exFAT) gets none; FTP and SFTP
-  downloads and Git checkouts are not marked; unpacking takes under 1 ms longer per file.
+  information in file attachments* is honoured. An unpacker you added in the settings whose command does not name
+  `$(TargetPath)` now unpacks into a temporary folder first, as the others do, so the program asks before it replaces
+  your files. Limits: a disk that cannot hold marks (FAT, exFAT) gets none; FTP and SFTP
+  downloads and Git checkouts are not marked, nor is a self-extracting program you create from a marked ZIP; unpacking takes
+  about 1 ms longer per file.
 - **Current 7-Zip engine** (feature 553): 7z and RAR archives were read by 7-Zip 26.03 (2026-09-03), and its author
   has released security fixes three times since. The program now carries 7-Zip 26.06, whose reading of RAR archives
   with text compression is safer when the archive cannot be read to the end. Everything works as before, and archives

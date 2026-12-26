@@ -32,13 +32,13 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | Encoding: UTF-8 / WTF-8 contracts, names, dialogs, titles | 052, 058, 066, 068, 069, 075, 092, 093, 100, 101, 121, 248, 256, 261, 264, 283, 289, 300, 379, 381, 397, 398, 445, 446, 453, 464, 465, 519, 520, 521, 522, 526, 527, 530, 546 |
 | Long paths, buffers | 088, 095, 097, 098, 121, 251, 259, 270, 274, 276, 280, 286, 291, 293, 295, 298, 299, 301, 304, 305, 311, 315, 380, 386, 389, 392, 468, 469, 498, 516, 518, 523 (whole-program regression suite), 524, 525, 528, 529, 542, 545 |
 | Data-loss guards (same file, links, safe replace, pack over source) | 098, 099, 103, 105, 106, 107, 119, 249, 253, 263, 268, 272, 281, 292, 294, 296, 297, 343, 390, 391, 406, 433, 539, 545 |
-| Archives in the core, disk cache, external archivers | 084, 095, 096, 097, 108, 109, 112, 144, 252, 260, 273, 275, 306, 308, 309, 310, 316, 317, 318, 319, 321, 325, 326, 327, 328, 329, 330, 331, 332, 333, 334, 335, 336, 337, 338, 339, 340, 349, 350, 351, 352, 353, 354, 355, 356, 357, 358, 359, 360, 361, 362, 363, 364, 365, 366, 367, 368, 369, 370, 377, 378, 382, 383, 393, 394, 395, 396, 400, 401, 402, 403, 471, 475, 478, 479, 484, 488, 492, 499, 500, 501, 502, 505, 509 |
+| Archives in the core, disk cache, external archivers | 084, 095, 096, 097, 108, 109, 112, 144, 252, 260, 273, 275, 306, 308, 309, 310, 316, 317, 318, 319, 321, 325, 326, 327, 328, 329, 330, 331, 332, 333, 334, 335, 336, 337, 338, 339, 340, 349, 350, 351, 352, 353, 354, 355, 356, 357, 358, 359, 360, 361, 362, 363, 364, 365, 366, 367, 368, 369, 370, 377, 378, 382, 383, 393, 394, 395, 396, 400, 401, 402, 403, 471, 475, 478, 479, 484, 488, 492, 499, 500, 501, 502, 505, 509, 554 |
 | ZIP plug-in | 086, 094, 106, 110, 113, 119, 271, 290, 320, 399, 480, 481, 490 |
 | 7zip plug-in (engine 26.06, RAR) | 087, 089, 093, 113, 553 |
 | Plug-in interface 107/108/109/110/111/112/113, closing for an update (Restart Manager) | 080, 088, 118, 121, 245, 428, 432, 449, 527, 528, 548 |
 | Git Client plug-in (window, Git engine, operations, Undo, LFS, progress window, New Tab page, sidebar, repository lock, tab order and drag) | 449, 451, 452, 455, 457, 458, 459, 460, 461, 462, 463, 466, 483, 503, 504, 507, 508, 510, 545 |
 | WebView2 viewers (Markdown, Code) | 081, 085, 262, 314, 408, 424, 430, 450, 497 |
-| Privacy and security | 083, 085, 086, 090, 123, 420, 421, 422, 467, 473, 495, 533, 534, 543 |
+| Privacy and security | 083, 085, 086, 090, 123, 420, 421, 422, 467, 473, 495, 533, 534, 543, 554 |
 | FTP / SFTP | 051, 056, 085, 090, 094, 099, 116, 121, 258, 269, 277, 279, 288, 303, 323, 341, 345, 347, 348, 384, 385, 410, 476, 477, 487, 529, 531, 532, 538, 541, 550 (dark wait windows) |
 | PictView | 105, 111, 120, 267, 427, 440, 485, 511, 537, 545 |
 | Undelete | 114, 115, 148, 324, 489, 491, 506 |
@@ -10347,3 +10347,11 @@ a few early ones are out of sequence).
   "data error" also for a read error (upstream, both versions); Windows PowerShell started below PowerShell 7 does not find `Get-FileHash` (`Restore-Reg` counts by .NET now).
   From backlog item `update-the-7-zip-engine-from-26-03-to-26-06`. `tools/check_vendored_versions.py` compares 12 places with the engine's version. Probes `engine553_probe.py` (new against
   old engine, 600 damaged archives) 0 failed, `rar553_probe.ps1` PASS 8; one review without a MUST.
+- 554-mark-of-the-web: files unpacked or opened from a downloaded archive lost the Mark of the Web, so Protected View, the block of macros and SmartScreen
+  did not apply - now every file gets the archive's `Zone.Identifier`, always, with no switch of ours; Windows' own `SaveZoneInformation` setting is honoured. The core does it, no
+  plug-in: `CArchiveMarkScope` (`src/arcmark.cpp`) around `UnpackArchive` / `UnpackOneFile` / `UnpackWholeArchive`, written by `SafeFileCreate` before any data are in the file; an
+  external archiver's output is marked in our temporary folder, before the move. An unpacker that makes its files without `SafeFileCreate` loses the mark. Rules: `src/common/salzonemark.h`.
+  Traps: a read-only file refuses the stream (the bit is taken off through the open handle), writing the stream changes the time of the file; a WSL share has no streams, yet opens the
+  name and leaves a separate file - only a volume with `FILE_NAMED_STREAMS` is written to. Limits: FAT / exFAT, FTP / SFTP downloads, Git checkouts, a self-extracting program made from
+  a marked ZIP; about 1 ms per file (7-Zip needs the same). From backlog item `mark-of-the-web-lost-on-extraction`. A custom unpacker without `$(TargetPath)` ran in the target folder and now runs in our temporary one. Probe `motw554_probe.ps1` 9 of 23 -> 30 of 30,
+  `motw554_sbx.ps1` (the setting, exFAT; only in Windows Sandbox) 10 of 10; one review without a MUST.

@@ -301,19 +301,6 @@ some operations, working copies are placed in your temporary folder
 program closes. If the program crashes, leftovers can remain; for its working
 folders, the program offers to delete them the next time it starts.
 
-### Where an unpacked archive came from
-
-Windows keeps with a file you downloaded that it came from the Internet, and
-often the addresses of the page and of the file (the *Mark of the Web*, in the
-alternate data stream `Zone.Identifier` of the file). When you unpack an
-archive that has such a mark, or open a file inside it, the program stores the
-same mark, addresses included, with each unpacked file and with the temporary
-copy of the file you opened, so that Windows and Office treat them as
-downloaded files. An archive without a mark gives files without one. Nothing
-is sent anywhere. The Windows setting *Do not preserve zone information in
-file attachments* turns this off; in the *Properties* of a file, *Unblock*
-removes its mark.
-
 **Files → Email** writes an unsent message with copies of the selected files
 into the folder `TandemCommanderMail` in your temporary folder (32 letters and
 digits and `.eml`) and opens it in your default mail app, unless that app takes
@@ -354,6 +341,20 @@ as it was. If that file has disappeared meanwhile and the export cannot be
 given its name, the export is kept under the temporary name and the program
 tells you that name; if the program crashes during the export, the file can
 remain in that folder.
+
+### Where an unpacked archive came from
+
+Windows keeps with a file you downloaded that it came from the Internet, and
+often the addresses of the page and of the file (the *Mark of the Web*, in the
+alternate data stream `Zone.Identifier` of the file). When you unpack an
+archive that has such a mark, or open a file inside it, the program stores the
+same mark, addresses included, with each unpacked file and with the temporary
+copy of the file you opened, so that Windows and Office treat them as
+downloaded files. An archive without a mark gives files without one; when an
+archive has a mark that cannot be read, its files are marked as coming from
+the Internet, without addresses. Nothing is sent anywhere. The Windows setting
+*Do not preserve zone information in file attachments* turns this off; in the
+*Properties* of a file, *Unblock* removes its mark.
 
 ## Saved passwords
 

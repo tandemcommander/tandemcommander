@@ -35026,6 +35026,10 @@ static void TestZoneMark554()
     CHECK(zone("[ZoneTransfer]\r\nZoneId=3\r\nHostUrl=about:internet\r\n") == 3);
     CHECK(zone("[ZoneTransfer]\nReferrerUrl=x\nzoneid = 1") == 1);
     CHECK(zone("[Other]\r\nZoneId=0\r\n[zonetransfer]\r\nZoneId=4\r\n") == 4);
+    CHECK(zone("[ZoneTransfer]\r\nZoneId=0x3\r\n") == 3); // not a zone: the Internet, never 0
+    CHECK(zone("[ZoneTransfer]\r\nZoneId=0 2\r\n") == 3);
+    CHECK(zone("[ZoneTransfer] \r\n ZoneId = 2 \t\r\n") == 2);
+    CHECK(zone("[ZoneTransfer]x\r\nZoneId=0\r\n[ZoneTransfer]\r\nZoneId=3\r\n") == 3);
     CHECK(zone("[Other]\r\nZoneId=0\r\n") == 3);
     CHECK(zone("[ZoneTransfer]\r\nZoneId=") == 3);
     CHECK(zone("[ZoneTransfer]\r\nZoneId=9\r\n") == 3);
@@ -35103,6 +35107,11 @@ static void TestZoneMark554()
     CHECK(put(dir + L"\\b.zip" + S, "[ZoneTransfer]\r\nZoneId=4\r\nHostUrl=" + std::string(SAL_ZONE_MARK_MAX, 'x')));
     other.Read((dir + L"\\b.zip").c_str()); // too long: the same zone, nothing else
     CHECK(std::string(other.Data(), other.GetSize()) == "[ZoneTransfer]\r\nZoneId=4\r\n");
+    std::string cut = "[ZoneTransfer]\r\nA=";
+    cut += std::string(SAL_ZONE_MARK_MAX - cut.size() - 10, 'x') + "\r\nZoneId=03\r\n";
+    CHECK(put(dir + L"\\b.zip" + S, cut)); // 64 KB end between 0 and 3
+    other.Read((dir + L"\\b.zip").c_str());
+    CHECK(std::string(other.Data(), other.GetSize()) == "[ZoneTransfer]\r\nZoneId=3\r\n");
     HANDLE held = CreateFileW((arc + S).c_str(), GENERIC_READ | GENERIC_WRITE, 0, NULL, OPEN_EXISTING, 0, NULL);
     CHECK(held != INVALID_HANDLE_VALUE);
     other.Read(arc.c_str()); // there, but it cannot be read

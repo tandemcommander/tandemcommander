@@ -79,8 +79,10 @@ inline int SalZoneOfText(const char* text, size_t size)
             end++;
         const char* s = text + i;
         size_t len = end - i;
+        while (len > 0 && (s[len - 1] == ' ' || s[len - 1] == '\t'))
+            len--;
         if (len > 0 && s[0] == '[')
-            inSection = len >= 14 && _strnicmp(s, "[ZoneTransfer]", 14) == 0;
+            inSection = len == 14 && _strnicmp(s, "[ZoneTransfer]", 14) == 0;
         else if (inSection && len > 6 && _strnicmp(s, "ZoneId", 6) == 0)
         {
             size_t j = 6;
@@ -91,8 +93,7 @@ inline int SalZoneOfText(const char* text, size_t size)
                 j++;
                 while (j < len && (s[j] == ' ' || s[j] == '\t'))
                     j++;
-                bool single = j + 1 >= len || s[j + 1] < '0' || s[j + 1] > '9';
-                return j < len && s[j] >= '0' && s[j] <= '4' && single ? s[j] - '0' : SAL_ZONE_INTERNET;
+                return j + 1 == len && s[j] >= '0' && s[j] <= '4' ? s[j] - '0' : SAL_ZONE_INTERNET;
             }
         }
         i = end;
@@ -177,7 +178,11 @@ public:
                 if (!ok)
                     SetZone(SAL_ZONE_INTERNET);
                 else if (got > SAL_ZONE_MARK_MAX)
-                    SetZone(SalZoneOfText(data, SAL_ZONE_MARK_MAX));
+                {
+                    while (got > 0 && data[got - 1] != '\n' && data[got - 1] != '\r')
+                        got--; // the last line may be cut
+                    SetZone(SalZoneOfText(data, got));
+                }
                 else if (got > 0)
                 {
                     Heap = data;

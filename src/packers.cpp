@@ -1482,7 +1482,10 @@ BOOL CUnpackerConfig::ExecuteUnpacker(HWND parent, CFilesWindow* panel, const ch
 
             // we must store the pointer for deallocation; it will be destroyed
             char* tmpMask2 = tmpMask;
-            BOOL ret = PackUniversalUncompress(parent, command, NULL, targetDir, FALSE, panel,
+            // feature 554: it runs in our temporary folder, as the predefined archivers do; a command that does
+            // not name $(TargetPath) wrote straight into the target, past the Mark of the Web and the questions
+            // about existing files
+            BOOL ret = PackUniversalUncompress(parent, command, NULL, "$(TargetPath)", TRUE, panel,
                                                data->SupportLongNames, zipFile, targetDir,
                                                NULL, PackEnumMask, &tmpMask, data->NeedANSIListFile);
             free(tmpMask2);

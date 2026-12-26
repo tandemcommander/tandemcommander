@@ -28,9 +28,9 @@ after: RAR opened by the wrong unpacker (2 rows), the viewer row (the error of t
 
 | Check | Result |
 |---|---|
-| hidden-desktop probe, Debug (`probe/result_after.txt`) | 27 PASS, 0 FAIL; registry restored, identical |
+| hidden-desktop probe, Debug (`probe/result_after.txt`) | 30 PASS, 0 FAIL; registry restored, identical |
 | Windows Sandbox probe, Release (`probe/result_sandbox.txt`) | 10 PASS, 0 FAIL: SaveZoneInformation 1 and 2 for the user and the computer, an exFAT target, an archive on exFAT |
-| `saltests` | 778,877 checks, 0 failed (new: `TestZoneMark554`, rules and real files) |
+| `saltests` | 0 failed (new: `TestZoneMark554`, rules and real files) |
 | `check_encoding.py --strict`, guards of the build | TOTAL: 0 |
 | `build.cmd` (Debug), `build.cmd release` | BUILD SUCCEEDED |
 | `translator.vcxproj` Release Win32, from scratch | built, exit 0 |
@@ -58,7 +58,36 @@ New limit: 1 ms per file. The last run: 1,774 ms without, 3,602 ms with it, 0.91
 
 ## Findings fixed on the way
 
-None.
+- An unpacker added in the settings whose command does not name `$(TargetPath)` (the menu of the page does not offer that variable) ran with
+  the target as its working folder: it wrote straight into it, past the mark, and past the program's question about existing files.
+  Measured (`-Only N-cwd,U-cwd`, Windows' `tar.exe -xf "$(ArchiveFullName)"`): 0 of 3 files marked. `CUnpackerConfig::ExecuteUnpacker` runs it
+  in the temporary folder now, as the predefined archivers: 3 of 3, and *OVER-cwd* asks. When such a program ends with an error code, what
+  it had unpacked no longer stays in the target, as with every other external archiver.
 
 ## Review
 
+Review 1 (independent, of fd68d1b79): **no MUST**, 1 SHOULD, 7 NOTE. Its negative control (the core of HEAD~1 with the same
+plug-ins): 7 marked rows FAIL with 0 marked files, 5 controls PASS; the reviewed build 26 PASS (NOADS not run by it),
+`saltests` 778,974 checks, 0 failed.
+
+| Finding | Done |
+|---|---|
+| S1 the new part of `PRIVACY.md` split *Temporary files* in two | moved behind the last paragraph of *Temporary files* |
+| N1 a self-extracting program made from a marked ZIP has no mark | not unpacking, out of the item; named in the limits of `CHANGELOG.md` |
+| N2 the rule for worker threads (a file below the target) is reached by no shipped plug-in and no test | left, for plug-ins of others; it compares the text of the path |
+| N3 "under 1 ms per file" is one machine's number | "about 1 ms" |
+| N4 a failed mark leaves no sign in Release | as the spec decided |
+| N5 an archive that is itself a stream counts as unmarked | a downloaded file cannot be one; left |
+| N6 the contract of `SafeFileCreate` did not say it | comment in `spl_file.h` |
+| N7 `PRIVACY.md` left out the mark that cannot be read | added |
+
+Second reader (`agy`, read-only, in addition to the review; each claim checked here):
+
+| Claim | Result |
+|---|---|
+| custom unpackers that write into their working folder leave files unmarked | **true**, measured and fixed (above) |
+| `ZoneId=0x3`, `[ZoneTransfer]x` or a mark cut at 64 KB could be read as zone 0 | true for a mark longer than 64 KB only; the value and the section must be exact now, a cut last line is not read; 5 new checks |
+| read-only files are never marked: `GENERIC_WRITE` lacks the right to read attributes | false: `CreateFileW` always adds that right; `TestZoneMark554` marks read-only files open with `GENERIC_WRITE`, and U-iso passes |
+| the reading of the mark fails open when memory is low or the archive cannot be opened | nothing is unpacked then; left |
+| a nested unpack hides the outer scope from a worker thread | unpacking is one call of the main thread with the main window disabled; left |
+| a folder with a trailing backslash; plug-ins that create files by `SafeFileOpen` | not reachable: our temporary folder has none, no shipped plug-in does; left |
