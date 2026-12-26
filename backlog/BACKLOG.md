@@ -13,13 +13,12 @@ procedure: `RELEASE.md`.
 
 Last triaged: 2026-12-26
 
-Go to: [In progress](#in-progress) (1) · [Next](#next) (181) · [Decisions for the maintainer](#decisions-for-the-maintainer) (26) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (95) · [Parked](#parked) (50) · [Rejected](#rejected) (53) · [Legend](#legend)
+Go to: [In progress](#in-progress) (0) · [Next](#next) (181) · [Decisions for the maintainer](#decisions-for-the-maintainer) (26) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (95) · [Parked](#parked) (50) · [Rejected](#rejected) (53) · [Legend](#legend)
 
 ## In progress
 
 | # | Item | Type | Sev | Area | Feature |
 |---|---|---|---|---|---|
-| 1 | [A custom unpacker that names the archive by $(ArchiveFileName) unpacks nothing](items/custom-unpacker-with-a-bare-archive-name-unpacks-nothing/desc.md) | bug | 5 | archives | 555 |
 
 ## Next
 
