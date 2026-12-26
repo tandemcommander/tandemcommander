@@ -248,6 +248,8 @@ Each is one line of a longer story; the number is the feature whose entry in
 - Dark list headers are painted by the program (`ThemePaintDarkHeaderItem`, 044 / 049): a header
   format flag (sort arrow, …) is drawn there too, and a probe checks the painted pixels, not only
   the bits (407).
+- A window with a title bar calls `ThemeApplyToTopLevel` (a dialog `ThemeApplyToDialog`) right after it is made, else its title bar stays light in Dark; `tools/check_dark_titles.py`
+  fails the build, one that must stay is marked `// title theme: <reason>` (552).
 - The top rebar has the same styles, grips and layout in both themes: Dark colours its lines by `RB_SETCOLORSCHEME`
   and repaints a grip's light middle (`ThemeRebarCustomDraw`); never hide chrome in Dark to avoid light pixels -
   it moves everything below (418).

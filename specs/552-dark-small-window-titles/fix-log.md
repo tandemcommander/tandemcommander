@@ -64,3 +64,12 @@ SHOULD and NOTE findings:
 - S2 the main window was repainted twice by a switch: fixed for the main window.
 - S3 two committed result files were of the first probe version: all results are measured again with the final code.
 - N1 the Find and Go to dialogs of the Code Viewer and the Markdown Viewer answer the message now; N2 `audit.md` names the missing boxes.
+
+**Round 2** (another independent agent): no MUST. It measured the item, M1 (PictView's sheet, and the options of the File Comparator, which it drove through three pages) and N1 again:
+all right after, wrong before. Three SHOULD and four NOTE findings, severity 1-3, none a regression; not fixed here, recorded in Inbox:
+
+- S1 the content of an open Git Client form (Clone) keeps the old look after a switch, as in 0.7.0; S3 the same for the Colors page of the File Comparator:
+  `open-git-client-forms-and-file-comparator-colours-keep-the`.
+- S2, N1, N2, N3 ways to write a window that `check_dark_titles.py` accepts although it would stay light, its test outside the build, the probe judging titles only:
+  `the-title-bar-check-accepts-some-windows-that-would-stay`.
+- N4 the changelog and the history entry: written at closing.

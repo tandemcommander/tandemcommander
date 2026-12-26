@@ -12,6 +12,11 @@ application and every plugin. Versions up to 0.1.10 raised only the third number
 
 ## [Unreleased]
 
+- **Light title bars in the Dark theme** (feature 552): the small wait window ("Reading directory tree, press ESC to cancel..."), shown before a copy
+  and by many other operations, had a light title bar over its dark content. It is dark now, from the first moment. So are the progress window of a
+  scan in PictView, the frame of the window shown while an external archiver runs, and the main window after a start that imports settings with the
+  Dark theme. Windows open while you switch the theme follow it, settings windows with tabs included. Limits: the content of an open Git Client form
+  and the *Colors* page of the File Comparator options keep the old colours until they are opened again.
 - **A gap between the path and its button in translated windows** (a defect of 0.7.0, feature 549): where a window
   got wider for a translated text, the button moved to the right side but the field before it kept its width - in
   *Copy* and *Move* (F5, F6) the button that chooses a folder stood far from the path in every language except English

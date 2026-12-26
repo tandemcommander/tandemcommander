@@ -7,7 +7,7 @@ area: build-release
 source: manual
 who: person
 created: 2026-11-06
-updated: 2026-12-24
+updated: 2026-12-26
 verified: -
 effort: M
 feature: -
@@ -339,6 +339,7 @@ still shows a few "too long path name" boxes (Inbox `registry-editor-shows-up-to
 - [ ] No Help buttons (feature 548): press the real F1 and Shift+F1 in a panel, in Rename (F2), Copy (F5), the viewer (F3), PictView, the Registry Editor's Find and *Connect to FTP Server* - expected: nothing opens, no error box, no question-mark cursor. With the display scaling at 150 % open Copy, Pack, Configuration, *Make File List*, the EXIF window of PictView and *Connect to FTP Server* - expected: the buttons stand evenly, no gap, no cut text. During an FTP copy make the operation window larger and smaller - expected: the buttons keep their distances.
 - [ ] Chinese, Russian and Ukrainian (feature 549): switch the program to each of the three languages (*Options > Configuration > Language*). (1) With a Russian and a Ukrainian keyboard press Alt and an underlined letter in the main menu, in Copy (F5) and in *Configuration* - expected: the command or field of that letter is used. (2) Type a Chinese name with a Chinese input method in Rename (F2) and Create Directory (F7) - expected: the whole name arrives. (3) On a Windows whose own language is Chinese (texts are drawn in SimSun there) open *Configuration*, *Connect to FTP Server* and *Find* - expected: no text cut or covered. (4) With the scaling of the monitor at 125, 150, 175 and 200 % open the same windows in Russian and Ukrainian - expected: no text cut. (5) Ask somebody who speaks the language to use the program for a while and to name texts that sound wrong; corrections go to `translations/<language>/`.
 - [ ] The calmer Dark theme (feature 550), on your own monitor: open both panels in Dark, Detailed and icons - expected: names stand out, the other columns, the header and the information line step back, icons are a little calmer, the cursor and selected items are easy to find, also during quick search (a selected name has a contrast of 4.35 : 1 there). Move the mouse over buttons of a dialog, press and hold one, at 100 % and at 125, 150 or 200 % - expected: no corner is brighter than its outline. In Dark open ZIP's *Create Self-Extracting Archive* and its preview, Disk Map with its log window and tooltip, PictView's print preview and a tooltip over its image, File Comparator's tooltip - expected: dark, the paper of the print preview white. Switch High Contrast on - expected: the panel looks as in 0.6.1.
+- [ ] Dark title bars of small windows (feature 552), Dark theme, your own desktop: (1) copy (F5) a folder with thousands of files from a slow disk or the network - expected: the window "Reading directory tree..." has a dark title bar from the first moment, no light flash. (2) With a scanner: scan a picture in PictView - expected: the progress window is dark, title bar and content, and *Cancel* works. (3) Leave a viewer and a settings window open and switch the Windows contrast theme on and off - expected: every open window stays readable and returns to its look.
 
 ## Log
 
@@ -470,3 +471,4 @@ still shows a few "too long path name" boxes (Inbox `registry-editor-shows-up-to
 - 2026-12-24 — added to Steps
 - 2026-12-24 — feature 550: 1 check of the calmer Dark theme appended (monitor, buttons, plug-in windows, High Contrast)
 - 2026-12-24 — edited Steps
+- 2026-12-26 — feature 552: 1 check of dark title bars of small windows appended

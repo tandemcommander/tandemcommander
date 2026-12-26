@@ -13,13 +13,12 @@ procedure: `RELEASE.md`.
 
 Last triaged: 2026-12-26
 
-Go to: [In progress](#in-progress) (1) · [Next](#next) (182) · [Decisions for the maintainer](#decisions-for-the-maintainer) (26) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (93) · [Parked](#parked) (50) · [Rejected](#rejected) (53) · [Legend](#legend)
+Go to: [In progress](#in-progress) (0) · [Next](#next) (182) · [Decisions for the maintainer](#decisions-for-the-maintainer) (26) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (95) · [Parked](#parked) (50) · [Rejected](#rejected) (53) · [Legend](#legend)
 
 ## In progress
 
 | # | Item | Type | Sev | Area | Feature |
 |---|---|---|---|---|---|
-| 1 | [Dark theme: small wait and progress windows keep a light title bar](items/dark-theme-small-wait-and-progress-windows-keep-a-light/desc.md) | bug | 3 | panels-ui | 552 |
 
 ## Next
 
@@ -444,6 +443,8 @@ Go to: [In progress](#in-progress) (1) · [Next](#next) (182) · [Decisions for 
 | [PictView: 32-bit products left after feature 537, and no panel thumbnail probe](items/small-leftovers-of-review-537/desc.md) | tech-debt | 2 | pictview | review:537 | 2026-12-23 |
 | [PictView Exif Copy puts another text on the clipboard than the list shows](items/pictview-exif-copy-puts-another-text-on-the-clipboard/desc.md) | bug | 3 | pictview | review:546 | 2026-12-24 |
 | [Window probe of 546: the DB Viewer case has no table to open](items/window-probe-of-546-the-db-viewer-case-has-no-table/desc.md) | tech-debt | 2 | tooling | review:546 | 2026-12-24 |
+| [Open Git Client forms and File Comparator colours keep the old look](items/open-git-client-forms-and-file-comparator-colours-keep-the/desc.md) | bug | 3 | git-client | review:552 | 2026-12-26 |
+| [The title bar check accepts some windows that would stay light](items/the-title-bar-check-accepts-some-windows-that-would-stay/desc.md) | improvement | 2 | tooling | review:552 | 2026-12-26 |
 
 ## Parked
 

@@ -10332,3 +10332,11 @@ a few early ones are out of sequence).
   On the way: the columns of the list are set after each filling, so *Refresh* with more modules brings no horizontal bar.
   The names in ZIP's self-extractor and in PE Viewer still follow Windows: they name the language of a package or a resource.
   From backlog item `the-language-list-shows-names-in-the-language-of-windows`. Probe `run551.ps1` 11 of 12 rows wrong -> 0 (37 rows PASS, six runs side by side in 21 s); one review without a MUST.
+- 552-dark-small-window-titles: in Dark the small wait window ("Reading directory tree, press ESC to cancel...", about 30 places) had a light title bar over dark content - now dark from
+  the first frame, as are PictView's scan progress window, the frame of a running external archiver and the main window after a start with an import; windows open during a theme switch
+  follow it (`ThemeSyncOpenWindows`: windows that called `ThemeApplyToTopLevel` / `ThemeApplyToDialog` are marked, dialogs and pages answer the registered message
+  `TandemCommanderThemeSwitched`). Traps: a synchronisation must not touch the mark `SalThemeDark`, the window's own later call needs it to give the default look back; Windows keeps the painted
+  background of a tab page until WM_THEMECHANGED (a check box with light text on a white bar); a window without a title bar has a light frame no DWM attribute changes
+  (`ThemePaintPopupFrame`). Limits: the content of an open Git Client form keeps the old look; the scan window and High Contrast were not driven.
+  From backlog item `dark-theme-small-wait-and-progress-windows-keep-a-light`. `tools/check_dark_titles.py` guards the build. Probe `run552.ps1`: Dark 14 rows wrong -> 0, Default 11 -> 0;
+  two reviews, the second without a MUST.
