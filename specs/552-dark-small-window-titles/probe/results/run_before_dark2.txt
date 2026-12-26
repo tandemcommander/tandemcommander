@@ -1,0 +1,36 @@
+dark       switch open PASS        [#32770] 'Find': dark title 1, theme 1
+dark       switch open PASS        [#32770] 'Calculate Checksums': dark title 1, theme 1
+dark       switch open PASS        [Zar.DM.MainWin.WC] 'DiskMap - D:\tc552\fx\files': dark title 1, theme 1
+dark       switch open PASS        [CodeView - WinLib Universal Window2] 'D:\tc552\fx\files\d.txt [Plain Text] - Code Viewer': dark title 1, theme 1
+dark       switch open PASS        [DBVIEWER - WinLib Universal Window2] 'D:\tc552\fx\files\c.dbf - Database Viewer': dark title 1, theme 1
+dark       switch open PASS        [MDView - WinLib Universal Window2] 'D:\tc552\fx\files\b.md - Markdown Viewer (100%)': dark title 1, theme 1
+dark       switch open PASS        [#32770] 'Code Viewer': dark title 1, theme 1
+dark       switch open PASS        [CodeView - WinLib Universal Window2] 'D:\tc552\fx\files\a.cs [C#] - Code Viewer': dark title 1, theme 1
+dark       switch open PASS        [TandemCommanderMainWindowVer01] 'T098 - files - Tandem Commander 0.7.0 (x64) [portable]': dark title 1, theme 1
+   picture switch_open_0: 'Find', title colour #211F22
+   picture switch_open_1: 'Calculate Checksums', title colour #202020
+   picture switch_open_2: 'Code Viewer', title colour #202020
+dark       switch there PASS        [#32770] 'Find': dark title 0, theme 0
+dark       switch there FAIL        [#32770] 'Calculate Checksums': dark title 1, theme 0
+dark       switch there FAIL        [Zar.DM.MainWin.WC] 'DiskMap - D:\tc552\fx\files': dark title 1, theme 0
+dark       switch there FAIL        [CodeView - WinLib Universal Window2] 'D:\tc552\fx\files\d.txt [Plain Text] - Code Viewer': dark title 1, theme 0
+dark       switch there FAIL        [DBVIEWER - WinLib Universal Window2] 'D:\tc552\fx\files\c.dbf - Database Viewer': dark title 1, theme 0
+dark       switch there FAIL        [MDView - WinLib Universal Window2] 'D:\tc552\fx\files\b.md - Markdown Viewer (100%)': dark title 1, theme 0
+dark       switch there FAIL        [#32770] 'Code Viewer': dark title 1, theme 0
+dark       switch there FAIL        [CodeView - WinLib Universal Window2] 'D:\tc552\fx\files\a.cs [C#] - Code Viewer': dark title 1, theme 0
+dark       switch there PASS        [TandemCommanderMainWindowVer01] 'T098 - files - Tandem Commander 0.7.0 (x64) [portable]': dark title 0, theme 0
+   picture switch_there_0: 'Find', title colour #F4F2F5
+   picture switch_there_1: 'Calculate Checksums', title colour #241E20
+   picture switch_there_2: 'Code Viewer', title colour #202020
+dark       switch back PASS        [#32770] 'Find': dark title 1, theme 1
+dark       switch back PASS        [#32770] 'Calculate Checksums': dark title 1, theme 1
+dark       switch back PASS        [Zar.DM.MainWin.WC] 'DiskMap - D:\tc552\fx\files': dark title 1, theme 1
+dark       switch back PASS        [CodeView - WinLib Universal Window2] 'D:\tc552\fx\files\d.txt [Plain Text] - Code Viewer': dark title 1, theme 1
+dark       switch back PASS        [DBVIEWER - WinLib Universal Window2] 'D:\tc552\fx\files\c.dbf - Database Viewer': dark title 1, theme 1
+dark       switch back PASS        [MDView - WinLib Universal Window2] 'D:\tc552\fx\files\b.md - Markdown Viewer (100%)': dark title 1, theme 1
+dark       switch back PASS        [#32770] 'Code Viewer': dark title 1, theme 1
+dark       switch back PASS        [CodeView - WinLib Universal Window2] 'D:\tc552\fx\files\a.cs [C#] - Code Viewer': dark title 1, theme 1
+dark       switch back PASS        [TandemCommanderMainWindowVer01] 'T098 - files - Tandem Commander 0.7.0 (x64) [portable]': dark title 1, theme 1
+   picture switch_back_0: 'Find', title colour #211F21
+   picture switch_back_1: 'Calculate Checksums', title colour #202020
+   picture switch_back_2: 'Code Viewer', title colour #202020

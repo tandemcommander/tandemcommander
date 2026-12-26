@@ -2190,6 +2190,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
         RefreshThemeHighContrastState();
         UpdateCurrentColorsForTheme();
         ThemeUpdateWindowClassBackground(HWindow, COLOR_WINDOW);
+        ThemeSyncOpenWindows(); // feature 552
         ThemeApplyToTopLevel(HWindow);
 
         // propagate the color change to the rebar
@@ -2234,6 +2235,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
             RefreshThemeHighContrastState();
             UpdateCurrentColorsForTheme();
             ThemeUpdateWindowClassBackground(HWindow, COLOR_WINDOW);
+            ThemeSyncOpenWindows(); // feature 552
             ThemeApplyToTopLevel(HWindow);
             if (HTopRebar != NULL)
                 SendMessage(HTopRebar, WM_SYSCOLORCHANGE, 0, 0);

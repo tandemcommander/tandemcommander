@@ -34,6 +34,9 @@ HIMAGELIST CreateCheckboxImagelistEx(int cx, int cy, int glyph);
 // window property marking windows we have dark-themed; lets the Default
 // theme stay a pure no-op for windows that were never touched
 static const char* THEME_DARKENED_PROP = "SalThemeDark";
+// feature 552: the windows that take part in the theming, marked in both themes (ThemeSyncOpenWindows)
+static const char* THEME_TITLE_PROP = "SalThemeTitle";
+static const char* THEME_DIALOG_PROP = "SalThemeDialog";
 
 // window property marking listviews whose LVS_EX_CHECKBOXES state image
 // list was replaced with the theme-aware generated pair (feature 049)
@@ -239,20 +242,80 @@ void UpdateCurrentColorsForTheme()
     }
 }
 
-void ThemeApplyToTopLevel(HWND hWindow)
+static void ThemeSetDarkTitle(HWND hWindow, BOOL dark)
 {
-    if (hWindow == NULL)
-        return;
+    BOOL value = dark;
+    DwmSetWindowAttribute(hWindow, DWMWA_USE_IMMERSIVE_DARK_MODE, &value, sizeof(value));
+}
+
+static void ThemeApplyTitle(HWND hWindow)
+{
     BOOL dark = IsDarkThemeActive();
     if (!dark && GetPropA(hWindow, THEME_DARKENED_PROP) == NULL)
         return; // never touched by us: keep the Default theme a pure no-op
 
-    BOOL value = dark;
-    DwmSetWindowAttribute(hWindow, DWMWA_USE_IMMERSIVE_DARK_MODE, &value, sizeof(value));
+    ThemeSetDarkTitle(hWindow, dark);
     if (dark)
         SetPropA(hWindow, THEME_DARKENED_PROP, (HANDLE)1);
     else
         RemovePropA(hWindow, THEME_DARKENED_PROP);
+}
+
+void ThemeApplyToTopLevel(HWND hWindow)
+{
+    if (hWindow == NULL)
+        return;
+    SetPropA(hWindow, THEME_TITLE_PROP, (HANDLE)1); // feature 552: follows a switch
+    ThemeApplyTitle(hWindow);
+}
+
+void ThemePaintPopupFrame(HWND hWindow)
+{
+    RECT w;
+    RECT c;
+    if (!GetWindowRect(hWindow, &w) || !GetClientRect(hWindow, &c))
+        return;
+    MapWindowPoints(hWindow, NULL, (POINT*)&c, 2);
+    OffsetRect(&c, -w.left, -w.top);
+    OffsetRect(&w, -w.left, -w.top);
+    HDC dc = GetWindowDC(hWindow);
+    if (dc == NULL)
+        return;
+    ExcludeClipRect(dc, c.left, c.top, c.right, c.bottom);
+    FillRect(dc, &w, ThemeSysColorBrush(COLOR_BTNFACE));
+    FrameRect(dc, &w, ThemeSysColorBrush(ThemeStructureLineIndex(true)));
+    ReleaseDC(hWindow, dc);
+}
+
+UINT ThemeSwitchedMessage()
+{
+    static const UINT msg = RegisterWindowMessageW(L"TandemCommanderThemeSwitched");
+    return msg;
+}
+
+static BOOL CALLBACK ThemeSyncEnumProc(HWND hWindow, LPARAM lParam)
+{
+    DWORD pid;
+    GetWindowThreadProcessId(hWindow, &pid);
+    if (pid != GetCurrentProcessId())
+        return TRUE;
+    BOOL dialog = GetPropA(hWindow, THEME_DIALOG_PROP) != NULL;
+    // the title alone; the mark THEME_DARKENED_PROP stays as it is - the window's own later call
+    // of ThemeApplyToDialog needs it to give its controls the default look back
+    if (dialog || GetPropA(hWindow, THEME_TITLE_PROP) != NULL)
+        ThemeSetDarkTitle(hWindow, (BOOL)lParam);
+    if (dialog)
+    {
+        PostMessageW(hWindow, ThemeSwitchedMessage(), 0, 0);
+        // WM_CTLCOLOR* gives the new colours also in a dialog that does not know the message
+        RedrawWindow(hWindow, NULL, NULL, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN);
+    }
+    return TRUE;
+}
+
+void ThemeSyncOpenWindows()
+{
+    EnumWindows(ThemeSyncEnumProc, (LPARAM)IsDarkThemeActive());
 }
 
 void ThemeUpdateWindowClassBackground(HWND hWindow, int lightSysColor)
@@ -2396,11 +2459,13 @@ void ThemeApplyToDialog(HWND hDialog)
 {
     if (hDialog == NULL)
         return;
+    if ((GetWindowLongPtrW(hDialog, GWL_STYLE) & WS_CHILD) == 0)
+        SetPropA(hDialog, THEME_DIALOG_PROP, (HANDLE)1); // feature 552: follows a switch
     BOOL dark = IsDarkThemeActive();
     if (!dark && GetPropA(hDialog, THEME_DARKENED_PROP) == NULL)
         return; // Default theme + never darkened: strict no-op (passthrough)
 
-    ThemeApplyToTopLevel(hDialog);
+    ThemeApplyTitle(hDialog);
     EnumChildWindows(hDialog, ThemeApplyChildEnumProc, (LPARAM)dark);
     if (dark)
         SetPropA(hDialog, THEME_DARKENED_PROP, (HANDLE)1);
@@ -2758,4 +2823,5 @@ void SetThemeMode(DWORD mode)
         RedrawWindow(MainWindow->HWindow, NULL, NULL,
                      RDW_ERASE | RDW_INVALIDATE | RDW_ALLCHILDREN | RDW_UPDATENOW);
     }
+    ThemeSyncOpenWindows(); // feature 552: the title bars and dialogs of the other open windows
 }

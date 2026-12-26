@@ -2140,6 +2140,21 @@ CExecuteWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
     switch (uMsg)
     {
+    case WM_NCPAINT: // feature 552: Windows would draw a light frame around the dark window
+    {
+        if (!IsDarkThemeActive())
+            break;
+        ThemePaintPopupFrame(HWindow);
+        return 0;
+    }
+
+    case WM_NCACTIVATE: // the default would paint the light frame again; -1 = change the state, paint nothing
+    {
+        if (!IsDarkThemeActive())
+            break;
+        return CWindow::WindowProc(uMsg, wParam, -1);
+    }
+
     case WM_COMMAND:
     {
         if (LOWORD(wParam) == IDCANCEL && HIWORD(wParam) == BN_CLICKED)

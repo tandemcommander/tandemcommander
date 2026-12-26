@@ -364,6 +364,15 @@ if errorlevel 1 (
     exit /b 1
 )
 
+:: Feature 552: Windows draws a title bar light unless the window asks for the dark one. A new window with a title
+:: bar calls ThemeApplyToTopLevel (a dialog: ThemeApplyToDialog), or is marked "// title theme: <reason>".
+python "%~dp0tools\check_dark_titles.py"
+if errorlevel 1 (
+    echo.
+    echo Dark title bar check FAILED - see the lines above ^(feature 552^).
+    exit /b 1
+)
+
 :: Feature 525: a user's path lives on the heap - the number of fixed path-sized buffers of the core
 :: (tools\path_buffers.tsv) can only fall, and none of the long-path size is on the stack.
 python "%~dp0tools\check_path_buffers.py"

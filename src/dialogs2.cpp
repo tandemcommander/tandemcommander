@@ -264,6 +264,12 @@ CCommonDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     if (ThemeHandleCtlColor(uMsg, wParam, lParam, &themeResult))
         return themeResult;
 
+    if (uMsg == ThemeSwitchedMessage()) // feature 552: the theme was switched while this dialog is open
+    {
+        ThemeApplyToDialog(HWindow);
+        return TRUE;
+    }
+
     switch (uMsg)
     {
     case WM_THEMECHANGED:

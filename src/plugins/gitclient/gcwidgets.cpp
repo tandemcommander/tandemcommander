@@ -79,6 +79,7 @@ void GcRegisterWidgetClasses()
 HWND CGcWnd::Create(const wchar_t* cls, DWORD style, DWORD exStyle, HWND parent, int id)
 {
     GcRegisterWidgetClasses();
+    // title theme: the widgets are children, every caller gives WS_CHILD
     HWindow = CreateWindowExW(exStyle, cls, L"", style, 0, 0, 0, 0, parent, (HMENU)(INT_PTR)id, DLLInstance, this);
     return HWindow;
 }
@@ -231,6 +232,7 @@ HWND GcCreateEdit(HWND parent, int id, bool multiLine, bool readOnly, const std:
         style = WS_CHILD | WS_VISIBLE | WS_TABSTOP | ES_MULTILINE | ES_AUTOVSCROLL | ES_WANTRETURN | WS_VSCROLL;
     if (readOnly)
         style |= ES_READONLY;
+    // title theme: an edit field, a child window
     HWND e = CreateWindowExW(0, L"EDIT", L"", style, 0, 0, 0, 0, parent, (HMENU)(INT_PTR)id, DLLInstance, NULL);
     if (e != NULL)
     {

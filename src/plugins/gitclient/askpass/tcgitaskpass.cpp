@@ -258,6 +258,7 @@ namespace
         wc.hInstance = GetModuleHandleW(nullptr);
         wc.lpszClassName = L"TandemGitClientAskpass";
         RegisterClassW(&wc);
+        // title theme: a hidden window that only receives messages, never shown
         HWND w = CreateWindowExW(WS_EX_TOOLWINDOW, wc.lpszClassName, L"Tandem Commander Git Client", WS_OVERLAPPED, 0, 0, 0, 0,
                                  nullptr, nullptr, wc.hInstance, nullptr);
         if (w == nullptr)

@@ -4061,6 +4061,18 @@ BOOL ParseCommandLineParameters(LPSTR cmdLine, CCommandLineParams* cmdLineParams
     return TRUE;
 }
 
+// the theme and the icon set from the opened configuration key, before LoadConfig reads the rest: the
+// first windows and image lists are made from them (features 028, 416; read twice since 552)
+static void ReadLookBeforeLoad(HKEY actKey)
+{
+    GetValue(actKey, CONFIG_THEMEMODE_REG, REG_DWORD, &Configuration.ThemeMode, sizeof(DWORD));
+    if (Configuration.ThemeMode != THEME_MODE_DARK)
+        Configuration.ThemeMode = THEME_MODE_DEFAULT;
+    // feature 416: the icon set too - the first image lists are built before LoadConfig
+    ReadToolbarIconSet(actKey);
+    UpdateCurrentColorsForTheme();
+}
+
 int WinMainBody(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/, LPSTR cmdLine, int cmdShow)
 {
     int myExitCode = 1;
@@ -4468,13 +4480,7 @@ FIND_NEW_SLG_FILE:
                      &Configuration.ShowSplashScreen, sizeof(DWORD));
             // feature 028: the theme must be known before the first window
             // (splash) exists so a restored Dark theme never flashes light
-            GetValue(actKey, CONFIG_THEMEMODE_REG, REG_DWORD,
-                     &Configuration.ThemeMode, sizeof(DWORD));
-            if (Configuration.ThemeMode != THEME_MODE_DARK)
-                Configuration.ThemeMode = THEME_MODE_DEFAULT;
-            // feature 416: the icon set too - the first image lists are built before LoadConfig
-            ReadToolbarIconSet(actKey);
-            UpdateCurrentColorsForTheme();
+            ReadLookBeforeLoad(actKey);
             CloseKey(actKey);
         }
         CloseKey(hSalamander);
@@ -4546,6 +4552,25 @@ FIND_NEW_SLG_FILE:
             SplashScreenCloseIfExist();
             goto EXIT_2;
         }
+    }
+
+    // feature 552: an import at the start (config.reg, -C, the pending import of the portable edition) or
+    // another root can hold another theme and icon set than the one read before the splash screen: read
+    // them again now, before the graphics, the colours and the main window are made from them
+    if (SALAMANDER_ROOT_REG != NULL)
+    {
+        LoadSaveToRegistryMutex.Enter();
+        if (OpenKey(SalCfgBaseKey(), SALAMANDER_ROOT_REG, hSalamander))
+        {
+            HKEY actKey;
+            if (OpenKey(hSalamander, SALAMANDER_CONFIG_REG, actKey))
+            {
+                ReadLookBeforeLoad(actKey);
+                CloseKey(actKey);
+            }
+            CloseKey(hSalamander);
+        }
+        LoadSaveToRegistryMutex.Leave();
     }
 
     InitializeShellib(); // OLE je treba inicializovat pred otevrenim HTML helpu - CSalamanderEvaluation

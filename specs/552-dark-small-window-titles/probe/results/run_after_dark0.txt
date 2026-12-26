@@ -1,0 +1,1 @@
+dark       wait   PASS        [wait window] 'Tandem Commander', stopped after 90 ms: dark title at first sight 1, at the end 1, title colour #202020

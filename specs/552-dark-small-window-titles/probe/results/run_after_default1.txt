@@ -1,0 +1,6 @@
+default    wait   NOT DRIVEN  no wait window in 8 s
+did not exit in 25 s - ended by the probe
+default    save   PASS        [TandemCommanderMainWindowVer01] 'T098 - start - Tandem Commander 0.7.0 (x64) [portable] ST': dark title at first sight 0, at the end 0
+default    save   PASS        [SalamanderSaveBits] 'Tandem Commander': dark title at first sight 0, at the end 0
+default    import PASS        [main window] import taken: True: dark title at first sight 0, at the end 0, title colour #F3F3F3
+default    exec   PASS        frame from the edge (left, bottom): E3E3E3 FFFFFF F0F0F0 F0F0F0 696969 A0A0A0 F0F0F0 F0F0F0

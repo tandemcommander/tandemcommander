@@ -2916,6 +2916,7 @@ HWND CWaitWindow::Create(HWND hForegroundWnd)
              NULL,
              HInstance,
              this);
+    ThemeApplyToTopLevel(HWindow); // feature 552: a plain window, no dialog class does it; both ways to show it come later
 
     // hack: adjust window size in real time so it works with both old (5 / XP compatible) and new toolsets
     RECT clientR;

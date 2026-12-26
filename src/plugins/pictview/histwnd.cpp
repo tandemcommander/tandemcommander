@@ -244,6 +244,7 @@ CHistogramWindow::CHistogramWindow(CViewerWindow* viewer, LPDWORD* data)
 
 void CHistogramWindow::Show()
 {
+    // title theme: the window's own WM_CREATE asks for the dark title bar
     CreateEx(/*WS_EX_TOOLWINDOW*/ 0,
              CWINDOW_CLASSNAME, LoadStrU8(IDS_HIST_HISTOGRAM),
              WS_POPUP | WS_CLIPCHILDREN | WS_CAPTION | WS_SYSMENU | WS_THICKFRAME,

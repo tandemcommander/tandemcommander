@@ -21,4 +21,4 @@ Measurements: [fix-log.md](fix-log.md). The audit of all sites: [audit.md](audit
 - **R6 - boxes of Windows** (file, folder, colour, font, print, message box): light content that cannot be themed by documented means; a dark bar would be the defect reversed.
   *Decision*: left, named in the audit. The program's own message box (`CMessageBox`) is dark.
 - **R7 - the check.** By source: a creation of a window whose style is not a child needs a theme call in the same function, a raw dialog procedure needs one in its body or in
-  a function it calls; a place that stays carries `// light title: <reason>`. Same shape as `check_help_ways.py`, scope as `check_plain_paths.py` (core and shipped plug-ins).
+  a function it calls; a place that stays carries `// title theme: <reason>`. Same shape as `check_help_ways.py`, scope as `check_plain_paths.py` (core and shipped plug-ins).

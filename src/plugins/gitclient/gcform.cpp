@@ -1239,6 +1239,7 @@ extern "C" __declspec(dllexport) int GcTest458Secrets(const wchar_t* op, char* r
     }
     else if (o == L"form")
     {
+        // title theme: the hidden parent of a self-test, never shown
         HWND top = CreateWindowExW(0, L"STATIC", L"", WS_OVERLAPPED, 0, 0, 300, 200, NULL, NULL, DLLInstance, NULL);
         int readsTyping = 0, readsSecret = 0, readsClose = 0, hitsTyping = 0, hitsSecret = 0, hitsClose = 0;
         bool got = false;

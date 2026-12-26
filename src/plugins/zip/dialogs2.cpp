@@ -1342,6 +1342,7 @@ BOOL CAdvancedSEDialog::OnPreview()
             HGLOBAL hGlobal = LoadResource(sfxHInstance, hrsrc);
             if (hGlobal != NULL)
             {
+                // title theme: the procedure is in prevsfx.cpp and themes the preview (ZIPThemeDlgMsg)
                 // code-page text: the title comes from the settings of the archive, set in WM_INITDIALOG
                 INT_PTR ret2 = DialogBoxIndirectParam(HLanguage, (LPCDLGTEMPLATE)hGlobal, Dlg, SfxPreviewDlgProc,
                                                       (LPARAM)&data);

@@ -734,6 +734,11 @@ CDialog::CDialogProc(HWND hwndDlg, UINT uMsg, WPARAM wParam, LPARAM lParam)
     if (dlg != NULL)
     {
         INT_PTR ret = dlg->DialogProc(uMsg, wParam, lParam);
+        // feature 552: the theme was switched while the dialog is open (sent by the core to every
+        // dialog that ThemeApplyToDialog was called for); the dialog object sees the message first
+        static const UINT themeSwitched = RegisterWindowMessageW(L"TandemCommanderThemeSwitched");
+        if (uMsg == themeSwitched && WinLibThemeProvider != NULL)
+            WinLibThemeProvider->ThemeApplyToDialog(hwndDlg);
         // feature 036: dark WM_CTLCOLOR* fallback when the dialog object left
         // the message unhandled (object handlers keep precedence, as in the core)
         if (ret == FALSE && WinLibThemeProvider != NULL &&

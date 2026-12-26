@@ -653,6 +653,13 @@ CProgressDlg::DialogProc(
     WPARAM wParam,
     LPARAM lParam)
 {
+    // feature 552: a raw dialog, themed here (title bar, controls) and in the WM_CTLCOLOR* family below
+    INT_PTR themeResult;
+    if (uMsg == WM_INITDIALOG)
+        SalamanderGeneral->ThemeApplyToDialog(hDlg);
+    else if (SalamanderGeneral->ThemeHandleCtlColor(uMsg, wParam, lParam, &themeResult))
+        return themeResult;
+
     switch (uMsg)
     {
     case WM_INITDIALOG:

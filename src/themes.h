@@ -60,6 +60,21 @@ void SetThemeMode(DWORD mode);
 // the Default theme is active (passthrough guarantee)
 void ThemeApplyToTopLevel(HWND hWindow);
 
+// after a theme switch (or a change of High Contrast): the title bars of the open windows of the
+// process that ThemeApplyToTopLevel or ThemeApplyToDialog was called for get the colour of the active
+// theme, and the dialogs are asked to theme their controls again (only their own thread can;
+// ThemeSwitchedMessage, answered by CCommonDialog and by CDialog of the plug-ins' winliblt).
+// Windows that never took part in the theming stay as they are. Feature 552
+void ThemeSyncOpenWindows();
+
+// paints the frame of a window without a title bar (WS_EX_DLGMODALFRAME, WS_BORDER) in the dark
+// theme: Windows draws it light and DWMWA_USE_IMMERSIVE_DARK_MODE does not reach it; the caller
+// handles WM_NCPAINT with it while IsDarkThemeActive(). Feature 552
+void ThemePaintPopupFrame(HWND hWindow);
+
+// the registered message of ThemeSyncOpenWindows; its name is also in plugins\shared\winliblt.cpp
+UINT ThemeSwitchedMessage();
+
 // paints one item of a list header in the dark theme (the CDDS_ITEMPREPAINT
 // stage of the header's NM_CUSTOMDRAW): the header's dark theme part, the label
 // in the light text colour and - feature 407 - the sort arrow of HDF_SORTUP /
