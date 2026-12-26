@@ -66,8 +66,8 @@ SPackCustomUnpacker CustomUnpackers[] = {
     // [PACK7ZIPINDEX] 7-Zip console: the formats no plug-in reads (inventory.md). It extracts
     // into $(TargetPath) - the empty temporary folder PackUniversalUncompress creates - so -y
     // is safe there and the files reach the real target through the ordinary move, which asks
-    // before overwriting (without -o, 7-Zip would write into the target itself and -y would
-    // overwrite the user's files silently - independent review of feature 084, finding 1)
+    // before overwriting (independent review of feature 084, finding 1; since 554 also a command
+    // without $(TargetPath) unpacks there)
     {"x -y -sccUTF-8 -scsUTF-16LE \"$(ArchiveFullName)\" -o\"$(TargetPath)\" @\"$(ListUnicodeFullName)\"", IDS_DU_7ZIP, "*.arj;*.lzh;*.lha", TRUE, FALSE, "7z"},
     // [PACKRARINDEX] WinRAR console: no default unpacker (RAR is unpacked by the 7zip plug-in)
     {NULL, -1, "*.rar", TRUE, FALSE, "rar"},
@@ -1482,10 +1482,12 @@ BOOL CUnpackerConfig::ExecuteUnpacker(HWND parent, CFilesWindow* panel, const ch
 
             // we must store the pointer for deallocation; it will be destroyed
             char* tmpMask2 = tmpMask;
-            // feature 554: it runs in our temporary folder, as the predefined archivers do; a command that does
-            // not name $(TargetPath) wrote straight into the target, past the Mark of the Web and the questions
-            // about existing files
-            BOOL ret = PackUniversalUncompress(parent, command, NULL, "$(TargetPath)", TRUE, panel,
+            // feature 554: a command that does not name our temporary folder unpacks into its working folder; that
+            // was the target itself, past the Mark of the Web and the questions about existing files, so it runs in
+            // the temporary folder. One that names it stays in the target: a working folder fits 259 units, and the
+            // temporary folder is 13 longer (7-Zip would refuse a target of 247 to 258 units)
+            BOOL namesTarget = strstr(command, "$(TargetPath)") != NULL || strstr(command, "$(TargetDOSPath)") != NULL;
+            BOOL ret = PackUniversalUncompress(parent, command, NULL, namesTarget ? targetDir : "$(TargetPath)", !namesTarget, panel,
                                                data->SupportLongNames, zipFile, targetDir,
                                                NULL, PackEnumMask, &tmpMask, data->NeedANSIListFile);
             free(tmpMask2);

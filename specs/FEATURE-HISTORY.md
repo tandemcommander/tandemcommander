@@ -10353,5 +10353,6 @@ a few early ones are out of sequence).
   external archiver's output is marked in our temporary folder, before the move. An unpacker that makes its files without `SafeFileCreate` loses the mark. Rules: `src/common/salzonemark.h`.
   Traps: a read-only file refuses the stream (the bit is taken off through the open handle), writing the stream changes the time of the file; a WSL share has no streams, yet opens the
   name and leaves a separate file - only a volume with `FILE_NAMED_STREAMS` is written to. Limits: FAT / exFAT, FTP / SFTP downloads, Git checkouts, a self-extracting program made from
-  a marked ZIP; about 1 ms per file (7-Zip needs the same). From backlog item `mark-of-the-web-lost-on-extraction`. A custom unpacker without `$(TargetPath)` ran in the target folder and now runs in our temporary one. Probe `motw554_probe.ps1` 9 of 23 -> 30 of 30,
+  a marked ZIP; about 1 ms per file (7-Zip needs the same). From backlog item `mark-of-the-web-lost-on-extraction`. A custom unpacker without `$(TargetPath)` ran in the target folder and now runs in our temporary one
+  (only such a one: that folder is 13 longer than the target, and a working folder fits 259 units). Probe `motw554_probe.ps1` 9 of 23 -> 33 of 33,
   `motw554_sbx.ps1` (the setting, exFAT; only in Windows Sandbox) 10 of 10; one review without a MUST.

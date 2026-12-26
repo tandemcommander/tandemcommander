@@ -14,15 +14,15 @@ Outcome: closed
 
 | | before | after |
 |---|---|---|
-| `probe/motw554_probe.ps1` (Debug, hidden desktop) | 9 PASS, 14 FAIL: 0 marked files of every kind | 30 PASS, 0 FAIL |
+| `probe/motw554_probe.ps1` (Debug, hidden desktop) | 9 PASS, 14 FAIL: 0 marked files of every kind | 33 PASS, 0 FAIL |
 | `probe/motw554_sbx.ps1` (Release, Windows Sandbox) | not run | 10 PASS, 0 FAIL |
-| 2,000 small files | 2,137 ms | 4,132 ms |
+| 2,000 small files | 1,760 ms | 3,537 ms |
 
 SC-004 first said "at most 1 s for 2,000 files" and failed; it was amended to 1 ms per file with the evidence in `fix-log.md`, *Time*.
 
 ## Checks
 
-Encoding guard TOTAL: 0; `build.cmd` and `build.cmd release` BUILD SUCCEEDED; `saltests` 778,974 checks, 0 failed; `translator.vcxproj` (Release, Win32)
+Encoding guard TOTAL: 0; `build.cmd` and `build.cmd release` BUILD SUCCEEDED; `saltests` 778,980 checks, 0 failed; `translator.vcxproj` (Release, Win32)
 built from scratch. No text of the program changed.
 
 ## Reviews (findings and what was done)

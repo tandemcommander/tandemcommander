@@ -24,9 +24,12 @@ N-cwd      RUN    PASS        files 3; with the expected mark -; with any mark 0
 U-cwd      RUN    PASS        files 3; with the expected mark 3; with any mark 3; read-only 0; content, attributes, times as without the mark True; windows: no window
 OVER-zip   RUN    PASS        files 3; with the expected mark 3; with any mark 3; doc554.txt = DOC554; windows: ... | [Static id=184] 6, 04.03.2021, 5:06:08 | [Button id=6] &Yes | [Button id=185] &All | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel
 OVER-cwd   RUN    PASS        files 3; with the expected mark 3; with any mark 3; doc554.txt = DOC554; asked True; folders sub; windows: ...[Static id=184] 6, 04.03.2021, 5:06:08, A | [Button id=6] &Yes | [Button id=185] &All | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel
+ERR-cwd    RUN    PASS        in the target: doc554.txt = OLD; windows: [#32770 'Packer Error'] [Static id=2477] External program "C:\WINDOWS\System32\cmd.exe" has returned an error: Exit code 1. | [Button id=1] OK
+LONG-7zext RUN    PASS        files 3; with the expected mark 3; with any mark 3; target of 250 characters; windows: no window
+LONG-cwd   RUN    PASS        target of 250 characters; entries in it 0; windows: [#32770 'Packer Error'] [Static id=2477] The path specified is too long. | [Button id=1] OK
 ZONE1-zip  RUN    PASS        files 3; with the expected mark 3; with any mark 3; windows: no window
 NEST-zip   RUN    PASS        files 3; with the expected mark 3; with any mark 3; windows: no window; no window
-PERF-zip   RUN    PASS        2,000 files, the better of two: without a mark 2137 ms, with 4132 ms; marked 2000; windows: no window
+PERF-zip   RUN    PASS        2,000 files, the better of two: without a mark 1760 ms, with 3537 ms; marked 2000; windows: no window
 NOADS-zip  RUN    PASS        files 3: doc554.txt,ro.txt,in.txt; windows: no window
 F5-zip     RUN    PASS        files 3; with the expected mark 3; with any mark 3; windows: no window
 VIEW-zip   RUN    PASS        viewer '...txt [Plain Text] - Code Viewer'; copies 1; marked 1
@@ -34,4 +37,4 @@ VIEW-7zext RUN    PASS        viewer '...txt [Plain Text] - Code Viewer'; copies
 LIFE       END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0; Debug note: monitored handles
 Registry: restored; identical=True; SHA-256 before 822A505AC1D4A475C14FEBF86BE7F71B47C52ADCD341557647E83DC951015879 / after 822A505AC1D4A475C14FEBF86BE7F71B47C52ADCD341557647E83DC951015879
 
-Rows: PASS 30, FAIL 0; 126 s; fixture removed: True; registry restored+identical: True
+Rows: PASS 33, FAIL 0; 137 s; fixture removed: True; registry restored+identical: True

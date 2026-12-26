@@ -14,6 +14,9 @@
       VIEW-7zext  the same in x.arj, which the 7-Zip console program (external archiver) unpacks
       OVER-zip    an existing unmarked doc554.txt is overwritten from the marked ZIP: PASS = marked
       OVER-cwd    the same by the unpacker 'cwd' (below): PASS = asked, marked, no temporary folder left
+      ERR-cwd     an added unpacker that unpacks and ends with code 1: PASS = the error shown, the old file kept, nothing left behind
+      LONG-7zext  only with -Long <a new folder on a volume without 8.3 names>: x.arj into a target of 250 characters: PASS = marked
+      LONG-cwd    the same by the unpacker 'cwd': PASS = refused with a message, the target stays empty
       ZONE1-zip   the archive's mark says ZoneId 1 with no addresses: PASS = the same bytes
       NEST-zip    an archive unpacked from a marked archive is unpacked in turn: PASS = marked
       NOADS-zip   only with -NoAds <folder on a volume without named streams: FAT, exFAT, a WSL share>:
@@ -35,6 +38,7 @@ param(
     [string]$Lib,
     [string]$RarFixture,
     [string]$NoAds,
+    [string]$Long,
     [string]$SevenZip = 'C:\Program Files\7-Zip\7z.exe'
 )
 $ErrorActionPreference = 'Stop'
@@ -123,10 +127,13 @@ function Set-7zPath {
 function Add-CwdUnpacker {
     $k = $RKey + '\Packers & Unpackers\Custom Unpackers'
     if (-not (Test-Path $k)) { return $false }
+    [IO.File]::WriteAllText("$Root\err.cmd", "@tar.exe -xf %1`r`n@exit /b 1`r`n")
+    foreach ($c in @(@('Cwd554', "$env:SystemRoot\System32\tar.exe", '-xf "$(ArchiveFullName)"'), @('Err554', "$env:SystemRoot\System32\cmd.exe", "/c $Root\err.cmd `"`$(ArchiveFullName)`""))) {
     $i = 1; while (Test-Path "$k\$i") { $i++ }
     [void](New-Item "$k\$i"); $v = "$k\$i"
     foreach ($p in @(@('Type', 0), @('Support Long Names', 1), @('Need ANSI List', 0))) { Set-ItemProperty -LiteralPath $v -Name $p[0] -Value $p[1] -Type DWord }
-    foreach ($p in @(@('Title', 'Cwd554'), @('Ext', '*.cwd'), @('Extract Command', "$env:SystemRoot\System32\tar.exe"), @('Extract Arguments', '-xf "$(ArchiveFullName)"'))) { Set-ItemProperty -LiteralPath $v -Name $p[0] -Value $p[1] -Type String }
+    foreach ($p in @(@('Title', $c[0]), @('Ext', '*.cwd'), @('Extract Command', $c[1]), @('Extract Arguments', $c[2]))) { Set-ItemProperty -LiteralPath $v -Name $p[0] -Value $p[1] -Type String }
+    }
     return $true
 }
 # waits for the end of an operation: the windows met. A window with a choice goes to Serve
@@ -143,7 +150,7 @@ function Settle([int]$Id, [double]$Seconds = 40) {
 }
 # Alt+F9 of the only file of $Dir into $Tgt; the windows met
 function Unpack([int]$Id, [string]$Dir, [string]$Tgt, [string]$Like, [string]$NotLike) {
-    if (-not $Tgt.StartsWith($Root + '\') -and -not ($NoAds -and $Tgt.StartsWith($NoAds))) { throw ('path outside the fixture: ' + $Tgt) }
+    if (-not $Tgt.StartsWith($Root + '\') -and -not ($NoAds -and $Tgt.StartsWith($NoAds)) -and -not ($Long -and $Tgt.StartsWith($Long + '\'))) { throw ('path outside the fixture: ' + $Tgt) }
     [void](Do-ChangeDir $Id $Dir)
     Key $Id 0x24; Key $Id 0x23; Start-Sleep -Milliseconds 200
     $dlg = Open-ByCmd $Id 851 15
@@ -242,6 +249,23 @@ try {
         $o = "$Root\out\overcwd"; NewDir $o; WriteFile "$o\doc554.txt" 'OLD'; Set-Mark $arc['cwd'] $Mark
         $m = Unpack $id "$Root\arc\cwd" $o 'Cwd554*'; $asked = ($m -match '&?Yes'); $left = @([IO.Directory]::GetDirectories($o) | ForEach-Object { [IO.Path]::GetFileName($_) }) -join ','
         Judge 'OVER-cwd' $o $Mark $m 3 ('; doc554.txt = ' + [IO.File]::ReadAllText("$o\doc554.txt") + "; asked $asked; folders $left") (([IO.File]::ReadAllText("$o\doc554.txt") -ceq 'DOC554') -and $asked -and $left -eq 'sub')
+    }
+    if (Want 'ERR-cwd') {
+        $o = "$Root\out\err"; NewDir $o; WriteFile "$o\doc554.txt" 'OLD'
+        $m = Unpack $id "$Root\arc\cwd" $o 'Err554*'; $all = @([IO.Directory]::GetFileSystemEntries($o) | ForEach-Object { [IO.Path]::GetFileName($_) }) -join ','
+        Row 'ERR-cwd' 'RUN' (V (($all -eq 'doc554.txt') -and ([IO.File]::ReadAllText("$o\doc554.txt") -ceq 'OLD') -and ($m -ne 'no window'))) ("in the target: $all = " + [IO.File]::ReadAllText("$o\doc554.txt") + '; windows: ' + (Tail $m 200))
+    }
+    foreach ($c in 'LONG-7zext', 'LONG-cwd') {
+        if (-not $Long -or -not (Want $c)) { continue }
+        # a target of 250 characters: made below a short folder, which then gets its long name; back for the reading
+        if (Test-Path -LiteralPath $Long) { throw ('it exists: ' + $Long) }
+        $name = 'n' * (250 - $Long.Length - 11); NewDir "$Long\r\target123"; [IO.Directory]::Move("$Long\r", "$Long\$name")
+        $o = "$Long\$name\target123"; $isCwd = $c -eq 'LONG-cwd'
+        $m = Unpack $id $(if ($isCwd) { "$Root\arc\cwd" } else { "$Root\arc\7zext" }) $o $(if ($isCwd) { 'Cwd554*' } else { '*7-Zip*' }) $(if ($isCwd) { '' } else { '*Plugin*' })
+        [void](Do-ChangeDir $id $StartDir); [IO.Directory]::Move("$Long\$name", "$Long\r")
+        if ($isCwd) { $n = @([IO.Directory]::GetFileSystemEntries("$Long\r\target123")).Count; Row $c 'RUN' (V (($n -eq 0) -and ($m -match 'too long'))) ("target of $($o.Length) characters; entries in it $n; windows: " + (Tail $m 160)) }
+        else { Judge $c "$Long\r\target123" $Mark $m 3 "; target of $($o.Length) characters" }
+        & cmd.exe /c "attrib -r `"$Long\*`" /s & rd /s /q `"$Long`"" | Out-Null
     }
     if (Want 'ZONE1-zip') {
         $o = "$Root\out\zone1"; NewDir $o; Set-Mark $arc['zip'] $Mark1

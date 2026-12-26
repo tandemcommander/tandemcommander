@@ -28,7 +28,7 @@ after: RAR opened by the wrong unpacker (2 rows), the viewer row (the error of t
 
 | Check | Result |
 |---|---|
-| hidden-desktop probe, Debug (`probe/result_after.txt`) | 30 PASS, 0 FAIL; registry restored, identical |
+| hidden-desktop probe, Debug (`probe/result_after.txt`) | 33 PASS, 0 FAIL; registry restored, identical |
 | Windows Sandbox probe, Release (`probe/result_sandbox.txt`) | 10 PASS, 0 FAIL: SaveZoneInformation 1 and 2 for the user and the computer, an exFAT target, an archive on exFAT |
 | `saltests` | 0 failed (new: `TestZoneMark554`, rules and real files) |
 | `check_encoding.py --strict`, guards of the build | TOTAL: 0 |
@@ -60,8 +60,8 @@ New limit: 1 ms per file. The last run: 1,774 ms without, 3,602 ms with it, 0.91
 
 - An unpacker added in the settings whose command does not name `$(TargetPath)` (the menu of the page does not offer that variable) ran with
   the target as its working folder: it wrote straight into it, past the mark, and past the program's question about existing files.
-  Measured (`-Only N-cwd,U-cwd`, Windows' `tar.exe -xf "$(ArchiveFullName)"`): 0 of 3 files marked. `CUnpackerConfig::ExecuteUnpacker` runs it
-  in the temporary folder now, as the predefined archivers: 3 of 3, and *OVER-cwd* asks. When such a program ends with an error code, what
+  Measured (`-Only N-cwd,U-cwd`, Windows' `tar.exe -xf "$(ArchiveFullName)"`): 0 of 3 files marked. `CUnpackerConfig::ExecuteUnpacker` runs such
+  a command in the temporary folder now, as the predefined archivers: 3 of 3, and *OVER-cwd* asks. A command that names the folder runs as before. When such a program ends with an error code, what
   it had unpacked no longer stays in the target, as with every other external archiver.
 
 ## Review
@@ -91,3 +91,14 @@ Second reader (`agy`, read-only, in addition to the review; each claim checked h
 | the reading of the mark fails open when memory is low or the archive cannot be opened | nothing is unpacked then; left |
 | a nested unpack hides the outer scope from a worker thread | unpacking is one call of the main thread with the main window disabled; left |
 | a folder with a trailing backslash; plug-ins that create files by `SafeFileOpen` | not reachable: our temporary folder has none, no shipped plug-in does; left |
+
+Review 2 (independent, of bd74221d0): **1 MUST**, 2 SHOULD, 3 NOTE. Its own rows on `D:` and the feature's probe (15 PASS), `saltests` 778,980 checks, 0 failed.
+
+| Finding | Done |
+|---|---|
+| M1 every custom unpacker, the shipped 7-Zip too, got the temporary folder as its working folder, which is 13 longer than the target: a target of 247 to 258 characters was refused on a volume without 8.3 names | reproduced (LONG-7zext: "The path specified is too long.", 0 files); only a command that does not name `$(TargetPath)` / `$(TargetDOSPath)` gets it; 3 of 3 marked |
+| S1 what an unpacker had unpacked before a non-zero exit code is not kept, and the changelog did not say so | in `CHANGELOG.md` |
+| S2 no row for a long target, an exit code, Cancel | LONG-7zext, LONG-cwd (refused with a message, target empty), ERR-cwd (the old file kept); Cancel was driven by the reviewer |
+| N1 an old comment above `CustomUnpackers` | corrected |
+| N2 a program limited to 259 characters has 13 fewer when it unpacks into its working folder | as with the predefined archivers; left |
+| N3 `ZoneId=4` and a NUL in a mark over 64 KB is read as 3 | harmless; left |
