@@ -14,6 +14,7 @@
 //   SalExternalArchiverTakesLongPaths  which external (console) archivers take long paths
 //   SalExternalArchiveNameFits         the archive name rule of an external archiver
 //   SalExternalArchiverUidOfCommand    which external archiver a command calls
+//   SalUnpackCommandNamesTarget        whether an unpack command says where to unpack (554)
 //   SalWorkingDirAncestorLen           the deepest folder above a long one a program may run in
 //   SalWorkingDirChoice                the folder a started program runs in: the folder, its short
 //                                      form, or refused
@@ -69,6 +70,28 @@ inline int SalExternalArchiverUidOfCommand(const char* command)
     if (_strnicmp(command, rar, sizeof(rar) - 1) == 0)
         return SAL_EXTARC_UID_RAR32;
     return 0;
+}
+
+// feature 554: TRUE when an unpack command names the folder to unpack into, $(TargetPath) or
+// $(TargetDOSPath) (letters in any case and "$$" = a dollar sign, as ExpandVarString reads them);
+// a command that does not unpacks into its working folder
+inline BOOL SalUnpackCommandNamesTarget(const char* command)
+{
+    for (const char* s = command; s != NULL && *s != 0; s++)
+    {
+        if (*s != '$')
+            continue;
+        s++;
+        if (*s == 0)
+            break;
+        if (*s != '(')
+            continue;
+        size_t len = strcspn(s + 1, "):"); // ':' starts a width
+        if (len == 10 && _strnicmp(s + 1, "TargetPath", len) == 0 ||
+            len == 13 && _strnicmp(s + 1, "TargetDOSPath", len) == 0)
+            return TRUE;
+    }
+    return FALSE;
 }
 
 #define SAL_WORKDIR_FOLDER 0  // the folder itself

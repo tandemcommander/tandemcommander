@@ -29,8 +29,8 @@ after: RAR opened by the wrong unpacker (2 rows), the viewer row (the error of t
 | Check | Result |
 |---|---|
 | hidden-desktop probe, Debug (`probe/result_after.txt`) | 33 PASS, 0 FAIL; registry restored, identical |
-| Windows Sandbox probe, Release (`probe/result_sandbox.txt`) | 10 PASS, 0 FAIL: SaveZoneInformation 1 and 2 for the user and the computer, an exFAT target, an archive on exFAT |
-| `saltests` | 0 failed (new: `TestZoneMark554`, rules and real files) |
+| Windows Sandbox probe, Release of fd68d1b79 (`probe/result_sandbox.txt`; the setting and the marking of files did not change after it) | 10 PASS, 0 FAIL: SaveZoneInformation 1 and 2 for the user and the computer, an exFAT target, an archive on exFAT |
+| `saltests` | 778,985 checks, 0 failed (new: `TestZoneMark554`, rules and real files) |
 | `check_encoding.py --strict`, guards of the build | TOTAL: 0 |
 | `build.cmd` (Debug), `build.cmd release` | BUILD SUCCEEDED |
 | `translator.vcxproj` Release Win32, from scratch | built, exit 0 |
@@ -46,7 +46,8 @@ it (Debug). The limit was then changed, for this reason:
   630 ms, only opened and closed 225 ms: about 0.6 ms per file whatever the way. It is Windows and its antivirus filter.
 - 7-Zip 22.01 on 2,000 files: with `-snz1` 2,301 and 2,549 ms, with `-snz0` 1,328 and 1,057 ms - 1.0 to 1.5 s more.
 
-New limit: 1 ms per file. The last run: 1,774 ms without, 3,602 ms with it, 0.91 ms per file.
+New limit: 1 ms per file. The stored run: 2,156 ms without, 3,904 ms with it, 0.87 ms per file. A run
+beside `saltests` on the same computer gave 2,101 and 4,339 ms, 1.12 ms per file, and failed the row: it is a measurement of a quiet computer.
 
 ## Things to know
 
@@ -96,9 +97,18 @@ Review 2 (independent, of bd74221d0): **1 MUST**, 2 SHOULD, 3 NOTE. Its own rows
 
 | Finding | Done |
 |---|---|
-| M1 every custom unpacker, the shipped 7-Zip too, got the temporary folder as its working folder, which is 13 longer than the target: a target of 247 to 258 characters was refused on a volume without 8.3 names | reproduced (LONG-7zext: "The path specified is too long.", 0 files); only a command that does not name `$(TargetPath)` / `$(TargetDOSPath)` gets it; 3 of 3 marked |
+| M1 every custom unpacker, the shipped 7-Zip too, got the temporary folder as its working folder, which is 12 longer than the target: a target of 247 to 258 characters was refused on a volume without 8.3 names | reproduced (LONG-7zext: "The path specified is too long.", 0 files); only a command that does not name `$(TargetPath)` / `$(TargetDOSPath)` gets it; 3 of 3 marked |
 | S1 what an unpacker had unpacked before a non-zero exit code is not kept, and the changelog did not say so | in `CHANGELOG.md` |
 | S2 no row for a long target, an exit code, Cancel | LONG-7zext, LONG-cwd (refused with a message, target empty), ERR-cwd (the old file kept); Cancel was driven by the reviewer |
 | N1 an old comment above `CustomUnpackers` | corrected |
-| N2 a program limited to 259 characters has 13 fewer when it unpacks into its working folder | as with the predefined archivers; left |
+| N2 a program limited to 259 characters has 12 fewer when it unpacks into its working folder | as with the predefined archivers; left |
 | N3 `ZoneId=4` and a NUL in a mark over 64 KB is read as 3 | harmless; left |
+
+Review 3 (independent, of 54d0fb5b5): **no MUST**, 2 SHOULD, 5 NOTE; the MUST of review 2 is fixed. The last round.
+
+| Finding | Done |
+|---|---|
+| S1 the variable's name was compared with case, the program expands it without | `SalUnpackCommandNamesTarget` in `sallonglimits.h`, read as `ExpandVarString` reads it, with checks in `saltests` (`$$` of N5 too) |
+| S2, N1, N4 records: number of reviews, the row of times, 12 and not 13 characters | corrected |
+| N2 LONG-cwd is refused already by `PackMakeExtractTmpDir`: it does not test the working folder | true: it shows only that such a target is refused safely; LONG-7zext is the row that tests it |
+| N3 a 7-Zip command without the variable and a target of 247 to 258 characters is refused | in `CHANGELOG.md` |

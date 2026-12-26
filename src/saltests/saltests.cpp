@@ -35021,6 +35021,12 @@ static void TestZoneMark554()
     CHECK(!SalZonePolicyDropsMark(true, 0, true, 3));
     CHECK(!SalZonePolicyDropsMark(false, 1, false, 1)); // read as "not there"
 
+    CHECK(SalUnpackCommandNamesTarget("7z x \"$(ArchiveFullName)\" -o\"$(TargetPath)\""));
+    CHECK(SalUnpackCommandNamesTarget("$(targetpath)") && SalUnpackCommandNamesTarget("x $(TARGETDOSPATH)"));
+    CHECK(SalUnpackCommandNamesTarget("$$$(TargetPath)") && !SalUnpackCommandNamesTarget("$$(TargetPath)"));
+    CHECK(!SalUnpackCommandNamesTarget("tar -xf \"$(ArchiveFullName)\"") && !SalUnpackCommandNamesTarget("$(TargetPat"));
+    CHECK(!SalUnpackCommandNamesTarget("$(TargetPathX) $(ArchivePath) $") && !SalUnpackCommandNamesTarget("") && !SalUnpackCommandNamesTarget(NULL));
+
     auto zone = [](const char* text)
     { return SalZoneOfText(text, strlen(text)); };
     CHECK(zone("[ZoneTransfer]\r\nZoneId=3\r\nHostUrl=about:internet\r\n") == 3);

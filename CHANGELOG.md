@@ -20,7 +20,8 @@ application and every plugin. Versions up to 0.1.10 raised only the third number
   an archive inside an archive. Content, attributes and times stay as they were. The Windows setting *Do not preserve zone
   information in file attachments* is honoured. An unpacker you added in the settings whose command does not name
   `$(TargetPath)` now unpacks into a temporary folder first, as the others do, so the program asks before it replaces
-  your files; when such an unpacker ends with an error code, what it had unpacked is not kept. Limits: a disk that cannot hold marks (FAT, exFAT) gets none; FTP and SFTP
+  your files; when such an unpacker ends with an error code, what it had unpacked is not kept,
+  and a target close to 260 characters is refused for it. Limits: a disk that cannot hold marks (FAT, exFAT) gets none; FTP and SFTP
   downloads and Git checkouts are not marked, nor is a self-extracting program you create from a marked ZIP; unpacking takes
   about 1 ms longer per file.
 - **Current 7-Zip engine** (feature 553): 7z and RAR archives were read by 7-Zip 26.03 (2026-09-03), and its author

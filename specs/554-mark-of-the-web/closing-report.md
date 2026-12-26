@@ -15,19 +15,20 @@ Outcome: closed
 | | before | after |
 |---|---|---|
 | `probe/motw554_probe.ps1` (Debug, hidden desktop) | 9 PASS, 14 FAIL: 0 marked files of every kind | 33 PASS, 0 FAIL |
-| `probe/motw554_sbx.ps1` (Release, Windows Sandbox) | not run | 10 PASS, 0 FAIL |
-| 2,000 small files | 1,760 ms | 3,537 ms |
+| `probe/motw554_sbx.ps1` (Release of the first commit, Windows Sandbox) | not run | 10 PASS, 0 FAIL |
+| 2,000 small files, the new build | without a mark 2,156 ms | with a mark 3,904 ms |
 
 SC-004 first said "at most 1 s for 2,000 files" and failed; it was amended to 1 ms per file with the evidence in `fix-log.md`, *Time*.
 
 ## Checks
 
-Encoding guard TOTAL: 0; `build.cmd` and `build.cmd release` BUILD SUCCEEDED; `saltests` 778,980 checks, 0 failed; `translator.vcxproj` (Release, Win32)
+Encoding guard TOTAL: 0; `build.cmd` and `build.cmd release` BUILD SUCCEEDED; `saltests` 778,985 checks, 0 failed; `translator.vcxproj` (Release, Win32)
 built from scratch. No text of the program changed.
 
 ## Reviews (findings and what was done)
 
-One independent review, no MUST: 1 SHOULD and 7 NOTE, corrected or explained in `fix-log.md`, *Review*.
+Three independent reviews: no MUST; one MUST (the correction for custom unpackers refused targets of 247 to 258 characters, corrected); no MUST. A second reader found
+the custom unpackers. All findings are corrected or explained in `fix-log.md`, *Review*.
 
 ## Owed to a person
 

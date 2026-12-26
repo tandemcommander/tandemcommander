@@ -10,6 +10,7 @@
 #include "pack.h"
 #include "fileswnd.h" // feature 241: the panel's window for the custom packer
 #include "salarcmig.h" // feature 084
+#include "common/sallonglimits.h" // feature 554
 
 // custom packers / unpackers
 const char* SALAMANDER_CPU_TITLE = "Title";
@@ -1485,8 +1486,8 @@ BOOL CUnpackerConfig::ExecuteUnpacker(HWND parent, CFilesWindow* panel, const ch
             // feature 554: a command that does not name our temporary folder unpacks into its working folder; that
             // was the target itself, past the Mark of the Web and the questions about existing files, so it runs in
             // the temporary folder. One that names it stays in the target: a working folder fits 259 units, and the
-            // temporary folder is 13 longer (7-Zip would refuse a target of 247 to 258 units)
-            BOOL namesTarget = strstr(command, "$(TargetPath)") != NULL || strstr(command, "$(TargetDOSPath)") != NULL;
+            // temporary folder is 12 longer (7-Zip would refuse a target of 247 to 258 units)
+            BOOL namesTarget = SalUnpackCommandNamesTarget(command);
             BOOL ret = PackUniversalUncompress(parent, command, NULL, namesTarget ? targetDir : "$(TargetPath)", !namesTarget, panel,
                                                data->SupportLongNames, zipFile, targetDir,
                                                NULL, PackEnumMask, &tmpMask, data->NeedANSIListFile);
