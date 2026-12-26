@@ -1,16 +1,16 @@
 ---
 title: Files extracted from archives lose the Mark of the Web
 type: improvement
-status: open
+status: in-progress
 severity: 6
 area: enterprise
 source: manual
 who: agent
 created: 2026-12-13
-updated: 2026-12-25
-verified: -
+updated: 2026-12-26
+verified: 2026-12-26 731b3b2a9
 effort: M
-feature: -
+feature: 554
 related: []
 depends-on: []
 reason: -
@@ -53,3 +53,5 @@ marked; this item keeps them out of scope - a separate item would be the maintai
 - 2026-12-13 — moved to Next
 - 2026-12-25 — maintainer decisions of 2026-12-25 recorded
 - 2026-12-25 — dependency enterprise-decide-policy-root-and-semantics closed: SOFTWARE\Policies\Tandem Commander in HKLM and HKCU, HKLM wins; Recommended subkey; malformed values ignored and shown, unreadable allow lists deny; read at start with a restart note; the portable edition honours policies; the Mark of the Web is propagated always, without a policy
+- 2026-12-26 — verified at 731b3b2a9: measured at 731b3b2a9: hidden-desktop probe, marked zip, 7z, tar, tgz, gz, cab, iso and external 7-Zip unpacked by Alt+F9 and F5 - 0 files carry the mark
+- 2026-12-26 — run started, feature 554

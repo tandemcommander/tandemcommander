@@ -1,0 +1,245 @@
+<#
+.SYNOPSIS
+    Feature 554 probe: files unpacked or opened from a marked archive carry the archive's Mark of the Web.
+
+.DESCRIPTION
+    One archive per kind is made in <root>\arc\<kind>, with doc554.txt, ro.txt (read-only where the format
+    keeps it) and sub\in.txt. Then, in one running copy of the program:
+      U-<kind>    the archive is MARKED (Zone.Identifier: ZoneId 3 + ReferrerUrl + HostUrl), Files > Unpack
+                  (Alt+F9, 851): PASS = every unpacked file has the same stream, byte for byte
+      N-<kind>    the same archive without a mark: PASS = no unpacked file has the stream
+                  and (reported in U-) content, attributes and last write time are the same in both
+      F5-zip      the marked ZIP entered, everything copied out with F5: PASS = as U-
+      VIEW-zip    the marked ZIP entered, F3 on doc554.txt: PASS = the copy in %TEMP% has the stream
+      VIEW-7zext  the same in x.arj, which the 7-Zip console program (external archiver) unpacks
+      OVER-zip    an existing unmarked doc554.txt is overwritten from the marked ZIP: PASS = marked
+      ZONE1-zip   the archive's mark says ZoneId 1 with no addresses: PASS = the same bytes
+      FAT-zip     only with -Fat <folder of a FAT volume>: files unpacked, no window, no extra file
+    Kinds: zip 7z tar tgz gz cab iso rar 7zext (x.arj, the 7-Zip console program).
+    MUST run through tools\run_on_hidden_desktop.ps1. Registry exported, restored and verified.
+    Exit code = number of FAIL rows.
+.NOTES
+    Windows PowerShell 5.1; pure ASCII. Driver: specs\098-long-path-overruns\probe\fix_probe_lib.ps1.
+#>
+[CmdletBinding()]
+param(
+    [Parameter(Mandatory = $true)][string]$Exe,
+    [string]$Label,
+    [string]$OutFile,
+    [string[]]$Only,
+    [string]$Lib,
+    [string]$RarFixture,
+    [string]$Fat,
+    [string]$SevenZip = 'C:\Program Files\7-Zip\7z.exe'
+)
+$ErrorActionPreference = 'Stop'
+$Exe = (Resolve-Path -LiteralPath $Exe).Path
+if ($Only) { $Only = @($Only | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ }) }
+function Want([string]$n) { return (-not $Only) -or (@($Only | Where-Object { $n -like ($_ + '*') }).Count -gt 0) }
+if (@(Get-Process tandemcommander -ErrorAction SilentlyContinue).Count) { Write-Output 'REFUSED: tandemcommander.exe already runs'; exit 99 }
+if (-not $Lib) { $Lib = Join-Path $PSScriptRoot '..\..\098-long-path-overruns\probe\fix_probe_lib.ps1' }
+if (-not $RarFixture) { $RarFixture = Join-Path $PSScriptRoot '..\..\084-archiver-cleanup\probe\fixtures\rar\test_read_format_rar.rar' }
+. $Lib
+if (-not ('Res554' -as [type])) {
+    Add-Type -TypeDefinition @'
+using System;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Runtime.InteropServices.ComTypes;
+public static class Res554
+{
+    [DllImport("user32.dll", SetLastError = true)] static extern IntPtr SendMessageTimeoutW(IntPtr h, uint msg, IntPtr w, IntPtr l, uint flags, uint timeout, out IntPtr result);
+    public static long SendR(IntPtr h, uint msg, long w, long l, uint timeout) { IntPtr r; SendMessageTimeoutW(h, msg, (IntPtr)w, (IntPtr)l, 2, timeout, out r); return r.ToInt64(); }
+    public static void SaveStream(object o, string file)
+    {
+        IStream s = (IStream)o; byte[] b = new byte[65536]; IntPtr n = Marshal.AllocHGlobal(4);
+        using (FileStream f = File.Create(file)) while (true) { s.Read(b, b.Length, n); int k = Marshal.ReadInt32(n); if (k == 0) break; f.Write(b, 0, k); }
+        Marshal.FreeHGlobal(n);
+    }
+}
+'@
+}
+if (-not (Get-Command Get-FileHash -ErrorAction SilentlyContinue)) {
+    function Get-FileHash([string]$LiteralPath) {
+        $s = [IO.File]::OpenRead($LiteralPath)
+        try { $h = [Security.Cryptography.SHA256]::Create().ComputeHash($s) } finally { $s.Dispose() }
+        return [pscustomobject]@{ Hash = (-join ($h | ForEach-Object { $_.ToString('X2') })) }
+    }
+}
+$Root = $TempRoot + '\tc554'
+$StartDir = $Root + '\start'
+$RKey = 'HKCU:\Software\Tandem Commander\Settings'
+$Mark = "[ZoneTransfer]`r`nZoneId=3`r`nReferrerUrl=https://example.invalid/page`r`nHostUrl=https://example.invalid/file?id=1`r`n"
+$Mark1 = "[ZoneTransfer]`r`nZoneId=1`r`n"
+
+function Get-Mark([string]$p) { try { return [string](Get-Content -LiteralPath $p -Stream 'Zone.Identifier' -Raw -ErrorAction Stop) } catch { return $null } }
+function Set-Mark([string]$p, [string]$text) {
+    if ($text) { Set-Content -LiteralPath $p -Stream 'Zone.Identifier' -Value $text -NoNewline -Encoding ASCII }
+    else { Remove-Item -LiteralPath $p -Stream 'Zone.Identifier' -ErrorAction SilentlyContinue }
+}
+function Files-Of([string]$d) { if (-not [IO.Directory]::Exists($d)) { return @() }; return @([IO.Directory]::GetFiles($d, '*', [IO.SearchOption]::AllDirectories) | Sort-Object) }
+# relative name | attributes | last write time | SHA-256
+function Facts-Of([string]$d) {
+    return @(Files-Of $d | ForEach-Object { '{0}|{1}|{2}|{3}' -f $_.Substring($d.Length + 1), [int][IO.File]::GetAttributes($_), [IO.File]::GetLastWriteTimeUtc($_).ToString('s'), (Get-FileHash -LiteralPath $_).Hash.Substring(0, 12) })
+}
+function Marked-Count([string]$d, [string]$text) { return @(Files-Of $d | Where-Object { (Get-Mark $_) -ceq $text }).Count }
+function Pick-Combo([IntPtr]$Dlg, [int]$CtlId, [string]$Like, [string]$NotLike = '') {
+    $cb = @([Drv098f]::Kids($Dlg) | Where-Object { [Drv098f]::GetDlgCtrlID($_) -eq $CtlId -and [Drv098f]::Cls($_) -eq 'ComboBox' }) | Select-Object -First 1
+    if (-not $cb) { return '' }
+    $n = [Res554]::SendR($cb, 0x0146, 0, 0, 5000)
+    for ($i = 0; $i -lt $n; $i++) {
+        $buf = New-Object char[] 1024; $r = [IntPtr]::Zero
+        [void][Drv098f]::SendGetText($cb, 0x0148, [IntPtr]$i, $buf, 2, 5000, [ref]$r)
+        $t = (New-Object string($buf, 0, [Math]::Max(0, [int]$r.ToInt64())))
+        if ($t -like $Like -and -not ($NotLike -and $t -like $NotLike)) {
+            [void][Res554]::SendR($cb, 0x014E, $i, 0, 5000)
+            [void][Res554]::SendR($Dlg, 0x0111, ((1 -shl 16) -bor $CtlId), $cb.ToInt64(), 5000)
+            return $t
+        }
+    }
+    return ''
+}
+function Set-Combo([IntPtr]$Dlg, [string]$Text) {
+    $cb = Find-Ctl $Dlg 210
+    if ($cb -eq [IntPtr]::Zero) { throw 'field 210 not found' }
+    [void][Res554]::SendR($cb, 0x014E, -1, 0, 5000)
+    [void][Drv098f]::SetText($cb, $Text, 5000)
+    if ([Drv098f]::GetText($cb, 5000) -cne $Text) { throw 'field 210 did not take the text' }
+}
+function Set-7zPath {
+    foreach ($b in @('\Configuration\Packers & Unpackers\Predefined Packers', '\Packers & Unpackers\Predefined Packers')) {
+        foreach ($k in (Get-ChildItem ($RKey + $b) -ErrorAction SilentlyContinue)) {
+            if ((Get-ItemProperty -LiteralPath $k.PSPath -Name 'Packer UID' -ErrorAction SilentlyContinue).'Packer UID' -eq 13) { Set-ItemProperty -LiteralPath $k.PSPath -Name 'Packer Executable' -Value $SevenZip; return $true }
+        }
+    }
+    return $false
+}
+# Alt+F9 of the only file of $Dir into $Tgt; the windows met
+function Unpack([int]$Id, [string]$Dir, [string]$Tgt, [string]$Like, [string]$NotLike) {
+    if (-not $Tgt.StartsWith($Root + '\') -and -not ($Fat -and $Tgt.StartsWith($Fat))) { throw ('path outside the fixture: ' + $Tgt) }
+    [void](Do-ChangeDir $Id $Dir)
+    Key $Id 0x24; Key $Id 0x23; Start-Sleep -Milliseconds 200
+    $dlg = Open-ByCmd $Id 851 15
+    if ($dlg -eq [IntPtr]::Zero) { throw 'Unpack (851) opened no window' }
+    if ($Like) { if (-not (Pick-Combo $dlg 511 $Like $NotLike)) { throw ('no unpacker ' + $Like) } }
+    Set-Combo $dlg $Tgt
+    Click-Ok $dlg
+    Start-Sleep -Milliseconds 300
+    return (Msgs (Serve $Id 40 @(6, 1)))
+}
+function Judge([string]$Case, [string]$Tgt, [string]$Text, [string]$Msg, [int]$AtLeast = 1, [string]$Extra = '', [bool]$ExtraOk = $true) {
+    $all = @(Files-Of $Tgt).Count; $m = Marked-Count $Tgt $Text; $any = @(Files-Of $Tgt | Where-Object { $null -ne (Get-Mark $_) }).Count
+    $ok = ($all -ge $AtLeast) -and $ExtraOk -and $(if ($Text) { $m -eq $all } else { $any -eq 0 })
+    Row $Case 'RUN' (V $ok) ('files {0}; with the expected mark {1}; with any mark {2}{3}; windows: {4}' -f $all, $(if ($Text) { $m } else { '-' }), $any, $Extra, (Tail $Msg 160))
+}
+# F3 on doc554.txt inside $Arc: the stream of the copy in %TEMP%
+function View-Row([int]$Id, [string]$Case, [string]$Arc) {
+    $t0 = Get-Date
+    if (-not (Do-ChangeDir $Id $Arc)) { throw 'the archive path was not taken' }
+    [void](Serve $Id 10); Key $Id 0x24; Key $Id 0x28; Start-Sleep -Milliseconds 300   # sub, then doc554.txt
+    $w = Open-ByCmd $Id 742 20
+    if ($w -eq [IntPtr]::Zero) { throw 'F3 opened no viewer' }
+    Start-Sleep -Milliseconds 700
+    $title = [Drv098f]::Txt($w)
+    $c = @(Get-ChildItem -LiteralPath $env:TEMP -Directory -Filter 'SAL*' -ErrorAction SilentlyContinue | ForEach-Object { Get-ChildItem -LiteralPath $_.FullName -Recurse -File -Filter 'doc554.txt' -ErrorAction SilentlyContinue } | Where-Object { $_.CreationTime -ge $t0.AddSeconds(-2) })
+    $marks = @($c | ForEach-Object { Get-Mark $_.FullName })
+    $ok = ($c.Count -ge 1) -and (@($marks | Where-Object { $_ -cne $Mark }).Count -eq 0)
+    Row $Case 'RUN' (V $ok) ("viewer '{0}'; copies {1}; marked {2}" -f (Tail $title 30), $c.Count, @($marks | Where-Object { $_ -ceq $Mark }).Count)
+    [void][Drv098f]::PostMessageW($w, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero); Start-Sleep -Milliseconds 500
+}
+
+$backup = Join-Path $env:TEMP 'tc554_backup.reg'
+$existed = Backup-Reg $backup
+$restored = $false; $nf = 0; $id = 0; $fatal = $null; $before = Reports
+$t = [Diagnostics.Stopwatch]::StartNew()
+try {
+    if ([IO.Directory]::Exists($Root)) { & cmd.exe /c "attrib -r `"$Root\*`" /s & rd /s /q `"$Root`"" | Out-Null }
+    NewDir $StartDir
+    Set-Config
+    Out ('motw554_probe (feature 554) {0}' -f $Label); Out ('Program : {0}' -f $Exe); Out ''
+
+    # --- the archives
+    $src = $Root + '\src'; NewDir ($src + '\sub')
+    WriteFile "$src\doc554.txt" 'DOC554'; WriteFile "$src\ro.txt" 'READONLY'; WriteFile "$src\sub\in.txt" 'INNER'
+    foreach ($f in (Files-Of $src)) { [IO.File]::SetLastWriteTime($f, [DateTime]'2021-03-04T05:06:08') }
+    [IO.File]::SetAttributes("$src\ro.txt", 'ReadOnly')
+    $arc = [ordered]@{}
+    foreach ($k in 'zip', '7z', 'tar', 'tgz', 'gz', 'cab', 'iso', 'rar', '7zext') { NewDir "$Root\arc\$k"; $arc[$k] = "$Root\arc\$k\a.$k" }
+    $arc['gz'] = "$Root\arc\gz\one.txt.gz"; $arc['7zext'] = "$Root\arc\7zext\x.arj"
+    Push-Location $src
+    & $SevenZip a -tzip $arc['zip'] '*' | Out-Null; & $SevenZip a -t7z $arc['7z'] '*' | Out-Null; & $SevenZip a -ttar $arc['tar'] '*' | Out-Null
+    & $SevenZip a -tgzip $arc['tgz'] $arc['tar'] | Out-Null; & $SevenZip a -tgzip $arc['gz'] 'doc554.txt' | Out-Null
+    [IO.File]::Copy($arc['7z'], $arc['7zext'])
+    [IO.File]::WriteAllLines("$Root\cab.ddf", @('.Set DiskDirectoryTemplate=', ".Set CabinetName1=$($arc['cab'])", '.Set Cabinet=on', '.Set Compress=on', '.Set RptFileName=nul', '.Set InfFileName=nul', "`"$src\doc554.txt`" doc554.txt", "`"$src\ro.txt`" ro.txt /attr=R", "`"$src\sub\in.txt`" sub\in.txt"))
+    & makecab.exe /F "$Root\cab.ddf" | Out-Null
+    Pop-Location
+    $fs = New-Object -ComObject IMAPI2FS.MsftFileSystemImage
+    $fs.FileSystemsToCreate = 1; $fs.FreeMediaBlocks = 0; $fs.VolumeName = 'TC554'; $fs.Root.AddTree($src, $false)
+    [Res554]::SaveStream($fs.CreateResultImage().ImageStream, $arc['iso'])
+    if (Test-Path -LiteralPath $RarFixture) { [IO.File]::Copy($RarFixture, $arc['rar']) }
+    $kinds = @($arc.Keys | Where-Object { [IO.File]::Exists($arc[$_]) })
+    Out ('archives: {0} ({1:N0} s)' -f ($kinds -join ' '), $t.Elapsed.TotalSeconds)
+
+    if (-not (Test-Path ($RKey + '\Packers & Unpackers')) -and -not (Test-Path ($RKey + '\Configuration\Packers & Unpackers'))) { $id = Start-Tc $StartDir; Stop-Tc $id; $id = 0 }
+    $set7 = Set-7zPath
+    $id = Start-Tc $StartDir
+
+    foreach ($k in $kinds) {
+        if (-not ((Want "U-$k") -or (Want "N-$k"))) { continue }
+        try {
+            $like = ''; $not = ''; if ($k -eq '7zext') { $like = '*7-Zip*'; $not = '*Plugin*' }
+            $dir = "$Root\arc\$k"; $u = "$Root\out\$k-u"; $n = "$Root\out\$k-n"; NewDir $u; NewDir $n
+            Set-Mark $arc[$k] ''
+            $m = Unpack $id $dir $n $like $not
+            Judge "N-$k" $n '' $m
+            Set-Mark $arc[$k] $Mark
+            $m = Unpack $id $dir $u $like $not
+            $fu = @(Facts-Of $u); $fn = @(Facts-Of $n); $same = (($fu -join "`n") -ceq ($fn -join "`n"))
+            $ro = @(Files-Of $u | Where-Object { [IO.File]::GetAttributes($_) -band 1 }).Count
+            Judge "U-$k" $u $Mark $m 1 ('; read-only {0}; content, attributes, times as without the mark {1}{2}' -f $ro, $same, $(if ($same) { '' } else { ' [' + ($fu -join ' ') + '] / [' + ($fn -join ' ') + ']' })) $same
+        }
+        catch { Row "U-$k" 'ERROR' 'FAIL' ($_.Exception.Message + ' @ ' + $_.ScriptStackTrace); [void](Serve $id 5 @(2, 1)) }
+    }
+    Set-Mark $arc['zip'] $Mark; Set-Mark $arc['7zext'] $Mark
+    if (Want 'OVER-zip') {
+        $o = "$Root\out\over"; NewDir $o; WriteFile "$o\doc554.txt" 'OLD'
+        $m = Unpack $id "$Root\arc\zip" $o
+        Judge 'OVER-zip' $o $Mark $m 3 ('; doc554.txt = ' + [IO.File]::ReadAllText("$o\doc554.txt")) ([IO.File]::ReadAllText("$o\doc554.txt") -ceq 'DOC554')
+    }
+    if (Want 'ZONE1-zip') {
+        $o = "$Root\out\zone1"; NewDir $o; Set-Mark $arc['zip'] $Mark1
+        $m = Unpack $id "$Root\arc\zip" $o; Judge 'ZONE1-zip' $o $Mark1 $m 3; Set-Mark $arc['zip'] $Mark
+    }
+    if ($Fat -and (Want 'FAT-zip')) {
+        $o = "$Fat\tc554out"; [void][IO.Directory]::CreateDirectory($o)
+        $m = Unpack $id "$Root\arc\zip" $o; $names = @(Files-Of $o | ForEach-Object { [IO.Path]::GetFileName($_) })
+        Row 'FAT-zip' 'RUN' (V (($names.Count -eq 3) -and ($m -eq 'no window'))) ('files {0}: {1}; windows: {2}' -f $names.Count, ($names -join ','), (Tail $m 160))
+        & cmd.exe /c "attrib -r `"$o\*`" /s & rd /s /q `"$o`"" | Out-Null
+    }
+    if (Want 'F5-zip') {
+        $o = "$Root\out\f5"; NewDir $o
+        [void](Do-ChangeDir $id $arc['zip']); [void](Serve $id 10)
+        Post-Cmd (Get-Main $id) 842; Start-Sleep -Milliseconds 400
+        $dlg = Open-ByCmd $id 727 15
+        if ($dlg -eq [IntPtr]::Zero) { throw 'F5 opened no window' }
+        [void][Drv098f]::SetText((Find-Ctl $dlg 210), $o, 5000); Click-Ok $dlg
+        $m = Msgs (Serve $id 40 @(6, 1)); Judge 'F5-zip' $o $Mark $m 3
+    }
+    if (Want 'VIEW-zip') { View-Row $id 'VIEW-zip' $arc['zip'] }
+    if ((Want 'VIEW-7zext') -and $set7) { View-Row $id 'VIEW-7zext' $arc['7zext'] }
+    [void](Do-ChangeDir $id $StartDir)
+}
+catch { Row 'PROBE' 'ERROR' 'FAIL' ($_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
+finally {
+    if ($id) { $fatal = Fatal-Win $id; End-Row 'LIFE' $id $fatal $before }
+    foreach ($p in @($Started)) { if (Test-Alive $p) { Stop-Process -Id $p -Force } }
+    Start-Sleep -Milliseconds 400
+    $restored = Restore-Reg $backup $existed
+    if ($restored -and (Test-Path -LiteralPath $backup)) { Remove-Item -LiteralPath $backup -Force }
+    if ([IO.Directory]::Exists($Root)) { & cmd.exe /c "attrib -r `"$Root\*`" /s & rd /s /q `"$Root`"" | Out-Null }
+    $np = @($script:Rows | Where-Object { $_.Verdict -eq 'PASS' }).Count; $nf = @($script:Rows | Where-Object { $_.Verdict -eq 'FAIL' }).Count
+    Out ''
+    Out ('Rows: PASS {0}, FAIL {1}; {2:N0} s; fixture removed: {3}; registry restored+identical: {4}' -f $np, $nf, $t.Elapsed.TotalSeconds, (-not [IO.Directory]::Exists($Root)), $restored)
+    if ($OutFile) { [IO.File]::WriteAllLines($OutFile, [string[]]$script:Lines, (New-Object Text.ASCIIEncoding)) }
+}
+exit $nf

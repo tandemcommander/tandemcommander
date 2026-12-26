@@ -1,0 +1,31 @@
+motw554_probe (feature 554) before
+Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
+
+archives: zip 7z tar tgz gz cab iso rar 7zext (0 s)
+N-zip      RUN    PASS        files 3; with the expected mark -; with any mark 0; windows: no window
+U-zip      RUN    FAIL        files 3; with the expected mark 0; with any mark 0; read-only 1; content, attributes, times as without the mark True; windows: no window
+N-7z       RUN    PASS        files 3; with the expected mark -; with any mark 0; windows: no window
+U-7z       RUN    FAIL        files 3; with the expected mark 0; with any mark 0; read-only 1; content, attributes, times as without the mark True; windows: no window
+N-tar      RUN    PASS        files 3; with the expected mark -; with any mark 0; windows: no window
+U-tar      RUN    FAIL        files 3; with the expected mark 0; with any mark 0; read-only 1; content, attributes, times as without the mark True; windows: no window
+N-tgz      RUN    PASS        files 3; with the expected mark -; with any mark 0; windows: no window
+U-tgz      RUN    FAIL        files 3; with the expected mark 0; with any mark 0; read-only 1; content, attributes, times as without the mark True; windows: no window
+N-gz       RUN    PASS        files 1; with the expected mark -; with any mark 0; windows: no window
+U-gz       RUN    FAIL        files 1; with the expected mark 0; with any mark 0; read-only 0; content, attributes, times as without the mark False [doc554.txt|32|2026-12-26T10:15:12|89916A53E4BF] / [doc554.txt|32|2026-12-26T10:14:34|89916A53E4BF]; windows: no window
+N-cab      RUN    PASS        files 3; with the expected mark -; with any mark 0; windows: no window
+U-cab      RUN    FAIL        files 3; with the expected mark 0; with any mark 0; read-only 1; content, attributes, times as without the mark True; windows: no window
+N-iso      RUN    PASS        files 3; with the expected mark -; with any mark 0; windows: no window
+U-iso      RUN    FAIL        files 3; with the expected mark 0; with any mark 0; read-only 0; content, attributes, times as without the mark True; windows: no window
+N-rar      RUN    FAIL        files 0; with the expected mark -; with any mark 0; windows: ...are sure this is a valid ISO image, Please report it at github.com/tandemcommander/tandemcommander/issues and help us to support this format. | [Button id=1] OK
+U-rar      RUN    FAIL        files 0; with the expected mark 0; with any mark 0; read-only 0; content, attributes, times as without the mark True; windows: ...are sure this is a valid ISO image, Please report it at github.com/tandemcommander/tandemcommander/issues and help us to support this format. | [Button id=1] OK
+N-7zext    RUN    PASS        files 3; with the expected mark -; with any mark 0; windows: no window
+U-7zext    RUN    FAIL        files 3; with the expected mark 0; with any mark 0; read-only 1; content, attributes, times as without the mark True; windows: no window
+OVER-zip   RUN    FAIL        files 3; with the expected mark 0; with any mark 0; doc554.txt = DOC554; windows: ... | [Static id=184] 6, 04.03.2021, 5:06:08 | [Button id=6] &Yes | [Button id=185] &All | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel
+ZONE1-zip  RUN    FAIL        files 3; with the expected mark 0; with any mark 0; windows: no window
+F5-zip     RUN    FAIL        files 3; with the expected mark 0; with any mark 0; windows: no window
+PROBE      ERROR  FAIL        F3 opened no viewer @ at View-Row, C:\Users\pavel\AppData\Local\Temp\tc554work\motw554_probe.ps1: line 141
+at <ScriptBlock>, C:\Users\pavel\AppData\Local\Temp\tc554work\motw554_probe.ps1: line 228
+LIFE       END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+Registry: restored; identical=True; SHA-256 before 822A505AC1D4A475C14FEBF86BE7F71B47C52ADCD341557647E83DC951015879 / after 822A505AC1D4A475C14FEBF86BE7F71B47C52ADCD341557647E83DC951015879
+
+Rows: PASS 9, FAIL 14; 116 s; fixture removed: True; registry restored+identical: True
