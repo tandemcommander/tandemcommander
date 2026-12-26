@@ -35104,8 +35104,11 @@ static void TestZoneWatch555(DWORD buffer)
         // out of a folder from elsewhere: a file, and a folder something was changed in
         CHECK(CreateDirectoryW((out + L"\\aside").c_str(), NULL) && CreateDirectoryW((out + L"\\aside\\sub").c_str(), NULL) && put(out + L"\\aside\\sub\\in.txt", "x") &&
               put(out + L"\\aside\\sub\\f.txt", "x") && put(out + L"\\aside\\sub\\d.txt", "x") && MoveFileW((out + L"\\aside").c_str(), (dir + L"\\aside").c_str()) &&
-              MoveFileW((dir + L"\\aside\\sub\\f.txt").c_str(), (dir + L"\\asidef.txt").c_str()) && DeleteFileW((dir + L"\\aside\\sub\\d.txt").c_str()) &&
-              MoveFileW((dir + L"\\aside\\sub").c_str(), (dir + L"\\docs").c_str()));
+              MoveFileW((dir + L"\\aside\\sub\\f.txt").c_str(), (dir + L"\\asidef.txt").c_str()) && DeleteFileW((dir + L"\\aside\\sub\\d.txt").c_str()));
+        HANDLE sub = CreateFileW((dir + L"\\aside\\sub").c_str(), FILE_WRITE_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, NULL);
+        FILETIME subTime = {0, 0x01C00000}; // the change of the folder itself is reported: else NTFS says nothing of it here
+        CHECK(sub != INVALID_HANDLE_VALUE && SetFileTime(sub, NULL, NULL, &subTime) && CloseHandle(sub));
+        CHECK(MoveFileW((dir + L"\\aside\\sub").c_str(), (dir + L"\\docs").c_str()));
         // files with a mark of their own that says nothing to Windows
         for (int i = 0; i < _countof(badMarks); i++)
             CHECK(put(dir + L"\\bad" + std::to_wstring(i), "x") && put(dir + L"\\bad" + std::to_wstring(i) + S, badMarks[i]));
@@ -35181,6 +35184,16 @@ static void TestZoneWatch555(DWORD buffer)
             else
                 CHECK(two.HasLost());
         }
+        if (buffer == 0) // the user's file goes, comes back in a folder, is written to and renamed: the watch cannot tell, the folder is searched
+        {
+            CHECK(CreateDirectoryW((dir + L"\\back").c_str(), NULL) && put(dir + L"\\back\\f.txt", "1"));
+            CSalZoneWatch two;
+            two.Start(dir.c_str(), (dir + L"\\a.zip").c_str(), &m);
+            CHECK(MoveFileW((dir + L"\\back\\f.txt").c_str(), (out + L"\\f.txt").c_str()) && MoveFileW((dir + L"\\back").c_str(), (out + L"\\back").c_str()) &&
+                  MoveFileW((out + L"\\f.txt").c_str(), (out + L"\\back\\f.txt").c_str()) && MoveFileW((out + L"\\back").c_str(), (dir + L"\\back").c_str()) &&
+                  put(dir + L"\\back\\f.txt", "2", OPEN_EXISTING) && MoveFileW((dir + L"\\back\\f.txt").c_str(), (dir + L"\\back\\g.txt").c_str()));
+            CHECK(two.Finish(&err) == 0 && marked(L"\\back\\g.txt"));
+        }
         if (buffer == 0) // the letter case of a name differs from call to call
         {
             CSalZoneWatch two;
@@ -35219,11 +35232,11 @@ static void TestZoneWatch555(DWORD buffer)
                            L"old\\deep\\same.txt", L"old\\deep\\new.txt", L"sub\\sub2\\in.txt", L"moved\\in.txt", L"ren.txt~", L"old\\mv.txt", L"old\\deep\\mv.txt", L"fold\\w.txt", L"fold\\same.txt",
                            L"fold2\\w.txt", L"fold2\\same.txt", L"dl.exe", L"dl1.exe", L"old\\del.txt", L"old\\deep\\del.txt", L"pl2\\f.txt",
                            L"case1.txt", L"case2.txt", L"case3.txt", L"pkg\\in.txt", L"asidef.txt", L"docs\\in.txt", L"p\\in.txt", L"u\\in.txt",
-                           L"old\\c2.txt", L"old\\same2.txt"})
+                           L"old\\c2.txt", L"old\\same2.txt", L"back\\g.txt"})
         DeleteFileW((dir + L"\\" + f).c_str());
     DeleteFileW((out + L"\\o.txt").c_str());
     RemoveDirectoryW(out.c_str());
-    for (const WCHAR* d : {L"\\junc", L"\\lnk\\junc", L"\\lnk", L"\\fold", L"\\fold2", L"\\pl2", L"\\pkg", L"\\docs", L"\\aside", L"\\p", L"\\u", L"\\old\\deep", L"\\old", L"\\sub\\sub2", L"\\sub", L"\\moved", L""})
+    for (const WCHAR* d : {L"\\junc", L"\\lnk\\junc", L"\\lnk", L"\\fold", L"\\fold2", L"\\pl2", L"\\pkg", L"\\docs", L"\\aside", L"\\p", L"\\u", L"\\back", L"\\old\\deep", L"\\old", L"\\sub\\sub2", L"\\sub", L"\\moved", L""})
         RemoveDirectoryW((dir + d).c_str());
     CHECK(GetFileAttributesW(dir.c_str()) == INVALID_FILE_ATTRIBUTES);
 }

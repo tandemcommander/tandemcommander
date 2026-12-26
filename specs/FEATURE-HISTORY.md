@@ -32,13 +32,13 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | Encoding: UTF-8 / WTF-8 contracts, names, dialogs, titles | 052, 058, 066, 068, 069, 075, 092, 093, 100, 101, 121, 248, 256, 261, 264, 283, 289, 300, 379, 381, 397, 398, 445, 446, 453, 464, 465, 519, 520, 521, 522, 526, 527, 530, 546 |
 | Long paths, buffers | 088, 095, 097, 098, 121, 251, 259, 270, 274, 276, 280, 286, 291, 293, 295, 298, 299, 301, 304, 305, 311, 315, 380, 386, 389, 392, 468, 469, 498, 516, 518, 523 (whole-program regression suite), 524, 525, 528, 529, 542, 545 |
 | Data-loss guards (same file, links, safe replace, pack over source) | 098, 099, 103, 105, 106, 107, 119, 249, 253, 263, 268, 272, 281, 292, 294, 296, 297, 343, 390, 391, 406, 433, 539, 545 |
-| Archives in the core, disk cache, external archivers | 084, 095, 096, 097, 108, 109, 112, 144, 252, 260, 273, 275, 306, 308, 309, 310, 316, 317, 318, 319, 321, 325, 326, 327, 328, 329, 330, 331, 332, 333, 334, 335, 336, 337, 338, 339, 340, 349, 350, 351, 352, 353, 354, 355, 356, 357, 358, 359, 360, 361, 362, 363, 364, 365, 366, 367, 368, 369, 370, 377, 378, 382, 383, 393, 394, 395, 396, 400, 401, 402, 403, 471, 475, 478, 479, 484, 488, 492, 499, 500, 501, 502, 505, 509, 554 |
+| Archives in the core, disk cache, external archivers | 084, 095, 096, 097, 108, 109, 112, 144, 252, 260, 273, 275, 306, 308, 309, 310, 316, 317, 318, 319, 321, 325, 326, 327, 328, 329, 330, 331, 332, 333, 334, 335, 336, 337, 338, 339, 340, 349, 350, 351, 352, 353, 354, 355, 356, 357, 358, 359, 360, 361, 362, 363, 364, 365, 366, 367, 368, 369, 370, 377, 378, 382, 383, 393, 394, 395, 396, 400, 401, 402, 403, 471, 475, 478, 479, 484, 488, 492, 499, 500, 501, 502, 505, 509, 554, 555 |
 | ZIP plug-in | 086, 094, 106, 110, 113, 119, 271, 290, 320, 399, 480, 481, 490 |
 | 7zip plug-in (engine 26.06, RAR) | 087, 089, 093, 113, 553 |
 | Plug-in interface 107/108/109/110/111/112/113, closing for an update (Restart Manager) | 080, 088, 118, 121, 245, 428, 432, 449, 527, 528, 548 |
 | Git Client plug-in (window, Git engine, operations, Undo, LFS, progress window, New Tab page, sidebar, repository lock, tab order and drag) | 449, 451, 452, 455, 457, 458, 459, 460, 461, 462, 463, 466, 483, 503, 504, 507, 508, 510, 545 |
 | WebView2 viewers (Markdown, Code) | 081, 085, 262, 314, 408, 424, 430, 450, 497 |
-| Privacy and security | 083, 085, 086, 090, 123, 420, 421, 422, 467, 473, 495, 533, 534, 543, 554 |
+| Privacy and security | 083, 085, 086, 090, 123, 420, 421, 422, 467, 473, 495, 533, 534, 543, 554, 555 |
 | FTP / SFTP | 051, 056, 085, 090, 094, 099, 116, 121, 258, 269, 277, 279, 288, 303, 323, 341, 345, 347, 348, 384, 385, 410, 476, 477, 487, 529, 531, 532, 538, 541, 550 (dark wait windows) |
 | PictView | 105, 111, 120, 267, 427, 440, 485, 511, 537, 545 |
 | Undelete | 114, 115, 148, 324, 489, 491, 506 |
@@ -10353,6 +10353,13 @@ a few early ones are out of sequence).
   external archiver's output is marked in our temporary folder, before the move. An unpacker that makes its files without `SafeFileCreate` loses the mark. Rules: `src/common/salzonemark.h`.
   Traps: a read-only file refuses the stream (the bit is taken off through the open handle), writing the stream changes the time of the file; a WSL share has no streams, yet opens the
   name and leaves a separate file - only a volume with `FILE_NAMED_STREAMS` is written to. Limits: FAT / exFAT, FTP / SFTP downloads, Git checkouts, a self-extracting program made from
-  a marked ZIP; about 1 ms per file (7-Zip needs the same). From backlog item `mark-of-the-web-lost-on-extraction`. A custom unpacker without `$(TargetPath)` ran in the target folder and now runs in our temporary one
-  (only such a one: that folder is 12 longer than the target, and a working folder fits 259 units). Probe `motw554_probe.ps1` 9 of 23 -> 33 of 33,
+  a marked ZIP; about 1 ms per file (7-Zip needs the same). From backlog item `mark-of-the-web-lost-on-extraction`. It ran a custom unpacker without `$(TargetPath)` in a temporary folder, which broke those that name the
+  archive by `$(ArchiveFileName)`; undone by 555, never released. Probe `motw554_probe.ps1` 9 of 23 -> 33 of 33,
   `motw554_sbx.ps1` (the setting, exFAT; only in Windows Sandbox) 10 of 10; three reviews, one MUST (the working folder, corrected).
+- 555-custom-unpacker-as-before: since 554 (not released) a custom unpacker whose command names the archive by `$(ArchiveFileName)` and does not name `$(TargetPath)` unpacked nothing, one that ends with
+  an error code or is cancelled kept nothing, and 7-Zip without the variable refused targets of 247 to 258 characters - now such a command runs exactly as before 554, straight in the target
+  folder, and what it wrote there gets the archive's mark afterwards. `CSalZoneWatch` (`src/common/salzonewatch.h`) watches the folder while the program runs; in doubt (changes lost, a short 8.3 name)
+  it searches the folder by the change time. Traps: rewriting the user's command or running it elsewhere has no end of special cases; Windows reports a rename of letter case only as three events and a name in the form
+  the program used, so entries are followed by their file number; a mark with a control character is read as "local" by Windows; `ReadDirectoryChangesExW` is not in the headers the core is compiled
+  with - `saltests` compiled, the core did not. Limits: such a program decides itself about existing files, as in 0.7.0; a file another program writes there meanwhile is marked too.
+  From backlog item `custom-unpacker-with-a-bare-archive-name-unpacks-nothing`. Probe `motw554_probe.ps1` with 130 new rows 163 of 163, six older probes without a FAIL; five reviews, a MUST in the first three.

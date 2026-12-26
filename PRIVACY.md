@@ -355,8 +355,9 @@ archive has a mark that cannot be read, its files are marked as coming from
 the Internet, without addresses. An unpacker you added in the settings whose
 command does not name `$(TargetPath)` writes straight into the target folder:
 there the mark goes to the files written in that folder or below it while it
-runs, also by another program, and not to files it writes elsewhere. Nothing
-is sent anywhere. The Windows setting
+runs, also by another program, sometimes also to files that were only renamed
+or moved there, and not to files it writes elsewhere. Nothing is sent
+anywhere. The Windows setting
 *Do not preserve zone information in file attachments* turns this off; in the
 *Properties* of a file, *Unblock* removes its mark.
 

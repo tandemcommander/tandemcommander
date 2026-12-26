@@ -1,0 +1,170 @@
+motw554_probe (feature 554) after555
+Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
+
+archives: zip 7z tar tgz gz cab iso rar 7zext cwd (0 s)
+N-zip      RUN    PASS        files 3; with the expected mark -; with any mark 0; windows: no window
+U-zip      RUN    PASS        files 3; with the expected mark 3; with any mark 3; read-only 1; content, attributes, times as without the mark True; windows: no window
+N-7z       RUN    PASS        files 3; with the expected mark -; with any mark 0; windows: no window
+U-7z       RUN    PASS        files 3; with the expected mark 3; with any mark 3; read-only 1; content, attributes, times as without the mark True; windows: no window
+N-tar      RUN    PASS        files 3; with the expected mark -; with any mark 0; windows: no window
+U-tar      RUN    PASS        files 3; with the expected mark 3; with any mark 3; read-only 1; content, attributes, times as without the mark True; windows: no window
+N-tgz      RUN    PASS        files 3; with the expected mark -; with any mark 0; windows: no window
+U-tgz      RUN    PASS        files 3; with the expected mark 3; with any mark 3; read-only 1; content, attributes, times as without the mark True; windows: no window
+N-gz       RUN    PASS        files 1; with the expected mark -; with any mark 0; windows: no window
+U-gz       RUN    PASS        files 1; with the expected mark 1; with any mark 1; read-only 0; content, attributes, times as without the mark True; windows: no window
+N-cab      RUN    PASS        files 3; with the expected mark -; with any mark 0; windows: no window
+U-cab      RUN    PASS        files 3; with the expected mark 3; with any mark 3; read-only 1; content, attributes, times as without the mark True; windows: no window
+N-iso      RUN    PASS        files 3; with the expected mark -; with any mark 0; windows: no window
+U-iso      RUN    PASS        files 3; with the expected mark 3; with any mark 3; read-only 0; content, attributes, times as without the mark True; windows: no window
+N-rar      RUN    PASS        files 2; with the expected mark -; with any mark 0; windows: [#32770 '7-Zip'] [Static id=2477] Symbolic and hard links stored in an archive are never created. Links that were not unpacked: 1 | [Button id=1] OK
+U-rar      RUN    PASS        files 2; with the expected mark 2; with any mark 2; read-only 0; content, attributes, times as without the mark True; windows: [#32770 '7-Zip'] [Static id=2477] Symbolic and hard links stored in an archive are never created. Links that were not unpacked: 1 | [Button id=1] OK
+N-7zext    RUN    PASS        files 3; with the expected mark -; with any mark 0; windows: no window
+U-7zext    RUN    PASS        files 3; with the expected mark 3; with any mark 3; read-only 1; content, attributes, times as without the mark True; windows: no window
+N-cwd      RUN    PASS        files 3; with the expected mark -; with any mark 0; windows: no window
+U-cwd      RUN    PASS        files 3; with the expected mark 3; with any mark 3; read-only 0; content, attributes, times as without the mark True; windows: no window
+OVER-zip   RUN    PASS        files 3; with the expected mark 3; with any mark 3; doc554.txt = DOC554; windows: ... | [Static id=184] 6, 04.03.2021, 5:06:08 | [Button id=6] &Yes | [Button id=185] &All | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel
+OVER-cwd   RUN    PASS        files 3; with the expected mark 3; with any mark 3; doc554.txt = DOC554; asked False; folders sub; windows: no window
+ERR-cwd    RUN    PASS        files 3; with the expected mark 3; with any mark 3; doc554.txt = DOC554; error True; asked False; folders sub; windows: [#32770 'Packer Error'] [Static id=2477] External program "C:\WINDOWS\System32\cmd.exe" has returned an error: Exit code 1. | [Button id=1] OK
+X-full-empty RUN    PASS        files 3; marked 3; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-full-same RUN    PASS        files 3; marked 3; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-full-other RUN    PASS        files 3; marked 3; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-full-plain RUN    PASS        files 3; marked 0; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-full-old RUN    PASS        files 3; marked 3; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-file-empty RUN    PASS        files 3; marked 3; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-file-same RUN    PASS        files 3; marked 3; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-file-other RUN    PASS        files 0; marked 0; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error True; windows: ...id=2477] External program "C:\WINDOWS\System32\tar.exe" has returned an error: Exit code 1. | [Button id=1] OK
+X-file-plain RUN    PASS        files 3; marked 0; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-file-old RUN    PASS        files 3; marked 3; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-case-empty RUN    PASS        files 3; marked 3; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-case-same RUN    PASS        files 3; marked 3; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-case-other RUN    PASS        files 0; marked 0; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error True; windows: ...id=2477] External program "C:\WINDOWS\System32\tar.exe" has returned an error: Exit code 1. | [Button id=1] OK
+X-case-plain RUN    PASS        files 3; marked 0; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-case-old RUN    PASS        files 3; marked 3; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-dot-empty RUN    PASS        files 3; marked 3; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-dot-same RUN    PASS        files 3; marked 3; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-dot-other RUN    PASS        files 0; marked 0; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error True; windows: ...id=2477] External program "C:\WINDOWS\System32\tar.exe" has returned an error: Exit code 1. | [Button id=1] OK
+X-dot-plain RUN    PASS        files 3; marked 0; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-dot-old  RUN    PASS        files 3; marked 3; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-path-empty RUN    PASS        files 3; marked 3; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-path-same RUN    PASS        files 3; marked 3; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-path-other RUN    PASS        files 3; marked 3; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-path-plain RUN    PASS        files 3; marked 0; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-path-old RUN    PASS        files 3; marked 3; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-dosfull-empty RUN    PASS        files 3; marked 3; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-dosfull-same RUN    PASS        files 3; marked 3; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-dosfull-other RUN    PASS        files 3; marked 3; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-dosfull-plain RUN    PASS        files 3; marked 0; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-dosfull-old RUN    PASS        files 3; marked 3; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-dosfile-empty RUN    PASS        files 3; marked 3; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-dosfile-same RUN    PASS        files 3; marked 3; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-dosfile-other RUN    PASS        files 0; marked 0; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error True; windows: ...id=2477] External program "C:\WINDOWS\System32\tar.exe" has returned an error: Exit code 1. | [Button id=1] OK
+X-dosfile-plain RUN    PASS        files 3; marked 0; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-dosfile-old RUN    PASS        files 3; marked 3; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-list-empty RUN    PASS        files 3; marked 3; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-list-same RUN    PASS        files 3; marked 3; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-list-other RUN    PASS        files 0; marked 0; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error True; windows: ...id=2477] External program "C:\WINDOWS\System32\tar.exe" has returned an error: Exit code 1. | [Button id=1] OK
+X-list-plain RUN    PASS        files 3; marked 0; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-list-old RUN    PASS        files 3; marked 3; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-target-empty RUN    PASS        files 3; marked 3; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-target-same RUN    PASS        files 3; marked 3; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-target-other RUN    PASS        files 0; marked 0; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error True; windows: ...id=2477] External program "C:\WINDOWS\System32\tar.exe" has returned an error: Exit code 1. | [Button id=1] OK
+X-target-plain RUN    PASS        files 3; marked 0; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-target-old RUN    PASS        files 3; marked 3; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked True; error False; windows: ...n id=6] &Yes | [Button id=185] &All | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel
+X-batch-empty RUN    PASS        files 3; marked 3; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-batch-same RUN    PASS        files 3; marked 3; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-batch-other RUN    PASS        files 0; marked 0; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error True; windows: ...id=2477] External program "C:\WINDOWS\System32\cmd.exe" has returned an error: Exit code 7. | [Button id=1] OK
+X-batch-plain RUN    PASS        files 3; marked 0; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-batch-old RUN    PASS        files 3; marked 3; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-err-empty RUN    PASS        files 3; marked 3; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error True; windows: ...id=2477] External program "C:\WINDOWS\System32\cmd.exe" has returned an error: Exit code 1. | [Button id=1] OK
+X-err-same RUN    PASS        files 3; marked 3; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error True; windows: ...id=2477] External program "C:\WINDOWS\System32\cmd.exe" has returned an error: Exit code 1. | [Button id=1] OK
+X-err-other RUN    PASS        files 0; marked 0; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error True; windows: ...id=2477] External program "C:\WINDOWS\System32\cmd.exe" has returned an error: Exit code 1. | [Button id=1] OK
+X-err-plain RUN    PASS        files 3; marked 0; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error True; windows: ...id=2477] External program "C:\WINDOWS\System32\cmd.exe" has returned an error: Exit code 1. | [Button id=1] OK
+X-err-old  RUN    PASS        files 3; marked 3; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error True; windows: ...id=2477] External program "C:\WINDOWS\System32\cmd.exe" has returned an error: Exit code 1. | [Button id=1] OK
+X-hang-empty RUN    PASS        files 3; marked 3; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: cancelled; no window
+X-hang-same RUN    PASS        files 3; marked 3; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: cancelled; no window
+X-hang-other RUN    PASS        files 0; marked 0; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: cancelled; no window
+X-hang-plain RUN    PASS        files 3; marked 0; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: cancelled; no window
+X-hang-old RUN    PASS        files 3; marked 3; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: cancelled; no window
+X-bash-empty RUN    PASS        files 3; marked 3; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-bash-same RUN    PASS        files 3; marked 3; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-bash-other RUN    PASS        files 0; marked 0; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error True; windows: ... Error'] [Static id=2477] External program "C:\Program" has returned an error: Exit code 1. | [Button id=1] OK
+X-bash-plain RUN    PASS        files 3; marked 0; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-bash-old RUN    PASS        files 3; marked 3; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-wsl-empty RUN    PASS        files 3; marked 3; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-wsl-same RUN    PASS        files 3; marked 3; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-wsl-other RUN    PASS        files 0; marked 0; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error True; windows: ...id=2477] External program "C:\WINDOWS\System32\wsl.exe" has returned an error: Exit code 1. | [Button id=1] OK
+X-wsl-plain RUN    PASS        files 3; marked 0; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-wsl-old  RUN    PASS        files 3; marked 3; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-python-empty RUN    PASS        files 3; marked 3; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-python-same RUN    PASS        files 3; marked 3; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-python-other RUN    PASS        files 0; marked 0; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error True; windows: ... Error'] [Static id=2477] External program "C:\Program" has returned an error: Exit code 1. | [Button id=1] OK
+X-python-plain RUN    PASS        files 3; marked 0; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-python-old RUN    PASS        files 3; marked 3; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-nested-empty RUN    PASS        files 3; marked 3; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-nested-same RUN    PASS        files 3; marked 3; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-nested-other RUN    PASS        files 0; marked 0; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error True; windows: ... Error'] [Static id=2477] External program "C:\Program" has returned an error: Exit code 1. | [Button id=1] OK
+X-nested-plain RUN    PASS        files 3; marked 0; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-nested-old RUN    PASS        files 3; marked 3; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-helper-empty RUN    PASS        files 2; marked 2; temporary folders 0; windows: no window
+X-helper-same RUN    PASS        files 2; marked 2; temporary folders 0; windows: no window
+X-helper-plain RUN    PASS        files 2; marked 0; temporary folders 0; windows: no window
+X-parent-empty RUN    PASS        files 3; marked 0; temporary folders 0; windows: no window
+X-parent-same RUN    PASS        files 3; marked 0; temporary folders 0; windows: no window
+X-parent-plain RUN    PASS        files 3; marked 0; temporary folders 0; windows: no window
+X-start-empty RUN    PASS        files 0; marked 0; temporary folders 0; windows: no window
+X-start-same RUN    PASS        files 0; marked 0; temporary folders 0; windows: no window
+X-start-plain RUN    PASS        files 0; marked 0; temporary folders 0; windows: no window
+X-beside-empty RUN    PASS        files 1; marked 1; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-beside-same RUN    PASS        files 1; marked 1; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-beside-other RUN    PASS        files 1; marked 1; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-beside-plain RUN    PASS        files 1; marked 0; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-beside-old RUN    PASS        files 1; marked 1; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-aot-empty RUN    PASS        files 3; marked 3; temporary folders 0; windows: no window
+X-aot-same RUN    PASS        files 3; marked 3; temporary folders 0; windows: no window
+X-aot-plain RUN    PASS        files 3; marked 0; temporary folders 0; windows: no window
+X-7zpath-empty RUN    PASS        files 3; marked 3; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-7zpath-same RUN    PASS        files 3; marked 3; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-7zpath-other RUN    PASS        files 0; marked 0; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error True; windows: ... Error'] [Static id=2477] External program "C:\Program" has returned an error: Exit code 2. | [Button id=1] OK
+X-7zpath-plain RUN    PASS        files 3; marked 0; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-7zpath-old RUN    PASS        files 3; marked 3; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-7zv-empty RUN    PASS        files 3; marked 3; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-7zv-same RUN    PASS        files 3; marked 3; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-7zv-other RUN    PASS        files 0; marked 0; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error True; windows: ...=2477] External program "C:\Program Files\7-Zip\7z.exe" has returned an error: Exit code 2. | [Button id=1] OK
+X-7zv-plain RUN    PASS        files 3; marked 0; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-7zv-old  RUN    PASS        files 3; marked 3; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-7zvfull-empty RUN    PASS        files 3; marked 3; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-7zvfull-same RUN    PASS        files 3; marked 3; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-7zvfull-other RUN    PASS        files 3; marked 3; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-7zvfull-plain RUN    PASS        files 3; marked 0; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-7zvfull-old RUN    PASS        files 3; marked 3; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-7zvuni-empty RUN    PASS        files 3; marked 3; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-7zvuni-same RUN    PASS        files 3; marked 3; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-7zvuni-other RUN    PASS        files 0; marked 0; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error True; windows: ...=2477] External program "C:\Program Files\7-Zip\7z.exe" has returned an error: Exit code 2. | [Button id=1] OK
+X-7zvuni-plain RUN    PASS        files 3; marked 0; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-7zvuni-old RUN    PASS        files 3; marked 3; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-7zvsub-empty RUN    PASS        files 3; marked 3; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-7zvsub-same RUN    PASS        files 3; marked 3; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-7zvsub-other RUN    PASS        files 0; marked 0; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error True; windows: ...=2477] External program "C:\Program Files\7-Zip\7z.exe" has returned an error: Exit code 2. | [Button id=1] OK
+X-7zvsub-plain RUN    PASS        files 3; marked 0; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-7zvsub-old RUN    PASS        files 3; marked 3; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-7zvdir-empty RUN    PASS        files 3; marked 3; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-7zvdir-same RUN    PASS        files 3; marked 3; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-7zvdir-other RUN    PASS        files 0; marked 0; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error True; windows: ...=2477] External program "C:\Program Files\7-Zip\7z.exe" has returned an error: Exit code 2. | [Button id=1] OK
+X-7zvdir-plain RUN    PASS        files 3; marked 0; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-7zvdir-old RUN    PASS        files 3; marked 3; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+LONG-7zext RUN    PASS        files 3; with the expected mark 3; with any mark 3; target of 250 characters; windows: no window
+LONG-cwd   RUN    PASS        files 0; target of 250 characters; windows: [#32770 'Packer Error'] [Static id=2477] The path specified is too long. | [Button id=1] OK
+LONG-7zv250 RUN    PASS        files 3; with the expected mark 3; with any mark 3; target of 250 characters; windows: no window
+LONG-7zv258 RUN    PASS        files 3; with the expected mark 3; with any mark 3; target of 258 characters; windows: no window
+LONG-7zvf  RUN    PASS        files 3; with the expected mark 3; with any mark 3; target of 257 characters; windows: no window
+LONG-7zvs  RUN    PASS        files 3; with the expected mark 3; with any mark 3; target of 257 characters; windows: no window
+ZONE1-zip  RUN    PASS        files 3; with the expected mark 3; with any mark 3; windows: no window
+NEST-zip   RUN    PASS        files 3; with the expected mark 3; with any mark 3; windows: no window; no window
+PERF-zip   RUN    PASS        2,000 files, the better of two: without a mark 2096 ms, with 3998 ms; marked 2000; windows: no window
+F5-zip     RUN    PASS        files 3; with the expected mark 3; with any mark 3; windows: no window
+VIEW-zip   RUN    PASS        viewer '...txt [Plain Text] - Code Viewer'; copies 1; marked 1
+VIEW-7zext RUN    PASS        viewer '...txt [Plain Text] - Code Viewer'; copies 1; marked 1
+LIFE       END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0; Debug note: monitored handles
+Registry: restored; identical=True; SHA-256 before 822A505AC1D4A475C14FEBF86BE7F71B47C52ADCD341557647E83DC951015879 / after 822A505AC1D4A475C14FEBF86BE7F71B47C52ADCD341557647E83DC951015879
+
+Rows: PASS 163, FAIL 0; 562 s; fixture removed: True; registry restored+identical: True

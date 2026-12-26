@@ -64,17 +64,42 @@ as before 554 and to carry the mark over afterwards; that removes the cause and 
   changed files when those are lost (`research.md` R2).
 - `CHANGELOG.md`: the limits that are gone removed, the ones that hold named.
 
+## After
+
+On the final code of the program (f1e567749; only tests and texts changed later), Debug x64, hidden desktop; commands: `quickstart.md`. `probe/result_after.txt`, `probe/result_before554.txt` (two runs of 731b3b2a9: the second one repeats the rows whose
+expectation was corrected; every FAIL there is a missing mark, the files are unpacked).
+
+| Check | Before 554 (731b3b2a9) | Before the fix (28cbc3956) | After |
+|---|---|---|---|
+| 554 probe whole, 163 rows | all files, no mark | the table above | PASS 163, FAIL 0 |
+| bare name, target empty or the archive's folder | 3 of 3, 0 marked | 0 | 3 of 3, 3 marked |
+| 7-Zip without the variable, 250, 257, 258 characters | 3 of 3, 0 marked | refused | 3 of 3, 3 marked |
+| exit code 1, Cancel | 3 of 3 kept, 0 marked | 0 kept | 3 of 3 kept, 3 marked |
+
+| Older probe | Result |
+|---|---|
+| 204 unpack into a short-name folder | PASS 22, FAIL 0 |
+| 176 pack over an existing file | PASS 12, FAIL 0 (paste rows not driven: no clipboard there) |
+| 153 changed archive member | every verdict PASS |
+| 113 read error in a ZIP | 37 PASS, 0 FAIL |
+| 093 command line | PASS 63, FAIL 0 |
+| 524 byte limits | PASS 79, FAIL 0 (before: 2 FAIL, see *Findings fixed on the way*) |
+
+`saltests` 779,194 checks, 0 failed; with the fix of review 4 S1 or of N1 taken out 1 fails each. `build.cmd` BUILD SUCCEEDED, `translator.vcxproj` (Release, Win32) from scratch exit 0.
+
 ## Limits
 
 - A file another program writes into the target folder while the unpacker runs gets the mark as well.
 - What a program writes outside the target folder gets no mark: as before 554.
 - The files are in the target without the mark until the program has ended.
 - When the system loses the changes (a full buffer) the folder is searched whole, and a file the program only renamed cannot be told from a new one; nor can one it moved into a new folder.
-- A file overwritten through a memory mapping with the same size, or whose change time a program sets back, may be missed; no unpacker is known to do so.
+- A file written through a hard link that lies outside the target gets no mark (the program wrote outside the target).
+- With several threads that rename folders into each other and delete at once, Windows can leave out the change that a moved folder has arrived (review 5: 3 files in 4,200 random runs).
+- A file overwritten through a memory mapping or a handle with a frozen write time with the same size, or whose change time a program sets back, may be missed; no unpacker is known to do so.
 - A file of the user's moved out of the target, changed there and moved back while the program runs is taken for a plain move and gets no mark.
 - The same for a file of the user's with two hard links, written through one that is deleted then: the other one gets no mark.
 - Some of the user's own files can get a mark they need not have: old files moved to another folder while another thread writes there (3 to 5 of 2,500), every such move on a network folder, a
-  backup made as a hard link, and everything the program renamed when the folder is searched (also after a short 8.3 name was met). A mark too many, never one too few.
+  backup made as a hard link; and everything the program renamed when the folder is searched (also after a short 8.3 name was met). A mark too many, never one too few.
 - On a network folder the changes come without file numbers: a rename is told by its place among them, so another deletion reported right between the old and
   the new name can hide a new file (review 3 met up to 2 of 3,000 with two threads deleting on purpose).
 - A file's own mark of 4,096 bytes or more is replaced by the archive's, whatever its zone.
@@ -133,6 +158,19 @@ The reviewer's own programs, repeated with the changed header: 41 of 42 cases go
 | N3 memory running out could leave `Finish`, or leave files unmarked without a word | 1 | 102 points of failure: 0 let the exception out, 0 silent |
 
 The programs of reviews 3 and 4, repeated on a local disk with and without short names and on a loopback network folder: what is left is in *Limits*.
+
+**Review 5** (independent, on the final code; 2,400 random runs with one thread and 4,200 with several, local and over the network, real tar and 7-Zip with real short names, 147 points where the
+memory runs out, 2,400 start and finish cycles): **no MUST**, the run equals 731b3b2a9, no loss of user data. With 50,000 files of the user in the target the search takes 40 to 222 ms on a local
+disk, up to 2.9 s over the network; usual archives do not cause one.
+
+| Finding | Severity | Done |
+|---|---|---|
+| S1 the test for S1 of review 4 passed with the old header too | 3 | the change of the folder itself is made before the last move; negative control below |
+| N1, N2, N3 a frozen write time, a hard link from outside, a change Windows leaves out | 2, 1, 2 | *Limits* |
+| N4 `PRIVACY.md` did not say that a file only renamed can get the mark | 1 | said |
+| N5 no test of the search after an entry came back | 1 | added; the long comment line stays |
+
+Its random test left one folder on the maintainer's drive D: that Windows refuses to delete (`D:\tc555rev5_z`, an entry whose name holds backslashes); nothing of the program makes such a name.
 
 **Found while fixing review 3:** the header of review 2 did not compile in the core at all (`ReadDirectoryChangesExW` is in the headers only for Windows 10 1709 and newer, the core is compiled
 for an older version), only in `saltests`; the full build after review 2 was still to come. The function is now taken by its name.
