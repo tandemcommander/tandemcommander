@@ -291,6 +291,9 @@
     <ClCompile Include="..\safefile.cpp">
       <Filter>cpp</Filter>
     </ClCompile>
+    <ClCompile Include="..\arcmark.cpp">
+      <Filter>cpp</Filter>
+    </ClCompile>
     <ClCompile Include="..\saldpi.cpp">
       <Filter>cpp</Filter>
     </ClCompile>
@@ -672,6 +675,9 @@
       <Filter>h</Filter>
     </ClInclude>
     <ClInclude Include="..\reglib\src\regparse.h">
+      <Filter>h</Filter>
+    </ClInclude>
+    <ClInclude Include="..\arcmark.h">
       <Filter>h</Filter>
     </ClInclude>
     <ClInclude Include="..\regwork.h">

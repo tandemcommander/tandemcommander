@@ -13,6 +13,7 @@
 #include "zip.h"
 #include "spl_file.h"
 #include "salshortname.h" // feature 203
+#include "arcmark.h"      // feature 554
 
 CSalamanderSafeFile SalSafeFile;
 
@@ -829,6 +830,9 @@ CREATE_FILE:
             }
         }
         // *************** Anti-fragmentation code ends here
+
+        // feature 554: a file unpacked from an archive gets its Mark of the Web before it has any data
+        CArchiveMarkScope::FileCreated(hFile, fileName);
     }
     // return the result - if we got this far, we return success
     if (isDir)

@@ -12,6 +12,14 @@ application and every plugin. Versions up to 0.1.10 raised only the third number
 
 ## [Unreleased]
 
+- **Files unpacked from a downloaded archive passed as files of this computer** (feature 554): Windows marks a file that
+  came from the Internet (the *Mark of the Web*), but files unpacked from such an archive lost the mark, so Office opened
+  them without Protected View and with macros allowed, and SmartScreen did not check programs. Every file unpacked from a
+  marked archive - ZIP, 7z, RAR, TAR and compressed TAR, GZ, CAB, ISO, and archives handled by an external program - now
+  gets the same mark, addresses included; so does a file you view, open or edit inside an archive, and what you unpack from
+  an archive inside an archive. Content, attributes and times stay as they were. The Windows setting *Do not preserve zone
+  information in file attachments* is honoured. Limits: a disk that cannot hold marks (FAT, exFAT) gets none; FTP and SFTP
+  downloads and Git checkouts are not marked; unpacking takes under 1 ms longer per file.
 - **Current 7-Zip engine** (feature 553): 7z and RAR archives were read by 7-Zip 26.03 (2026-09-03), and its author
   has released security fixes three times since. The program now carries 7-Zip 26.06, whose reading of RAR archives
   with text compression is safer when the archive cannot be read to the end. Everything works as before, and archives

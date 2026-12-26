@@ -15,6 +15,7 @@
 #include "sal7zlist.h" // feature 084
 #include "salheapstr.h" // feature 098
 #include "common/sallonglimits.h" // feature 524
+#include "arcmark.h"              // feature 554
 
 //
 // ****************************************************************************
@@ -685,6 +686,9 @@ BOOL PackUniversalUncompress(HWND parent, const char* command, TPackErrorTable* 
     // the file list is no longer needed
     SalDeleteFile(tmpListNameBuf);
 
+    // feature 554: the archive's Mark of the Web, before the files are in the target folder
+    MarkFilesOfArchive(archiveFileName, tmpDirNameBuf);
+
     // and now finally move the files where they belong
     // feature 098: on the heap - the temporary folder + the path in the archive (up to 258 bytes)
     // + "\*" passed a MAX_PATH buffer (strcat without a bound); SAL_MAX_PATH_UTF8 bytes in all, the
@@ -1011,6 +1015,9 @@ BOOL PackUnpackOneFile(CFilesWindow* panel, const char* archiveFileName,
         RemoveTemporaryDir(tmpDirNameBuf);
         return FALSE; // the error message has already been shown
     }
+
+    // feature 554: the archive's Mark of the Web, before the file is in the target folder
+    MarkFilesOfArchive(archiveFileName, tmpDirNameBuf);
 
     // find the extracted file - the name may not match due to the Czech characters and long names :-(
     char* extractedFile = (char*)malloc(strlen(tmpDirNameBuf) + 2 + 1);

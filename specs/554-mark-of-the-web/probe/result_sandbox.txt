@@ -1,0 +1,10 @@
+PASS P-NONE: setting: computer -, user -; files a.txt,b.txt,sub\c.txt; with the archive's mark 3, with any 3; windows 1
+PASS P-USER1: setting: computer -, user 1; files a.txt,b.txt,sub\c.txt; with the archive's mark 0, with any 0; windows 1
+PASS P-USER2: setting: computer -, user 2; files a.txt,b.txt,sub\c.txt; with the archive's mark 3, with any 3; windows 1
+PASS P-MACH1: setting: computer 1, user -; files a.txt,b.txt,sub\c.txt; with the archive's mark 0, with any 0; windows 1
+PASS P-MACH2USER1: setting: computer 2, user 1; files a.txt,b.txt,sub\c.txt; with the archive's mark 3, with any 3; windows 1
+PASS P-MACH1USER2: setting: computer 1, user 2; files a.txt,b.txt,sub\c.txt; with the archive's mark 0, with any 0; windows 1
+PASS P-BACK: setting: computer -, user -; files a.txt,b.txt,sub\c.txt; with the archive's mark 3, with any 3; windows 1
+PASS D-EXFAT: setting: computer -, user -; files a.txt,b.txt,sub\c.txt; with the archive's mark 0, with any 0; windows 1
+PASS A-EXFAT: setting: computer -, user -; files a.txt,b.txt,sub\c.txt; with the archive's mark 0, with any 0; windows 1
+PASS LIFE: the program ended with 0x00000000 

@@ -118,6 +118,7 @@
 #include "saltarlink.h"       // feature 309
 #include "salcpiolink.h"      // feature 310
 #include "salunpackdefault.h" // feature 315
+#include "salzonemark.h"      // feature 554
 #include "salpackname.h"      // feature 317
 #include "sallistingname.h"   // feature 321
 #include "salhfscatalog.h"    // feature 322
@@ -35001,6 +35002,216 @@ static void UseLongTempPath535()
     }
 }
 
+// feature 554: the Mark of the Web of an archive on the files unpacked from it (salzonemark.h)
+static void TestZoneMark554()
+{
+    // --- the rules ---
+    CHECK(SalZoneMarkIsMissing(ERROR_FILE_NOT_FOUND, false)); // NTFS: no such stream
+    CHECK(SalZoneMarkIsMissing(ERROR_INVALID_NAME, false));   // FAT
+    CHECK(!SalZoneMarkIsMissing(ERROR_SHARING_VIOLATION, false));
+    CHECK(!SalZoneMarkIsMissing(ERROR_ACCESS_DENIED, false));
+    CHECK(SalZoneMarkIsMissing(ERROR_ACCESS_DENIED, true)); // the volume cannot hold marks
+
+    CHECK(!SalZonePolicyDropsMark(false, 0, false, 0)); // not configured
+    CHECK(SalZonePolicyDropsMark(false, 0, true, 1));
+    CHECK(!SalZonePolicyDropsMark(false, 0, true, 2));
+    CHECK(SalZonePolicyDropsMark(true, 1, true, 2));  // the computer's value wins
+    CHECK(!SalZonePolicyDropsMark(true, 2, true, 1));
+    CHECK(SalZonePolicyDropsMark(true, 7, true, 1)); // a value that says nothing
+    CHECK(!SalZonePolicyDropsMark(true, 0, true, 3));
+    CHECK(!SalZonePolicyDropsMark(false, 1, false, 1)); // read as "not there"
+
+    auto zone = [](const char* text)
+    { return SalZoneOfText(text, strlen(text)); };
+    CHECK(zone("[ZoneTransfer]\r\nZoneId=3\r\nHostUrl=about:internet\r\n") == 3);
+    CHECK(zone("[ZoneTransfer]\nReferrerUrl=x\nzoneid = 1") == 1);
+    CHECK(zone("[Other]\r\nZoneId=0\r\n[zonetransfer]\r\nZoneId=4\r\n") == 4);
+    CHECK(zone("[Other]\r\nZoneId=0\r\n") == 3);
+    CHECK(zone("[ZoneTransfer]\r\nZoneId=") == 3);
+    CHECK(zone("[ZoneTransfer]\r\nZoneId=9\r\n") == 3);
+    CHECK(zone("[ZoneTransfer]\r\nZoneId=10\r\n") == 3);
+    CHECK(zone("[ZoneTransfer]\r\nZoneIdx=1\r\n") == 3);
+    CHECK(zone("") == 3);
+
+    CSalZoneMark z;
+    CHECK(z.IsEmpty());
+    z.SetZone(4);
+    CHECK(z.GetSize() == 26 && memcmp(z.Data(), "[ZoneTransfer]\r\nZoneId=4\r\n", 26) == 0);
+
+    // --- real files ---
+    WCHAR tmp[MAX_PATH];
+    DWORD n = GetTempPathW(MAX_PATH, tmp);
+    if (n == 0 || n >= MAX_PATH)
+    {
+        printf("skipping the file part of TestZoneMark554 (no temp path)\n");
+        return;
+    }
+    std::wstring dir = std::wstring(L"\\\\?\\") + tmp + L"saltests-554-" + std::to_wstring(GetCurrentProcessId());
+    CHECK(CreateDirectoryW(dir.c_str(), NULL));
+    auto put = [](const std::wstring& p, const std::string& text) -> BOOL
+    {
+        HANDLE h = CreateFileW(p.c_str(), GENERIC_WRITE, 0, NULL, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+        DWORD w = 0;
+        BOOL ok = h != INVALID_HANDLE_VALUE && WriteFile(h, text.data(), (DWORD)text.size(), &w, NULL) && SetEndOfFile(h);
+        if (h != INVALID_HANDLE_VALUE)
+            CloseHandle(h);
+        return ok;
+    };
+    auto get = [](const std::wstring& p) -> std::string
+    {
+        HANDLE h = CreateFileW(p.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL,
+                               OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+        if (h == INVALID_HANDLE_VALUE)
+            return "<none>";
+        std::string s(200000, 0);
+        DWORD r = 0;
+        ReadFile(h, &s[0], (DWORD)s.size(), &r, NULL);
+        CloseHandle(h);
+        s.resize(r);
+        return s;
+    };
+    const std::wstring S = L":Zone.Identifier";
+    const std::string M = "[ZoneTransfer]\r\nZoneId=3\r\nReferrerUrl=https://example.invalid/\r\nHostUrl=https://example.invalid/a.zip\r\n";
+    std::wstring arc = dir + L"\\a.zip";
+    CHECK(put(arc, "zip"));
+
+    if (!put(arc + S, M))
+    {
+        printf("skipping the file part of TestZoneMark554 (%%TEMP%% has no named streams)\n");
+        DeleteFileW(arc.c_str());
+        RemoveDirectoryW(dir.c_str());
+        return;
+    }
+    CSalZoneMark m;
+    m.Read(arc.c_str());
+    CHECK(std::string(m.Data(), m.GetSize()) == M); // the bytes as they are, the addresses too
+
+    CSalZoneMark other;
+    other.SetZone(1);
+    other.Read((dir + L"\\none.zip").c_str()); // no such archive
+    CHECK(other.IsEmpty());
+    CHECK(put(dir + L"\\b.zip", "zip"));
+    other.SetZone(1);
+    other.Read((dir + L"\\b.zip").c_str()); // an archive without a mark
+    CHECK(other.IsEmpty());
+    CHECK(put(dir + L"\\b.zip" + S, ""));
+    other.Read((dir + L"\\b.zip").c_str()); // an empty one
+    CHECK(other.IsEmpty());
+    CHECK(put(dir + L"\\b.zip" + S, std::string(SAL_ZONE_MARK_MAX, 'x')));
+    other.Read((dir + L"\\b.zip").c_str()); // the longest one copied
+    CHECK(other.GetSize() == SAL_ZONE_MARK_MAX);
+    CHECK(put(dir + L"\\b.zip" + S, "[ZoneTransfer]\r\nZoneId=4\r\nHostUrl=" + std::string(SAL_ZONE_MARK_MAX, 'x')));
+    other.Read((dir + L"\\b.zip").c_str()); // too long: the same zone, nothing else
+    CHECK(std::string(other.Data(), other.GetSize()) == "[ZoneTransfer]\r\nZoneId=4\r\n");
+    HANDLE held = CreateFileW((arc + S).c_str(), GENERIC_READ | GENERIC_WRITE, 0, NULL, OPEN_EXISTING, 0, NULL);
+    CHECK(held != INVALID_HANDLE_VALUE);
+    other.Read(arc.c_str()); // there, but it cannot be read
+    CHECK(std::string(other.Data(), other.GetSize()) == "[ZoneTransfer]\r\nZoneId=3\r\n");
+    CloseHandle(held);
+    std::wstring link = dir + L"\\link.zip";
+    if (CreateSymbolicLinkW(link.c_str(), arc.c_str(), 2)) // without administrator rights in developer mode
+    {
+        other.Read(link.c_str());
+        CHECK(other.GetSize() == M.size());
+        DeleteFileW(link.c_str());
+    }
+
+    // a file being written, open with share 0, as SafeFileCreate leaves it
+    std::wstring deep = dir;
+    for (int i = 0; i < 3; i++)
+    {
+        deep += L"\\" + std::wstring(120, L'd');
+        CHECK(CreateDirectoryW(deep.c_str(), NULL));
+    }
+    struct
+    {
+        std::wstring Path;
+        DWORD Attr;
+    } made[] = {
+        {dir + L"\\plain.txt", FILE_ATTRIBUTE_NORMAL},
+        {dir + L"\\ro.txt", FILE_ATTRIBUTE_READONLY},
+        {dir + L"\\hs.txt", FILE_ATTRIBUTE_READONLY | FILE_ATTRIBUTE_HIDDEN | FILE_ATTRIBUTE_SYSTEM},
+        {dir + L"\\twin.", FILE_ATTRIBUTE_NORMAL},
+        {deep + L"\\far.txt", FILE_ATTRIBUTE_READONLY},
+    };
+    CHECK(put(dir + L"\\twin", "TWIN"));
+    for (auto& f : made)
+    {
+        HANDLE h = CreateFileW(f.Path.c_str(), GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, f.Attr, NULL);
+        CHECK(h != INVALID_HANDLE_VALUE);
+        BY_HANDLE_FILE_INFORMATION before, after;
+        GetFileInformationByHandle(h, &before);
+        CHECK(SalZoneMarkFile(h, f.Path.c_str(), m, false) == ERROR_SUCCESS);
+        GetFileInformationByHandle(h, &after);
+        CHECK(before.dwFileAttributes == after.dwFileAttributes);
+        DWORD w;
+        CHECK(WriteFile(h, "data", 4, &w, NULL) && w == 4);
+        CloseHandle(h);
+        CHECK(get(f.Path) == "data" && get(f.Path + S) == M);
+    }
+    CHECK(get(dir + L"\\twin" + S) == "<none>"); // the other file is left alone
+    CSalZoneMark none;
+    HANDLE pl = CreateFileW(made[0].Path.c_str(), GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+    CHECK(SalZoneMarkFile(pl, made[0].Path.c_str(), none, false) == ERROR_SUCCESS); // no mark: nothing written
+    CloseHandle(pl);
+    CHECK(get(made[0].Path + S) == "<none>");
+
+    // finished files of an external archiver: marked, times and attributes as they were
+    std::wstring sub = dir + L"\\tree";
+    std::wstring outside = dir + L"\\outside";
+    CHECK(CreateDirectoryW(sub.c_str(), NULL) && CreateDirectoryW((sub + L"\\in").c_str(), NULL) &&
+          CreateDirectoryW((sub + L"\\in\\empty").c_str(), NULL) && CreateDirectoryW(outside.c_str(), NULL));
+    CHECK(put(outside + L"\\mine.txt", "MINE"));
+    BOOL linked = CreateSymbolicLinkW((sub + L"\\lnk").c_str(), outside.c_str(), 3);
+    const std::wstring files[] = {sub + L"\\a.txt", sub + L"\\in\\ro.txt", sub + L"\\in\\old mark.txt"};
+    FILETIME past = {0x12345678, 0x01C00000};
+    for (auto& f : files)
+    {
+        CHECK(put(f, "x"));
+        if (&f == &files[2])
+            CHECK(put(f + S, std::string(500, 'o'))); // the archiver wrote a longer one itself
+        HANDLE h = CreateFileW(f.c_str(), FILE_WRITE_ATTRIBUTES, 7, NULL, OPEN_EXISTING, 0, NULL);
+        CHECK(SetFileTime(h, &past, &past, &past));
+        CloseHandle(h);
+    }
+    CHECK(SetFileAttributesW(files[1].c_str(), FILE_ATTRIBUTE_READONLY));
+    DWORD err;
+    CHECK(SalZoneMarkFolder(sub.c_str(), m, &err) == 0 && err == ERROR_SUCCESS);
+    for (auto& f : files)
+    {
+        WIN32_FILE_ATTRIBUTE_DATA a;
+        CHECK(GetFileAttributesExW(f.c_str(), GetFileExInfoStandard, &a));
+        CHECK(CompareFileTime(&a.ftLastWriteTime, &past) == 0 && CompareFileTime(&a.ftCreationTime, &past) == 0);
+        CHECK(((a.dwFileAttributes & FILE_ATTRIBUTE_READONLY) != 0) == (&f == &files[1]));
+        CHECK(get(f + S) == M);
+    }
+    if (linked)
+    {
+        CHECK(get(outside + L"\\mine.txt" + S) == "<none>"); // a link is not entered
+        RemoveDirectoryW((sub + L"\\lnk").c_str());
+    }
+    CHECK(SalZoneMarkFolder((dir + L"\\nowhere").c_str(), m, &err) == 1 && err == ERROR_PATH_NOT_FOUND);
+
+    // clean up what this test made
+    for (auto& f : files)
+    {
+        SetFileAttributesW(f.c_str(), FILE_ATTRIBUTE_NORMAL);
+        DeleteFileW(f.c_str());
+    }
+    for (auto& f : made)
+    {
+        SetFileAttributesW(f.Path.c_str(), FILE_ATTRIBUTE_NORMAL);
+        DeleteFileW(f.Path.c_str());
+    }
+    for (const WCHAR* s : {L"\\a.zip", L"\\b.zip", L"\\twin", L"\\outside\\mine.txt"})
+        DeleteFileW((dir + s).c_str());
+    for (const WCHAR* s : {L"\\outside", L"\\tree\\in\\empty", L"\\tree\\in", L"\\tree"})
+        RemoveDirectoryW((dir + s).c_str());
+    for (; deep.size() > dir.size(); deep.resize(deep.size() - 121))
+        RemoveDirectoryW(deep.c_str());
+    CHECK(RemoveDirectoryW(dir.c_str()));
+}
+
 int main(int argc, char** argv)
 {
     // feature 126: "saltests --package-path <family>" prints what the program's real package
@@ -35365,6 +35576,7 @@ int main(int argc, char** argv)
     TestGitNames545();
     RunTests544();
     TestImageBuf537();
+    TestZoneMark554();
 
     printf("saltests: %d checks, %d failed\n", g_checks, g_failures);
     return g_failures;

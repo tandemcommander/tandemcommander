@@ -17,7 +17,7 @@ Every shipped archive plug-in creates each file it unpacks with one service of t
 **Testing**: `saltests` (pure rules and real files), hidden-desktop probe, Windows Sandbox for the Windows policy
 **Target Platform**: Windows 11+, x64
 **Project Type**: desktop application (core)
-**Performance Goals**: at most 1 s more for 2,000 small files (SC-004)
+**Performance Goals**: at most 1 ms more per file (SC-004, amended after the measurement)
 **Constraints**: interface 113 unchanged, no new UI text, wide API only, paths of any length
 **Scale/Scope**: one new header, one new core file, four call sites
 

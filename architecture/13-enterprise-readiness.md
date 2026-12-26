@@ -565,7 +565,10 @@ Ordered by how likely a corporate security review flags it.
    reporting on in the repository settings*); `doc/third_party.txt`
    lacks versions for md4c and the Code Viewer bundle (SQLite's was added by
    feature 532); nothing tracks CVEs of vendored code.
-3. **Mark of the Web is not propagated**: `Zone.Identifier` appears only in
+3. **Mark of the Web is not propagated** (*done by feature 554 for everything
+   unpacked or opened from an archive, always, without a policy of ours;
+   Windows' own SaveZoneInformation setting is honoured; FTP/SFTP downloads
+   and Git checkouts stay open*). As found: `Zone.Identifier` appears only in
    the stream-ignore list (`fileswn6.cpp:1898`) and a ZIP comment
    (`plugins/zip/add.cpp:1112`); no `IAttachmentExecute` / `IZoneIdentifier`;
    the 7-Zip plug-in does not use 7-Zip's zone mode. Files extracted from a

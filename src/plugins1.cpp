@@ -15,6 +15,7 @@
 #include "zip.h"
 #include "pack.h"
 #include "cache.h"
+#include "arcmark.h" // feature 554
 #include <uxtheme.h>
 #include "dialogs.h"
 
@@ -3833,6 +3834,7 @@ BOOL CPluginData::UnpackArchive(CFilesWindow* panel, const char* archiveFileName
         SetEnumPathLimit((void*)nextName, param, PluginIfaceForArchiver.GetPathLimit());
         CSalamanderForOperations sc(panel);
         CUnpackRootScope unpackRoot(targetDir); // feature 204: below it the members' own folders
+        CArchiveMarkScope mark(archiveFileName, targetDir); // feature 554: the archive's Mark of the Web
         ret = PluginIfaceForArchiver.UnpackArchive(&sc, archiveFileName, pluginData, targetDir,
                                                    archiveRoot, nextName, param);
     }
@@ -3857,6 +3859,7 @@ BOOL CPluginData::UnpackOneFile(CFilesWindow* panel, const char* archiveFileName
             return FALSE;
         CSalamanderForOperations sc(panel);
         CreateSafeWaitWindow(LoadStrU8(IDS_UNPACKINGFILEFROMARC), NULL, 2000, FALSE, MainWindow->HWindow);
+        CArchiveMarkScope mark(archiveFileName, targetDir); // feature 554: the archive's Mark of the Web
         ret = PluginIfaceForArchiver.UnpackOneFile(&sc, archiveFileName, pluginData, nameInArchive,
                                                    fileData, targetDir, newFileName, renamingNotSupported);
         DestroySafeWaitWindow();
@@ -3918,6 +3921,7 @@ BOOL CPluginData::UnpackWholeArchive(CFilesWindow* panel, const char* archiveFil
             return FALSE;
         CSalamanderForOperations sc(panel);
         CUnpackRootScope unpackRoot(targetDir); // feature 204: below it the members' own folders
+        CArchiveMarkScope mark(archiveFileName, targetDir); // feature 554: the archive's Mark of the Web
         ret = PluginIfaceForArchiver.UnpackWholeArchive(&sc, archiveFileName, mask, targetDir,
                                                         delArchiveWhenDone, archiveVolumes);
     }

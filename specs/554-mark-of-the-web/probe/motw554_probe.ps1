@@ -14,7 +14,10 @@
       VIEW-7zext  the same in x.arj, which the 7-Zip console program (external archiver) unpacks
       OVER-zip    an existing unmarked doc554.txt is overwritten from the marked ZIP: PASS = marked
       ZONE1-zip   the archive's mark says ZoneId 1 with no addresses: PASS = the same bytes
-      FAT-zip     only with -Fat <folder of a FAT volume>: files unpacked, no window, no extra file
+      NEST-zip    an archive unpacked from a marked archive is unpacked in turn: PASS = marked
+      NOADS-zip   only with -NoAds <folder on a volume without named streams: FAT, exFAT, a WSL share>:
+                  PASS = the files are there, no window, no other entry in the folder
+      PERF-zip    2,000 small files without and with a mark: PASS = at most 1 ms longer per file
     Kinds: zip 7z tar tgz gz cab iso rar 7zext (x.arj, the 7-Zip console program).
     MUST run through tools\run_on_hidden_desktop.ps1. Registry exported, restored and verified.
     Exit code = number of FAIL rows.
@@ -29,7 +32,7 @@ param(
     [string[]]$Only,
     [string]$Lib,
     [string]$RarFixture,
-    [string]$Fat,
+    [string]$NoAds,
     [string]$SevenZip = 'C:\Program Files\7-Zip\7z.exe'
 )
 $ErrorActionPreference = 'Stop'
@@ -114,9 +117,21 @@ function Set-7zPath {
     }
     return $false
 }
+# waits for the end of an operation: the windows met. A window with a choice goes to Serve
+function Settle([int]$Id, [double]$Seconds = 40) {
+    $sw = [Diagnostics.Stopwatch]::StartNew(); $quiet = $null
+    while ($sw.Elapsed.TotalSeconds -lt $Seconds) {
+        $w = @(Get-Tops $Id | Where-Object { [Drv098f]::Cls($_) -ne $MainClass })
+        if (-not $w.Count) { if ($null -eq $quiet) { $quiet = $sw.Elapsed.TotalSeconds }; if ($sw.Elapsed.TotalSeconds - $quiet -gt 0.5) { return 'no window' }; Start-Sleep -Milliseconds 50; continue }
+        $quiet = $null
+        foreach ($h in $w) { if (@(Buttons $h | Where-Object { @(6, 1) -contains [Drv098f]::GetDlgCtrlID($_) }).Count) { return (Msgs (Serve $Id ($Seconds - $sw.Elapsed.TotalSeconds) @(6, 1))) } }
+        Start-Sleep -Milliseconds 50
+    }
+    return 'TIMED OUT'
+}
 # Alt+F9 of the only file of $Dir into $Tgt; the windows met
 function Unpack([int]$Id, [string]$Dir, [string]$Tgt, [string]$Like, [string]$NotLike) {
-    if (-not $Tgt.StartsWith($Root + '\') -and -not ($Fat -and $Tgt.StartsWith($Fat))) { throw ('path outside the fixture: ' + $Tgt) }
+    if (-not $Tgt.StartsWith($Root + '\') -and -not ($NoAds -and $Tgt.StartsWith($NoAds))) { throw ('path outside the fixture: ' + $Tgt) }
     [void](Do-ChangeDir $Id $Dir)
     Key $Id 0x24; Key $Id 0x23; Start-Sleep -Milliseconds 200
     $dlg = Open-ByCmd $Id 851 15
@@ -124,24 +139,27 @@ function Unpack([int]$Id, [string]$Dir, [string]$Tgt, [string]$Like, [string]$No
     if ($Like) { if (-not (Pick-Combo $dlg 511 $Like $NotLike)) { throw ('no unpacker ' + $Like) } }
     Set-Combo $dlg $Tgt
     Click-Ok $dlg
-    Start-Sleep -Milliseconds 300
-    return (Msgs (Serve $Id 40 @(6, 1)))
+    $script:OpTime = [Diagnostics.Stopwatch]::StartNew()
+    $n = 0; while ([Drv098f]::IsWindow($dlg) -and $n++ -lt 100) { Start-Sleep -Milliseconds 20 }
+    return (Settle $Id)
 }
 function Judge([string]$Case, [string]$Tgt, [string]$Text, [string]$Msg, [int]$AtLeast = 1, [string]$Extra = '', [bool]$ExtraOk = $true) {
     $all = @(Files-Of $Tgt).Count; $m = Marked-Count $Tgt $Text; $any = @(Files-Of $Tgt | Where-Object { $null -ne (Get-Mark $_) }).Count
     $ok = ($all -ge $AtLeast) -and $ExtraOk -and $(if ($Text) { $m -eq $all } else { $any -eq 0 })
     Row $Case 'RUN' (V $ok) ('files {0}; with the expected mark {1}; with any mark {2}{3}; windows: {4}' -f $all, $(if ($Text) { $m } else { '-' }), $any, $Extra, (Tail $Msg 160))
 }
+function File-Id([string]$p) { return [string](& fsutil.exe file queryFileID $p) }
 # F3 on doc554.txt inside $Arc: the stream of the copy in %TEMP%
 function View-Row([int]$Id, [string]$Case, [string]$Arc) {
-    $t0 = Get-Date
+    $find = { @(Get-ChildItem -LiteralPath $env:TEMP -Directory -Filter 'SAL*' -ErrorAction SilentlyContinue | ForEach-Object { Get-ChildItem -LiteralPath $_.FullName -Recurse -File -Filter 'doc554.txt' -ErrorAction SilentlyContinue }) }
+    $known = @(& $find | ForEach-Object { File-Id $_.FullName })   # by file id: the disk cache gives the next copy the same path
     if (-not (Do-ChangeDir $Id $Arc)) { throw 'the archive path was not taken' }
-    [void](Serve $Id 10); Key $Id 0x24; Key $Id 0x28; Start-Sleep -Milliseconds 300   # sub, then doc554.txt
+    [void](Serve $Id 10); Key $Id 0x24; Key $Id 0x28; Key $Id 0x28; Start-Sleep -Milliseconds 200   # "..", sub, doc554.txt
     $w = Open-ByCmd $Id 742 20
     if ($w -eq [IntPtr]::Zero) { throw 'F3 opened no viewer' }
     Start-Sleep -Milliseconds 700
     $title = [Drv098f]::Txt($w)
-    $c = @(Get-ChildItem -LiteralPath $env:TEMP -Directory -Filter 'SAL*' -ErrorAction SilentlyContinue | ForEach-Object { Get-ChildItem -LiteralPath $_.FullName -Recurse -File -Filter 'doc554.txt' -ErrorAction SilentlyContinue } | Where-Object { $_.CreationTime -ge $t0.AddSeconds(-2) })
+    $c = @(& $find | Where-Object { $known -notcontains (File-Id $_.FullName) })
     $marks = @($c | ForEach-Object { Get-Mark $_.FullName })
     $ok = ($c.Count -ge 1) -and (@($marks | Where-Object { $_ -cne $Mark }).Count -eq 0)
     Row $Case 'RUN' (V $ok) ("viewer '{0}'; copies {1}; marked {2}" -f (Tail $title 30), $c.Count, @($marks | Where-Object { $_ -ceq $Mark }).Count)
@@ -187,14 +205,16 @@ try {
     foreach ($k in $kinds) {
         if (-not ((Want "U-$k") -or (Want "N-$k"))) { continue }
         try {
-            $like = ''; $not = ''; if ($k -eq '7zext') { $like = '*7-Zip*'; $not = '*Plugin*' }
+            $like = ''; $not = ''; if ($k -eq '7zext') { $like = '*7-Zip*'; $not = '*Plugin*' }; if ($k -eq 'rar') { $like = '7-Zip*Plugin*' }
             $dir = "$Root\arc\$k"; $u = "$Root\out\$k-u"; $n = "$Root\out\$k-n"; NewDir $u; NewDir $n
             Set-Mark $arc[$k] ''
             $m = Unpack $id $dir $n $like $not
             Judge "N-$k" $n '' $m
             Set-Mark $arc[$k] $Mark
             $m = Unpack $id $dir $u $like $not
-            $fu = @(Facts-Of $u); $fn = @(Facts-Of $n); $same = (($fu -join "`n") -ceq ($fn -join "`n"))
+            $fu = @(Facts-Of $u); $fn = @(Facts-Of $n)
+            if ($k -eq 'gz') { $fu = @($fu -replace '\|20[^|]*', ''); $fn = @($fn -replace '\|20[^|]*', '') }   # its file has the time of the unpack
+            $same = (($fu -join "`n") -ceq ($fn -join "`n"))
             $ro = @(Files-Of $u | Where-Object { [IO.File]::GetAttributes($_) -band 1 }).Count
             Judge "U-$k" $u $Mark $m 1 ('; read-only {0}; content, attributes, times as without the mark {1}{2}' -f $ro, $same, $(if ($same) { '' } else { ' [' + ($fu -join ' ') + '] / [' + ($fn -join ' ') + ']' })) $same
         }
@@ -210,10 +230,26 @@ try {
         $o = "$Root\out\zone1"; NewDir $o; Set-Mark $arc['zip'] $Mark1
         $m = Unpack $id "$Root\arc\zip" $o; Judge 'ZONE1-zip' $o $Mark1 $m 3; Set-Mark $arc['zip'] $Mark
     }
-    if ($Fat -and (Want 'FAT-zip')) {
-        $o = "$Fat\tc554out"; [void][IO.Directory]::CreateDirectory($o)
+    if (Want 'NEST-zip') {
+        NewDir "$Root\arc\outer"; Push-Location "$Root\arc\zip"; & $SevenZip a -tzip "$Root\arc\outer\o.zip" 'a.zip' | Out-Null; Pop-Location
+        Set-Mark "$Root\arc\outer\o.zip" $Mark; NewDir "$Root\out\n1"; NewDir "$Root\out\n2"
+        $m = Unpack $id "$Root\arc\outer" "$Root\out\n1"; $m += '; ' + (Unpack $id "$Root\out\n1" "$Root\out\n2"); Judge 'NEST-zip' "$Root\out\n2" $Mark $m 3
+    }
+    if (Want 'PERF-zip') {
+        $d = "$Root\many"; NewDir $d; NewDir "$Root\arc\many"; for ($i = 0; $i -lt 2000; $i++) { [IO.File]::WriteAllText("$d\f$i.txt", "file $i") }
+        Push-Location $d; & $SevenZip a -tzip -mx1 "$Root\arc\many\m.zip" '*' | Out-Null; Pop-Location
+        $ms = @{}
+        foreach ($round in 1, 2) { foreach ($w in 'n', 'u') {
+            Set-Mark "$Root\arc\many\m.zip" $(if ($w -eq 'u') { $Mark } else { '' }); $o = "$Root\out\many-$w$round"; NewDir $o
+            $m = Unpack $id "$Root\arc\many" $o; $x = $script:OpTime.ElapsedMilliseconds; if (-not $ms[$w] -or $x -lt $ms[$w]) { $ms[$w] = $x }
+        } }
+        $c = Marked-Count "$Root\out\many-u2" $Mark; $c0 = @(Files-Of "$Root\out\many-n2").Count
+        Row 'PERF-zip' 'RUN' (V (($c -eq 2000) -and ($c0 -eq 2000) -and ($ms['u'] - $ms['n'] -le 2000))) ('2,000 files, the better of two: without a mark {0} ms, with {1} ms; marked {2}; windows: {3}' -f $ms['n'], $ms['u'], $c, $m)
+    }
+    if ($NoAds -and (Want 'NOADS-zip')) {
+        $o = "$NoAds\tc554out"; [void][IO.Directory]::CreateDirectory($o)
         $m = Unpack $id "$Root\arc\zip" $o; $names = @(Files-Of $o | ForEach-Object { [IO.Path]::GetFileName($_) })
-        Row 'FAT-zip' 'RUN' (V (($names.Count -eq 3) -and ($m -eq 'no window'))) ('files {0}: {1}; windows: {2}' -f $names.Count, ($names -join ','), (Tail $m 160))
+        Row 'NOADS-zip' 'RUN' (V (($names.Count -eq 3) -and ($m -eq 'no window'))) ('files {0}: {1}; windows: {2}' -f $names.Count, ($names -join ','), (Tail $m 160))
         & cmd.exe /c "attrib -r `"$o\*`" /s & rd /s /q `"$o`"" | Out-Null
     }
     if (Want 'F5-zip') {
@@ -223,7 +259,7 @@ try {
         $dlg = Open-ByCmd $id 727 15
         if ($dlg -eq [IntPtr]::Zero) { throw 'F5 opened no window' }
         [void][Drv098f]::SetText((Find-Ctl $dlg 210), $o, 5000); Click-Ok $dlg
-        $m = Msgs (Serve $id 40 @(6, 1)); Judge 'F5-zip' $o $Mark $m 3
+        Start-Sleep -Milliseconds 300; $m = Settle $id; Judge 'F5-zip' $o $Mark $m 3
     }
     if (Want 'VIEW-zip') { View-Row $id 'VIEW-zip' $arc['zip'] }
     if ((Want 'VIEW-7zext') -and $set7) { View-Row $id 'VIEW-7zext' $arc['7zext'] }

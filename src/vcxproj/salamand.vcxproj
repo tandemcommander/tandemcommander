@@ -543,6 +543,8 @@
     </ClCompile>
     <ClCompile Include="..\safefile.cpp">
     </ClCompile>
+    <ClCompile Include="..\arcmark.cpp">
+    </ClCompile>
     <ClCompile Include="..\salamdr1.cpp">
     </ClCompile>
     <ClCompile Include="..\salamdr2.cpp">
@@ -909,6 +911,8 @@
     <ClInclude Include="..\pwdmngr.h">
     </ClInclude>
     <ClInclude Include="..\reglib\src\regparse.h">
+    </ClInclude>
+    <ClInclude Include="..\arcmark.h">
     </ClInclude>
     <ClInclude Include="..\regwork.h">
     </ClInclude>
