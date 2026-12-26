@@ -320,6 +320,13 @@ struct CvFindDlgData
 
 static INT_PTR CALLBACK FindDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 {
+    // feature 552: the theme was switched while the dialog is open (posted by the core, themes.cpp)
+    static const UINT themeSwitched = RegisterWindowMessageW(L"TandemCommanderThemeSwitched");
+    if (msg == themeSwitched)
+    {
+        SalamanderGeneral->ThemeApplyToDialog(hDlg);
+        return TRUE;
+    }
     // feature 049: raw dialog proc - the two-touchpoint theme pattern
     if (msg >= WM_CTLCOLORMSGBOX && msg <= WM_CTLCOLORSTATIC)
     {
@@ -374,6 +381,13 @@ static INT_PTR CALLBACK FindDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPARAM l
 
 static INT_PTR CALLBACK GotoDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 {
+    // feature 552: the theme was switched while the dialog is open (posted by the core, themes.cpp)
+    static const UINT themeSwitched = RegisterWindowMessageW(L"TandemCommanderThemeSwitched");
+    if (msg == themeSwitched)
+    {
+        SalamanderGeneral->ThemeApplyToDialog(hDlg);
+        return TRUE;
+    }
     if (msg >= WM_CTLCOLORMSGBOX && msg <= WM_CTLCOLORSTATIC)
     {
         INT_PTR brush;

@@ -304,9 +304,18 @@ static BOOL CALLBACK ThemeSyncEnumProc(HWND hWindow, LPARAM lParam)
     // of ThemeApplyToDialog needs it to give its controls the default look back
     if (dialog || GetPropA(hWindow, THEME_TITLE_PROP) != NULL)
         ThemeSetDarkTitle(hWindow, (BOOL)lParam);
-    if (dialog)
+    if (dialog && (MainWindow == NULL || hWindow != MainWindow->HWindow)) // SetThemeMode does the main window itself
     {
         PostMessageW(hWindow, ThemeSwitchedMessage(), 0, 0);
+        // the frame of a property sheet belongs to comctl32 and does not know the message: its pages do, and
+        // theme the frame with themselves (CCommonPropSheetPage, CPropSheetPage of winliblt)
+        for (HWND page = NULL; (page = FindWindowExW(hWindow, page, L"#32770", NULL)) != NULL;)
+        {
+            // Windows keeps the background of a tab page once it was painted and a check box is drawn on it, whatever
+            // colour the page answers now (light text on a light bar in Dark, measured); this makes it forget it
+            PostMessageW(page, WM_THEMECHANGED, 0, 0);
+            PostMessageW(page, ThemeSwitchedMessage(), 0, 0);
+        }
         // WM_CTLCOLOR* gives the new colours also in a dialog that does not know the message
         RedrawWindow(hWindow, NULL, NULL, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN);
     }
@@ -2770,6 +2779,7 @@ void ThemeSubclassPropSheetFrame(HWND hFrame)
 {
     if (hFrame == NULL)
         return;
+    SetPropA(hFrame, THEME_DIALOG_PROP, (HANDLE)1); // feature 552: follows a switch
     if (!IsDarkThemeActive() && GetPropA(hFrame, THEME_DARKENED_PROP) == NULL)
         return;                                                       // strict Default-theme passthrough
     SetWindowSubclass(hFrame, ThemePropSheetFrameSubclassProc, 1, 0); // idempotent

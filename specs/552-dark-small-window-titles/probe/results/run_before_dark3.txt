@@ -1,0 +1,23 @@
+   sheet: PictView Configuration
+   raw dialog: Find
+dark       switch open PASS        [#32770] 'Find': dark title 1, theme 1
+dark       switch open PASS        [CodeView - WinLib Universal Window2] 'D:\tc552\fx\sheet_31312\a.cs [C#] - Code Viewer': dark title 1, theme 1
+dark       switch open PASS        [#32770] 'PictView Configuration': dark title 1, theme 1
+dark       switch open PASS        [PICTVIEW - WinLib Universal Window2] 'D:\tc552\fx\sheet_31312\b.bmp (40 x 30 x 16777216 colors - 100%) - PictView': dark title 1, theme 1
+dark       switch open PASS        [TandemCommanderMainWindowVer01] 'T098 - sheet_31312 - Tandem Commander 0.7.0 (x64) [portable]': dark title 1, theme 1
+   picture switch_sheet_open_0: 'Find', title colour #202020
+   picture switch_sheet_open_1: 'PictView Configuration', title colour #202020
+dark       switch there FAIL        [#32770] 'Find': dark title 1, theme 0
+dark       switch there FAIL        [CodeView - WinLib Universal Window2] 'D:\tc552\fx\sheet_31312\a.cs [C#] - Code Viewer': dark title 1, theme 0
+dark       switch there FAIL        [#32770] 'PictView Configuration': dark title 1, theme 0
+dark       switch there PASS        [PICTVIEW - WinLib Universal Window2] 'D:\tc552\fx\sheet_31312\b.bmp (40 x 30 x 16777216 colors - 100%) - PictView': dark title 0, theme 0
+dark       switch there PASS        [TandemCommanderMainWindowVer01] 'T098 - sheet_31312 - Tandem Commander 0.7.0 (x64) [portable]': dark title 0, theme 0
+   picture switch_sheet_there_0: 'Find', title colour #202020
+   picture switch_sheet_there_1: 'PictView Configuration', title colour #202020
+dark       switch back PASS        [#32770] 'Find': dark title 1, theme 1
+dark       switch back PASS        [CodeView - WinLib Universal Window2] 'D:\tc552\fx\sheet_31312\a.cs [C#] - Code Viewer': dark title 1, theme 1
+dark       switch back PASS        [#32770] 'PictView Configuration': dark title 1, theme 1
+dark       switch back PASS        [PICTVIEW - WinLib Universal Window2] 'D:\tc552\fx\sheet_31312\b.bmp (40 x 30 x 16777216 colors - 100%) - PictView': dark title 1, theme 1
+dark       switch back PASS        [TandemCommanderMainWindowVer01] 'T098 - sheet_31312 - Tandem Commander 0.7.0 (x64) [portable]': dark title 1, theme 1
+   picture switch_sheet_back_0: 'Find', title colour #202020
+   picture switch_sheet_back_1: 'PictView Configuration', title colour #202020

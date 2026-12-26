@@ -8,11 +8,12 @@
     powershell -File run552.ps1 -Before D:\b\Release_x64_portable -After D:\a\Debug_x64_portable -Work D:\tc552
 #>
 param([string]$Before, [string]$After, [Parameter(Mandatory = $true)][string]$Work, [string]$Out = (Join-Path $Work 'shots'),
-      [string]$Parts = 'dark0,default0,dark1,default1,dark2,default2', [int]$Wait = 150)
+      [string]$Parts = 'dark0,default0,dark1,default1,dark2,default2,dark3,default3', [int]$Wait = 150)
 $Repo = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..\..'))
 $defs = @{ dark0 = '-Theme dark -Cases wait'; default0 = '-Theme default -Cases wait'
            dark1 = '-Theme dark -Cases save,import,exec'; default1 = '-Theme default -Cases save,import,exec'
-           dark2 = '-Theme dark -Cases switch'; default2 = '-Theme default -Cases switch' }
+           dark2 = '-Theme dark -Cases switch'; default2 = '-Theme default -Cases switch'
+           dark3 = '-Theme dark -Cases sheet'; default3 = '-Theme default -Cases sheet' }
 [void][IO.Directory]::CreateDirectory($Out)
 $big = Join-Path $Work 'fx\tree\big'
 if (-not (Test-Path $big)) { foreach ($i in 0..119) { foreach ($j in 0..129) { [void][IO.Directory]::CreateDirectory("$big\d$i\e$j") } } }

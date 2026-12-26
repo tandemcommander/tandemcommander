@@ -29,6 +29,7 @@ protected:
 
     HWND DoCreate(int left, int top, int width, int height, BOOL isTopmost)
     {
+        // title theme: ShowCenter below themes the log window before every showing
         HWND hWnd = MyCreateWindow(
             isTopmost ? WS_EX_TOPMOST : 0, //WS_EX_TOPMOST,// | WS_EX_NOACTIVATE,
             szLogWindowClass,

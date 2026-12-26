@@ -1,3 +1,7 @@
+   viewer: [#32770 'Code Viewer'] [Static id=2477] Code Viewer now opens source and configuration files. Press Alt+F3 for the built-in viewer; change the file types in Options > Configuration > Viewers. | [Button id=1] OK
+   viewer: [MDView - WinLib Universal Window2 'D:\tc552\fx\files\b.md - Markdown Viewer (100%)'] [Chrome_WidgetWin_1 id=0] mdview.invalid/doc.html?v=2 | [Chrome_RenderWidgetHostHWND id=48] Chrome Legacy Window
+   viewer: [DBVIEWER - WinLib Universal Window2 'D:\tc552\fx\files\c.dbf - Database Viewer'] 
+   viewer: [CodeView - WinLib Universal Window2 'D:\tc552\fx\files\d.txt [Plain Text] - Code Viewer'] [Static id=0]  1 lines | Ln 1, Col 1 | UTF-8 | CRLF | Plain Text | 100% | [Chrome_WidgetWin_1 id=0] Code Viewer | [Chrome_RenderWidgetHostHWND id=61] Chrome Legacy Window
 default    switch open PASS        [#32770] 'Find': dark title 0, theme 0
 default    switch open PASS        [#32770] 'Calculate Checksums': dark title 0, theme 0
 default    switch open PASS        [Zar.DM.MainWin.WC] 'DiskMap - D:\tc552\fx\files': dark title 0, theme 0
@@ -31,6 +35,6 @@ default    switch back PASS        [MDView - WinLib Universal Window2] 'D:\tc552
 default    switch back PASS        [#32770] 'Code Viewer': dark title 0, theme 0
 default    switch back PASS        [CodeView - WinLib Universal Window2] 'D:\tc552\fx\files\a.cs [C#] - Code Viewer': dark title 0, theme 0
 default    switch back PASS        [TandemCommanderMainWindowVer01] 'T098 - files - Tandem Commander 0.7.0 (x64) [portable]': dark title 0, theme 0
-   picture switch_back_0: 'Find', title colour #F5F1F8
+   picture switch_back_0: 'Find', title colour #F5F1F7
    picture switch_back_1: 'Calculate Checksums', title colour #F3F3F3
    picture switch_back_2: 'Code Viewer', title colour #F3F3F3

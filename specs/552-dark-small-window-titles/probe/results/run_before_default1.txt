@@ -1,4 +1,3 @@
-default    wait   PASS        [wait window] 'Tandem Commander': dark title at first sight 0, at the end 0, title colour #F3F3F3
 default    save   PASS        [TandemCommanderMainWindowVer01] 'T098 - start - Tandem Commander 0.7.0 (x64) [portable]': dark title at first sight 0, at the end 0
 default    save   PASS        [SalamanderSaveBits] 'Tandem Commander': dark title at first sight 0, at the end 0
 default    import FAIL        [main window] import taken: True: dark title at first sight 1, at the end 1, title colour #202020

@@ -18,6 +18,13 @@ BAD = [
     "void f()\n{\n    HWND w = CreateWindowExW(0, C, t, WS_POPUP | WS_CAPTION, 0, 0, 1, 1, p, NULL, h, NULL);\n}",
     "void f()\n{\n    HWND w = ::CreateWindowW(C, t, WS_OVERLAPPEDWINDOW, 0, 0, 1, 1, p, NULL, h, NULL);\n}",
     "void f(DWORD s)\n{\n    CreateEx(0, C, t, s, 0, 0, 1, 1, p, NULL, h, this);\n}",
+    "void f()\n{\n    HWND w = SalCreateWindowExU8(0, C, t, WS_OVERLAPPEDWINDOW, 0, 0, 1, 1, p, NULL, h, NULL);\n}",
+    "void f()\n{\n    w->Create(C, t, WS_OVERLAPPEDWINDOW, 0, 0, 1, 1, p, NULL, h, w);\n}",
+    "void f()\n{\n    if (w.CreateW(C, t, WS_OVERLAPPED, 0, 0, 1, 1, p, NULL, h, &w) == NULL)\n        return;\n}",
+    # two windows, one call; the call before the window
+    "void f()\n{\n    CreateEx(0, C, t, WS_OVERLAPPED, 0, 0, 1, 1, p, NULL, h, a);\n"
+    "    CreateEx(0, C, t, WS_OVERLAPPED, 0, 0, 1, 1, p, NULL, h, b);\n    ThemeApplyToTopLevel(b);\n}",
+    "void f()\n{\n    ThemeApplyToTopLevel(a);\n    CreateEx(0, C, t, WS_OVERLAPPED, 0, 0, 1, 1, p, NULL, h, b);\n}",
     # themed in another function
     "void g()\n{\n    ThemeApplyToTopLevel(w);\n}\n\nvoid f()\n{\n    CreateEx(0, C, t, WS_OVERLAPPED, 0, 0, 1, 1, p, NULL, h, this);\n}",
     # a comment is not a call
@@ -30,6 +37,9 @@ BAD = [
     "void f()\n{\n    // title theme: nothing is guarded here\n    int a = 5;\n}",
 ]
 GOOD = [
+    "void f()\n{\n    w = SalCreateWindowExU8(0, TOOLTIPS_CLASS, NULL, TTS_ALWAYSTIP, 0, 0, 1, 1, p, NULL, h, NULL);\n}",
+    "void f()\n{\n    if (images.Create(16, 16, ILC_MASK, 1, 0) && dlg->Create() != NULL)\n        return;\n}",
+    "void f()\n{\n    w->Create(C, t, WS_CHILD, 0, 0, 1, 1, p, NULL, h, w);\n}",
     "void f()\n{\n    CreateEx(0, C, t, WS_OVERLAPPED, 0, 0, 1, 1, p, NULL, h, this);\n    ThemeApplyToTopLevel(HWindow);\n}",
     "void f()\n{\n    CreateEx(0, C, t, WS_OVERLAPPED, 0, 0, 1, 1, p, NULL, h, this);\n"
     "    SalamanderGeneral->ThemeApplyToTopLevel(HWindow);\n}",
@@ -64,13 +74,14 @@ class Test(unittest.TestCase):
 
     def test_negative_control(self):
         """the sources of the tree without their call: the defect of the feature is found again"""
-        for rel, call in (("src/dialogs3.cpp", r"\n[^\n]*ThemeApplyToTopLevel\(HWindow\);[^\n]*"),
-                          ("src/plugins/pictview/wiawrap.cpp", r"SalamanderGeneral->ThemeApplyToDialog\(hDlg\);")):
+        for rel in ("src/dialogs3.cpp", "src/salamdr1.cpp", "src/viewer2.cpp", "src/plugins/pictview/wiawrap.cpp",
+                    "src/plugins/codeview/viewer.cpp", "src/plugins/diskmap/DiskMap/GUI.MainWindow.h",
+                    "src/plugins/diskmap/DiskMap/GUI.LogWindow.h"):
             text = cp.read_text(os.path.join(ROOT, rel))
             self.assertEqual(findings(text), [], rel)
-            old, n = re.subn(call, "", text)
-            self.assertEqual(n, 1, rel)
-            self.assertEqual(len(findings(old)), 1, rel)
+            old = re.sub(r"[^\n]*title theme:[^\n]*", "", c.THEME_RE.sub("Nothing(", text))
+            self.assertNotEqual(old, text, rel)
+            self.assertTrue(findings(old), rel)
 
     def test_scope(self):
         files = c.sources(ROOT)

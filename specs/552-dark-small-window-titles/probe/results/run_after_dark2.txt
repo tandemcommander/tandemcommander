@@ -1,3 +1,7 @@
+   viewer: [CodeView - WinLib Universal Window2 'D:\tc552\fx\files\a.cs [C#] - Code Viewer'] [Static id=0]  1 lines | Ln 1, Col 1 | UTF-8 | CRLF | C# | 100% | [Chrome_WidgetWin_1 id=0] Code Viewer | [Chrome_RenderWidgetHostHWND id=24] Chrome Legacy Window
+   viewer: [MDView - WinLib Universal Window2 'D:\tc552\fx\files\b.md - Markdown Viewer (100%)'] [Chrome_WidgetWin_1 id=0] mdview.invalid/doc.html?v=2 | [Chrome_RenderWidgetHostHWND id=48] Chrome Legacy Window
+   viewer: [DBVIEWER - WinLib Universal Window2 'D:\tc552\fx\files\c.dbf - Database Viewer'] 
+   viewer: [CodeView - WinLib Universal Window2 'D:\tc552\fx\files\d.txt [Plain Text] - Code Viewer'] [Static id=0]  1 lines | Ln 1, Col 1 | UTF-8 | CRLF | Plain Text | 100% | [Chrome_WidgetWin_1 id=0] Code Viewer | [Chrome_RenderWidgetHostHWND id=61] Chrome Legacy Window
 dark       switch open PASS        [#32770] 'Find': dark title 1, theme 1
 dark       switch open PASS        [#32770] 'Calculate Checksums': dark title 1, theme 1
 dark       switch open PASS        [Zar.DM.MainWin.WC] 'DiskMap - D:\tc552\fx\files': dark title 1, theme 1
@@ -7,7 +11,7 @@ dark       switch open PASS        [MDView - WinLib Universal Window2] 'D:\tc552
 dark       switch open PASS        [#32770] 'Code Viewer': dark title 1, theme 1
 dark       switch open PASS        [CodeView - WinLib Universal Window2] 'D:\tc552\fx\files\a.cs [C#] - Code Viewer': dark title 1, theme 1
 dark       switch open PASS        [TandemCommanderMainWindowVer01] 'T098 - files - Tandem Commander 0.7.0 (x64) [portable] ST': dark title 1, theme 1
-   picture switch_open_0: 'Find', title colour #211F22
+   picture switch_open_0: 'Find', title colour #202020
    picture switch_open_1: 'Calculate Checksums', title colour #202020
    picture switch_open_2: 'Code Viewer', title colour #202020
 dark       switch there PASS        [#32770] 'Find': dark title 0, theme 0
@@ -19,8 +23,8 @@ dark       switch there PASS        [MDView - WinLib Universal Window2] 'D:\tc55
 dark       switch there PASS        [#32770] 'Code Viewer': dark title 0, theme 0
 dark       switch there PASS        [CodeView - WinLib Universal Window2] 'D:\tc552\fx\files\a.cs [C#] - Code Viewer': dark title 0, theme 0
 dark       switch there PASS        [TandemCommanderMainWindowVer01] 'T098 - files - Tandem Commander 0.7.0 (x64) [portable] ST': dark title 0, theme 0
-   picture switch_there_0: 'Find', title colour #F4F2F4
-   picture switch_there_1: 'Calculate Checksums', title colour #F9F0F3
+   picture switch_there_0: 'Find', title colour #F3F3F3
+   picture switch_there_1: 'Calculate Checksums', title colour #F3F3F3
    picture switch_there_2: 'Code Viewer', title colour #F3F3F3
 dark       switch back PASS        [#32770] 'Find': dark title 1, theme 1
 dark       switch back PASS        [#32770] 'Calculate Checksums': dark title 1, theme 1
@@ -31,6 +35,6 @@ dark       switch back PASS        [MDView - WinLib Universal Window2] 'D:\tc552
 dark       switch back PASS        [#32770] 'Code Viewer': dark title 1, theme 1
 dark       switch back PASS        [CodeView - WinLib Universal Window2] 'D:\tc552\fx\files\a.cs [C#] - Code Viewer': dark title 1, theme 1
 dark       switch back PASS        [TandemCommanderMainWindowVer01] 'T098 - files - Tandem Commander 0.7.0 (x64) [portable] ST': dark title 1, theme 1
-   picture switch_back_0: 'Find', title colour #211F22
+   picture switch_back_0: 'Find', title colour #202020
    picture switch_back_1: 'Calculate Checksums', title colour #202020
    picture switch_back_2: 'Code Viewer', title colour #202020

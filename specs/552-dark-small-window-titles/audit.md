@@ -31,7 +31,10 @@ Callers of the wait window. Directly: `icncache.cpp`, `mainwnd2.cpp` (2), `mainw
 - **Boxes of Windows**: Open / Save, choosing a folder, colour, font, printing, network drives and their sign-in, certificate, icon, scanner choice, Recycle Bin and shell operations,
   shell Properties. Their content is light and has no documented dark mode; a dark bar alone would be the same defect reversed.
 - **Plain message boxes of Windows** used where the program's own box cannot be: before the configuration is known (wrong command line, compatibility mode, too long path of the
-  program), out of memory, a crash, a plug-in refusing an older program, a locked configuration, registry errors, a text too long for a field in a few plug-ins.
+  program), out of memory, a crash, a plug-in refusing an older program, a locked configuration, registry errors, a text too long for a field in a few plug-ins,
+  `fcremote.exe` of the File Comparator, the shell extension (`shellext/copyhook.c`, inside Explorer).
+- **The questions and dialogs a switch reaches**: dialogs of `CCommonDialog`, of winliblt, property sheets with their pages and the raw Find / Go to dialogs of both WebView2 viewers
+  answer the message of a switch; another raw dialog gets the title bar and keeps the look of its controls until it is opened again.
 - **The program's own boxes before the configuration is read** (`salamdr1.cpp`): the theme is not known yet.
 - **The splash screen** has no title bar; its border is one grey pixel (`#646464`) in both themes.
 - **Not shipped**: Automation (`abortpalette.cpp`, `guiform.cpp`) has no theming at all.

@@ -28,7 +28,7 @@ without one (3 light pixels of WS_EX_DLGMODALFRAME in both states); the splash s
 
 ## Measured after (Debug portable build of the branch)
 
-`probe/results/run_after_*.txt`: every row PASS - wait `#202020`, frame `555555 2D2D2D 2D2D2D 2D2D2D`, import right in both directions, 18 of 18 windows right after each switch.
+`probe/results/run_after_*.txt`: every row PASS - wait `#202020`, frame `555555 2D2D2D 2D2D2D 2D2D2D`, import right in both directions, 27 rows of the case `switch` and 15 of the case `sheet` right in each theme.
 Default: the pictures of the wait window and of the archiver window are identical to the pixel before and after (SC-002). Closed circle of a switch: the picture of the
 Calculate Checksums dialog after there-and-back equals the one before (Dark), in Default it differs only in the focus.
 
@@ -41,3 +41,26 @@ Calculate Checksums dialog after there-and-back equals the one before (Dark), in
 
 Not driven: the PictView progress window (needs a scanner), a change of High Contrast (a setting of the whole computer, the maintainer works on it).
 
+- `build.cmd` (Debug x64): `BUILD SUCCEEDED`; `saltests: 778877 checks, 0 failed`; `check_encoding.py --strict` TOTAL 0; `check_cp_texts`, `check_probe_captures`, `check_dark_titles` TOTAL 0.
+- `src/common/` and `src/vcxproj/` are unchanged (no rebuild of `translator.vcxproj` needed); no text of the program changed (no `.slt` refresh).
+
+## Review
+
+**Round 1** (independent agent, refute-first): the reported defect is fixed, confirmed by its own run of dark0 and dark1. Two MUST findings, both accepted:
+
+- M1 (severity 4, measured): a property sheet (PictView's configuration) opened in Default kept its light title bar after a switch to Dark, and in the other direction its frame and pages
+  kept the dark look: `ThemeSubclassPropSheetFrame` returned before the frame was marked, and neither the frame nor the pages answered the message.
+  Fixed: the frame is marked first, `ThemeSyncOpenWindows` posts the message to the pages too, `CCommonPropSheetPage` and winliblt's `CPropSheetPage` answer it. Probe case `sheet` added.
+  The pictures of that case showed one more fault: after a switch to Dark a check box of a page stood on a white bar, its text unreadable. A small test program (a sheet with one
+  check box) showed the cause: Windows keeps the background of a tab page once it was painted (`F9F9F9`); switching the tab texture off gives `F0F0F0`, only WM_THEMECHANGED to
+  the page gives the page's own colour (`2D2D2D`, and `F9F9F9` on the way back). `ThemeSyncOpenWindows` posts it to the pages first.
+  Case `sheet` before: 3 of 5 windows keep the old bar in each direction; after: all right, the pictures in both directions look the same as a sheet opened in that theme (compared by eye).
+- M2 (severity 4, measured): `check_dark_titles.py` did not know `SalCreateWindowExU8`, `CWindow::Create` and Disk Map's `MyCreateWindow`.
+  Fixed; the negative control of the test covers seven sources, the main window and Disk Map among them.
+
+SHOULD and NOTE findings:
+
+- S1 one theme call covered every window of a function: the call must now follow its window, before the next titled one is made. Fixed.
+- S2 the main window was repainted twice by a switch: fixed for the main window.
+- S3 two committed result files were of the first probe version: all results are measured again with the final code.
+- N1 the Find and Go to dialogs of the Code Viewer and the Markdown Viewer answer the message now; N2 `audit.md` names the missing boxes.

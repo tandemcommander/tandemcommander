@@ -60,6 +60,8 @@ FWinLibLTHelpCallback WinLibLTHelpCallback = NULL; // callbacku pro pripojeni na
 
 // feature 036: theme provider for dark-mode dialog support; NULL = theming off
 static CSalamanderGeneralAbstract* WinLibThemeProvider = NULL;
+// feature 552: posted by the core (themes.cpp, ThemeSyncOpenWindows) to the open dialogs after a theme switch
+static const UINT ThemeSwitchedMsg = RegisterWindowMessageW(L"TandemCommanderThemeSwitched");
 
 //
 // ****************************************************************************
@@ -736,8 +738,7 @@ CDialog::CDialogProc(HWND hwndDlg, UINT uMsg, WPARAM wParam, LPARAM lParam)
         INT_PTR ret = dlg->DialogProc(uMsg, wParam, lParam);
         // feature 552: the theme was switched while the dialog is open (sent by the core to every
         // dialog that ThemeApplyToDialog was called for); the dialog object sees the message first
-        static const UINT themeSwitched = RegisterWindowMessageW(L"TandemCommanderThemeSwitched");
-        if (uMsg == themeSwitched && WinLibThemeProvider != NULL)
+        if (uMsg == ThemeSwitchedMsg && WinLibThemeProvider != NULL)
             WinLibThemeProvider->ThemeApplyToDialog(hwndDlg);
         // feature 036: dark WM_CTLCOLOR* fallback when the dialog object left
         // the message unhandled (object handlers keep precedence, as in the core)
@@ -1020,6 +1021,13 @@ CPropSheetPage::CPropSheetPageProc(HWND hwndDlg, UINT uMsg, WPARAM wParam,
     if (dlg != NULL)
     {
         INT_PTR ret = dlg->DialogProc(uMsg, wParam, lParam);
+        // feature 552: the theme was switched while the sheet is open; the frame around the pages is
+        // comctl's and is themed from here, as in WM_INITDIALOG
+        if (uMsg == ThemeSwitchedMsg && WinLibThemeProvider != NULL)
+        {
+            WinLibThemeProvider->ThemeApplyToDialog(hwndDlg);
+            WinLibThemeProvider->ThemeSubclassPropSheetFrame(::GetParent(hwndDlg));
+        }
         // feature 036: dark WM_CTLCOLOR* fallback when the page object left
         // the message unhandled (object handlers keep precedence, as in the core)
         if (ret == FALSE && WinLibThemeProvider != NULL &&

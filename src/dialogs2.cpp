@@ -376,6 +376,13 @@ CCommonPropSheetPage::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     if (uMsg == WM_THEMECHANGED)
         ThemeApplyToDialog(HWindow);
 
+    if (uMsg == ThemeSwitchedMessage()) // feature 552: the theme was switched while the sheet is open
+    {
+        ThemeApplyToDialog(HWindow);
+        ThemeSubclassPropSheetFrame(::GetParent(HWindow));
+        return TRUE;
+    }
+
     return CPropSheetPage::DialogProc(uMsg, wParam, lParam);
 }
 

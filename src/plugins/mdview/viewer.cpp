@@ -357,6 +357,13 @@ BOOL WINAPI CPluginInterfaceForViewer::ViewFile(const char* name, int left, int 
 
 static INT_PTR CALLBACK FindDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 {
+    // feature 552: the theme was switched while the dialog is open (posted by the core, themes.cpp)
+    static const UINT themeSwitched = RegisterWindowMessageW(L"TandemCommanderThemeSwitched");
+    if (msg == themeSwitched)
+    {
+        SalamanderGeneral->ThemeApplyToDialog(hDlg);
+        return TRUE;
+    }
     // feature 049: raw dialog proc - the two-touchpoint theme pattern
     // (WM_INITDIALOG apply + WM_CTLCOLOR* fallback; the SFTP/ZIP precedent)
     if (msg >= WM_CTLCOLORMSGBOX && msg <= WM_CTLCOLORSTATIC)

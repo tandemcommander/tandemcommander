@@ -3145,6 +3145,7 @@ CSocketsThread::Body()
     hiddenWinCls.lpszClassName = SOCKETSWINDOW_CLASSNAME;
     if (RegisterClass(&hiddenWinCls) != 0)
     {
+        // title theme: a hidden window that only receives messages, never shown
         HWindow = SalCreateWindowExU8(0, SOCKETSWINDOW_CLASSNAME, "HiddenSocketsWindow", 0, CW_USEDEFAULT,
                                CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, NULL, NULL, DLLInstance, 0);
         if (HWindow != NULL)

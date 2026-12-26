@@ -6,8 +6,9 @@ r"""Dark title bar check (feature 552): no window of the program keeps a light t
 Windows draws the title bar, and draws it light unless the window asks for the dark one: ThemeApplyToTopLevel for a plain
 window, ThemeApplyToDialog for a dialog (the dialog classes CCommonDialog of the core and CDialog of winliblt call it by
 themselves). The check looks at the core and at the shipped plug-ins (the files of tools/check_cp_calls.py):
-  * a creation of a window (CreateWindow, CreateWindowEx, CreateEx) whose style can have a title bar - every style that is not
-    written there as a child or as a popup without a title - needs one of the two calls in the same function;
+  * a creation of a window (CreateWindow, CreateWindowEx, SalCreateWindowExU8, Create / CreateEx of the window classes, ...) whose
+    style can have a title bar - every style that is not written there as a child or as a popup without a title - needs one of
+    the two calls after it in the same function, before the next such window is created;
   * a dialog made with a dialog procedure of its own (DialogBoxParam, CreateDialogParam, SalDialogBoxParamU8, ...) needs one of
     them in that procedure, or in a function of the same file that it calls.
 A place that is right without it gets a mark, on its line, in its statement or in the comment before it:
@@ -29,8 +30,9 @@ import check_cp_calls as cp  # noqa: E402
 from check_plain_paths import DECL_WORDS, scope_start, split_args  # noqa: E402
 
 THEME_RE = re.compile(r"\bThemeApplyTo(?:TopLevel|Dialog)\s*\(")
-# function -> index of the style
-WINDOWS = {"CreateWindow": 2, "CreateWindowEx": 3, "CreateEx": 3}
+# function -> index of the style; 'Create' is CWindow::Create only with its ten arguments (many classes have a Create)
+WINDOWS = {"CreateWindow": 2, "CreateWindowEx": 3, "CreateEx": 3, "SalCreateWindowExU8": 3, "MyCreateWindow": 3, "Create": 2}
+CREATE_ARGS = 10
 # function -> index of the dialog procedure
 DIALOGS = {"DialogBox": 3, "DialogBoxParam": 3, "DialogBoxIndirect": 3, "DialogBoxIndirectParam": 3, "CreateDialog": 3,
            "CreateDialogParam": 3, "CreateDialogIndirect": 3, "CreateDialogIndirectParam": 3, "SalDialogBoxParamU8": 3,
@@ -45,7 +47,7 @@ CLASS_PROC = "CDialog::CDialogProc"
 MARK_RE = re.compile(r"title theme:\s*(.*?)\s*$")
 # the wrappers themselves: they hand on the caller's style or procedure
 WRAPPERS = {"src/common/winlib.cpp", "src/common/winlib.h", "src/common/saltextu8.h", "src/plugins/shared/winliblt.cpp",
-            "src/plugins/shared/winliblt.h"}
+            "src/plugins/shared/winliblt.h", "src/plugins/diskmap/DiskMap/GUI.CWindow.h"}
 # other programs of the repository, not windows of the product
 SKIP = ("src/common/dep/",)
 
@@ -62,11 +64,11 @@ def matching_brace(code, start):
     return len(code)
 
 
-def body_around(code, pos):
-    """the function around 'pos', from its head to its end"""
+def rest_of_function(code, pos):
+    """the code from 'pos' to the end of the function around it"""
     beg = scope_start(code, pos)
     brace = code.find("{", beg, pos)
-    return code[beg:pos] if brace < 0 else code[beg:matching_brace(code, brace) + 1]
+    return "" if brace < 0 else code[pos:matching_brace(code, brace) + 1]
 
 
 def body_of(code, name):
@@ -122,7 +124,7 @@ def scan(text):
         marks[i] = m.group(1)
         if len(m.group(1).split()) < 3:
             problems.append((i, "the mark needs a reason of at least three words"))
-    used, found = set(), []
+    used, found, places = set(), [], []
     for m in CALL_RE.finditer(code):
         name = m.group(1)
         before = code[:m.start()].rstrip(" \t")
@@ -135,13 +137,19 @@ def scan(text):
             continue  # a declaration
         args, end = split_args(code, m.end())
         idx = WINDOWS.get(name, DIALOGS.get(name))
-        if args is None or len(args) <= idx:
+        if args is None or len(args) <= idx or (name == "Create" and len(args) < CREATE_ARGS):
             continue
+        titled = (name in WINDOWS and can_have_title(args[idx]) and "HWND_MESSAGE" not in args and
+                  not any(a.startswith("TOOLTIPS_CLASS") for a in args))
+        places.append((m, name, before, args, end, idx, titled))
+    titled_at = [p[0].start() for p in places if p[6]]
+    for m, name, before, args, end, idx, titled in places:
         judged = None
         if name in WINDOWS:
-            if not can_have_title(args[idx]) or "HWND_MESSAGE" in args:
+            following = next((p for p in titled_at if p > m.start()), len(code))
+            if not titled:
                 judged = "no title bar"
-            elif THEME_RE.search(body_around(code, m.start())):
+            elif THEME_RE.search(rest_of_function(code, m.start())[:following - m.start()]):
                 judged = "themed here"
         else:
             proc = re.sub(r"^\(\s*(?:DLGPROC|INT_PTR)\s*\)\s*", "", args[idx]).split("::")[-1].strip("& ")

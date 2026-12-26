@@ -10,6 +10,7 @@
       save    Save Configuration (the wait window made on the main thread)
       import  the stored settings hold the other theme, the pending import (settings\import.reg) holds -Theme
       exec    Pack with an external program that takes some seconds (ping): the colours of the window's frame
+      sheet   PictView's configuration (a property sheet) and Find of the Code Viewer (a raw dialog) are open while the theme is switched
       switch  viewers (text, Code, Markdown, DB), Disk Map, Find and Checksum are open while the theme is switched, twice
 .EXAMPLE
     powershell -File titles552.ps1 -Exe D:\tc552\after\dark_portable\tandemcommander.exe -OutDir D:\tc552\shots\after -Theme dark -Cases wait,save
@@ -238,6 +239,11 @@ foreach ($case in $Cases.Split(',')) {
         $left = $StartDir; $use = $cfg
         if ($case -eq 'wait') { $left = Join-Path $Fixture 'tree' }
         if ($case -eq 'exec' -or $case -eq 'switch') { $left = Files552 }
+        if ($case -eq 'sheet') {
+            $left = Join-Path $Fixture ('sheet_' + $PID); [void][IO.Directory]::CreateDirectory($left)
+            [IO.File]::WriteAllText("$left\a.cs", "class A { int x; }`r`n")
+            $bmp = New-Object Drawing.Bitmap 40, 30; $bmp.Save("$left\b.bmp", [Drawing.Imaging.ImageFormat]::Bmp); $bmp.Dispose()
+        }
         if ($case -eq 'import') {
             [IO.File]::WriteAllText((Join-Path (Split-Path -Parent $Reg) 'import.reg'), (Edit-Key $script:Master '\\Settings\\Configuration' $cfg), $UU)
             $use = @{ 'Theme Mode' = ('dword:0000000' + [int](-not $dark)) }
@@ -309,6 +315,25 @@ foreach ($case in $Cases.Split(',')) {
                     Row $Theme 'exec' (V ($(if ($dark) { $light -eq 0 } else { $light -gt 4 }))) ('frame from the edge (left, bottom): ' + (($frame | ForEach-Object { '{0:X2}{1:X2}{2:X2}' -f $_.R, $_.G, $_.B }) -join ' '))
                 }
                 [void](Serve $id 25 @(1, 2, 6))
+            }
+            'sheet' {
+                Key $id 0x24; Key $id 0x28; Key $id 0x28
+                $v = Open-ByCmd $id 742 12; Start-Sleep -Milliseconds 800   # PictView
+                $known = Get-Tops $id; Post-Cmd $v 112; $w = Wait-NewWin $id $known 8
+                Out ('   sheet: ' + $(if ($w -eq [IntPtr]::Zero) { 'NOT DRIVEN' } else { [Drv098f]::Txt($w) }))
+                Key $id 0x24; Key $id 0x28
+                $known = Get-Tops $id; Post-Cmd $main 742; $c = Wait-NewWin $id $known 12; Start-Sleep -Milliseconds 1500
+                foreach ($h in @(Get-Tops $id)) { if ([Drv098f]::Cls($h) -like 'CodeView*') { $c = $h } elseif ([Drv098f]::Txt($h) -eq 'Code Viewer') { Click-Ok $h } }
+                Start-Sleep -Milliseconds 500
+                $known = Get-Tops $id; Post-Cmd $c 105; $f = Wait-NewWin $id $known 8
+                Out ('   raw dialog: ' + $(if ($f -eq [IntPtr]::Zero) { 'NOT DRIVEN' } else { [Drv098f]::Txt($f) }))
+                Titles-Now $id 'open' ([int]$dark); Pictures $id 'sheet_open'
+                Post-Cmd $main $(if ($dark) { 2943 } else { 2944 }); Start-Sleep -Milliseconds 3000
+                Titles-Now $id 'there' ([int](-not $dark)); Pictures $id 'sheet_there'
+                Post-Cmd $main $(if ($dark) { 2944 } else { 2943 }); Start-Sleep -Milliseconds 3000
+                Titles-Now $id 'back' ([int]$dark); Pictures $id 'sheet_back'
+                foreach ($h in @($f, $w)) { if ($h -ne [IntPtr]::Zero) { Close-Win $h } }
+                foreach ($h in @(Get-Tops $id | Where-Object { $_ -ne $main })) { Close-Win $h }
             }
             'switch' {
                 foreach ($vk in 1..4) {   # a.cs, b.md, c.dbf, d.txt (the first row is ..)
