@@ -14,6 +14,11 @@
 
 None - the item has no `## Decisions`.
 
+### Session 2026-12-26
+
+- Q: Are the files of the subset that the engine does not compile updated too? → A: yes, the whole subset is replaced, so the tree stays comparable with one published archive (autonomous run: item Expected, engine-build contract E1)
+- Q: Does the README line that names the engine's version change now or at the release? → A: now, it states a fact this feature changes (autonomous run: rule, implement skill step 8.5a)
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Archives from strangers are opened by the current engine (Priority: P1)
