@@ -7,8 +7,8 @@ area: archives
 source: analysis:2026_12_13
 who: agent
 created: 2026-12-13
-updated: 2026-12-25
-verified: -
+updated: 2026-12-26
+verified: 2026-12-26 4002c86ba
 effort: M
 feature: -
 related: [dll-search-order-hardening]
@@ -53,3 +53,4 @@ a decoder fix appears there.
 - 2026-12-13 — moved to Next
 - 2026-12-22 — related item update-vendored-zlib-sqlite-libssh2 done in feature 532
 - 2026-12-25 — sbom-and-vendored-cve-check-per-release was merged into dll-search-order-hardening
+- 2026-12-26 — verified at 4002c86ba: still 26.03 at 4002c86ba (file version of 7za.dll, 7zVersion.h); 26.04-26.06 change decoders of the compiled subset
