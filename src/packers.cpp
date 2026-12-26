@@ -10,7 +10,8 @@
 #include "pack.h"
 #include "fileswnd.h" // feature 241: the panel's window for the custom packer
 #include "salarcmig.h" // feature 084
-#include "common/sallonglimits.h" // feature 554
+#include "common/salunpackcmd.h" // feature 555 (and sallonglimits.h, 554)
+#include "salsamefile.h"
 
 // custom packers / unpackers
 const char* SALAMANDER_CPU_TITLE = "Title";
@@ -1458,6 +1459,20 @@ BOOL CUnpackerConfig::SetUnpackerTitle(int index, const char* title)
     return data->Title != NULL;
 }
 
+// feature 555: TRUE when 'archive' lies in 'folder', also under another name of the folder: the file of its name
+// there is the archive itself
+static BOOL ArchiveIsInFolder(const char* archive, const char* folder)
+{
+    const char* name = strrchr(archive, '\\');
+    CSalPathBuf path;
+    if (name == NULL || !path.Set(folder) || !path.AppendComponent(name + 1))
+        return FALSE;
+    if (SalPathEqualOrdinalCI(path.Get(), archive))
+        return TRUE;
+    CSalFileIdentity a, b;
+    return SalGetFileIdentity(archive, FALSE, &a) && SalGetFileIdentity(path.Get(), FALSE, &b) && SalFileIdMatch(a, b) == simEqual;
+}
+
 BOOL CUnpackerConfig::ExecuteUnpacker(HWND parent, CFilesWindow* panel, const char* zipFile, const char* mask,
                                       const char* targetDir, BOOL delArchiveWhenDone, CDynamicString* archiveVolumes)
 {
@@ -1483,14 +1498,38 @@ BOOL CUnpackerConfig::ExecuteUnpacker(HWND parent, CFilesWindow* panel, const ch
 
             // we must store the pointer for deallocation; it will be destroyed
             char* tmpMask2 = tmpMask;
-            // feature 554: a command that does not name our temporary folder unpacks into its working folder; that
-            // was the target itself, past the Mark of the Web and the questions about existing files, so it runs in
-            // the temporary folder. One that names it stays in the target: a working folder fits 259 units, and the
-            // temporary folder is 12 longer (7-Zip would refuse a target of 247 to 258 units)
-            BOOL namesTarget = SalUnpackCommandNamesTarget(command);
-            BOOL ret = PackUniversalUncompress(parent, command, NULL, namesTarget ? targetDir : "$(TargetPath)", !namesTarget, panel,
-                                               data->SupportLongNames, zipFile, targetDir,
-                                               NULL, PackEnumMask, &tmpMask, data->NeedANSIListFile);
+            BOOL ret;
+            if (SalUnpackCommandNamesTarget(command))
+                ret = PackUniversalUncompress(parent, command, NULL, targetDir, FALSE, panel,
+                                              data->SupportLongNames, zipFile, targetDir,
+                                              NULL, PackEnumMask, &tmpMask, data->NeedANSIListFile);
+            else
+            {
+                // feature 554: a command that does not name our temporary folder unpacks into its working folder; that
+                // was the target itself, past the Mark of the Web and the questions about existing files, so it
+                // unpacks into the temporary folder. Feature 555: nothing that worked in the target may be lost by it
+                BOOL bareName = SalUnpackCommandHasBareName(command);
+                BOOL besideArchive = bareName && ArchiveIsInFolder(zipFile, targetDir);
+                // 7-Zip runs in the target as before and is told the temporary folder: a working folder fits 259
+                // units and the temporary folder is longer than the target. Any other program runs in it, and the
+                // bare name of the archive leads one folder up
+                BOOL inTarget = SalExternalArchiverUidOfCommand(command) == SAL_EXTARC_UID_7ZIP && (!bareName || besideArchive);
+                BOOL changed = TRUE;
+                char* run = inTarget ? SalUnpackCommand7ZipIntoTarget(command, &changed)
+                                     : (besideArchive ? SalUnpackCommandFromSubfolder(command) : DupStr(command));
+                if (run == NULL)
+                {
+                    TRACE_E(LOW_MEMORY);
+                    ret = FALSE;
+                }
+                else
+                {
+                    ret = PackUniversalUncompress(parent, run, NULL, inTarget ? targetDir : "$(TargetPath)", !inTarget, panel,
+                                                  data->SupportLongNames, zipFile, targetDir,
+                                                  NULL, PackEnumMask, &tmpMask, data->NeedANSIListFile, FALSE, command);
+                    free(run);
+                }
+            }
             free(tmpMask2);
             free(command);
             return ret;

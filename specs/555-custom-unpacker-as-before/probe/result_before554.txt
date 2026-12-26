@@ -1,0 +1,123 @@
+motw554_probe (feature 554) before554
+Program : D:\tc555\bb\tandemcommander\Debug_x64\tandemcommander.exe
+
+archives: zip 7z tar tgz gz cab iso rar 7zext cwd (0 s)
+N-cwd      RUN    PASS        files 3; with the expected mark -; with any mark 0; windows: no window
+U-cwd      RUN    FAIL        files 3; with the expected mark 0; with any mark 0; read-only 0; content, attributes, times as without the mark True; windows: no window
+OVER-cwd   RUN    FAIL        files 3; with the expected mark 0; with any mark 0; doc554.txt = DOC554; asked False; folders sub; windows: no window
+ERR-cwd    RUN    FAIL        files 3; with the expected mark 0; with any mark 0; doc554.txt = DOC554; error True; asked False; folders sub; windows: [#32770 'Packer Error'] [Static id=2477] External program "C:\WINDOWS\System32\cmd.exe" has returned an error: Exit code 1. | [Button id=1] OK
+X-full-empty RUN    FAIL        files 3; marked 0; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-full-same RUN    FAIL        files 3; marked 0; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-full-other RUN    FAIL        files 3; marked 0; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-full-plain RUN    PASS        files 3; marked 0; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-full-old RUN    FAIL        files 1 [doc554.txt]; marked 0; temporary folders 0; archive kept True; asked False; error True; windows: ...id=2477] External program "C:\WINDOWS\System32\tar.exe" has returned an error: Exit code 1. | [Button id=1] OK
+X-file-empty RUN    FAIL        files 3; marked 0; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-file-same RUN    FAIL        files 3; marked 0; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-file-other RUN    PASS        files 0; marked 0; temporary folders 0; archive kept True; asked False; error True; windows: ...id=2477] External program "C:\WINDOWS\System32\tar.exe" has returned an error: Exit code 1. | [Button id=1] OK
+X-file-plain RUN    PASS        files 3; marked 0; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-file-old RUN    FAIL        files 1 [doc554.txt]; marked 0; temporary folders 0; archive kept True; asked False; error True; windows: ...id=2477] External program "C:\WINDOWS\System32\tar.exe" has returned an error: Exit code 1. | [Button id=1] OK
+X-case-empty RUN    FAIL        files 3; marked 0; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-case-same RUN    FAIL        files 3; marked 0; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-case-other RUN    PASS        files 0; marked 0; temporary folders 0; archive kept True; asked False; error True; windows: ...id=2477] External program "C:\WINDOWS\System32\tar.exe" has returned an error: Exit code 1. | [Button id=1] OK
+X-case-plain RUN    PASS        files 3; marked 0; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-case-old RUN    FAIL        files 1 [doc554.txt]; marked 0; temporary folders 0; archive kept True; asked False; error True; windows: ...id=2477] External program "C:\WINDOWS\System32\tar.exe" has returned an error: Exit code 1. | [Button id=1] OK
+X-dot-empty RUN    FAIL        files 3; marked 0; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-dot-same RUN    FAIL        files 3; marked 0; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-dot-other RUN    PASS        files 0; marked 0; temporary folders 0; archive kept True; asked False; error True; windows: ...id=2477] External program "C:\WINDOWS\System32\tar.exe" has returned an error: Exit code 1. | [Button id=1] OK
+X-dot-plain RUN    PASS        files 3; marked 0; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-dot-old  RUN    FAIL        files 1 [doc554.txt]; marked 0; temporary folders 0; archive kept True; asked False; error True; windows: ...id=2477] External program "C:\WINDOWS\System32\tar.exe" has returned an error: Exit code 1. | [Button id=1] OK
+X-path-empty RUN    FAIL        files 3; marked 0; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-path-same RUN    FAIL        files 3; marked 0; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-path-other RUN    FAIL        files 3; marked 0; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-path-plain RUN    PASS        files 3; marked 0; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-path-old RUN    FAIL        files 1 [doc554.txt]; marked 0; temporary folders 0; archive kept True; asked False; error True; windows: ...id=2477] External program "C:\WINDOWS\System32\tar.exe" has returned an error: Exit code 1. | [Button id=1] OK
+X-dosfull-empty RUN    FAIL        files 3; marked 0; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-dosfull-same RUN    FAIL        files 3; marked 0; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-dosfull-other RUN    FAIL        files 3; marked 0; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-dosfull-plain RUN    PASS        files 3; marked 0; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-dosfull-old RUN    FAIL        files 1 [doc554.txt]; marked 0; temporary folders 0; archive kept True; asked False; error True; windows: ...id=2477] External program "C:\WINDOWS\System32\tar.exe" has returned an error: Exit code 1. | [Button id=1] OK
+X-dosfile-empty RUN    FAIL        files 3; marked 0; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-dosfile-same RUN    FAIL        files 3; marked 0; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-dosfile-other RUN    PASS        files 0; marked 0; temporary folders 0; archive kept True; asked False; error True; windows: ...id=2477] External program "C:\WINDOWS\System32\tar.exe" has returned an error: Exit code 1. | [Button id=1] OK
+X-dosfile-plain RUN    PASS        files 3; marked 0; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-dosfile-old RUN    FAIL        files 1 [doc554.txt]; marked 0; temporary folders 0; archive kept True; asked False; error True; windows: ...id=2477] External program "C:\WINDOWS\System32\tar.exe" has returned an error: Exit code 1. | [Button id=1] OK
+X-list-empty RUN    FAIL        files 3; marked 0; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-list-same RUN    FAIL        files 3; marked 0; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-list-other RUN    PASS        files 0; marked 0; temporary folders 0; archive kept True; asked False; error True; windows: ...id=2477] External program "C:\WINDOWS\System32\tar.exe" has returned an error: Exit code 1. | [Button id=1] OK
+X-list-plain RUN    PASS        files 3; marked 0; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-list-old RUN    FAIL        files 1 [doc554.txt]; marked 0; temporary folders 0; archive kept True; asked False; error True; windows: ...id=2477] External program "C:\WINDOWS\System32\tar.exe" has returned an error: Exit code 1. | [Button id=1] OK
+X-target-empty RUN    FAIL        files 3; marked 0; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-target-same RUN    FAIL        files 3; marked 0; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-target-other RUN    PASS        files 0; marked 0; temporary folders 0; archive kept True; asked False; error True; windows: ...id=2477] External program "C:\WINDOWS\System32\tar.exe" has returned an error: Exit code 1. | [Button id=1] OK
+X-target-plain RUN    PASS        files 3; marked 0; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-target-old RUN    FAIL        files 1 [doc554.txt]; marked 0; temporary folders 0; archive kept True; asked False; error True; windows: ...id=2477] External program "C:\WINDOWS\System32\tar.exe" has returned an error: Exit code 1. | [Button id=1] OK
+X-batch-empty RUN    FAIL        files 3; marked 0; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-batch-same RUN    FAIL        files 3; marked 0; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-batch-other RUN    PASS        files 0; marked 0; temporary folders 0; archive kept True; asked False; error True; windows: ...id=2477] External program "C:\WINDOWS\System32\cmd.exe" has returned an error: Exit code 7. | [Button id=1] OK
+X-batch-plain RUN    PASS        files 3; marked 0; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-batch-old RUN    FAIL        files 1 [doc554.txt]; marked 0; temporary folders 0; archive kept True; asked False; error True; windows: ...id=2477] External program "C:\WINDOWS\System32\cmd.exe" has returned an error: Exit code 1. | [Button id=1] OK
+X-err-empty RUN    FAIL        files 3; marked 0; temporary folders 0; archive kept True; asked False; error True; windows: ...id=2477] External program "C:\WINDOWS\System32\cmd.exe" has returned an error: Exit code 1. | [Button id=1] OK
+X-err-same RUN    FAIL        files 3; marked 0; temporary folders 0; archive kept True; asked False; error True; windows: ...id=2477] External program "C:\WINDOWS\System32\cmd.exe" has returned an error: Exit code 1. | [Button id=1] OK
+X-err-other RUN    PASS        files 0; marked 0; temporary folders 0; archive kept True; asked False; error True; windows: ...id=2477] External program "C:\WINDOWS\System32\cmd.exe" has returned an error: Exit code 1. | [Button id=1] OK
+X-err-plain RUN    PASS        files 3; marked 0; temporary folders 0; archive kept True; asked False; error True; windows: ...id=2477] External program "C:\WINDOWS\System32\cmd.exe" has returned an error: Exit code 1. | [Button id=1] OK
+X-err-old  RUN    FAIL        files 1 [doc554.txt]; marked 0; temporary folders 0; archive kept True; asked False; error True; windows: ...id=2477] External program "C:\WINDOWS\System32\cmd.exe" has returned an error: Exit code 1. | [Button id=1] OK
+X-hang-empty RUN    FAIL        files 3; marked 0; temporary folders 0; archive kept True; asked False; error False; windows: cancelled; no window
+X-hang-same RUN    FAIL        files 3; marked 0; temporary folders 0; archive kept True; asked False; error False; windows: cancelled; no window
+X-hang-other RUN    FAIL        files 0; marked 0; temporary folders 0; archive kept True; asked False; error False; windows: cancelled; no window
+X-hang-plain RUN    PASS        files 3; marked 0; temporary folders 0; archive kept True; asked False; error False; windows: cancelled; no window
+X-hang-old RUN    FAIL        files 1 [doc554.txt]; marked 0; temporary folders 0; archive kept True; asked False; error False; windows: cancelled; no window
+X-bash-empty RUN    FAIL        files 3; marked 0; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-bash-same RUN    FAIL        files 3; marked 0; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-bash-other RUN    PASS        files 0; marked 0; temporary folders 0; archive kept True; asked False; error True; windows: ... Error'] [Static id=2477] External program "C:\Program" has returned an error: Exit code 1. | [Button id=1] OK
+X-bash-plain RUN    PASS        files 3; marked 0; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-bash-old RUN    FAIL        files 1 [doc554.txt]; marked 0; temporary folders 0; archive kept True; asked False; error True; windows: ... Error'] [Static id=2477] External program "C:\Program" has returned an error: Exit code 1. | [Button id=1] OK
+X-wsl-empty RUN    FAIL        files 0 []; marked 0; temporary folders 0; archive kept True; asked False; error True; windows: ...id=2477] External program "C:\WINDOWS\System32\wsl.exe" has returned an error: Exit code 2. | [Button id=1] OK
+X-wsl-same RUN    FAIL        files 0 []; marked 0; temporary folders 0; archive kept True; asked False; error True; windows: ...id=2477] External program "C:\WINDOWS\System32\wsl.exe" has returned an error: Exit code 2. | [Button id=1] OK
+X-wsl-other RUN    PASS        files 0; marked 0; temporary folders 0; archive kept True; asked False; error True; windows: ...id=2477] External program "C:\WINDOWS\System32\wsl.exe" has returned an error: Exit code 2. | [Button id=1] OK
+X-wsl-plain RUN    FAIL        files 0 []; marked 0; temporary folders 0; archive kept True; asked False; error True; windows: ...id=2477] External program "C:\WINDOWS\System32\wsl.exe" has returned an error: Exit code 2. | [Button id=1] OK
+X-wsl-old  RUN    FAIL        files 1 [doc554.txt]; marked 0; temporary folders 0; archive kept True; asked False; error True; windows: ...id=2477] External program "C:\WINDOWS\System32\wsl.exe" has returned an error: Exit code 2. | [Button id=1] OK
+X-python-empty RUN    FAIL        files 3; marked 0; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-python-same RUN    FAIL        files 3; marked 0; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-python-other RUN    PASS        files 0; marked 0; temporary folders 0; archive kept True; asked False; error True; windows: ... Error'] [Static id=2477] External program "C:\Program" has returned an error: Exit code 1. | [Button id=1] OK
+X-python-plain RUN    PASS        files 3; marked 0; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-python-old RUN    FAIL        files 1 [doc554.txt]; marked 0; temporary folders 0; archive kept True; asked False; error True; windows: ... Error'] [Static id=2477] External program "C:\Program" has returned an error: Exit code 1. | [Button id=1] OK
+X-7zpath-empty RUN    FAIL        files 3; marked 0; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-7zpath-same RUN    FAIL        files 3; marked 0; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-7zpath-other RUN    PASS        files 0; marked 0; temporary folders 0; archive kept True; asked False; error True; windows: ... Error'] [Static id=2477] External program "C:\Program" has returned an error: Exit code 2. | [Button id=1] OK
+X-7zpath-plain RUN    PASS        files 3; marked 0; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-7zpath-old RUN    FAIL        files 1 [doc554.txt]; marked 0; temporary folders 0; archive kept True; asked False; error True; windows: ... Error'] [Static id=2477] External program "C:\Program" has returned an error: Exit code 2. | [Button id=1] OK
+X-7zv-empty RUN    FAIL        files 3; marked 0; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-7zv-same RUN    FAIL        files 3; marked 0; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-7zv-other RUN    PASS        files 0; marked 0; temporary folders 0; archive kept True; asked False; error True; windows: ...=2477] External program "C:\Program Files\7-Zip\7z.exe" has returned an error: Exit code 2. | [Button id=1] OK
+X-7zv-plain RUN    PASS        files 3; marked 0; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-7zv-old  RUN    FAIL        files 1 [doc554.txt]; marked 0; temporary folders 0; archive kept True; asked False; error True; windows: ...=2477] External program "C:\Program Files\7-Zip\7z.exe" has returned an error: Exit code 2. | [Button id=1] OK
+X-7zvfull-empty RUN    FAIL        files 3; marked 0; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-7zvfull-same RUN    FAIL        files 3; marked 0; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-7zvfull-other RUN    FAIL        files 3; marked 0; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-7zvfull-plain RUN    PASS        files 3; marked 0; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-7zvfull-old RUN    FAIL        files 1 [doc554.txt]; marked 0; temporary folders 0; archive kept True; asked False; error True; windows: ...=2477] External program "C:\Program Files\7-Zip\7z.exe" has returned an error: Exit code 2. | [Button id=1] OK
+X-7zvuni-empty RUN    FAIL        files 3; marked 0; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-7zvuni-same RUN    FAIL        files 3; marked 0; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-7zvuni-other RUN    PASS        files 0; marked 0; temporary folders 0; archive kept True; asked False; error True; windows: ...=2477] External program "C:\Program Files\7-Zip\7z.exe" has returned an error: Exit code 2. | [Button id=1] OK
+X-7zvuni-plain RUN    PASS        files 3; marked 0; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-7zvuni-old RUN    FAIL        files 1 [doc554.txt]; marked 0; temporary folders 0; archive kept True; asked False; error True; windows: ...=2477] External program "C:\Program Files\7-Zip\7z.exe" has returned an error: Exit code 2. | [Button id=1] OK
+X-7zvsub-empty RUN    FAIL        files 3; marked 0; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-7zvsub-same RUN    FAIL        files 3; marked 0; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-7zvsub-other RUN    PASS        files 0; marked 0; temporary folders 0; archive kept True; asked False; error True; windows: ...=2477] External program "C:\Program Files\7-Zip\7z.exe" has returned an error: Exit code 2. | [Button id=1] OK
+X-7zvsub-plain RUN    PASS        files 3; marked 0; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-7zvsub-old RUN    FAIL        files 1 [doc554.txt]; marked 0; temporary folders 0; archive kept True; asked False; error True; windows: ...=2477] External program "C:\Program Files\7-Zip\7z.exe" has returned an error: Exit code 2. | [Button id=1] OK
+X-7zvdir-empty RUN    FAIL        files 3; marked 0; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-7zvdir-same RUN    FAIL        files 3; marked 0; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-7zvdir-other RUN    PASS        files 0; marked 0; temporary folders 0; archive kept True; asked False; error True; windows: ...=2477] External program "C:\Program Files\7-Zip\7z.exe" has returned an error: Exit code 2. | [Button id=1] OK
+X-7zvdir-plain RUN    PASS        files 3; marked 0; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-7zvdir-old RUN    FAIL        files 1 [doc554.txt]; marked 0; temporary folders 0; archive kept True; asked False; error True; windows: ...=2477] External program "C:\Program Files\7-Zip\7z.exe" has returned an error: Exit code 2. | [Button id=1] OK
+LONG-7zext RUN    FAIL        files 3; with the expected mark 0; with any mark 0; target of 250 characters; windows: no window
+LONG-cwd   RUN    FAIL        files 0; with the expected mark 0; with any mark 0; target of 250 characters; windows: [#32770 'Packer Error'] [Static id=2477] The path specified is too long. | [Button id=1] OK
+LONG-7zv250 RUN    FAIL        files 3; with the expected mark 0; with any mark 0; target of 250 characters; windows: no window
+LONG-7zv258 RUN    FAIL        files 3; with the expected mark 0; with any mark 0; target of 258 characters; windows: no window
+LONG-7zvf  RUN    FAIL        files 3; with the expected mark 0; with any mark 0; target of 257 characters; windows: no window
+LONG-7zvs  RUN    FAIL        files 3; with the expected mark 0; with any mark 0; target of 257 characters; windows: no window
+LIFE       END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+Registry: restored; identical=True; SHA-256 before 822A505AC1D4A475C14FEBF86BE7F71B47C52ADCD341557647E83DC951015879 / after 822A505AC1D4A475C14FEBF86BE7F71B47C52ADCD341557647E83DC951015879
+
+Rows: PASS 38, FAIL 78; 436 s; fixture removed: True; registry restored+identical: True

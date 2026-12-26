@@ -119,6 +119,7 @@
 #include "salcpiolink.h"      // feature 310
 #include "salunpackdefault.h" // feature 315
 #include "salzonemark.h"      // feature 554
+#include "salunpackcmd.h"     // feature 555
 #include "salpackname.h"      // feature 317
 #include "sallistingname.h"   // feature 321
 #include "salhfscatalog.h"    // feature 322
@@ -35003,6 +35004,72 @@ static void UseLongTempPath535()
 }
 
 // feature 554: the Mark of the Web of an archive on the files unpacked from it (salzonemark.h)
+// feature 555: the text of an unpack command that does not name its target
+static void TestUnpackCommand555()
+{
+    auto from = [](const char* command, const char* expected)
+    {
+        char* s = SalUnpackCommandFromSubfolder(command);
+        BOOL ok = s != NULL && strcmp(s, expected) == 0;
+        if (!ok)
+            printf("  %s\n  -> %s\n", command, s);
+        free(s);
+        return ok;
+    };
+    // the name of the archive is an argument of its own
+    CHECK(from("tar.exe -xf \"$(ArchiveFileName)\"", "tar.exe -xf \"../$(ArchiveFileName)\""));
+    CHECK(from("tar.exe -xf $(archivedosfilename)", "tar.exe -xf ../$(archivedosfilename)"));
+    CHECK(from("a x $(ArchiveFileName:20) -y", "a x ../$(ArchiveFileName:20) -y"));
+    CHECK(from("a -i$(ArchiveFileName)", "a -i../$(ArchiveFileName)") && from("a \"/x$(ArchiveFileName)\"", "a \"/x../$(ArchiveFileName)\""));
+    CHECK(from("a --file=$(ArchiveFileName)", "a --file=../$(ArchiveFileName)") && from("a --file:$(ArchiveFileName)", "a --file:../$(ArchiveFileName)"));
+    CHECK(from("a \"$(ArchiveFileName)\" \"$(ArchiveFileName)\"", "a \"../$(ArchiveFileName)\" \"../$(ArchiveFileName)\""));
+    CHECK(from("python.exe -c \"z.ZipFile('$(ArchiveFileName)')\"", "python.exe -c \"z.ZipFile('../$(ArchiveFileName)')\""));
+    CHECK(from("$(ArchiveFileName) -x", "../$(ArchiveFileName) -x")); // a self-extracting archive
+    // after ".\": with the user's separator
+    CHECK(from("a \".\\$(ArchiveFileName)\"", "a \".\\..\\$(ArchiveFileName)\"") && from("a ./$(ArchiveFileName)", "a ./../$(ArchiveFileName)"));
+    CHECK(from("a -f..\\.\\$(ArchiveFileName)", "a -f..\\.\\..\\$(ArchiveFileName)"));
+    // it continues a path, or is a part of another name
+    CHECK(from("a \"$(ArchivePath)$(ArchiveFileName)\"", "a \"$(ArchivePath)$(ArchiveFileName)\""));
+    CHECK(from("a $[TEMP]\\$(ArchiveFileName) $[X]$(ArchiveFileName)", "a $[TEMP]\\$(ArchiveFileName) $[X]$(ArchiveFileName)"));
+    CHECK(from("a C:\\x\\$(ArchiveFileName) sub/$(ArchiveFileName)", "a C:\\x\\$(ArchiveFileName) sub/$(ArchiveFileName)"));
+    CHECK(from("a -o\"$(ArchiveFileName)_dir\" $(ArchiveFileName).log", "a -o\"$(ArchiveFileName)_dir\" $(ArchiveFileName).log"));
+    CHECK(from("a my_$(ArchiveFileName) ..$(ArchiveFileName) x.\\$(ArchiveFileName) ...\\$(ArchiveFileName)",
+               "a my_$(ArchiveFileName) ..$(ArchiveFileName) x.\\$(ArchiveFileName) ...\\$(ArchiveFileName)"));
+    CHECK(from("a \"$(ArchiveFullName)\" $$(ArchiveFileName) $(ArchiveFileName", "a \"$(ArchiveFullName)\" $$(ArchiveFileName) $(ArchiveFileName"));
+    CHECK(from("", "") && from("a $$$(ArchiveFileName) $", "a $$$(ArchiveFileName) $"));
+    // the separator
+    CHECK(from("cmd /c x.cmd \"$(ArchiveFileName)\"", "cmd /c x.cmd \"..\\$(ArchiveFileName)\""));
+    CHECK(from("\"C:\\my dir\\CMD.EXE\" /c type $(ArchiveFileName)", "\"C:\\my dir\\CMD.EXE\" /c type ..\\$(ArchiveFileName)"));
+    CHECK(from("C:\\t\\un.bat $(ArchiveFileName)", "C:\\t\\un.bat ..\\$(ArchiveFileName)") && from("$[ComSpec] /c x $(ArchiveFileName)", "$[ComSpec] /c x ..\\$(ArchiveFileName)"));
+    CHECK(from("cmd /c wsl tar -xf $(ArchiveFileName)", "cmd /c wsl tar -xf ../$(ArchiveFileName)") && from("xcmd $(ArchiveFileName)", "xcmd ../$(ArchiveFileName)"));
+    CHECK(from("$(Rar32bitExecutable) x $(ArchiveFileName)", "$(Rar32bitExecutable) x ..\\$(ArchiveFileName)"));
+
+    CHECK(SalUnpackCommandHasBareName("x $(ArchiveFileName)") && SalUnpackCommandHasBareName("$(ARCHIVEDOSFILENAME:3)"));
+    CHECK(!SalUnpackCommandHasBareName("$(ArchiveFullName) $(ArchiveDOSFullName) $(ArchivePath)") && !SalUnpackCommandHasBareName("$$(ArchiveFileName)"));
+
+    auto into = [](const char* command, const char* expected)
+    {
+        BOOL changed = FALSE;
+        char* s = SalUnpackCommand7ZipIntoTarget(command, &changed);
+        BOOL ok = s != NULL && strcmp(s, expected != NULL ? expected : command) == 0 && changed == (expected != NULL);
+        if (!ok)
+            printf("  %s\n  -> %s (%d)\n", command, s, changed);
+        free(s);
+        return ok;
+    };
+#define P555 "$(SevenZipExecutable)"
+    CHECK(into(P555 " x -y \"$(ArchiveFileName)\"", P555 " -o\"$(TargetPath)\" x -y \"$(ArchiveFileName)\""));
+    CHECK(into("\"" P555 "\" x a.7z", "\"" P555 "\" -o\"$(TargetPath)\" x a.7z") && into(P555, P555 " -o\"$(TargetPath)\""));
+    CHECK(into(P555 " x a.7z -osub -y", P555 " x a.7z -o\"$(TargetPath)\\sub\" -y"));
+    CHECK(into(P555 " x a.7z -o\"my sub\\\\\" -y", P555 " x a.7z -o\"$(TargetPath)\\my sub\" -y") && into(P555 " x \"-Oa b\" z", P555 " x -o\"$(TargetPath)\\a b\" z"));
+    CHECK(into(P555 " x a.7z -o\"$(ArchiveFileName)_dir\"", P555 " x a.7z -o\"$(TargetPath)\\$(ArchiveFileName)_dir\"") && into(P555 " x a -o*", P555 " x a -o\"$(TargetPath)\\*\""));
+    CHECK(into(P555 " x -- -oname", P555 " -o\"$(TargetPath)\" x -- -oname") && into(P555 " x a -o", P555 " -o\"$(TargetPath)\" x a -o"));
+    // a folder of its own that is elsewhere: untouched
+    CHECK(into(P555 " x a -oC:\\x", NULL) && into(P555 " x a -o\"$(ArchivePath)x\"", NULL) && into(P555 " x a -o\\\\s\\x", NULL));
+    CHECK(into(P555 " x a -o..", NULL) && into(P555 " x a -osub\\..\\..\\x", NULL) && into(P555 " x a -o$[TEMP]\\x", NULL));
+#undef P555
+}
+
 static void TestZoneMark554()
 {
     // --- the rules ---
@@ -35592,6 +35659,7 @@ int main(int argc, char** argv)
     RunTests544();
     TestImageBuf537();
     TestZoneMark554();
+    TestUnpackCommand555();
 
     printf("saltests: %d checks, %d failed\n", g_checks, g_failures);
     return g_failures;

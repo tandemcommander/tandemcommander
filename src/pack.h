@@ -823,7 +823,12 @@ BOOL PackUniversalUncompress(HWND parent, const char* command, TPackErrorTable* 
                              const BOOL supportLongNames, const char* archiveFileName,
                              const char* targetDir, const char* archiveRoot,
                              SalEnumSelection nextName, void* param, BOOL needANSIListFile,
-                             BOOL ownCommand = FALSE); // feature 524: TRUE = the program's own command (every path absolute)
+                             BOOL ownCommand = FALSE, // feature 524: TRUE = the program's own command (every path absolute)
+                             const char* userCommand = NULL);
+// 'userCommand' (feature 555): not NULL for a custom unpacker's command that did not name its target - the command as
+// the user wrote it, 'command' is what it was changed to (salunpackcmd.h). Before feature 554 it unpacked straight into the
+// target, so its temporary folder has the shortest name and what it had unpacked before an error code or
+// Cancel is moved to the target as well; the result is then FALSE
 
 // extract a single file from the archive (for viewer)
 BOOL PackUnpackOneFile(CFilesWindow* panel, const char* archiveFileName,
