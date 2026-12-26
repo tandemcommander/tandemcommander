@@ -49,7 +49,14 @@ inline int SalZoneOfValidText(const char* text, size_t size)
             end++;
         const char* s = text + i;
         size_t len = end - i;
-        if (len > 0 && (s[0] == '[' || s[0] == ' ' || s[0] == '\t' || len > 9 && _strnicmp(s, "AppZoneId", 9) == 0))
+        for (size_t j = 0; j < len; j++)
+        {
+            if ((unsigned char)s[j] < ' ') // Windows skips some of these before a name or a section
+                return -1;
+        }
+        if (len > 0 && !(s[0] >= 'A' && s[0] <= 'Z' || s[0] >= 'a' && s[0] <= 'z')) // another section, a comment, a space before the name
+            return -1;
+        if (len > 9 && _strnicmp(s, "AppZoneId", 9) == 0)
             return -1;
         if (len >= 6 && _strnicmp(s, "ZoneId", 6) == 0)
         {
@@ -213,7 +220,12 @@ private:
         Ov.hEvent = Io;
         if (Extended) // with the file numbers
         {
-            if (ReadDirectoryChangesExW(Folder, Buffer.data(), size, TRUE, what, NULL, &Ov, NULL, ReadDirectoryNotifyExtendedInformation))
+            // taken by its name: the headers have it only for Windows 10 1709 and newer, the program is compiled for an older one
+            typedef BOOL(WINAPI * FReadChangesEx)(HANDLE, LPVOID, DWORD, BOOL, DWORD, LPDWORD, LPOVERLAPPED, LPOVERLAPPED_COMPLETION_ROUTINE, int);
+            static const FReadChangesEx readChangesEx =
+                (FReadChangesEx)(void*)GetProcAddress(GetModuleHandleW(L"kernel32.dll"), "ReadDirectoryChangesExW");
+            const int extendedInformation = 2; // ReadDirectoryNotifyExtendedInformation
+            if (readChangesEx != NULL && readChangesEx(Folder, Buffer.data(), size, TRUE, what, NULL, &Ov, NULL, extendedInformation))
                 return true;
             if (!first)
                 return false;
@@ -235,8 +247,7 @@ private:
             DWORD size;
             if (!GetOverlappedResult(Folder, &Ov, &size, TRUE))
             {
-                if (GetLastError() != ERROR_OPERATION_ABORTED)
-                    Lost = true; // ERROR_NOTIFY_ENUM_DIR: the changes did not fit
+                Lost = true; // ERROR_NOTIFY_ENUM_DIR: the changes did not fit; ERROR_OPERATION_ABORTED: StopThread, or somebody else
                 break;
             }
             if (size == 0 || !Store()) // 0: the changes did not fit
@@ -279,20 +290,36 @@ private:
                     break;
 
                 case FILE_ACTION_REMOVED:
-                case FILE_ACTION_RENAMED_OLD_NAME:
-                    Take(name);
+                    Take(name, id);
                     MovedID = id;
                     Moved = true;
                     break;
 
-                case FILE_ACTION_ADDED:
+                case FILE_ACTION_RENAMED_OLD_NAME:
+                {
+                    // a change of letter case only is reported as removed, old name, new name: what was known was taken with the first
+                    auto gone = Gone.find(id);
+                    if (gone == Gone.end() || gone->second.Name != name)
+                        Take(name, id);
+                    Moved = false;
+                    break;
+                }
+
                 case FILE_ACTION_RENAMED_NEW_NAME:
+                    Put(name, id);
+                    Moved = false;
+                    break;
+
+                case FILE_ACTION_ADDED:
                     // a move to another folder is reported as removed and added, one right after the other; without the
                     // file number that is taken for a new entry
-                    if (Moved && (info->Action == FILE_ACTION_RENAMED_NEW_NAME || id != 0 && id == MovedID))
-                        Put(name);
+                    if (Moved && id != 0 && id == MovedID)
+                        Put(name, id);
                     else
+                    {
+                        Gone.erase(id);
                         Changes[name] = true;
+                    }
                     Moved = false;
                     break;
                 }
@@ -308,30 +335,39 @@ private:
         }
     }
 
-    // 'name' is no longer there: what is known of it and of all below it goes to 'Taken' - it may be a move. An entry nothing is
-    // known of was there before the start
-    void Take(const std::wstring& name)
+    // the entry 'name' with the file number 'id' (0 = not known) is no longer there: what is known of it and of all below it goes
+    // to 'Gone' - it may be a move or a rename. An entry nothing is known of was there before the start
+    void Take(const std::wstring& name, LONGLONG id)
     {
-        Taken.clear();
+        CGone& gone = Gone[id];
+        gone.Name = name;
+        gone.Known.clear();
         auto entry = Changes.find(name);
         if (entry != Changes.end())
         {
-            Taken.push_back(std::make_pair(std::wstring(), entry->second));
+            gone.Known.push_back(std::make_pair(std::wstring(), entry->second));
             Changes.erase(entry);
         }
         else if (IsBelowNewFolder(name))
-            Taken.push_back(std::make_pair(std::wstring(), true));
+            gone.Known.push_back(std::make_pair(std::wstring(), true));
         const std::wstring below = name + L'\\';
         for (auto i = Changes.lower_bound(below); i != Changes.end() && i->first.compare(0, below.size(), below) == 0; i = Changes.erase(i))
-            Taken.push_back(std::make_pair(i->first.substr(name.size()), i->second));
+            gone.Known.push_back(std::make_pair(i->first.substr(name.size()), i->second));
     }
 
-    // and it is there under the name 'name', not new when it was not
-    void Put(const std::wstring& name)
+    // and it is there under the name 'name', not new when it was not; an entry nobody saw go is new
+    void Put(const std::wstring& name, LONGLONG id)
     {
+        auto gone = Gone.find(id);
+        if (gone == Gone.end())
+        {
+            Changes[name] = true;
+            return;
+        }
         Changes.erase(name);
-        for (const auto& i : Taken)
+        for (const auto& i : gone->second.Known)
             Changes[name + i.first] = i.second;
+        Gone.erase(gone);
     }
 
     void StopThread()
@@ -411,13 +447,15 @@ private:
             return -1;
         char text[4096];
         DWORD size = 0;
-        BOOL ok = ReadFile(h, text, sizeof(text), &size, NULL);
+        BOOL ok = ReadFile(h, text, sizeof(text), &size, NULL); // a longer one is replaced
         CloseHandle(h);
         return ok && size < sizeof(text) ? SalZoneOfValidText(text, size) : -1;
     }
 
     void MarkOne(const std::wstring& path, int* failed, DWORD* firstErr)
     {
+        // the mark of another download that ended here meanwhile, or the one we have just given; first: it can run out of memory
+        bool strict = OwnZone(path) >= SalZoneOfText(Mark->Data(), Mark->GetSize());
         // plain path: made of the exact form
         HANDLE file = CreateFileW(path.c_str(), FILE_READ_ATTRIBUTES | FILE_WRITE_ATTRIBUTES,
                                   FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_EXISTING,
@@ -428,8 +466,6 @@ private:
         else
         {
             BY_HANDLE_FILE_INFORMATION info;
-            // the mark of another download that ended here meanwhile, or the one we have just given
-            bool strict = OwnZone(path) >= SalZoneOfText(Mark->Data(), Mark->GetSize());
             if (!strict && (FileID == 0 || !GetFileInformationByHandle(file, &info) || info.dwVolumeSerialNumber != VolumeID || IdOf(info) != FileID))
                 err = SalZoneMarkFile(file, path.c_str(), *Mark, true);
             CloseHandle(file);
@@ -491,8 +527,14 @@ private:
     std::wstring Dir; // with a backslash at its end
     const CSalZoneMark* Mark = NULL;
     std::map<std::wstring, bool> Changes; // below 'Dir': TRUE = a new entry, FALSE = written to. The thread's until it ends
-    bool Moved = false;                   // the last change: an entry was removed or renamed; 'Taken' is what was known of it, 'MovedID' its number
-    std::vector<std::pair<std::wstring, bool>> Taken;
+    struct CGone
+    {
+        std::wstring Name;                                // the name it had
+        std::vector<std::pair<std::wstring, bool>> Known; // of it (an empty name) and of what is below it, as in 'Changes'
+    };
+    std::map<LONGLONG, CGone> Gone; // the entries that are no longer there, by the file number (several threads can rename and
+                                    // delete at once); without the numbers the last one, under 0
+    bool Moved = false;             // the last change: the entry with the number 'MovedID' was removed
     LONGLONG MovedID = 0;
     std::vector<LONGLONG> Buffer;
     bool Extended = true; // the changes are FILE_NOTIFY_EXTENDED_INFORMATION

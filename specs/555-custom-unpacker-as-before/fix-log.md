@@ -71,6 +71,10 @@ as before 554 and to carry the mark over afterwards; that removes the cause and 
 - The files are in the target without the mark until the program has ended.
 - When the system loses the changes (a full buffer) the folder is searched whole, and a file the program only renamed cannot be told from a new one; nor can one it moved into a new folder.
 - A file overwritten through a memory mapping with the same size, or whose change time a program sets back, may be missed; no unpacker is known to do so.
+- A file of the user's moved out of the target, changed there and moved back while the program runs is taken for a plain move and gets no mark.
+- On a network folder the changes come without file numbers: a rename is told by its place among them, so another deletion reported right between the old and
+  the new name can hide a new file (review 3 met up to 2 of 3,000 with two threads deleting on purpose).
+- A file's own mark of 4,096 bytes or more is replaced by the archive's, whatever its zone.
 - 16,000 files took 3.4 s on a local disk, 8,000 files 24 s over loopback SMB (review 1), without a window.
 
 ## Review
@@ -99,6 +103,29 @@ as before 554 and to carry the mark over afterwards; that removes the cause and 
 | N1 the watch ran during questions before the start | 3 | it starts right before the program; the message that a program could not be started is still inside |
 | N2 the user's old file moved into a new folder is marked | 2 | left, in the header comment and *Limits* |
 | N3 no test that "new" goes along with a move | 2 | a folder from elsewhere renamed in the target |
+
+**Review 3** (independent, stand-alone programs, real tar, 7-Zip, bash, a loopback network folder, about 2,600 random marks compared with Windows): the run equals 731b3b2a9,
+no user data can be lost. Two MUST.
+
+| Finding | Severity | Done |
+|---|---|---|
+| M1 a rename that changes only the letter case (`tar -xf a.tar & ren Pkg pkg`) dropped the mark of a whole new folder: Windows reports it as removed, old name, new name | 6 | what is known of an entry that goes is kept by its file number and name (`Gone`); the third event finds it. Four cases in `TestZoneWatch555` |
+| M2 a mark with a control character before `[x]` or `ZoneId` counted as valid, Windows reads it as local | 5 | any control character, and any line that does not start with a letter, makes a mark damaged; 9 texts in `TestZoneWatch555`. 2,226 random texts we take for valid: 0 read otherwise by Windows |
+| S1 with several threads a deletion between the old and the new name made a new file an old one (19 to 23 of 3,000) | 4 | the file number decides for a rename too; 0 of 3,000 in 4 runs, 0 of 1,500 in `TestZoneWatch555` |
+| S2 tests for the above | 3 | added |
+| N1 a very long own mark, N2 a file moved out and back | 2 | *Limits* |
+| N3 an aborted call did not count as lost | 1 | it does |
+
+The reviewer's own programs, repeated with the changed header: 41 of 42 cases good, the one left is N2.
+
+**Found while fixing:** the header of review 2 did not compile in the core at all (`ReadDirectoryChangesExW` is in the headers only for Windows 10 1709 and newer, the core is compiled
+for an older version), only in `saltests`; the full build after review 2 was still to come. The function is now taken by its name.
+
+## Findings fixed on the way
+
+- **Debug build, Dark theme: a second start that hands its folder to the running program stopped at "monitored handles remained opened" (27).** Severity 2, older than 554: rows
+  `HAND-SHORT` and `HAND-C600` of the 524 probe FAIL in the same way on 731b3b2a9 and on 71c428697. The brushes the splash screen makes in Dark were not released when the program ends before its
+  own graphics. A Release build has no such check and showed nothing. `ReleaseThemeGraphics()` at that exit (`src/salamdr1.cpp`); the rows: PASS 4, FAIL 0.
 
 ## Faults of the probe met on the way
 

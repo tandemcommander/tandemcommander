@@ -4439,6 +4439,7 @@ FIND_NEW_SLG_FILE:
             SalMessageBox(NULL, LoadStrU8(IDS_INVALIDCMDLINE), SALAMANDER_TEXT_VERSION, MB_OK | MB_ICONERROR);
 
     EXIT_2:
+        ReleaseThemeGraphics(); // the Dark brushes of the splash screen, when the program ends before its own graphics are made
         if (HLanguage != NULL)
             HANDLES(FreeLibrary(HLanguage));
         goto EXIT_1a;
