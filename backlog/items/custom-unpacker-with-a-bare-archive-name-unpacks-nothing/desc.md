@@ -1,16 +1,16 @@
 ---
 title: A custom unpacker that names the archive by $(ArchiveFileName) unpacks nothing
 type: bug
-status: open
+status: in-progress
 severity: 5
 area: archives
 source: review:554
 who: agent
 created: 2026-12-26
 updated: 2026-12-26
-verified: -
+verified: 2026-12-26 28cbc3956
 effort: S
-feature: -
+feature: 555
 related: []
 depends-on: []
 reason: -
@@ -51,3 +51,5 @@ The limits in `CHANGELOG.md` that are no longer true are removed.
 - 2026-12-26 — moved to Next position 1
 - 2026-12-26 — added to Decisions
 - 2026-12-26 — added to Expected
+- 2026-12-26 — verified at 28cbc3956: reproduced at 28cbc3956 by new rows of the 554 probe: bare archive name 0 of 3 files, exit code 1 keeps 0 of 3, 7-Zip without the variable refused at 250 to 258 characters
+- 2026-12-26 — run started, feature 555
