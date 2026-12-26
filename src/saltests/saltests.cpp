@@ -35035,9 +35035,14 @@ static void TestZoneWatch555(DWORD buffer)
         CHECK(SalZoneOfValidText(bad, strlen(bad)) == -1);
     for (const char* bad : {"", "[ZoneTransfer]", "[ZoneTransfer]x\nZoneId=3\n", "[ZoneTransfer]\nZoneId=5\n", "[ZoneTransfer]\nZoneId = 3\n", "[ZoneTransfer]\nAppZoneId=4\nZoneId=3\n", "[ZoneTransfer]\n[A]\nZoneId=3",
                             "[ZoneTransfer]\r\n\x0b[x]\r\nZoneId=3\r\n", "[ZoneTransfer]\n\x1fZoneId=0\nZoneId=3\n", "[ZoneTransfer]\n\x08[x]\nZoneId=3\n", "[ZoneTransfer]\n\x0c[x]\nZoneId=3\n",
-                            "[ZoneTransfer]\n\x1a[x]\nZoneId=3\n", "[ZoneTransfer]\n\t[x]\nZoneId=3\n", "[ZoneTransfer]\n;x\nZoneId=3\n", "[ZoneTransfer]\n\xa0ZoneId=0\nZoneId=3\n", "[ZoneTransfer]\nZoneId=3\x1a"})
+                            "[ZoneTransfer]\n\x1a[x]\nZoneId=3\n", "[ZoneTransfer]\n\t[x]\nZoneId=3\n", "[ZoneTransfer]\n;x\nZoneId=3\n", "[ZoneTransfer]\n\xa0ZoneId=0\nZoneId=3\n", "[ZoneTransfer]\nZoneId=3\x1a",
+                            "[ZoneTransfer]\nHostUrl=a\x0b" "b\nZoneId=3"})
         CHECK(SalZoneOfValidText(bad, strlen(bad)) == -1);
     CHECK(SalZoneOfValidText("[ZoneTransfer]\0\nZoneId=3\n", 25) == -1);
+    for (const WCHAR* n : {L"PACKAG~1.0", L"a\\INVOIC~1.DOC", L"AB12CD~1\\x.txt", L"A~12"})
+        CHECK(SalZoneHasShortName(n));
+    for (const WCHAR* n : {L"", L"a.txt", L"~1", L"a.txt.~1~", L"a~b.txt", L"longname~1.txt", L"a~1.html", L"a~", L"x\\~tc0.tmp"})
+        CHECK(!SalZoneHasShortName(n));
     CHECK(CreateDirectoryW(out.c_str(), NULL) && put(out + L"\\del.txt", "x") && put(dir + L"\\old\\del.txt", "1"));
     CHECK(put(out + L"\\o.txt", "1") && CreateDirectoryW((dir + L"\\fold").c_str(), NULL));
     CHECK(put(dir + L"\\fold\\w.txt", "1") && put(dir + L"\\fold\\same.txt", "1") && put(dir + L"\\old\\mv.txt", "1"));
@@ -35096,6 +35101,11 @@ static void TestZoneWatch555(DWORD buffer)
         CHECK(DeleteFileW((dir + L"\\old\\del.txt").c_str()) && MoveFileW((out + L"\\del.txt").c_str(), (dir + L"\\old\\deep\\del.txt").c_str()));
         CHECK(CreateDirectoryW((out + L"\\pl").c_str(), NULL) && put(out + L"\\pl\\f.txt", "x") && MoveFileW((out + L"\\pl").c_str(), (dir + L"\\pl1").c_str()) &&
               MoveFileW((dir + L"\\pl1").c_str(), (dir + L"\\pl2").c_str()));
+        // out of a folder from elsewhere: a file, and a folder something was changed in
+        CHECK(CreateDirectoryW((out + L"\\aside").c_str(), NULL) && CreateDirectoryW((out + L"\\aside\\sub").c_str(), NULL) && put(out + L"\\aside\\sub\\in.txt", "x") &&
+              put(out + L"\\aside\\sub\\f.txt", "x") && put(out + L"\\aside\\sub\\d.txt", "x") && MoveFileW((out + L"\\aside").c_str(), (dir + L"\\aside").c_str()) &&
+              MoveFileW((dir + L"\\aside\\sub\\f.txt").c_str(), (dir + L"\\asidef.txt").c_str()) && DeleteFileW((dir + L"\\aside\\sub\\d.txt").c_str()) &&
+              MoveFileW((dir + L"\\aside\\sub").c_str(), (dir + L"\\docs").c_str()));
         // files with a mark of their own that says nothing to Windows
         for (int i = 0; i < _countof(badMarks); i++)
             CHECK(put(dir + L"\\bad" + std::to_wstring(i), "x") && put(dir + L"\\bad" + std::to_wstring(i) + S, badMarks[i]));
@@ -35117,6 +35127,7 @@ static void TestZoneWatch555(DWORD buffer)
         CHECK(marked(L"\\ren.txt") && marked(L"\\fold2\\w.txt") && !marked(L"\\fold2\\same.txt"));
         if (buffer == 0) // the search cannot tell
             CHECK(!marked(L"\\ren.txt~") && !marked(L"\\old\\deep\\mv.txt") && !marked(L"\\case2.txt"));
+        CHECK(marked(L"\\asidef.txt") && marked(L"\\docs\\in.txt"));
         CHECK(marked(L"\\pkg\\in.txt") && marked(L"\\case3.txt") && marked(L"\\case1.txt"));
         CHECK(marked(L"\\old\\deep\\del.txt") && marked(L"\\pl2\\f.txt"));
         CSalZoneMark is;
@@ -35156,6 +35167,30 @@ static void TestZoneWatch555(DWORD buffer)
             CHECK(count == 3000);
             printf("TestZoneWatch555: 3000 files written, watched and marked in %d ms; the watch %s\n", (int)(GetTickCount64() - start), many.HasLost() ? "lost them" : "told them");
         }
+        if (buffer == 0) // written under the long name, renamed by the short one
+        {
+            WCHAR shortName[1024];
+            CSalZoneWatch two;
+            two.Start(dir.c_str(), (dir + L"\\a.zip").c_str(), &m);
+            CHECK(CreateDirectoryW((dir + L"\\Package name 1.0").c_str(), NULL) && put(dir + L"\\Package name 1.0\\in.txt", "x"));
+            DWORD len = GetShortPathNameW((dir + L"\\Package name 1.0").c_str(), shortName, _countof(shortName));
+            CHECK(len > 0 && len < _countof(shortName) && MoveFileW(shortName, (dir + L"\\p").c_str()));
+            CHECK(two.Finish(&err) == 0 && marked(L"\\p\\in.txt"));
+            if (len >= _countof(shortName) || wcsrchr(shortName, L'\\') == NULL || wcschr(wcsrchr(shortName, L'\\'), L'~') == NULL)
+                printf("TestZoneWatch555: %%TEMP%% has no short names, a part says nothing\n");
+            else
+                CHECK(two.HasLost());
+        }
+        if (buffer == 0) // the letter case of a name differs from call to call
+        {
+            CSalZoneWatch two;
+            two.Start(dir.c_str(), (dir + L"\\a.zip").c_str(), &m);
+            CHECK(CreateDirectoryW((dir + L"\\Upper").c_str(), NULL) && put(dir + L"\\UPPER\\In.txt", "x") && MoveFileW((dir + L"\\upper").c_str(), (dir + L"\\u").c_str()));
+            CHECK(put(dir + L"\\old\\C.txt", "x") && MoveFileW((dir + L"\\OLD\\c.TXT").c_str(), (dir + L"\\old\\c2.txt").c_str()));
+            CHECK(put(dir + L"\\old\\SAME.txt", "2", OPEN_EXISTING) && MoveFileW((dir + L"\\Old\\same.txt").c_str(), (dir + L"\\old\\same2.txt").c_str()));
+            CHECK(two.Finish(&err) == 0 && !two.HasLost());
+            CHECK(marked(L"\\u\\in.txt") && marked(L"\\old\\c2.txt") && marked(L"\\old\\same2.txt"));
+        }
         if (buffer == 0) // one thread writes files and renames them (every other one is the user's and is only renamed), another deletes files meanwhile
         {
             const int n = 1500;
@@ -35183,11 +35218,12 @@ static void TestZoneWatch555(DWORD buffer)
     for (const WCHAR* f : {L"a.zip", L"same.txt", L"over.txt", L"ro.txt", L"ren.txt", L"plain.txt", L"new.txt", L"ronew.txt", L"late.txt", L"old\\same.txt", L"old\\deep\\over.txt",
                            L"old\\deep\\same.txt", L"old\\deep\\new.txt", L"sub\\sub2\\in.txt", L"moved\\in.txt", L"ren.txt~", L"old\\mv.txt", L"old\\deep\\mv.txt", L"fold\\w.txt", L"fold\\same.txt",
                            L"fold2\\w.txt", L"fold2\\same.txt", L"dl.exe", L"dl1.exe", L"old\\del.txt", L"old\\deep\\del.txt", L"pl2\\f.txt",
-                           L"case1.txt", L"case2.txt", L"case3.txt", L"pkg\\in.txt"})
+                           L"case1.txt", L"case2.txt", L"case3.txt", L"pkg\\in.txt", L"asidef.txt", L"docs\\in.txt", L"p\\in.txt", L"u\\in.txt",
+                           L"old\\c2.txt", L"old\\same2.txt"})
         DeleteFileW((dir + L"\\" + f).c_str());
     DeleteFileW((out + L"\\o.txt").c_str());
     RemoveDirectoryW(out.c_str());
-    for (const WCHAR* d : {L"\\junc", L"\\lnk\\junc", L"\\lnk", L"\\fold", L"\\fold2", L"\\pl2", L"\\pkg", L"\\old\\deep", L"\\old", L"\\sub\\sub2", L"\\sub", L"\\moved", L""})
+    for (const WCHAR* d : {L"\\junc", L"\\lnk\\junc", L"\\lnk", L"\\fold", L"\\fold2", L"\\pl2", L"\\pkg", L"\\docs", L"\\aside", L"\\p", L"\\u", L"\\old\\deep", L"\\old", L"\\sub\\sub2", L"\\sub", L"\\moved", L""})
         RemoveDirectoryW((dir + d).c_str());
     CHECK(GetFileAttributesW(dir.c_str()) == INVALID_FILE_ATTRIBUTES);
 }

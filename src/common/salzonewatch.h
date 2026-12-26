@@ -15,8 +15,8 @@
 //
 // A file another program writes in the folder in that time gets the mark as well: nothing tells who
 // wrote it. The archive itself never gets it, nor does a file that was there and was only renamed or
-// moved (a backup the program makes); only the search, also that of a new folder it was moved into,
-// cannot tell this one. A mark a file has already is replaced only by a stricter one, a damaged one always.
+// moved (a backup the program makes); only the search, also that of a new folder it was moved into, cannot
+// tell this one. In doubt (a short name, an order of changes that says too little) the folder is searched. A mark a file has already is replaced only by a stricter one, a damaged one always.
 //
 // All paths are in the exact form ("\\?\"). Header-only; saltests checks it (TestZoneWatch555).
 //
@@ -69,13 +69,35 @@ inline int SalZoneOfValidText(const char* text, size_t size)
     return zone;
 }
 
+// TRUE when a part of the path 'name' can be a short (8.3) name the system made: "PACKAG~1.0", "AB12CD~1". The changes are reported
+// under the name the program used, so such an entry can be known under its long name as well
+inline bool SalZoneHasShortName(const std::wstring& name)
+{
+    for (size_t i = 0; i < name.size();)
+    {
+        size_t end = name.find(L'\\', i);
+        if (end == std::wstring::npos)
+            end = name.size();
+        size_t dot = name.find(L'.', i);
+        if (dot > end)
+            dot = end;
+        size_t digits = dot;
+        while (digits > i && name[digits - 1] >= L'0' && name[digits - 1] <= L'9')
+            digits--;
+        if (digits < dot && digits > i + 1 && name[digits - 1] == L'~' && dot - i <= 8 && end - dot <= 4)
+            return true;
+        i = end + 1;
+    }
+    return false;
+}
+
 #define SAL_ZONE_WATCH_BUFFER (1024 * 1024)
 #define SAL_ZONE_WATCH_BUFFER_NET (64 * 1024) // the most a network folder takes
 
 class CSalZoneWatch
 {
 public:
-    CSalZoneWatch() : Folder(INVALID_HANDLE_VALUE), Io(NULL), Seen(NULL), Thread(NULL), Lost(true), Active(false), From(0), VolumeID(0), FileID(0) {}
+    CSalZoneWatch() : Folder(INVALID_HANDLE_VALUE), Io(NULL), Seen(NULL), Thread(NULL), Lost(true), Active(false), NoMemory(false), From(0), VolumeID(0), FileID(0) {}
     ~CSalZoneWatch() { Close(); }
     CSalZoneWatch(const CSalZoneWatch&) = delete;
     CSalZoneWatch& operator=(const CSalZoneWatch&) = delete;
@@ -131,7 +153,8 @@ public:
         }
         catch (const std::bad_alloc&)
         {
-            Lost = true;
+            NoMemory = !Active; // nothing is known of the folder: Finish says so
+            Active = Lost = true;
         }
     }
 
@@ -143,14 +166,27 @@ public:
         if (!Active)
             return 0;
         Active = false;
+        int failed = 0;
+        if (NoMemory)
+        {
+            Fail(ERROR_NOT_ENOUGH_MEMORY, &failed, firstErr);
+            Close();
+            return failed;
+        }
         // a file of our own: once its change is reported, all the earlier ones are; and the folder's time at the end
         LONGLONG to = MAXLONGLONG;
-        if (!FolderTime(LastName, &to))
+        try
+        {
+            if (!FolderTime(LastName, &to))
+                Lost = true;
+        }
+        catch (const std::bad_alloc&)
+        {
             Lost = true;
+        }
         if (Thread != NULL && !Lost && WaitForSingleObject(Seen, 5000) != WAIT_OBJECT_0)
             Lost = true;
         StopThread();
-        int failed = 0;
         try
         {
             if (Lost)
@@ -282,6 +318,8 @@ private:
                     SetEvent(Seen);
                     break;
                 }
+                if (SalZoneHasShortName(name))
+                    return false; // known under another name, perhaps: the folder is searched
                 switch (info->Action)
                 {
                 case FILE_ACTION_MODIFIED:
@@ -299,8 +337,10 @@ private:
                 {
                     // a change of letter case only is reported as removed, old name, new name: what was known was taken with the first
                     auto gone = Gone.find(id);
-                    if (gone == Gone.end() || gone->second.Name != name)
+                    if (gone == Gone.end() || gone->second.Name != name || IsBelowNewFolder(name))
                         Take(name, id);
+                    else if (IsKnown(name)) // it was back meanwhile, or somebody wrote to it just now: the folder is searched
+                        return false;
                     Moved = false;
                     break;
                 }
@@ -345,7 +385,8 @@ private:
         auto entry = Changes.find(name);
         if (entry != Changes.end())
         {
-            gone.Known.push_back(std::make_pair(std::wstring(), entry->second));
+            // also one that only something changed in, in a new folder
+            gone.Known.push_back(std::make_pair(std::wstring(), entry->second || IsBelowNewFolder(name)));
             Changes.erase(entry);
         }
         else if (IsBelowNewFolder(name))
@@ -401,6 +442,14 @@ private:
             CloseHandle(Seen);
         Folder = INVALID_HANDLE_VALUE;
         Io = Seen = NULL;
+    }
+
+    // TRUE when something is known of 'name' or of what is below it
+    bool IsKnown(const std::wstring& name) const
+    {
+        const std::wstring below = name + L'\\';
+        auto i = Changes.lower_bound(below);
+        return Changes.count(name) != 0 || i != Changes.end() && i->first.compare(0, below.size(), below) == 0;
     }
 
     // TRUE when a folder above 'name' is new: it is searched whole
@@ -546,6 +595,7 @@ private:
     HANDLE Thread;
     volatile bool Lost; // the watch cannot tell
     bool Active;
+    bool NoMemory; // Start could not even remember the folder
     LONGLONG From;
     DWORD VolumeID; // of the archive
     ULONGLONG FileID;

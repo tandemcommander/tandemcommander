@@ -72,6 +72,9 @@ as before 554 and to carry the mark over afterwards; that removes the cause and 
 - When the system loses the changes (a full buffer) the folder is searched whole, and a file the program only renamed cannot be told from a new one; nor can one it moved into a new folder.
 - A file overwritten through a memory mapping with the same size, or whose change time a program sets back, may be missed; no unpacker is known to do so.
 - A file of the user's moved out of the target, changed there and moved back while the program runs is taken for a plain move and gets no mark.
+- The same for a file of the user's with two hard links, written through one that is deleted then: the other one gets no mark.
+- Some of the user's own files can get a mark they need not have: old files moved to another folder while another thread writes there (3 to 5 of 2,500), every such move on a network folder, a
+  backup made as a hard link, and everything the program renamed when the folder is searched (also after a short 8.3 name was met). A mark too many, never one too few.
 - On a network folder the changes come without file numbers: a rename is told by its place among them, so another deletion reported right between the old and
   the new name can hide a new file (review 3 met up to 2 of 3,000 with two threads deleting on purpose).
 - A file's own mark of 4,096 bytes or more is replaced by the archive's, whatever its zone.
@@ -118,7 +121,20 @@ no user data can be lost. Two MUST.
 
 The reviewer's own programs, repeated with the changed header: 41 of 42 cases good, the one left is N2.
 
-**Found while fixing:** the header of review 2 did not compile in the core at all (`ReadDirectoryChangesExW` is in the headers only for Windows 10 1709 and newer, the core is compiled
+**Review 4** (independent; 3,700 more marks compared with Windows, negative controls, memory running out, short names, network folder): **no MUST**, no further difference from
+731b3b2a9, no loss of user data.
+
+| Finding | Severity | Done |
+|---|---|---|
+| S1 a subfolder moved out of a folder unpacked aside and moved in counted as the user's old one | 4 | an entry below a new folder is new, also when something in it changed; `TestZoneWatch555`; 7-Zip with the reviewer's command: marked |
+| S2 a rename by a short (8.3) name dropped the mark, the changes are kept by the long name | 4 | a name that can be a short one: the folder is searched (`SalZoneHasShortName`); 13 names and a real rename in `TestZoneWatch555`; tar with the reviewer's command: marked |
+| N1 what is known of an entry that was gone was used again after it had come back | 2 | then the folder is searched; both cases of the reviewer good |
+| N2 marks on the user's own files | 2 | *Limits* |
+| N3 memory running out could leave `Finish`, or leave files unmarked without a word | 1 | 102 points of failure: 0 let the exception out, 0 silent |
+
+The programs of reviews 3 and 4, repeated on a local disk with and without short names and on a loopback network folder: what is left is in *Limits*.
+
+**Found while fixing review 3:** the header of review 2 did not compile in the core at all (`ReadDirectoryChangesExW` is in the headers only for Windows 10 1709 and newer, the core is compiled
 for an older version), only in `saltests`; the full build after review 2 was still to come. The function is now taken by its name.
 
 ## Findings fixed on the way
