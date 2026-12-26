@@ -6,7 +6,7 @@
 - **Rejected: the temporary folder of 554 with the command rewritten.** Built and measured first (109 of 116 probe rows, the rest faults of the probe): `../` before the
   bare name, `..\` for cmd.exe, `-o"$(TargetPath)"` for 7-Zip, a folder name of 2 characters, moving what an error left. A second reader found 22 cases; the ones that
   hold have one cause, the temporary folder: the command's other relative names (a list file, a script, `..`), programs that look at the existing files (only newer,
-  skip, rename), detached programs, paths 3 characters longer, a name in the archive equal to that of the folder. Text rules cannot be right for every shell and script language.
+  skip, rename), paths 3 characters longer, a name in the archive equal to that of the folder. Text rules cannot be right for every shell and script language.
 - **Rejected: the full path instead of the name**: GNU tar reads `C:` as a computer, an unquoted name breaks on a space, WSL does not know it. **A hard link**: no exFAT, no
   OneDrive, no volumes, gzip refuses it.
 - **Consequence**: the program the user added decides about existing files again, as in 0.7.0.

@@ -32,14 +32,15 @@ private:
 // an external archiver has unpacked 'archiveFileName' into our temporary folder 'dir': marks its files
 void MarkFilesOfArchive(const char* archiveFileName, const char* dir);
 
-// feature 555: made before a program that writes straight into 'targetDir' unpacks 'archiveFileName': the files it wrote
-// there until Finish get the mark the archive had at the start (rules: src/common/salzonewatch.h)
+// feature 555: for a program that unpacks 'archiveFileName' and writes straight into 'targetDir': the files written there from
+// Start to Finish get the mark the archive had when this was made (rules: src/common/salzonewatch.h)
 class CArchiveTargetWatch
 {
 public:
     CArchiveTargetWatch(const char* archiveFileName, const char* targetDir);
     ~CArchiveTargetWatch();
-    void Finish(); // the program has ended; also called by the destructor, once is enough
+    void Start();  // right before the program runs
+    void Finish(); // it has ended; also called by the destructor, once is enough
     CArchiveTargetWatch(const CArchiveTargetWatch&) = delete;
     CArchiveTargetWatch& operator=(const CArchiveTargetWatch&) = delete;
 

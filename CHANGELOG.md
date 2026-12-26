@@ -23,7 +23,7 @@ application and every plugin. Versions up to 0.1.10 raised only the third number
   0.7.0, the program does not ask before such an unpacker replaces your files - add `$(TargetPath)` to its command to be asked
   (features 554 and 555). Limits: a disk that cannot hold marks (FAT, exFAT) gets none; FTP and SFTP downloads and Git
   checkouts are not marked, nor is a self-extracting program you create from a marked ZIP, nor what such an added unpacker
-  writes outside the target folder or after it has ended; a file another program writes into the target folder or below it
+  writes outside the target folder; a file another program writes into the target folder or below it
   while such an unpacker runs gets the mark too; unpacking takes about 1 ms longer per file, about 3 ms on a network folder.
 - **Current 7-Zip engine** (feature 553): 7z and RAR archives were read by 7-Zip 26.03 (2026-09-03), and its author
   has released security fixes three times since. The program now carries 7-Zip 26.06, whose reading of RAR archives

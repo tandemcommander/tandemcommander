@@ -352,7 +352,11 @@ same mark, addresses included, with each unpacked file and with the temporary
 copy of the file you opened, so that Windows and Office treat them as
 downloaded files. An archive without a mark gives files without one; when an
 archive has a mark that cannot be read, its files are marked as coming from
-the Internet, without addresses. Nothing is sent anywhere. The Windows setting
+the Internet, without addresses. An unpacker you added in the settings whose
+command does not name `$(TargetPath)` writes straight into the target folder:
+there the mark goes to the files written in that folder or below it while it
+runs, also by another program, and not to files it writes elsewhere. Nothing
+is sent anywhere. The Windows setting
 *Do not preserve zone information in file attachments* turns this off; in the
 *Properties* of a file, *Unblock* removes its mark.
 

@@ -2018,7 +2018,7 @@ EPackRunResult PackRunArchiver(HWND parent, const char* cmdLineIn, const char* c
 //        cmdLine is the command line to execute
 //        currentDir is the full current directory for the launched program or NULL if it doesn't matter
 //        errorTable is a pointer to the return code table (if NULL, no table)
-//        watch (feature 555, may be NULL) ends with the program, before an error is shown
+//        watch (feature 555, may be NULL) runs with the program and ends before its error code is shown
 
 BOOL PackExecute(HWND parent, char* cmdLine, const char* currentDir, TPackErrorTable* const errorTable,
                  CArchiveTargetWatch* watch)
@@ -2026,6 +2026,8 @@ BOOL PackExecute(HWND parent, char* cmdLine, const char* currentDir, TPackErrorT
     CALL_STACK_MESSAGE3("PackExecute(, %s, %s, ,)", cmdLine, currentDir);
     PackLastRunCancelled = FALSE;
     DWORD exitCode;
+    if (watch != NULL)
+        watch->Start();
     EPackRunResult run = PackRunArchiver(parent, cmdLine, currentDir, NULL, &exitCode);
     if (watch != NULL)
         watch->Finish();

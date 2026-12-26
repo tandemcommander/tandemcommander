@@ -129,6 +129,8 @@ void MarkFilesOfArchive(const char* archiveFileName, const char* dir)
 
 struct CWatchData
 {
+    CSalPathBuf Archive;
+    CSalPathBuf TargetDir;
     CSalZoneMark Mark;
     CSalZoneWatch Watch;
 };
@@ -143,10 +145,20 @@ CArchiveTargetWatch::CArchiveTargetWatch(const char* archiveFileName, const char
         return;
     }
     ReadArchiveMark(archiveFileName, Data->Mark); // now: the program may delete the archive
-    if (Data->Mark.IsEmpty())
+    if (!Data->Archive.Set(archiveFileName) || !Data->TargetDir.Set(targetDir))
+    {
+        TRACE_E(LOW_MEMORY);
+        Data->Mark.Clear();
+    }
+}
+
+void CArchiveTargetWatch::Start()
+{
+    CALL_STACK_MESSAGE1("CArchiveTargetWatch::Start()");
+    if (Data == NULL || Data->Mark.IsEmpty())
         return;
-    WCHAR* archive = SalPathToWExtAlloc(archiveFileName);
-    WCHAR* dir = SalPathToWExtAlloc(targetDir);
+    WCHAR* archive = SalPathToWExtAlloc(Data->Archive.Get());
+    WCHAR* dir = SalPathToWExtAlloc(Data->TargetDir.Get());
     if (archive != NULL && dir != NULL)
         Data->Watch.Start(dir, archive, &Data->Mark);
     else

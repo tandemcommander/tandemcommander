@@ -15,8 +15,8 @@
 //
 // A file another program writes in the folder in that time gets the mark as well: nothing tells who
 // wrote it. The archive itself never gets it, nor does a file that was there and was only renamed or
-// moved (a backup the program makes; the search cannot tell this one). A mark a file has already is
-// replaced only by a stricter one.
+// moved (a backup the program makes); only the search, also that of a new folder it was moved into,
+// cannot tell this one. A mark a file has already is replaced only by a stricter one, a damaged one always.
 //
 // All paths are in the exact form ("\\?\"). Header-only; saltests checks it (TestZoneWatch555).
 //
@@ -30,6 +30,37 @@
 #include <vector>
 
 #include "salzonemark.h"
+
+// the zone of a mark that Windows reads for certain: the one section [ZoneTransfer] at its start and one "ZoneId=" with a digit;
+// -1 for anything else. SalZoneOfText takes a damaged mark for the Internet - right for the archive, but a file with such a
+// mark is a local one to Windows
+inline int SalZoneOfValidText(const char* text, size_t size)
+{
+    static const char section[] = "[ZoneTransfer]";
+    const size_t sectionLen = sizeof(section) - 1;
+    if (size <= sectionLen || _strnicmp(text, section, sectionLen) != 0 || memchr(text, 0, size) != NULL ||
+        text[sectionLen] != '\r' && text[sectionLen] != '\n')
+        return -1;
+    int zone = -1;
+    for (size_t i = sectionLen; i < size;)
+    {
+        size_t end = i;
+        while (end < size && text[end] != '\r' && text[end] != '\n')
+            end++;
+        const char* s = text + i;
+        size_t len = end - i;
+        if (len > 0 && (s[0] == '[' || s[0] == ' ' || s[0] == '\t' || len > 9 && _strnicmp(s, "AppZoneId", 9) == 0))
+            return -1;
+        if (len >= 6 && _strnicmp(s, "ZoneId", 6) == 0)
+        {
+            if (zone != -1 || len != 8 || s[6] != '=' || s[7] < '0' || s[7] > '4')
+                return -1;
+            zone = s[7] - '0';
+        }
+        i = end + 1;
+    }
+    return zone;
+}
 
 #define SAL_ZONE_WATCH_BUFFER (1024 * 1024)
 #define SAL_ZONE_WATCH_BUFFER_NET (64 * 1024) // the most a network folder takes
@@ -82,12 +113,12 @@ public:
             Lost = false;
             if (bufferSize == 0)
                 bufferSize = IsNetwork() ? SAL_ZONE_WATCH_BUFFER_NET : SAL_ZONE_WATCH_BUFFER;
-            Buffer.resize(bufferSize / sizeof(DWORD));
+            Buffer.resize(bufferSize / sizeof(LONGLONG));
             Io = CreateEventW(NULL, TRUE, FALSE, NULL);
             Seen = CreateEventW(NULL, TRUE, FALSE, NULL);
             swprintf_s(LastName, L"~tc%08X%08X.tmp", GetCurrentProcessId(), GetTickCount());
             // the first call decides the size of the system's buffer; from now on nothing is missed
-            if (Folder == INVALID_HANDLE_VALUE || Io == NULL || Seen == NULL || !Read() ||
+            if (Folder == INVALID_HANDLE_VALUE || Io == NULL || Seen == NULL || !Read(true) ||
                 (Thread = (HANDLE)_beginthreadex(NULL, 0, ThreadProc, this, 0, NULL)) == NULL)
                 Lost = true;
         }
@@ -172,14 +203,23 @@ private:
         return ok;
     }
 
-    bool Read()
+    // 'first' = the call that decides whether the disk gives the file numbers
+    bool Read(bool first)
     {
+        const DWORD what = FILE_NOTIFY_CHANGE_FILE_NAME | FILE_NOTIFY_CHANGE_DIR_NAME | FILE_NOTIFY_CHANGE_SIZE |
+                           FILE_NOTIFY_CHANGE_LAST_WRITE | FILE_NOTIFY_CHANGE_CREATION;
+        DWORD size = (DWORD)(Buffer.size() * sizeof(LONGLONG));
         memset(&Ov, 0, sizeof(Ov));
         Ov.hEvent = Io;
-        return ReadDirectoryChangesW(Folder, Buffer.data(), (DWORD)(Buffer.size() * sizeof(DWORD)), TRUE,
-                                     FILE_NOTIFY_CHANGE_FILE_NAME | FILE_NOTIFY_CHANGE_DIR_NAME | FILE_NOTIFY_CHANGE_SIZE |
-                                         FILE_NOTIFY_CHANGE_LAST_WRITE | FILE_NOTIFY_CHANGE_CREATION,
-                                     NULL, &Ov, NULL) != FALSE;
+        if (Extended) // with the file numbers
+        {
+            if (ReadDirectoryChangesExW(Folder, Buffer.data(), size, TRUE, what, NULL, &Ov, NULL, ReadDirectoryNotifyExtendedInformation))
+                return true;
+            if (!first)
+                return false;
+            Extended = false;
+        }
+        return ReadDirectoryChangesW(Folder, Buffer.data(), size, TRUE, what, NULL, &Ov, NULL) != FALSE;
     }
 
     static unsigned __stdcall ThreadProc(void* param)
@@ -206,7 +246,7 @@ private:
             }
             if (WaitForSingleObject(Seen, 0) == WAIT_OBJECT_0)
                 break;
-            if (!Read())
+            if (!Read(false))
             {
                 Lost = true;
                 break;
@@ -222,8 +262,10 @@ private:
             const BYTE* p = (const BYTE*)Buffer.data();
             for (;;)
             {
-                const FILE_NOTIFY_INFORMATION* info = (const FILE_NOTIFY_INFORMATION*)p;
-                std::wstring name(info->FileName, info->FileNameLength / sizeof(WCHAR));
+                const FILE_NOTIFY_INFORMATION* info = (const FILE_NOTIFY_INFORMATION*)p; // both start with the offset and the action
+                const FILE_NOTIFY_EXTENDED_INFORMATION* infoEx = (const FILE_NOTIFY_EXTENDED_INFORMATION*)p;
+                std::wstring name(Extended ? infoEx->FileName : info->FileName, (Extended ? infoEx->FileNameLength : info->FileNameLength) / sizeof(WCHAR));
+                LONGLONG id = Extended ? infoEx->FileId.QuadPart : 0;
                 if (_wcsicmp(name.c_str(), LastName) == 0)
                 {
                     SetEvent(Seen);
@@ -238,16 +280,17 @@ private:
 
                 case FILE_ACTION_REMOVED:
                 case FILE_ACTION_RENAMED_OLD_NAME:
-                    MovedFrom = name;
+                    Take(name);
+                    MovedID = id;
                     Moved = true;
                     break;
 
                 case FILE_ACTION_ADDED:
                 case FILE_ACTION_RENAMED_NEW_NAME:
-                    // a move to another folder is reported as removed and added, one right after the other
-                    if (Moved && (info->Action == FILE_ACTION_RENAMED_NEW_NAME ||
-                                  name != MovedFrom && LeafOf(name) == LeafOf(MovedFrom)))
-                        Move(MovedFrom, name);
+                    // a move to another folder is reported as removed and added, one right after the other; without the
+                    // file number that is taken for a new entry
+                    if (Moved && (info->Action == FILE_ACTION_RENAMED_NEW_NAME || id != 0 && id == MovedID))
+                        Put(name);
                     else
                         Changes[name] = true;
                     Moved = false;
@@ -265,26 +308,30 @@ private:
         }
     }
 
-    static std::wstring LeafOf(const std::wstring& name) { return name.substr(name.rfind(L'\\') + 1); }
-
-    // 'from' was renamed to 'to': what is known of it and of all below it goes with it. An entry nothing is known of
-    // was there before the start: it is not new under its new name
-    void Move(const std::wstring& from, const std::wstring& to)
+    // 'name' is no longer there: what is known of it and of all below it goes to 'Taken' - it may be a move. An entry nothing is
+    // known of was there before the start
+    void Take(const std::wstring& name)
     {
-        bool isNew = IsBelowNewFolder(from);
-        std::vector<std::pair<std::wstring, bool>> below;
-        auto entry = Changes.find(from);
+        Taken.clear();
+        auto entry = Changes.find(name);
         if (entry != Changes.end())
-            below.push_back(std::make_pair(to, entry->second));
-        else if (isNew)
-            below.push_back(std::make_pair(to, true));
-        for (auto i = Changes.lower_bound(from + L'\\'); i != Changes.end() && i->first.compare(0, from.size() + 1, from + L'\\') == 0; ++i)
-            below.push_back(std::make_pair(to + i->first.substr(from.size()), i->second));
-        for (const auto& i : below)
         {
-            bool& known = Changes[i.first];
-            known = known || i.second;
+            Taken.push_back(std::make_pair(std::wstring(), entry->second));
+            Changes.erase(entry);
         }
+        else if (IsBelowNewFolder(name))
+            Taken.push_back(std::make_pair(std::wstring(), true));
+        const std::wstring below = name + L'\\';
+        for (auto i = Changes.lower_bound(below); i != Changes.end() && i->first.compare(0, below.size(), below) == 0; i = Changes.erase(i))
+            Taken.push_back(std::make_pair(i->first.substr(name.size()), i->second));
+    }
+
+    // and it is there under the name 'name', not new when it was not
+    void Put(const std::wstring& name)
+    {
+        Changes.erase(name);
+        for (const auto& i : Taken)
+            Changes[name + i.first] = i.second;
     }
 
     void StopThread()
@@ -354,6 +401,21 @@ private:
             MarkChanged(path + L'\\', to, failed, firstErr);
     }
 
+    // the zone of the mark the file has; -1 when it has none, a damaged one or one that cannot be read
+    static int OwnZone(const std::wstring& path)
+    {
+        // plain path: made of the exact form
+        HANDLE h = CreateFileW((path + L":Zone.Identifier").c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL,
+                               OPEN_EXISTING, 0, NULL);
+        if (h == INVALID_HANDLE_VALUE)
+            return -1;
+        char text[4096];
+        DWORD size = 0;
+        BOOL ok = ReadFile(h, text, sizeof(text), &size, NULL);
+        CloseHandle(h);
+        return ok && size < sizeof(text) ? SalZoneOfValidText(text, size) : -1;
+    }
+
     void MarkOne(const std::wstring& path, int* failed, DWORD* firstErr)
     {
         // plain path: made of the exact form
@@ -366,9 +428,8 @@ private:
         else
         {
             BY_HANDLE_FILE_INFORMATION info;
-            CSalZoneMark own; // of another download that ended here meanwhile, or the one we have just given
-            own.Read(path.c_str());
-            bool strict = !own.IsEmpty() && SalZoneOfText(own.Data(), own.GetSize()) >= SalZoneOfText(Mark->Data(), Mark->GetSize());
+            // the mark of another download that ended here meanwhile, or the one we have just given
+            bool strict = OwnZone(path) >= SalZoneOfText(Mark->Data(), Mark->GetSize());
             if (!strict && (FileID == 0 || !GetFileInformationByHandle(file, &info) || info.dwVolumeSerialNumber != VolumeID || IdOf(info) != FileID))
                 err = SalZoneMarkFile(file, path.c_str(), *Mark, true);
             CloseHandle(file);
@@ -430,9 +491,11 @@ private:
     std::wstring Dir; // with a backslash at its end
     const CSalZoneMark* Mark = NULL;
     std::map<std::wstring, bool> Changes; // below 'Dir': TRUE = a new entry, FALSE = written to. The thread's until it ends
-    std::wstring MovedFrom;               // the last change: this entry was removed or renamed ('Moved')
-    bool Moved = false;
-    std::vector<DWORD> Buffer;
+    bool Moved = false;                   // the last change: an entry was removed or renamed; 'Taken' is what was known of it, 'MovedID' its number
+    std::vector<std::pair<std::wstring, bool>> Taken;
+    LONGLONG MovedID = 0;
+    std::vector<LONGLONG> Buffer;
+    bool Extended = true; // the changes are FILE_NOTIFY_EXTENDED_INFORMATION
     OVERLAPPED Ov = {0};
     WCHAR LastName[50] = {0};
     HANDLE Folder;

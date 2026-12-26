@@ -139,7 +139,7 @@ function Add-CwdUnpacker {
     # feature 555: a batch file that reads the archive by commands of cmd.exe itself, and one that does not end
     [IO.File]::WriteAllText("$Root\in.cmd", "@type %1 >nul 2>nul || exit /b 7`r`n@tar.exe -xf %1`r`n")
     [IO.File]::WriteAllText("$Root\hang.cmd", "@tar.exe -xf %1`r`n@ping.exe -n 60 127.0.0.1 >nul`r`n")
-    # started without waiting: it works on after the command has ended; writes beside the archive as gzip does
+    # started without waiting; writes beside the archive as gzip does
     [IO.File]::WriteAllText("$Root\slow.cmd", "@ping.exe -n 3 127.0.0.1 >nul`r`n@tar.exe -xf %1`r`n@exit`r`n")
     [IO.File]::WriteAllText("$Root\beside.py", "import sys`nopen(sys.argv[1] + '.out', 'w').write('DOC554')`n")
     $all = @(@('Cwd554', "$env:SystemRoot\System32\tar.exe", '-xf "$(ArchiveFullName)"'), @('Err554', "$env:SystemRoot\System32\cmd.exe", "/c $Root\err.cmd `"`$(ArchiveFullName)`""))
@@ -231,7 +231,7 @@ function Case555([int]$Id, $X, [string]$T) {
     if ($X[0] -eq 'hang') { $m = Unpack-Cancel $Id $d $typed "X555 $($X[0]) .*" } else { $m = Unpack $Id $d $typed "X555 $($X[0]) .*" }
     $kept = @($keep | Where-Object { ([IO.File]::ReadAllText($_) -ceq 'KEEP') -and ($null -eq (Get-Mark $_)) }).Count -eq 2
     $f = @(Files-Of $o | Where-Object { ($_ -ne $a) -and ($keep -notcontains $_) }); $names = @($f | ForEach-Object { $_.Substring($o.Length + 1) } | Sort-Object) -join ','
-    $want = $X[3].Replace('NAME', $name); if ($T -eq 'other' -and $X[2] -match '(?<!Path\))\$\(Archive(DOS)?FileName\)') { $want = '' }
+    $want = $X[3].Replace('NAME', $name); if ($T -eq 'other' -and $X[0] -ne 'beside' -and $X[2] -match '(?<!Path\))\$\(Archive(DOS)?FileName\)') { $want = '' }
     $marked = @($f | Where-Object { (Get-Mark $_) -ceq $Mark }).Count; $any = @($f | Where-Object { $null -ne (Get-Mark $_) }).Count
     $dirs = @([IO.Directory]::GetDirectories($o) | Where-Object { [IO.Path]::GetFileName($_) -match '^(PACK|~)' }).Count
     $err = $m -match 'has returned an error'; $asked = $m -match '&Yes'
@@ -240,8 +240,8 @@ function Case555([int]$Id, $X, [string]$T) {
     if ($T -eq 'old' -and $want) { $ok = $ok -and ([IO.File]::ReadAllText($old) -ceq 'DOC554') }
     Row $c 'RUN' (V $ok) ("files $($f.Count)$(if ($names -ceq $want) { '' } else { " [$names]" }); marked $marked; files that were there untouched, no mark $kept; temporary folders $dirs; archive kept $([IO.File]::Exists($a)); asked $asked; error $err; windows: " + (Tail $m 110))
 }
-# 'helper': a list file that is only in the target; 'parent': unpacks into the folder beside the target; 'start': files that
-# appear after the end of the command (parent, start: PASS = there, not marked, as before feature 554); 'aot': 7-Zip renames the
+# 'helper': a list file that is only in the target; 'parent': unpacks into the folder beside the target; 'start': a
+# program nobody waits for is ended with the command, before feature 554 too: PASS = nothing unpacked (parent: PASS = there, not marked); 'aot': 7-Zip renames the
 # user's old file to doc554_1.txt and that one gets no mark
 function Case555x([int]$Id, $X, [string]$T) {
     $c = "X-$($X[0])-$T"; $d = "$Root\x\$c"; NewDir $d; $a = "$d\a.cwd"; [IO.File]::Copy($arc['cwd'], $a, $true); Set-Mark $a $(if ($T -eq 'plain') { '' } else { $Mark }); $o = $d
@@ -249,9 +249,9 @@ function Case555x([int]$Id, $X, [string]$T) {
     if ($X[0] -eq 'aot') { WriteFile "$d\doc554.txt" 'OLD' }; $bak = "$d\doc554_1.txt"
     if ($X[0] -eq 'parent') { $o = "$Root\x\pout"; if ([IO.Directory]::Exists($o)) { & cmd.exe /c "attrib -r `"$o\*`" /s & rd /s /q `"$o`"" | Out-Null }; NewDir $o }
     $m = Unpack $Id $d $(if ($T -eq 'same') { $d } else { '' }) "X555 $($X[0]) .*"
-    if ($X[0] -eq 'start') { $n = 0; while (-not [IO.File]::Exists("$d\sub\in.txt") -and $n++ -lt 60) { Start-Sleep -Milliseconds 200 }; Start-Sleep -Milliseconds 500 }
+    if ($X[0] -eq 'start') { Start-Sleep -Milliseconds 5000 }
     $f = @(Files-Of $o | Where-Object { ($_ -ne $a) -and ($_ -ne "$d\list.txt") -and ($_ -ne $bak) }); $names = @($f | ForEach-Object { $_.Substring($o.Length + 1) } | Sort-Object) -join ','
-    $want = $(switch ($X[0]) { 'parent' { $Files3 } default { $X[3] } })
+    $want = $(switch ($X[0]) { 'parent' { $Files3 } 'start' { '' } default { $X[3] } })
     $marked = @($f | Where-Object { (Get-Mark $_) -ceq $Mark }).Count; $in = @([IO.Directory]::GetDirectories($d) | Where-Object { [IO.Path]::GetFileName($_) -match '^(PACK|~)' }).Count
     $wm = $(if ($T -eq 'plain' -or $X[0] -eq 'parent' -or $X[0] -eq 'start') { 0 } else { $f.Count })   # parent, start: as before feature 554
     Row $c 'RUN' (V (($names -ceq $want) -and ($marked -eq $wm) -and ($in -eq 0) -and ($m -eq 'no window') -and [IO.File]::Exists($a) -and -not (Get-Mark "$d\list.txt") -and ($X[0] -ne 'aot' -or ([IO.File]::ReadAllText($bak) -ceq 'OLD' -and $null -eq (Get-Mark $bak))))) ("files $($f.Count)$(if ($names -ceq $want) { '' } else { " [$names]" }); marked $marked; temporary folders $in; windows: " + (Tail $m 110))
