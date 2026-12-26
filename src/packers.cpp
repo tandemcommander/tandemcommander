@@ -10,8 +10,8 @@
 #include "pack.h"
 #include "fileswnd.h" // feature 241: the panel's window for the custom packer
 #include "salarcmig.h" // feature 084
-#include "common/salunpackcmd.h" // feature 555 (and sallonglimits.h, 554)
-#include "salsamefile.h"
+#include "common/sallonglimits.h" // feature 554
+#include "arcmark.h"              // feature 555
 
 // custom packers / unpackers
 const char* SALAMANDER_CPU_TITLE = "Title";
@@ -68,8 +68,8 @@ SPackCustomUnpacker CustomUnpackers[] = {
     // [PACK7ZIPINDEX] 7-Zip console: the formats no plug-in reads (inventory.md). It extracts
     // into $(TargetPath) - the empty temporary folder PackUniversalUncompress creates - so -y
     // is safe there and the files reach the real target through the ordinary move, which asks
-    // before overwriting (independent review of feature 084, finding 1; since 554 also a command
-    // without $(TargetPath) unpacks there)
+    // before overwriting (without -o, 7-Zip would write into the target itself and -y would
+    // overwrite the user's files silently - independent review of feature 084, finding 1)
     {"x -y -sccUTF-8 -scsUTF-16LE \"$(ArchiveFullName)\" -o\"$(TargetPath)\" @\"$(ListUnicodeFullName)\"", IDS_DU_7ZIP, "*.arj;*.lzh;*.lha", TRUE, FALSE, "7z"},
     // [PACKRARINDEX] WinRAR console: no default unpacker (RAR is unpacked by the 7zip plug-in)
     {NULL, -1, "*.rar", TRUE, FALSE, "rar"},
@@ -1459,20 +1459,6 @@ BOOL CUnpackerConfig::SetUnpackerTitle(int index, const char* title)
     return data->Title != NULL;
 }
 
-// feature 555: TRUE when 'archive' lies in 'folder', also under another name of the folder: the file of its name
-// there is the archive itself
-static BOOL ArchiveIsInFolder(const char* archive, const char* folder)
-{
-    const char* name = strrchr(archive, '\\');
-    CSalPathBuf path;
-    if (name == NULL || !path.Set(folder) || !path.AppendComponent(name + 1))
-        return FALSE;
-    if (SalPathEqualOrdinalCI(path.Get(), archive))
-        return TRUE;
-    CSalFileIdentity a, b;
-    return SalGetFileIdentity(archive, FALSE, &a) && SalGetFileIdentity(path.Get(), FALSE, &b) && SalFileIdMatch(a, b) == simEqual;
-}
-
 BOOL CUnpackerConfig::ExecuteUnpacker(HWND parent, CFilesWindow* panel, const char* zipFile, const char* mask,
                                       const char* targetDir, BOOL delArchiveWhenDone, CDynamicString* archiveVolumes)
 {
@@ -1498,37 +1484,17 @@ BOOL CUnpackerConfig::ExecuteUnpacker(HWND parent, CFilesWindow* panel, const ch
 
             // we must store the pointer for deallocation; it will be destroyed
             char* tmpMask2 = tmpMask;
+            // feature 555: a command that does not name our temporary folder unpacks into its working folder, the target,
+            // and stays there: relative names of the command (the archive's too), existing files, exit codes, long
+            // targets - all of it is between the program and the user, as they set it up. 554 ran it in the temporary folder
+            // and broke that. The archive's mark is given to what it wrote
             BOOL ret;
-            if (SalUnpackCommandNamesTarget(command))
+            {
+                CArchiveTargetWatch* watch = SalUnpackCommandNamesTarget(command) ? NULL : new CArchiveTargetWatch(zipFile, targetDir);
                 ret = PackUniversalUncompress(parent, command, NULL, targetDir, FALSE, panel,
                                               data->SupportLongNames, zipFile, targetDir,
                                               NULL, PackEnumMask, &tmpMask, data->NeedANSIListFile);
-            else
-            {
-                // feature 554: a command that does not name our temporary folder unpacks into its working folder; that
-                // was the target itself, past the Mark of the Web and the questions about existing files, so it
-                // unpacks into the temporary folder. Feature 555: nothing that worked in the target may be lost by it
-                BOOL bareName = SalUnpackCommandHasBareName(command);
-                BOOL besideArchive = bareName && ArchiveIsInFolder(zipFile, targetDir);
-                // 7-Zip runs in the target as before and is told the temporary folder: a working folder fits 259
-                // units and the temporary folder is longer than the target. Any other program runs in it, and the
-                // bare name of the archive leads one folder up
-                BOOL inTarget = SalExternalArchiverUidOfCommand(command) == SAL_EXTARC_UID_7ZIP && (!bareName || besideArchive);
-                BOOL changed = TRUE;
-                char* run = inTarget ? SalUnpackCommand7ZipIntoTarget(command, &changed)
-                                     : (besideArchive ? SalUnpackCommandFromSubfolder(command) : DupStr(command));
-                if (run == NULL)
-                {
-                    TRACE_E(LOW_MEMORY);
-                    ret = FALSE;
-                }
-                else
-                {
-                    ret = PackUniversalUncompress(parent, run, NULL, inTarget ? targetDir : "$(TargetPath)", !inTarget, panel,
-                                                  data->SupportLongNames, zipFile, targetDir,
-                                                  NULL, PackEnumMask, &tmpMask, data->NeedANSIListFile, FALSE, command);
-                    free(run);
-                }
+                delete watch;
             }
             free(tmpMask2);
             free(command);

@@ -174,9 +174,9 @@
     </ClInclude>
     <ClInclude Include="..\..\common\salsafereplace.h">
     </ClInclude>
-    <ClInclude Include="..\..\common\salzonemark.h">
+    <ClInclude Include="..\..\common\salzonewatch.h">
     </ClInclude>
-    <ClInclude Include="..\..\common\salunpackcmd.h">
+    <ClInclude Include="..\..\common\salzonemark.h">
     </ClInclude>
     <ClInclude Include="..\..\common\salarcedit.h">
     </ClInclude>

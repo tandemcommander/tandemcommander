@@ -6,6 +6,7 @@
 #include "regwork.h"
 #include "arcmark.h"
 #include "salzonemark.h"
+#include "salzonewatch.h"
 
 //*****************************************************************************
 //
@@ -119,4 +120,49 @@ void MarkFilesOfArchive(const char* archiveFileName, const char* dir)
     free(path);
     if (failed != 0)
         TRACE_E("MarkFilesOfArchive(): the Mark of the Web was not written to " << failed << " items below " << dir << ": " << GetErrorText(err));
+}
+
+//*****************************************************************************
+//
+// CArchiveTargetWatch
+//
+
+struct CWatchData
+{
+    CSalZoneMark Mark;
+    CSalZoneWatch Watch;
+};
+
+CArchiveTargetWatch::CArchiveTargetWatch(const char* archiveFileName, const char* targetDir)
+{
+    CALL_STACK_MESSAGE3("CArchiveTargetWatch(%s, %s)", archiveFileName, targetDir);
+    Data = new CWatchData;
+    if (Data == NULL)
+    {
+        TRACE_E(LOW_MEMORY);
+        return;
+    }
+    ReadArchiveMark(archiveFileName, Data->Mark); // now: the program may delete the archive
+    if (Data->Mark.IsEmpty())
+        return;
+    WCHAR* archive = SalPathToWExtAlloc(archiveFileName);
+    WCHAR* dir = SalPathToWExtAlloc(targetDir);
+    if (archive != NULL && dir != NULL)
+        Data->Watch.Start(dir, archive, &Data->Mark);
+    else
+        TRACE_E(LOW_MEMORY);
+    free(archive);
+    free(dir);
+}
+
+CArchiveTargetWatch::~CArchiveTargetWatch()
+{
+    CALL_STACK_MESSAGE1("~CArchiveTargetWatch()");
+    if (Data == NULL)
+        return;
+    DWORD err;
+    int failed = Data->Watch.Finish(&err);
+    if (failed != 0)
+        TRACE_E("CArchiveTargetWatch: the Mark of the Web was not written to " << failed << " items: " << GetErrorText(err));
+    delete Data;
 }

@@ -13,17 +13,18 @@
       VIEW-zip    the marked ZIP entered, F3 on doc554.txt: PASS = the copy in %TEMP% has the stream
       VIEW-7zext  the same in x.arj, which the 7-Zip console program (external archiver) unpacks
       OVER-zip    an existing unmarked doc554.txt is overwritten from the marked ZIP: PASS = marked
-      OVER-cwd    the same by the unpacker 'cwd' (below): PASS = asked, marked, no temporary folder left
-      ERR-cwd     an added unpacker that unpacks and ends with code 1: PASS = the error shown, then what it unpacked is in the target, marked, the
-                  old file replaced only after a question, no temporary folder left (feature 555; 554 kept nothing)
+      OVER-cwd    the same by the unpacker 'cwd' (below): PASS = the program replaces it without a question (feature 555: as before 554), marked, no temporary folder left
+      ERR-cwd     an added unpacker that unpacks over an old file and ends with code 1: PASS = the error shown, what it unpacked is in the
+                  target, marked, no temporary folder left (feature 555; 554 kept nothing)
       LONG-7zext  only with -Long <a new folder on a volume without 8.3 names>: x.arj into a target of 250 characters: PASS = marked
-      LONG-cwd    the same by the unpacker 'cwd': PASS = marked (feature 555; refused before)
+      LONG-cwd    the same by the unpacker 'cwd': PASS = refused, as before 554 too (the temporary folder is made for every external program)
       LONG-7zv<n> the same by the 7-Zip command without $(TargetPath) into a target of <n> characters: PASS = marked
       LONG-7zvf   that command with $(ArchiveFileName), the archive in a folder of 257 characters, the target left empty: PASS = marked
       X-<c>-<t>   feature 555: one row per unpacker <c> of $Cmd555 below (commands without $(TargetPath)) and target <t>: 'empty' = the field left
                   empty, 'same' = the archive's own folder typed in, 'other' = another folder, 'plain' = as empty, the archive not marked, 'old' = as
-                  empty with an old doc554.txt there. PASS = every unpacked file is there and marked, the archive untouched, no other entry;
-                  old: asked first. $(ArchiveFileName) or $(ArchiveDOSFileName) into another folder: the error, nothing unpacked (as ever)
+                  empty with an old file there. PASS = every unpacked file is there and marked, two files that were there have no mark, the
+                  archive untouched, no other entry; old: replaced without a question, only a command with $(TargetPath) asks.
+                  $(ArchiveFileName) or $(ArchiveDOSFileName) into another folder: the error, nothing unpacked (as ever)
       ZONE1-zip   the archive's mark says ZoneId 1 with no addresses: PASS = the same bytes
       NEST-zip    an archive unpacked from a marked archive is unpacked in turn: PASS = marked
       NOADS-zip   only with -NoAds <folder on a volume without named streams: FAT, exFAT, a WSL share>:
@@ -138,6 +139,9 @@ function Add-CwdUnpacker {
     # feature 555: a batch file that reads the archive by commands of cmd.exe itself, and one that does not end
     [IO.File]::WriteAllText("$Root\in.cmd", "@type %1 >nul 2>nul || exit /b 7`r`n@tar.exe -xf %1`r`n")
     [IO.File]::WriteAllText("$Root\hang.cmd", "@tar.exe -xf %1`r`n@ping.exe -n 60 127.0.0.1 >nul`r`n")
+    # started without waiting: it works on after the command has ended; writes beside the archive as gzip does
+    [IO.File]::WriteAllText("$Root\slow.cmd", "@ping.exe -n 3 127.0.0.1 >nul`r`n@tar.exe -xf %1`r`n@exit`r`n")
+    [IO.File]::WriteAllText("$Root\beside.py", "import sys`nopen(sys.argv[1] + '.out', 'w').write('DOC554')`n")
     $all = @(@('Cwd554', "$env:SystemRoot\System32\tar.exe", '-xf "$(ArchiveFullName)"'), @('Err554', "$env:SystemRoot\System32\cmd.exe", "/c $Root\err.cmd `"`$(ArchiveFullName)`""))
     foreach ($x in $Cmd555) { $all += , @(('X555 ' + $x[0] + ' .'), $x[1], $x[2]) }
     foreach ($c in $all) {
@@ -166,8 +170,13 @@ $Cmd555 = @(
     @('err', $Cmd, ('/c ' + $Root + '\err.cmd "$(ArchiveFileName)"'), $Files3),
     @('hang', $Cmd, ('/c ' + $Root + '\hang.cmd "$(ArchiveFileName)"'), $Files3),
     @('bash', $Bash, '-c "/c/Windows/System32/tar.exe -xf $(ArchiveFileName)"', $Files3),
-    @('wsl', "$env:SystemRoot\System32\wsl.exe", 'tar -xf "$(ArchiveFileName)"', $Files3),
+    @('wsl', "$env:SystemRoot\System32\wsl.exe", 'python3 -m zipfile -e "$(ArchiveFileName)" .', $Files3),
     @('python', $Python, '-c "import zipfile;zipfile.ZipFile(''$(ArchiveFileName)'').extractall(''.'')"', $Files3),
+    @('nested', $Bash, '-c "/c/Windows/System32/tar.exe -xf \"$(ArchiveFileName)\""', $Files3),
+    @('helper', $Tar, '-xf "$(ArchiveFullName)" -T list.txt', 'doc554.txt,sub\in.txt'),
+    @('parent', $Tar, '-xf "$(ArchiveFullName)" -C ..\pout', '..\pout'),
+    @('start', $Cmd, ('/c start "" /min ' + $Root + '\slow.cmd "$(ArchiveFileName)"'), $Files3),
+    @('beside', $Python, ('"' + $Root + '\beside.py" "$(ArchiveFileName)"'), 'NAME.out'),
     @('7zpath', $SevenZip, 'x -y "$(ArchiveFileName)"', $Files3),
     @('7zv', '$(SevenZipExecutable)', 'x -y "$(ArchiveFileName)"', $Files3),
     @('7zvfull', '$(SevenZipExecutable)', 'x -y "$(ArchiveFullName)"', $Files3),
@@ -175,6 +184,8 @@ $Cmd555 = @(
     @('7zvsub', '$(SevenZipExecutable)', 'x -y "$(ArchiveFileName)" -osub7', 'sub7\doc554.txt,sub7\ro.txt,sub7\sub\in.txt'),
     @('7zvdir', '$(SevenZipExecutable)', 'x -y "$(ArchiveFileName)" -o"$(ArchiveFileName)_dir"', 'NAME_dir\doc554.txt,NAME_dir\ro.txt,NAME_dir\sub\in.txt')
 )
+# the X rows with a rule of their own
+$Extra555 = @('helper', 'parent', 'start')
 # waits for the end of an operation: the windows met. A window with a choice goes to Serve
 function Settle([int]$Id, [double]$Seconds = 40) {
     $sw = [Diagnostics.Stopwatch]::StartNew(); $quiet = $null
@@ -187,12 +198,14 @@ function Settle([int]$Id, [double]$Seconds = 40) {
     }
     return 'TIMED OUT'
 }
+# the first file of the panel: after ".." and the folders
+function Focus-First([int]$Id, [string]$Dir) { Key $Id 0x24; for ($i = 0; $i -le [IO.Directory]::GetDirectories($Dir).Length; $i++) { Key $Id 0x28 }; Start-Sleep -Milliseconds 200 }
 # Alt+F9 of the only file of $Dir into $Tgt; the windows met
 function Unpack([int]$Id, [string]$Dir, [string]$Tgt, [string]$Like, [string]$NotLike) {
     if ($Tgt -ceq '' -and ($Dir.StartsWith($Root + '\') -or ($Long -and $Dir.StartsWith($Long + '\')))) { }
     elseif (-not $Tgt.StartsWith($Root + '\') -and -not ($NoAds -and $Tgt.StartsWith($NoAds)) -and -not ($Long -and $Tgt.StartsWith($Long + '\'))) { throw ('path outside the fixture: ' + $Tgt) }
     [void](Do-ChangeDir $Id $Dir)
-    Key $Id 0x24; Key $Id $(if ($Dir.StartsWith($Root + '\x\')) { 0x28 } else { 0x23 }); Start-Sleep -Milliseconds 200   # the X rows: the file after ".."
+    if ($Dir.StartsWith($Root + '\x\')) { Focus-First $Id $Dir } else { Key $Id 0x24; Key $Id 0x23; Start-Sleep -Milliseconds 200 }
     $dlg = Open-ByCmd $Id 851 15
     if ($dlg -eq [IntPtr]::Zero) { throw 'Unpack (851) opened no window' }
     if ($Like) { if (-not (Pick-Combo $dlg 511 $Like $NotLike)) { throw ('no unpacker ' + $Like) } }
@@ -212,21 +225,37 @@ function Case555([int]$Id, $X, [string]$T) {
     $c = "X-$($X[0])-$T"; $name = $(if ($X[0] -like 'dos*' -or $X[0] -eq 'file') { 'a long name 555.cwd' } else { 'a.cwd' })
     $d = "$Root\x\$c"; NewDir $d; $a = "$d\$name"; [IO.File]::Copy($arc['cwd'], $a, $true); Set-Mark $a $(if ($T -eq 'plain') { '' } else { $Mark })
     $h = (Get-FileHash -LiteralPath $a).Hash; $o = $d; $typed = ''
-    if ($T -eq 'same') { $typed = $d }; if ($T -eq 'other') { $o = "$Root\x\$c.o"; NewDir $o; $typed = $o }; if ($T -eq 'old') { WriteFile "$d\doc554.txt" 'OLD' }
+    if ($T -eq 'same') { $typed = $d }; if ($T -eq 'other') { $o = "$Root\x\$c.o"; NewDir $o; $typed = $o }; $old = "$d\" + ($X[3] -split ',')[0].Replace('NAME', $name); if ($T -eq 'old') { NewDir ([IO.Path]::GetDirectoryName($old)); WriteFile $old 'OLD' }
+    NewDir "$o\sub"; $keep = @("$o\keep.txt", "$o\sub\keep.txt"); foreach ($k in $keep) { WriteFile $k 'KEEP' }
     if ($X[0] -eq 'hang') { $m = Unpack-Cancel $Id $d $typed "X555 $($X[0]) .*" } else { $m = Unpack $Id $d $typed "X555 $($X[0]) .*" }
-    $f = @(Files-Of $o | Where-Object { $_ -ne $a }); $names = @($f | ForEach-Object { $_.Substring($o.Length + 1) } | Sort-Object) -join ','
+    $kept = @($keep | Where-Object { ([IO.File]::ReadAllText($_) -ceq 'KEEP') -and ($null -eq (Get-Mark $_)) }).Count -eq 2
+    $f = @(Files-Of $o | Where-Object { ($_ -ne $a) -and ($keep -notcontains $_) }); $names = @($f | ForEach-Object { $_.Substring($o.Length + 1) } | Sort-Object) -join ','
     $want = $X[3].Replace('NAME', $name); if ($T -eq 'other' -and $X[2] -match '(?<!Path\))\$\(Archive(DOS)?FileName\)') { $want = '' }
     $marked = @($f | Where-Object { (Get-Mark $_) -ceq $Mark }).Count; $any = @($f | Where-Object { $null -ne (Get-Mark $_) }).Count
     $dirs = @([IO.Directory]::GetDirectories($o) | Where-Object { [IO.Path]::GetFileName($_) -match '^(PACK|~)' }).Count
     $err = $m -match 'has returned an error'; $asked = $m -match '&Yes'
     $ok = ($names -ceq $want) -and ($dirs -eq 0) -and ([IO.File]::Exists($a)) -and ((Get-FileHash -LiteralPath $a).Hash -eq $h) -and ($any -eq $marked) -and
-        ($marked -eq $(if ($T -eq 'plain') { 0 } else { $f.Count })) -and ($err -eq (($X[0] -eq 'err') -or ($want -eq ''))) -and ($asked -eq ($T -eq 'old'))
-    if ($T -eq 'old' -and $want) { $ok = $ok -and ([IO.File]::ReadAllText("$d\doc554.txt") -ceq 'DOC554') }
-    Row $c 'RUN' (V $ok) ("files $($f.Count)$(if ($names -ceq $want) { '' } else { " [$names]" }); marked $marked; temporary folders $dirs; archive kept $([IO.File]::Exists($a)); asked $asked; error $err; windows: " + (Tail $m 110))
+        ($marked -eq $(if ($T -eq 'plain') { 0 } else { $f.Count })) -and ($err -eq (($X[0] -ne 'hang') -and (($X[0] -eq 'err') -or ($want -eq '')))) -and ($asked -eq (($T -eq 'old') -and ($X[2] -match '\$\(TargetPath\)'))) -and $kept
+    if ($T -eq 'old' -and $want) { $ok = $ok -and ([IO.File]::ReadAllText($old) -ceq 'DOC554') }
+    Row $c 'RUN' (V $ok) ("files $($f.Count)$(if ($names -ceq $want) { '' } else { " [$names]" }); marked $marked; files that were there untouched, no mark $kept; temporary folders $dirs; archive kept $([IO.File]::Exists($a)); asked $asked; error $err; windows: " + (Tail $m 110))
+}
+# 'helper': a list file that is only in the target; 'parent': unpacks into the folder beside the target; 'start': files that
+# appear after the end of the command (parent, start: PASS = there, not marked, as before feature 554)
+function Case555x([int]$Id, $X, [string]$T) {
+    $c = "X-$($X[0])-$T"; $d = "$Root\x\$c"; NewDir $d; $a = "$d\a.cwd"; [IO.File]::Copy($arc['cwd'], $a, $true); Set-Mark $a $(if ($T -eq 'plain') { '' } else { $Mark }); $o = $d
+    if ($X[0] -eq 'helper') { WriteFile "$d\list.txt" "doc554.txt`nsub/in.txt`n" }
+    if ($X[0] -eq 'parent') { $o = "$Root\x\pout"; if ([IO.Directory]::Exists($o)) { & cmd.exe /c "attrib -r `"$o\*`" /s & rd /s /q `"$o`"" | Out-Null }; NewDir $o }
+    $m = Unpack $Id $d $(if ($T -eq 'same') { $d } else { '' }) "X555 $($X[0]) .*"
+    if ($X[0] -eq 'start') { $n = 0; while (-not [IO.File]::Exists("$d\sub\in.txt") -and $n++ -lt 60) { Start-Sleep -Milliseconds 200 }; Start-Sleep -Milliseconds 500 }
+    $f = @(Files-Of $o | Where-Object { ($_ -ne $a) -and ($_ -ne "$d\list.txt") }); $names = @($f | ForEach-Object { $_.Substring($o.Length + 1) } | Sort-Object) -join ','
+    $want = $(switch ($X[0]) { 'parent' { $Files3 } default { $X[3] } })
+    $marked = @($f | Where-Object { (Get-Mark $_) -ceq $Mark }).Count; $in = @([IO.Directory]::GetDirectories($d) | Where-Object { [IO.Path]::GetFileName($_) -match '^(PACK|~)' }).Count
+    $wm = $(if ($T -eq 'plain' -or $X[0] -eq 'parent' -or $X[0] -eq 'start') { 0 } else { $f.Count })   # parent, start: as before feature 554
+    Row $c 'RUN' (V (($names -ceq $want) -and ($marked -eq $wm) -and ($in -eq 0) -and ($m -eq 'no window') -and [IO.File]::Exists($a) -and -not (Get-Mark "$d\list.txt"))) ("files $($f.Count)$(if ($names -ceq $want) { '' } else { " [$names]" }); marked $marked; temporary folders $in; windows: " + (Tail $m 110))
 }
 # the unpacker does not end: Cancel in the wait window once doc554.txt and sub\in.txt are unpacked
 function Unpack-Cancel([int]$Id, [string]$Dir, [string]$Tgt, [string]$Like) {
-    [void](Do-ChangeDir $Id $Dir); Key $Id 0x24; Key $Id 0x28; Start-Sleep -Milliseconds 200
+    [void](Do-ChangeDir $Id $Dir); Focus-First $Id $Dir
     $dlg = Open-ByCmd $Id 851 15; if ($dlg -eq [IntPtr]::Zero) { throw 'Unpack (851) opened no window' }
     if (-not (Pick-Combo $dlg 511 $Like)) { throw ('no unpacker ' + $Like) }
     Set-Combo $dlg $Tgt; Click-Ok $dlg; Start-Sleep -Milliseconds 3000
@@ -314,19 +343,20 @@ try {
     if (Want 'OVER-cwd') {
         $o = "$Root\out\overcwd"; NewDir $o; WriteFile "$o\doc554.txt" 'OLD'; Set-Mark $arc['cwd'] $Mark
         $m = Unpack $id "$Root\arc\cwd" $o 'Cwd554*'; $asked = ($m -match '&?Yes'); $left = @([IO.Directory]::GetDirectories($o) | ForEach-Object { [IO.Path]::GetFileName($_) }) -join ','
-        Judge 'OVER-cwd' $o $Mark $m 3 ('; doc554.txt = ' + [IO.File]::ReadAllText("$o\doc554.txt") + "; asked $asked; folders $left") (([IO.File]::ReadAllText("$o\doc554.txt") -ceq 'DOC554') -and $asked -and $left -eq 'sub')
+        Judge 'OVER-cwd' $o $Mark $m 3 ('; doc554.txt = ' + [IO.File]::ReadAllText("$o\doc554.txt") + "; asked $asked; folders $left") (([IO.File]::ReadAllText("$o\doc554.txt") -ceq 'DOC554') -and -not $asked -and $left -eq 'sub')
     }
     if (Want 'ERR-cwd') {
         $o = "$Root\out\err"; NewDir $o; WriteFile "$o\doc554.txt" 'OLD'
         Set-Mark $arc['cwd'] $Mark; $m = Unpack $id "$Root\arc\cwd" $o 'Err554*'; $asked = ($m -match '&?Yes'); $err = $m -match 'has returned an error'
         $left = @([IO.Directory]::GetDirectories($o) | ForEach-Object { [IO.Path]::GetFileName($_) }) -join ','
-        Judge 'ERR-cwd' $o $Mark $m 3 ('; doc554.txt = ' + [IO.File]::ReadAllText("$o\doc554.txt") + "; error $err; asked $asked; folders $left") (([IO.File]::ReadAllText("$o\doc554.txt") -ceq 'DOC554') -and $asked -and $err -and $left -eq 'sub')
+        Judge 'ERR-cwd' $o $Mark $m 3 ('; doc554.txt = ' + [IO.File]::ReadAllText("$o\doc554.txt") + "; error $err; asked $asked; folders $left") (([IO.File]::ReadAllText("$o\doc554.txt") -ceq 'DOC554') -and -not $asked -and $err -and $left -eq 'sub')
     }
     foreach ($x in $Cmd555) {
         foreach ($t5 in 'empty', 'same', 'other', 'plain', 'old') {
             if (-not (Want "X-$($x[0])-$t5")) { continue }
             if (-not $x[1] -or ($x[1] -notlike '$*' -and -not [IO.File]::Exists($x[1]))) { Row "X-$($x[0])-$t5" 'SKIP' 'NOT DRIVEN' 'the program is not on this computer'; continue }
-            try { Case555 $id $x $t5 } catch { Row "X-$($x[0])-$t5" 'ERROR' 'FAIL' ($_.Exception.Message + ' @ ' + $_.ScriptStackTrace); [void](Serve $id 5 @(2, 1)) }
+            if ($Extra555 -contains $x[0] -and 'other', 'old' -contains $t5) { continue }
+            try { if ($Extra555 -contains $x[0]) { Case555x $id $x $t5 } else { Case555 $id $x $t5 } } catch { Row "X-$($x[0])-$t5" 'ERROR' 'FAIL' ($_.Exception.Message + ' @ ' + $_.ScriptStackTrace); [void](Serve $id 5 @(2, 1)) }
         }
     }
     # name, unpacker, not this unpacker, characters of the target, the archive's folder ('' = the target itself, the field left empty)
@@ -341,7 +371,8 @@ try {
         $m = Unpack $id $(if ($l[4]) { $l[4] } else { $o }) $(if ($l[4]) { $o } else { '' }) $l[1] $l[2]
         [void](Do-ChangeDir $id $StartDir); [IO.Directory]::Move("$Long\$name", "$Long\r")
         if (-not $l[4]) { [IO.File]::Delete("$Long\r\target123\a.cwd") }
-        Judge $c "$Long\r\target123" $Mark $m 3 "; target of $($o.Length) characters"
+        if ($c -eq 'LONG-cwd') { $n = @(Files-Of "$Long\r\target123").Count; Row $c 'RUN' (V (($n -eq 0) -and ($m -match 'too long'))) "files $n; target of $($o.Length) characters; windows: $(Tail $m 120)" }
+        else { Judge $c "$Long\r\target123" $Mark $m 3 "; target of $($o.Length) characters" }
         & cmd.exe /c "attrib -r `"$Long\*`" /s & rd /s /q `"$Long`"" | Out-Null
     }
     if (Want 'ZONE1-zip') {

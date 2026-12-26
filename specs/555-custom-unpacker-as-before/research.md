@@ -1,24 +1,22 @@
 # Research - 555
 
-## R1 How the archive is found from the temporary folder
+## R1 Where a command without a target runs
 
-- **Decision**: `$(ArchiveFileName)` / `$(ArchiveDOSFileName)` at the start of a relative path gets `../` in front. Every path made of the name leads to the same file as before 554, volumes of the archive included.
-- **Alternatives**: the full path instead of the name (GNU tar reads `C:` as a computer, an unquoted name breaks on a space in the folder, WSL does not know it); a hard link in the temporary folder (no exFAT, no OneDrive, no volumes; gzip refuses a file with two links); running in the target (554's mark and questions lost).
+- **Decision**: in the target, unchanged, as at 731b3b2a9.
+- **Rejected: the temporary folder of 554 with the command rewritten.** Built and measured first (109 of 116 probe rows, the rest faults of the probe): `../` before the
+  bare name, `..\` for cmd.exe, `-o"$(TargetPath)"` for 7-Zip, a folder name of 2 characters, moving what an error left. A second reader found 22 cases; the ones that
+  hold have one cause, the temporary folder: the command's other relative names (a list file, a script, `..`), programs that look at the existing files (only newer,
+  skip, rename), detached programs, paths 3 characters longer, a name in the archive equal to that of the folder. Text rules cannot be right for every shell and script language.
+- **Rejected: the full path instead of the name**: GNU tar reads `C:` as a computer, an unquoted name breaks on a space, WSL does not know it. **A hard link**: no exFAT, no
+  OneDrive, no volumes, gzip refuses it.
+- **Consequence**: the program the user added decides about existing files again, as in 0.7.0.
 
-## R2 `../` or `..\`
+## R2 Which files the program wrote
 
-Measured from a subfolder with 14 ways to start an unpacker (bsdtar, GNU tar, unzip, gzip, 7-Zip, expand, `python -m`, `python -c`, PowerShell, `bash -c`, wsl): `../` works with all of them; `..\` fails for `python -c`, `bash -c` without inner quotes and wsl, which read the backslash as an escape. Commands of cmd.exe itself are the opposite: `type "../a.zip"` and `copy "../a.zip"` fail.
-
-- **Decision**: `../`; `..\` for cmd.exe, a batch file and the RAR variable.
-
-## R3 7-Zip and a long target
-
-A working folder fits 259 units, the temporary folder is longer than the target. 7-Zip takes `-o` before its command letter (measured, 22.01) and paths of any length: it runs in the target and is told the temporary folder. A relative `-o` of the user's stays below it; an absolute one is left as it is.
-
-## R4 Other programs
-
-7 programs unpacked a relative name of 270 units here, but this computer has `LongPathsEnabled`; with Windows' default a program without its own long-path code stops at 259. The folder is `~` and a hexadecimal number, so at most 3 characters are lost for its files (12 since 554); a target up to 256 characters is taken (246 before 554).
-
-## R5 Error codes and Cancel
-
-Before 554 the files were in the target already, so both kept them. **Decision**: the message first, then the mark and the ordinary move with its questions.
+- **Decision**: `ReadDirectoryChangesW` on the target folder with its subfolders (names, size, last write, creation), read on a thread of its own from before the start. A file of
+  our own, made and deleted after the end, is the last change to wait for: the changes come in order. Exact at any depth, also for a file replaced by one of the same size
+  with old times; the cost follows what was unpacked.
+- When changes are lost (a full buffer) or not reported: a search of the folder for files whose change time lies between the start and the end. Archivers set creation and
+  last write times to old values, not the change time. Both ends are read from a file made in the folder: a server has its own clock.
+- **Rejected: a snapshot of the folder before and after**: twice the whole tree, with an archive in the root of a disk the whole disk.
+- A new folder is searched by the change time as a whole (a program may unpack aside and rename); links are not followed; the archive is known by its file number.

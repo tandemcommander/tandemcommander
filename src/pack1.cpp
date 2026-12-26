@@ -231,44 +231,13 @@ BOOL Pack7zList(const char* archiveFileName, const char* output, size_t outputLe
 //        pluginData is the interface to column data defined by the archiver plug-in
 //        plugin is the plug-in record that performed ListArchive
 
-// feature 555: the temporary folder in 'targetDir' for a program that unpacks into its working folder: a name of
-// 2 characters ("~A") instead of 11 - its paths are longer than in the target itself by that name
-static BOOL PackMakeShortTmpDir(const char* targetDir, char* buf, int bufSize)
-{
-    int len = (int)strlen(targetDir);
-    if (len + 12 > bufSize)
-    {
-        SetLastError(ERROR_BUFFER_OVERFLOW);
-        return FALSE;
-    }
-    strcpy(buf, targetDir);
-    if (len > 0 && buf[len - 1] != '\\')
-        buf[len++] = '\\';
-    for (unsigned int num = GetTickCount() & 0xF; num < 0x10000; num++)
-    {
-        sprintf(buf + len, "~%X", num);
-        if (SalCreateDirectory(buf, NULL))
-            return TRUE;
-        DWORD err = GetLastError();
-        if (err != ERROR_FILE_EXISTS && err != ERROR_ALREADY_EXISTS)
-        {
-            TRACE_E("Unable to create the temporary folder " << buf << ": " << GetErrorText(err));
-            SetLastError(err);
-            return FALSE;
-        }
-    }
-    return FALSE;
-}
-
 // feature 524: the temporary folder an external archiver extracts into, beside the target: the
 // whole name in 'buf' (SAL_MAX_PATH_UTF8 bytes - it was MAX_PATH, so a target of more than 259 bytes
 // failed); an archiver that does not take long paths ('archiverUID') gets it only when it fits the
-// classic 259 units. FALSE after the failure is reported (nothing is left on disk). 'shortName': PackMakeShortTmpDir
-static BOOL PackMakeExtractTmpDir(HWND parent, const char* targetDir, int archiverUID, char* buf, int bufSize,
-                                  BOOL shortName = FALSE)
+// classic 259 units. FALSE after the failure is reported (nothing is left on disk).
+static BOOL PackMakeExtractTmpDir(HWND parent, const char* targetDir, int archiverUID, char* buf, int bufSize)
 {
-    if (shortName ? !PackMakeShortTmpDir(targetDir, buf, bufSize)
-                  : !SalGetTempFileName(targetDir, "PACK", buf, FALSE, bufSize))
+    if (!SalGetTempFileName(targetDir, "PACK", buf, FALSE, bufSize))
     {
         char buffer[1000];
         strcpy(buffer, "SalGetTempFileName: ");
@@ -284,25 +253,6 @@ static BOOL PackMakeExtractTmpDir(HWND parent, const char* targetDir, int archiv
         return FALSE;
     }
     return TRUE;
-}
-
-// feature 555: TRUE when nothing is in the folder 'dir' (or it cannot be read)
-static BOOL PackIsEmptyDir(const char* dir)
-{
-    CSalHeapString mask;
-    if (!mask.Printf("%s\\*", dir))
-        return TRUE;
-    WIN32_FIND_DATAW data;
-    HANDLE find = SalFindFirstFile(mask.Text(), &data); // registers with HANDLES itself
-    if (find == INVALID_HANDLE_VALUE)
-        return TRUE;
-    BOOL empty = TRUE;
-    do
-    {
-        empty = data.cFileName[0] == 0 || wcscmp(data.cFileName, L".") == 0 || wcscmp(data.cFileName, L"..") == 0;
-    } while (empty && SalFindNextFile(find, &data));
-    HANDLES(FindClose(find));
-    return empty;
 }
 
 BOOL PackList(CFilesWindow* panel, const char* archiveFileName, CSalamanderDirectory& dir,
@@ -489,7 +439,7 @@ BOOL PackUniversalUncompress(HWND parent, const char* command, TPackErrorTable* 
                              const BOOL supportLongNames, const char* archiveFileName,
                              const char* targetDir, const char* archiveRoot,
                              SalEnumSelection nextName, void* param, BOOL needANSIListFile,
-                             BOOL ownCommand, const char* userCommand)
+                             BOOL ownCommand)
 {
     CALL_STACK_MESSAGE9("PackUniversalUncompress(, %s, , %s, %d, , %d, %s, %s, %s, , , %d)",
                         command, initDir, expandInitDir, supportLongNames, archiveFileName,
@@ -541,7 +491,7 @@ BOOL PackUniversalUncompress(HWND parent, const char* command, TPackErrorTable* 
     CSalMaxPathBuffer tmpDirNameBuf;
     if (tmpDirNameBuf.Get() == NULL)
         return FALSE;
-    if (!PackMakeExtractTmpDir(parent, targetDir, archiverUID, tmpDirNameBuf, tmpDirNameBuf.Size(), userCommand != NULL))
+    if (!PackMakeExtractTmpDir(parent, targetDir, archiverUID, tmpDirNameBuf, tmpDirNameBuf.Size()))
         return FALSE;
 
     //
@@ -678,19 +628,8 @@ BOOL PackUniversalUncompress(HWND parent, const char* command, TPackErrorTable* 
         return FALSE;
     }
 
-    // check if the command line is too long (feature 555: without what we added to it)
-    size_t cmdLineLen = strlen(cmdLine);
-    if (!supportLongNames && cmdLineLen >= 128 && userCommand != NULL)
-    {
-        CSalMaxPathBuffer userCmdLine;
-        if (userCmdLine.Get() != NULL &&
-            PackExpandCmdLine(archiveFileName, tmpDirNameBuf, tmpListNameBuf, NULL,
-                              userCommand, userCmdLine, userCmdLine.Size(), NULL))
-        {
-            cmdLineLen = strlen(userCmdLine);
-        }
-    }
-    if (!supportLongNames && cmdLineLen >= 128)
+    // check if the command line is too long
+    if (!supportLongNames && strlen(cmdLine) >= 128)
     {
         SalDeleteFile(tmpListNameBuf);
         SalRemoveDirectory(tmpDirNameBuf);
@@ -738,10 +677,7 @@ BOOL PackUniversalUncompress(HWND parent, const char* command, TPackErrorTable* 
     }
 
     // and run the external program
-    BOOL ran = PackExecute(NULL, cmdLine, currentDir, errorTable);
-    // feature 555: a custom unpacker without $(TargetPath) that ended with an error code (many do for a mere
-    // warning) or was cancelled: what it unpacked was in the target before feature 554 and gets there again
-    if (!ran && (userCommand == NULL || PackIsEmptyDir(tmpDirNameBuf)))
+    if (!PackExecute(NULL, cmdLine, currentDir, errorTable))
     {
         SalDeleteFile(tmpListNameBuf);
         RemoveTemporaryDir(tmpDirNameBuf);
@@ -849,7 +785,7 @@ BOOL PackUniversalUncompress(HWND parent, const char* command, TPackErrorTable* 
     }
 
     RemoveTemporaryDir(tmpDirNameBuf);
-    return ran;
+    return TRUE;
 }
 
 //

@@ -118,8 +118,8 @@
 #include "saltarlink.h"       // feature 309
 #include "salcpiolink.h"      // feature 310
 #include "salunpackdefault.h" // feature 315
-#include "salzonemark.h"      // feature 554
-#include "salunpackcmd.h"     // feature 555
+#include "salzonemark.h"
+#include "salzonewatch.h"      // feature 554
 #include "salpackname.h"      // feature 317
 #include "sallistingname.h"   // feature 321
 #include "salhfscatalog.h"    // feature 322
@@ -35004,70 +35004,91 @@ static void UseLongTempPath535()
 }
 
 // feature 554: the Mark of the Web of an archive on the files unpacked from it (salzonemark.h)
-// feature 555: the text of an unpack command that does not name its target
-static void TestUnpackCommand555()
+// feature 555: what another program writes into a folder gets the mark, nothing else does. 'buffer' 16 bytes: the watch loses the changes and
+// the folder is searched
+static void TestZoneWatch555(DWORD buffer)
 {
-    auto from = [](const char* command, const char* expected)
+    WCHAR temp[MAX_PATH];
+    CHECK(GetTempPathW(MAX_PATH, temp) != 0);
+    std::wstring dir = L"\\\\?\\" + std::wstring(temp) + L"saltests555_" + std::to_wstring(GetCurrentProcessId()), S = L":Zone.Identifier";
+    auto put = [](const std::wstring& p, const std::string& text, DWORD how = CREATE_ALWAYS, bool oldTimes = false)
     {
-        char* s = SalUnpackCommandFromSubfolder(command);
-        BOOL ok = s != NULL && strcmp(s, expected) == 0;
-        if (!ok)
-            printf("  %s\n  -> %s\n", command, s);
-        free(s);
+        HANDLE h = CreateFileW(p.c_str(), GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, how, 0, NULL);
+        DWORD w;
+        FILETIME t = {0, 0x01C00000}; // an archiver sets the times of the archive
+        BOOL ok = h != INVALID_HANDLE_VALUE && WriteFile(h, text.data(), (DWORD)text.size(), &w, NULL) && (!oldTimes || SetFileTime(h, &t, &t, &t));
+        if (h != INVALID_HANDLE_VALUE)
+            CloseHandle(h);
         return ok;
     };
-    // the name of the archive is an argument of its own
-    CHECK(from("tar.exe -xf \"$(ArchiveFileName)\"", "tar.exe -xf \"../$(ArchiveFileName)\""));
-    CHECK(from("tar.exe -xf $(archivedosfilename)", "tar.exe -xf ../$(archivedosfilename)"));
-    CHECK(from("a x $(ArchiveFileName:20) -y", "a x ../$(ArchiveFileName:20) -y"));
-    CHECK(from("a -i$(ArchiveFileName)", "a -i../$(ArchiveFileName)") && from("a \"/x$(ArchiveFileName)\"", "a \"/x../$(ArchiveFileName)\""));
-    CHECK(from("a --file=$(ArchiveFileName)", "a --file=../$(ArchiveFileName)") && from("a --file:$(ArchiveFileName)", "a --file:../$(ArchiveFileName)"));
-    CHECK(from("a \"$(ArchiveFileName)\" \"$(ArchiveFileName)\"", "a \"../$(ArchiveFileName)\" \"../$(ArchiveFileName)\""));
-    CHECK(from("python.exe -c \"z.ZipFile('$(ArchiveFileName)')\"", "python.exe -c \"z.ZipFile('../$(ArchiveFileName)')\""));
-    CHECK(from("$(ArchiveFileName) -x", "../$(ArchiveFileName) -x")); // a self-extracting archive
-    // after ".\": with the user's separator
-    CHECK(from("a \".\\$(ArchiveFileName)\"", "a \".\\..\\$(ArchiveFileName)\"") && from("a ./$(ArchiveFileName)", "a ./../$(ArchiveFileName)"));
-    CHECK(from("a -f..\\.\\$(ArchiveFileName)", "a -f..\\.\\..\\$(ArchiveFileName)"));
-    // it continues a path, or is a part of another name
-    CHECK(from("a \"$(ArchivePath)$(ArchiveFileName)\"", "a \"$(ArchivePath)$(ArchiveFileName)\""));
-    CHECK(from("a $[TEMP]\\$(ArchiveFileName) $[X]$(ArchiveFileName)", "a $[TEMP]\\$(ArchiveFileName) $[X]$(ArchiveFileName)"));
-    CHECK(from("a C:\\x\\$(ArchiveFileName) sub/$(ArchiveFileName)", "a C:\\x\\$(ArchiveFileName) sub/$(ArchiveFileName)"));
-    CHECK(from("a -o\"$(ArchiveFileName)_dir\" $(ArchiveFileName).log", "a -o\"$(ArchiveFileName)_dir\" $(ArchiveFileName).log"));
-    CHECK(from("a my_$(ArchiveFileName) ..$(ArchiveFileName) x.\\$(ArchiveFileName) ...\\$(ArchiveFileName)",
-               "a my_$(ArchiveFileName) ..$(ArchiveFileName) x.\\$(ArchiveFileName) ...\\$(ArchiveFileName)"));
-    CHECK(from("a \"$(ArchiveFullName)\" $$(ArchiveFileName) $(ArchiveFileName", "a \"$(ArchiveFullName)\" $$(ArchiveFileName) $(ArchiveFileName"));
-    CHECK(from("", "") && from("a $$$(ArchiveFileName) $", "a $$$(ArchiveFileName) $"));
-    // the separator
-    CHECK(from("cmd /c x.cmd \"$(ArchiveFileName)\"", "cmd /c x.cmd \"..\\$(ArchiveFileName)\""));
-    CHECK(from("\"C:\\my dir\\CMD.EXE\" /c type $(ArchiveFileName)", "\"C:\\my dir\\CMD.EXE\" /c type ..\\$(ArchiveFileName)"));
-    CHECK(from("C:\\t\\un.bat $(ArchiveFileName)", "C:\\t\\un.bat ..\\$(ArchiveFileName)") && from("$[ComSpec] /c x $(ArchiveFileName)", "$[ComSpec] /c x ..\\$(ArchiveFileName)"));
-    CHECK(from("cmd /c wsl tar -xf $(ArchiveFileName)", "cmd /c wsl tar -xf ../$(ArchiveFileName)") && from("xcmd $(ArchiveFileName)", "xcmd ../$(ArchiveFileName)"));
-    CHECK(from("$(Rar32bitExecutable) x $(ArchiveFileName)", "$(Rar32bitExecutable) x ..\\$(ArchiveFileName)"));
-
-    CHECK(SalUnpackCommandHasBareName("x $(ArchiveFileName)") && SalUnpackCommandHasBareName("$(ARCHIVEDOSFILENAME:3)"));
-    CHECK(!SalUnpackCommandHasBareName("$(ArchiveFullName) $(ArchiveDOSFullName) $(ArchivePath)") && !SalUnpackCommandHasBareName("$$(ArchiveFileName)"));
-
-    auto into = [](const char* command, const char* expected)
+    auto marked = [&](const WCHAR* name)
+    { return GetFileAttributesW((dir + name + S).c_str()) != INVALID_FILE_ATTRIBUTES; };
+    CHECK(CreateDirectoryW(dir.c_str(), NULL) && CreateDirectoryW((dir + L"\\old").c_str(), NULL) && CreateDirectoryW((dir + L"\\old\\deep").c_str(), NULL));
+    CHECK(put(dir + L"\\a.zip", "zip") && put(dir + L"\\same.txt", "1") && put(dir + L"\\over.txt", "1") && put(dir + L"\\ro.txt", "1") && put(dir + L"\\ren.txt", "1"));
+    CHECK(put(dir + L"\\old\\same.txt", "1") && put(dir + L"\\old\\deep\\over.txt", "1") && put(dir + L"\\old\\deep\\same.txt", "1"));
+    if (!put(dir + L"\\a.zip" + S, "[ZoneTransfer]\r\nZoneId=3\r\n"))
+        printf("skipping TestZoneWatch555 (%%TEMP%% has no named streams)\n");
+    else
     {
-        BOOL changed = FALSE;
-        char* s = SalUnpackCommand7ZipIntoTarget(command, &changed);
-        BOOL ok = s != NULL && strcmp(s, expected != NULL ? expected : command) == 0 && changed == (expected != NULL);
-        if (!ok)
-            printf("  %s\n  -> %s (%d)\n", command, s, changed);
-        free(s);
-        return ok;
-    };
-#define P555 "$(SevenZipExecutable)"
-    CHECK(into(P555 " x -y \"$(ArchiveFileName)\"", P555 " -o\"$(TargetPath)\" x -y \"$(ArchiveFileName)\""));
-    CHECK(into("\"" P555 "\" x a.7z", "\"" P555 "\" -o\"$(TargetPath)\" x a.7z") && into(P555, P555 " -o\"$(TargetPath)\""));
-    CHECK(into(P555 " x a.7z -osub -y", P555 " x a.7z -o\"$(TargetPath)\\sub\" -y"));
-    CHECK(into(P555 " x a.7z -o\"my sub\\\\\" -y", P555 " x a.7z -o\"$(TargetPath)\\my sub\" -y") && into(P555 " x \"-Oa b\" z", P555 " x -o\"$(TargetPath)\\a b\" z"));
-    CHECK(into(P555 " x a.7z -o\"$(ArchiveFileName)_dir\"", P555 " x a.7z -o\"$(TargetPath)\\$(ArchiveFileName)_dir\"") && into(P555 " x a -o*", P555 " x a -o\"$(TargetPath)\\*\""));
-    CHECK(into(P555 " x -- -oname", P555 " -o\"$(TargetPath)\" x -- -oname") && into(P555 " x a -o", P555 " -o\"$(TargetPath)\" x a -o"));
-    // a folder of its own that is elsewhere: untouched
-    CHECK(into(P555 " x a -oC:\\x", NULL) && into(P555 " x a -o\"$(ArchivePath)x\"", NULL) && into(P555 " x a -o\\\\s\\x", NULL));
-    CHECK(into(P555 " x a -o..", NULL) && into(P555 " x a -osub\\..\\..\\x", NULL) && into(P555 " x a -o$[TEMP]\\x", NULL));
-#undef P555
+        CSalZoneMark m, none;
+        m.Read((dir + L"\\a.zip").c_str());
+        DWORD err;
+        {
+            CSalZoneWatch w; // no mark: nothing is done
+            w.Start(dir.c_str(), (dir + L"\\a.zip").c_str(), &none);
+            CHECK(put(dir + L"\\plain.txt", "x") && w.Finish(&err) == 0 && !marked(L"\\plain.txt"));
+        }
+        {
+            CSalZoneWatch w; // not finished: nothing stays open
+            w.Start(dir.c_str(), (dir + L"\\a.zip").c_str(), &m, buffer);
+        }
+        Sleep(50); // the files above are older than the next start
+        CSalZoneWatch w;
+        w.Start(dir.c_str(), (dir + L"\\a.zip").c_str(), &m, buffer);
+        CHECK(put(dir + L"\\new.txt", "x", CREATE_ALWAYS, true) && put(dir + L"\\over.txt", "2", OPEN_EXISTING, true)); // replaced: the same size, old times
+        CHECK(put(dir + L"\\old\\deep\\over.txt", "2", OPEN_EXISTING, true) && put(dir + L"\\old\\deep\\new.txt", "x", CREATE_ALWAYS, true));
+        CHECK(CreateDirectoryW((dir + L"\\sub").c_str(), NULL) && CreateDirectoryW((dir + L"\\sub\\sub2").c_str(), NULL) && put(dir + L"\\sub\\sub2\\in.txt", "x", CREATE_ALWAYS, true));
+        CHECK(CreateDirectoryW((dir + L"\\tmp").c_str(), NULL) && put(dir + L"\\tmp\\in.txt", "x") && MoveFileW((dir + L"\\tmp").c_str(), (dir + L"\\moved").c_str())); // unpacked aside, then renamed
+        CHECK(put(dir + L"\\gone.txt", "x") && DeleteFileW((dir + L"\\gone.txt").c_str()));
+        CHECK(put(dir + L"\\ronew.txt", "x") && SetFileAttributesW((dir + L"\\ronew.txt").c_str(), FILE_ATTRIBUTE_READONLY));
+        CHECK(put(dir + L"\\a.zip", "zip", OPEN_EXISTING)); // the program wrote to the archive itself
+        CHECK(DeleteFileW((dir + L"\\a.zip" + S).c_str()));
+        CHECK(w.Finish(&err) == 0 && err == ERROR_SUCCESS);
+        CHECK(w.HasLost() == (buffer != 0));
+        CHECK(marked(L"\\new.txt") && marked(L"\\over.txt") && marked(L"\\old\\deep\\over.txt") && marked(L"\\old\\deep\\new.txt"));
+        CHECK(marked(L"\\sub\\sub2\\in.txt") && marked(L"\\moved\\in.txt") && marked(L"\\ronew.txt"));
+        CHECK(!marked(L"\\same.txt") && !marked(L"\\old\\same.txt") && !marked(L"\\old\\deep\\same.txt") && !marked(L"\\plain.txt") && !marked(L"\\a.zip"));
+        WIN32_FILE_ATTRIBUTE_DATA data;
+        CHECK(GetFileAttributesExW((dir + L"\\over.txt").c_str(), GetFileExInfoStandard, &data) && data.ftLastWriteTime.dwHighDateTime == 0x01C00000);
+        CHECK(GetFileAttributesW((dir + L"\\ronew.txt").c_str()) & FILE_ATTRIBUTE_READONLY);
+        SetFileAttributesW((dir + L"\\ronew.txt").c_str(), FILE_ATTRIBUTE_NORMAL);
+        CHECK(put(dir + L"\\late.txt", "x") && w.Finish(&err) == 0 && !marked(L"\\late.txt")); // after the end
+
+        if (buffer == 0) // many files in a folder that was there: still told by the watch
+        {
+            ULONGLONG start = GetTickCount64();
+            CSalZoneWatch many;
+            many.Start(dir.c_str(), (dir + L"\\a.zip").c_str(), &m);
+            BOOL ok = TRUE;
+            for (int i = 0; i < 3000; i++)
+                ok &= put(dir + L"\\old\\m" + std::to_wstring(i), "x", CREATE_ALWAYS, true);
+            CHECK(ok && many.Finish(&err) == 0);
+            int count = 0;
+            for (int i = 0; i < 3000; i++)
+            {
+                count += marked((L"\\old\\m" + std::to_wstring(i)).c_str());
+                DeleteFileW((dir + L"\\old\\m" + std::to_wstring(i)).c_str());
+            }
+            CHECK(count == 3000);
+            printf("TestZoneWatch555: 3000 files written, watched and marked in %d ms; the watch %s\n", (int)(GetTickCount64() - start), many.HasLost() ? "lost them" : "told them");
+        }
+    }
+    for (const WCHAR* f : {L"a.zip", L"same.txt", L"over.txt", L"ro.txt", L"ren.txt", L"plain.txt", L"new.txt", L"ronew.txt", L"late.txt", L"old\\same.txt", L"old\\deep\\over.txt",
+                           L"old\\deep\\same.txt", L"old\\deep\\new.txt", L"sub\\sub2\\in.txt", L"moved\\in.txt"})
+        DeleteFileW((dir + L"\\" + f).c_str());
+    for (const WCHAR* d : {L"\\old\\deep", L"\\old", L"\\sub\\sub2", L"\\sub", L"\\moved", L""})
+        RemoveDirectoryW((dir + d).c_str());
+    CHECK(GetFileAttributesW(dir.c_str()) == INVALID_FILE_ATTRIBUTES);
 }
 
 static void TestZoneMark554()
@@ -35659,7 +35680,8 @@ int main(int argc, char** argv)
     RunTests544();
     TestImageBuf537();
     TestZoneMark554();
-    TestUnpackCommand555();
+    TestZoneWatch555(0);
+    TestZoneWatch555(16);
 
     printf("saltests: %d checks, %d failed\n", g_checks, g_failures);
     return g_failures;
