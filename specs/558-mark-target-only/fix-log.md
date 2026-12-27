@@ -102,6 +102,14 @@ The artifacts of the plan (`plan.md`, `research.md`, `data-model.md`, `tasks.md`
 | N3 (1) paths are compared as typed; 200 ms of waiting for each task | 200 ms for all; the comparison is left |
 | N4, N5 (1) `quickstart.md`, error 50 (here 123) for a search by the number over the network, formatting | corrected; both errors mean "not possible there" |
 
+**Review 3** (a third independent agent, on `5aa4fc565`, the final code): **0 MUST**, 2 SHOULD (severity 3), 5 NOTE. All concern an empty folder too many or too few when
+the same unpack is started again within the seconds the removal of the first one takes; no file can be lost. Checked and right: the remover against the former function (150 rounds
+under AddressSanitizer), lifetimes, no memory, the callers, the maintainer's decisions, the texts.
+
+| Finding | Done |
+|---|---|
+| S1 (3) after a take-over the second *Cancel* lists anew: an empty folder the user made between the two goes; S2 (3) a refused path or a closed dialog after the take-over: the folder stays; N1 (2) the same folder typed another way; N2 (2) a parent of the pending folder; N3, N4 (1) a folder made or replaced just at the list; N5 (1) no automatic test of the three functions | by the maintainer's rule for a round with only severity 1 to 3 the code is not changed any more: one Inbox item, `unpack-repeated-after-cancel-leaves-or-deletes-an-empty` |
+
 ## Translations
 
 One changed text (`IDS_PACK_MARKNOTE`), written by hand for all 11 languages (pins, with the words for "target folder" each language file uses), `.origin`

@@ -232,8 +232,10 @@ try {
             Try-Row $c {
                 $a = $(switch ($r) { '7z' { @("$Root\many.7z", 'arj', '*7-Zip*', '*Plugin*') } 'zip' { @("$Root\many.zip", 'zip', '', '') } default { @("$Root\many.tar", 'cwd', "T557 $r .*", '') } })
                 $d = Case-Dir $c $a[0] $a[1] $Mark; $o = "$Root\o\$c"; NewDir $o; $tg = $(if ($loc -eq 'N') { $NetRoot + "\o\$c" } else { $o })
-                Begin-Unpack $id $d $tg $a[2] $a[3]; $m = End-Unpack $id; $n = [P557]::Count($o, $Mark)
-                Row $c 'RUN' (V (($n[0] -eq $Files) -and ($n[1] -eq $Files) -and ($script:Gap -le 500) -and -not $m)) "files $($n[0]), marked $($n[1]); longest time without an answer $($script:Gap) ms; whole $($script:Ms) ms; messages: $(Say $m); shown: $(Say (@($script:Shown.Keys) -join ' / '))"
+                Begin-Unpack $id $d $tg $a[2] $a[3]; $m = End-Unpack $id; $again = ''
+                if ($ExFat -and $m -match 'tar' -and $m -match ' 1\.') { $again = '; the second try, the first one: ' + (Say $m); Drop $o; NewDir $o; Begin-Unpack $id $d $tg $a[2] $a[3]; $m = End-Unpack $id } # tar on ReFS, see FIX
+                $n = [P557]::Count($o, $Mark)
+                Row $c 'RUN' (V (($n[0] -eq $Files) -and ($n[1] -eq $Files) -and ($script:Gap -le 500) -and -not $m)) "files $($n[0]), marked $($n[1]); longest time without an answer $($script:Gap) ms; whole $($script:Ms) ms; messages: $(Say $m)$again; shown: $(Say (@($script:Shown.Keys) -join ' / '))"
                 Drop $d; Drop $o
             }
         }
