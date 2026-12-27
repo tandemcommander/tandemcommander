@@ -44,7 +44,8 @@ inline std::wstring SalZonePlainPath(const std::wstring& path)
     return path.compare(0, 4, L"\\\\?\\") == 0 ? path.substr(4) : path;
 }
 
-// the way Windows reads the plain path (".", "..", a dot at the end), in the exact form; "" when it cannot be read
+// the way Windows reads the plain path (".", "..", a dot at the end), in the exact form and without a backslash at the end ("D:\\new\\" is the same
+// folder as "D:\\new"; a whole disk keeps it); "" when it cannot be read
 inline std::wstring SalZoneExactPath(const std::wstring& plain)
 {
     // plain path: the program that is run reads it the same way
@@ -57,6 +58,8 @@ inline std::wstring SalZoneExactPath(const std::wstring& plain)
     full.resize(size < full.size() ? size : 0);
     if (full.compare(0, 4, L"\\\\?\\") == 0 || full.compare(0, 4, L"\\\\.\\") == 0 || full.empty())
         return std::wstring();
+    if (full.back() == L'\\' && full.size() > 3)
+        full.pop_back();
     return full.compare(0, 2, L"\\\\") == 0 ? L"\\\\?\\UNC" + full.substr(1) : L"\\\\?\\" + full;
 }
 

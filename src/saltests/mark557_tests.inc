@@ -81,6 +81,8 @@ static void TestCommandPaths557()
         {L"\"", L""},
         {L"\\", L""},
         {L"\\\\", L""},
+        {L"D|\\\\/ \\/\\$~~", L"D:\\$~~"}, // no server
+        {L"x \\\\my srv\\sh a", L"\\\\my srv\\sh a|\\\\my srv\\sh"},
     };
     for (const auto& c : cases)
     {
@@ -92,7 +94,7 @@ static void TestCommandPaths557()
     CHECK(NamedPaths557(L"x \\root", L"\\\\s\\h\\x") == L"\\\\s\\h\\root" && NamedPaths557(L"x \\root", L"\\\\s\\h") == L"\\\\s\\h\\root");
     std::wstring odd = L"\\/:.\"' D%$~*|\r"; // no order of the signs ends badly
     unsigned seed = 557;
-    for (int i = 0; i < 20000; i++)
+    for (int i = 0; i < 200000; i++)
     {
         std::wstring text;
         for (int j = 0; j < 12; j++)
@@ -369,6 +371,7 @@ static void TestZoneRun557()
     remove();
     CHECK(GetFileAttributesW(dir.c_str()) == INVALID_FILE_ATTRIBUTES);
     CHECK(SalZonePlainPath(L"\\\\?\\UNC\\s\\h\\x") == L"\\\\s\\h\\x" && SalZonePlainPath(L"\\\\?\\D:\\x") == L"D:\\x");
+    CHECK(SalZoneExactPath(L"D:\\new\\") == L"\\\\?\\D:\\new" && SalZoneExactPath(L"D:\\") == L"\\\\?\\D:\\" && SalZoneExactPath(L"\\\\s\\h\\x\\\\") == L"\\\\?\\UNC\\s\\h\\x");
     CHECK(SalZoneExactPath(L"\\\\s\\h\\a\\..\\x") == L"\\\\?\\UNC\\s\\h\\x" && SalZoneExactPath(L"D:\\a\\.\\x.") == L"\\\\?\\D:\\a\\x");
     CHECK(SalZoneIsBelow(L"\\\\?\\D:\\A\\b", L"\\\\?\\d:\\a\\") && SalZoneIsBelow(L"\\\\?\\D:\\a", L"\\\\?\\d:\\a\\") && !SalZoneIsBelow(L"\\\\?\\D:\\ab", L"\\\\?\\d:\\a\\") && !SalZoneIsBelow(L"\\\\?\\D:\\", L"\\\\?\\d:\\a\\"));
 }
@@ -843,26 +846,42 @@ static void TestZoneRules557()
             CHECK(!links || CSalZoneRun::OnlyWatch || marked(L"\\o3\\final"));
     }
     // the tenth review. A named folder that was not there, or a named file, is written to and gets another name; the same where the folder above is made
-    // by the program too; what was followed out of the places gets a name in other letters
-    for (const WCHAR* name : {L"\\n5", L"\\o4"})
-        CHECK(make(name));
-    CHECK(put(L"\\n5\\log.txt") && put(L"\\n5\\same.txt"));
-    Sleep(50);
+    // by the program too; what was followed out of the places gets a name in other letters. The review of 557: the same with a backslash after the name of
+    // the folder; a folder of the target gets another name as well; the program makes a named folder as a link to the programs' data
+    for (int how = 0; how < 4; how++)
     {
-        auto move = [&](const WCHAR* from, const WCHAR* to)
+        const std::wstring tail = how % 2 == 0 ? L"\"" : L"\\\"", n = std::to_wstring(how), n5 = L"\\n5" + n, n6 = L"\\n6" + n, o4 = L"\\o4" + n, other = L"\\other\\" + n;
+        const bool renamed = how >= 2; // then the places are searched too
+        auto have = [&](const std::wstring& name)
+        { return make(name.c_str()); };
+        auto write = [&](const std::wstring& name)
+        { return put(name.c_str()); };
+        auto has = [&](const std::wstring& name)
+        { return marked(name.c_str()); };
+        auto move = [&](const std::wstring& from, const std::wstring& to)
         { return MoveFileW((dir + from).c_str(), (dir + to).c_str()); };
+        CHECK(have(n5) && have(o4) && have(o4 + L"\\old") && have(L"\\data\\app" + n) && write(n5 + L"\\log.txt") && write(n5 + L"\\same.txt"));
+        Sleep(50);
         CSalZoneRun run;
-        begin(run, L"x \"" + plain + L"\\n5\\stage\" \"" + plain + L"\\n6\\in\\stage\" \"" + plain + L"\\n5\\log.txt\" \"" + plain + L"\\n5\\same.txt\" \"" + plain + L"\\n5\\new.txt\"", L"\\arc\\a.zip", L"\\o4");
+        begin(run, L"x \"" + plain + n5 + L"\\stage" + tail + L" \"" + plain + n6 + L"\\in\\stage" + tail + L" \"" + plain + n5 + L"\\log.txt\" \"" + plain + n5 + L"\\same.txt\" \"" + plain + n5 + L"\\new.txt\" -o" +
+                       plain + n5 + L"\\link" + (how % 2 == 0 ? L"" : L"\\") + L" \"" + plain + n5 + L"\\stay" + tail,
+              L"\\arc\\a.zip", o4.c_str());
         CHECK(run.GetPlaceCount() == 2 && run.GetWatchCount() == 1);
-        CHECK(make(L"\\n5\\stage") && put(L"\\n5\\stage\\app") && move(L"\\n5\\stage", L"\\n5\\Tool") && put(L"\\n5\\Tool\\later"));
-        CHECK(make(L"\\n6") && make(L"\\n6\\in") && make(L"\\n6\\in\\stage") && put(L"\\n6\\in\\stage\\app") && move(L"\\n6\\in\\stage", L"\\n6\\Tool"));
-        CHECK(put(L"\\n5\\log.txt") && move(L"\\n5\\log.txt", L"\\n5\\log.old") && move(L"\\n5\\same.txt", L"\\n5\\same.old") && put(L"\\n5\\new.txt") && move(L"\\n5\\new.txt", L"\\n5\\new2.txt") && put(L"\\n5\\theirs.txt"));
-        CHECK(put(L"\\o4\\F0.exe") && move(L"\\o4\\F0.exe", L"\\other\\F0.exe") && move(L"\\other\\F0.exe", L"\\other\\f0.exe"));
-        CHECK(make(L"\\o4\\D0") && put(L"\\o4\\D0\\f") && move(L"\\o4\\D0", L"\\other\\D0") && move(L"\\other\\D0", L"\\other\\d0"));
+        CHECK(have(n5 + L"\\stage") && write(n5 + L"\\stage\\app") && move(n5 + L"\\stage", n5 + L"\\Tool") && write(n5 + L"\\Tool\\later"));
+        CHECK(have(n6) && have(n6 + L"\\in") && have(n6 + L"\\in\\stage") && write(n6 + L"\\in\\stage\\app") && move(n6 + L"\\in\\stage", n6 + L"\\Tool"));
+        CHECK(write(n5 + L"\\log.txt") && move(n5 + L"\\log.txt", n5 + L"\\log.old") && move(n5 + L"\\same.txt", n5 + L"\\same.old") && write(n5 + L"\\new.txt") && move(n5 + L"\\new.txt", n5 + L"\\new2.txt") &&
+              write(n5 + L"\\theirs.txt"));
+        CHECK(have(n5 + L"\\stay") && write(n5 + L"\\stay\\in") && write(n5 + L"\\stay\\out") && move(n5 + L"\\stay\\out", other + L"out2"));
+        CHECK(write(o4 + L"\\F0.exe") && move(o4 + L"\\F0.exe", other + L"F0.exe") && move(other + L"F0.exe", other + L"f0.exe"));
+        CHECK(have(o4 + L"\\D0") && write(o4 + L"\\D0\\f") && move(o4 + L"\\D0", other + L"D0") && move(other + L"D0", other + L"d0"));
+        Cmd557(L"mklink /J \"" + plain + n5 + L"\\link\" \"" + plain + L"\\data\\app" + n + L"\"");
+        CHECK(write(L"\\data\\app" + n + L"\\theirs.txt"));
+        if (renamed)
+            CHECK(move(o4 + L"\\old", o4 + L"\\older"));
         run.Finish(false);
-        CHECK(!marked(L"\\n5\\same.old") && !marked(L"\\n5\\theirs.txt") && run.Progress.GetFailed() == 0 && run.Elsewhere == 0);
-        CHECK(marked(L"\\n5\\Tool\\app") && marked(L"\\n5\\log.old") && marked(L"\\n5\\new2.txt"));
-        CHECK(!run.HasNumbers() || !run.HasLost() && marked(L"\\n5\\Tool\\later") && marked(L"\\n6\\Tool\\app") && marked(L"\\other\\f0.exe") && marked(L"\\other\\d0\\f"));
+        CHECK(!has(n5 + L"\\same.old") && !has(n5 + L"\\theirs.txt") && !has(L"\\data\\app" + n + L"\\theirs.txt") && run.Progress.GetFailed() == 0 && run.Elsewhere == 0);
+        CHECK(has(n5 + L"\\Tool\\app") && has(n5 + L"\\log.old") && has(n5 + L"\\new2.txt") && has(n5 + L"\\stay\\in"));
+        CHECK(!run.HasNumbers() || !run.HasLost() && has(n5 + L"\\Tool\\later") && has(n6 + L"\\Tool\\app") && has(other + L"out2") && has(other + L"f0.exe") && has(other + L"d0\\f"));
     }
     // moved out while other threads write in the target: their changes come between the two reports of a move
     if (!CSalZoneWatch::NoNumbers)

@@ -171,7 +171,7 @@ inline void SalCommandPaths(const std::wstring& text, const std::wstring& dir, s
         {
             while (from < text.size() && text[from] == c)
                 from++;
-            bool server = from < text.size() && wcschr(L"?.*\"' \t\r\n", text[from]) == NULL;
+            bool server = from < text.size() && wcschr(L"?.*\"' \t\r\n\\/", text[from]) == NULL;
             if (server)
                 start = L"\\\\";
             else
@@ -252,6 +252,8 @@ inline void SalCommandPaths(const std::wstring& text, const std::wstring& dir, s
         {
             size_t slash = path.find(L'\\', 2);
             share = slash != std::wstring::npos && slash > 2 && slash + 1 < path.size();
+            if (share)
+                least = slash + 2; // no shorter form is without the share
         }
         if (share && path.size() >= least)
         {

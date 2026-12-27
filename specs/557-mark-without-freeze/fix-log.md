@@ -322,6 +322,7 @@ that comes to a name above a place did not fail at first and showed a fault: the
 
 ### What stays open, as the item asks to state it
 
+- Of the paths a command names that are files or are not there yet, the first 100 are watched; the others are only looked at by their names after the end.
 - A file only renamed or moved in the places gets the mark in a run that also moved or renamed a folder there, or where the watch could not tell.
 - What a script or a program writes to a folder that the command line does not name; `cd` in the command line is not followed.
 - What is written through a link of the target and then moved out of the folder the link leads to.
@@ -387,3 +388,21 @@ To be deleted by a person (the removal was refused): `D:\tc556rev2` to `D:\tc556
 
 At its start the sites of the item on `main` (1c6f9aeaf) were those of 618b2aaa3: `git diff` of `src` is empty, so the measurements before the change hold. Code, tests, probe, public texts and translations of 556
 were taken over by a three-way patch without a conflict; `git diff 556-mark-without-freeze -- src translations` shows only the number of the feature.
+
+### Findings fixed on the way
+
+- The new number changed the seed of the random test of the command line from 556 to 557, and this one found a fault: of `//\  D/` (two slashes, a backslash, a space) the parser made the path `\\`, a server without a name. Severity 1:
+  Windows refuses it. Repaired (`salcmdpaths.h`: no server begins with a slash, no shorter form of a network path is without the share); 200,000 random lines instead of 20,000 in saltests; 4 million in a
+  program of its own: 101 such paths before, 0 after.
+
+### Review 1 (independent, on 74e2bb63d): rejected, 2 MUST
+
+| Finding | Severity | What was done |
+|---|---|---|
+| M1 a named folder that is not there yet and is written with a backslash at its end (`-o"D:\new\"`): when it was renamed, or a file moved out of it, no mark; a false message when a folder of the target was renamed too; made a link to the programs' data, files there got the mark | 4 | the exact path has no backslash at its end (`SalZoneExactPath`); the rows of review 10 run with and without it, with a renamed folder of the target, a file moved out and the link. Without the repair 21 checks fail, with it 0 of 14,449 |
+| M2 saltests: 1 failed | 3 | the finding above, repaired meanwhile |
+| N1 the limit of 100 named paths is not under *What stays open* | 1 | added there |
+
+The reviewer's measurements besides: 1,250 rounds of random moves with a named folder, 0 of 3,691 files in the places and 0 of 405 moved out without the mark; 120 runs with writers, renames and Cancel at random times without a crash, a hang or
+a silent file.
+
