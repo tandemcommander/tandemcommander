@@ -1405,7 +1405,7 @@ BOOL CFilesWindow::TreeProbeAllowed(BOOL* later, BOOL inListing)
     if (st->ProbeDrvRoot != GetPath())
     {
         st->ProbeDrvRoot = GetPath();
-        st->ProbeDrvType = MyGetDriveType(GetPath());
+        st->ProbeDrvType = GetDriveTypeNotAsking(GetPath());
     }
     if (st->ProbeDrvType != DRIVE_FIXED && st->ProbeDrvType != DRIVE_REMOVABLE && st->ProbeDrvType != DRIVE_RAMDISK)
     {
@@ -3869,7 +3869,7 @@ void CFilesWindow::SnoopTreeWatch()
         {
             // the device registration as AddDirectory makes it (fileswn1.cpp): a USB disk that Windows
             // reports as fixed must stay removable safely (review 3)
-            UINT driveType = MyGetDriveType(GetPath());
+            UINT driveType = GetDriveTypeNotAsking(GetPath());
             ChangeDirectory(this, GetPath(), driveType == DRIVE_REMOVABLE || driveType == DRIVE_FIXED);
         }
     }

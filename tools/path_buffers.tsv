@@ -186,7 +186,7 @@ src/fileswn3.cpp	CFilesWindow::ChangeDir	drive	[SAL_ROOT_PATH_SIZE]	1	root	drive
 src/fileswn3.cpp	CFilesWindow::ChangeDir	findNameU8	[SAL_FIND_NAME_U8]	1	name	one file name, sized for 255 UTF-16 units in UTF-8
 src/fileswn3.cpp	CFilesWindow::ChangeDir	fsName	[MAX_PATH]	1	system	file system name of a plug-in, sized by the plug-in interface
 src/fileswn3.cpp	CFilesWindow::ChangeDir	uncSharePath	[4*MAX_PATH]	1	root	server and share picked from a list, room for both names in UTF-8
-src/fileswn3.cpp	CFilesWindow::ReadDirectory	buf	[2*MAX_PATH+100]	1	text	text of the wait window, cut at a whole character
+src/fileswn3.cpp	CreateReadingWindow	buf	[2*MAX_PATH+100]	1	text	text of the wait window, cut at a whole character
 src/fileswn3.cpp	CFilesWindow::ReadDirectory	buf	[SAL_FIND_NAME_U8]	2	name	lower-case extension, a longer one has no association
 src/fileswn3.cpp	CFilesWindow::ReadDirectory	drive	[SAL_ROOT_PATH_SIZE]	1	root	drive letter or share root, a mount point has its own heap string
 src/fileswn3.cpp	CFilesWindow::ReadDirectory	nameU8	[3*MAX_PATH+4]	1	name	one file name, sized for 255 UTF-16 units in UTF-8

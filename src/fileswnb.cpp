@@ -8,6 +8,7 @@
 #include "mainwnd.h"
 #include "plugins.h"
 #include "fileswnd.h"
+#include "pack.h"
 #include "tabwnd.h" // feature 078
 #include "salnamerun.h" // feature 261
 #include "saltreeview.h" // feature 454
@@ -206,7 +207,7 @@ CFilesWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         case DBT_DEVICEQUERYREMOVEFAILED:
         {
             //          TRACE_I("WM_DEVICECHANGE: DBT_DEVICEQUERYREMOVEFAILED");
-            ChangeDirectory(this, GetPath(), MyGetDriveType(GetPath()) == DRIVE_REMOVABLE);
+            ChangeDirectory(this, GetPath(), GetDriveTypeNotAsking(GetPath()) == DRIVE_REMOVABLE);
             return TRUE;
         }
 
@@ -566,7 +567,7 @@ CFilesWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             if (err == ERROR_SUCCESS)
             {
                 if (GetMonitorChanges()) // snooper ho mozna vykopnul ze seznamu
-                    ChangeDirectory(this, GetPath(), MyGetDriveType(GetPath()) == DRIVE_REMOVABLE);
+                    ChangeDirectory(this, GetPath(), GetDriveTypeNotAsking(GetPath()) == DRIVE_REMOVABLE);
             }
             else
             {

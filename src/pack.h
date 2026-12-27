@@ -715,6 +715,7 @@ EPackRunResult PackRunArchiver(HWND parent, const char* cmdLine, const char* cur
 
 void PackAnswerThread(void (*body)(void*), void* param); // feature 559: for CSalAnswering, runs the body of its thread
 BOOL IsPathOnServer(const char* path);
+UINT GetDriveTypeNotAsking(const char* path); // MyGetDriveType, a path on a server is DRIVE_REMOTE and the server is not asked
 
 // feature 559: while it exists, the calls of this thread to a disk or a server that take longer than a moment are waited for with a window that has
 // Cancel (src/common/salanswer.h); 'path' is shown in it

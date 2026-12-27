@@ -47,7 +47,7 @@ void CFilesWindow::HandsOff(BOOL off)
         }
         else
         {
-            ChangeDirectory((CFilesWindow*)this, GetPath(), MyGetDriveType(GetPath()) == DRIVE_REMOVABLE);
+            ChangeDirectory((CFilesWindow*)this, GetPath(), GetDriveTypeNotAsking(GetPath()) == DRIVE_REMOVABLE);
             HANDLES(EnterCriticalSection(&TimeCounterSection));
             int t1 = MyTimeCounter++;
             HANDLES(LeaveCriticalSection(&TimeCounterSection));
@@ -4060,7 +4060,11 @@ void CFilesWindow::RefreshDiskFreeSpace(BOOL check, BOOL doNotRefreshOtherPanel)
     {
         if (!check || CheckPath(FALSE) == ERROR_SUCCESS)
         { // only if the path is accessible
-            CQuadWord r = MyGetDiskFreeSpace(GetPath());
+            CQuadWord r;
+            {
+                CReadingServer asking(GetPath()); // feature 559
+                r = MyGetDiskFreeSpace(GetPath());
+            }
             DirectoryLine->SetSize(r);
 
             if (!doNotRefreshOtherPanel)

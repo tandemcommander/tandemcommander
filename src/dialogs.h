@@ -1154,6 +1154,8 @@ public:
     void SetCaption(const char* text); // if not called, the caption will be "Open Salamander"
     void SetText(const char* text);
 
+    void SetShowCloseButton(BOOL show) { ShowCloseButton = show; } // before Create
+
     void SetProgressMax(DWORD max);
     void SetProgressPos(DWORD pos);
 

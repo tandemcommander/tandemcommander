@@ -180,6 +180,53 @@ static void TestAnswer559()
             CHECK559("the end of the list", GetLastError() == ERROR_NO_MORE_FILES && files == 1);
             CHECK559("closed", SalFindClose(find));
         }
+        // a listing is read by parts of 500 (review 2): two at once, all names once, one that is not read to its end
+        const int many = 1203;
+        CHECK559("a folder", SalCreateDirectory((base + "\\m").c_str(), NULL));
+        for (int i = 0; i < many; i++)
+        {
+            const HANDLE h = CreateFileW((root + L"\\answer\\m\\" + std::to_wstring(i)).c_str(), GENERIC_WRITE, 0, NULL, CREATE_NEW, 0, NULL);
+            if (h != INVALID_HANDLE_VALUE)
+                CloseHandle(h);
+        }
+        std::set<std::wstring> names[2];
+        HANDLE finds[2];
+        int seen[2] = {1, 1};
+        for (int i = 0; i < 2; i++)
+        {
+            finds[i] = SalFindFirstFile((base + "\\m\\*").c_str(), &data);
+            CHECK559("find many", finds[i] != INVALID_HANDLE_VALUE);
+            names[i].insert(data.cFileName);
+        }
+        for (bool more[2] = {true, true}; more[0] || more[1];)
+        {
+            for (int i = 0; i < 2; i++)
+            {
+                if (more[i] && SalFindNextFile(finds[i], &data))
+                {
+                    names[i].insert(data.cFileName);
+                    seen[i]++;
+                }
+                else if (more[i])
+                {
+                    more[i] = false;
+                    CHECK559("the end of many", GetLastError() == ERROR_NO_MORE_FILES);
+                }
+            }
+        }
+        for (int i = 0; i < 2; i++)
+            CHECK559("every name once, . and .. too", names[i].size() == many + 2 && seen[i] == many + 2 && names[i].count(L"1202") == 1 && SalFindClose(finds[i]));
+        for (int i = 0; i < 20; i++) // closed early; the number of the handle is used again
+        {
+            const HANDLE h = SalFindFirstFile((base + "\\m\\*").c_str(), &data);
+            int n = 1;
+            while (n < 10 + i * 40 && SalFindNextFile(h, &data))
+                n++;
+            CHECK559("closed early", h != INVALID_HANDLE_VALUE && n == 10 + i * 40 && SalFindClose(h));
+        }
+        for (int i = 0; i < many; i++)
+            DeleteFileW((root + L"\\answer\\m\\" + std::to_wstring(i)).c_str());
+        CHECK559("empty again", RemoveDirectoryW((root + L"\\answer\\m").c_str()));
         ULARGE_INTEGER free1 = {}, total1 = {};
         CHECK559("free space", SalGetDiskFreeSpaceExU8(base.c_str(), &free1, &total1, NULL) && total1.QuadPart > 0);
         STARTUPINFOA si = {sizeof(si)};

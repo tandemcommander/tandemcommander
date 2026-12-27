@@ -545,7 +545,9 @@ class CReadingServer
 public:
     CReadingServer(const char* path);
     ~CReadingServer() { End(); }
-    BOOL End(); // TRUE = the user has given up
+    BOOL End();                                // TRUE = the user has given up
+    static BOOL JustGivenUp(const char* path); // the user has given up its server less than a second ago: what follows at once is not asked about again
+    static void SetGivenUp(const char* path);
 
 private:
     CSalPathBuf Path;

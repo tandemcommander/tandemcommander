@@ -24,7 +24,8 @@
 // enumeration: u8pattern is a directory pattern like "C:\\dir\\*";
 // names come back wide in data->cFileName (transcode via SalWToU8)
 HANDLE SalFindFirstFile(const char* u8pattern, WIN32_FIND_DATAW* data);
-// plain ::FindNextFileW re-export for call-site symmetry
+// plain ::FindNextFileW re-export for call-site symmetry. A listing opened in a scope of salanswer.h is read by parts: read it to its end and close
+// it in the same scope (feature 559)
 BOOL SalFindNextFile(HANDLE find, WIN32_FIND_DATAW* data);
 // feature 559: FindClose for code that can run in a scope of salanswer.h (a FindNextFile that was given up holds the handle)
 BOOL SalFindClose(HANDLE find);

@@ -272,6 +272,9 @@ void CFilesWindowAncestor::SetPath(const char* path)
     if (!Is(ptPluginFS)) // pluginFS handles changes differently...
     {
         DriveType = MyGetDriveType(Path);
+        const BOOL givenUp = CSalAnswering::IsGivenUp(); // feature 559: a server that does not answer is not asked again
+        if (givenUp)
+            DriveType = DRIVE_REMOTE;
         switch (DriveType)
         {
         case DRIVE_REMOVABLE:
@@ -308,7 +311,7 @@ void CFilesWindowAncestor::SetPath(const char* path)
         }
 
         // we handle suppression of auto refresh
-        if (SuppressAutoRefresh)
+        if (SuppressAutoRefresh || givenUp)
             MonitorChanges = FALSE;
 
         if (MonitorChanges)

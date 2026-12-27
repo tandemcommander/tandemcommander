@@ -2322,8 +2322,23 @@ HANDLE
 C__Handles::FindFirstChangeNotificationW(LPCWSTR lpPathName, BOOL bWatchSubtree,
                                          DWORD dwNotifyFilter)
 {
+#ifdef MULTITHREADED_HANDLES_ENABLE // feature 559: a server that does not answer holds only this thread
+    C__HandlesOutputType tmpOutputType = OutputType;
+    C__HandlesData tmpTemporaryHandle = TemporaryHandle;
+    ::LeaveCriticalSection(&CriticalSection);
+#endif // MULTITHREADED_HANDLES_ENABLE
+
     HANDLE ret = ::FindFirstChangeNotificationW(lpPathName, bWatchSubtree,
                                                 dwNotifyFilter);
+
+#ifdef MULTITHREADED_HANDLES_ENABLE
+    const DWORD lastErr = GetLastError();
+    ::EnterCriticalSection(&CriticalSection);
+    OutputType = tmpOutputType;
+    TemporaryHandle = tmpTemporaryHandle;
+    SetLastError(lastErr);
+#endif // MULTITHREADED_HANDLES_ENABLE
+
     CheckCreate(ret != INVALID_HANDLE_VALUE, __htChangeNotification,
                 __hoFindFirstChangeNotification, ret, GetLastError());
     return ret;

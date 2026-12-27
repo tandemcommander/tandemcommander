@@ -340,6 +340,7 @@ CRITICAL_SECTION SafeWaitMessageTextSection; // for synchronizing access to Safe
 BOOL SafeWaitMessageCallerSet = FALSE;
 unsigned SafeWaitMessageCallerID = 0;
 BOOL SafeWaitWindowClosePressed = FALSE;
+BOOL SafeWaitShowCloseButton = TRUE; // of the window to be shown, guarded by SafeWaitMessageTextSection
 
 class C__SafeWaitMessageCallerSetSection
 {
@@ -409,6 +410,7 @@ void ThreadSafeWaitWindowFBody(BOOL showCloseButton)
                     if (SafeWaitMessageText != NULL)
                         waitWnd.SetText(SafeWaitMessageText);
                     waitWnd.SetCaption(SafeWaitMessageCaption);
+                    waitWnd.SetShowCloseButton(SafeWaitShowCloseButton);
                     HANDLES(LeaveCriticalSection(&SafeWaitMessageTextSection));
                     waitWnd.Create(hForegroundWnd);
                 }
@@ -596,6 +598,7 @@ void CreateSafeWaitWindow(const char* message, const char* caption,
         if (SafeWaitMessageCaption != NULL)
             free(SafeWaitMessageCaption);
         SafeWaitMessageCaption = DupStr(caption);
+        SafeWaitShowCloseButton = showCloseButton;
         HANDLES(LeaveCriticalSection(&SafeWaitMessageTextSection));
 
         while (PostThreadMessage(SafeWaitMessageThreadID, WM_USER_CREATEWAITWND, (WPARAM)hForegroundWnd, delay) == 0)

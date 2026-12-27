@@ -3,11 +3,181 @@
 // CommentsTranslationProject: TRANSLATED
 
 #include "precomp.h"
+#include <memory>
+#include <new>
 
+#include "cfgdlg.h"
 #include "plugins.h"
 #include "fileswnd.h"
 #include "mainwnd.h"
+#include "pack.h"
 #include "snooper.h"
+
+// feature 559: begins a watch (FindFirstChangeNotificationW). In a scope of salanswer.h it can be given up; it is begun by a thread that stays then: Windows
+// ends a watch, and tells of a change, when the thread that began it ends. A thread that waits for a silent server is left (it ends when the server is back;
+// the change its other watches tell of then only reads a panel once more), the next watch gets another one
+class CWatchThread
+{
+public:
+    static HANDLE Begin(const WCHAR* path, BOOL tree, DWORD filter)
+    {
+        if (CSalAnswering::Get() == NULL)
+            return HANDLES_Q(FindFirstChangeNotificationW(path, tree, filter));
+        try
+        {
+            const std::shared_ptr<CAsk> ask = std::make_shared<CAsk>();
+            ask->Path = path;
+            ask->Tree = tree;
+            ask->Filter = filter;
+            if (ask->Done == NULL)
+                return INVALID_HANDLE_VALUE;
+            return CSalAnswering::Call<HANDLE>(
+                INVALID_HANDLE_VALUE, [ask]
+                {
+                if (!Give(ask))
+                {
+                    SetLastError(ERROR_NOT_ENOUGH_MEMORY);
+                    return INVALID_HANDLE_VALUE;
+                }
+                WaitForSingleObject(ask->Done, INFINITE);
+                SetLastError(ask->Err);
+                return ask->Result; },
+                [](HANDLE& h)
+                { if (h != INVALID_HANDLE_VALUE) HANDLES(FindCloseChangeNotification(h)); });
+        }
+        catch (const std::bad_alloc&)
+        {
+            SetLastError(ERROR_NOT_ENOUGH_MEMORY);
+            return INVALID_HANDLE_VALUE; // no automatic refresh
+        }
+    }
+
+    // at the end of the program; one that waits for a server is left
+    static void Stop()
+    {
+        AcquireSRWLockExclusive(&Lock);
+        const HANDLE thread = Last != NULL ? Last->Leave() : NULL;
+        Last = NULL;
+        ReleaseSRWLockExclusive(&Lock);
+        if (thread != NULL)
+        {
+            WaitForSingleObject(thread, 500);
+            CloseHandle(thread);
+        }
+    }
+
+    CWatchThread() {}
+    CWatchThread(const CWatchThread&) = delete;
+    CWatchThread& operator=(const CWatchThread&) = delete;
+    ~CWatchThread()
+    {
+        if (Go != NULL)
+            CloseHandle(Go);
+    }
+
+private:
+    struct CAsk
+    {
+        std::wstring Path;
+        BOOL Tree = FALSE;
+        DWORD Filter = 0;
+        HANDLE Result = INVALID_HANDLE_VALUE;
+        DWORD Err = ERROR_SUCCESS;
+        const HANDLE Done = CreateEventW(NULL, TRUE, FALSE, NULL);
+
+        CAsk() {}
+        CAsk(const CAsk&) = delete;
+        CAsk& operator=(const CAsk&) = delete;
+        ~CAsk()
+        {
+            if (Done != NULL)
+                CloseHandle(Done);
+        }
+    };
+
+    std::shared_ptr<CAsk> Ask; // != NULL: it is busy
+    bool End = false;          // when it has nothing to do; it destroys the object itself
+    HANDLE Handle = NULL;      // of the thread
+    const HANDLE Go = CreateEventW(NULL, FALSE, FALSE, NULL);
+
+    static SRWLOCK Lock; // of what follows and of Ask, End, Handle
+    static CWatchThread* Last;
+
+    // tells the thread to end, returns its handle; Lock is held, the object is not used after it
+    HANDLE Leave()
+    {
+        const HANDLE thread = Handle;
+        End = true;
+        SetEvent(Go);
+        return thread;
+    }
+
+    static bool Give(const std::shared_ptr<CAsk>& ask)
+    {
+        AcquireSRWLockExclusive(&Lock);
+        CWatchThread* me = Last;
+        if (me == NULL || me->Ask != NULL)
+        {
+            std::unique_ptr<CWatchThread> made;
+            try
+            {
+                made = std::make_unique<CWatchThread>();
+            }
+            catch (const std::bad_alloc&)
+            {
+            }
+            const HANDLE thread = made && made->Go != NULL ? (HANDLE)_beginthreadex(NULL, 0, Thread, made.get(), 0, NULL) : NULL;
+            if (thread == NULL)
+            {
+                ReleaseSRWLockExclusive(&Lock);
+                return false;
+            }
+            if (me != NULL)
+                CloseHandle(me->Leave());
+            Last = me = made.release(); // it runs from now on
+            me->Handle = thread;
+        }
+        me->Ask = ask;
+        SetEvent(me->Go);
+        ReleaseSRWLockExclusive(&Lock);
+        return true;
+    }
+
+    static unsigned __stdcall Thread(void* param)
+    {
+        PackAnswerThread(Body, param); // the program's handling of exceptions
+        return 0;
+    }
+
+    static void Body(void* param)
+    {
+        CWatchThread* me = (CWatchThread*)param;
+        while (true)
+        {
+            WaitForSingleObject(me->Go, INFINITE);
+            AcquireSRWLockExclusive(&Lock);
+            std::shared_ptr<CAsk> ask = me->Ask;
+            const bool end = me->End;
+            ReleaseSRWLockExclusive(&Lock);
+            if (ask == NULL)
+            {
+                if (end)
+                    break;
+                continue;
+            }
+            ask->Result = HANDLES_Q(FindFirstChangeNotificationW(ask->Path.c_str(), ask->Tree, ask->Filter));
+            ask->Err = GetLastError();
+            AcquireSRWLockExclusive(&Lock);
+            me->Ask.reset();
+            ReleaseSRWLockExclusive(&Lock);
+            SetEvent(ask->Done);
+        }
+        delete me;
+    }
+};
+
+SRWLOCK CWatchThread::Lock = SRWLOCK_INIT;
+CWatchThread* CWatchThread::Last = NULL;
 
 CWindowArray WindowArray(10, 5);
 CObjectArray ObjectArray(10, 5);
@@ -548,6 +718,7 @@ void TerminateThread()
         HANDLES(CloseHandle(SharesEvent));
     HANDLES(DeleteCriticalSection(&TimeCounterSection));
 
+    CWatchThread::Stop(); // feature 559
     if (SafeFindCloseThread != NULL)
     {
         SafeFindCloseTerminate = TRUE; // request thread termination
@@ -587,7 +758,7 @@ static HANDLE SnoopFindFirstChange(const WCHAR* path, CFilesWindow* win)
 #endif // _DEBUG
     if (!refuse)
     {
-        h = HANDLES_Q(FindFirstChangeNotificationW(path, win->SnoopRecursive, filter));
+        h = CWatchThread::Begin(path, win->SnoopRecursive, filter);
         if (h == INVALID_HANDLE_VALUE)
             err = GetLastError();
     }
@@ -601,10 +772,11 @@ static HANDLE SnoopFindFirstChange(const WCHAR* path, CFilesWindow* win)
         err != ERROR_HOST_UNREACHABLE && err != ERROR_NETWORK_ACCESS_DENIED && err != ERROR_BAD_NET_RESP &&
         err != ERROR_NOT_CONNECTED && err != ERROR_NO_NETWORK && err != ERROR_LOGON_FAILURE &&
         err != ERROR_CONNECTION_ABORTED && err != ERROR_DEV_NOT_EXIST && err != ERROR_NOT_READY &&
-        err != ERROR_INVALID_DRIVE) // review 6: more ways a share or a device is gone
+        err != ERROR_CANCELLED && err != ERROR_OPERATION_ABORTED && // feature 559: given up
+        err != ERROR_INVALID_DRIVE)                                 // review 6: more ways a share or a device is gone
     {
         TRACE_I("The subtree watch was refused, the folder is watched alone.");
-        h = HANDLES_Q(FindFirstChangeNotificationW(path, FALSE, filter));
+        h = CWatchThread::Begin(path, FALSE, filter);
         // the program's own operations below the root still refresh the tree
         // (AcceptChangeOnPathNotification) - review 6
         win->SnoopSubtreeRefused = h != INVALID_HANDLE_VALUE;
@@ -619,6 +791,7 @@ static HANDLE SnoopFindFirstChange(const WCHAR* path, CFilesWindow* win)
 // did not refresh by itself. A path beyond the classic limit goes in its \\?\ form.
 static HANDLE SnoopFindFirstChangeU8(const char* path, CFilesWindow* win)
 {
+    CReadingServer asking(path); // feature 559
     // if the path ends with a space or dot we must append '\\', otherwise FindFirstChangeNotification
     // trims the trailing spaces/dots and thus works with a different path
     const char* name = path;
@@ -640,11 +813,11 @@ static HANDLE SnoopFindFirstChangeU8(const char* path, CFilesWindow* win)
 void AddDirectory(CFilesWindow* win, const char* path, BOOL registerDevNotification)
 {
     CALL_STACK_MESSAGE3("AddDirectory(, %s, %d)", path, registerDevNotification);
+    const HANDLE h = SnoopFindFirstChangeU8(path, win); // feature 559: before the snooper is held, it can take long
     SetEvent(WantDataEvent);                       // ask the snooper to release the DataUsageMutex
     WaitForSingleObject(DataUsageMutex, INFINITE); // wait for it
     SetEvent(WantDataEvent);                       // the snooper can resume waiting on DataUsageMutex
                                                    //--- the data now belong to the main thread; the snooper is waiting
-    HANDLE h = SnoopFindFirstChangeU8(path, win);
     if (h != INVALID_HANDLE_VALUE)
     {
         win->SetAutomaticRefresh(TRUE);

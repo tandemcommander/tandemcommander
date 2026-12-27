@@ -1937,6 +1937,11 @@ BOOL IsPathOnServer(const char* path)
     return SalGetDriveTypeU8(root) == DRIVE_REMOTE;
 }
 
+UINT GetDriveTypeNotAsking(const char* path)
+{
+    return IsPathOnServer(path) ? DRIVE_REMOTE : MyGetDriveType(path);
+}
+
 CPackAnsweringHere::CPackAnsweringHere(const char* path, const char* other)
 {
     if (CSalAnswering::Get() == NULL && GetCurrentThreadId() == MainThreadID)

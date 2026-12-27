@@ -13,7 +13,8 @@
                       within 5 s of Cancel, a local unpack works during the silence, and no PACK* folder is left 30 s after the server is back.
                       -P: the other panel shows the target; it is read again after the unpack, which is a wait of its own with its own Cancel: free within 10 s
       B-<r>-<w>       the same silence for 5 s and nobody cancels: all files are there and marked, no message
-      Q-<r>           Cancel during the silence and the program is closed: it ends within 30 s
+      Q-<r>           Cancel during the silence and the program is closed: its window is gone within 5 s, the process has ended for everybody (it has an exit
+                      code) and the program can be started again, all during the silence; Windows removes the rest of the process when the call ends
       COPY-<w>        the panel copies the files to the server, <w> = ok, run: "gap" as above for 6 s, then Cancel; whether the main window can be used
                       during the silence and when the window of the copy is gone
       PANEL           the panel shows a folder of the server and is read again during the silence. The main window does not answer then (the panel is not whole);
@@ -81,6 +82,14 @@ public static class W559
     }
     [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr a, int x, int y, int w, int v, uint f);
     [DllImport("user32.dll")] static extern bool PostMessageW(IntPtr h, uint m, IntPtr w, IntPtr l);
+    [DllImport("kernel32.dll")] static extern IntPtr OpenProcess(uint a, bool i, int id);
+    [DllImport("kernel32.dll")] static extern bool GetExitCodeProcess(IntPtr h, out uint c);
+    [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr h);
+    public static long ExitCode(int id) // 259 = it runs, -1 = there is none
+    {
+        IntPtr h = OpenProcess(0x1000, false, id); if (h == IntPtr.Zero) return -1;
+        uint c; bool ok = GetExitCodeProcess(h, out c); CloseHandle(h); return ok ? (long)c : -1L;
+    }
     [DllImport("user32.dll")] static extern IntPtr SetThreadDpiAwarenessContext(IntPtr c);
     static int tried = 0;
     public static string Last = "";
@@ -200,9 +209,15 @@ try {
         $c = "Q-$r"
         Try-Row2 $c {
             Start-Row $c $r 'run'; Start-Sleep -Milliseconds 1500; $free = Free-Program 10; [void][P557]::MonStop(); $sw = [Diagnostics.Stopwatch]::StartNew()
-            [void][Drv098f]::PostMessageW((Get-Main $id), 0x0010, [IntPtr]::Zero, [IntPtr]::Zero); $st = $dbg = $false; while ((Test-Alive $id) -and $sw.Elapsed.TotalSeconds -lt 30) { Start-Sleep -Milliseconds 50; $h = @(Extra | Where-Object { (FullText $_) -match 'monitored handles' })[0]; if ($h) { $dbg = $true; Click (@(Buttons $h | Where-Object { [Drv098f]::GetDlgCtrlID($_) -eq 7 })[0]) }; if (-not $st -and $sw.Elapsed.TotalSeconds -gt 8) { $st = $true; Stacks-All "$c, 8 s after the close; the windows: $(@(Get-Tops $id | ForEach-Object { WinDesc $_ }) -join ' | ')" } }
-            $e = $sw.ElapsedMilliseconds; $al = Test-Alive $id; Thaw; Row $c 'RUN' (V ($free -ge 0 -and -not $al)) "free $free ms after Cancel; closed during the silence: ended $(-not $al) after $e ms (the box of the Debug build about handles of the call that still waits: $dbg), exit $(ExitCodeOf $id)"
-            if ($al) { Start-Sleep 5; if (Test-Alive $id) { Stop-Process -Id $id -Force } }; $script:id = Start-Tc $StartDir; Drop $P
+            $win = Get-Main $id; $old = $id; [void][Drv098f]::PostMessageW($win, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero); $dbg = $false; $gone = -1; $code = -1
+            while ($sw.Elapsed.TotalSeconds -lt 15) {
+                Start-Sleep -Milliseconds 50; if (-not (Test-Alive $id) -or -not (Extra).Count -and -not [Drv098f]::IsWindow($win)) { $gone = $sw.ElapsedMilliseconds; break }
+                $h = @(Extra | Where-Object { (FullText $_) -match 'monitored handles|memory leaks' })[0]; if ($h) { $dbg = $true; $n7 = @(Buttons $h | Where-Object { @(7, 2, 1) -contains [Drv098f]::GetDlgCtrlID($_) })[0]; if ($n7) { Click $n7 } }
+            }
+            $code = [W559]::ExitCode($old); $froze = [IO.File]::Exists($Flag); $s2 = $false; $script:id = Start-Tc $StartDir; $s2 = (Get-Main $script:id) -ne [IntPtr]::Zero; $s2ms = $sw.ElapsedMilliseconds; $left = Test-Alive $old
+            Thaw; $w2 = [Diagnostics.Stopwatch]::StartNew(); while ((Test-Alive $old) -and $w2.Elapsed.TotalSeconds -lt 30) { Start-Sleep -Milliseconds 50 }; $end = -not (Test-Alive $old)
+            Row $c 'RUN' (V ($free -ge 0 -and $gone -ge 0 -and $gone -le 5000 -and $froze -and $code -ne 259 -and $s2 -and $end)) "free $free ms after Cancel; closed during the silence (silence still on $froze): the window is gone after $gone ms, exit code $code; another copy of the program is there after $s2ms ms $s2; what Windows keeps of the old process until its call ends: $left, gone $($w2.ElapsedMilliseconds) ms after the server is back $end; box of the Debug build $dbg"
+            if (-not $end) { Stop-Process -Id $old -Force }; Drop $P
         }
     }
     foreach ($w in 'ok', 'run') {

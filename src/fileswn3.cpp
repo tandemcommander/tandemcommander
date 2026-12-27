@@ -66,6 +66,7 @@ class CPanelListing
 {
 public:
     BOOL GivenUp = FALSE;
+    BOOL Cancelled = FALSE; // the user has cancelled, but the call has ended well: the reader asks
 
     HANDLE First(const char* pattern, WIN32_FIND_DATAW* data)
     {
@@ -81,7 +82,8 @@ public:
         CSalAnswering scope(Wait, NULL, PackAnswerThread);
         const HANDLE find = SalFindFirstFile(pattern, data);
         const DWORD err = GetLastError();
-        GivenUp = find == INVALID_HANDLE_VALUE && CSalAnswering::IsGivenUp(); // else the reading goes on, Esc is seen there
+        if (CSalAnswering::IsGivenUp())
+            (find == INVALID_HANDLE_VALUE ? GivenUp : Cancelled) = TRUE;
         SetLastError(err);
         return find;
     }
@@ -105,7 +107,13 @@ public:
                 }
                 Batch = batch;
                 Pos = 0;
-                GivenUp = CSalAnswering::IsGivenUp() && batch->Err == ERROR_OPERATION_ABORTED; // Cancel has ended the call
+                if (CSalAnswering::IsGivenUp())
+                {
+                    const BOOL aborted = batch->Err == ERROR_OPERATION_ABORTED; // Cancel has ended the call
+                    if (aborted && !batch->Items.empty())
+                        batch->Err = ERROR_SUCCESS; // the user can still choose to go on
+                    (aborted && batch->Items.empty() ? GivenUp : Cancelled) = TRUE;
+                }
             }
         }
         catch (const std::bad_alloc&)
@@ -131,25 +139,29 @@ public:
         }
         else if (!GivenUp)
             HANDLES(FindClose(find));
-        else if (Last != NULL)
-            Last->CloseAfter(find); // that part can still be read
-        else
-            HANDLES(FindClose(find));
+        else if (Last == NULL || !Last->CloseAfter(find)) // that part can still be read
+            CloseElsewhere(find);
     }
 
     // the program can only be told by Esc or by the window that says what is read (it has a thread of its own)
     static bool Wait(CSalAnswering& scope, HANDLE done, void*)
     {
         DWORD cancelTime = 0;
+        const SHORT esc = GetAsyncKeyState(VK_ESCAPE);
+        BOOL escHeld = (esc & 0x8000) != 0; // pressed for something else, a dialog that was closed by it
         BOOL cancelled = FALSE;
         BOOL active = SalamanderActive();
+        BOOL tapped = !escHeld && (esc & 1) && active; // since the last question
         while (WaitForSingleObject(done, 100) != WAIT_OBJECT_0)
         {
+            if (escHeld)
+                escHeld = (GetAsyncKeyState(VK_ESCAPE) & 0x8000) != 0;
+            const BOOL wanted = tapped || (escHeld ? GetSafeWaitWindowClosePressed() : UserWantsToCancelSafeWaitWindow());
             const BOOL wasActive = active;
             active = SalamanderActive();
-            if (active && !wasActive)
+            if (active && !wasActive && !cancelled && !wanted)
                 ShowSafeWaitWindow(TRUE); // the user came back: the main window cannot show it, its thread waits here
-            if (!cancelled && UserWantsToCancelSafeWaitWindow())
+            if (!cancelled && wanted)
             {
                 cancelled = TRUE;
                 cancelTime = GetTickCount();
@@ -165,6 +177,15 @@ public:
     }
 
 private:
+    // the call can wait for the server, or for a reading that still goes on
+    static void CloseElsewhere(HANDLE find)
+    {
+        CSalAnswering scope(Wait, NULL, PackAnswerThread);
+        if (CSalAnswering::Get() != NULL)
+            CSalAnswering::Get()->GiveUp();
+        SalFindClose(find);
+    }
+
     struct CBatch
     {
         std::vector<WIN32_FIND_DATAW> Items;
@@ -195,10 +216,10 @@ private:
             if (close != NULL)
                 HANDLES(FindClose(close));
         }
-        void CloseAfter(HANDLE find)
+        // FALSE = the reading has ended, the caller closes it
+        bool CloseAfter(HANDLE find)
         {
-            if (InterlockedCompareExchangePointer(&State, find, NULL) != NULL)
-                HANDLES(FindClose(find));
+            return InterlockedCompareExchangePointer(&State, find, NULL) == NULL;
         }
 
     private:
@@ -236,10 +257,22 @@ CReadingServer::CReadingServer(const char* path)
 {
     if (CSalAnswering::Get() != NULL || GetCurrentThreadId() != MainThreadID || !IsPathOnServer(path) || !Path.Set(path))
         return;
+    GetAsyncKeyState(VK_ESCAPE); // forget what was pressed before
     CreateReadingWindow(path);
     Scope.emplace(CPanelListing::Wait, (void*)NULL, PackAnswerThread);
-    if (!ServerGivenUp.IsEmpty() && GetTickCount64() - ServerGivenUpTime < 1000 && HasTheSameRootPath(path, ServerGivenUp.Get()))
+    if (JustGivenUp(path) && CSalAnswering::Get() != NULL)
         CSalAnswering::Get()->GiveUp();
+}
+
+BOOL CReadingServer::JustGivenUp(const char* path)
+{
+    return !ServerGivenUp.IsEmpty() && GetTickCount64() - ServerGivenUpTime < 1000 && HasTheSameRootPath(path, ServerGivenUp.Get());
+}
+
+void CReadingServer::SetGivenUp(const char* path)
+{
+    if (!JustGivenUp(path) && ServerGivenUp.Set(path))
+        ServerGivenUpTime = GetTickCount64();
 }
 
 BOOL CReadingServer::End()
@@ -249,8 +282,8 @@ BOOL CReadingServer::End()
     const BOOL givenUp = CSalAnswering::IsGivenUp();
     Scope.reset();
     DestroySafeWaitWindow();
-    if (givenUp && ServerGivenUp.Set(Path.Get()))
-        ServerGivenUpTime = GetTickCount64();
+    if (givenUp)
+        SetGivenUp(Path.Get());
     return givenUp;
 }
 
@@ -367,8 +400,9 @@ BOOL CFilesWindow::ReadDirectory(HWND parent, BOOL isRefresh)
         BOOL isWindows64BitDir = Windows64Bit && WindowsDirectory[0] != 0 && IsTheSamePath(GetPath(), WindowsDirectory);
 #endif // _WIN64
 
+        asking.End(); // what follows asks by itself
         RefreshDiskFreeSpace(FALSE);
-        listing.GivenUp = asking.End();
+        listing.GivenUp = CReadingServer::JustGivenUp(GetPath());
 
         Files->SetDeleteData(TRUE);
         Dirs->SetDeleteData(TRUE);
@@ -386,7 +420,7 @@ BOOL CFilesWindow::ReadDirectory(HWND parent, BOOL isRefresh)
         BOOL isRootPath = (strlen(GetPath()) <= strlen(fileName));
 
         //--- getting drive type (we will not bother network drives with getting shares)
-        UINT drvType = onServer ? DRIVE_REMOTE : MyGetDriveType(GetPath());
+        UINT drvType = GetDriveTypeNotAsking(GetPath());
         BOOL testShares = drvType != DRIVE_REMOTE;
         if (testShares)
             Shares.PrepareSearch(GetPath());
@@ -545,6 +579,8 @@ BOOL CFilesWindow::ReadDirectory(HWND parent, BOOL isRefresh)
         {
             DWORD err = GetLastError();
             DestroySafeWaitWindow();
+            if (listing.GivenUp)
+                CReadingServer::SetGivenUp(GetPath());
             if (err == ERROR_FILE_NOT_FOUND || err == ERROR_NO_MORE_FILES)
             {
                 if (!upDir)
@@ -643,10 +679,11 @@ BOOL CFilesWindow::ReadDirectory(HWND parent, BOOL isRefresh)
                                     dosNameU8, sizeof(dosNameU8));
 
                 // test ESC: does the user want to interrupt reading?
-                if (GetTickCount() - lastEscCheckTime >= 200) // 5 times per second
+                if (listing.Cancelled || GetTickCount() - lastEscCheckTime >= 200) // 5 times per second
                 {
-                    if (UserWantsToCancelSafeWaitWindow())
+                    if (listing.Cancelled || UserWantsToCancelSafeWaitWindow())
                     {
+                        listing.Cancelled = FALSE;
                         MSG msg; // remove buffered ESC
                         while (PeekMessage(&msg, NULL, WM_KEYFIRST, WM_KEYLAST, PM_REMOVE))
                             ;
@@ -1105,7 +1142,10 @@ BOOL CFilesWindow::ReadDirectory(HWND parent, BOOL isRefresh)
             } while (listing.Next(search, &fileDataW));
             DWORD err = GetLastError();
             if (listing.GivenUp)
+            {
                 testFindNextErr = FALSE; // the user has ended the reading
+                CReadingServer::SetGivenUp(GetPath());
+            }
 
             if (search != NULL) // the first pass
             {
@@ -3209,7 +3249,7 @@ void CFilesWindow::UpdateDriveIcon(BOOL check)
         { // only if the path is accessible
             if (DirectoryLine->HWindow != NULL)
             {
-                UINT type = MyGetDriveType(GetPath());
+                UINT type = GetDriveTypeNotAsking(GetPath());
                 char root[SAL_ROOT_PATH_SIZE];
                 GetRootPath(root, GetPath(), _countof(root));
                 HICON hIcon = GetDriveIcon(root, type, TRUE);

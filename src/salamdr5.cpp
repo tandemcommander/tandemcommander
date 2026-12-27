@@ -364,6 +364,8 @@ DWORD SalCheckPath(BOOL echo, const char* path, DWORD err, BOOL postRefresh, HWN
         const DWORD givenUp = ERROR_USER_TERMINATED;
         DWORD res = ERROR_SUCCESS;
         BOOL done;
+        if (!inScope && IsPathOnServer(path) && CReadingServer::JustGivenUp(path))
+            return givenUp; // one Cancel is enough
         if (!inScope)
         {
             answers = TRUE;
@@ -378,8 +380,12 @@ DWORD SalCheckPath(BOOL echo, const char* path, DWORD err, BOOL postRefresh, HWN
                         return e;
                     AskServerForListing(p);
                     return (DWORD)ERROR_SUCCESS; });
-            if (CSalAnswering::IsGivenUp() && res != ERROR_SUCCESS) // also when Cancel has ended the call with an error of its own
+            if (CSalAnswering::IsGivenUp()) // whatever the call has ended with
+            {
                 res = givenUp;
+                if (!inScope && IsPathOnServer(path))
+                    CReadingServer::SetGivenUp(path);
+            }
         }
         if (!inScope)
         {

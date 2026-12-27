@@ -34,7 +34,7 @@ One rule in place of the retries that listed the folder again and again (`src/co
 - a second unpack stops the pending clean-up of the first one's new folders and takes nothing over. An empty folder may stay then (row TWICE and `NEW-twice` of 558
   were adapted to it).
 
-Checks: `saltests --clean559` 561 checks, 0 failed (with 200 files exchanged by a user during the removal: all 200 there). `clean559_probe.ps1` on the Debug build,
+Checks: `saltests --clean559` 589 checks, 0 failed (with 200 files exchanged by a user during the removal: all 200 there). `clean559_probe.ps1` on the Debug build,
 rows for a local disk (L) and a share (N), registry identical after both runs:
 
 | Rows | Result |
@@ -48,7 +48,7 @@ The hard links of the target (severity 1, rows LINKS of 557) are not changed; th
 
 `src/common/salreopen.h`: the file is opened again as it is (`OPEN_EXISTING`), must be the same file by number and hold at least what was written; then the position is
 set. Otherwise the error is shown again and *Retry* never ends with a damaged file. `safefile.cpp` uses it everywhere it opened again; the two unset variables are set.
-Checks: `TestReopen559` with the old behaviour as the negative control, in the 561 checks above.
+Checks: `TestReopen559` with the old behaviour as the negative control, in the 589 checks above.
 `undelete559_probe.ps1` through the real window (Undelete of a 384 MB file from an exFAT image; the write in its second half fails on a byte locked by the
 probe): RETRY PASS - the message once, the file has the same SHA-256 as the original; CANCEL PASS - *Retry* while the byte is still locked shows the message again,
 *Cancel* then leaves no damaged file; LIFE PASS. 24 s, registry identical.
@@ -93,7 +93,7 @@ Measured with `freeze559_probe.ps1` on the Debug build (silence 20 s, 1,500 file
 | B (silence 5 s, nobody cancels), 11 rows | PASS: 1,500 of 1,500 files, all marked, no message, no folder left; gap 28 to 156 ms |
 | COPY-ok, COPY-run | PASS: gap 141 / 296 ms, free 3,103 ms after *Cancel* / the main window can be used all the time (before: more than 5 minutes) |
 | PANEL (three runs, the panel read again during the silence) | PASS: the window "Reading directory" is there with its *Close*; the program is free 7.7 and 8.3 s after the first click of the probe, of which 4 s are clicks beside the button (before: gap 42,097 ms, up to 199 s in the runs on the way, nothing to cancel). When the first question is one of the checks of the path, the main window answers meanwhile: gap 192 ms, free 3,256 ms. PANEL-back (silence 5 s, nobody cancels): read 31 ms after the server is back |
-| Q (closed during the silence) | on a Release build, see *Checks* |
+| Q (closed during the silence; Release build) | the window is gone at once. Windows keeps the rest of the process until the call it still waits in has ended (30 s and more, no program can change it); whether that harms anybody is measured by the row now: see *Checks* |
 | LIFE | PASS, no crash report, registry identical after every run |
 
 Limits, measured or by reading the code:
@@ -132,6 +132,20 @@ drive in `SetPath` and `ReadDirectory` (`CReadingServer`); `FindClose`. The last
 | S4 a listing made one trip to the helper thread per file | 3 | read by parts (500 entries or 50 ms) |
 | S5 no checks for "Cancel, but the call succeeds" and `GiveUp` | 3 | added to `answer559_tests.inc` |
 | N1-N5 (the list of marks opens files before FINISH; two unknown file numbers count as equal; a second unpack waits 200 ms only for the clean-up; clean-ups are not waited for at the end of the program; one more listing request per check of a path) | 1-2 | not changed: nothing is lost by them, a file or an empty folder stays in doubt |
+
+**Review 2** (independent, 2026-12-27 19:30-19:35, on `a2cac9428`): 1 MUST, 4 SHOULD, 4 NOTE; no way to lose data found. All of it was repaired except N2.
+
+| Finding | Severity | What was done |
+|---|---|---|
+| M1 after *Cancel* in `SetPath` the main thread asked the same server directly: the watch of the folder (`FindFirstChangeNotificationW`) and the icon of the drive. Measured at the same time by PANEL-2 on the Release build: the window was there, 44 clicks on its *Close* did nothing | 6 | a server that was given up is not asked again: `DriveType` stays "remote", no watch is begun; the watch is begun through the scope by a thread that stays (`CWatchThread`, `snooper.cpp`; Windows ends a watch, and reports a change, when the thread that began it ends: a panel would be read again without an end); `GetDriveTypeNotAsking` for the icon and the other places; `RefreshDiskFreeSpace` asks through `CReadingServer` |
+| S1 `FindClose` on the main thread after *Cancel* | 5 | on the helper thread |
+| S2 an Esc pressed before, or still held, cancelled the reading of a slow server | 5 | earlier presses are forgotten, a held key counts after its release |
+| S3 *Cancel* could be lost, or a part of a listing shown without the question | 3 | the reader gets it and asks as before; one *Cancel* is enough for the steps that follow within a second |
+| S4 no check of the listing by parts | 3 | `answer559_tests.inc`: 1,203 files, two listings at once, 20 closed early |
+| N1 a listing read on outside of its scope loses what was read ahead | 2 | said in `salfileio.h`; no caller does it |
+| N2 a document saved within the first second after *Cancel* counts as the unpacker's when the folder is listed late | 2 | not changed: the times of a server and of this computer can differ by that much |
+| N3 a server given up without a question prolonged the second | 2 | it does not any more |
+| N4 the window "Reading directory" had no *Close* when the first window of that kind had none | 2 | each window has its own |
 
 ## Notes
 
