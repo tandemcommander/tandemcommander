@@ -81,7 +81,7 @@ public:
         CSalAnswering scope(Wait, NULL, PackAnswerThread);
         const HANDLE find = SalFindFirstFile(pattern, data);
         const DWORD err = GetLastError();
-        GivenUp = CSalAnswering::IsGivenUp();
+        GivenUp = find == INVALID_HANDLE_VALUE && CSalAnswering::IsGivenUp(); // else the reading goes on, Esc is seen there
         SetLastError(err);
         return find;
     }
@@ -105,6 +105,7 @@ public:
                 }
                 Batch = batch;
                 Pos = 0;
+                GivenUp = CSalAnswering::IsGivenUp() && batch->Err == ERROR_OPERATION_ABORTED; // Cancel has ended the call
             }
         }
         catch (const std::bad_alloc&)
@@ -122,10 +123,45 @@ public:
     }
     void Close(HANDLE find)
     {
-        if (!GivenUp)
+        if (!GivenUp && Server)
+        {
+            CSalAnswering scope(Wait, NULL, PackAnswerThread);
+            SalFindClose(find);
+            GivenUp = CSalAnswering::IsGivenUp();
+        }
+        else if (!GivenUp)
             HANDLES(FindClose(find));
-        else
+        else if (Last != NULL)
             Last->CloseAfter(find); // that part can still be read
+        else
+            HANDLES(FindClose(find));
+    }
+
+    // the program can only be told by Esc or by the window that says what is read (it has a thread of its own)
+    static bool Wait(CSalAnswering& scope, HANDLE done, void*)
+    {
+        DWORD cancelTime = 0;
+        BOOL cancelled = FALSE;
+        BOOL active = SalamanderActive();
+        while (WaitForSingleObject(done, 100) != WAIT_OBJECT_0)
+        {
+            const BOOL wasActive = active;
+            active = SalamanderActive();
+            if (active && !wasActive)
+                ShowSafeWaitWindow(TRUE); // the user came back: the main window cannot show it, its thread waits here
+            if (!cancelled && UserWantsToCancelSafeWaitWindow())
+            {
+                cancelled = TRUE;
+                cancelTime = GetTickCount();
+            }
+            if (cancelled)
+            {
+                scope.CancelCalls();
+                if (GetTickCount() - cancelTime >= 3000)
+                    return false;
+            }
+        }
+        return true;
     }
 
 private:
@@ -170,33 +206,53 @@ private:
     };
     typedef std::shared_ptr<CBatch> CBatchPtr;
 
-    // the program can only be told by Esc or by the window that says what is read (it has a thread of its own)
-    static bool Wait(CSalAnswering& scope, HANDLE done, void*)
-    {
-        DWORD cancelTime = 0;
-        BOOL cancelled = FALSE;
-        while (WaitForSingleObject(done, 100) != WAIT_OBJECT_0)
-        {
-            if (!cancelled && UserWantsToCancelSafeWaitWindow())
-            {
-                cancelled = TRUE;
-                cancelTime = GetTickCount();
-            }
-            if (cancelled)
-            {
-                scope.CancelCalls();
-                if (GetTickCount() - cancelTime >= 3000)
-                    return false;
-            }
-        }
-        return true;
-    }
-
     CBatchPtr Batch;
     CBatchPtr Last; // the one asked for last
     size_t Pos = 0;
     BOOL Server = FALSE;
 };
+
+// shows a window that says the folder 'path' is read, with a cancel prompt, after 2000 ms
+static void CreateReadingWindow(const char* path)
+{
+    char buf[2 * MAX_PATH + 100];
+    // feature 069 (F-P2-04): the template is composed with a UTF-8 panel
+    // path, so it must be UTF-8 too - with the ANSI LoadStr the buffer was
+    // invalid UTF-8 and CWaitWindow::PaintText dropped the whole line to
+    // the legacy draw, showing the path as mojibake in cs/de/fr/hu/sk.
+    _snprintf_s(buf, _TRUNCATE, LoadStrU8(IDS_READINGPATHESC), path); // path may exceed the buffer (long paths, feature 010)
+    // feature 069: _TRUNCATE counts bytes, so a very long path can be cut
+    // inside a character; without this the whole line - the translated part
+    // included - would fall back to the legacy draw
+    SalU8TrimIncompleteTail(buf);
+    CreateSafeWaitWindow(buf, NULL, 2000, TRUE, MainWindow->HWindow);
+}
+
+// what was given up last: the steps that follow at once are not asked about again (main thread only)
+static CSalPathBuf ServerGivenUp;
+static ULONGLONG ServerGivenUpTime = 0;
+
+CReadingServer::CReadingServer(const char* path)
+{
+    if (CSalAnswering::Get() != NULL || GetCurrentThreadId() != MainThreadID || !IsPathOnServer(path) || !Path.Set(path))
+        return;
+    CreateReadingWindow(path);
+    Scope.emplace(CPanelListing::Wait, (void*)NULL, PackAnswerThread);
+    if (!ServerGivenUp.IsEmpty() && GetTickCount64() - ServerGivenUpTime < 1000 && HasTheSameRootPath(path, ServerGivenUp.Get()))
+        CSalAnswering::Get()->GiveUp();
+}
+
+BOOL CReadingServer::End()
+{
+    if (!Scope.has_value())
+        return FALSE;
+    const BOOL givenUp = CSalAnswering::IsGivenUp();
+    Scope.reset();
+    DestroySafeWaitWindow();
+    if (givenUp && ServerGivenUp.Set(Path.Get()))
+        ServerGivenUpTime = GetTickCount64();
+    return givenUp;
+}
 
 BOOL CFilesWindow::ReadDirectory(HWND parent, BOOL isRefresh)
 {
@@ -300,7 +356,11 @@ BOOL CFilesWindow::ReadDirectory(HWND parent, BOOL isRefresh)
         }
         UseThumbnails = readThumbnails;
 
-        SalSetCurrentDirectoryU8(GetPath()); // so that it works better
+        const BOOL onServer = IsPathOnServer(GetPath());
+        CPanelListing listing; // feature 559: Esc ends all that a server is asked for here
+        CReadingServer asking(GetPath());
+        if (!onServer)
+            SalSetCurrentDirectoryU8(GetPath());                 // so that it works better; to leave a folder of a server that does not answer takes minutes
         DiskDirCaseSensitive = SalDirIsCaseSensitive(GetPath()); // feature 231 (IsCaseSensitive)
 
 #ifndef _WIN64
@@ -308,6 +368,7 @@ BOOL CFilesWindow::ReadDirectory(HWND parent, BOOL isRefresh)
 #endif // _WIN64
 
         RefreshDiskFreeSpace(FALSE);
+        listing.GivenUp = asking.End();
 
         Files->SetDeleteData(TRUE);
         Dirs->SetDeleteData(TRUE);
@@ -325,7 +386,7 @@ BOOL CFilesWindow::ReadDirectory(HWND parent, BOOL isRefresh)
         BOOL isRootPath = (strlen(GetPath()) <= strlen(fileName));
 
         //--- getting drive type (we will not bother network drives with getting shares)
-        UINT drvType = MyGetDriveType(GetPath());
+        UINT drvType = onServer ? DRIVE_REMOTE : MyGetDriveType(GetPath());
         BOOL testShares = drvType != DRIVE_REMOTE;
         if (testShares)
             Shares.PrepareSearch(GetPath());
@@ -461,18 +522,7 @@ BOOL CFilesWindow::ReadDirectory(HWND parent, BOOL isRefresh)
 
     _TRY_AGAIN:
 
-        // after 2000 ms we will show a window with a cancel prompt
-        char buf[2 * MAX_PATH + 100];
-        // feature 069 (F-P2-04): the template is composed with a UTF-8 panel
-        // path, so it must be UTF-8 too - with the ANSI LoadStr the buffer was
-        // invalid UTF-8 and CWaitWindow::PaintText dropped the whole line to
-        // the legacy draw, showing the path as mojibake in cs/de/fr/hu/sk.
-        _snprintf_s(buf, _TRUNCATE, LoadStrU8(IDS_READINGPATHESC), GetPath()); // path may exceed the buffer (long paths, feature 010)
-        // feature 069: _TRUNCATE counts bytes, so a very long path can be cut
-        // inside a character; without this the whole line - the translated part
-        // included - would fall back to the legacy draw
-        SalU8TrimIncompleteTail(buf);
-        CreateSafeWaitWindow(buf, NULL, 2000, TRUE, MainWindow->HWindow);
+        CreateReadingWindow(GetPath());
 
         DWORD lastEscCheckTime;
         //lastEscCheckTime = GetTickCount() - 200;  // the first ESC will go immediately
@@ -490,7 +540,6 @@ BOOL CFilesWindow::ReadDirectory(HWND parent, BOOL isRefresh)
                                        // +4: the extension-lowercase pass below DWORD-terminates in place (feature 031)
         char dosNameU8[3 * 14 + 2];    // UTF-8 of cAlternateFileName (8.3 name)
         HANDLE search;
-        CPanelListing listing; // feature 559
         search = listing.First(fileName, &fileDataW);
         if (search == INVALID_HANDLE_VALUE)
         {
@@ -1060,8 +1109,8 @@ BOOL CFilesWindow::ReadDirectory(HWND parent, BOOL isRefresh)
 
             if (search != NULL) // the first pass
             {
-                DestroySafeWaitWindow();
                 listing.Close(search);
+                DestroySafeWaitWindow();
             }
 
             if (testFindNextErr && err != ERROR_NO_MORE_FILES)
@@ -1079,6 +1128,8 @@ BOOL CFilesWindow::ReadDirectory(HWND parent, BOOL isRefresh)
         {
             upDir = FALSE;
             *(fileNameEnd - 1) = 0; // it's not logical, but times ".." are from current directory
+            if (onServer)
+                CreateReadingWindow(GetPath());
             if (!UNCRootUpDir)
                 search = listing.First(fileName, &fileDataW);
             else
@@ -1111,6 +1162,8 @@ BOOL CFilesWindow::ReadDirectory(HWND parent, BOOL isRefresh)
                 SalConvertFindDataW(&fileDataW, &fileData, nameU8, sizeof(nameU8),
                                     dosNameU8, sizeof(dosNameU8)); // takes over the times of the current directory
             }
+            if (onServer)
+                DestroySafeWaitWindow();
             search = NULL;                                              // the second/third pass
             fileData.dwFileAttributes |= FILE_ATTRIBUTE_DIRECTORY;      // this is ptDisk
             fileData.dwFileAttributes &= ~FILE_ATTRIBUTE_REPARSE_POINT; // need to remove flag FILE_ATTRIBUTE_REPARSE_POINT, otherwise link overlay will be on ".."

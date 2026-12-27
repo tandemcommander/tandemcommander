@@ -13,6 +13,8 @@
 #include "salfileio.h"
 #include "salmoveback.h" // feature 281
 #include "salanswer.h"   // feature 559
+#include <map>
+#include <vector>
 
 #pragma comment(lib, "mpr.lib") // feature 520: the WNet wrappers (also when saltests links this file)
 
@@ -40,6 +42,57 @@ struct CFound559
     WIN32_FIND_DATAW Data;
 };
 
+// the listings opened in a scope: read by parts, each file by a call of its own would be slow (measured: 30 us)
+struct CListing559
+{
+    std::vector<WIN32_FIND_DATAW> Items;
+    size_t Pos = 0;
+    DWORD Err = ERROR_SUCCESS; // why there is nothing more
+};
+typedef std::shared_ptr<CListing559> CListingPtr559; // NULL = nothing was read yet, or no memory
+typedef std::map<HANDLE, CListingPtr559> CListings559;
+
+static CListings559* GetListings559()
+{
+    CSalAnswering* scope = CSalAnswering::Get();
+    if (scope->Listings == NULL)
+        scope->Listings = std::make_shared<CListings559>();
+    return (CListings559*)scope->Listings.get();
+}
+
+static CListingPtr559 ReadListing559(HANDLE find)
+{
+    CListingPtr559 part;
+    try
+    {
+        part = std::make_shared<CListing559>();
+    }
+    catch (const std::bad_alloc&)
+    {
+        return part;
+    }
+    const DWORD start = GetTickCount();
+    WIN32_FIND_DATAW data;
+    do
+    {
+        if (!FindNextFileW(find, &data))
+        {
+            part->Err = GetLastError();
+            break;
+        }
+        try
+        {
+            part->Items.push_back(data);
+        }
+        catch (const std::bad_alloc&)
+        {
+            part->Err = ERROR_NOT_ENOUGH_MEMORY;
+            break;
+        }
+    } while (part->Items.size() < 500 && GetTickCount() - start < 50);
+    return part;
+}
+
 HANDLE SalFindFirstFile(const char* u8pattern, WIN32_FIND_DATAW* data)
 {
     CFound559 found;
@@ -49,7 +102,17 @@ HANDLE SalFindFirstFile(const char* u8pattern, WIN32_FIND_DATAW* data)
             [](CFound559& r)
             { if (r.Find != INVALID_HANDLE_VALUE) HANDLES(FindClose(r.Find)); }))
     {
+        const DWORD err = GetLastError();
         *data = found.Data;
+        try
+        {
+            if (found.Find != INVALID_HANDLE_VALUE)
+                (*GetListings559())[found.Find] = CListingPtr559();
+        }
+        catch (const std::bad_alloc&) // read file by file
+        {
+        }
+        SetLastError(err);
         return found.Find;
     }
     WCHAR* w = SalPathToWExtAlloc(u8pattern);
@@ -67,6 +130,34 @@ BOOL SalFindNextFile(HANDLE find, WIN32_FIND_DATAW* data)
 {
     if (CSalAnswering::Get() == NULL)
         return FindNextFileW(find, data);
+    CListings559* listings = (CListings559*)CSalAnswering::Get()->Listings.get();
+    const CListings559::iterator it = listings != NULL ? listings->find(find) : CListings559::iterator();
+    if (listings != NULL && it != listings->end())
+    {
+        if (CSalAnswering::IsGivenUp())
+        {
+            SetLastError(ERROR_CANCELLED);
+            return FALSE;
+        }
+        CListingPtr559& part = it->second;
+        if (part == NULL || part->Pos >= part->Items.size() && part->Err == ERROR_SUCCESS)
+        {
+            part = CSalAnswering::Call<CListingPtr559>(CListingPtr559(), [find]
+                                                       { return ReadListing559(find); });
+            if (part == NULL)
+            {
+                SetLastError(CSalAnswering::IsGivenUp() ? ERROR_CANCELLED : ERROR_NOT_ENOUGH_MEMORY);
+                return FALSE;
+            }
+        }
+        if (part->Pos < part->Items.size())
+        {
+            *data = part->Items[part->Pos++];
+            return TRUE;
+        }
+        SetLastError(part->Err);
+        return FALSE;
+    }
     const CFound559 failed = {};
     const CFound559 found = CSalAnswering::Call<CFound559>(failed, [find]
                                                            { CFound559 r = {}; r.Ok = FindNextFileW(find, &r.Data); return r; });
@@ -79,6 +170,8 @@ BOOL SalFindClose(HANDLE find)
 {
     if (CSalAnswering::Get() == NULL)
         return HANDLES(FindClose(find));
+    if (CSalAnswering::Get()->Listings != NULL)
+        ((CListings559*)CSalAnswering::Get()->Listings.get())->erase(find);
     if (CSalAnswering::Later([find]
                              { HANDLES(FindClose(find)); }))
         return TRUE;
@@ -546,6 +639,24 @@ BOOL SalGetShortPathName(const char* u8path, char* buf, int bufSize)
     if (buf == NULL || bufSize <= 0)
         return FALSE;
     buf[0] = 0;
+    if (CSalAnswering::Get() != NULL)
+    {
+        try
+        {
+            const std::shared_ptr<std::string> name = std::make_shared<std::string>((size_t)bufSize, '\0');
+            BOOL ok;
+            if (CSalAnswering::Path<BOOL>(FALSE, &ok, u8path, [name](const char* path)
+                                          { return SalGetShortPathName(path, name->data(), (int)name->size()); }))
+            {
+                if (ok) // else the call can still write there
+                    memcpy(buf, name->data(), bufSize);
+                return ok;
+            }
+        }
+        catch (const std::bad_alloc&) // as without the scope
+        {
+        }
+    }
     WCHAR* w = SalPathToWExtAlloc(u8path);
     if (w == NULL)
     {

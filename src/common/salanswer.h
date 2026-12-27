@@ -78,6 +78,8 @@ public:
 
     void CancelCalls() { Shared->Progress.Cancel(); }
 
+    std::shared_ptr<void> Listings; // of salfileio.cpp: what was read ahead
+
     // the user has given up in another wait of the operation: no further call is waited for. Its own thread only
     void GiveUp()
     {

@@ -416,8 +416,10 @@ void ThreadSafeWaitWindowFBody(BOOL showCloseButton)
                 BOOL showWindow;
                 if (hForegroundWnd != NULL)
                 {
-                    // show the window only when hForegroundWnd is active
-                    showWindow = GetForegroundWindow() == hForegroundWnd;
+                    // show the window only when hForegroundWnd is active; NULL = it is being activated and its thread is what waits, see
+                    // SalamanderActive() (feature 559: the only way to cancel would stay hidden)
+                    const HWND foreground = GetForegroundWindow();
+                    showWindow = foreground == hForegroundWnd || foreground == NULL;
                 }
                 else
                 {

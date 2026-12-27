@@ -13,8 +13,9 @@ static void RemoveOnce559(CSalZoneRun& run)
 }
 
 // what the user has put into the temporary folder, or changed there, after the program ended stays; all the rest goes. 'thrown': the
-// unpack was cancelled and the folder is listed at that end; else it is listed later and the time of the end decides
-static void TestCleanUsers559(bool net, bool thrown, bool marked)
+// unpack was cancelled and the folder is listed at that end; else it is listed later and the time of the end decides. 'late': thrown away, but the
+// program did not end in time, so the folder is listed only when the user has put his files there (review 1)
+static void TestCleanUsers559(bool net, bool thrown, bool marked, bool late = false)
 {
     CZoneTest558 t;
     if (!t.Make(L"saltests559u_", net))
@@ -33,8 +34,16 @@ static void TestCleanUsers559(bool net, bool thrown, bool marked)
     for (const WCHAR* name : {L"\\1.txt", L"\\ro.txt", L"\\edited.txt", L"\\saved.txt", L"\\d\\2.txt", L"\\d\\e\\3.txt", L"\\gone\\4.txt"})
         CHECK(t.Put(temp + name));
     CHECK(SetFileAttributesW((run.TempFolder + L"\\ro.txt").c_str(), FILE_ATTRIBUTE_READONLY));
-    if (thrown)
+    if (thrown && !late)
+    {
+        run.TempEnded();
         run.ListTemp();
+    }
+    else if (late)
+    {
+        run.TempEnded();
+        Sleep(1500); // SAL_ZONE_END_DOUBT
+    }
     else
     {
         run.TempEnded();
@@ -47,6 +56,8 @@ static void TestCleanUsers559(bool net, bool thrown, bool marked)
     CHECK(t.Put(temp + L"\\edited.txt", "y", OPEN_EXISTING)); // the same length
     CHECK(DeleteFileW((run.TempFolder + L"\\saved.txt").c_str()) && t.Put(temp + L"\\saved.txt")); // as an editor saves
     CHECK(t.Move(L"\\old.txt", temp + L"\\moved.txt")); // keeps its times but that of the change
+    if (late)
+        run.ListTemp();
     RemoveOnce559(run);
     CHECK(!t.Is(temp + L"\\1.txt") && !t.Is(temp + L"\\ro.txt") && !t.Is(temp + L"\\d\\2.txt") && !t.Is(temp + L"\\d\\e\\3.txt") && !t.Is(temp + L"\\gone"));
     for (const WCHAR* name : {L"\\document.txt", L"\\mine\\5.txt", L"\\d\\e\\deep.txt", L"\\edited.txt", L"\\saved.txt", L"\\moved.txt"})
@@ -136,6 +147,8 @@ static void TestClean559()
 {
     for (int i = 0; i < 8; i++)
         TestCleanUsers559((i & 1) != 0, (i & 2) != 0, (i & 4) != 0);
+    for (int i = 0; i < 4; i++)
+        TestCleanUsers559((i & 1) != 0, true, (i & 2) != 0, true);
     TestCleanSwapped559();
     TestCleanMade559(false);
     TestCleanMade559(true);

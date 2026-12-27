@@ -2548,7 +2548,7 @@ void CFilesWindow::Unpack(CFilesWindow* target, int pluginIndex, const char* plu
                     created = CheckAndCreateDirectory(path, NULL, TRUE, NULL, 0, newDir, FALSE, TRUE);
                     givenUp = CSalAnswering::IsGivenUp();
                 }
-                if (created)
+                if (created && !givenUp)
                 {
                     // launch the unpacker
                     SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_NORMAL);

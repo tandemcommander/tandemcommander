@@ -10,6 +10,7 @@
 #include "salstreamlist.h"  // feature 526
 #include "saldirstreams.h"  // feature 539
 #include "salexactpath.h"   // feature 542
+#include "salanswer.h"      // feature 559
 
 #include "cfgdlg.h"
 #include "worker.h"
@@ -1887,6 +1888,54 @@ DWORD MyDecryptFile(char* fileName, DWORD attrs, BOOL preserveDate)
     return ret;
 }
 
+// reads what streams 'path' has into 'buffer'. FALSE = it cannot be opened (GetLastError)
+static BOOL QueryStreams(const char* path, BOOL isDir, BYTE* buffer, int size, NTSTATUS* status, ULONG_PTR* information)
+{
+    HANDLE file = SalCreateFile(path, 0, FILE_SHARE_READ | FILE_SHARE_WRITE,
+                                NULL, OPEN_EXISTING,
+                                isDir ? FILE_FLAG_BACKUP_SEMANTICS : 0, NULL);
+    if (file == INVALID_HANDLE_VALUE)
+        return FALSE;
+    IO_STATUS_BLOCK ioStatus;
+    ioStatus.Information = 0;
+    *status = DynNtQueryInformationFile(file, &ioStatus, buffer, size, FileStreamInformation);
+    *information = ioStatus.Information;
+    HANDLES(CloseHandle(file));
+    return TRUE;
+}
+
+// feature 559: the same in a scope of salanswer.h
+static BOOL QueryStreamsAnswering(const char* path, BOOL isDir, BYTE* buffer, int size, NTSTATUS* status, ULONG_PTR* information)
+{
+    struct CResult
+    {
+        BOOL Ok;
+        NTSTATUS Status;
+        ULONG_PTR Information;
+    };
+    if (CSalAnswering::Get() != NULL)
+    {
+        try
+        {
+            const std::shared_ptr<std::vector<BYTE>> own = std::make_shared<std::vector<BYTE>>(size);
+            CResult r = {};
+            if (CSalAnswering::Path<CResult>(CResult(), &r, path, [own, isDir](const char* p)
+                                             { CResult r = {}; r.Ok = QueryStreams(p, isDir, own->data(), (int)own->size(), &r.Status, &r.Information); return r; }))
+            {
+                if (r.Ok)
+                    memcpy(buffer, own->data(), size);
+                *status = r.Status;
+                *information = r.Information;
+                return r.Ok;
+            }
+        }
+        catch (const std::bad_alloc&)
+        {
+        }
+    }
+    return QueryStreams(path, isDir, buffer, size, status, information);
+}
+
 BOOL CheckFileOrDirADS(const char* fileName, BOOL isDir, CQuadWord* adsSize, wchar_t*** streamNames,
                        int* streamNamesCount, BOOL* lowMemory, DWORD* winError,
                        DWORD bytesPerCluster, CQuadWord* adsOccupiedSpace,
@@ -1926,21 +1975,18 @@ BOOL CheckFileOrDirADS(const char* fileName, BOOL isDir, CQuadWord* adsSize, wch
             return FALSE;
         }
 
-        HANDLE file = SalCreateFile(fileNameCrFile, 0, FILE_SHARE_READ | FILE_SHARE_WRITE,
-                                    NULL, OPEN_EXISTING,
-                                    isDir ? FILE_FLAG_BACKUP_SEMANTICS : 0, NULL);
-        if (file == INVALID_HANDLE_VALUE)
+        // get stream info
+        NTSTATUS uStatus = 0;
+        struct
+        {
+            ULONG_PTR Information;
+        } ioStatus = {0};
+        if (!QueryStreamsAnswering(fileNameCrFile, isDir, buffer.Get(), buffer.Size(), &uStatus, &ioStatus.Information))
         {
             if (winError != NULL)
                 *winError = GetLastError();
             return FALSE;
         }
-
-        // get stream info
-        NTSTATUS uStatus;
-        IO_STATUS_BLOCK ioStatus;
-        uStatus = DynNtQueryInformationFile(file, &ioStatus, buffer.Get(), buffer.Size(), FileStreamInformation);
-        HANDLES(CloseHandle(file));
         if (uStatus != 0 /* anything other than success is an error (including warnings) */)
         {
             if (winError != NULL)

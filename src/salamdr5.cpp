@@ -340,6 +340,19 @@ DWORD WINAPI ThreadCheckPathF(void* param)
     return ThreadCheckPathFEH(param);
 }
 
+// feature 559: Windows can take the attributes of a folder on a server from its cache, although the server does not answer any more. The folder is
+// usually read next, where the program cannot answer: it is asked for the same here (then that comes from the cache)
+static void AskServerForListing(const char* path)
+{
+    CSalPathBuf mask;
+    WIN32_FIND_DATAW data;
+    if (!IsPathOnServer(path) || !mask.Set(path) || !mask.AppendComponent("*"))
+        return;
+    const HANDLE find = SalFindFirstFile(mask.Get(), &data);
+    if (find != INVALID_HANDLE_VALUE)
+        SalFindClose(find);
+}
+
 DWORD SalCheckPath(BOOL echo, const char* path, DWORD err, BOOL postRefresh, HWND parent)
 {
     CALL_STACK_MESSAGE5("SalCheckPath(%d, %s, 0x%X, %d, )", echo, path, err, postRefresh);
@@ -359,7 +372,14 @@ DWORD SalCheckPath(BOOL echo, const char* path, DWORD err, BOOL postRefresh, HWN
         {
             CPackAnsweringHere here(path);
             done = CSalAnswering::Path<DWORD>(givenUp, &res, path, [](const char* p)
-                                              { DWORD e = ERROR_SUCCESS; return SalTestPathAccessible(p, &e) ? ERROR_SUCCESS : e; });
+                                              {
+                    DWORD e = ERROR_SUCCESS;
+                    if (!SalTestPathAccessible(p, &e))
+                        return e;
+                    AskServerForListing(p);
+                    return (DWORD)ERROR_SUCCESS; });
+            if (CSalAnswering::IsGivenUp() && res != ERROR_SUCCESS) // also when Cancel has ended the call with an error of its own
+                res = givenUp;
         }
         if (!inScope)
         {

@@ -535,6 +535,23 @@ public:
 // CFilesWindowAncestor
 //
 
+#include <optional>
+#include "salanswer.h" // feature 559
+
+// feature 559: while it exists, what the main thread asks 'path' for is waited for with the window "Reading directory..., press ESC" (it has a thread of its
+// own): the main window does not answer, a panel is not whole now. Nothing for a path that is not on a server
+class CReadingServer
+{
+public:
+    CReadingServer(const char* path);
+    ~CReadingServer() { End(); }
+    BOOL End(); // TRUE = the user has given up
+
+private:
+    CSalPathBuf Path;
+    std::optional<CSalAnswering> Scope;
+};
+
 class CFilesWindowAncestor : public CWindow // the real object core - everything private ;-)
 {
 private:

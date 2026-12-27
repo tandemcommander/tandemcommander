@@ -16,7 +16,8 @@ application and every plugin. Versions up to 0.1.10 raised only the third number
   the whole window for minutes. The window now answers, says which path it waits for and has a *Cancel* button; after *Cancel* the program can be used
   within a few seconds, and can be closed. What was begun is cleaned up when the server is back: the temporary folder goes, no file is lost. When the
   server answers in time, the operation goes on as if nothing had happened. Limits: the window of a copy that already runs stays until the server or
-  Windows ends the call, but the main window can be used meanwhile; archives unpacked by a plug-in (ZIP, 7z, ...), packing to a server and deleting there
+  Windows ends the call, but the main window can be used meanwhile; while a panel reads a folder, the main window
+  waits as before, but Esc or the *Close* button of the window "Reading directory" always ends it; archives unpacked by a plug-in (ZIP, 7z, ...), packing to a server and deleting there
   wait as before.
 - **Undelete damaged a file after *Retry*** (feature 559): when writing the restored file failed (a full disk, for example) and you pressed *Retry*, the
   beginning of the file was overwritten with zeros and nothing was said. The file is now continued where it stopped; when that is not possible, the

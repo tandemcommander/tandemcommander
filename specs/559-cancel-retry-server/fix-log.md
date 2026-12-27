@@ -34,7 +34,7 @@ One rule in place of the retries that listed the folder again and again (`src/co
 - a second unpack stops the pending clean-up of the first one's new folders and takes nothing over. An empty folder may stay then (row TWICE and `NEW-twice` of 558
   were adapted to it).
 
-Checks: `saltests --clean559` 396 checks, 0 failed (with 200 files exchanged by a user during the removal: all 200 there). `clean559_probe.ps1` on the Debug build,
+Checks: `saltests --clean559` 561 checks, 0 failed (with 200 files exchanged by a user during the removal: all 200 there). `clean559_probe.ps1` on the Debug build,
 rows for a local disk (L) and a share (N), registry identical after both runs:
 
 | Rows | Result |
@@ -48,7 +48,7 @@ The hard links of the target (severity 1, rows LINKS of 557) are not changed; th
 
 `src/common/salreopen.h`: the file is opened again as it is (`OPEN_EXISTING`), must be the same file by number and hold at least what was written; then the position is
 set. Otherwise the error is shown again and *Retry* never ends with a damaged file. `safefile.cpp` uses it everywhere it opened again; the two unset variables are set.
-Checks: `TestReopen559` with the old behaviour as the negative control, in the 396 checks above.
+Checks: `TestReopen559` with the old behaviour as the negative control, in the 561 checks above.
 `undelete559_probe.ps1` through the real window (Undelete of a 384 MB file from an exFAT image; the write in its second half fails on a byte locked by the
 probe): RETRY PASS - the message once, the file has the same SHA-256 as the original; CANCEL PASS - *Retry* while the byte is still locked shows the message again,
 *Cancel* then leaves no damaged file; LIFE PASS. 24 s, registry identical.
@@ -92,7 +92,7 @@ Measured with `freeze559_probe.ps1` on the Debug build (silence 20 s, 1,500 file
 | all F rows | a local unpack works during the silence; no `PACK*` folder is left once the server is back (0 to 2.9 s); every moved file has the mark |
 | B (silence 5 s, nobody cancels), 11 rows | PASS: 1,500 of 1,500 files, all marked, no message, no folder left; gap 28 to 156 ms |
 | COPY-ok, COPY-run | PASS: gap 141 / 296 ms, free 3,103 ms after *Cancel* / the main window can be used all the time (before: more than 5 minutes) |
-| PANEL | PASS: gap 190 ms, free 3,230 ms (before: gap 42,097 ms) |
+| PANEL (three runs, the panel read again during the silence) | PASS: the window "Reading directory" is there with its *Close*; the program is free 7.7 and 8.3 s after the first click of the probe, of which 4 s are clicks beside the button (before: gap 42,097 ms, up to 199 s in the runs on the way, nothing to cancel). When the first question is one of the checks of the path, the main window answers meanwhile: gap 192 ms, free 3,256 ms. PANEL-back (silence 5 s, nobody cancels): read 31 ms after the server is back |
 | Q (closed during the silence) | on a Release build, see *Checks* |
 | LIFE | PASS, no crash report, registry identical after every run |
 
@@ -100,9 +100,38 @@ Limits, measured or by reading the code:
 
 - A copy that is **already running** in its own window: the main window answers and can be used all the time (gap 296 ms), the window of the copy stays until the
   server is back or Windows ends the call. It is another cause (a worker in a call on an open file, no wait of the main window) and is as before.
-- While a panel **reads a folder** of a silent server, Esc or the wait window ends the reading; the main window itself does not answer until then, as ever.
+- While a panel **reads a folder** of a silent server, the main window itself does not answer, as ever; the window "Reading directory ..., press ESC" (it has a thread of
+  its own) comes after 2 s, and Esc or its *Close* ends the reading 3 s later. The Esc key is not driven (no keyboard on the hidden desktop), *Close* is.
 - Plug-ins (ZIP and the other archives they unpack, FTP and SFTP), packing into an archive on a server, and *Delete* make their calls by themselves; not changed.
 - In a Debug build, a program closed while such a call still waits shows its box about "monitored handles"; a Release build has no such box.
+
+## The panel: what held it, one after another
+
+The row PANEL failed several times after it had passed once: which call meets the silence first depends on what Windows still remembers from the server. Found by the
+stacks and repaired: the helper thread held the lock of the Debug handle list during `CreateFileW` / `FindFirstFileW` (`handles.cpp`, Debug only); the process had its
+current folder on the server and changing it closes a handle there (`ReadDirectory` no longer sets it for a server); the questions about the volume and the kind of the
+drive in `SetPath` and `ReadDirectory` (`CReadingServer`); `FindClose`. The last failures (gap 143 s and 199 s) had two causes of their own:
+
+- the window "Reading directory" is shown only while the main window is the foreground one. Windows says "none" while a window whose thread waits is being activated, so
+  a user who came back to the program would not have seen the only way to cancel (and it never came on the hidden desktop). It is shown then too, and when the
+  program becomes active during the wait;
+- the probe waited for the main window to answer before it let the server answer again. It does not any more.
+
+## Review
+
+**Review 1** (independent, 2026-12-27 19:03-19:15, on `110bd750b`): 4 MUST, all repaired.
+
+| Finding | Severity | What was done |
+|---|---|---|
+| M1 a document saved after *Cancel* was deleted when the unpacker ended more than 10 s later: the folder was listed late and everything in it counted as the unpacker's | 6 | the time of the end is always noted (`arcmark.cpp`), a late list takes only what is older (`ListTemp`); check: `TestCleanUsers559` with `late` |
+| M2 `CPanelListing::Close` used a NULL pointer when *Cancel* came before the first part | 6 | handled |
+| M3 `SalCheckPath` returned another error than "cancelled by the user" after *Cancel* | 5 | `ERROR_USER_TERMINATED` |
+| M4 *Cancel* was forgotten when the call still succeeded | 5 | `IsGivenUp` is asked after each step (`fileswn7`, `fileswn8`, `fileswn9`, `fileswna`, `pack3`) |
+| S1 short names and named streams were still asked for directly | 5 | `SalGetShortPathName` and `CheckFileOrDirADS` through the scope |
+| S3 a dialog open over the main window could be used during the wait | 4 | disabled meanwhile |
+| S4 a listing made one trip to the helper thread per file | 3 | read by parts (500 entries or 50 ms) |
+| S5 no checks for "Cancel, but the call succeeds" and `GiveUp` | 3 | added to `answer559_tests.inc` |
+| N1-N5 (the list of marks opens files before FINISH; two unknown file numbers count as equal; a second unpack waits 200 ms only for the clean-up; clean-ups are not waited for at the end of the program; one more listing request per check of a path) | 1-2 | not changed: nothing is lost by them, a file or an empty folder stays in doubt |
 
 ## Notes
 

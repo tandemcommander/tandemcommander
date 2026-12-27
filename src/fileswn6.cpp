@@ -170,6 +170,9 @@ static int SalDirCaseQuery(const char* dir);
 // feature 230 (from 195's ParentIsCaseSensitive): does the folder 'dir' tell names apart by case?
 BOOL SalDirIsCaseSensitive(const char* dir)
 {
+    BOOL ret;
+    if (CSalAnswering::Path<BOOL>(FALSE, &ret, dir, SalDirIsCaseSensitive)) // feature 559
+        return ret;
     return SalDirCaseQuery(dir) == 1; // (review 17: without the volume check - the answer is the same)
 }
 

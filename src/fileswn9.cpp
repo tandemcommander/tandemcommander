@@ -86,7 +86,8 @@ BOOL CFilesWindow::ParsePath(char* path, int& type, BOOL& isDir, char*& secondPa
 
     CPackAnsweringHere answering(path); // feature 559: a server that does not answer can be given up
     return SalParsePath(HWindow, path, type, isDir, secondPart, errorTitle, nextFocus,
-                        Is(ptDisk) || Is(ptZIPArchive), curPath, curArchivePath, error, pathBufSize, nextFocusSize);
+                        Is(ptDisk) || Is(ptZIPArchive), curPath, curArchivePath, error, pathBufSize, nextFocusSize) &&
+           !CSalAnswering::IsGivenUp(); // cancelled, although the server has answered then
 }
 
 int CFilesWindow::GetPanelCode()

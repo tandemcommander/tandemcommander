@@ -518,9 +518,8 @@ HANDLE CArchiveMarkRun::BeginFinish(BOOL keepTemp)
 
 void CArchiveMarkRun::ProgramEnded(BOOL keepTemp)
 {
-    if (keepTemp)
-        State->Run.TempEnded();
-    else
+    State->Run.TempEnded(); // whenever the folder is listed, what came later is not of the program
+    if (!keepTemp)
         State->Order(MARKRUN_LIST);
 }
 

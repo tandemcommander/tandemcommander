@@ -93,6 +93,50 @@ static void TestAnswer559()
         CloseHandle(last);
     }
 
+    // Cancel, but the call succeeds in the time it still has: its result is given, and the caller is told
+    {
+        struct CLate
+        {
+            static bool Wait(CSalAnswering& scope, HANDLE done, void*)
+            {
+                scope.CancelCalls();
+                return WaitForSingleObject(done, 5000) == WAIT_OBJECT_0;
+            }
+        };
+        CSalAnswering scope(CLate::Wait, NULL);
+        const int r = CSalAnswering::Call<int>(-1, []
+                                               { Sleep(400); return 5; });
+        CHECK559("the result and the giving up", r == 5 && CSalAnswering::IsGivenUp());
+        CHECK559("nothing more", CSalAnswering::Call<int>(-1, []
+                                                          { return 5; }) == -1);
+    }
+    // Cancel ends the call with an error of its own
+    {
+        struct CEnd
+        {
+            static bool Wait(CSalAnswering& scope, HANDLE done, void*)
+            {
+                for (int i = 0; i < 100; i++)
+                {
+                    scope.CancelCalls();
+                    if (WaitForSingleObject(done, 50) == WAIT_OBJECT_0)
+                        return true;
+                }
+                return false;
+            }
+        };
+        HANDLE rd = NULL, wr = NULL;
+        CHECK559("a pipe", CreatePipe(&rd, &wr, NULL, 0));
+        {
+            CSalAnswering scope(CEnd::Wait, NULL);
+            const DWORD r = CSalAnswering::Call<DWORD>(0, [rd]() -> DWORD
+                                                       { char c; DWORD n; return ReadFile(rd, &c, 1, &n, NULL) ? 1 : GetLastError(); });
+            CHECK559("the call was ended", r == ERROR_OPERATION_ABORTED && CSalAnswering::IsGivenUp());
+        }
+        CloseHandle(rd);
+        CloseHandle(wr);
+    }
+
     // the user has given up in another wait of the operation
     {
         CWait559 wait;

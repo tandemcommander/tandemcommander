@@ -105,16 +105,16 @@ public:
     // the program has just ended: what will be newer in the temporary folder is not of the program. Does not touch the disk
     void TempEnded() { Until = SalZoneNow() + Clock + SAL_ZONE_END_DOUBT; }
 
-    // the program has just ended and the temporary folder is thrown away: what is in it now goes, nothing else
+    // the program has ended (TempEnded was called) and the temporary folder is thrown away: what the program left in it goes, nothing else
     void ListTemp()
     {
         try
         {
-            if (!Remover.List(TempFolder + L'\\'))
+            if (!Remover.List(TempFolder + L'\\', Until))
             {
                 const std::wstring moved = GetMovedTemp();
-                if (moved.empty() || !Remover.List(moved))
-                    TempEnded(); // a server does not answer now: later
+                if (!moved.empty())
+                    Remover.List(moved, Until); // else a server does not answer now: later
             }
         }
         catch (const std::bad_alloc&)

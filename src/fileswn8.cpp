@@ -807,7 +807,8 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
                         if (SalSplitWindowsPath(HWindow, LoadStrU8(type == atCopy ? IDS_COPY : IDS_MOVE),
                                                 LoadStrU8(type == atCopy ? IDS_ERRORCOPY : IDS_ERRORMOVE),
                                                 count, path, secondPart, pathIsDir, backslashAtEnd || mustBePath,
-                                                dir->Name + treeSkip, srcFolder, mask)) // feature 454: own name + folder
+                                                dir->Name + treeSkip, srcFolder, mask) && // feature 454: own name + folder
+                            !CSalAnswering::IsGivenUp())
                         {
                             if (nextFocus[0] != 0 && secondPart[0] == 0)
                                 copyToExistingDir = TRUE;

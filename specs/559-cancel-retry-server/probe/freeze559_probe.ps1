@@ -16,7 +16,9 @@
       Q-<r>           Cancel during the silence and the program is closed: it ends within 30 s
       COPY-<w>        the panel copies the files to the server, <w> = ok, run: "gap" as above for 6 s, then Cancel; whether the main window can be used
                       during the silence and when the window of the copy is gone
-      PANEL           the panel shows a folder of the server and is read again during the silence: gap, how long until it is free after Cancel / Esc
+      PANEL           the panel shows a folder of the server and is read again during the silence. The main window does not answer then (the panel is not whole);
+                      PASS = the window "Reading directory" with its Close button is there and the program is free within 10 s of a click on it, twice in a
+                      row; -back: the server answers again after 5 s and nobody cancels: read within 5 s. (Esc is not driven: no keyboard there)
       LIFE            the program ends by itself, no crash report
 #>
 param(
@@ -60,6 +62,40 @@ function Unpackers { return @(Get-Process tar, 7z -ErrorAction SilentlyContinue 
 function Wait-Unpacker([int]$ms = 60000) { $w = [Diagnostics.Stopwatch]::StartNew(); while ((Unpackers) -and $w.ElapsedMilliseconds -lt $ms) { Start-Sleep -Milliseconds 5 } }
 function Temps([string]$d) { if ([IO.Directory]::Exists($d)) { return @([IO.Directory]::GetDirectories($d, 'PACK*')).Count } else { return 0 } }
 function Wait-Temps([string]$d, [int]$s) { $w = [Diagnostics.Stopwatch]::StartNew(); while ((Temps $d) -and $w.Elapsed.TotalSeconds -lt $s) { Start-Sleep -Milliseconds 100 }; return $w.ElapsedMilliseconds }
+Add-Type -TypeDefinition @'
+using System; using System.Runtime.InteropServices;
+public static class W559
+{
+    [StructLayout(LayoutKind.Sequential)] public struct R { public int l, t, r, b; }
+    [StructLayout(LayoutKind.Sequential)] public struct P { public int x, y; }
+    [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out R r);
+    [StructLayout(LayoutKind.Sequential)] struct M { public IntPtr h; public uint m; public IntPtr w, l; public uint t; public P p; }
+    [DllImport("user32.dll")] static extern bool PeekMessageW(out M m, IntPtr h, uint a, uint b, uint f);
+    [DllImport("user32.dll")] static extern bool PostThreadMessageW(uint t, uint m, IntPtr w, IntPtr l);
+    [DllImport("kernel32.dll")] static extern uint GetCurrentThreadId();
+    // GetCursorPos is refused on the hidden desktop; a posted message carries the place
+    static bool Mouse(out P p)
+    {
+        M m; PeekMessageW(out m, IntPtr.Zero, 0x8000, 0x8000, 1); PostThreadMessageW(GetCurrentThreadId(), 0x8000, IntPtr.Zero, IntPtr.Zero);
+        bool ok = PeekMessageW(out m, IntPtr.Zero, 0x8000, 0x8000, 1); p = m.p; return ok;
+    }
+    [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr a, int x, int y, int w, int v, uint f);
+    [DllImport("user32.dll")] static extern bool PostMessageW(IntPtr h, uint m, IntPtr w, IntPtr l);
+    [DllImport("user32.dll")] static extern IntPtr SetThreadDpiAwarenessContext(IntPtr c);
+    static int tried = 0;
+    public static string Last = "";
+    // the window "Reading directory..." asks where the mouse is when it is clicked: its Close button is moved under the mouse, the mouse stays where it is
+    public static bool Close(IntPtr h)
+    {
+        SetThreadDpiAwarenessContext((IntPtr)(-4)); // real pixels
+        R r; P p; if (!GetWindowRect(h, out r) || !Mouse(out p)) { Last = "the place of the mouse is not known"; return false; }
+        int dx = new int[] { 30, 20, 12, 45 }[tried % 4], dy = new int[] { 32, 14, 22, 8 }[tried / 4 % 4]; tried++; // where in the title the button is
+        SetWindowPos(h, IntPtr.Zero, p.x - (r.r - r.l - dx), p.y - dy, 0, 0, 0x15);
+        R n; GetWindowRect(h, out n); Last = "mouse " + p.x + "," + p.y + ", window " + n.l + "," + n.t + "-" + n.r + "," + n.b;
+        return PostMessageW(h, 0xA1, (IntPtr)20, (IntPtr)((p.y << 16) | (p.x & 0xFFFF)));
+    }
+}
+'@
 function Extra { return @(Get-Tops $id | Where-Object { [Drv098f]::Cls($_) -ne $MainClass }) }
 function Stack([string]$row) {
     if (-not $Stacks) { return }
@@ -88,7 +124,7 @@ function Free-Program([int]$s) {
         else {
             $quiet = $null
             foreach ($h in $e) {
-                $b = Buttons $h; if (-not $b.Count) { $t = [Drv098f]::Txt($h); if ($t) { $script:Shown[$t] = 1 }; continue }
+                $b = Buttons $h; if (-not $b.Count) { $t = [Drv098f]::Txt($h); if ($t) { $script:Shown[$t] = 1; [void][W559]::Close($h); $script:Closed++; Start-Sleep -Milliseconds 200 }; continue }
                 if ($b.Count -eq 1 -and @([Drv098f]::Kids($h) | Where-Object { [Drv098f]::GetDlgCtrlID($_) -eq 2477 }).Count) { $said += (FullText $h) }
                 $c = @($b | Where-Object { [Drv098f]::GetDlgCtrlID($_) -eq 2 })[0]; if (-not $c) { $c = $b[0] }; if ([Drv098f]::IsWindowEnabled($c)) { Click $c }
             }
@@ -139,10 +175,10 @@ try {
                 if ($side) { NewDir "$O\$c"; $s = $StartDir; Stop-Tc $id; $script:StartDir = "$NO\$c"; try { $script:id = Start-Tc $s } finally { $script:StartDir = $s }; for ($i = 0; $i -lt 100 -and (Extra).Count; $i++) { Start-Sleep -Milliseconds 200 } }
                 Start-Row $c $r2 $w; Start-Sleep -Milliseconds 6000; Stack $c
                 $texts = @(Extra | ForEach-Object { [Drv098f]::Txt($_) } | Where-Object { $_ }); $cancel = @(Extra | Where-Object { @(Buttons $_ | Where-Object { [Drv098f]::GetDlgCtrlID($_) -eq 2 }).Count }).Count -gt 0
-                $free = Free-Program ([Math]::Max(3, $Silence - 9)); $m = $script:Said; $g = [P557]::MonStop(); $second = '-'
+                $free = Free-Program ([Math]::Max(3, $Silence - 9)); $m = $script:Said; $g = $(if ($free -ge 0) { [P557]::MonStop() } else { [P557]::MonNow() }); $second = '-'
                 if ($free -ge 0) { $d2 = Case-Dir "$c-2" "$Root\few1.tar" 'cwd' $Mark; NewDir "$O\$c-2"; Begin-Unpack $id $d2 "$O\$c-2" 'T557 tp .*'; $m2 = End-Unpack $id 15; $second = [IO.File]::Exists("$O\$c-2\f1.txt") -and -not $m2 -and $script:Gap -le 1000 }
                 $still = [IO.File]::Exists($Flag) -and $Since.Elapsed.TotalSeconds -lt $Silence; while ($Since.Elapsed.TotalSeconds -lt $Silence) { Start-Sleep -Milliseconds 100 }; Thaw
-                if ($free -lt 0) { [P557]::MonStart((Get-Main $id)); $late = Free-Program 60; [void][P557]::MonStop() } else { $late = 0 }
+                if ($free -lt 0) { $g = [Math]::Max($g, [P557]::MonStop()); [P557]::MonStart((Get-Main $id)); $late = Free-Program 60; [void][P557]::MonStop() } else { $late = 0 }
                 $ms = Wait-Temps $P 30; $k = Temps $P; $n = [P557]::Count($P, $Mark)
                 Row $c 'RUN' (V ($g -le 1000 -and $cancel -and $free -ge 0 -and $free -le $(if ($side) { 10000 } else { 5000 }) -and $second -eq $true -and -not $k)) "gap $g ms; shown '$($texts -join ' / ')', Cancel there $cancel; free $free ms after Cancel; a local unpack meanwhile $second (silence still on $still); server back: PACK $k after $ms ms, files $($n[0]), marked $($n[1]); free then after $late ms; messages: $(Say $m)"
                 Drop $P; Drop "$O\$c-2"
@@ -183,11 +219,18 @@ try {
         }
     }
     Try-Row2 'PANEL' {
-        $script:P = "$O\PANEL"; NewDir $P; for ($i = 0; $i -lt 50; $i++) { WriteFile "$P\p$i.txt" 'x' }; [void](Do-ChangeDir $id "$NO\PANEL"); [P557]::MonStart((Get-Main $id)); $script:Shown = @{}
-        Freeze; Post-Cmd (Get-Main $id) 740; Start-Sleep -Milliseconds 6000; Stack 'PANEL'; $texts = @(Extra | ForEach-Object { [Drv098f]::Txt($_) } | Where-Object { $_ }); $now = [P557]::MonNow()
-        $free = Free-Program ([Math]::Max(3, $Silence - 9)); $g = [Math]::Max([P557]::MonNow(), [P557]::MonStop()); while ($Since.Elapsed.TotalSeconds -lt $Silence) { Start-Sleep -Milliseconds 100 }; Thaw
-        [P557]::MonStart((Get-Main $id)); $late = $(if ($free -lt 0) { Free-Program 60 } else { 0 }); [void][P557]::MonStop()
-        Row 'PANEL' 'RUN' (V ($g -le 1000)) "gap $g ms (after 6 s: $now ms); shown '$($texts -join ' / ')'; free $free ms after that; free then after $late ms; messages: $(Say $script:Said)"; [void](Do-ChangeDir $id $StartDir); Drop $P
+        $script:P = "$O\PANEL"; NewDir $P; for ($i = 0; $i -lt 50; $i++) { WriteFile "$P\p$i.txt" 'x' }; [void](Do-ChangeDir $id "$NO\PANEL")
+        foreach ($n in 1, 2) { # the second time what the first Cancel left behind would show
+            [P557]::MonStart((Get-Main $id)); $script:Shown = @{}; $script:Closed = 0
+            Freeze; Post-Cmd (Get-Main $id) 740; Start-Sleep -Milliseconds 6000; Stack "PANEL $n"; $texts = @(Extra | ForEach-Object { [Drv098f]::Txt($_) } | Where-Object { $_ })
+            $free = Free-Program ([Math]::Max(3, $Silence - 9)); $g = [P557]::MonNow(); Thaw; $g = [Math]::Max($g, [P557]::MonStop()); $late = $(if ($free -lt 0) { Free-Program 60 } else { 0 }); $m = $script:Said
+            Row "PANEL-$n" 'RUN' (V (($texts.Count -or $g -le 1000) -and $free -ge 0 -and $free -le 10000)) "the main window did not answer for $g ms; after 6 s shown '$($texts -join ' / ')'; free $free ms after its Close button was pressed ($($script:Closed) times; $([W559]::Last)); free then after $late ms; messages: $(Say $m)"
+            Start-Sleep -Milliseconds 1500; [void](Do-ChangeDir $id "$NO\PANEL")
+        }
+        [P557]::MonStart((Get-Main $id)); $script:Shown = @{}; Freeze; Post-Cmd (Get-Main $id) 740; Start-Sleep -Milliseconds 5000; Thaw; $w = [Diagnostics.Stopwatch]::StartNew()
+        while ([P557]::MonNow() -gt 100 -and $w.Elapsed.TotalSeconds -lt 60) { Start-Sleep -Milliseconds 20 }; $e = $w.ElapsedMilliseconds; $g = [P557]::MonStop(); Start-Sleep -Milliseconds 700; $x = @(Extra).Count
+        Row 'PANEL-back' 'RUN' (V ($e -le 5000 -and -not $x)) "the server is back after 5 s, nobody cancels: read $e ms later, the main window did not answer for $g ms; windows left $x"
+        [void](Do-ChangeDir $id $StartDir); Drop $P
     }
     [void](Do-ChangeDir $id $StartDir)
 }

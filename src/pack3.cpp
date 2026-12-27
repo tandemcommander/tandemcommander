@@ -1811,7 +1811,14 @@ static bool PackWaitForAnswer(CSalAnswering& scope, HANDLE done, void* param)
 {
     CALL_STACK_MESSAGE1("PackWaitForAnswer()");
     HWND main = MainWindow->HWindow;
-    const BOOL wasEnabled = IsWindowEnabled(main); // else a dialog of ours is over it
+    HWND waits = main;          // its handler waits here: it must not be used meanwhile
+    if (!IsWindowEnabled(main)) // a dialog of ours is over it
+    {
+        waits = GetActiveWindow();
+        if (waits == NULL || waits == main || !IsWindowEnabled(waits))
+            waits = NULL;
+    }
+    HWND oldPluginMsgBoxParent = PluginMsgBoxParent;
     HWND focus = NULL;
     HCURSOR cursor = SetCursor(LoadCursor(NULL, IDC_WAIT));
     CExecuteWindow window(main, IDS_PACK_EXECUTING, ooStatic);
@@ -1846,10 +1853,12 @@ static bool PackWaitForAnswer(CSalAnswering& scope, HANDLE done, void* param)
         {
             shown = TRUE;
             focus = GetFocus();
-            if (wasEnabled)
-                EnableWindow(main, FALSE);
+            if (waits != NULL)
+                EnableWindow(waits, FALSE);
             ShowSafeWaitWindow(FALSE); // another one can say that folders are read
             window.Create();
+            if (window.HWindow != NULL)
+                PluginMsgBoxParent = window.HWindow; // timers of plug-ins can show a message
         }
         if (escHeld)
             escHeld = (GetAsyncKeyState(VK_ESCAPE) & 0x8000) != 0;
@@ -1872,10 +1881,11 @@ static bool PackWaitForAnswer(CSalAnswering& scope, HANDLE done, void* param)
         while (PeekMessageW(&msg, NULL, WM_KEYFIRST, WM_KEYLAST, PM_REMOVE))
             ;
     }
+    PluginMsgBoxParent = oldPluginMsgBoxParent;
     if (shown)
         ShowSafeWaitWindow(TRUE);
-    if (shown && wasEnabled)
-        PackEndWait(main, window, focus, cursor);
+    if (shown && waits != NULL)
+        PackEndWait(waits, window, focus, cursor);
     else
     {
         if (window.HWindow != NULL)
@@ -2119,7 +2129,7 @@ EPackRunResult PackRunArchiver(HWND parent, const char* cmdLineIn, const char* c
         mark->SetProcess(pi.hProcess, job);
         prepared = mark->BeginPrepare();
     }
-    else
+    else if (!givenUp)
         ResumeThread(pi.hThread);
 
     // the wait window with Cancel - for a run that executes the archiver; a listing
@@ -2146,11 +2156,13 @@ EPackRunResult PackRunArchiver(HWND parent, const char* cmdLineIn, const char* c
     }
 
     GetAsyncKeyState(VK_ESCAPE); // forget an Esc pressed before the run started
-    EPackRunResult result = PACKRUN_EXITED;
+    EPackRunResult result = givenUp ? PACKRUN_CANCELLED : PACKRUN_EXITED; // cancelled before it has run
     BOOL consoleRestored = listing || PackWinTimeout <= 0;
     BOOL pipeBroken = FALSE;
     BOOL overflow = FALSE;
     DWORD waitError = 0;
+    if (givenUp)
+        marking = FALSE;
     if (marking)
     {
         if (PackWaitForMark(mark, prepared, &waitWindow, NULL, scope))

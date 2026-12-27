@@ -945,9 +945,24 @@ C__Handles::CreateFileW(LPCWSTR lpFileName, DWORD dwDesiredAccess,
                         DWORD dwCreationDisposition, DWORD dwFlagsAndAttributes,
                         HANDLE hTemplateFile)
 {
+#ifdef MULTITHREADED_HANDLES_ENABLE // feature 559: a server that does not answer holds only this thread
+    C__HandlesOutputType tmpOutputType = OutputType;
+    C__HandlesData tmpTemporaryHandle = TemporaryHandle;
+    ::LeaveCriticalSection(&CriticalSection);
+#endif // MULTITHREADED_HANDLES_ENABLE
+
     HANDLE ret = ::CreateFileW(lpFileName, dwDesiredAccess, dwShareMode,
                                lpSecurityAttributes, dwCreationDisposition,
                                dwFlagsAndAttributes, hTemplateFile);
+
+#ifdef MULTITHREADED_HANDLES_ENABLE
+    const DWORD lastErr = GetLastError();
+    ::EnterCriticalSection(&CriticalSection);
+    OutputType = tmpOutputType;
+    TemporaryHandle = tmpTemporaryHandle;
+    SetLastError(lastErr);
+#endif // MULTITHREADED_HANDLES_ENABLE
+
     WCHAR paramsBuf[800 + 200]; // na jmena souboru omezime na 800 znaku, stejne delsi nevytiskneme diky omezeni MESSAGES
     const WCHAR* params = NULL;
     if (ret == INVALID_HANDLE_VALUE) // parameters to buffer only when error occurs (can be displayed)
@@ -2083,7 +2098,22 @@ C__Handles::FindFirstFileA(LPCSTR lpFileName, LPWIN32_FIND_DATAA lpFindFileData)
 HANDLE
 C__Handles::FindFirstFileW(LPCWSTR lpFileName, LPWIN32_FIND_DATAW lpFindFileData)
 {
+#ifdef MULTITHREADED_HANDLES_ENABLE // feature 559: a server that does not answer holds only this thread
+    C__HandlesOutputType tmpOutputType = OutputType;
+    C__HandlesData tmpTemporaryHandle = TemporaryHandle;
+    ::LeaveCriticalSection(&CriticalSection);
+#endif // MULTITHREADED_HANDLES_ENABLE
+
     HANDLE ret = ::FindFirstFileW(lpFileName, lpFindFileData);
+
+#ifdef MULTITHREADED_HANDLES_ENABLE
+    const DWORD lastErr = GetLastError();
+    ::EnterCriticalSection(&CriticalSection);
+    OutputType = tmpOutputType;
+    TemporaryHandle = tmpTemporaryHandle;
+    SetLastError(lastErr);
+#endif // MULTITHREADED_HANDLES_ENABLE
+
     CheckCreate(ret != INVALID_HANDLE_VALUE, __htFindFile, __hoFindFirstFile,
                 ret, GetLastError(), TRUE, NULL, NULL, lpFileName);
     return ret;
@@ -2091,7 +2121,22 @@ C__Handles::FindFirstFileW(LPCWSTR lpFileName, LPWIN32_FIND_DATAW lpFindFileData
 
 BOOL C__Handles::FindClose(HANDLE hFindFile)
 {
+#ifdef MULTITHREADED_HANDLES_ENABLE // feature 559: a server that does not answer holds only this thread
+    C__HandlesOutputType tmpOutputType = OutputType;
+    C__HandlesData tmpTemporaryHandle = TemporaryHandle;
+    ::LeaveCriticalSection(&CriticalSection);
+#endif // MULTITHREADED_HANDLES_ENABLE
+
     BOOL ret = ::FindClose(hFindFile);
+
+#ifdef MULTITHREADED_HANDLES_ENABLE
+    const DWORD lastErr = GetLastError();
+    ::EnterCriticalSection(&CriticalSection);
+    OutputType = tmpOutputType;
+    TemporaryHandle = tmpTemporaryHandle;
+    SetLastError(lastErr);
+#endif // MULTITHREADED_HANDLES_ENABLE
+
     CheckClose(ret, hFindFile, __htFindFile, "FindClose", GetLastError());
     return ret;
 }

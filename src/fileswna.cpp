@@ -201,7 +201,8 @@ void CFilesWindow::PluginFSFilesAction(CPluginFSActionType type)
                             CPackAnsweringHere answering(targetPath); // feature 559: it asks and makes folders
                             if (SalSplitWindowsPath(HWindow, LoadStrU8(copy ? IDS_COPY : IDS_MOVE),
                                                     errTitle, count, targetPath, secondPart, pathIsDir,
-                                                    backslashAtEnd || mustBePath, NULL, NULL, mask))
+                                                    backslashAtEnd || mustBePath, NULL, NULL, mask) &&
+                                !CSalAnswering::IsGivenUp())
                             {
                                 if (!operationMask && mask != NULL &&
                                     (strcmp(mask, "*.*") == 0 || strcmp(mask, "*") == 0))
