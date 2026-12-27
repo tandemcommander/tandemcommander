@@ -1,4 +1,4 @@
-﻿// SPDX-FileCopyrightText: 2026 Pavel Stupka
+// SPDX-FileCopyrightText: 2026 Pavel Stupka
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
@@ -281,7 +281,7 @@ static BOOL SetExactPath(std::wstring& out, const char* path)
 }
 
 CArchiveMarkRun::CArchiveMarkRun(HWND parent, const char* archiveFileName)
-    : State(NULL), Parent(parent), Watching(FALSE), Left(FALSE), Stopped(FALSE), Finished(FALSE), Dropped(FALSE), Arrived(FALSE)
+    : State(NULL), Parent(parent), Watching(FALSE), Stopped(FALSE), Finished(FALSE), Dropped(FALSE), Arrived(FALSE)
 {
     CALL_STACK_MESSAGE2("CArchiveMarkRun(, %s)", archiveFileName);
     CMarkRunState* state = new CMarkRunState;
@@ -424,7 +424,7 @@ LONG CArchiveMarkRun::GetSteps() const { return State->Run.Progress.GetSteps(); 
 void CArchiveMarkRun::Leave()
 {
     TRACE_I("CArchiveMarkRun::Leave(): the thread does not answer");
-    Left = TRUE; // it ends after the step it is in, when this object is gone: what is still said to it (DropTempFolder) is said before that
+    // it ends after the step it is in, when this object is gone: what is still said to it (DropTempFolder) is said before that
 }
 
 void CArchiveMarkRun::DropTempFolder()
@@ -437,6 +437,17 @@ void CArchiveMarkRun::DropTempFolder()
 
 void WaitForArchiveMarkRuns()
 {
+    // a temporary folder of an unpack that was cancelled is in the user's folder: its removal is not cut short while it goes on; 5 seconds without a
+    // step are a server that does not answer
+    LONG steps = CSalZoneProgress::GetAllSteps();
     for (int i = 0; i < 50 && ReadAcquire(&MarkThreads) > 0; i++)
+    {
         Sleep(100);
+        LONG now = CSalZoneProgress::GetAllSteps();
+        if (now != steps)
+        {
+            steps = now;
+            i = 0;
+        }
+    }
 }

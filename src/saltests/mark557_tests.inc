@@ -1,4 +1,4 @@
-﻿// SPDX-FileCopyrightText: 2026 Pavel Stupka
+// SPDX-FileCopyrightText: 2026 Pavel Stupka
 // SPDX-License-Identifier: GPL-2.0-or-later
 //
 // mark557_tests.inc - feature 557 (files of external unpackers get the Mark of the Web away from the main thread and wherever the
@@ -443,6 +443,8 @@ static void TestZoneRun557()
     CHECK(GetFileAttributesW(dir.c_str()) == INVALID_FILE_ATTRIBUTES);
     CHECK(SalZonePlainPath(L"\\\\?\\UNC\\s\\h\\x") == L"\\\\s\\h\\x" && SalZonePlainPath(L"\\\\?\\D:\\x") == L"D:\\x");
     CHECK(SalZoneExactPath(L"D:\\new\\") == L"\\\\?\\D:\\new" && SalZoneExactPath(L"D:\\") == L"\\\\?\\D:\\" && SalZoneExactPath(L"\\\\s\\h\\x\\\\") == L"\\\\?\\UNC\\s\\h\\x");
+    CHECK(SalZoneLiteralPath(L"D:\\a.\\.\\b \\..\\c. ") == L"\\\\?\\D:\\a.\\c. " && SalZoneLiteralPath(L"D:\\..\\..") == L"\\\\?\\D:\\" && SalZoneLiteralPath(L"\\\\s\\h\\..\\x.\\") == L"\\\\?\\UNC\\s\\h\\x.");
+    CHECK(SalZoneLiteralPath(L"") == L"" && SalZoneLiteralPath(L"\\\\s") == L"" && SalZoneLiteralPath(L"x\\y") == L"");
     CHECK(SalZoneExactPath(L"\\\\s\\h\\a\\..\\x") == L"\\\\?\\UNC\\s\\h\\x" && SalZoneExactPath(L"D:\\a\\.\\x.") == L"\\\\?\\D:\\a\\x");
     CHECK(SalZoneIsBelow(L"\\\\?\\D:\\A\\b", L"\\\\?\\d:\\a\\") && SalZoneIsBelow(L"\\\\?\\D:\\a", L"\\\\?\\d:\\a\\") && !SalZoneIsBelow(L"\\\\?\\D:\\ab", L"\\\\?\\d:\\a\\") && !SalZoneIsBelow(L"\\\\?\\D:\\", L"\\\\?\\d:\\a\\"));
 }
@@ -975,6 +977,24 @@ static void TestZoneRules557()
         CHECK(marked(L"\\disk\\Tool\\app") && marked(L"\\disk\\new\\in\\h") && marked(L"\\disk\\log.old") && marked(L"\\disk\\a, b\\i"));
         CHECK((!run.HasNumbers() || marked(L"\\disk\\docs\\g")) && !marked(L"\\disk\\docs\\theirs") && run.Progress.GetFailed() == 0);
         CHECK(DefineDosDeviceW(DDD_REMOVE_DEFINITION | DDD_EXACT_MATCH_ON_REMOVE, letter, (plain + L"\\disk").c_str()));
+    }
+    // the third review of 557: 7-Zip keeps a dot or a space at the end of a name, Windows takes it away; the program can do either
+    for (int how = 0; how < 2; how++)
+    {
+        const std::wstring d = L"\\dot" + std::to_wstring(how);
+        CHECK(make(d.c_str()));
+        CSalZoneRun run;
+        begin(run, L"7z x a \"-o" + plain + d + L"\\Corp. Inc.\\a\" -o" + plain + d + L"\\new. \"" + plain + d + L"\\sp \" -o\\\\?\\" + plain + d + L"\\x\\..\\y...");
+        for (const WCHAR* f : how == 0 ? std::initializer_list<const WCHAR*>{L"\\Corp. Inc.", L"\\Corp. Inc.\\a", L"\\new.", L"\\sp ", L"\\y..."} : std::initializer_list<const WCHAR*>{L"\\Corp. Inc", L"\\Corp. Inc\\a", L"\\new", L"\\sp", L"\\y"})
+        {
+            CHECK(make((d + f).c_str()));
+            if (wcscmp(f + wcslen(f) - 1, L".") != 0 || wcsncmp(f, L"\\Corp", 5) != 0) // the folder above is not named
+                CHECK(put((d + f + L"\\f").c_str()));
+        }
+        run.Finish(false);
+        for (const WCHAR* f : how == 0 ? std::initializer_list<const WCHAR*>{L"\\Corp. Inc.\\a", L"\\new.", L"\\sp ", L"\\y..."} : std::initializer_list<const WCHAR*>{L"\\Corp. Inc\\a", L"\\new", L"\\sp", L"\\y"})
+            CHECK(marked((d + f + L"\\f").c_str()));
+        CHECK(run.Progress.GetFailed() == 0);
     }
     // moved out while other threads write in the target: their changes come between the two reports of a move
     if (!CSalZoneWatch::NoNumbers)

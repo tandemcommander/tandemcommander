@@ -1,4 +1,4 @@
-﻿// SPDX-FileCopyrightText: 2026 Pavel Stupka
+// SPDX-FileCopyrightText: 2026 Pavel Stupka
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
@@ -66,7 +66,6 @@ private:
     struct CMarkRunState* State;
     HWND Parent;
     BOOL Watching;
-    BOOL Left;
     BOOL Stopped; // the marking was cancelled
     BOOL Finished;
     BOOL Dropped;

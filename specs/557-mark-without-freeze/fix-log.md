@@ -326,6 +326,8 @@ that comes to a name above a place did not fail at first and showed a fault: the
 - A file only renamed or moved in the places gets the mark in a run that also moved or renamed a folder there, or where the watch could not tell.
 - What a script or a program writes to a folder that the command line does not name; `cd` in the command line is not followed.
 - How a command line is written that neither reading of it knows (review 2 of 557 below): a path put together by a variable of the command itself, by `for`, by a script.
+- When the program is closed right after an unpack was cancelled, it ends only when the temporary folder is gone, however long that takes; only when the server does not answer for 5 seconds it ends
+  before, and what is left there (`PACK*.tmp`, without marks) stays. The same when Windows ends the program.
 - Where only the time can tell (the watch lost changes, a folder was moved, a link of the target): a file made by a copying program that keeps the time of its source and is older than
   the start (`copy`, `xcopy`, `robocopy`) is not found. While the watch tells, it is.
 - What is written through a link of the target and then moved out of the folder the link leads to.
@@ -433,3 +435,20 @@ rows), an existing sub-folder of a disk named with a mask (`-oE:\*`, 1 row), fil
 
 `saltests --zone557`: 14,558 checks, 0 failed; the table `TestCommandNames557` has the spellings, a run in the root of a disk letter has M1 to M4. With the old loop and the old reading 6 checks of
 the run fail. Command lines of 32,000 characters made of 25 hard pieces in pairs, 1,250 of them: 265 ms at most.
+
+### Review 3 (independent, on 455f9245d): rejected, 1 MUST
+
+| Finding | Severity | What was done |
+|---|---|---|
+| M1 a named folder with a dot or a space at the end of a part of its name (`-o"D:\Corp. Inc.\a"`, `-oD:\new.`): Windows takes the dot away, 7-Zip keeps it, so the wrong folder was watched | 3 | both readings are looked at (`SalZoneLiteralPath` beside `SalZoneExactPath`); which one the program does is not known |
+| S1 Cancel and then closing the program at once: it waited 5 seconds for the removal of the temporary folder, the rest stayed in the target without marks | 3 | it waits as long as the removal goes on (`CSalZoneProgress::GetAllSteps`); new row QUITDROP |
+| N1 PERF-zip of the 554 probe failed while the machine was busy | 2 | measured again with nothing else running, below |
+| N2 quadratic time for a long argument | 1 | `SalCmdPathOf` goes through a switch once |
+| N3 `CArchiveMarkRun::Left` not read | 1 | removed |
+
+QUITDROP, 16,000 files over `\\localhost`: the build of 455f9245d ended 6.8 s after the close and left 5,256 files, none marked; the repaired one ended after 11.9 s and left none.
+The harness of the second reviewer with the cases of both (227 cases, each in up to four ways): the dots and spaces are marked in all ways; only the six rows of the limits named under review 2 are left.
+`saltests --zone557`: 14,684 checks, 0 failed.
+
+The 554 probe was first run by this session without its parameter `-Long`, so that six rows were missing; they were run afterwards on the repaired code: LONG-7zext, -cwd, -7zv250, -7zv258, -7zvf, -7zvs PASS.
+PERF-zip: 2,442 ms without and 4,511 ms with the mark (1.03 ms per file, FAIL, limit 1) while a Release build, the whole saltests and the reviewer ran; 1,779 and 3,473 ms (0.85 ms, PASS) with nothing else running.

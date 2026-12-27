@@ -1,4 +1,4 @@
-﻿// SPDX-FileCopyrightText: 2026 Pavel Stupka
+// SPDX-FileCopyrightText: 2026 Pavel Stupka
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
@@ -72,7 +72,12 @@ public:
         return err;
     }
 
-    void Step() { InterlockedIncrement(&Steps); }
+    void Step()
+    {
+        InterlockedIncrement(&Steps);
+        InterlockedIncrement(&AllSteps);
+    }
+    static LONG GetAllSteps() { return ReadAcquire(&AllSteps); } // of every work of the program
 
     void Done()
     {
@@ -151,6 +156,7 @@ public:
 private:
     volatile LONG Cancelled;
     volatile LONG Steps;
+    static inline volatile LONG AllSteps = 0;
     volatile LONG Marked;
     volatile LONG Failed;
     SRWLOCK Lock; // of what follows

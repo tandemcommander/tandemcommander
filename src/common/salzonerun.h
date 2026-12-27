@@ -1,4 +1,4 @@
-﻿// SPDX-FileCopyrightText: 2026 Pavel Stupka
+// SPDX-FileCopyrightText: 2026 Pavel Stupka
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
@@ -61,6 +61,30 @@ inline std::wstring SalZoneExactPath(const std::wstring& plain)
     if (full.back() == L'\\' && full.size() > 3)
         full.pop_back();
     return full.compare(0, 2, L"\\\\") == 0 ? L"\\\\?\\UNC" + full.substr(1) : L"\\\\?\\" + full;
+}
+
+// the same as a program reads it that gives Windows the exact form (7-Zip): a dot or a space at the end of a name is a part of it, "D:\\Corp. Inc.\\a"
+inline std::wstring SalZoneLiteralPath(const std::wstring& plain)
+{
+    std::vector<std::wstring> names;
+    const bool server = plain.compare(0, 2, L"\\\\") == 0;
+    const size_t least = server ? 2 : 1; // the server and the share, or the disk
+    for (size_t i = server ? 2 : 0; i < plain.size();)
+    {
+        const size_t end = min(plain.find_first_of(L"\\/", i), plain.size());
+        std::wstring name = plain.substr(i, end - i);
+        i = end + 1;
+        if (name == L".." && names.size() > least)
+            names.pop_back();
+        else if (!name.empty() && name != L"." && name != L"..")
+            names.push_back(std::move(name));
+    }
+    if (names.size() < least || !server && (names[0].size() != 2 || names[0][1] != L':'))
+        return std::wstring();
+    std::wstring path = server ? L"\\\\?\\UNC" : L"\\\\?";
+    for (const std::wstring& name : names)
+        path += L'\\' + name;
+    return !server && names.size() == 1 ? path + L'\\' : path;
 }
 
 // where Windows says the folder is, with a backslash at the end; as it was given when that cannot be told
@@ -640,13 +664,14 @@ private:
         std::vector<CSalCommandPath> paths;
         SalCommandNames(SalCommandText(Command, SalZonePlainPath(WorkDir)), SalZonePlainPath(WorkDir), paths, [&]
                         { return Progress.IsCancelled(); });
-        for (const CSalCommandPath& path : paths)
+        auto read = [&](const CSalCommandPath& path, bool literal) // FALSE when it was cancelled
         {
             for (const std::wstring& form : path.Forms) // the longest one that is there is the one meant; it can make any of the others
             {
                 if (Progress.IsCancelled()) // before the program runs: it does not run
-                    return;
-                std::wstring exact = SalZoneExactPath(form), server;
+                    return false;
+                const std::wstring windows = SalZoneExactPath(form), exact = literal ? SalZoneLiteralPath(form) : windows;
+                std::wstring server;
                 if (exact.empty())
                     continue;
                 if (exact.compare(0, 8, L"\\\\?\\UNC\\") == 0) // one that does not answer is asked once, not for every path there
@@ -671,10 +696,21 @@ private:
                     Late.insert(exact); // a link to nowhere: the program can make what it leads to
                 else if (attrs & FILE_ATTRIBUTE_DIRECTORY)
                     Found[exact] |= !(path.Part && &form == &path.Forms.back());
-                else if (exact != Archive && file.Before.Read(exact))
+                else if (exact != Archive && !(literal && exact == windows) && file.Before.Read(exact))
                     Files.push_back(std::move(file));
                 break;
             }
+            return true;
+        };
+        for (const CSalCommandPath& path : paths)
+        {
+            if (!read(path, false))
+                return;
+            // which of the two the program does is not known: both are looked at
+            if (std::any_of(path.Forms.begin(), path.Forms.end(), [](const std::wstring& form)
+                            { return SalZoneLiteralPath(form) != SalZoneExactPath(form); }) &&
+                !read(path, true))
+                return;
         }
     }
 

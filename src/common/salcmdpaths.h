@@ -418,8 +418,13 @@ inline void SalCmdPathOf(const std::wstring& argument, const std::wstring& dir, 
     const std::wstring in = dir.empty() || dir.back() == L'\\' ? dir : dir + L"\\";
     auto add = [&](std::wstring path)
     {
+        std::wstring spaces; // at the end of a name in quotes: a program that uses the exact form keeps them
         while (!path.empty() && (path.back() == L' ' || path.back() == L'\t'))
+        {
+            spaces += path.back();
             path.pop_back();
+        }
+        std::reverse(spaces.begin(), spaces.end());
         for (size_t i = 2; i < path.size();)
         {
             if (path[i] == L'\\' && path[i - 1] == L'\\')
@@ -446,6 +451,8 @@ inline void SalCmdPathOf(const std::wstring& argument, const std::wstring& dir, 
             if (path[i] == L'%' || path[i] == L'{' || path[i] == L'$' && (SalCmdIsLetter(next) || next == L'(' || next == L'_') || path[i] == L'!' && path.find(L'!', i + 1) != npos)
                 sign = i; // a variable nobody knows, or a part of the name
         }
+        if (mask == npos && !spaces.empty() && path.back() != L'\\')
+            found.Forms.push_back(path + spaces);
         if (mask == npos)
             found.Forms.push_back(path);
         if (sign < path.size())
@@ -499,7 +506,9 @@ inline void SalCmdPathOf(const std::wstring& argument, const std::wstring& dir, 
     size_t value = 0; // behind the switch
     if (argument[0] == L'-' || argument[0] == L'/' && argument.compare(0, 2, L"//") != 0)
     {
-        while (value < arg.size() && isSwitch(value + 1) && arg[value] != L'=' && arg[value] != L':')
+        while (value < arg.size() && (arg[value] == L'-' || arg[value] == L'\\'))
+            value++;
+        while (value < arg.size() && (SalCmdIsLetter(arg[value]) || arg[value] >= L'0' && arg[value] <= L'9' || arg[value] == L'-' || arg[value] == L'_'))
             value++;
     }
     const bool set = value < arg.size() && (arg[value] == L'=' || arg[value] == L':');

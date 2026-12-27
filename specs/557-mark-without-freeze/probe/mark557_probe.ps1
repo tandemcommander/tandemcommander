@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
     Feature 557 probe: the main window answers while unpacked files get the Mark of the Web, and the right files get it.
 
@@ -27,6 +27,7 @@
       ROSHARE       the archive on a share where the user may only read, with files of others: all marked, nothing said, no search of the share
       CANCEL        Cancel while files get the mark: the window answers, and it is said that files are left without it
       DROP          Cancel in the same moment with $(TargetPath) in the command: nothing reaches the target, the temporary folder goes
+      QUITDROP      the same and the program is closed at once: it ends only when the temporary folder is gone
       STUCK         one file does not open (another program holds an oplock and does not answer, as a dead server): the window answers,
                     Cancel ends the wait, it is said
       CLOSE         WM_CLOSE and Alt+F4 for the main window while files get the mark: it stays, every file is marked
@@ -341,6 +342,18 @@ try {
         $e = @([IO.Directory]::GetFileSystemEntries($o)).Count
         Row 'DROP' 'RUN' (V ($hit -and ($e -eq 0) -and -not $m -and ($script:Gap -le 500))) "Cancel pressed $hit; left in the target $e, the temporary folder gone $($sw.ElapsedMilliseconds) ms after the end; longest time without an answer $($script:Gap) ms; messages: $(Say $m)"; Drop $o
     }
+    Try-Row 'QUITDROP' {
+        $d = Case-Dir 'DROP' "$Root\many.tar" 'cwd' $Mark; $o = "$Root\o\qdrop"; NewDir $o
+        Begin-Unpack $id $d ($NetRoot + '\o\qdrop') 'T557 tp .*'
+        [void][P557]::WaitFiles($o, $Files, 300000)
+        while (@(Get-Process tar -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $Tar }).Count) { Start-Sleep -Milliseconds 10 }
+        Start-Sleep -Milliseconds 300; $hit = Cancel-Wait $id; $m = End-Unpack $id; $sw = [Diagnostics.Stopwatch]::StartNew()
+        [void][Drv098f]::PostMessageW((Get-Main $id), 0x0010, [IntPtr]::Zero, [IntPtr]::Zero)
+        while ((Test-Alive $id) -and $sw.Elapsed.TotalSeconds -lt 180) { Start-Sleep -Milliseconds 50 }
+        $ended = $sw.ElapsedMilliseconds; $alive = Test-Alive $id; Start-Sleep -Milliseconds 1000; $n = [P557]::Count($o, $Mark); $e = @([IO.Directory]::GetFileSystemEntries($o)).Count
+        Row 'QUITDROP' 'RUN' (V ($hit -and -not $alive -and ($e -eq 0))) "Cancel pressed $hit; the program ended $ended ms after WM_CLOSE; left in the target $e, files $($n[0]), marked $($n[1]); messages: $(Say $m)"; Drop $o
+        if (-not (Test-Alive $id)) { $script:id = Start-Tc $StartDir }
+    }
     Try-Row 'STUCK' {
         $d = Case-Dir 'STUCK' "$Root\many.tar" 'cwd' $Mark; $o = "$Root\o\stuck"; NewDir $o
         Begin-Unpack $id $d $o 'T557 cwd .*'; [void][P557]::WaitFile("$o\d0\f0.txt", 20000); Start-Sleep -Milliseconds 50
@@ -356,7 +369,7 @@ try {
         for ($i = 0; $i -lt 8; $i++) { [void][Drv098f]::PostMessageW((Get-Main $id), 0x0010, [IntPtr]::Zero, [IntPtr]::Zero); [void][Drv098f]::PostMessageW((Get-Main $id), 0x0112, [IntPtr]0xF060, [IntPtr]::Zero); Start-Sleep -Milliseconds 40 }
         $m = End-Unpack $id; $alive = Test-Alive $id; $n = [P557]::Count($o, $Mark)
         Row 'CLOSE' 'RUN' (V ($n[1] -eq $Files)) "files $($n[0]), marked $($n[1]); the program runs on $alive; messages: $(Say $m)"; Drop $o
-        if (-not (Test-Alive $id)) { $id = Start-Tc $StartDir }
+        if (-not (Test-Alive $id)) { $script:id = Start-Tc $StartDir }
     }
     Try-Row 'TIMES' {
         $w = 0; $v = @(); $m = ''
