@@ -424,7 +424,7 @@ private:
     {
         size_t end = path.rfind(L'\\'); // of the lowest folder above it that is there
         std::wstring above;
-        while (end != std::wstring::npos && end > 6)
+        while (end != std::wstring::npos && end >= 6) // "\\\\?\\D:\\new"
         {
             // plain path: the exact form
             DWORD attrs = GetFileAttributesW(path.substr(0, end + 1).c_str());
@@ -638,7 +638,7 @@ private:
     void ReadNames()
     {
         std::vector<CSalCommandPath> paths;
-        SalCommandPaths(SalCommandText(Command, SalZonePlainPath(WorkDir)), SalZonePlainPath(WorkDir), paths, [&]
+        SalCommandNames(SalCommandText(Command, SalZonePlainPath(WorkDir)), SalZonePlainPath(WorkDir), paths, [&]
                         { return Progress.IsCancelled(); });
         for (const CSalCommandPath& path : paths)
         {

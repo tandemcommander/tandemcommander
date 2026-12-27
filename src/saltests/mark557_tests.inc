@@ -91,6 +91,74 @@ static void TestCommandPaths557()
         if (got != c.Paths)
             printf("TestCommandPaths557: '%ls' gives '%ls'\n", c.Text, got.c_str());
     }
+    // the same and more, read also as the program gets it: all that is named has to be there, and nothing of what stands behind the "!"
+    struct
+    {
+        const WCHAR* Text;
+        const WCHAR* Paths;
+    } names[] = {
+        {L"7z x -oD:\\Smith,John\\new", L"D:\\Smith,John\\new"},
+        {L"7z x -oD:\\R&D\\new;b -y", L"D:\\R&D\\new;b"},
+        {L"7z x -oD:\\a)b\\in -oD:\\boys'\\in -o..\\a,b", L"D:\\a)b\\in\nD:\\boys'\\in\nD:\\work\\out\\..\\a,b"},
+        {L"cmd /c \"\"C:\\P F\\7z.exe\" x \"a.zip\" -o\"D:\\Smith, John\\new\"\"", L"C:\\P F\\7z.exe\nD:\\Smith, John\\new\n!D:\\Smith"},
+        {L"cmd /s/c \"\"C:\\P F\\7z.exe\" x \"-oD:\\R & D; 'x) y\\new\" && echo done\"", L"D:\\R & D; 'x) y\\new\n!D:\\R\n!D:\\R & D"},
+        {L"C:\\W\\cmd.exe /d /s /c \"call \"un.cmd\" \"a.zip\" \"D:\\Smith, John\\in\"\"", L"D:\\Smith, John\\in\n!D:\\Smith"},
+        {L"start \"\" /wait cmd /v:on /c \"cmd /c \"7z x a -o\"D:\\a, b\"\"\"", L"D:\\a, b"},
+        {L"cmd/c 7z x a.zip -oD:\\R^&D\\new & 7z x b \"-oD:\\b&c\"", L"D:\\R&D\\new\nD:\\b&c"},
+        {L"cmd /c (7z x a -oE:\\one) & 7z x b -oE:\\t)o>D:\\log.txt", L"E:\\one\nE:\\t)o\nD:\\log.txt"},
+        {L"7z x a.7z -oE:", L"E:\\"},
+        {L"rar x a.rar E: F:new", L"E:\\\nF:\\new"},
+        {L"7z x a.7z -oD:new", L"D:\\work\\out\\new"},
+        {L"7z x -y -mx:9 -d:1 /D:1 /y a.7z", L"!D:\\1\n!D:\\\n!Y:\\\n!D:\\y"},
+        {L"x \"D:\\env\"\\Tool\\ E:\\\"my new\"\\in -o\"F:\"\"\\my new\"\\in", L"D:\\env\\Tool\\\nE:\\my new\\in\nF:\\my new\\in\n!D:\\env\n!E:\\\n!D:\\Tool"},
+        {L"C:\\\"Program Files\"\\7-Zip\\7z.exe x", L"C:\\Program Files\\7-Zip\\7z.exe\n!C:\\"},
+        {L"7z x -o\"D:\\new\\\" -y", L"D:\\new\\"},
+        {L"7z x -o\\\\?\\UNC\\srv\\share\\new -o\\\\?\\D:\\new", L"\\\\srv\\share\\new\nD:\\new"},
+        {L"7z x -oold\\..\\..\\new", L"D:\\work\\out\\old\\..\\..\\new\n!D:\\..\\..\\new"},
+        {L"7z x -osub\\dir -osub/d/dir", L"!D:\\dir\n!d:\\dir"},
+        {L"D:\\bin\\own.cmd \"D:\\arc\\a.zip\" -oD:\\new\\link \"D:\\new\\stay\"", L"D:\\arc\\a.zip\nD:\\new\\link\nD:\\new\\stay\n!D:\\bin\n!D:\\new"},
+        {L"7z x -o/new", L"D:\\new"},
+        {L"unrar x a.rar -op\\new", L"D:\\new"},
+        {L"x --to=\\new /out:D:\\o /out:..\\o DIR=..\\p --at=\\\\s\\h\\q", L"D:\\new\nD:\\o\nD:\\work\\out\\..\\o\nD:\\work\\out\\..\\p\n\\\\s\\h\\q"},
+        {L"tar -C/d/a,b -C /cygdrive/e/c,d", L"d:\\a,b\ne:\\c,d"},
+        {L"powershell -NoProfile Expand-Archive a.zip D:\\my` new", L"D:\\my new"},
+        {L"powershell.exe -Command \"Expand-Archive a.zip 'D:\\boys'' b\\in'\"", L"D:\\boys' b\\in"},
+        {L"pwsh -c \"Expand-Archive \\\"a b.zip\\\" -DestinationPath:\\\"D:\\my, new\\\"; exit\"", L"D:\\my, new\n!D:\\a"},
+        {L"powershell -Command \"Expand-Archive a.zip \x201C" L"D:\\it is\\new\x201D\"", L"D:\\it is\\new"},
+        {L"powershell -Command \"$p=@{Path='D:\\arc\\a.zip';DestinationPath='D:\\to\\new';Force=$true}; Expand-Archive @p\"", L"D:\\arc\\a.zip\nD:\\to\\new"},
+        {L"7z x -o\"D:\\a b\"\\\"my new\"\\in", L"D:\\a b\\my new\\in"},
+        {L"7z x -oE:\\\"my new\"\\in", L"E:\\my new\\in"},
+        {L"tool \"-xf a.tar -C D:\\new -v\"", L"D:\\new"},
+        {L"x -oD:\\a,b\\%NOSUCH557%", L"D:\\a,b\\%NOSUCH557%\nD:\\a,b"},
+        {L"x \"D:\\Wow!, new\\*.txt\"", L"D:\\Wow!, new"},
+        {L"curl http://example.invalid/a/../b?x=1", L"!D:\\work\\out\\http:\\example.invalid\\a\\..\\b"},
+        {L"", L""},
+        {L"cmd /c", L""},
+        {L"cmd /c \"", L""},
+        {L"-o", L""},
+        {L"=", L""},
+        {L"\\\\?\\", L""},
+    };
+    for (const auto& c : names)
+    {
+        std::vector<CSalCommandPath> paths;
+        SalCommandNames(c.Text, L"D:\\work\\out", paths);
+        const std::wstring want = c.Paths;
+        for (size_t i = 0; i < want.size();)
+        {
+            const size_t end = min(want.find(L'\n', i), want.size());
+            const bool no = want[i] == L'!';
+            const std::wstring one = want.substr(i + no, end - i - no);
+            const bool is = std::any_of(paths.begin(), paths.end(), [&](const CSalCommandPath& path)
+                                        { return std::find(path.Forms.begin(), path.Forms.end() - (no && path.Part), one) != path.Forms.end() - (no && path.Part); }); // named whole, for a "!"
+            CHECK(is == !no);
+            if (is == no)
+                printf("TestCommandNames557: '%ls': '%ls' is %s\n", c.Text, one.c_str(), no ? "there" : "missing");
+            i = end + 1;
+        }
+        if (want.empty())
+            CHECK(paths.empty());
+    }
     CHECK(NamedPaths557(L"x \\root", L"\\\\s\\h\\x") == L"\\\\s\\h\\root" && NamedPaths557(L"x \\root", L"\\\\s\\h") == L"\\\\s\\h\\root");
     std::wstring odd = L"\\/:.\"' D%$~*|\r"; // no order of the signs ends badly
     unsigned seed = 557;
@@ -103,7 +171,7 @@ static void TestCommandPaths557()
             text += odd[(seed >> 16) % odd.size()];
         }
         std::vector<CSalCommandPath> paths;
-        SalCommandPaths(SalCommandText(text, i % 2 == 0 ? L"D:\\w" : L""), L"D:\\w", paths);
+        SalCommandNames(i % 3 == 0 ? L"cmd /c " + text : SalCommandText(text, i % 2 == 0 ? L"D:\\w" : L""), L"D:\\w", paths, nullptr, i % 5 == 0);
         for (const CSalCommandPath& path : paths)
         {
             for (const std::wstring& form : path.Forms)
@@ -120,6 +188,9 @@ static void TestCommandPaths557()
     SetEnvironmentVariableW(L"TC557LIST", L"D:\\a;D:\\b");
     CHECK(SalCommandText(L"set PATH=C:\\t;%TC557LIST%", L"") == L"set PATH=C:\\t;%TC557LIST%"); // no folder to unpack into
     SetEnvironmentVariableW(L"TC557LIST", NULL);
+    SetEnvironmentVariableW(L"TC557CUT", L"D:\\dir\\");
+    CHECK(SalCommandText(L"%TC557CUT:~0,-1%\\a %TC557CUT:~3% %TC557CUT:~-4,3% %TC557CUT:~99% %TC557CUT:~x%", L"") == L"D:\\dir\\a dir\\ dir %TC557CUT:~99% %TC557CUT:~x%");
+    SetEnvironmentVariableW(L"TC557CUT", NULL);
     CHECK(SalCommandText(L"%CD%\\..\\a $PWD\\b $PWDX", L"D:\\w") == L"D:\\w\\..\\a D:\\w\\b $PWDX" && SalCommandText(L"%CD%", L"") == L"%CD%");
     SetEnvironmentVariableW(L"TC557DIR", NULL);
 }
@@ -882,6 +953,28 @@ static void TestZoneRules557()
         CHECK(!has(n5 + L"\\same.old") && !has(n5 + L"\\theirs.txt") && !has(L"\\data\\app" + n + L"\\theirs.txt") && run.Progress.GetFailed() == 0 && run.Elsewhere == 0);
         CHECK(has(n5 + L"\\Tool\\app") && has(n5 + L"\\log.old") && has(n5 + L"\\new2.txt") && has(n5 + L"\\stay\\in"));
         CHECK(!run.HasNumbers() || !run.HasLost() && has(n5 + L"\\Tool\\later") && has(n6 + L"\\Tool\\app") && has(other + L"out2") && has(other + L"f0.exe") && has(other + L"d0\\f"));
+    }
+    // the second review of 557: the named folders and files are right in the root of a disk
+    {
+        WCHAR letter[] = L"Z:";
+        while (letter[0] > L'F' && GetDriveTypeW((std::wstring(letter) + L"\\").c_str()) != DRIVE_NO_ROOT_DIR)
+            letter[0]--;
+        CHECK(make(L"\\disk") && make(L"\\disk\\docs") && put(L"\\disk\\log.txt"));
+        // the letter stands for a folder of this disk
+        CHECK(DefineDosDeviceW(0, letter, (plain + L"\\disk").c_str()));
+        const std::wstring disk = std::wstring(L"\\\\?\\") + letter;
+        const std::wstring d = letter;
+        auto move = [&](const WCHAR* from, const WCHAR* to)
+        { return MoveFileW((disk + from).c_str(), (disk + to).c_str()); };
+        CSalZoneRun run;
+        begin(run, L"cmd /c \"7z x a -o\"" + d + L"\\stage\" & 7z x b -o" + d + L"\\new\\in\\ & x > " + d + L"\\log.txt & y \"" + d + L"\\a, b\"\"");
+        CHECK(make(L"\\disk\\stage") && put(L"\\disk\\stage\\app") && move(L"\\stage", L"\\Tool"));
+        CHECK(make(L"\\disk\\new") && make(L"\\disk\\new\\in") && put(L"\\disk\\new\\in\\f") && move(L"\\new\\in\\f", L"\\docs\\g") && put(L"\\disk\\new\\in\\h"));
+        CHECK(put(L"\\disk\\log.txt") && move(L"\\log.txt", L"\\log.old") && make(L"\\disk\\a, b") && put(L"\\disk\\a, b\\i") && put(L"\\disk\\docs\\theirs"));
+        run.Finish(false);
+        CHECK(marked(L"\\disk\\Tool\\app") && marked(L"\\disk\\new\\in\\h") && marked(L"\\disk\\log.old") && marked(L"\\disk\\a, b\\i"));
+        CHECK((!run.HasNumbers() || marked(L"\\disk\\docs\\g")) && !marked(L"\\disk\\docs\\theirs") && run.Progress.GetFailed() == 0);
+        CHECK(DefineDosDeviceW(DDD_REMOVE_DEFINITION | DDD_EXACT_MATCH_ON_REMOVE, letter, (plain + L"\\disk").c_str()));
     }
     // moved out while other threads write in the target: their changes come between the two reports of a move
     if (!CSalZoneWatch::NoNumbers)

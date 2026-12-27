@@ -325,6 +325,9 @@ that comes to a name above a place did not fail at first and showed a fault: the
 - Of the paths a command names that are files or are not there yet, the first 100 are watched; the others are only looked at by their names after the end.
 - A file only renamed or moved in the places gets the mark in a run that also moved or renamed a folder there, or where the watch could not tell.
 - What a script or a program writes to a folder that the command line does not name; `cd` in the command line is not followed.
+- How a command line is written that neither reading of it knows (review 2 of 557 below): a path put together by a variable of the command itself, by `for`, by a script.
+- Where only the time can tell (the watch lost changes, a folder was moved, a link of the target): a file made by a copying program that keeps the time of its source and is older than
+  the start (`copy`, `xcopy`, `robocopy`) is not found. While the watch tells, it is.
 - What is written through a link of the target and then moved out of the folder the link leads to.
 - A folder reached only by a link that is not in the target. A file of a place that is written to by the name another hard link gives it elsewhere.
 - On ReFS and on servers, which give no file numbers: a file moved out of the places to a folder that is none when it gets another name in the same step, or when a change of another
@@ -406,3 +409,27 @@ were taken over by a three-way patch without a conflict; `git diff 556-mark-with
 The reviewer's measurements besides: 1,250 rounds of random moves with a named folder, 0 of 3,691 files in the places and 0 of 405 moved out without the mark; 120 runs with writers, renames and Cancel at random times without a crash, a hang or
 a silent file.
 
+### Review 2 (independent, on 0348b9e10): rejected, 4 MUST
+
+The reviewer ran real programs (7-Zip, `tar`, PowerShell, batch files, a stand-in for `rar`) with 193 spellings of a command between `Prepare` and `Finish`, in four ways each (a new folder, one that
+was there, one renamed afterwards, a file moved out of it).
+
+| Finding | Severity | What was done |
+|---|---|---|
+| M1 a named folder or file right in the root of a disk (`-oD:\new`), not there yet: not watched. Renamed or a file moved out of it: no mark | 4 | the loop in `AddName` stopped one step early |
+| M2 a name with `,` `;` `&` `)` or an apostrophe before a sign that is no letter, without quotes or inside `cmd /c "..."`: cut there, the files got no mark | 5 | the command is read a second way, see below |
+| M3 `-oE:`, `rar x a E:`, `-oE:new` not read | 4 | the same |
+| M4 quotes in the middle of a path: `C:\"Program Files"\...` made the whole disk a place, `-oD:\"my new"\in` was not read | 4 | the same; of such a path no folder is guessed any more |
+| SHOULD: `\\?\UNC\...`, `-oold\..\..\new`, `-o/new`, `^&`, `%NAME:~0,-1%`, the back quote, doubled quotes and typographic quotes of PowerShell | 3 | all read |
+| NOTE N1 copying programs keep the time of the source | 2 | *What stays open* |
+| NOTE N2 `tool "-xf a.tar -C D:\new -v"` | 1 | the text way finds the folder |
+
+One rule for all spellings instead of more exceptions: `SalCommandNames` reads the command as the program gets it (`SalCmdArguments`: quotes taken out wherever they stand; `SalCmdPathOf`: what one argument
+names, alone or behind a switch), what is behind `cmd /c` as cmd.exe takes it apart (`SalCmdSplit`: the first and the last quote, `^`, `&`, `|`, brackets), what is behind PowerShell by its rules
+(`SalPowerShellWords`), and as a text in which paths stand, as before. What either finds counts.
+
+The reviewer's 193 cases with the repaired code: every new spelling is marked in all four ways. What is left are limits stated above: a file moved out of a folder of a server under another name in the same step (5
+rows), an existing sub-folder of a disk named with a mask (`-oE:\*`, 1 row), files of others in a folder that is only guessed (`%`, `$`, `!`, `{` in the name) or in the root of a disk that is itself the target.
+
+`saltests --zone557`: 14,558 checks, 0 failed; the table `TestCommandNames557` has the spellings, a run in the root of a disk letter has M1 to M4. With the old loop and the old reading 6 checks of
+the run fail. Command lines of 32,000 characters made of 25 hard pieces in pairs, 1,250 of them: 265 ms at most.
