@@ -1,0 +1,38 @@
+mark557_sbx.ps1 (Windows Sandbox: ReFS, exFAT, a mounted volume, a root without the right to list, the policy), Release x64 of 5aa4fc565
+
+11:58:45 after PASS SALTESTS MOUNTED: saltests: 11702 checks, 0 failed
+11:58:45 after PASS SALTESTS HIDDEN-ROOT: saltests: 11699 checks, 0 failed
+11:58:45 after PASS SALTESTS on ReFS: saltests: 11702 checks, 0 failed
+11:58:45 after PASS GAP-cwd-L: files 1000, marked 1000; longest time without an answer 3 ms; whole 344 ms; messages: none; the second try, the first one: [Static id=2477] Externí program "C:\Windows\System32\tar.exe" vrátil chybu: Kód dokončení 1. | [Button id
+11:58:45 after PASS GAP-tp-L: files 1000, marked 1000; longest time without an answer 15 ms; whole 401 ms; messages: none; shown: Přesouvání / Spouštění externího programu, čekejte prosím...
+
+Soubory rozbalené do cílového adresáře budou označeny jako soubory z
+11:58:45 after PASS GAP-7z-L: files 1000, marked 1000; longest time without an answer 16 ms; whole 497 ms; messages: none; shown: Spouštění externího programu, čekejte prosím...
+
+Soubory rozbalené do cílového adresáře budou označeny jako soubory z jiného počít
+11:58:45 after PASS GAP-zip-L: files 1000, marked 1000; longest time without an answer 7 ms; whole 379 ms; messages: none; shown: Extrahování ZIP archivu - a.zip
+11:58:45 after PASS PLAIN-cwd: files 1000, with any mark 0; whole 186 ms; messages: none; shown: Spouštění externího programu, čekejte prosím...
+11:58:45 after PASS JUNC: in the target marked True; through the junction files 2, marked 0; the junction stayed True; messages: none; the second try, the first one: [Static id=2477] Externí program "C:\Windows\System32\tar.exe" vrátil chybu: Kód dokončení 1. 
+11:58:45 after PASS CASE: files 3, marked 3; the folder is now 'pkg'; messages: none
+11:58:45 after PASS EXFAT-cwd: files 3; messages: none
+11:58:45 after PASS EXFAT-tp: files 3; messages: none
+11:58:45 after PASS EXFAT-zip: files 3; messages: none
+11:58:45 after PASS ARCPATH: files 3, marked 0 of 3; messages: none
+11:58:45 after PASS FIXED: files 3, marked 0 of 3; messages: none; the second try, the first one: [Static id=2477] Externí program "C:\Windows\System32\tar.exe" vrátil chybu: Kód dokončení 1. | [Button id=1] OK
+11:58:45 after PASS FIXEDBAT: files 3, marked 0 of 3; messages: none
+11:58:45 after - FIXEDNET   RUN    NOT DRIVEN  no network path to the test folder
+11:58:45 after PASS DENY-cwd: files 3, marked 0; messages 1: [Static id=2477] Některé soubory se nepodařilo označit jako soubory z jiného počítače. Windows je budou otevírat bez varování. Počet souborů: 3 První z nich: R:\t\tc557p\o\DENY-cwd\Pkg\in\three.txt D
+11:58:45 after PASS DENY-tp: files 3, marked 0; messages 1: [Static id=2477] Některé soubory se nepodařilo označit jako soubory z jiného počítače. Windows je budou otevírat bez varování. Počet souborů: 3 První z nich: Pkg\in\three.txt Důvod: (5) Přístup byl od
+11:58:45 after PASS DENY-7z: files 3, marked 0; messages 1: [Static id=2477] Některé soubory se nepodařilo označit jako soubory z jiného počítače. Windows je budou otevírat bez varování. Počet souborů: 3 První z nich: Pkg\in\three.txt Důvod: (5) Přístup byl od
+11:58:45 after PASS DENY-zip: files 3, marked 0; messages 1: [Static id=2477] Některé soubory se nepodařilo označit jako soubory z jiného počítače. Windows je budou otevírat bez varování. Počet souborů: 3 První z nich: R:\t\tc557p\o\DENY-zip\one.txt Důvod: (5)
+11:58:45 after PASS TIMES: stored folder times 2 of 2 (local); the program could not be started (time kept/entries/message): with the mark False/0/True, without False/0/True; messages: none
+11:58:45 after PASS GROUP: entries 5, with the usual group 5
+11:58:45 after PASS LIFE: exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+11:58:45 after - Rows: PASS 20, FAIL 0; 81 s; fixture removed: True; registry restored+identical: True
+11:58:45 after PASS POLICY-cwd: files 3, with any mark 0; messages: none
+11:58:45 after PASS POLICY-tp: files 3, with any mark 0; messages: none; the second try, the first one: [Static id=2477] Externí program "C:\Windows\System32\tar.exe" vrátil chybu: Kód dokončení 1. | [Button id=1] OK
+11:58:45 after PASS POLICY-7z: files 3, with any mark 0; messages: none
+11:58:45 after - FIXEDNET   RUN    NOT DRIVEN  no network path to the test folder
+11:58:45 after PASS LIFE: exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+11:58:45 after - Rows: PASS 4, FAIL 0; 22 s; fixture removed: True; registry restored+identical: True
+11:58:50 FAIL rows: 0

@@ -1,0 +1,67 @@
+mark558_probe.ps1, the final code (5aa4fc565, Debug x64), 8,000 files
+
+C-cwd-L-start RUN    PASS        Cancel pressed True; ended 123 ms after it; gap 6 ms; files 99, without the mark 0; temporary folders 0, unpackers 0; own file untouched True; another unpack True; messages: none
+C-cwd-L-part RUN    PASS        Cancel pressed True; ended 484 ms after it; gap 6 ms; files 2781, without the mark 0; temporary folders 0, unpackers 0; own file untouched True; another unpack True; messages: none
+C-cwd-L-late RUN    PASS        Cancel pressed True; ended 1201 ms after it; gap 4 ms; files 7900, without the mark 0; temporary folders 0, unpackers 0; own file untouched True; another unpack True; messages: none
+C-cwd-L-mark RUN    PASS        Cancel pressed True; ended 638 ms after it; gap 14 ms; files 8000, without the mark 8000; temporary folders 0, unpackers 0; own file untouched True; another unpack True; messages: [Static id=2477] You stopped the marking of the 
+C-cwd-L-twice RUN    PASS        Cancel pressed True; ended 478 ms after it; gap 15 ms; files 8000, without the mark 8000; temporary folders 0, unpackers 0; own file untouched True; another unpack True; messages: [Static id=2477] You stopped the marking of the
+C-cwd-N-start RUN    PASS        Cancel pressed True; ended 70 ms after it; gap 19 ms; files 0, without the mark 0; temporary folders 0, unpackers 0; own file untouched True; another unpack True; messages: none
+C-cwd-N-part RUN    PASS        Cancel pressed True; ended 4501 ms after it; gap 18 ms; files 2668, without the mark 0; temporary folders 0, unpackers 0; own file untouched True; another unpack True; messages: none
+C-cwd-N-late RUN    PASS        Cancel pressed True; ended 11760 ms after it; gap 13 ms; files 7778, without the mark 0; temporary folders 0, unpackers 0; own file untouched True; another unpack True; messages: none
+C-cwd-N-mark RUN    PASS        Cancel pressed True; ended 485 ms after it; gap 47 ms; files 8000, without the mark 7992; temporary folders 0, unpackers 0; own file untouched True; another unpack True; messages: [Static id=2477] You stopped the marking of the 
+C-cwd-N-twice RUN    PASS        Cancel pressed True; ended 418 ms after it; gap 16 ms; files 8000, without the mark 7958; temporary folders 0, unpackers 0; own file untouched True; another unpack True; messages: [Static id=2477] You stopped the marking of the
+C-tp-L-start RUN    PASS        Cancel pressed True; ended 75 ms after it; gap 3 ms; files 0, without the mark 0; temporary folders 0, unpackers 0; own file untouched True; another unpack True; messages: none
+C-tp-L-part RUN    PASS        Cancel pressed True; ended 269 ms after it; gap 197 ms; files 0, without the mark 0; temporary folders 0, unpackers 0; own file untouched True; another unpack True; messages: none
+C-tp-L-late RUN    PASS        Cancel pressed True; ended 334 ms after it; gap 250 ms; files 0, without the mark 0; temporary folders 0, unpackers 0; own file untouched True; another unpack True; messages: none
+C-tp-L-mark RUN    PASS        Cancel pressed True; ended 398 ms after it; gap 253 ms; files 0, without the mark 0; temporary folders 0, unpackers 0; own file untouched True; another unpack True; messages: none
+C-tp-L-twice RUN    PASS        Cancel pressed True; ended 207 ms after it; gap 246 ms; files 0, without the mark 0; temporary folders 0, unpackers 0; own file untouched True; another unpack True; messages: none
+C-tp-N-start RUN    PASS        Cancel pressed True; ended 103 ms after it; gap 23 ms; files 0, without the mark 0; temporary folders 0, unpackers 0; own file untouched True; another unpack True; messages: none
+C-tp-N-part RUN    PASS        Cancel pressed True; ended 331 ms after it; gap 250 ms; files 0, without the mark 0; temporary folders 0, unpackers 0; own file untouched True; another unpack True; messages: none
+C-tp-N-late RUN    PASS        Cancel pressed True; ended 314 ms after it; gap 248 ms; files 0, without the mark 0; temporary folders 0, unpackers 0; own file untouched True; another unpack True; messages: none
+C-tp-N-mark RUN    PASS        Cancel pressed True; ended 320 ms after it; gap 250 ms; files 0, without the mark 0; temporary folders 0, unpackers 0; own file untouched True; another unpack True; messages: none
+C-tp-N-twice RUN    PASS        Cancel pressed True; ended 197 ms after it; gap 248 ms; files 0, without the mark 0; temporary folders 0, unpackers 0; own file untouched True; another unpack True; messages: none
+C-7z-L-start RUN    PASS        Cancel pressed True; ended 86 ms after it; gap 4 ms; files 0, without the mark 0; temporary folders 0, unpackers 0; own file untouched True; another unpack True; messages: none
+C-7z-L-part RUN    PASS        Cancel pressed True; ended 238 ms after it; gap 186 ms; files 0, without the mark 0; temporary folders 0, unpackers 0; own file untouched True; another unpack True; messages: none
+C-7z-L-late RUN    PASS        Cancel pressed True; ended 329 ms after it; gap 250 ms; files 0, without the mark 0; temporary folders 0, unpackers 0; own file untouched True; another unpack True; messages: none
+C-7z-L-mark RUN    PASS        Cancel pressed True; ended 354 ms after it; gap 265 ms; files 0, without the mark 0; temporary folders 0, unpackers 0; own file untouched True; another unpack True; messages: none
+C-7z-L-twice RUN    PASS        Cancel pressed True; ended 262 ms after it; gap 252 ms; files 0, without the mark 0; temporary folders 0, unpackers 0; own file untouched True; another unpack True; messages: none
+C-7z-N-start RUN    PASS        Cancel pressed True; ended 70 ms after it; gap 20 ms; files 0, without the mark 0; temporary folders 0, unpackers 0; own file untouched True; another unpack True; messages: none
+C-7z-N-part RUN    PASS        Cancel pressed True; ended 338 ms after it; gap 251 ms; files 0, without the mark 0; temporary folders 0, unpackers 0; own file untouched True; another unpack True; messages: none
+C-7z-N-late RUN    PASS        Cancel pressed True; ended 330 ms after it; gap 247 ms; files 0, without the mark 0; temporary folders 0, unpackers 0; own file untouched True; another unpack True; messages: none
+C-7z-N-mark RUN    PASS        Cancel pressed True; ended 318 ms after it; gap 247 ms; files 0, without the mark 0; temporary folders 0, unpackers 0; own file untouched True; another unpack True; messages: none
+C-7z-N-twice RUN    PASS        Cancel pressed True; ended 199 ms after it; gap 251 ms; files 0, without the mark 0; temporary folders 0, unpackers 0; own file untouched True; another unpack True; messages: none
+HELD-cwd-run RUN    PASS        held True; Cancel pressed True; ended 463 ms after it; gap 21 ms; another unpack True; let go: temporary folders 0 after 0 ms; files 8000, without the mark 6608; messages: [Static id=2477] You stopped the marking of the unpacked
+HELD-cwd-mark RUN    PASS        held True; Cancel pressed True; ended 469 ms after it; gap 15 ms; another unpack True; let go: temporary folders 0 after 0 ms; files 8000, without the mark 3922; messages: [Static id=2477] You stopped the marking of the unpacke
+HELD-cwd-end RUN    PASS        held True; files 8000, marked 8000; gap 11 ms; whole 32305 ms; messages: none
+HELD-tp-run RUN    PASS        held True; Cancel pressed True; ended 302 ms after it; gap 249 ms; another unpack True; let go: temporary folders 0 after 2311 ms; files 0, without the mark 0; messages: none
+HELD-tp-mark RUN    PASS        held True; Cancel pressed True; ended 308 ms after it; gap 251 ms; another unpack True; let go: temporary folders 0 after 2401 ms; files 0, without the mark 0; messages: none
+HELD-tp-end RUN    PASS        held True; files 8000, marked 8000; gap 23 ms; whole 29230 ms; messages: none
+QUIT-cwd   RUN    PASS        held -; Cancel pressed True; the program ended True after 14215 ms, exit 0x00000000; temporary folders 0; files 8000, marked 8000; messages: none
+QUIT-tp    RUN    PASS        held -; Cancel pressed True; the program ended True after 8436 ms, exit 0x00000000; temporary folders 0; files 0, marked 0; messages: none
+QUITHELD   RUN    PASS        held True; Cancel pressed True; the program ended True after 8651 ms, exit 0x00000000; temporary folders 1; files 0, marked 0; messages: none
+TGT-ren-L  RUN    PASS        unpacked 3 of 3, marked 3; own file without a mark True; gap 9 ms; messages: [Static id=2477] The path or file name "D:\tc558\tmp2\tc558p\o\tgt_renL\t\PACKF90.tmp" is invalid. | [Button id=1] OK || [Static id=2477] Unable to move 
+TGT-ren-N  RUN    PASS        unpacked 3 of 3, marked 3; own file without a mark True; gap 23 ms; messages: [Static id=2477] The path or file name "\\localhost\D$\tc558\tmp2\tc558p\o\tgt_renN\t\PACKD0D.tmp" is invalid. | [Button id=1] OK || [Static id=2477] Un
+TGT-swap-L RUN    PASS        unpacked 3 of 3, marked 3; own file without a mark True; gap 9 ms; messages: [Static id=2477] The path or file name "D:\tc558\tmp2\tc558p\o\tgt_swapL\t\PACKAB9.tmp" is invalid. | [Button id=1] OK || [Static id=2477] Unable to move
+TGT-swap-N RUN    PASS        unpacked 3 of 3, marked 3; own file without a mark True; gap 22 ms; messages: [Static id=2477] The path or file name "\\localhost\D$\tc558\tmp2\tc558p\o\tgt_swapN\t\PACK826.tmp" is invalid. | [Button id=1] OK || [Static id=2477] U
+TGT-both-L RUN    PASS        unpacked 6 of 6, marked 6; own file without a mark True; gap 12 ms; messages: [Static id=2477] The path or file name "D:\tc558\tmp2\tc558p\o\tgt_bothL\t\PACK601.tmp" is invalid. | [Button id=1] OK || [Static id=2477] Unable to mov
+TGT-both-N RUN    PASS        unpacked 6 of 6, marked 6; own file without a mark True; gap 23 ms; messages: [Static id=2477] The path or file name "\\localhost\D$\tc558\tmp2\tc558p\o\tgt_bothN\t\PACK3DC.tmp" is invalid. | [Button id=1] OK || [Static id=2477] U
+TGT-away-L RUN    PASS        unpacked 3 of 3, marked 3; own file without a mark True; gap 12 ms; messages: [Static id=2477] The path or file name "D:\tc558\tmp2\tc558p\o\tgt_awayL\t\PACK224.tmp" is invalid. | [Button id=1] OK || [Static id=2477] Unable to mov
+TGT-away-N RUN    PASS        unpacked 3 of 3, marked 3; own file without a mark True; gap 24 ms; messages: [Static id=2477] The path or file name "\\localhost\D$\tc558\tmp2\tc558p\o\tgt_awayN\t\PACKFA1.tmp" is invalid. | [Button id=1] OK || [Static id=2477] U
+NEW-part-L RUN    PASS        made True; Cancel pressed True; the new folder gone True after 3 ms; files 0, marked 0 of 0; gap 185 ms; messages: none
+NEW-part-N RUN    PASS        made True; Cancel pressed True; the new folder gone True after 1499 ms; files 0, marked 0 of 0; gap 249 ms; messages: none
+NEW-mark-L RUN    PASS        made True; Cancel pressed True; the new folder gone True after 0 ms; files 0, marked 0 of 0; gap 251 ms; messages: none
+NEW-mark-N RUN    PASS        made True; Cancel pressed True; the new folder gone True after 6373 ms; files 0, marked 0 of 0; gap 248 ms; messages: none
+NEW-error-L RUN    PASS        made True; Cancel pressed -; the new folder gone True after 3 ms; files 0, marked 0 of 0; gap 250 ms; messages: [Static id=2477] External program "C:\WINDOWS\System32\tar.exe" has returned an error: Exit code 1. | [Button id=1] O
+NEW-error-N RUN    PASS        made True; Cancel pressed -; the new folder gone True after 3764 ms; files 0, marked 0 of 0; gap 253 ms; messages: [Static id=2477] External program "C:\WINDOWS\System32\tar.exe" has returned an error: Exit code 1. | [Button id=1
+NEW-again-L RUN    PASS        made True; Cancel pressed True; the new folder gone False after 79 ms; files 8000, marked 8000 of 8000; gap 3 ms; messages: none
+NEW-again-N RUN    PASS        made True; Cancel pressed True; the new folder gone False after 78 ms; files 8000, marked 8000 of 8000; gap 25 ms; messages: none
+NEW-twice-L RUN    PASS        made True; Cancel pressed True, True, the first one still removed 0; the new folder gone True after 0 ms; files 0, marked 0 of 0; gap 228 ms; messages: none
+NEW-twice-N RUN    PASS        made True; Cancel pressed True, True, the first one still removed 1; the new folder gone True after 1619 ms; files 0, marked 0 of 0; gap 250 ms; messages: none
+NEW-held-L RUN    PASS        Cancel pressed True; the user's folder stayed True; temporary folders 0 377 ms after the file was let go; gap 251 ms; messages: none
+NEW-held-N RUN    PASS        Cancel pressed True; the user's folder stayed True; temporary folders 0 624 ms after the file was let go; gap 251 ms; messages: none
+MOVES      RUN    PASS        held in time 5 of 5; whole, marked and without a message 5 of 5; gap 14 ms; messages: none
+TWO        RUN    PASS        marked 8000 and 8000 of 8000 (the second had 8000 when the first ended); gaps 15 and 0 ms; messages: none
+ELSE       RUN    PASS        in the target marked 3 of 3; elsewhere files 3 of 3, marked 0; messages: none
+LIFE       END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+Registry: restored; identical=True; SHA-256 before 822A505AC1D4A475C14FEBF86BE7F71B47C52ADCD341557647E83DC951015879 / after 822A505AC1D4A475C14FEBF86BE7F71B47C52ADCD341557647E83DC951015879
+Rows: PASS 63, FAIL 0; 1�175 s; fixture removed: True; registry restored+identical: True

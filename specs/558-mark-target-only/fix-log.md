@@ -18,6 +18,44 @@ error 121. The cause is there; whether the program meets it depends on the state
 `probe/facts558.cpp`: a folder is found by its number after a rename (locally; error 87 after its removal; error 123 over the network); 0 of 300
 files made after a folder have an older change time than the folder.
 
+## After (the final code `5aa4fc565`, 2026-12-27)
+
+8,000 files, target on `\\localhost\D$`, the longest time the main window did not answer:
+
+| Row | Before | After |
+|---|---|---|
+| *Cancel*, a third unpacked | 3,766 ms | 250 ms |
+| *Cancel*, nearly all unpacked | 10,479 ms | 248 ms |
+| *Cancel*, nearly all unpacked, the predefined 7-Zip | 11,902 ms | 247 ms |
+| a file held on the server, *Cancel* while it runs / while it marks / no *Cancel* | up to 244 s (verification of 557) | 249 / 251 / 23 ms |
+| the worst of all 63 rows (local, `C-7z-L-mark`) | - | 265 ms |
+
+About 250 ms is the longest time the program waits for the removal of the temporary folder before it goes on without it.
+
+| Check | Result |
+|---|---|
+| `mark558_probe.ps1`, 8,000 files | 63 PASS, 0 FAIL (`probe/result_after.txt`) |
+| `mark557_probe.ps1` (other places changed to "no mark") | 34 PASS, 0 FAIL |
+| Older probes: 554 (157 rows + 7 rows LONG), 524 (79), 204 (22), 176 (12), 153 (11), 113 (37), 093 (63 command line, 29 password), 479 (28), 492 (12) | 0 FAIL. Three first ran with the temporary folder on a disk without short (8.3) names, which their rows need: 11 rows of 554 (`X-dosfull`, `X-dosfile`, `VIEW`) and 8 of 524 failed, 204 was not driven; with the usual folder all pass. One row of 113 (`i_mixed`) reached the time limit of the probe once with the right content of the archive; four repeats pass (cause not known, the ZIP plug-in is not changed here). 093 `dialogs_probe.ps1` was not repeated: no dialog changed |
+| Windows Sandbox (`mark557_sbx.ps1`), Release x64: ReFS, exFAT, mounted volume, a root that may not be listed, the policy that forbids marks | `saltests` 11,702 / 11,699 / 11,702 checks, 0 failed; 24 rows PASS, 0 FAIL; FIXEDNET NOT DRIVEN there (no network path; it passes on the real machine). Four rows needed the second try: tar ends with exit code 1 on ReFS now and then (`probe/result_sandbox.txt`) |
+| `build.cmd full` Debug, `build.cmd full release` (own folder), `translator.vcxproj` Release Win32 from scratch | succeeded |
+| `saltests` | 791,687 checks, 0 failed |
+| all `tools/check_*.py`, `tools/test_*.py`, `check_runtime_deps.py` on both trees | 0 findings |
+
+The scripts of the verification of 557 (outside the repository) on the same build:
+
+- **The user's command as in 0.7.0** (140 cases: command, folder, environment, result): 69 the same, 47 differ only by the marks, 24 only by the random number in the name of
+  the temporary folder. An archive without a mark gave no mark anywhere. When the script renames or replaces the target, the two messages ("... is invalid", "Unable to move
+  unpacked files ...") are those of 0.7.0 (`probe/result_070.txt`); the temporary folder that stayed there in 0.7.0 goes when the archive has a mark.
+- **The built-in plug-ins from the panel** (F5, view, a single file; local, network): 55 PASS, 6 FAIL, all in the rows for RAR, and the same in 0.7.0: the test archive has one file
+  where the script expects three. Not a defect.
+- **Marks of the unpacked files** 13 PASS, 0 FAIL. **Files of the user behind links**: 9 PASS, 2 FAIL (LINKS-ok-L-M, LINKS-cancel-L-M): a file with a second name (hard link)
+  elsewhere has the mark under that name too, because it is the same file. The same as in 557, and `PRIVACY.md` says so.
+
+Size (SC-005): the seven files 4,130 -> 2,870 lines.
+
+**FR-013 / not reached**: nothing of *Expected* is left out. What a person could still try: nothing that the probes do not do; no line was added to the release checklist.
+
 ## What was changed
 
 - `salzonework.h`: *Cancel* only sets a flag; a thread of its own per worker calls `CancelSynchronousIo` until the worker has gone, so nobody waits

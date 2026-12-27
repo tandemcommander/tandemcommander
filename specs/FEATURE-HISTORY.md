@@ -38,7 +38,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | Plug-in interface 107/108/109/110/111/112/113, closing for an update (Restart Manager) | 080, 088, 118, 121, 245, 428, 432, 449, 527, 528, 548 |
 | Git Client plug-in (window, Git engine, operations, Undo, LFS, progress window, New Tab page, sidebar, repository lock, tab order and drag) | 449, 451, 452, 455, 457, 458, 459, 460, 461, 462, 463, 466, 483, 503, 504, 507, 508, 510, 545 |
 | WebView2 viewers (Markdown, Code) | 081, 085, 262, 314, 408, 424, 430, 450, 497 |
-| Privacy and security | 083, 085, 086, 090, 123, 420, 421, 422, 467, 473, 495, 533, 534, 543, 554, 555, 557 |
+| Privacy and security | 083, 085, 086, 090, 123, 420, 421, 422, 467, 473, 495, 533, 534, 543, 554, 555, 557, 558 |
 | FTP / SFTP | 051, 056, 085, 090, 094, 099, 116, 121, 258, 269, 277, 279, 288, 303, 323, 341, 345, 347, 348, 384, 385, 410, 476, 477, 487, 529, 531, 532, 538, 541, 550 (dark wait windows) |
 | PictView | 105, 111, 120, 267, 427, 440, 485, 511, 537, 545 |
 | Undelete | 114, 115, 148, 324, 489, 491, 506 |
@@ -10371,3 +10371,13 @@ a few early ones are out of sequence).
   rename by halves; a named folder can be renamed before the program ends; a temporary folder is removed only through handles checked to be in it; the end of the program waits as long as that removal goes on.
   Limits: fix-log, *What stays open*. From backlog item `window-freezes-while-unpacked-files-get-the-mark` (taken over from the stopped run 556). Probe `mark557_probe.ps1` 35 rows without a FAIL, longest time
   without an answer 64.4 s -> 42 ms, marking on a network folder 22.3 -> 10.9 s; `mark557_sbx.ps1` (ReFS, exFAT; only in Windows Sandbox) 23 of 23; ten reviews in 556 and four in 557, the last without a MUST.
+- 558-mark-target-only: after 557 the program looked for files of an external unpacker also beside the archive, in folders its command names and where files were moved to (about 1,300 lines more, that
+  read command lines and followed moves), and *Cancel* on a server still stopped the main window for 4 to 12 seconds, with a held file up to 4 minutes - now only files in the **target folder** and below it get
+  the archive's mark, the program does not look anywhere else, and the window answers in every phase: preparing, watching, marking and the removal of the temporary folder are on a thread of the
+  unpack. Traps: `CancelSynchronousIo` itself can wait for a server (minutes) and can end the *next* call of the thread, so only a thread of its own calls it and the worker waits until it is over; the root of the
+  volume or share is watched, not the target, because an open folder cannot be renamed through its parent and the user's command must run as in 0.7.0; a server reports a move to another folder
+  as removed + added with nothing that connects them; ReFS refuses `ReadDirectoryChangesExW`; the network keeps a just filled folder open for up to 50 ms, so the move out of the temporary folder was refused
+  now and then ("Moving directory ... Access is denied", also in 0.7.0: tried again now); a target folder the program made itself goes only after the temporary folder in it is gone, on a thread, and only the
+  empty folders that were there at *Cancel*. Limits: `PRIVACY.md`, *Where an unpacked archive came from*; a file with a second name elsewhere (hard link) has the mark there too; the same unpack repeated within
+  seconds after *Cancel* can leave or remove an empty folder (Inbox item). From backlog item `mark-only-files-in-the-target-folder`. Probe `mark558_probe.ps1`: longest time without an answer after *Cancel* on a
+  server 3.8 to 11.9 s -> under 0.3 s; three reviews, the last two without a MUST.

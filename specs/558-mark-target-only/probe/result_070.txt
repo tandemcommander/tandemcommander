@@ -1,0 +1,13 @@
+mark558_probe.ps1 -Only TGT, version 0.7.0 (Debug x64), 800 files: the messages are the same without the feature
+
+TGT-ren-L  RUN    FAIL        unpacked 3 of 3, marked 0; own file without a mark True; gap 7 ms; messages: [Static id=2477] The path or file name "D:\tc558\tmp2\tc558p\o\tgt_renL\t\PACKEEE.tmp" is invalid. | [Button id=1] OK || [Static id=2477] Unable to move 
+TGT-ren-N  RUN    FAIL        unpacked 3 of 3, marked 0; own file without a mark True; gap 16 ms; messages: [Static id=2477] The path or file name "\\localhost\D$\tc558\tmp2\tc558p\o\tgt_renN\t\PACKCB9.tmp" is invalid. | [Button id=1] OK || [Static id=2477] Un
+TGT-swap-L RUN    FAIL        unpacked 3 of 3, marked 0; own file without a mark True; gap 9 ms; messages: [Static id=2477] The path or file name "D:\tc558\tmp2\tc558p\o\tgt_swapL\t\PACKA36.tmp" is invalid. | [Button id=1] OK || [Static id=2477] Unable to move
+TGT-swap-N RUN    FAIL        unpacked 3 of 3, marked 0; own file without a mark True; gap 16 ms; messages: [Static id=2477] The path or file name "\\localhost\D$\tc558\tmp2\tc558p\o\tgt_swapN\t\PACK7A3.tmp" is invalid. | [Button id=1] OK || [Static id=2477] U
+TGT-both-L RUN    FAIL        unpacked 6 of 6, marked 0; own file without a mark True; gap 7 ms; messages: [Static id=2477] The path or file name "D:\tc558\tmp2\tc558p\o\tgt_bothL\t\PACK511.tmp" is invalid. | [Button id=1] OK || [Static id=2477] Unable to move
+TGT-both-N RUN    FAIL        unpacked 6 of 6, marked 0; own file without a mark True; gap 13 ms; messages: [Static id=2477] The path or file name "\\localhost\D$\tc558\tmp2\tc558p\o\tgt_bothN\t\PACK27E.tmp" is invalid. | [Button id=1] OK || [Static id=2477] U
+TGT-away-L RUN    FAIL        unpacked 3 of 3, marked 0; own file without a mark True; gap 8 ms; messages: [Static id=2477] The path or file name "D:\tc558\tmp2\tc558p\o\tgt_awayL\t\PACK1B.tmp" is invalid. | [Button id=1] OK || [Static id=2477] Unable to move 
+TGT-away-N RUN    FAIL        unpacked 3 of 3, marked 0; own file without a mark True; gap 14 ms; messages: [Static id=2477] The path or file name "\\localhost\D$\tc558\tmp2\tc558p\o\tgt_awayN\t\PACKD98.tmp" is invalid. | [Button id=1] OK || [Static id=2477] U
+LIFE       END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+Registry: restored; identical=True; SHA-256 before 822A505AC1D4A475C14FEBF86BE7F71B47C52ADCD341557647E83DC951015879 / after 822A505AC1D4A475C14FEBF86BE7F71B47C52ADCD341557647E83DC951015879
+Rows: PASS 1, FAIL 8; 35 s; fixture removed: True; registry restored+identical: True

@@ -35,11 +35,11 @@
 
 ## Phase 7: Verification
 
-- [ ] T014 `build.cmd full`, encoding guard, saltests, `translator` Release|Win32 from scratch
-- [ ] T015 Probes 558, 557, 554 / 555 and the older ones on the final code
-- [ ] T016 Windows Sandbox: ReFS, exFAT, policy; a mounted volume; the built-in plug-ins from the panel; the Release build
-- [ ] T017 Independent review until no MUST is left
-- [ ] T018 History, closing report, backlog
+- [X] T014 `build.cmd full`, encoding guard, saltests, `translator` Release|Win32 from scratch
+- [X] T015 Probes 558, 557, 554 / 555 and the older ones on the final code
+- [X] T016 Windows Sandbox: ReFS, exFAT, policy; a mounted volume; the built-in plug-ins from the panel; the Release build
+- [X] T017 Independent review until no MUST is left
+- [X] T018 History, closing report, backlog
 
 ## Dependencies
 
