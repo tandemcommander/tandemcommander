@@ -1,6 +1,6 @@
 # Implementation Plan: Unpacked files get the mark while the window answers
 
-**Branch**: `557-mark-without-freeze` | **Date**: 2026-12-26 | **Spec**: [spec.md](spec.md)
+**Branch**: `557-mark-without-freeze` | **Date**: 2026-12-27 | **Spec**: [spec.md](spec.md)
 
 ## Summary
 
@@ -8,7 +8,9 @@ The marking of files from external unpackers moves from the main thread to a thr
 unpacker stays, says what goes on and can be cancelled. The same change finds the files in the other folders a command writes to,
 marks each file once and tells the user when a mark could not be written.
 
-Maintainer decisions followed: everything is repaired and working (the clause "a documented limitation is not a repair" in the item is not the maintainer's wording, see fix-log.md); stability and security come first
+The design and the code come from the stopped run 556; this run has them reviewed, repairs what the review finds and measures the result.
+
+Maintainer decisions followed: everything is repaired and working; stability and security come first
 (so the exact way to tell files of other programs, which leaves a trace on the user's files, is not used - research R1).
 
 ## Technical Context
@@ -21,7 +23,7 @@ Maintainer decisions followed: everything is repaired and working (the clause "a
 **Project Type**: desktop application
 **Performance Goals**: window answers within 0.5 s with 8,000 files; half of the time per file on a network folder
 **Constraints**: plug-in interface unchanged; an archive without a mark costs nothing
-**Scale/Scope**: core only: `arcmark`, `pack1`, `pack3`, `packers`, two headers of `src/common`, one new; 4 strings in 11 languages
+**Scale/Scope**: core only: `arcmark`, `pack1`, `pack3`, `packers`, five headers of `src/common`, three of them new (`salzonework.h`, `salzonerun.h`, `salcmdpaths.h`); 4 strings in 11 languages
 
 ## Constitution Check
 
@@ -39,8 +41,8 @@ After the design: unchanged.
 ## Design
 
 1. `salzonemark.h`: one file marked in one go; the volume question can be answered by the caller.
-2. `salzonerun.h` (new): progress with Cancel and the stopping of open calls, work on several threads, walk of folders,
-   the run itself (temporary folder or watched folders).
+2. `salzonework.h` (new): progress with Cancel and the stopping of open calls, work on several threads, walk of folders, removal of the
+   temporary folder; `salzonerun.h` (new): the run itself (temporary folder or watched folders).
 3. `salzonewatch.h`: `Stop` (read to the end) and `Collect` (what to mark) instead of marking in `Finish`; ReFS rule.
 4. `salcmdpaths.h` (new): the paths a command line names (scripts are not read, fix-log *Review 3*).
 5. `arcmark`: `CArchiveMarkRun` - the thread, shared state with a count of owners, the message; `CArchiveMarkScope` counts failures.
@@ -55,7 +57,7 @@ Data: [data-model.md](data-model.md). Checks: [quickstart.md](quickstart.md). No
 
 ```text
 specs/557-mark-without-freeze/   spec, plan, research, data-model, quickstart, tasks, fix-log, probe/
-src/common/                      salzonemark.h, salzonewatch.h, salzonerun.h (new), salcmdpaths.h (new)
+src/common/                      salzonemark.h, salzonewatch.h, salzonework.h (new), salzonerun.h (new), salcmdpaths.h (new)
 src/                             arcmark.*, pack.h, pack1.cpp, pack3.cpp, packers.cpp, lang/texts.rc2, texts.rh2
 src/saltests/                    mark557_tests.inc (new)
 translations/<language>/         salamand.slt

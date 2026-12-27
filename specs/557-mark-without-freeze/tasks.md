@@ -10,10 +10,10 @@ Tests are asked for by the item (*Expected*: new probe rows). Order: the phases 
 
 ## Phase 2: Foundational
 
-- [X] T002 Progress, work on threads, walk of folders, removal of the temporary folder in src/common/salzonerun.h
+- [X] T002 Progress, work on threads, walk of folders, removal of the temporary folder in src/common/salzonework.h
 - [X] T003 One file marked in one go, the volume question given by the caller in src/common/salzonemark.h
 - [X] T004 Stop and Collect, no marker file on a local disk, folder time put back, ReFS rule in src/common/salzonewatch.h
-- [X] T005 [P] Paths of a command line and of scripts in src/common/salcmdpaths.h
+- [X] T005 [P] Paths of a command line in src/common/salcmdpaths.h
 - [X] T006 Tests of T002 to T005 in src/saltests/mark557_tests.inc, included by src/saltests/saltests.cpp
 
 ## Phase 3: User Story 1 - The window answers (P1)
@@ -50,6 +50,9 @@ Tests are asked for by the item (*Expected*: new probe rows). Order: the phases 
 - [ ] T016 Encoding guard, build.cmd full, saltests, translator.vcxproj from scratch, the probe, results in specs/557-mark-without-freeze/probe/
 - [ ] T017 Older probes 554, 524, 204, 176, 153, 113, 093
 - [ ] T018 ReFS and exFAT in Windows Sandbox: specs/557-mark-without-freeze/probe/mark557_sbx.ps1
+
+- [ ] T019 Independent review of the whole; its findings repaired, each with a test in src/saltests/mark557_tests.inc or a probe row
+- [ ] T020 *Measured after* in specs/557-mark-without-freeze/fix-log.md; dry run of the translations: 0 gaps, no change
 
 ## Dependencies
 
