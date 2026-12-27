@@ -120,6 +120,8 @@
 #include "salunpackdefault.h" // feature 315
 #include "salzonemark.h"      // feature 554
 #include "salzonerun.h"     // feature 555
+#include "salreopen.h"      // feature 559
+#include "salanswer.h"      // feature 559
 #include "salpackname.h"      // feature 317
 #include "sallistingname.h"   // feature 321
 #include "salhfscatalog.h"    // feature 322
@@ -34988,6 +34990,8 @@ static void TestDarkControls512()
 #include "panel550_tests.inc"      // feature 550: the calm panel of the Dark theme
 #include "lang551_tests.inc"       // feature 551: every language by its own name
 #include "mark558_tests.inc"       // features 557 and 558: the Mark of the Web for what external unpackers write
+#include "clean559_tests.inc"      // feature 559: what a cancelled unpack leaves goes, what others put there stays
+#include "reopen559_tests.inc"     // feature 559: a file opened again after Retry
 
 // feature 535: the tests build their folders below the temporary folder and compare paths with the ones
 // the system resolves. Where TEMP is an 8.3 path (GitHub's runners: C:\Users\RUNNER~1\...) both differ,
@@ -35530,12 +35534,23 @@ int main(int argc, char** argv)
         printf("saltests: %d checks, %d failed\n", g_checks, g_failures);
         return g_failures == 0 ? 0 : 1;
     }
+    if (argc == 2 && strcmp(argv[1], "--clean559") == 0) // feature 559 alone, for work on it
+    {
+        TestClean559();
+        TestReopen559();
+        TestZoneRemove558();
+        TestZoneRemoveRace558();
+        TestZoneHeld558(false);
+        printf("saltests: %d checks, %d failed\n", g_checks, g_failures);
+        return g_failures == 0 ? 0 : 1;
+    }
     if (argc == 2 && strcmp(argv[1], "--zone558") == 0) // only the Mark of the Web (another disk in %TEMP%: ReFS in Windows Sandbox)
     {
         TestZoneMark554();
         TestZoneWatch555(0);
         TestZoneWatch555(16);
         TestZoneRuns558();
+        TestClean559();
         TestZoneRemoveRace558();
         TestZoneRemove558();
         printf("saltests: %d checks, %d failed\n", g_checks, g_failures);
@@ -35898,6 +35913,8 @@ int main(int argc, char** argv)
     TestZoneWatch555(0);
     TestZoneWatch555(16);
     TestZoneRuns558();
+    TestClean559();
+    TestReopen559();
     TestZoneRemoveRace558();
     TestZoneRemove558();
 

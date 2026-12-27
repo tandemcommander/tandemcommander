@@ -14,6 +14,7 @@
 #include "spl_file.h"
 #include "salshortname.h" // feature 203
 #include "arcmark.h"      // feature 554
+#include "salreopen.h"    // feature 559
 
 CSalamanderSafeFile SalSafeFile;
 
@@ -955,6 +956,58 @@ BOOL CSalamanderSafeFile::SafeFileGetSize(SAFE_FILE* file, CQuadWord* fileSize, 
     return ret;
 }
 
+// a read or write failed: the button of the message, or Skip when such errors are to be skipped without one
+static DWORD AskSafeFileError(SAFE_FILE* file, HWND hParent, DWORD flags, DWORD* silentMask, DWORD skip, DWORD err, int titleID)
+{
+    if (silentMask != NULL && (*silentMask & skip) && ButtonsContainsSkip(flags))
+        return DIALOG_SKIP;
+    DWORD ret = DialogError((hParent == HWND_STORED) ? file->HParentWnd : hParent, (flags & BUTTONS_MASK),
+                            file->FileName, GetErrorText(err), LoadStrU8(titleID));
+    if (ret == DIALOG_SKIPALL && silentMask != NULL)
+        *silentMask |= skip;
+    return ret;
+}
+
+// feature 559: after Retry the file is opened again (the handle can be dead) and the work goes on at 'pos', with what was written so
+// far; it was created again until then, that is emptied. FALSE: HFile is NULL, GetLastError() says why
+static BOOL ReopenSafeFile(SAFE_FILE* file, CSalReopen& reopen, LONGLONG pos)
+{
+    if (file->HFile != NULL)
+    {
+        LARGE_INTEGER to;
+        to.QuadPart = pos;
+        if (file->WholeFileAllocated && SetFilePointerEx(file->HFile, to, NULL, FILE_BEGIN))
+            SetEndOfFile(file->HFile); // otherwise the rest of the file would be written
+        reopen.Remember(file->HFile, pos);
+        HANDLES(CloseHandle(file->HFile));
+        file->HFile = NULL;
+    }
+    WCHAR* path = SalPathToWExtAlloc(file->FileName);
+    if (path == NULL)
+    {
+        SetLastError(ERROR_NOT_ENOUGH_MEMORY);
+        return FALSE;
+    }
+    HANDLE h = reopen.Open(path, file->dwDesiredAccess, file->dwShareMode, file->dwFlagsAndAttributes, pos);
+    DWORD err = GetLastError();
+    free(path);
+    if (h == INVALID_HANDLE_VALUE)
+    {
+        SetLastError(err);
+        return FALSE;
+    }
+    HANDLES_ADD(__htFile, __hoCreateFile, h);
+    file->HFile = h;
+    return TRUE;
+}
+
+// the position in the file; -1 when it cannot be told (then the file cannot be opened again at it either)
+static LONGLONG GetSafeFilePos(SAFE_FILE* file)
+{
+    LARGE_INTEGER zero = {0}, pos;
+    return SetFilePointerEx(file->HFile, zero, &pos, FILE_CURRENT) ? pos.QuadPart : -1;
+}
+
 BOOL CSalamanderSafeFile::SafeFileRead(SAFE_FILE* file, LPVOID lpBuffer,
                                        DWORD nNumberOfBytesToRead, LPDWORD lpNumberOfBytesRead,
                                        HWND hParent, DWORD flags, DWORD* pressedButton,
@@ -965,103 +1018,30 @@ BOOL CSalamanderSafeFile::SafeFileRead(SAFE_FILE* file, LPVOID lpBuffer,
         TRACE_E("CSalamanderSafeFile::SafeFileRead() HFile==NULL");
         return FALSE;
     }
-    // obtain the current seek position in the file
-    long currentSeekHi = 0;
-    DWORD currentSeekLo = SetFilePointer(file->HFile, 0, &currentSeekHi, FILE_CURRENT);
-    if (currentSeekLo == 0xFFFFFFFF && GetLastError() != NO_ERROR)
-        goto READ_ERROR; // cannot set the offset, try again
-
+    const LONGLONG pos = GetSafeFilePos(file);
+    CSalReopen reopen;
+    BOOL ok = pos != -1;
     while (TRUE)
     {
-        if (ReadFile(file->HFile, lpBuffer, nNumberOfBytesToRead, lpNumberOfBytesRead, NULL))
+        BOOL end = FALSE;
+        if (ok && ReadFile(file->HFile, lpBuffer, nNumberOfBytesToRead, lpNumberOfBytesRead, NULL))
         {
-            if ((flags & SAFE_FILE_CHECK_SIZE) && nNumberOfBytesToRead != *lpNumberOfBytesRead)
-            {
-                // the caller requires reading exactly as many bytes as requested
-                DWORD dlgRet;
-                if (silentMask != NULL && (*silentMask & SILENT_SKIP_FILE_READ) && ButtonsContainsSkip(flags))
-                    dlgRet = DIALOG_SKIP;
-                else
-                {
-                    dlgRet = DialogError((hParent == HWND_STORED) ? file->HParentWnd : hParent, (flags & BUTTONS_MASK),
-                                         file->FileName, GetErrorText(ERROR_HANDLE_EOF), LoadStrU8(IDS_ERRORREADINGFILE));
-                }
-                switch (dlgRet)
-                {
-                case DIALOG_RETRY:
-                    goto SEEK;
-                case DIALOG_SKIPALL:
-                    if (silentMask != NULL)
-                        *silentMask |= SILENT_SKIP_FILE_READ;
-                default:
-                {
-                    if (pressedButton != NULL)
-                        *pressedButton = dlgRet; // return the button the user clicked
-                    return FALSE;
-                }
-                }
-            }
-            return TRUE;
+            // does the caller require exactly as many bytes as requested?
+            if (!(flags & SAFE_FILE_CHECK_SIZE) || nNumberOfBytesToRead == *lpNumberOfBytesRead)
+                return TRUE;
+            end = TRUE;
         }
-        else
+        DWORD err = end ? ERROR_HANDLE_EOF : GetLastError();
+        DWORD dlgRet = AskSafeFileError(file, hParent, flags, silentMask, SILENT_SKIP_FILE_READ, err, IDS_ERRORREADINGFILE);
+        if (dlgRet != DIALOG_RETRY)
         {
-        READ_ERROR:
-            DWORD lastError;
-            DWORD dlgRet;
-            if (silentMask != NULL && (*silentMask & SILENT_SKIP_FILE_READ) && ButtonsContainsSkip(flags))
-                dlgRet |= DIALOG_SKIP;
-            else
-            {
-                lastError = GetLastError();
-                dlgRet = DialogError((hParent == HWND_STORED) ? file->HParentWnd : hParent, (flags & BUTTONS_MASK),
-                                     file->FileName, GetErrorText(lastError), LoadStrU8(IDS_ERRORREADINGFILE));
-            }
-            switch (dlgRet)
-            {
-            case DIALOG_RETRY:
-            {
-                if (file->HFile != NULL)
-                {
-                    if (file->WholeFileAllocated)
-                        SetEndOfFile(file->HFile);     // otherwise the rest of the file would be written
-                    HANDLES(CloseHandle(file->HFile)); // close the invalid handle because we could not read from it anyway
-                }
-
-                file->HFile = SalCreateFile(file->FileName, file->dwDesiredAccess, file->dwShareMode, NULL,
-                                            file->dwCreationDisposition, file->dwFlagsAndAttributes, NULL);
-                if (file->HFile != INVALID_HANDLE_VALUE) // opened; now set the offset
-                {
-                SEEK:
-                    LONG lo = currentSeekLo;
-                    LONG hi = currentSeekHi;
-                    lo = SetFilePointer(file->HFile, lo, &hi, FILE_BEGIN);
-                    if (lo == 0xFFFFFFFF && GetLastError() != NO_ERROR)
-                        goto READ_ERROR; // cannot set the offset, try again
-                    if (lo != (long)currentSeekLo || hi != currentSeekHi)
-                    {
-                        SetLastError(ERROR_SEEK_ON_DEVICE);
-                        goto READ_ERROR; // cannot set the offset (the file may already be smaller), try again
-                    }
-                }
-                else // cannot open it, the problem persists...
-                {
-                    file->HFile = NULL;
-                    goto READ_ERROR;
-                }
-                break;
-            }
-
-            case DIALOG_SKIPALL:
-                if (silentMask != NULL)
-                    *silentMask |= SILENT_SKIP_FILE_READ;
-            default:
-            {
-                if (pressedButton != NULL)
-                    *pressedButton = dlgRet; // return the button the user clicked
-                return FALSE;
-            }
-            }
+            if (pressedButton != NULL)
+                *pressedButton = dlgRet; // return the button the user clicked
+            return FALSE;
         }
+        LARGE_INTEGER to;
+        to.QuadPart = pos;
+        ok = end && SetFilePointerEx(file->HFile, to, NULL, FILE_BEGIN) || ReopenSafeFile(file, reopen, pos);
     }
 }
 
@@ -1075,76 +1055,22 @@ BOOL CSalamanderSafeFile::SafeFileWrite(SAFE_FILE* file, LPVOID lpBuffer,
         TRACE_E("CSalamanderSafeFile::SafeFileWrite() HFile==NULL");
         return FALSE;
     }
-    // obtain the current seek position in the file
-    long currentSeekHi = 0;
-    DWORD currentSeekLo = SetFilePointer(file->HFile, 0, &currentSeekHi, FILE_CURRENT);
-    if (currentSeekLo == 0xFFFFFFFF && GetLastError() != NO_ERROR)
-        goto WRITE_ERROR; // cannot set the offset, try again
-
+    const LONGLONG pos = GetSafeFilePos(file);
+    CSalReopen reopen;
+    BOOL ok = pos != -1;
     while (TRUE)
     {
-        if (WriteFile(file->HFile, lpBuffer, nNumberOfBytesToWrite, lpNumberOfBytesWritten, NULL) &&
+        if (ok && WriteFile(file->HFile, lpBuffer, nNumberOfBytesToWrite, lpNumberOfBytesWritten, NULL) &&
             nNumberOfBytesToWrite == *lpNumberOfBytesWritten)
-        {
             return TRUE;
-        }
-        else
+        DWORD err = GetLastError();
+        DWORD dlgRet = AskSafeFileError(file, hParent, flags, silentMask, SILENT_SKIP_FILE_WRITE, err, IDS_ERRORWRITINGFILE);
+        if (dlgRet != DIALOG_RETRY)
         {
-        WRITE_ERROR:
-            DWORD lastError = GetLastError();
-            DWORD dlgRet;
-            if (silentMask != NULL && (*silentMask & SILENT_SKIP_FILE_WRITE) && ButtonsContainsSkip(flags))
-                dlgRet |= DIALOG_SKIP;
-            else
-            {
-                dlgRet = DialogError((hParent == HWND_STORED) ? file->HParentWnd : hParent, (flags & BUTTONS_MASK),
-                                     file->FileName, GetErrorText(lastError), LoadStrU8(IDS_ERRORWRITINGFILE));
-            }
-            switch (dlgRet)
-            {
-            case DIALOG_RETRY:
-            {
-                if (file->HFile != NULL)
-                {
-                    if (file->WholeFileAllocated)
-                        SetEndOfFile(file->HFile);     // otherwise the rest of the file would be written
-                    HANDLES(CloseHandle(file->HFile)); // close the invalid handle because we could not read from it anyway
-                }
-
-                file->HFile = SalCreateFile(file->FileName, file->dwDesiredAccess, file->dwShareMode, NULL,
-                                            file->dwCreationDisposition, file->dwFlagsAndAttributes, NULL);
-                if (file->HFile != INVALID_HANDLE_VALUE) // opened; now set the offset
-                {
-                    //SEEK:
-                    LONG lo = currentSeekLo;
-                    LONG hi = currentSeekHi;
-                    lo = SetFilePointer(file->HFile, lo, &hi, FILE_BEGIN);
-                    if (lo == 0xFFFFFFFF && GetLastError() != NO_ERROR)
-                        goto WRITE_ERROR; // cannot set the offset, try again
-                    if (lo != (long)currentSeekLo || hi != currentSeekHi)
-                    {
-                        SetLastError(ERROR_SEEK_ON_DEVICE);
-                        goto WRITE_ERROR; // cannot set the offset (the file may already be smaller), try again
-                    }
-                }
-                else // cannot open it, the problem persists...
-                {
-                    file->HFile = NULL;
-                    goto WRITE_ERROR;
-                }
-                break;
-            }
-
-            case DIALOG_SKIPALL:
-                if (silentMask != NULL)
-                    *silentMask |= SILENT_SKIP_FILE_WRITE;
-            default:
-            {
-                if (pressedButton != NULL)
-                    *pressedButton = dlgRet; // return the button the user clicked
-                return FALSE;
-            }
-            }
+            if (pressedButton != NULL)
+                *pressedButton = dlgRet; // return the button the user clicked
+            return FALSE;
         }
+        ok = ReopenSafeFile(file, reopen, pos);
     }
 }
