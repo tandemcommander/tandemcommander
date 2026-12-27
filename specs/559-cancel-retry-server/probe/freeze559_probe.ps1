@@ -20,6 +20,7 @@
       PANEL           the panel shows a folder of the server and is read again during the silence. The main window does not answer then (the panel is not whole);
                       PASS = the window "Reading directory" with its Close button is there and the program is free within 10 s of a click on it, twice in a
                       row; -back: the server answers again after 5 s and nobody cancels: read within 5 s. (Esc is not driven: no keyboard there)
+      WATCH           a panel shows a folder of the server that answers: a new file there makes it read again, and nothing is read while nothing happens
       LIFE            the program ends by itself, no crash report
 #>
 param(
@@ -85,6 +86,13 @@ public static class W559
     [DllImport("kernel32.dll")] static extern IntPtr OpenProcess(uint a, bool i, int id);
     [DllImport("kernel32.dll")] static extern bool GetExitCodeProcess(IntPtr h, out uint c);
     [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr h);
+    [StructLayout(LayoutKind.Sequential)] struct IO { public ulong r, w, o, rb, wb, ob; }
+    [DllImport("kernel32.dll")] static extern bool GetProcessIoCounters(IntPtr h, out IO c);
+    public static long Calls(int id) // reads, writes and all other calls to disks up to now
+    {
+        IntPtr h = OpenProcess(0x1000, false, id); IO c; if (h == IntPtr.Zero) return -1;
+        GetProcessIoCounters(h, out c); CloseHandle(h); return (long)(c.r + c.w + c.o);
+    }
     public static long ExitCode(int id) // 259 = it runs, -1 = there is none
     {
         IntPtr h = OpenProcess(0x1000, false, id); if (h == IntPtr.Zero) return -1;
@@ -245,6 +253,15 @@ try {
         [P557]::MonStart((Get-Main $id)); $script:Shown = @{}; Freeze; Post-Cmd (Get-Main $id) 740; Start-Sleep -Milliseconds 5000; Thaw; $w = [Diagnostics.Stopwatch]::StartNew()
         while ([P557]::MonNow() -gt 100 -and $w.Elapsed.TotalSeconds -lt 60) { Start-Sleep -Milliseconds 20 }; $e = $w.ElapsedMilliseconds; $g = [P557]::MonStop(); Start-Sleep -Milliseconds 700; $x = @(Extra).Count
         Row 'PANEL-back' 'RUN' (V ($e -le 5000 -and -not $x)) "the server is back after 5 s, nobody cancels: read $e ms later, the main window did not answer for $g ms; windows left $x"
+        [void](Do-ChangeDir $id $StartDir); Drop $P
+    }
+    Try-Row2 'WATCH' {
+        $script:P = "$O\WATCH"; NewDir $P; for ($i = 0; $i -lt 50; $i++) { WriteFile "$P\p$i.txt" 'x' }; $r = @()
+        foreach ($d in $P, "$NO\WATCH") {
+            [void](Do-ChangeDir $id $d); Start-Sleep -Milliseconds 3000; $a = [W559]::Calls($id); Start-Sleep -Milliseconds 4000; $b = [W559]::Calls($id)
+            WriteFile "$P\new$($r.Count).txt" 'x'; Start-Sleep -Milliseconds 4000; $c = [W559]::Calls($id); Start-Sleep -Milliseconds 4000; $r += @(($b - $a), ($c - $b), ([W559]::Calls($id) - $c))
+        }
+        Row 'WATCH' 'RUN' (V ($r[3] -le $r[0] + 20 -and $r[4] -gt $r[3] + 20 -and $r[5] -le $r[2] + 20)) "calls to disks in 4 s (nothing happens / a file is added / nothing happens): local folder $($r[0]) / $($r[1]) / $($r[2]); folder of the server $($r[3]) / $($r[4]) / $($r[5])"
         [void](Do-ChangeDir $id $StartDir); Drop $P
     }
     [void](Do-ChangeDir $id $StartDir)

@@ -94,6 +94,7 @@ Measured with `freeze559_probe.ps1` on the Debug build (silence 20 s, 1,500 file
 | COPY-ok, COPY-run | PASS: gap 141 / 296 ms, free 3,103 ms after *Cancel* / the main window can be used all the time (before: more than 5 minutes) |
 | PANEL (three runs, the panel read again during the silence) | PASS: the window "Reading directory" is there with its *Close*; the program is free 7.7 and 8.3 s after the first click of the probe, of which 4 s are clicks beside the button (before: gap 42,097 ms, up to 199 s in the runs on the way, nothing to cancel). When the first question is one of the checks of the path, the main window answers meanwhile: gap 192 ms, free 3,256 ms. PANEL-back (silence 5 s, nobody cancels): read 31 ms after the server is back |
 | Q (closed during the silence; Release build) | the window is gone at once. Windows keeps the rest of the process until the call it still waits in has ended (30 s and more, no program can change it); whether that harms anybody is measured by the row now: see *Checks* |
+| WATCH (the automatic refresh, whose watch is begun by another thread now) | PASS: calls to disks in 4 s while nothing happens / a file is added / nothing happens: local 0 / 161 / 0, server 0 / 33 / 0 |
 | LIFE | PASS, no crash report, registry identical after every run |
 
 Limits, measured or by reading the code:
@@ -146,6 +147,12 @@ drive in `SetPath` and `ReadDirectory` (`CReadingServer`); `FindClose`. The last
 | N2 a document saved within the first second after *Cancel* counts as the unpacker's when the folder is listed late | 2 | not changed: the times of a server and of this computer can differ by that much |
 | N3 a server given up without a question prolonged the second | 2 | it does not any more |
 | N4 the window "Reading directory" had no *Close* when the first window of that kind had none | 2 | each window has its own |
+
+## Open (2026-12-27 19:55)
+
+- Parts 1 and 2: repaired, their checks passed, reviewed twice without a MUST left (M1 of review 1 is repaired and has its check).
+- Part 3: repaired; all rows of the target, the copy and the panel pass. Missing: row Q on the Release build of the last code, review 3 (runs), and the whole set of
+  checks once on the final code. Only then the item is closed.
 
 ## Notes
 
