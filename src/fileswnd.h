@@ -1606,8 +1606,10 @@ public:
     void DeleteFromZIPArchive();
     // moves all files from the source directory to the target directory,
     // remapping displayed names as well
+    // feature 559: 'mover' (may be NULL): when a disk or a server does not answer and the user cancels, the move is left alone after a moment and
+    // '*mover' is the thread that still finishes its last step (to be closed by the caller)
     BOOL MoveFiles(const char* source, const char* target, const char* remapNameFrom,
-                   const char* remapNameTo);
+                   const char* remapNameTo, HANDLE* mover = NULL);
 
     // helper function: before executing a command or drag&drop it offers archive update
     void OfferArchiveUpdateIfNeeded(HWND parent, int textID, BOOL* archMaybeUpdated);

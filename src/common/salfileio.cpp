@@ -12,6 +12,7 @@
 #include "salpathbuf.h" // feature 525
 #include "salfileio.h"
 #include "salmoveback.h" // feature 281
+#include "salanswer.h"   // feature 559
 
 #pragma comment(lib, "mpr.lib") // feature 520: the WNet wrappers (also when saltests links this file)
 
@@ -23,13 +24,34 @@ static void SalFreeKeepLastError(WCHAR* w)
     SetLastError(err);
 }
 
+// feature 559: when the calling thread has an object of CSalAnswering, the calls that follow are made by its helper thread, so that the windows
+// answer meanwhile and a server that does not answer can be given up (ERROR_CANCELLED). Else, and on every other thread, they are made here.
+// SalDeleteFile and the operations with two paths always are
+
 //*****************************************************************************
 //
-// SalFindFirstFile / SalFindNextFile
+// SalFindFirstFile / SalFindNextFile / SalFindClose
 //
+
+struct CFound559
+{
+    HANDLE Find;
+    BOOL Ok;
+    WIN32_FIND_DATAW Data;
+};
 
 HANDLE SalFindFirstFile(const char* u8pattern, WIN32_FIND_DATAW* data)
 {
+    CFound559 found;
+    if (CSalAnswering::Path<CFound559>(
+            {INVALID_HANDLE_VALUE}, &found, u8pattern, [](const char* path)
+            { CFound559 r = {}; r.Find = SalFindFirstFile(path, &r.Data); return r; },
+            [](CFound559& r)
+            { if (r.Find != INVALID_HANDLE_VALUE) HANDLES(FindClose(r.Find)); }))
+    {
+        *data = found.Data;
+        return found.Find;
+    }
     WCHAR* w = SalPathToWExtAlloc(u8pattern);
     if (w == NULL)
     {
@@ -43,7 +65,25 @@ HANDLE SalFindFirstFile(const char* u8pattern, WIN32_FIND_DATAW* data)
 
 BOOL SalFindNextFile(HANDLE find, WIN32_FIND_DATAW* data)
 {
-    return FindNextFileW(find, data);
+    if (CSalAnswering::Get() == NULL)
+        return FindNextFileW(find, data);
+    const CFound559 failed = {};
+    const CFound559 found = CSalAnswering::Call<CFound559>(failed, [find]
+                                                           { CFound559 r = {}; r.Ok = FindNextFileW(find, &r.Data); return r; });
+    if (found.Ok)
+        *data = found.Data;
+    return found.Ok;
+}
+
+BOOL SalFindClose(HANDLE find)
+{
+    if (CSalAnswering::Get() == NULL)
+        return HANDLES(FindClose(find));
+    if (CSalAnswering::Later([find]
+                             { HANDLES(FindClose(find)); }))
+        return TRUE;
+    return CSalAnswering::Call<BOOL>(FALSE, [find]
+                                     { return HANDLES(FindClose(find)); });
 }
 
 void SalConvertFindDataW(const WIN32_FIND_DATAW* w, WIN32_FIND_DATA* a,
@@ -88,6 +128,14 @@ HANDLE SalCreateFile(const char* u8path, DWORD desiredAccess, DWORD shareMode,
                      LPSECURITY_ATTRIBUTES securityAttributes, DWORD creationDisposition,
                      DWORD flagsAndAttributes, HANDLE templateFile)
 {
+    HANDLE h559;
+    if (securityAttributes == NULL && templateFile == NULL &&
+        CSalAnswering::Path<HANDLE>(
+            INVALID_HANDLE_VALUE, &h559, u8path, [=](const char* path)
+            { return SalCreateFile(path, desiredAccess, shareMode, NULL, creationDisposition, flagsAndAttributes, NULL); },
+            [](HANDLE& h)
+            { if (h != INVALID_HANDLE_VALUE) HANDLES(CloseHandle(h)); }))
+        return h559;
     WCHAR* w = SalPathToWExtAlloc(u8path);
     if (w == NULL)
     {
@@ -104,6 +152,14 @@ HANDLE SalCreateFileNH(const char* u8path, DWORD desiredAccess, DWORD shareMode,
                        LPSECURITY_ATTRIBUTES securityAttributes, DWORD creationDisposition,
                        DWORD flagsAndAttributes, HANDLE templateFile)
 {
+    HANDLE h559;
+    if (securityAttributes == NULL && templateFile == NULL &&
+        CSalAnswering::Path<HANDLE>(
+            INVALID_HANDLE_VALUE, &h559, u8path, [=](const char* path)
+            { return SalCreateFileNH(path, desiredAccess, shareMode, NULL, creationDisposition, flagsAndAttributes, NULL); },
+            [](HANDLE& h)
+            { if (h != INVALID_HANDLE_VALUE) NOHANDLES(CloseHandle(h)); }))
+        return h559;
     WCHAR* w = SalPathToWExtAlloc(u8path);
     if (w == NULL)
     {
@@ -126,6 +182,41 @@ BOOL SalCreateProcess(const char* u8AppName, const char* u8CmdLine,
                       BOOL inheritHandles, DWORD creationFlags, LPVOID environment,
                       const char* u8CurrentDir, STARTUPINFOA* siA, PROCESS_INFORMATION* pi)
 {
+    if (CSalAnswering::Get() != NULL && processAttrs == NULL && threadAttrs == NULL && environment == NULL && siA != NULL && pi != NULL)
+    {
+        struct CResult
+        {
+            BOOL Ret;
+            PROCESS_INFORMATION Pi;
+        } r559 = {FALSE};
+        try
+        {
+            const std::string app(u8AppName != NULL ? u8AppName : ""), cmd(u8CmdLine != NULL ? u8CmdLine : ""), dir(u8CurrentDir != NULL ? u8CurrentDir : "");
+            const bool hasApp = u8AppName != NULL, hasCmd = u8CmdLine != NULL, hasDir = u8CurrentDir != NULL;
+            const STARTUPINFOA si = *siA;
+            r559 = CSalAnswering::Call<CResult>(
+                r559, [=]
+                {
+                CResult r = {};
+                STARTUPINFOA own = si;
+                r.Ret = SalCreateProcess(hasApp ? app.c_str() : NULL, hasCmd ? cmd.c_str() : NULL, NULL, NULL, inheritHandles, creationFlags, NULL,
+                                         hasDir ? dir.c_str() : NULL, &own, &r.Pi);
+                return r; },
+                [](CResult& r)
+                {
+                if (!r.Ret)
+                    return;
+                TerminateProcess(r.Pi.hProcess, 255); // nobody waits for it
+                HANDLES(CloseHandle(r.Pi.hThread));
+                HANDLES(CloseHandle(r.Pi.hProcess)); });
+            if (r559.Ret)
+                *pi = r559.Pi;
+            return r559.Ret;
+        }
+        catch (const std::bad_alloc&) // as without the scope
+        {
+        }
+    }
     WCHAR* appW = u8AppName == NULL ? NULL : SalU8ToWAlloc(u8AppName, -1);
     WCHAR* cmdW = u8CmdLine == NULL ? NULL : SalU8ToWAlloc(u8CmdLine, -1); // CreateProcessW may modify it
     WCHAR* dirW = u8CurrentDir == NULL ? NULL : SalU8ToWAlloc(u8CurrentDir, -1);
@@ -319,6 +410,11 @@ BOOL SalDeleteFile(const char* u8path)
 
 BOOL SalRemoveDirectory(const char* u8path)
 {
+    BOOL ret;
+    if (CSalAnswering::Later(u8path, SalRemoveDirectory)) // it goes when the server answers again
+        return TRUE;
+    if (CSalAnswering::Path<BOOL>(FALSE, &ret, u8path, SalRemoveDirectory))
+        return ret;
     return SalPathOp(u8path, RemoveDirectoryW);
 }
 
@@ -329,6 +425,32 @@ BOOL SalCreateDirectory(const char* u8path, LPSECURITY_ATTRIBUTES securityAttrib
     {
         SetLastError(ERROR_INVALID_NAME);
         return FALSE;
+    }
+    if (CSalAnswering::Get() != NULL && securityAttributes == NULL)
+    {
+        try
+        {
+            const std::wstring path(w);
+            const CSalAnswering::CFolderMade made = CSalAnswering::GetFolderMade();
+            const BOOL ok = CSalAnswering::Call<BOOL>(
+                FALSE, [path, made]
+                {
+                const BOOL r = CreateDirectoryW(path.c_str(), NULL);
+                const DWORD err = GetLastError();
+                if (r && made)
+                    made(path.c_str());
+                SetLastError(err);
+                return r; },
+                [path](BOOL& r)
+                {
+                if (r) // nobody knows of it
+                    RemoveDirectoryW(path.c_str()); });
+            SalFreeKeepLastError(w);
+            return ok;
+        }
+        catch (const std::bad_alloc&) // as without the scope
+        {
+        }
     }
     BOOL ret = CreateDirectoryW(w, securityAttributes);
     SalFreeKeepLastError(w);
@@ -458,6 +580,9 @@ BOOL SalGetShortPathName(const char* u8path, char* buf, int bufSize)
 
 DWORD SalGetFileAttributes(const char* u8path)
 {
+    DWORD attr559;
+    if (CSalAnswering::Path<DWORD>(INVALID_FILE_ATTRIBUTES, &attr559, u8path, SalGetFileAttributes))
+        return attr559;
     WCHAR* w = SalPathToWExtAlloc(u8path);
     if (w == NULL)
     {
@@ -471,6 +596,10 @@ DWORD SalGetFileAttributes(const char* u8path)
 
 BOOL SalSetFileAttributes(const char* u8path, DWORD attributes)
 {
+    BOOL ok559;
+    if (CSalAnswering::Path<BOOL>(FALSE, &ok559, u8path, [attributes](const char* path)
+                                  { return SalSetFileAttributes(path, attributes); }))
+        return ok559;
     WCHAR* w = SalPathToWExtAlloc(u8path);
     if (w == NULL)
     {
@@ -484,6 +613,18 @@ BOOL SalSetFileAttributes(const char* u8path, DWORD attributes)
 
 BOOL SalGetFileAttributesEx(const char* u8path, WIN32_FILE_ATTRIBUTE_DATA* data)
 {
+    struct CResult
+    {
+        BOOL Ret;
+        WIN32_FILE_ATTRIBUTE_DATA Data;
+    } r559 = {FALSE};
+    if (CSalAnswering::Path<CResult>(r559, &r559, u8path, [](const char* path)
+                                     { CResult r = {}; r.Ret = SalGetFileAttributesEx(path, &r.Data); return r; }))
+    {
+        if (r559.Ret)
+            *data = r559.Data;
+        return r559.Ret;
+    }
     WCHAR* w = SalPathToWExtAlloc(u8path);
     if (w == NULL)
     {
@@ -497,6 +638,18 @@ BOOL SalGetFileAttributesEx(const char* u8path, WIN32_FILE_ATTRIBUTE_DATA* data)
 
 DWORD SalGetCompressedFileSize(const char* u8path, DWORD* hi)
 {
+    struct CResult
+    {
+        DWORD Ret;
+        DWORD Hi;
+    } r559 = {INVALID_FILE_SIZE};
+    if (CSalAnswering::Path<CResult>(r559, &r559, u8path, [](const char* path)
+                                     { CResult r = {}; r.Ret = SalGetCompressedFileSize(path, &r.Hi); return r; }))
+    {
+        if (hi != NULL)
+            *hi = r559.Hi;
+        return r559.Ret;
+    }
     WCHAR* w = SalPathToWExtAlloc(u8path);
     if (w == NULL)
     {
@@ -625,6 +778,20 @@ BOOL SalDecryptFile(const char* u8path)
 
 BOOL SalGetFileIdentity(const char* u8path, BOOL linkItself, CSalFileIdentity* id, BOOL volumeTraits)
 {
+    struct CResult
+    {
+        BOOL Ret;
+        CSalFileIdentity Id;
+    } r559 = {FALSE};
+    if (CSalAnswering::Path<CResult>(r559, &r559, u8path, [linkItself, volumeTraits](const char* path)
+                                     { CResult r = {}; r.Ret = SalGetFileIdentity(path, linkItself, &r.Id, volumeTraits); return r; }))
+    {
+        if (r559.Ret)
+            *id = r559.Id;
+        else
+            SalFileIdentityClear(id);
+        return r559.Ret;
+    }
     SalFileIdentityClear(id);
     WCHAR* w = SalPathToWExtAlloc(u8path);
     if (w == NULL)
@@ -700,6 +867,10 @@ BOOL SalNamesLooselyEqualU8(const char* u8a, const char* u8b)
 
 char* SalGetFinalPathU8Alloc(const char* u8path)
 {
+    char* final559;
+    if (CSalAnswering::Path<char*>(NULL, &final559, u8path, SalGetFinalPathU8Alloc, [](char*& r)
+                                   { free(r); }))
+        return final559;
     WCHAR* w = SalPathToWExtAlloc(u8path);
     if (w == NULL)
         return NULL;
@@ -825,6 +996,9 @@ CSalViaTempResult SalRenameViaTempNameU8(const char* u8src, const char* u8tgt,
 
 UINT SalGetDriveTypeU8(const char* u8root)
 {
+    UINT type559;
+    if (CSalAnswering::Path<UINT>(DRIVE_NO_ROOT_DIR, &type559, u8root, SalGetDriveTypeU8))
+        return type559;
     WCHAR* w = SalFolderToWAlloc(u8root);
     if (w == NULL && u8root != NULL) // NULL = the current drive, as Windows takes it
     {
@@ -868,6 +1042,22 @@ BOOL SalGetWindowsDirectoryU8(char* buf, int bufSize)
 BOOL SalGetDiskFreeSpaceExU8(const char* u8path, ULARGE_INTEGER* availBytes, ULARGE_INTEGER* totalBytes,
                              ULARGE_INTEGER* freeBytes)
 {
+    struct CResult
+    {
+        BOOL Ret;
+        ULARGE_INTEGER Avail, Total, Free;
+    } r559 = {FALSE};
+    if (CSalAnswering::Path<CResult>(r559, &r559, u8path, [](const char* path)
+                                     { CResult r = {}; r.Ret = SalGetDiskFreeSpaceExU8(path, &r.Avail, &r.Total, &r.Free); return r; }))
+    {
+        if (r559.Ret && availBytes != NULL)
+            *availBytes = r559.Avail;
+        if (r559.Ret && totalBytes != NULL)
+            *totalBytes = r559.Total;
+        if (r559.Ret && freeBytes != NULL)
+            *freeBytes = r559.Free;
+        return r559.Ret;
+    }
     WCHAR* w = SalFolderToWAlloc(u8path);
     if (w == NULL && u8path != NULL) // NULL = the current drive, as Windows takes it
     {
@@ -882,6 +1072,22 @@ BOOL SalGetDiskFreeSpaceExU8(const char* u8path, ULARGE_INTEGER* availBytes, ULA
 BOOL SalGetDiskFreeSpaceU8(const char* u8root, LPDWORD sectorsPerCluster, LPDWORD bytesPerSector,
                            LPDWORD freeClusters, LPDWORD totalClusters)
 {
+    struct CResult
+    {
+        BOOL Ret;
+        DWORD D[4];
+    } r559 = {FALSE};
+    if (CSalAnswering::Path<CResult>(r559, &r559, u8root, [](const char* path)
+                                     { CResult r = {}; r.Ret = SalGetDiskFreeSpaceU8(path, &r.D[0], &r.D[1], &r.D[2], &r.D[3]); return r; }))
+    {
+        LPDWORD out[4] = {sectorsPerCluster, bytesPerSector, freeClusters, totalClusters};
+        for (int i = 0; r559.Ret && i < 4; i++)
+        {
+            if (out[i] != NULL)
+                *out[i] = r559.D[i];
+        }
+        return r559.Ret;
+    }
     WCHAR* w = SalFolderToWAlloc(u8root);
     if (w == NULL && u8root != NULL) // NULL = the current drive, as Windows takes it
     {
@@ -896,6 +1102,30 @@ BOOL SalGetDiskFreeSpaceU8(const char* u8root, LPDWORD sectorsPerCluster, LPDWOR
 BOOL SalGetVolumeInformationU8(const char* u8root, char* volName, DWORD volNameSize, LPDWORD serial,
                                LPDWORD maxComponent, LPDWORD fsFlags, char* fsName, DWORD fsNameSize)
 {
+    struct CResult
+    {
+        BOOL Ret;
+        DWORD Serial, Max, Flags;
+        char Vol[1024], Fs[1024];
+    } r559 = {FALSE};
+    if (CSalAnswering::Path<CResult>(r559, &r559, u8root, [](const char* path)
+                                     { CResult r = {}; r.Ret = SalGetVolumeInformationU8(path, r.Vol, sizeof(r.Vol), &r.Serial, &r.Max, &r.Flags, r.Fs, sizeof(r.Fs)); return r; }))
+    {
+        if (!r559.Ret)
+            return FALSE;
+        if (serial != NULL)
+            *serial = r559.Serial;
+        if (maxComponent != NULL)
+            *maxComponent = r559.Max;
+        if (fsFlags != NULL)
+            *fsFlags = r559.Flags;
+        // a text that does not fit is empty, as below
+        if (volName != NULL && volNameSize > 0)
+            strcpy_s(volName, volNameSize, strlen(r559.Vol) < volNameSize ? r559.Vol : "");
+        if (fsName != NULL && fsNameSize > 0)
+            strcpy_s(fsName, fsNameSize, strlen(r559.Fs) < fsNameSize ? r559.Fs : "");
+        return r559.Ret;
+    }
     WCHAR* w = SalFolderToWAlloc(u8root);
     if (w == NULL && u8root != NULL) // NULL = the current drive, as Windows takes it
     {

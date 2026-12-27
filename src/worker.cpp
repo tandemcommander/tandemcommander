@@ -4790,7 +4790,10 @@ static void ReportMovedAsideLeftWorker(HWND hProgressDlg, CMovedAsideLeft* left)
     data[0] = LoadStrU8(IDS_ERRORRENAMINGFILE);
     data[1] = FormatMovedAsideLeft(text, left) ? text.Get() : left->Path;
     TRACE_I("ReportMovedAsideLeftWorker(): the entry stays under " << left->Path);
-    SendMessage(hProgressDlg, WM_USER_DIALOG, 13, (LPARAM)data);
+    if (IsWindow(hProgressDlg))
+        SendMessage(hProgressDlg, WM_USER_DIALOG, 13, (LPARAM)data);
+    else if (!UnattendedClose && !CriticalShutdown) // feature 559: the dialog has left this thread
+        SalMessageBox(NULL, data[1], data[0], MB_OK | MB_ICONEXCLAMATION | MB_SETFOREGROUND);
     left->Clear();
     SetLastError(err);
 }

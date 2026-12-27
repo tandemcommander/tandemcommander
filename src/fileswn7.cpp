@@ -603,8 +603,21 @@ void CFilesWindow::UnpackZIPArchive(CFilesWindow* target, BOOL deleteOp, const c
             CSalHeapString textBuf; // feature 524: the message with the path whole
             // feature 524: a relative target is made full here - for a plug-in it must still fit the
             // MAX_PATH bytes of its interface after that (ParsePath refuses it with a message)
-            if (ParsePath(path, pathType, pathIsDir, secondPart, LoadStrU8(IDS_ERRORCOPY), NULL, NULL,
-                          PackUnpackerTakesLongTarget(GetZIPArchive()) ? pathSize : MAX_PATH))
+            BOOL parsed, givenUp;
+            {
+                CPackAnswering answering(path); // feature 559: a server that does not answer can be given up
+                parsed = ParsePath(path, pathType, pathIsDir, secondPart, LoadStrU8(IDS_ERRORCOPY), NULL, NULL,
+                                   PackUnpackerTakesLongTarget(GetZIPArchive()) ? pathSize : MAX_PATH);
+                givenUp = CSalAnswering::IsGivenUp();
+            }
+            if (givenUp)
+            {
+                UpdateWindow(MainWindow->HWindow);
+                delete[] (data.Indexes);
+                EndStopRefresh();
+                return;
+            }
+            if (parsed)
             {
                 // instead of a 'switch', use 'if' so that 'break' and 'continue' work correctly
                 if (pathType == PATH_TYPE_WINDOWS) // Windows path (disk + UNC)
@@ -665,6 +678,8 @@ void CFilesWindow::UnpackZIPArchive(CFilesWindow* target, BOOL deleteOp, const c
 
                             BOOL ok = TRUE;
                             char* st = newDirs + (secondPart - path);
+                            CPackAnswering answering(path);
+                            CSalAnswering::SetFolderMade(NewUnpackFolderMade());
                             while (1)
                             {
                                 BOOL invalidPath = *st != 0 && *st <= ' ';
@@ -691,7 +706,6 @@ void CFilesWindow::UnpackZIPArchive(CFilesWindow* target, BOOL deleteOp, const c
                                     ok = FALSE;
                                     break;
                                 }
-                                AddNewUnpackFolders(newDirs, newDirs);
                                 if (slash != NULL)
                                     *slash = '\\';
                                 else
@@ -703,6 +717,14 @@ void CFilesWindow::UnpackZIPArchive(CFilesWindow* target, BOOL deleteOp, const c
                             memcpy(changesRoot, path, secondPart - path);
                             changesRoot[secondPart - path] = 0;
 
+                            if (CSalAnswering::IsGivenUp())
+                            {
+                                RemoveNewUnpackFolders();
+                                UpdateWindow(MainWindow->HWindow);
+                                delete[] (data.Indexes);
+                                EndStopRefresh();
+                                return;
+                            }
                             if (!ok)
                             {
                                 //---  refresh directories that are not automatically refreshed
@@ -746,7 +768,12 @@ void CFilesWindow::UnpackZIPArchive(CFilesWindow* target, BOOL deleteOp, const c
                     SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_NORMAL);
                     // feature 146: not when the archive's name leads elsewhere now than when it was
                     // listed (a re-pointed letter) - this listing's names would come from another archive
-                    if (!RefuseOperationIfArchiveMoved(HWindow, GetZIPArchive()) &&
+                    BOOL refused;
+                    {
+                        CPackAnswering answering(GetZIPArchive()); // feature 559
+                        refused = RefuseOperationIfArchiveMoved(HWindow, GetZIPArchive()) || CSalAnswering::IsGivenUp();
+                    }
+                    if (!refused &&
                         PackUncompress(MainWindow->HWindow, this, GetZIPArchive(), PluginData.GetInterface(),
                                        path, GetZIPPath(), PanelSalEnumSelection, &data))
                     {                        // unpacking succeeded
@@ -1251,7 +1278,7 @@ BOOL _ReadDirectoryTree(HWND parent, char* path, int pathSize, char* name, CSala
             }
         } while (SalFindNextFile(find, &file));
         DWORD err = GetLastError();
-        HANDLES(FindClose(find));
+        SalFindClose(find);
         *end = 0; // restore the path
 
         if (testFindNextErr && err != ERROR_NO_MORE_FILES)
@@ -2514,9 +2541,15 @@ void CFilesWindow::Unpack(CFilesWindow* target, int pluginIndex, const char* plu
                 }
                 char* newDir = newDirBuf.Get(); // CheckAndCreateDirectory writes a full path here
                 BeginNewUnpackFolders();
-                if (CheckAndCreateDirectory(path, NULL, TRUE, NULL, 0, newDir, FALSE, TRUE))
+                BOOL created, givenUp;
                 {
-                    AddNewUnpackFolders(newDir, path);
+                    CPackAnswering answering(path); // feature 559: a server that does not answer can be given up
+                    CSalAnswering::SetFolderMade(NewUnpackFolderMade());
+                    created = CheckAndCreateDirectory(path, NULL, TRUE, NULL, 0, newDir, FALSE, TRUE);
+                    givenUp = CSalAnswering::IsGivenUp();
+                }
+                if (created)
+                {
                     // launch the unpacker
                     SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_NORMAL);
                     CDynamicStringImp archiveVolumes;
@@ -2592,6 +2625,8 @@ void CFilesWindow::Unpack(CFilesWindow* target, int pluginIndex, const char* plu
                         MainWindow->PostChangeOnPathNotification(path, TRUE);
                     }
                 }
+                else if (givenUp)
+                    RemoveNewUnpackFolders();
                 else
                 {
                     if (newDir[0] != 0)

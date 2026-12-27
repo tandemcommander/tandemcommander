@@ -198,6 +198,7 @@ void CFilesWindow::PluginFSFilesAction(CPluginFSActionType type)
                         if (pathType == PATH_TYPE_WINDOWS) // Windows path (disk + UNC)
                         {
                             char* mask;
+                            CPackAnsweringHere answering(targetPath); // feature 559: it asks and makes folders
                             if (SalSplitWindowsPath(HWindow, LoadStrU8(copy ? IDS_COPY : IDS_MOVE),
                                                     errTitle, count, targetPath, secondPart, pathIsDir,
                                                     backslashAtEnd || mustBePath, NULL, NULL, mask))

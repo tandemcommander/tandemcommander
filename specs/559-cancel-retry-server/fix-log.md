@@ -48,7 +48,61 @@ The hard links of the target (severity 1, rows LINKS of 557) are not changed; th
 
 `src/common/salreopen.h`: the file is opened again as it is (`OPEN_EXISTING`), must be the same file by number and hold at least what was written; then the position is
 set. Otherwise the error is shown again and *Retry* never ends with a damaged file. `safefile.cpp` uses it everywhere it opened again; the two unset variables are set.
-Checks: `TestReopen559` with the old behaviour as the negative control, in the 396 checks above. The window itself is NOT DRIVEN by a probe yet.
+Checks: `TestReopen559` with the old behaviour as the negative control, in the 396 checks above.
+`undelete559_probe.ps1` through the real window (Undelete of a 384 MB file from an exFAT image; the write in its second half fails on a byte locked by the
+probe): RETRY PASS - the message once, the file has the same SHA-256 as the original; CANCEL PASS - *Retry* while the byte is still locked shows the message again,
+*Cancel* then leaves no damaged file; LIFE PASS. 24 s, registry identical.
+
+## Part 3: a server that stops answering
+
+Two causes were measured (table above): the main thread makes a call to the server itself, and a progress window waits for its worker without an end. The first one is
+the same in every place, so it has one rule, `CSalAnswering` in `src/common/salanswer.h`: while an object of it exists, the disk calls of its thread (the wrappers of
+`salfileio`) run on a helper thread, one after another. A call that takes more than 150 ms is waited for by a function of the program (`PackWaitForAnswer`,
+`pack3.cpp`): the window answers at once, after one second there is "Checking path ... press the ESC key to cancel" with *Cancel*. In that second what is typed stays
+for later, as when the call was made directly. After *Cancel* the call gets 3 s to end; then it is left alone, every further call fails at once with
+`ERROR_CANCELLED` (the operation ends by its usual ways, its messages and dialogs are not shown: the user has just cancelled), what the late call still brings (a
+folder made, a file opened, a process started) is undone by the helper thread, and clean-ups run there when the server is back.
+
+| Where | What was done |
+|---|---|
+| Unpack by Alt+F9 and F5, steps before, between and after the unpacker and the move | the scope in `fileswn7.cpp`, `pack1.cpp`, `pack3.cpp` |
+| The move of the unpacked files | `CProgressDialog::SetMayLeaveWorker`: 4 s after *Cancel* the window ends and the worker is left alone; the temporary folder is removed only after that worker has ended |
+| Copy and Move from a panel, a drop, from a plug-in's file system, the check of the target | `ParsePath`, `SalSplitWindowsPath`, the building of the list (`BuildScriptMain`, `BuildScriptMain2`, also for *Change Attributes* and *Convert*), only when a server is involved |
+| A panel: every check of a path | `SalCheckPath` on the main thread |
+| A panel: the listing of a folder on a server | `CPanelListing` (`fileswn3.cpp`): read by parts on the helper thread, Esc or the wait window ends it. The main window does not answer while a folder is read, as ever: a listing that is not whole must not be painted |
+| The question to a share before a connection | `CheckAndConnectUNCNetworkPath` |
+
+Found on the way and repaired here: after a silence the copy did not start for more than 5 minutes, also when the server was back long ago: the main thread hung in
+`CheckAndConnectUNCNetworkPath` -> `FindFirstFileW`.
+
+Two more things were found by the rows and repaired:
+
+- *Cancel* while the files get the mark (a command without `$(TargetPath)`): the program went on to the move, asked the silent server again and a second *Cancel* was
+  needed. A step that has not ended after *Cancel* now gives up the calls of the whole operation (`CSalAnswering::GiveUp`).
+- `FindClose` on the main thread would wait for a `FindNextFile` that was left alone: such places use `SalFindClose`.
+
+Measured with `freeze559_probe.ps1` on the Debug build (silence 20 s, 1,500 files; limit for a gap 1,000 ms, for "free after *Cancel*" 5,000 ms):
+
+| Row | Result |
+|---|---|
+| F-cwd: ok, run, mark | PASS: gap 158 / 260 / 258 ms, free 3,025 / 3,411 / 3,366 ms after *Cancel* (before: ok hung for 272 s) |
+| F-tp: ok, run, mark, move | PASS: gap 199 / 263 / 237 / 237 ms, free 3,039 / 3,425 / 3,276 / 4,561 ms (before: move was never free) |
+| F-7z: ok, run, mark, move | PASS: gap 156 / 262 / 238 / 239 ms, free 3,027 / 3,406 / 3,278 / 4,552 ms |
+| F-tp-P (the target is open in the other panel): ok, run, mark, move | gap 143 / 261 / 249 / 251 ms, free 3,043 / 7,767 / 7,708 / 8,842 ms: the panel is read again after the unpack, a wait of its own with its own *Cancel* |
+| all F rows | a local unpack works during the silence; no `PACK*` folder is left once the server is back (0 to 2.9 s); every moved file has the mark |
+| B (silence 5 s, nobody cancels), 11 rows | PASS: 1,500 of 1,500 files, all marked, no message, no folder left; gap 28 to 156 ms |
+| COPY-ok, COPY-run | PASS: gap 141 / 296 ms, free 3,103 ms after *Cancel* / the main window can be used all the time (before: more than 5 minutes) |
+| PANEL | PASS: gap 190 ms, free 3,230 ms (before: gap 42,097 ms) |
+| Q (closed during the silence) | on a Release build, see *Checks* |
+| LIFE | PASS, no crash report, registry identical after every run |
+
+Limits, measured or by reading the code:
+
+- A copy that is **already running** in its own window: the main window answers and can be used all the time (gap 296 ms), the window of the copy stays until the
+  server is back or Windows ends the call. It is another cause (a worker in a call on an open file, no wait of the main window) and is as before.
+- While a panel **reads a folder** of a silent server, Esc or the wait window ends the reading; the main window itself does not answer until then, as ever.
+- Plug-ins (ZIP and the other archives they unpack, FTP and SFTP), packing into an archive on a server, and *Delete* make their calls by themselves; not changed.
+- In a Debug build, a program closed while such a call still waits shows its box about "monitored handles"; a Release build has no such box.
 
 ## Notes
 

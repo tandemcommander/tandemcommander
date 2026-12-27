@@ -11,6 +11,7 @@
 #include "pack.h"
 #include "codetbl.h"
 #include "salmaskname.h" // feature 222
+#include "salanswer.h"   // feature 559
 #include "dialogs.h"
 
 CSystemPolicies SystemPolicies;
@@ -342,6 +343,36 @@ DWORD WINAPI ThreadCheckPathF(void* param)
 DWORD SalCheckPath(BOOL echo, const char* path, DWORD err, BOOL postRefresh, HWND parent)
 {
     CALL_STACK_MESSAGE5("SalCheckPath(%d, %s, 0x%X, %d, )", echo, path, err, postRefresh);
+    // feature 559: the main thread waits by a window with Cancel and its windows answer; not again inside of that waiting
+    static BOOL answers = FALSE; // main thread only
+    if (err == ERROR_SUCCESS && strlen(path) < SAL_MAX_PATH_UTF8 && (CSalAnswering::Get() != NULL || GetCurrentThreadId() == MainThreadID && !answers))
+    {
+        const BOOL inScope = CSalAnswering::Get() != NULL;
+        const DWORD givenUp = ERROR_USER_TERMINATED;
+        DWORD res = ERROR_SUCCESS;
+        BOOL done;
+        if (!inScope)
+        {
+            answers = TRUE;
+            BeginStopRefresh(); // no refresh meanwhile
+        }
+        {
+            CPackAnsweringHere here(path);
+            done = CSalAnswering::Path<DWORD>(givenUp, &res, path, [](const char* p)
+                                              { DWORD e = ERROR_SUCCESS; return SalTestPathAccessible(p, &e) ? ERROR_SUCCESS : e; });
+        }
+        if (!inScope)
+        {
+            EndStopRefresh(postRefresh);
+            answers = FALSE;
+        }
+        if (done)
+        {
+            if (res == ERROR_SUCCESS || !echo || res == givenUp)
+                return res;
+            err = res; // it is told below
+        }
+    }
     // protection against multiple calls from multiple threads
     HANDLES(EnterCriticalSection(&CheckPathCS));
 

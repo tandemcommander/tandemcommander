@@ -19,6 +19,7 @@
 #include "saldrivetext.h" // feature 289
 #include "salsubst.h"     // feature 301
 #include "salwsl.h"       // feature 374
+#include "salanswer.h"    // feature 559
 
 // feature 289: a drive's name in the Change Drive menu / drive bar tooltip is UTF-8 of up to
 // SAL_DRIVE_TEXT_U8_MAX - 1 bytes; with every '&' doubled for the menu it still fits this
@@ -970,13 +971,23 @@ BOOL CheckAndConnectUNCNetworkPath(HWND parent, const char* UNCPath, BOOL& pathI
 #endif // _DEBUG
     if (!simulated)
     {
-        WIN32_FIND_DATAW data;
-        HANDLE h = HANDLES_Q(FindFirstFileW(pattern, &data));
-        listed = h != INVALID_HANDLE_VALUE;
-        if (listed)
-            HANDLES(FindClose(h));
-        else
-            err = GetLastError();
+        try // feature 559: a server that does not answer can be given up where there is a scope for it
+        {
+            const std::wstring what(pattern);
+            err = CSalAnswering::Call<DWORD>(ERROR_CANCELLED, [what]() -> DWORD
+                                             {
+                WIN32_FIND_DATAW data;
+                HANDLE h = NOHANDLES(FindFirstFileW(what.c_str(), &data));
+                if (h == INVALID_HANDLE_VALUE)
+                    return GetLastError();
+                NOHANDLES(FindClose(h));
+                return NO_ERROR; });
+        }
+        catch (const std::bad_alloc&)
+        {
+            err = ERROR_NOT_ENOUGH_MEMORY;
+        }
+        listed = err == NO_ERROR;
     }
 #ifdef _DEBUG
     UncProbeLog("list", rootW, listed ? NO_ERROR : err, TRUE);

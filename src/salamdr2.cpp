@@ -13,6 +13,7 @@
 #include "salsubst.h"       // feature 301
 #include "salloadstr.h"     // feature 464
 #include "sallangname.h"    // feature 551
+#include "salanswer.h"      // feature 559
 
 #include "cfgdlg.h"
 #include "mainwnd.h"
@@ -1507,6 +1508,8 @@ static BOOL GetDiskFreeSpaceU8(const char* u8Root, LPDWORD sectorsPerCluster,
                                LPDWORD bytesPerSector, LPDWORD freeClusters,
                                LPDWORD totalClusters)
 {
+    if (CSalAnswering::Get() != NULL)
+        return SalGetDiskFreeSpaceU8(u8Root, sectorsPerCluster, bytesPerSector, freeClusters, totalClusters);
     WCHAR* rootW = SalFolderToWAlloc(u8Root); // feature 525: any length
     if (rootW != NULL)
     {
@@ -1572,6 +1575,8 @@ static BOOL GetVolumeInformationU8(const char* u8Root,
                                    LPDWORD serial, LPDWORD maxComponent, LPDWORD fsFlags,
                                    char* fsName, DWORD fsNameSize)
 {
+    if (CSalAnswering::Get() != NULL)
+        return SalGetVolumeInformationU8(u8Root, volName, volNameSize, serial, maxComponent, fsFlags, fsName, fsNameSize);
     WCHAR* rootW = SalFolderToWAlloc(u8Root); // feature 525: any length
     if (rootW == NULL)
     { // not convertible (transitional): keep the legacy call
@@ -1712,6 +1717,32 @@ struct TMN_REPARSE_DATA_BUFFER
 BOOL GetReparsePointDestination(const char* repPointDir, char* repPointDstBuf, DWORD repPointDstBufSize,
                                 int* repPointType, BOOL makeRelPathAbs)
 {
+    if (CSalAnswering::Get() != NULL) // feature 559
+    {
+        struct CDestination
+        {
+            BOOL Ok;
+            int Type;
+            std::string Text;
+        };
+        CDestination found = {};
+        const int size = repPointDstBuf != NULL ? repPointDstBufSize : 0;
+        const BOOL onlyType = makeRelPathAbs;
+        if (CSalAnswering::Path<CDestination>({}, &found, repPointDir, [size, onlyType](const char* path)
+                                              {
+                CDestination r = {};
+                std::vector<char> text((size_t)max(size, 0) + 1);
+                r.Ok = GetReparsePointDestination(path, size > 0 ? text.data() : NULL, size, &r.Type, onlyType);
+                r.Text = text.data();
+                return r; }))
+        {
+            if (repPointType != NULL)
+                *repPointType = found.Type;
+            if (found.Ok && size > 0)
+                strcpy_s(repPointDstBuf, size, found.Text.c_str());
+            return found.Ok;
+        }
+    }
     if (repPointType != NULL)
         *repPointType = 0 /* UNKNOWN */;
 
@@ -1888,6 +1919,18 @@ BOOL GetReparsePointTag(const char* path, DWORD* tag)
 {
     if (tag != NULL)
         *tag = 0;
+    if (CSalAnswering::Get() != NULL) // feature 559
+    {
+        const DWORD failed = INVALID_FILE_ATTRIBUTES;
+        DWORD found;
+        if (CSalAnswering::Path<DWORD>(failed, &found, path, [](const char* path)
+                                       { DWORD r; return GetReparsePointTag(path, &r) ? r : INVALID_FILE_ATTRIBUTES; }))
+        {
+            if (found != failed && tag != NULL)
+                *tag = found;
+            return found != failed;
+        }
+    }
     WCHAR* w = SalPathToWExtAlloc(path); // any length; the \\?\ form keeps a trailing space or dot
     if (w == NULL)
         return FALSE;
@@ -1986,6 +2029,9 @@ BOOL GetCurrentLocalReparsePoint(const char* path, char* currentReparsePoint, BO
 // the direct-delete confirmation and deleted permanently, like SHIFT+DEL)
 static UINT DriveTypeU8OrCodePage(const char* u8Path)
 {
+    UINT found;
+    if (CSalAnswering::Path<UINT>(DRIVE_UNKNOWN, &found, u8Path, DriveTypeU8OrCodePage)) // feature 559
+        return found;
     WCHAR* wPath = SalFolderToWAlloc(u8Path); // feature 525: any length
     if (wPath == NULL && SalU8ToW(u8Path, -1, NULL, 0) == 0)
         wPath = SalLegacyToWAlloc(u8Path); // not UTF-8: code-page text (feature 526: never on low memory)

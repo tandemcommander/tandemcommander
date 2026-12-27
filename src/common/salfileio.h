@@ -26,6 +26,8 @@
 HANDLE SalFindFirstFile(const char* u8pattern, WIN32_FIND_DATAW* data);
 // plain ::FindNextFileW re-export for call-site symmetry
 BOOL SalFindNextFile(HANDLE find, WIN32_FIND_DATAW* data);
+// feature 559: FindClose for code that can run in a scope of salanswer.h (a FindNextFile that was given up holds the handle)
+BOOL SalFindClose(HANDLE find);
 
 // recommended UTF-8 buffer sizes for a single find-data record
 #define SAL_FIND_NAME_U8 (3 * MAX_PATH)  // cFileName worst case (3 B per WCHAR)

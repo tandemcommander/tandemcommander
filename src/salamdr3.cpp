@@ -21,6 +21,7 @@
 #include "common/sallonglimits.h" // feature 524
 #include "salsafereplace.h"        // feature 524: Copy Selected To replaces a long target safely
 #include "common/salpathfits.h" // feature 525
+#include "salanswer.h"          // feature 559
 
 CUserMenuIconBkgndReader UserMenuIconBkgndReader;
 
@@ -1147,6 +1148,12 @@ BOOL SalPercentPathExistsLiterally(const char* path, const char* baseDir)
 
 BOOL SalSetCurrentDirectoryU8(const char* path)
 {
+    if (CSalAnswering::Get() != NULL) // feature 559: that call can take minutes and it only makes things faster
+    {
+        CSalAnswering::CDirect direct;
+        SetCurrentDirectoryToSystem();
+        return TRUE;
+    }
     WCHAR* w = SalU8ToWAlloc(path);
     BOOL ok = w != NULL && SetCurrentDirectoryW(w);
     free(w);
@@ -1235,7 +1242,7 @@ void _RemoveTemporaryDir(const char* dir, int depth = 0)
                     SalDeleteFile(path);
             }
         } while (SalFindNextFile(find, &fileW));
-        HANDLES(FindClose(find));
+        SalFindClose(find);
     }
     *(end - 1) = 0;
     SalRemoveDirectory(path);
@@ -1310,7 +1317,7 @@ void _RemoveEmptyDirs(const char* dir, int depth = 0)
                 }
             }
         } while (SalFindNextFile(find, &fileW));
-        HANDLES(FindClose(find));
+        SalFindClose(find);
     }
     *(end - 1) = 0;
     SalRemoveDirectory(path);
@@ -1550,6 +1557,8 @@ AGAIN:
     // feature 281: the other folder could not get its name back - said in every mode (quiet, an
     // error buffer): it is not this create's error but where the user's folder is now
     ReportMovedAsideLeft(givenParent, &left);
+    if (CSalAnswering::IsGivenUp()) // feature 559: nothing is said
+        return FALSE;
     if (!own)
     {
         buf = FormatDirText(textBuf, IDS_CREATEDIRFAILED, dir);
@@ -1641,6 +1650,8 @@ AGAIN:
                     break; // we have reached the root directory
                 }
                 attrs = SalGetFileAttributes(name);
+                if (CSalAnswering::IsGivenUp())
+                    return FALSE;
                 if (attrs != 0xFFFFFFFF) // the name exists
                 {
                     if (attrs & FILE_ATTRIBUTE_DIRECTORY)
@@ -1696,6 +1707,8 @@ AGAIN:
                 if (invalidName || !SalCreateDirectory(name, NULL))
                 {
                     DWORD lastErr = invalidName ? ERROR_INVALID_NAME : GetLastError();
+                    if (CSalAnswering::IsGivenUp())
+                        return FALSE;
                     buf = FormatDirText(textBuf, IDS_CREATEDIRFAILED, name); // feature 131, as above
                     if (errBuf != NULL)
                         CopyDirErrText(errBuf, errBufSize, buf);

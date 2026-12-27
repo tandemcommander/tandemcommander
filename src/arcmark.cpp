@@ -187,18 +187,19 @@ struct CMarkRunState
     std::wstring ListFile; // to be deleted with the temporary folder
     HANDLE Process;        // the program that unpacks, and its job
     HANDLE Job;
+    HANDLE Mover; // feature 559: a thread that can still move files out of the temporary folder
     volatile LONG Refs;
     volatile LONG Orders;
     HANDLE Go;      // set: there are orders
     HANDLE Done;    // set: prepared, finished
     HANDLE Removed; // set: the temporary folder is gone
 
-    CMarkRunState() : Archive(NULL), Process(NULL), Job(NULL), Refs(1), Orders(0), Go(NOHANDLES(CreateEventW(NULL, FALSE, FALSE, NULL))),
+    CMarkRunState() : Archive(NULL), Process(NULL), Job(NULL), Mover(NULL), Refs(1), Orders(0), Go(NOHANDLES(CreateEventW(NULL, FALSE, FALSE, NULL))),
                       Done(NOHANDLES(CreateEventW(NULL, TRUE, FALSE, NULL))), Removed(NOHANDLES(CreateEventW(NULL, TRUE, FALSE, NULL))) {}
     ~CMarkRunState()
     {
         free(Archive);
-        for (HANDLE h : {Process, Job, Go, Done, Removed})
+        for (HANDLE h : {Process, Job, Mover, Go, Done, Removed})
         {
             if (h != NULL)
                 NOHANDLES(CloseHandle(h));
@@ -259,7 +260,11 @@ struct CMarkRunState
             WaitForEnd(Run.Removal, 300000);
             if (!ListFile.empty())
                 DeleteFileW(ListFile.c_str());
-            Run.RemoveTemp();
+            // a folder that is being moved is not emptied: a part of it would come to the target
+            while (Mover != NULL && !Run.Removal.IsCancelled() && ReadAcquire(&CSalZoneRun::NoMoreTries) == 0 && WaitForSingleObject(Mover, 50) == WAIT_TIMEOUT)
+                ;
+            if (Mover == NULL || WaitForSingleObject(Mover, 0) == WAIT_OBJECT_0)
+                Run.RemoveTemp();
             SetEvent(Removed);
         }
         return (orders & MARKRUN_END) == 0;
@@ -538,6 +543,14 @@ BOOL CArchiveMarkRun::IsTempUsed() const { return State->Run.UsesTemp; }
 static CNewFoldersPtr NewFolders;    // of the unpack that runs now
 static CNewFoldersPtr OldNewFolders; // of the one that has failed before: its thread can still work
 
+void CArchiveMarkRun::SetMover(HANDLE worker)
+{
+    if (State != NULL && State->Mover == NULL)
+        State->Mover = worker;
+    else
+        NOHANDLES(CloseHandle(worker));
+}
+
 BOOL CArchiveMarkRun::RemoveTempFolder(const char* listFile)
 {
     if (State == NULL || State->Run.TempFolder.empty())
@@ -579,26 +592,13 @@ void BeginNewUnpackFolders()
     }
 }
 
-void AddNewUnpackFolders(const char* first, const char* last)
+std::function<void(const WCHAR*)> NewUnpackFolderMade()
 {
-    CALL_STACK_MESSAGE3("AddNewUnpackFolders(%s, %s)", first, last);
-    std::wstring path, top;
-    if (NewFolders == NULL || first[0] == 0 || !SetExactPath(top, first) || !SetExactPath(path, last))
-        return;
-    try
-    {
-        for (size_t end = top.size(); end != std::wstring::npos && end <= path.size(); end = path.find(L'\\', end + 1))
-        {
-            NewFolders->Made.Add(path.substr(0, end));
-            if (end + 1 >= path.size())
-                return;
-        }
-        NewFolders->Made.Add(path);
-    }
-    catch (const std::bad_alloc&)
-    {
-        TRACE_E(LOW_MEMORY);
-    }
+    if (NewFolders == NULL)
+        return NULL;
+    const CNewFoldersPtr folders = NewFolders;
+    return [folders](const WCHAR* path)
+    { folders->Made.Add(path); };
 }
 
 void RemoveNewUnpackFolders()

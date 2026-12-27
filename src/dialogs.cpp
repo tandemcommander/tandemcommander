@@ -16,6 +16,7 @@
 #include "menu.h"
 #include "consts.h"
 #include "salwintext.h"
+#include "salanswer.h" // feature 559
 
 CConfiguration Configuration;
 
@@ -400,19 +401,74 @@ BOOL StartProgressDialog(COperations* script, const char* caption,
     return ret;
 }
 
+INT_PTR CCommonDialog::Execute()
+{
+    if (CSalAnswering::IsGivenUp()) // what fails now fails because of that
+        return IDCANCEL;
+    CSalAnswering::CDirect direct;
+    return CDialog::Execute();
+}
+
+static void FreeProgressWorker(CProgressWorker* work)
+{
+    for (HANDLE h : {work->WContinue, work->WorkerNotSuspended, work->Left})
+    {
+        if (h != NULL)
+            HANDLES(CloseHandle(h));
+    }
+    delete work;
+}
+
+// feature 559: the workers that were left and what they use
+static class CLeftWorkers
+{
+public:
+    ~CLeftWorkers() { FreeEnded(); } // one that still runs ends with the process
+
+    void Add(CProgressWorker* work)
+    {
+        AcquireSRWLockExclusive(&Lock);
+        work->Next = First;
+        First = work;
+        ReleaseSRWLockExclusive(&Lock);
+    }
+    void FreeEnded()
+    {
+        AcquireSRWLockExclusive(&Lock);
+        for (CProgressWorker** link = &First; *link != NULL;)
+        {
+            CProgressWorker* work = *link;
+            if (WaitForSingleObject(work->Left, 0) == WAIT_OBJECT_0)
+            {
+                *link = work->Next;
+                FreeProgressWorker(work);
+            }
+            else
+                link = &work->Next;
+        }
+        ReleaseSRWLockExclusive(&Lock);
+    }
+
+private:
+    SRWLOCK Lock = SRWLOCK_INIT;
+    CProgressWorker* First = NULL;
+} LeftWorkers;
+
+static CProgressWorker* NewProgressWorker()
+{
+    LeftWorkers.FreeEnded();
+    return new CProgressWorker;
+}
+
 CProgressDialog::CProgressDialog(HWND parent, COperations* script, const char* caption,
                                  CChangeAttrsData* attrsData, CConvertData* convertData,
                                  BOOL runningInOwnThread, CStartProgressDialogData* progrDlgData)
-    : CCommonDialog(HLanguage, IDD_PROGRESSDLG, parent)
+    : CCommonDialog(HLanguage, IDD_PROGRESSDLG, parent), Work(NewProgressWorker()), Worker(Work->Worker), WContinue(Work->WContinue),
+      WorkerNotSuspended(Work->WorkerNotSuspended), CancelWorker(Work->CancelWorker), OperationProgress(Work->OperationProgress),
+      SummaryProgress(Work->SummaryProgress), LeftWorker(NULL), CancelTime(0)
 {
     RunningInOwnThread = runningInOwnThread;
     ProgrDlgData = progrDlgData;
-    Worker = NULL;
-    WContinue = NULL;
-    WorkerNotSuspended = NULL;
-    CancelWorker = FALSE;
-    OperationProgress = 0;
-    SummaryProgress = 0;
     lstrcpyn(Caption, caption, _countof(Caption));
     Script = script;
     AttrsData = attrsData;
@@ -443,6 +499,26 @@ CProgressDialog::~CProgressDialog()
 {
     if (Worker != NULL)
         TRACE_E("Unexpected situation in CProgressDialog::~CProgressDialog(): worker thread is still alive!");
+    else if (Work->Left == NULL)
+        FreeProgressWorker(Work);
+    else
+        LeftWorkers.Add(Work);
+}
+
+// feature 559: see SetMayLeaveWorker
+void CProgressDialog::LeaveWorker()
+{
+    HANDLE copy;
+    if (!NOHANDLES(DuplicateHandle(GetCurrentProcess(), Worker, GetCurrentProcess(), &copy, 0, FALSE, DUPLICATE_SAME_ACCESS)))
+        return;
+    TRACE_I("CProgressDialog::LeaveWorker(): the worker has not ended after Cancel, it is left alone");
+    *LeftWorker = copy;
+    Work->Left = Worker;
+    Worker = NULL; // nothing that comes from it is done any more
+    Script = NULL; // the worker frees it
+    SetEvent(WorkerNotSuspended);
+    SetEvent(WContinue); // it does not wait for this dialog at its end
+    EndDialog(HWindow, IDCANCEL);
 }
 
 // returns 'source' or its text with the name replaced, held by 'name' (feature 525: of any length)
@@ -731,6 +807,8 @@ CProgressDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 else
                     SetForegroundWindow(HWindow);
             }
+            if (LeftWorker != NULL)
+                SetTimer(HWindow, IDT_LEAVEWORKER, 250, NULL);
             if (!startPaused && Status != NULL)
             {
                 NextTimeLeftUpdateTime = GetTickCount();
@@ -969,6 +1047,16 @@ CProgressDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 TimerIsRunning = FALSE;
                 KillTimer(HWindow, IDT_REPAINT);
             }
+            return 0;
+        }
+        if (wParam == IDT_LEAVEWORKER)
+        {
+            if (!CancelWorker || Worker == NULL)
+                CancelTime = 0;
+            else if (CancelTime == 0)
+                CancelTime = GetTickCount64();
+            else if (GetTickCount64() - CancelTime >= 4000 && IsWindowEnabled(HWindow))
+                LeaveWorker();
             return 0;
         }
         if (wParam == IDT_UPDATESTATUS)

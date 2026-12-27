@@ -12,6 +12,7 @@
 #include "gui.h"
 #include "logo.h"
 #include "salmsgwrap.h" // feature 121
+#include "salanswer.h"  // feature 559
 
 // helper object for sending Ctrl+C to the parent via the WM_COPY message
 class CKeyForwarderWindow : public CWindow
@@ -1238,6 +1239,9 @@ int SalMessageBox(HWND hParent, LPCTSTR lpText, LPCTSTR lpCaption, UINT uType)
 
 int SalMessageBoxEx(const MSGBOXEX_PARAMS* params)
 {
+    if (CSalAnswering::IsGivenUp()) // feature 559: the user has just cancelled, what fails now fails because of that
+        return IDCANCEL;
+    CSalAnswering::CDirect direct;
     return CMessageBox(params->HParent,
                        params->Flags,
                        params->Caption,

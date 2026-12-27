@@ -18,6 +18,7 @@
 #include "zip.h"
 #include "shiconov.h"
 #include "salheapstr.h"   // feature 098
+#include "salanswer.h"    // feature 559
 #include "saluncserver.h" // feature 284
 #include "salwsl.h"       // feature 374
 #include "salmydocs.h"    // feature 425
@@ -58,6 +59,144 @@ BOOL IsFilePlaceholder(WIN32_FIND_DATA const* findData)
 
 // conversion of wide find data to the legacy-shaped view + UTF-8 name buffers
 // lives in the shared layer: SalConvertFindDataW (src/common/salfileio.h)
+
+// feature 559: the listing of a folder on a server, read by parts on a helper thread: Esc ends it also when the server does not answer. The main
+// window does not answer meanwhile, as ever while a folder is read: the listing is not whole and must not be painted. Other disks are read directly
+class CPanelListing
+{
+public:
+    BOOL GivenUp = FALSE;
+
+    HANDLE First(const char* pattern, WIN32_FIND_DATAW* data)
+    {
+        Batch.reset();
+        if (GivenUp)
+        {
+            SetLastError(ERROR_CANCELLED);
+            return INVALID_HANDLE_VALUE;
+        }
+        Server = IsPathOnServer(pattern);
+        if (!Server)
+            return SalFindFirstFile(pattern, data);
+        CSalAnswering scope(Wait, NULL, PackAnswerThread);
+        const HANDLE find = SalFindFirstFile(pattern, data);
+        const DWORD err = GetLastError();
+        GivenUp = CSalAnswering::IsGivenUp();
+        SetLastError(err);
+        return find;
+    }
+    BOOL Next(HANDLE find, WIN32_FIND_DATAW* data)
+    {
+        if (!Server)
+            return SalFindNextFile(find, data);
+        try
+        {
+            if (Batch == NULL || Pos >= Batch->Items.size() && Batch->Err == ERROR_SUCCESS)
+            {
+                const CBatchPtr batch = std::make_shared<CBatch>();
+                Last = batch;
+                CSalAnswering scope(Wait, NULL, PackAnswerThread);
+                if (!CSalAnswering::Call<bool>(false, [batch, find]
+                                               { batch->Read(find); return true; }))
+                {
+                    GivenUp = TRUE;
+                    SetLastError(ERROR_CANCELLED);
+                    return FALSE;
+                }
+                Batch = batch;
+                Pos = 0;
+            }
+        }
+        catch (const std::bad_alloc&)
+        {
+            SetLastError(ERROR_NOT_ENOUGH_MEMORY);
+            return FALSE;
+        }
+        if (Pos < Batch->Items.size())
+        {
+            *data = Batch->Items[Pos++];
+            return TRUE;
+        }
+        SetLastError(Batch->Err);
+        return FALSE;
+    }
+    void Close(HANDLE find)
+    {
+        if (!GivenUp)
+            HANDLES(FindClose(find));
+        else
+            Last->CloseAfter(find); // that part can still be read
+    }
+
+private:
+    struct CBatch
+    {
+        std::vector<WIN32_FIND_DATAW> Items;
+        DWORD Err = ERROR_SUCCESS; // why there is nothing more
+
+        void Read(HANDLE find)
+        {
+            const DWORD start = GetTickCount();
+            WIN32_FIND_DATAW data;
+            do
+            {
+                if (!FindNextFileW(find, &data))
+                {
+                    Err = GetLastError();
+                    break;
+                }
+                try
+                {
+                    Items.push_back(data);
+                }
+                catch (const std::bad_alloc&)
+                {
+                    Err = ERROR_NOT_ENOUGH_MEMORY;
+                    break;
+                }
+            } while (Items.size() < 500 && GetTickCount() - start < 50);
+            const HANDLE close = InterlockedExchangePointer(&State, INVALID_HANDLE_VALUE); // it is read
+            if (close != NULL)
+                HANDLES(FindClose(close));
+        }
+        void CloseAfter(HANDLE find)
+        {
+            if (InterlockedCompareExchangePointer(&State, find, NULL) != NULL)
+                HANDLES(FindClose(find));
+        }
+
+    private:
+        PVOID volatile State = NULL; // the handle to be closed after the reading
+    };
+    typedef std::shared_ptr<CBatch> CBatchPtr;
+
+    // the program can only be told by Esc or by the window that says what is read (it has a thread of its own)
+    static bool Wait(CSalAnswering& scope, HANDLE done, void*)
+    {
+        DWORD cancelTime = 0;
+        BOOL cancelled = FALSE;
+        while (WaitForSingleObject(done, 100) != WAIT_OBJECT_0)
+        {
+            if (!cancelled && UserWantsToCancelSafeWaitWindow())
+            {
+                cancelled = TRUE;
+                cancelTime = GetTickCount();
+            }
+            if (cancelled)
+            {
+                scope.CancelCalls();
+                if (GetTickCount() - cancelTime >= 3000)
+                    return false;
+            }
+        }
+        return true;
+    }
+
+    CBatchPtr Batch;
+    CBatchPtr Last; // the one asked for last
+    size_t Pos = 0;
+    BOOL Server = FALSE;
+};
 
 BOOL CFilesWindow::ReadDirectory(HWND parent, BOOL isRefresh)
 {
@@ -351,7 +490,8 @@ BOOL CFilesWindow::ReadDirectory(HWND parent, BOOL isRefresh)
                                        // +4: the extension-lowercase pass below DWORD-terminates in place (feature 031)
         char dosNameU8[3 * 14 + 2];    // UTF-8 of cAlternateFileName (8.3 name)
         HANDLE search;
-        search = SalFindFirstFile(fileName, &fileDataW);
+        CPanelListing listing; // feature 559
+        search = listing.First(fileName, &fileDataW);
         if (search == INVALID_HANDLE_VALUE)
         {
             DWORD err = GetLastError();
@@ -436,7 +576,7 @@ BOOL CFilesWindow::ReadDirectory(HWND parent, BOOL isRefresh)
                     //          TRACE_I("ReadDirectory(): silently ignoring FindFirstFile failure: " << GetErrorText(err));
                     showErr = FALSE;
                 }
-                if (showErr)
+                if (showErr && !listing.GivenUp)
                     SalMessageBox(parent, GetErrorText(err), LoadStrU8(IDS_ERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
                 //        TRACE_I("ReadDirectory: end");
                 return FALSE;
@@ -562,7 +702,7 @@ BOOL CFilesWindow::ReadDirectory(HWND parent, BOOL isRefresh)
                     if (search != NULL)
                     {
                         DestroySafeWaitWindow();
-                        HANDLES(FindClose(search));
+                        listing.Close(search);
                     }
                     TRACE_E(LOW_MEMORY);
                     SetCurrentDirectoryToSystem();
@@ -617,7 +757,7 @@ BOOL CFilesWindow::ReadDirectory(HWND parent, BOOL isRefresh)
                         if (search != NULL)
                         {
                             DestroySafeWaitWindow();
-                            HANDLES(FindClose(search));
+                            listing.Close(search);
                         }
                         TRACE_E(LOW_MEMORY);
                         SetCurrentDirectoryToSystem();
@@ -673,7 +813,7 @@ BOOL CFilesWindow::ReadDirectory(HWND parent, BOOL isRefresh)
                         if (search != NULL)
                         {
                             DestroySafeWaitWindow();
-                            HANDLES(FindClose(search));
+                            listing.Close(search);
                         }
                         SetCurrentDirectoryToSystem();
                         Files->DestroyMembers();
@@ -757,7 +897,7 @@ BOOL CFilesWindow::ReadDirectory(HWND parent, BOOL isRefresh)
                         if (search != NULL)
                         {
                             DestroySafeWaitWindow();
-                            HANDLES(FindClose(search));
+                            listing.Close(search);
                         }
                         SetCurrentDirectoryToSystem();
                         Files->DestroyMembers();
@@ -913,13 +1053,15 @@ BOOL CFilesWindow::ReadDirectory(HWND parent, BOOL isRefresh)
 #endif                     // _WIN64
                     break; // the second pass (adding ".." or the win64 redirected-dir)
                 }
-            } while (SalFindNextFile(search, &fileDataW));
+            } while (listing.Next(search, &fileDataW));
             DWORD err = GetLastError();
+            if (listing.GivenUp)
+                testFindNextErr = FALSE; // the user has ended the reading
 
             if (search != NULL) // the first pass
             {
                 DestroySafeWaitWindow();
-                HANDLES(FindClose(search));
+                listing.Close(search);
             }
 
             if (testFindNextErr && err != ERROR_NO_MORE_FILES)
@@ -938,7 +1080,7 @@ BOOL CFilesWindow::ReadDirectory(HWND parent, BOOL isRefresh)
             upDir = FALSE;
             *(fileNameEnd - 1) = 0; // it's not logical, but times ".." are from current directory
             if (!UNCRootUpDir)
-                search = SalFindFirstFile(fileName, &fileDataW);
+                search = listing.First(fileName, &fileDataW);
             else
                 search = INVALID_HANDLE_VALUE;
             if (search == INVALID_HANDLE_VALUE)
@@ -965,7 +1107,7 @@ BOOL CFilesWindow::ReadDirectory(HWND parent, BOOL isRefresh)
             }
             else
             {
-                HANDLES(FindClose(search));
+                listing.Close(search);
                 SalConvertFindDataW(&fileDataW, &fileData, nameU8, sizeof(nameU8),
                                     dosNameU8, sizeof(dosNameU8)); // takes over the times of the current directory
             }

@@ -317,6 +317,19 @@ struct CStartProgressDialogData;
 BOOL StartProgressDialog(COperations* script, const char* caption,
                          CChangeAttrsData* attrsData, CConvertData* convertData);
 
+// what the worker uses of its dialog; feature 559: it stays when the dialog has left the worker
+struct CProgressWorker
+{
+    HANDLE Worker = NULL;             // worker thread associated with this dialog (NULL if it doesn't exist yet/any more)
+    HANDLE WContinue = NULL;          // multi-purpose event
+    HANDLE WorkerNotSuspended = NULL; // non-signaled == the worker should enter suspend mode
+    BOOL CancelWorker = FALSE;        // if TRUE, the worker thread will terminate
+    int OperationProgress = 0;        // progress value shared with the worker thread
+    int SummaryProgress = 0;          // progress value shared with the worker thread
+    HANDLE Left = NULL;               // the worker that was left
+    CProgressWorker* Next = NULL;     // in the list of those
+};
+
 class CProgressDialog : public CCommonDialog
 {
 public:
@@ -325,9 +338,14 @@ public:
                     BOOL runningInOwnThread, CStartProgressDialogData* progrDlgData);
     ~CProgressDialog();
 
+    // feature 559: a worker that has not ended 4 seconds after Cancel (a disk or a server does not answer) is left alone: the dialog ends with IDCANCEL,
+    // the worker ends after its last step and frees the script. 'left' (NULL = that is not allowed) gets a handle of it, to be closed by the caller
+    void SetMayLeaveWorker(HANDLE* left) { LeftWorker = left; }
+
 protected:
     virtual INT_PTR DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam);
 
+    void LeaveWorker();
     BOOL FlushCachedData(); // sends modified data to statics and progress bars; returns TRUE if there was something to update (something was dirty)
 
     void SetDlgTitle(BOOL minimized);
@@ -337,12 +355,15 @@ protected:
     BOOL RunningInOwnThread;                // TRUE/FALSE = dialog runs in its own thread ("background") / dialog runs in the main thread and is modal to its parent (usually one of the panels); feature 542: TRUE with a parent = modal to a Find window, in that window's thread
     CStartProgressDialogData* ProgrDlgData; // non-NULL only if the dialog runs in its own thread and the main thread hasn't been resumed yet (waiting for dialog opening and operation start)
 
-    HANDLE Worker;                // worker thread associated with this dialog (NULL if it doesn't exist yet/any more)
-    HANDLE WContinue;             // multi-purpose event
-    HANDLE WorkerNotSuspended;    // non-signaled == the worker should enter suspend mode
-    BOOL CancelWorker;            // if TRUE, the worker thread will terminate
-    int OperationProgress;        // progress value shared with the worker thread
-    int SummaryProgress;          // progress value shared with the worker thread
+    CProgressWorker* const Work; // never NULL
+    HANDLE& Worker;              // these are in it
+    HANDLE& WContinue;
+    HANDLE& WorkerNotSuspended;
+    BOOL& CancelWorker;
+    int& OperationProgress;
+    int& SummaryProgress;
+    HANDLE* LeftWorker;           // see SetMayLeaveWorker
+    ULONGLONG CancelTime;         // when Cancel was seen
     BOOL ShowPause;               // the "pause" button text: TRUE = pause, FALSE = resume
     BOOL IsInQueue;               // TRUE = the operation is queued (requested by the user and successfully added)
     BOOL AutoPaused;              // TRUE if the operation is queued and therefore paused

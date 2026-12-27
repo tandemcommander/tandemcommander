@@ -11,9 +11,12 @@
                       After 6 s (-Stacks: the stack of the main thread is written then) Cancel is pressed until the program is free; the server
                       answers again after -Silence seconds. PASS = gap <= 1000 ms, a window with a text and Cancel is there, the program is free
                       within 5 s of Cancel, a local unpack works during the silence, and no PACK* folder is left 30 s after the server is back.
-                      -P: the other panel shows the target
+                      -P: the other panel shows the target; it is read again after the unpack, which is a wait of its own with its own Cancel: free within 10 s
       B-<r>-<w>       the same silence for 5 s and nobody cancels: all files are there and marked, no message
       Q-<r>           Cancel during the silence and the program is closed: it ends within 30 s
+      COPY-<w>        the panel copies the files to the server, <w> = ok, run: "gap" as above for 6 s, then Cancel; whether the main window can be used
+                      during the silence and when the window of the copy is gone
+      PANEL           the panel shows a folder of the server and is read again during the silence: gap, how long until it is free after Cancel / Esc
       LIFE            the program ends by itself, no crash report
 #>
 param(
@@ -63,12 +66,25 @@ function Stack([string]$row) {
     $s = & $Cdb -pv -p $id -y (Split-Path $Exe) -c '~0kc 60;qd' 2>&1 | Where-Object { $_ -match '!' -and $_ -notmatch '^(ntdll!Nt|\s*$)' } | ForEach-Object { ($_ -replace '^\s*[0-9a-f]+\s+', '').Trim() }
     [IO.File]::AppendAllText($Stacks, "== $row, $([int]$script:Since.Elapsed.TotalSeconds) s of silence`r`n" + (($s | Select-Object -First 45) -join "`r`n") + "`r`n")
 }
-# until nothing but the main window is there and it answers; presses Cancel, or the first button of a message
+# all threads
+function Stacks-All([string]$row) {
+    if (-not $Stacks) { return }
+    $s = & $Cdb -pv -p $id -y (Split-Path $Exe) -c '~*kc 40;qd' 2>&1 | Where-Object { $_ -match '!|^\s*[.#]?\s*\d+\s+Id:' } | ForEach-Object { ($_ -replace '^\s*[0-9a-f]+\s+(?=\S+!)', '').Trim() }
+    [IO.File]::AppendAllText($Stacks, "== all threads: $row`r`n" + ($s -join "`r`n") + "`r`n")
+}
+$open098 = ${function:Open-ByCmd}
+function Open-ByCmd([int]$Id, [int]$C, [double]$Seconds = 10) {
+    $h = & $open098 $Id $C $Seconds
+    if ($h -eq [IntPtr]::Zero) { Stacks-All "command $C opened no window; the windows: $(@(Get-Tops $Id | ForEach-Object { WinDesc $_ }) -join ' | ')" }
+    elseif ($C -eq 862 -and (Find-Ctl $h 210) -eq [IntPtr]::Zero) { Stacks-All "another window came instead of Change Directory: $(WinDesc $h) '$(FullText $h)'" }
+    return $h
+}
+# until nothing but the main window is there and it answers, for 1.5 s (a window that says what is waited for comes after 1 s); presses Cancel, or the first button of a message
 function Free-Program([int]$s) {
     $w = [Diagnostics.Stopwatch]::StartNew(); $quiet = $null; $said = @()
     while ($w.Elapsed.TotalSeconds -lt $s) {
         $e = Extra
-        if (-not $e.Count -and [P557]::MonNow() -lt 100) { if ($null -eq $quiet) { $quiet = $w.ElapsedMilliseconds } elseif ($w.ElapsedMilliseconds - $quiet -gt 500) { $script:Said = $said -join ' || '; return $quiet } }
+        if (-not $e.Count -and [P557]::MonNow() -lt 100) { if ($null -eq $quiet) { $quiet = $w.ElapsedMilliseconds } elseif ($w.ElapsedMilliseconds - $quiet -gt 1500) { $script:Said = $said -join ' || '; return $quiet } }
         else {
             $quiet = $null
             foreach ($h in $e) {
@@ -115,19 +131,20 @@ try {
     if (-not (Test-Path ($RKey + '\Packers & Unpackers'))) { $id = Start-Tc $StartDir; Stop-Tc $id; $id = 0 }
     Add-Unpackers559
     $id = Start-Tc $StartDir
-    foreach ($r in 'cwd', 'tp', '7z') {
+    foreach ($r in 'cwd', 'tp', '7z', 'tp-P') {
         foreach ($w in 'ok', 'run', 'mark', 'move') {
             if ($r -eq 'cwd' -and $w -eq 'move') { continue }
-            $c = "F-$r-$w"
+            $c = "F-$r-$w"; $side = $r.EndsWith('-P'); $r2 = $r -replace '-P$', ''
             Try-Row2 $c {
-                Start-Row $c $r $w; Start-Sleep -Milliseconds 6000; Stack $c
+                if ($side) { NewDir "$O\$c"; $s = $StartDir; Stop-Tc $id; $script:StartDir = "$NO\$c"; try { $script:id = Start-Tc $s } finally { $script:StartDir = $s }; for ($i = 0; $i -lt 100 -and (Extra).Count; $i++) { Start-Sleep -Milliseconds 200 } }
+                Start-Row $c $r2 $w; Start-Sleep -Milliseconds 6000; Stack $c
                 $texts = @(Extra | ForEach-Object { [Drv098f]::Txt($_) } | Where-Object { $_ }); $cancel = @(Extra | Where-Object { @(Buttons $_ | Where-Object { [Drv098f]::GetDlgCtrlID($_) -eq 2 }).Count }).Count -gt 0
                 $free = Free-Program ([Math]::Max(3, $Silence - 9)); $m = $script:Said; $g = [P557]::MonStop(); $second = '-'
                 if ($free -ge 0) { $d2 = Case-Dir "$c-2" "$Root\few1.tar" 'cwd' $Mark; NewDir "$O\$c-2"; Begin-Unpack $id $d2 "$O\$c-2" 'T557 tp .*'; $m2 = End-Unpack $id 15; $second = [IO.File]::Exists("$O\$c-2\f1.txt") -and -not $m2 -and $script:Gap -le 1000 }
                 $still = [IO.File]::Exists($Flag) -and $Since.Elapsed.TotalSeconds -lt $Silence; while ($Since.Elapsed.TotalSeconds -lt $Silence) { Start-Sleep -Milliseconds 100 }; Thaw
                 if ($free -lt 0) { [P557]::MonStart((Get-Main $id)); $late = Free-Program 60; [void][P557]::MonStop() } else { $late = 0 }
                 $ms = Wait-Temps $P 30; $k = Temps $P; $n = [P557]::Count($P, $Mark)
-                Row $c 'RUN' (V ($g -le 1000 -and $cancel -and $free -ge 0 -and $free -le 5000 -and $second -eq $true -and -not $k)) "gap $g ms; shown '$($texts -join ' / ')', Cancel there $cancel; free $free ms after Cancel; a local unpack meanwhile $second (silence still on $still); server back: PACK $k after $ms ms, files $($n[0]), marked $($n[1]); free then after $late ms; messages: $(Say $m)"
+                Row $c 'RUN' (V ($g -le 1000 -and $cancel -and $free -ge 0 -and $free -le $(if ($side) { 10000 } else { 5000 }) -and $second -eq $true -and -not $k)) "gap $g ms; shown '$($texts -join ' / ')', Cancel there $cancel; free $free ms after Cancel; a local unpack meanwhile $second (silence still on $still); server back: PACK $k after $ms ms, files $($n[0]), marked $($n[1]); free then after $late ms; messages: $(Say $m)"
                 Drop $P; Drop "$O\$c-2"
             }
         }
@@ -147,10 +164,30 @@ try {
         $c = "Q-$r"
         Try-Row2 $c {
             Start-Row $c $r 'run'; Start-Sleep -Milliseconds 1500; $free = Free-Program 10; [void][P557]::MonStop(); $sw = [Diagnostics.Stopwatch]::StartNew()
-            [void][Drv098f]::PostMessageW((Get-Main $id), 0x0010, [IntPtr]::Zero, [IntPtr]::Zero); while ((Test-Alive $id) -and $sw.Elapsed.TotalSeconds -lt 30) { Start-Sleep -Milliseconds 50 }
-            $e = $sw.ElapsedMilliseconds; $al = Test-Alive $id; Thaw; Row $c 'RUN' (V ($free -ge 0 -and -not $al)) "free $free ms after Cancel; closed during the silence: ended $(-not $al) after $e ms, exit $(ExitCodeOf $id)"
+            [void][Drv098f]::PostMessageW((Get-Main $id), 0x0010, [IntPtr]::Zero, [IntPtr]::Zero); $st = $dbg = $false; while ((Test-Alive $id) -and $sw.Elapsed.TotalSeconds -lt 30) { Start-Sleep -Milliseconds 50; $h = @(Extra | Where-Object { (FullText $_) -match 'monitored handles' })[0]; if ($h) { $dbg = $true; Click (@(Buttons $h | Where-Object { [Drv098f]::GetDlgCtrlID($_) -eq 7 })[0]) }; if (-not $st -and $sw.Elapsed.TotalSeconds -gt 8) { $st = $true; Stacks-All "$c, 8 s after the close; the windows: $(@(Get-Tops $id | ForEach-Object { WinDesc $_ }) -join ' | ')" } }
+            $e = $sw.ElapsedMilliseconds; $al = Test-Alive $id; Thaw; Row $c 'RUN' (V ($free -ge 0 -and -not $al)) "free $free ms after Cancel; closed during the silence: ended $(-not $al) after $e ms (the box of the Debug build about handles of the call that still waits: $dbg), exit $(ExitCodeOf $id)"
             if ($al) { Start-Sleep 5; if (Test-Alive $id) { Stop-Process -Id $id -Force } }; $script:id = Start-Tc $StartDir; Drop $P
         }
+    }
+    foreach ($w in 'ok', 'run') {
+        $c = "COPY-$w"
+        Try-Row2 $c {
+            $script:P = "$O\$c"; NewDir $P; [void](Do-ChangeDir $id "$src\many"); Post-Cmd (Get-Main $id) 842; Start-Sleep -Milliseconds 300
+            $dlg = Open-ByCmd $id 727 15; if ($dlg -eq [IntPtr]::Zero) { throw 'Copy (727) opened no window' }
+            [void][Drv098f]::SetText((Find-Ctl $dlg 210), "$NO\$c\", 5000); [P557]::MonStart((Get-Main $id)); $script:Shown = @{}
+            if ($w -eq 'ok') { Freeze; Click-Ok $dlg } else { Click-Ok $dlg; [void][P557]::WaitFiles($P, [int]($Files / 3), 60000); Freeze }
+            Start-Sleep -Milliseconds 6000; Stack $c; $texts = @(Extra | ForEach-Object { [Drv098f]::Txt($_) } | Where-Object { $_ }); $free = Free-Program ([Math]::Max(3, $Silence - 9)); $now = [P557]::MonNow(); $g = [Math]::Max($now, [P557]::MonStop())
+            $on = $now -lt 1000 -and [Drv098f]::IsWindowEnabled((Get-Main $id)); while ($Since.Elapsed.TotalSeconds -lt $Silence) { Start-Sleep -Milliseconds 100 }; Thaw
+            [P557]::MonStart((Get-Main $id)); $late = $(if ($free -lt 0) { Free-Program 60 } else { 0 }); [void][P557]::MonStop(); $n = [P557]::Count($P, $Mark)
+            Row $c 'RUN' (V ($g -le 1000 -and ($free -ge 0 -or $on))) "gap $g ms; shown '$($texts -join ' / ')'; free $free ms after Cancel, the main window can be used $on; free then after $late ms; files $($n[0]); messages: $(Say $script:Said)"; Drop $P
+        }
+    }
+    Try-Row2 'PANEL' {
+        $script:P = "$O\PANEL"; NewDir $P; for ($i = 0; $i -lt 50; $i++) { WriteFile "$P\p$i.txt" 'x' }; [void](Do-ChangeDir $id "$NO\PANEL"); [P557]::MonStart((Get-Main $id)); $script:Shown = @{}
+        Freeze; Post-Cmd (Get-Main $id) 740; Start-Sleep -Milliseconds 6000; Stack 'PANEL'; $texts = @(Extra | ForEach-Object { [Drv098f]::Txt($_) } | Where-Object { $_ }); $now = [P557]::MonNow()
+        $free = Free-Program ([Math]::Max(3, $Silence - 9)); $g = [Math]::Max([P557]::MonNow(), [P557]::MonStop()); while ($Since.Elapsed.TotalSeconds -lt $Silence) { Start-Sleep -Milliseconds 100 }; Thaw
+        [P557]::MonStart((Get-Main $id)); $late = $(if ($free -lt 0) { Free-Program 60 } else { 0 }); [void][P557]::MonStop()
+        Row 'PANEL' 'RUN' (V ($g -le 1000)) "gap $g ms (after 6 s: $now ms); shown '$($texts -join ' / ')'; free $free ms after that; free then after $late ms; messages: $(Say $script:Said)"; [void](Do-ChangeDir $id $StartDir); Drop $P
     }
     [void](Do-ChangeDir $id $StartDir)
 }

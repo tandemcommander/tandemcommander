@@ -22,9 +22,9 @@
 
 ## Phase 4: User Story 3 - A server that does not answer does not take the window with it (P1)
 
-- [ ] T010 [US3] `src/common/salanswer.h`, `src/saltests/answer559_tests.inc` (FR-008, FR-009)
-- [ ] T011 [US3] `src/common/salfileio.cpp`, `src/pack3.cpp`, `src/pack1.cpp`, `src/fileswn7.cpp`, `src/salamdr3.cpp`, `src/salamdr5.cpp`, `src/zip.cpp`: the scope around both ways to unpack (FR-008, FR-009, FR-011)
-- [ ] T012 [US3] `src/fileswn6.cpp`: the move in a thread of its own (FR-008, FR-009)
+- [X] T010 [US3] `src/common/salanswer.h`, `src/saltests/answer559_tests.inc` (FR-008, FR-009)
+- [X] T011 [US3] `src/common/salfileio.cpp`, `src/pack3.cpp`, `src/pack1.cpp`, `src/fileswn7.cpp`, `src/salamdr3.cpp`, `src/salamdr5.cpp`, `src/zip.cpp`: the scope around both ways to unpack (FR-008, FR-009, FR-011)
+- [X] T012 [US3] `src/fileswn6.cpp`: the move in a thread of its own (FR-008, FR-009)
 - [ ] T013 [US3] Rows F, B, Q of `freeze559_probe.ps1` on the new build; the panel that shows the target and a copy measured, repaired or recorded (FR-010, SC-003)
 
 ## Phase 5: Verification

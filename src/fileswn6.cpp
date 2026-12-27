@@ -24,6 +24,7 @@
 #include "salbkgndcheck.h" // feature 372
 #include "salstreamlist.h" // feature 526
 #include "salexactpath.h"  // feature 542
+#include "salanswer.h"     // feature 559
 
 // helper variables for the dialogs in BuildScriptXXX()
 BOOL ConfirmADSLossAll = FALSE;
@@ -626,7 +627,7 @@ DWORD GetPathFlagsForCopyOp(const char* path, DWORD netFlag, DWORD fixedFlag)
 }
 
 BOOL CFilesWindow::MoveFiles(const char* source, const char* target, const char* remapNameFrom,
-                             const char* remapNameTo)
+                             const char* remapNameTo, HANDLE* mover)
 {
     CALL_STACK_MESSAGE5("CFilesWindow::MoveFiles(%s, %s, %s, %s)",
                         source, target, remapNameFrom, remapNameTo);
@@ -645,8 +646,6 @@ BOOL CFilesWindow::MoveFiles(const char* source, const char* target, const char*
             return FALSE;
 
         FilesActionInProgress = TRUE;
-
-        SalSetCurrentDirectoryU8(source); // for a faster move (the system prefers it)
 
         ConfirmADSLossAll = FALSE;
         ConfirmADSLossSkipAll = FALSE;
@@ -792,16 +791,21 @@ BOOL CFilesWindow::MoveFiles(const char* source, const char* target, const char*
                     }
                 }
             } while (SalFindNextFile(find, &fileW));
-            HANDLES(FindClose(find));
+            SalFindClose(find);
+            const BOOL givenUp = CSalAnswering::IsGivenUp(); // feature 559: the list is not whole
+            if (givenUp)
+                scriptOK = FALSE;
             int i;
             for (i = 0; i < script->Count; i++)
                 script->TotalSize += script->At(i).Size;
             SetCursor(oldCur);
             DestroySafeWaitWindow();
             // script built, let it execute
+            CSalAnswering::CDirect direct; // the worker makes the calls
             if (script->Count != 0)
             {
                 CProgressDialog dlg(HWindow, script, LoadStrU8(IDS_UNPACKTMPMOVE), NULL, NULL, FALSE, NULL);
+                dlg.SetMayLeaveWorker(mover);
                 int res = 0;
                 if (!scriptOK || (res = (int)dlg.Execute()) == IDABORT || res == 0 || res == -1)
                 {
@@ -823,7 +827,7 @@ BOOL CFilesWindow::MoveFiles(const char* source, const char* target, const char*
             }
             FilesActionInProgress = FALSE;
             SetCurrentDirectoryToSystem();
-            return TRUE;
+            return !givenUp;
         }
     }
     return FALSE;
@@ -1432,7 +1436,11 @@ void CFilesWindow::DropCopyMove(BOOL copy, char* targetPath, CCopyMoveData* data
 
             HCURSOR oldCur = SetCursor(LoadCursor(NULL, IDC_WAIT));
 
-            BOOL res = BuildScriptMain2(script, copy, targetPath, data);
+            BOOL res;
+            {
+                CPackAnsweringHere answering(targetPath, data->Count > 0 ? data->At(0)->FileName : NULL); // feature 559
+                res = BuildScriptMain2(script, copy, targetPath, data) && !CSalAnswering::IsGivenUp();
+            }
 
             // swapped so the main window can be activated (must not be disabled), otherwise it switches to another app
             EnableWindow(MainWindow->HWindow, TRUE);
@@ -2395,7 +2403,7 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                                     }
                                 }
                                 else
-                                    HANDLES(FindClose(search));
+                                    SalFindClose(search);
                             }
                         }
 
@@ -2700,7 +2708,7 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                                         &f.ftLastWriteTime, srcAndTgtPathsFlags))
                     {
                     BUILD_ERROR:
-                        HANDLES(FindClose(search));
+                        SalFindClose(search);
                         *sourceEnd = 0; // restoring sourcePath
                         if (targetEnd != NULL)
                             *targetEnd = 0; // restoring targetPath
@@ -2737,7 +2745,7 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                 }
             } while (SalFindNextFile(search, &fW));
             DWORD err = GetLastError();
-            HANDLES(FindClose(search));
+            SalFindClose(search);
 
             *sourceEnd = 0; // restoring sourcePath
             if (targetEnd != NULL)
@@ -3143,7 +3151,7 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                     find = SalFindFirstFile(op.TargetName, &dataOut);
                     if (find != INVALID_HANDLE_VALUE)
                     {
-                        HANDLES(FindClose(find));
+                        SalFindClose(find);
 
                         char tgtNameU8[SAL_FIND_NAME_U8];
                         SalConvertFindDataW(&dataOut, NULL, tgtNameU8, sizeof(tgtNameU8), NULL, 0);

@@ -1733,8 +1733,8 @@ static void PackNormalizeProgramQuotes(const char* cmdLine, char* out, size_t ou
 
 // feature 557: waits for a step of 'mark' (the event 'done'), the main window answers and 'window' can cancel it; 'text' (may be
 // NULL) is shown when it takes longer than a moment. FALSE when it was cancelled: the step has ended, or its thread was left alone
-// because a disk or a server does not answer
-static BOOL PackWaitForMark(CArchiveMarkRun* mark, HANDLE done, CExecuteWindow* window, const char* text)
+// because a disk or a server does not answer: then the calls of 'scope' (may be NULL) are given up too, one Cancel is enough
+static BOOL PackWaitForMark(CArchiveMarkRun* mark, HANDLE done, CExecuteWindow* window, const char* text, CSalAnswering* scope)
 {
     window->EnableCancel();
     BOOL escHeld = (GetAsyncKeyState(VK_ESCAPE) & 0x8000) != 0; // the key that has cancelled the program cancels only that
@@ -1776,15 +1776,175 @@ static BOOL PackWaitForMark(CArchiveMarkRun* mark, HANDLE done, CExecuteWindow* 
                 steps = mark->GetSteps();
                 stepTime = now;
             }
-            if (now - stepTime >= 3000 || now - cancelTime >= 4000)
-                return FALSE; // it ends by itself
+            if (now - stepTime >= 3000 || now - cancelTime >= 4000) // it ends by itself
+            {
+                if (scope != NULL)
+                    scope->GiveUp();
+                return FALSE;
+            }
         }
     }
 }
 
+// closes the wait window of 'main', which was disabled; 'focus' had the focus, 'cursor' was shown
+static void PackEndWait(HWND main, CExecuteWindow& window, HWND focus, HCURSOR cursor)
+{
+    EnableWindow(main, TRUE);
+    if (window.HWindow != NULL)
+        DestroyWindow(window.HWindow);
+    // if Salamander is active, call SetFocus on the stored window (SetFocus does
+    // not work when the main window is disabled - after deactivation/activation
+    // of the disabled main window, the active panel has no focus)
+    HWND hwnd = GetForegroundWindow();
+    while (hwnd != NULL && hwnd != main)
+        hwnd = GetParent(hwnd);
+    if (hwnd == main)
+        SetFocus(focus);
+    // remove the hourglass cursor
+    SetCursor(cursor);
+    UpdateWindow(main);
+}
+
+// feature 559: waits for a call of CSalAnswering; the main window answers, after a second a window with Cancel is there. In that second nothing changes
+// for the user: what is typed stays for later, as when the call was made directly
+static bool PackWaitForAnswer(CSalAnswering& scope, HANDLE done, void* param)
+{
+    CALL_STACK_MESSAGE1("PackWaitForAnswer()");
+    HWND main = MainWindow->HWindow;
+    const BOOL wasEnabled = IsWindowEnabled(main); // else a dialog of ours is over it
+    HWND focus = NULL;
+    HCURSOR cursor = SetCursor(LoadCursor(NULL, IDC_WAIT));
+    CExecuteWindow window(main, IDS_PACK_EXECUTING, ooStatic);
+    CSalHeapString text;
+    if (text.Printf(LoadStrU8(IDS_CHECKINGPATHESC), (const char*)param))
+        window.SetText(text.Get());
+    GetAsyncKeyState(VK_ESCAPE); // forget an Esc pressed before
+    BOOL escHeld = (GetAsyncKeyState(VK_ESCAPE) & 0x8000) != 0;
+    BOOL cancelled = FALSE;
+    BOOL shown = FALSE;
+    bool ended = false;
+    const DWORD start = GetTickCount();
+    DWORD cancelTime = 0;
+    while (!ended)
+    {
+        DWORD ret = MsgWaitForMultipleObjects(1, &done, FALSE, 50, QS_ALLINPUT);
+        if (ret == WAIT_OBJECT_0)
+        {
+            ended = true;
+            break;
+        }
+        if (ret == WAIT_FAILED)
+            Sleep(50);
+        MSG msg;
+        while (PeekMessageW(&msg, NULL, 0, 0, shown ? PM_REMOVE : PM_REMOVE | PM_QS_PAINT | PM_QS_SENDMESSAGE))
+        {
+            TranslateMessage(&msg);
+            DispatchMessageW(&msg);
+        }
+        const DWORD now = GetTickCount();
+        if (!shown && now - start >= 1000)
+        {
+            shown = TRUE;
+            focus = GetFocus();
+            if (wasEnabled)
+                EnableWindow(main, FALSE);
+            ShowSafeWaitWindow(FALSE); // another one can say that folders are read
+            window.Create();
+        }
+        if (escHeld)
+            escHeld = (GetAsyncKeyState(VK_ESCAPE) & 0x8000) != 0;
+        if (!cancelled && (window.Cancelled || !escHeld && UserWantsToCancelSafeWaitWindow()))
+        {
+            cancelled = TRUE;
+            cancelTime = now;
+            window.Cancelled = TRUE;
+        }
+        if (cancelled)
+        {
+            scope.CancelCalls();
+            if (now - cancelTime >= 3000)
+                break; // it ends by itself
+        }
+    }
+    if (cancelled) // the Esc is used
+    {
+        MSG msg;
+        while (PeekMessageW(&msg, NULL, WM_KEYFIRST, WM_KEYLAST, PM_REMOVE))
+            ;
+    }
+    if (shown)
+        ShowSafeWaitWindow(TRUE);
+    if (shown && wasEnabled)
+        PackEndWait(main, window, focus, cursor);
+    else
+    {
+        if (window.HWindow != NULL)
+            DestroyWindow(window.HWindow);
+        SetCursor(cursor);
+    }
+    return ended;
+}
+
+static void PackAnswerThreadEH(void (*body)(void*), void* param)
+{
+#ifndef CALLSTK_DISABLE
+    __try
+    {
+#endif // CALLSTK_DISABLE
+        body(param);
+#ifndef CALLSTK_DISABLE
+    }
+    __except (CCallStack::HandleException(GetExceptionInformation()))
+    {
+        TRACE_I("Thread Answer: calling ExitProcess(1).");
+        TerminateProcess(GetCurrentProcess(), 1); // harder exit (this one still calls something)
+    }
+#endif // CALLSTK_DISABLE
+}
+
+void PackAnswerThread(void (*body)(void*), void* param)
+{
+#ifndef CALLSTK_DISABLE
+    CCallStack stack;
+#endif // CALLSTK_DISABLE
+    SetThreadNameInVCAndTrace("Answer");
+    PackAnswerThreadEH(body, param);
+}
+
+CPackAnsweringHere::CPackAnsweringHere(const char* path)
+{
+    if (CSalAnswering::Get() == NULL && GetCurrentThreadId() == MainThreadID)
+        Answering.emplace(path);
+}
+
+BOOL IsPathOnServer(const char* path)
+{
+    if (path == NULL || path[0] == 0)
+        return FALSE;
+    if (path[1] != ':')
+        return path[0] == '\\' && path[1] == '\\';
+    const char root[] = {path[0], ':', '\\', 0};
+    return SalGetDriveTypeU8(root) == DRIVE_REMOTE;
+}
+
+CPackAnsweringHere::CPackAnsweringHere(const char* path, const char* other)
+{
+    if (CSalAnswering::Get() == NULL && GetCurrentThreadId() == MainThreadID)
+    {
+        if (IsPathOnServer(other))
+            Answering.emplace(other);
+        else if (IsPathOnServer(path))
+            Answering.emplace(path);
+    }
+}
+
+CPackAnswering::CPackAnswering(const char* path) : Answering(PackWaitForAnswer, Path.Copy(path) ? Path.Get() : (char*)"", PackAnswerThread)
+{
+}
+
 // feature 558: waits up to 10 seconds for the end of a process that was told to end, the main window answers meanwhile: a call to a server that does not
-// answer can hold the process
-static void PackWaitForEnd(HANDLE process)
+// answer can hold the process. One that has not ended gives up the calls of 'scope' (may be NULL) too
+static void PackWaitForEnd(HANDLE process, CSalAnswering* scope)
 {
     const DWORD start = GetTickCount();
     for (DWORD elapsed = 0; elapsed < 10000; elapsed = GetTickCount() - start)
@@ -1798,6 +1958,8 @@ static void PackWaitForEnd(HANDLE process)
             DispatchMessageW(&msg);
         }
     }
+    if (scope != NULL && WaitForSingleObject(process, 0) != WAIT_OBJECT_0)
+        scope->GiveUp();
 }
 
 // feature 557: what the wait window says while files of other programs can get the mark
@@ -1922,12 +2084,17 @@ EPackRunResult PackRunArchiver(HWND parent, const char* cmdLineIn, const char* c
         HANDLES(CloseHandle(errWr));
     if (inNul != INVALID_HANDLE_VALUE)
         NOHANDLES(CloseHandle(inNul));
+    const BOOL givenUp = CSalAnswering::IsGivenUp();
+    CSalAnswering* const scope = CSalAnswering::Get();
+    CSalAnswering::CDirect direct; // feature 559: from here on the thread waits by itself
     if (!started)
     {
         if (outRd != NULL)
             HANDLES(CloseHandle(outRd));
         if (job != NULL)
             NOHANDLES(CloseHandle(job));
+        if (givenUp)
+            return PACKRUN_CANCELLED;
         // name the program actually involved; point to the configuration only
         // where it can help - when the program is not there at all (FR-005)
         if (err == ERROR_FILE_NOT_FOUND || err == ERROR_PATH_NOT_FOUND)
@@ -1986,7 +2153,7 @@ EPackRunResult PackRunArchiver(HWND parent, const char* cmdLineIn, const char* c
     DWORD waitError = 0;
     if (marking)
     {
-        if (PackWaitForMark(mark, prepared, &waitWindow, NULL))
+        if (PackWaitForMark(mark, prepared, &waitWindow, NULL, scope))
         {
             marking = mark->IsNeeded();
             if (marking && mark->IsWatching() && !noted)
@@ -2057,7 +2224,7 @@ EPackRunResult PackRunArchiver(HWND parent, const char* cmdLineIn, const char* c
         else
             TerminateProcess(pi.hProcess, 255);
         if (!hasMark) // else the thread waits, before it does anything with the files
-            PackWaitForEnd(pi.hProcess);
+            PackWaitForEnd(pi.hProcess, scope);
     }
     else if (listing)
     {
@@ -2090,26 +2257,13 @@ EPackRunResult PackRunArchiver(HWND parent, const char* cmdLineIn, const char* c
     {
         CSalHeapString text;
         if ((keepTemp || mark->IsWatching()) &&
-            !PackWaitForMark(mark, mark->BeginFinish(keepTemp), &waitWindow, text.Copy(LoadStrU8(IDS_PACK_MARKING)) ? text.Get() : NULL) &&
+            !PackWaitForMark(mark, mark->BeginFinish(keepTemp), &waitWindow, text.Copy(LoadStrU8(IDS_PACK_MARKING)) ? text.Get() : NULL, scope) &&
             keepTemp && mark->IsTempUsed())
             result = PACKRUN_CANCELLED; // the files are still ours: nothing without the mark reaches the target
     }
 
-    EnableWindow(main, TRUE);
     PluginMsgBoxParent = oldPluginMsgBoxParent;
-    if (waitShown)
-        DestroyWindow(waitWindow.HWindow);
-    // if Salamander is active, call SetFocus on the stored window (SetFocus does
-    // not work when the main window is disabled - after deactivation/activation
-    // of the disabled main window, the active panel has no focus)
-    HWND hwnd = GetForegroundWindow();
-    while (hwnd != NULL && hwnd != main)
-        hwnd = GetParent(hwnd);
-    if (hwnd == main)
-        SetFocus(hFocusedWnd);
-    // remove the hourglass cursor
-    SetCursor(prevCrsr);
-    UpdateWindow(main);
+    PackEndWait(main, waitWindow, hFocusedWnd, prevCrsr);
 
     DWORD exitCodeError = 0;
     if (result == PACKRUN_EXITED && !overflow && waitError == 0 && !GetExitCodeProcess(pi.hProcess, exitCode))

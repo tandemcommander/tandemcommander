@@ -171,6 +171,7 @@
 #include "../plugins/uniso/hfslabel.h"       // feature 522: when the HFS+ part gets the volume name as its label
 #include "../plugins/diskmap/DiskMap/Utils.CRegionAllocator.h" // feature 514: the blocks of Disk Map's map
 
+#include <atomic> // feature 559
 #include <deque>
 #include <map>
 #include <set>
@@ -34992,6 +34993,7 @@ static void TestDarkControls512()
 #include "mark558_tests.inc"       // features 557 and 558: the Mark of the Web for what external unpackers write
 #include "clean559_tests.inc"      // feature 559: what a cancelled unpack leaves goes, what others put there stays
 #include "reopen559_tests.inc"     // feature 559: a file opened again after Retry
+#include "answer559_tests.inc"     // feature 559: calls that can be given up
 
 // feature 535: the tests build their folders below the temporary folder and compare paths with the ones
 // the system resolves. Where TEMP is an 8.3 path (GitHub's runners: C:\Users\RUNNER~1\...) both differ,
@@ -35538,6 +35540,7 @@ int main(int argc, char** argv)
     {
         TestClean559();
         TestReopen559();
+        TestAnswer559();
         TestZoneRemove558();
         TestZoneRemoveRace558();
         TestZoneHeld558(false);
@@ -35915,6 +35918,7 @@ int main(int argc, char** argv)
     TestZoneRuns558();
     TestClean559();
     TestReopen559();
+    TestAnswer559();
     TestZoneRemoveRace558();
     TestZoneRemove558();
 

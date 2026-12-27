@@ -255,11 +255,17 @@ static BOOL PackMakeExtractTmpDir(HWND parent, const char* targetDir, int archiv
     return TRUE;
 }
 
+void _RemoveTemporaryDir(const char* dir, int depth); // salamdr3.cpp
+
 // feature 558: the thread of 'mark' (may be NULL) removes the temporary folder of an unpack that was begun: on a server it takes long. 'listFile'
 // (may be NULL) = the list of files, when the program can still hold it
 static void PackRemoveExtractTmpDir(CArchiveMarkRun* mark, const char* dir, const char* listFile = NULL)
 {
-    if (mark == NULL || !mark->RemoveTempFolder(listFile))
+    if (mark != NULL && mark->RemoveTempFolder(listFile))
+        return;
+    // feature 559: given up, it goes when the server answers again (without the current folder, which is of the whole process)
+    if (!CSalAnswering::Later(dir, [](const char* d) -> BOOL
+                              { _RemoveTemporaryDir(d, 0); return TRUE; }))
         RemoveTemporaryDir(dir);
 }
 
@@ -492,6 +498,9 @@ BOOL PackUniversalUncompress(HWND parent, const char* command, TPackErrorTable* 
     {
         rootPath[0] = '\0';
     }
+
+    // feature 559: a server that does not answer can be given up in every step from here
+    CPackAnswering answering(targetDir);
 
     //
     // Now it's time for the temporary extraction directory
@@ -755,7 +764,7 @@ BOOL PackUniversalUncompress(HWND parent, const char* command, TPackErrorTable* 
             {
                 if (!SalFindNextFile(found, &foundFileW))
                 {
-                    HANDLES(FindClose(found));
+                    SalFindClose(found);
                     strcpy(buffer, "FindNextFile: ");
                     goto _ERR;
                 }
@@ -763,7 +772,7 @@ BOOL PackUniversalUncompress(HWND parent, const char* command, TPackErrorTable* 
                 // keeps re-reading the first one
                 SalConvertFindDataW(&foundFileW, &foundFile, foundNameU8, sizeof(foundNameU8), NULL, 0);
             }
-            HANDLES(FindClose(found));
+            SalFindClose(found);
 
             if (foundFile.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)
             { // attach another subdirectory on the path
@@ -795,7 +804,11 @@ BOOL PackUniversalUncompress(HWND parent, const char* command, TPackErrorTable* 
     }
     if (mark != NULL)
         mark->FilesArrived();
-    if (!panel->MoveFiles(srcDir, targetDir, tmpDirNameBuf, archiveFileName))
+    HANDLE mover = NULL;
+    BOOL moved = panel->MoveFiles(srcDir, targetDir, tmpDirNameBuf, archiveFileName, mark != NULL && mark->IsReady() ? &mover : NULL);
+    if (mover != NULL)
+        mark->SetMover(mover);
+    if (!moved)
     {
         PackRemoveExtractTmpDir(mark, tmpDirNameBuf);
         return (*PackErrorHandlerPtr)(parent, IDS_PACKERR_MOVE);

@@ -3,6 +3,8 @@
 
 #pragma once
 
+#include <functional>
+
 //*****************************************************************************
 //
 // arcmark.h
@@ -64,6 +66,9 @@ public:
 
     void FilesArrived() { Arrived = TRUE; } // the files of the temporary folder are in the target: what is not marked is told
 
+    // feature 559: 'worker' (now owned by this object) can still move files out of the temporary folder: it stays until that has ended
+    void SetMover(HANDLE worker);
+
     // the thread removes the temporary folder once the program has ended, and the file 'listFile' (may be NULL); a small one is gone on
     // return. FALSE = the caller has to do it (also when not ready)
     BOOL RemoveTempFolder(const char* listFile);
@@ -79,7 +84,7 @@ private:
 // The folders made for the target of an unpack: when it fails or is cancelled they go, only these and only when they are empty, once the temporary
 // folder of that unpack is gone, on a thread that the main one does not wait for longer than a moment. Main thread only
 void BeginNewUnpackFolders();               // an unpack begins: what the one before it has not removed yet stays
-void AddNewUnpackFolders(const char* first, const char* last); // these were just made: 'first' and those from it down to 'last'
+std::function<void(const WCHAR*)> NewUnpackFolderMade(); // to be called for each right after it was made (the exact path), on any thread
 void RemoveNewUnpackFolders();              // it has failed
 
 // the end of the program: gives the threads that still remove a temporary folder a moment

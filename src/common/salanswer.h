@@ -69,10 +69,21 @@ public:
 
     // called on the helper thread for every folder made by SalCreateDirectory (the exact path)
     typedef std::function<void(const WCHAR*)> CFolderMade;
-    void SetFolderMade(const CFolderMade& made) { FolderMade = made; }
+    static void SetFolderMade(const CFolderMade& made)
+    {
+        if (Current != NULL)
+            Current->FolderMade = made;
+    }
     static CFolderMade GetFolderMade() { return Current != NULL ? Current->FolderMade : CFolderMade(); }
 
     void CancelCalls() { Shared->Progress.Cancel(); }
+
+    // the user has given up in another wait of the operation: no further call is waited for. Its own thread only
+    void GiveUp()
+    {
+        GivenUp = true;
+        CancelCalls();
+    }
 
     static CSalAnswering* Get() { return Current; } // of this thread; NULL = calls go directly
     static bool IsGivenUp() { return Current != NULL && Current->GivenUp; }

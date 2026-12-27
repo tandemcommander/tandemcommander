@@ -803,6 +803,7 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
 
                         CFileData* dir = (count == 0) ? f : ((indexes[0] < Dirs->Count) ? &Dirs->At(indexes[0]) : &Files->At(indexes[0] - Dirs->Count));
 
+                        CPackAnsweringHere answering(path); // feature 559: it asks and makes folders
                         if (SalSplitWindowsPath(HWindow, LoadStrU8(type == atCopy ? IDS_COPY : IDS_MOVE),
                                                 LoadStrU8(type == atCopy ? IDS_ERRORCOPY : IDS_ERRORMOVE),
                                                 count, path, secondPart, pathIsDir, backslashAtEnd || mustBePath,
@@ -1388,6 +1389,8 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
                 else
                 {
                     const char* caption;
+                    std::optional<CPackAnsweringHere> answering; // feature 559: a server that does not answer can be given up
+                    answering.emplace(srcFolder, type == atCopy || type == atMove ? path : NULL);
                     switch (type)
                     {
                     case atCopy:
@@ -1440,6 +1443,8 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
                     BOOL res2 = BuildScriptMain(script, type, auxTargetPath, mask, count, indexes,
                                                 f, NULL, &changeCaseData, countSizeMode != 0,
                                                 criteriaPtr);
+                    if (CSalAnswering::IsGivenUp())
+                        res2 = FALSE;
                     // if there's nothing to do, don't show the progress dialog
                     BOOL emptyScript = script->Count == 0 && type != atCountSize;
 
@@ -1493,6 +1498,7 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
                         }
                     }
 
+                    answering.reset();
                     if (!cancel)
                     {
                         // prepare refresh of directories that are not auto-refreshed

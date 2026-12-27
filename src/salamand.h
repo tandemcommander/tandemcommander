@@ -805,6 +805,8 @@ protected:
     BOOL CallEndStopRefresh; // EndStopRefresh needs to be called
 
 public:
+    INT_PTR Execute(); // feature 559: not shown (IDCANCEL) once the user has given up a server that does not answer
+
     // feature 015: 'unicodeWnd' TRUE makes the dialog a Unicode window
     // (DialogBoxParamW), so controls can hold characters outside the system ANSI
     // code page and the Sal*U8 (wide) helpers stop being lossy (?-substitution).

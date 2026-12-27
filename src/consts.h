@@ -2076,6 +2076,7 @@ DWORD CfgSkillLevelToMenu(BYTE cfgSkillLevel);
 #define IDT_CFGREADONLY 962       // feature 473: retry showing the "settings will not be saved" message (main window)
 #define IDT_MAILFAILED 964        // feature 544: retry showing a failure of the mail app (main window)
 #define IDT_MAILDRAFTS 965        // feature 544: delete the old message files of Files > Email (main window)
+#define IDT_LEAVEWORKER 966       // feature 559: a cancelled operation whose worker does not end (progress dialog)
 #define IDT_VIEWERCLOSEPENDING 963 // feature 515: a pending close of the internal viewer ends its own boxes and menus (viewer)
 
 // Feature 428: the key the configuration root (SALAMANDER_ROOT_REG, SalamanderConfigurationRoots)

@@ -131,8 +131,13 @@ void CFilesWindow::Convert()
 
                     HCURSOR oldCur = SetCursor(LoadCursor(NULL, IDC_WAIT));
 
-                    BOOL res = BuildScriptMain(script, convertDlg.SubDirs ? atRecursiveConvert : atConvert,
-                                               NULL, NULL, count, indexes, f, NULL, NULL, FALSE, &filter);
+                    BOOL res;
+                    {
+                        CPackAnsweringHere answering(GetPath(), NULL); // feature 559
+                        res = BuildScriptMain(script, convertDlg.SubDirs ? atRecursiveConvert : atConvert,
+                                              NULL, NULL, count, indexes, f, NULL, NULL, FALSE, &filter) &&
+                              !CSalAnswering::IsGivenUp();
+                    }
                     if (script->Count == 0)
                         res = FALSE;
                     // reordered to allow the main window to activate (must not be disabled), otherwise it switches to another app
@@ -586,8 +591,13 @@ void CFilesWindow::ChangeAttr(BOOL setCompress, BOOL compressed, BOOL setEncrypt
                     }
 
                     script->ClearReadonlyMask = 0xFFFFFFFF;
-                    BOOL res = BuildScriptMain(script, atChangeAttrs, NULL, NULL, count,
-                                               indexes, f, &attrsData, NULL, FALSE, NULL);
+                    BOOL res;
+                    {
+                        CPackAnsweringHere answering(GetPath(), NULL); // feature 559
+                        res = BuildScriptMain(script, atChangeAttrs, NULL, NULL, count,
+                                              indexes, f, &attrsData, NULL, FALSE, NULL) &&
+                              !CSalAnswering::IsGivenUp();
+                    }
                     if (script->Count == 0)
                         res = FALSE;
                     // reordered to allow the main window to activate (must not be disabled), otherwise it switches to another app

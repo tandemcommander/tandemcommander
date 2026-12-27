@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include "salanswer.h" // feature 559
+
 // ****************************************************************************
 // Constants
 //
@@ -710,6 +712,33 @@ public:
 // 'mark' (feature 557, may be NULL) gives what the program writes the mark of the archive while the wait window is shown
 EPackRunResult PackRunArchiver(HWND parent, const char* cmdLine, const char* currentDir,
                                CPackOutput* output, DWORD* exitCode, class CArchiveMarkRun* mark = NULL);
+
+void PackAnswerThread(void (*body)(void*), void* param); // feature 559: for CSalAnswering, runs the body of its thread
+BOOL IsPathOnServer(const char* path);
+
+// feature 559: while it exists, the calls of this thread to a disk or a server that take longer than a moment are waited for with a window that has
+// Cancel (src/common/salanswer.h); 'path' is shown in it
+class CPackAnswering
+{
+public:
+    CPackAnswering(const char* path);
+
+private:
+    CSalHeapString Path;
+    CSalAnswering Answering;
+};
+
+// the same for a function that anybody calls: nothing when the calls go through a scope already or this is not the main thread. With 'other' it is for
+// many calls: only when 'path' or 'other' (NULL = none) is on a server
+class CPackAnsweringHere
+{
+public:
+    CPackAnsweringHere(const char* path);
+    CPackAnsweringHere(const char* path, const char* other);
+
+private:
+    std::optional<CPackAnswering> Answering;
+};
 
 // reports a non-zero exit code through the error table (or as a plain number)
 // and returns the error handler's result

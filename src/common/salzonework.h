@@ -1005,12 +1005,16 @@ public:
         return empty;
     }
 
-    // removes them, those made last first; one that stays keeps those above it. Nothing is added meanwhile
+    // removes them, those made last first; one that stays keeps those above it
     void Remove(const CSalZoneProgress& progress)
     {
-        for (size_t i = Folders.size(); i > 0; i--)
+        std::vector<CSalZoneItem> folders;
+        AcquireSRWLockExclusive(&Lock);
+        folders.swap(Folders);
+        ReleaseSRWLockExclusive(&Lock);
+        for (size_t i = folders.size(); i > 0; i--)
         {
-            for (int tries = 5; !RemoveOne(Folders[i - 1]); tries--)
+            for (int tries = 5; !RemoveOne(folders[i - 1]); tries--)
             {
                 if (tries == 0 || progress.IsCancelled())
                     return;
