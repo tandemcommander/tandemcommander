@@ -469,6 +469,7 @@ void WaitForArchiveMarkRuns()
 {
     // a temporary folder of an unpack that was cancelled is in the user's folder: its removal is not cut short while it goes on; 5 seconds without a
     // step are a server that does not answer
+    InterlockedExchange(&CSalZoneRun::NoMoreTries, 1); // what somebody else holds stays
     LONG steps = CSalZoneProgress::GetAllSteps();
     for (int i = 0; i < 50 && ReadAcquire(&MarkThreads) > 0; i++)
     {

@@ -44,3 +44,18 @@ The artifacts of the plan (`plan.md`, `research.md`, `data-model.md`, `tasks.md`
    `ReadDirectoryChangesExW`, which the program always calls first, it works in every run. The cause is not known. Its effect would be "lost", that is
    the search by time. The round of the tests without numbers leaves the network out; the round before it has no numbers over the network anyway.
 5. The helper `agy` gave no answer the first time (it asked for a command it may not run).
+6. `agy` a second time: 14 minutes without an answer. Nothing of it was used.
+7. The new probe, row HELD-tp-run: when another program held files of the temporary folder while it was removed, the emptied folder stayed for good
+   after they were let go. `RemoveTemp` tries again now while something stays: after 0.1 s, then with growing pauses up to 5 s, 5 minutes in all,
+   and only while the folder has the same number; the end of the program stops it. Test `TestZoneHeld558`; the row: folder stayed 90 s -> gone in 2 s.
+8. Reading the code for it: the thread that ends the calls of a worker could end the next call of the same thread, already in the removal of the
+   temporary folder (a window of microseconds; the effect would be an item that stays). The worker now waits until such a call is over
+   before it goes on.
+9. The rows `*-cwd-run` first ran a script in a working folder on a server; `cmd.exe` cannot do that and goes to the folder of Windows. The script
+   names the folder now. (Nothing was written there: the user may not.)
+
+## Translations
+
+One changed text (`IDS_PACK_MARKNOTE`), written by hand for all 11 languages (pins, with the words for "target folder" each language file uses), `.origin`
+set to `english_fallback`; dry run 1 gap of about 155 characters a language, 1,705 characters sent to DeepL, no validation failure, only this row
+changed in every `.slt`, no control laid out anew; `slt --verify` byte-exact.

@@ -12,8 +12,8 @@
                       PASS = no temporary folder or unpacker stays, the user's own file is untouched, files without a mark only with a
                       message, and another unpack started at once works
       HELD-<r>-<w>    N; three files do not open (another program holds an oplock and never answers, as a server that stopped answering). <w>:
-                      run = Cancel while the unpacker still runs, mark = after it ended, end = no Cancel, the files are let go after 4 s: all marked.
-                      PASS = Cancel ends the wait within 3 s, another unpack works meanwhile, and when the files are let go the temporary folder goes
+                      run = Cancel while the unpacker still runs (cwd: what it wrote stays and gets the mark, Cancel is pressed again), mark = after it ended, end = no Cancel, the files are let go after 4 s: all marked.
+                      PASS = Cancel ends the wait within 5 s (the program gives a call that cannot be ended 3 s), another unpack works meanwhile, and when the files are let go the temporary folder goes
       QUIT-<r>        N; Cancel while the unpacker runs and the program closed at once: it ends, no temporary folder stays
       QUITHELD        the same with a file held for good: the program ends in 2 minutes at most
       TGT-<k>-<L>     the script changes the target folder itself. <k>: ren = unpacks, then gives it another name; swap = gives it another name, makes
@@ -55,7 +55,7 @@ function Add-Unpackers558 {
     [IO.File]::WriteAllText("$Root\t_away.cmd", $w + $set + $x + "move `"%T%`" `"%~3\taken`" >nul`r`nif errorlevel 1 exit /b 6`r`n")
     [IO.File]::WriteAllText("$Root\else.cmd", $w + "$Tar -xf %1`r`ncopy /y `"$Root\src\few\one.txt`" `"%~dp1beside.txt`" >nul`r`ncopy /y `"$Root\src\few\one.txt`" `"%~2\named.txt`" >nul`r`ncopy /y `"$Root\src\few\one.txt`" J\through.txt >nul`r`n")
     $list = @(@('cwd', $Tar, '-xf "$(ArchiveFullName)"'), @('tp', $Tar, '-xf "$(ArchiveFullName)" -C "$(TargetPath)"'),
-        @('slowcwd', $Cmd, ('/c ' + $Root + '\slow.cmd "$(ArchiveFullName)" .')), @('slowtp', $Cmd, ('/c ' + $Root + '\slow.cmd "$(ArchiveFullName)" "$(TargetPath)"')), @('else', $Cmd, ('/c ' + $Root + '\else.cmd "$(ArchiveFullName)" "' + $Root + '\named"')))
+        @('slowcwd', $Cmd, ('/c ' + $Root + '\slow.cmd "$(ArchiveFullName)" "' + $NO.Replace('$', '$$') + '\slowcwd"')), @('slowtp', $Cmd, ('/c ' + $Root + '\slow.cmd "$(ArchiveFullName)" "$(TargetPath)"')), @('else', $Cmd, ('/c ' + $Root + '\else.cmd "$(ArchiveFullName)" "' + $Root + '\named"')))
     foreach ($q in 'ren', 'swap', 'both', 'away') { foreach ($l in 'L', 'N') { $b = $(if ($l -eq 'N') { $NO.Replace('$', '$$') } else { $O }); $list += , @("$q$l", $Cmd, ('/c ' + $Root + "\t_$q.cmd `"`$(ArchiveFullName)`" `"$b\tgt_$q$l\t`" `"$b\tgt_$q$l\dest`"")) } }
     foreach ($c in $list) {
         $i = 1; while (Test-Path "$k\$i") { $i++ }; [void](New-Item "$k\$i"); $v = "$k\$i"
@@ -126,19 +126,19 @@ try {
         foreach ($w in 'run', 'mark', 'end') {
             $c = "HELD-$r-$w"
             Try-Row2 $c {
-                $d = Case-Dir $c "$Root\many.tar" 'cwd' $Mark; $p = "$O\$c"; NewDir $p; Begin-Unpack $id $d "$NO\$c" "T557 $(if ($w -eq 'run') { "slow$r" } else { $r }) .*"
+                $d = Case-Dir $c "$Root\many.tar" 'cwd' $Mark; $q = $(if ($r -eq 'cwd' -and $w -eq 'run') { 'slowcwd' } else { $c }); $p = "$O\$q"; NewDir $p; Begin-Unpack $id $d "$NO\$q" "T557 $(if ($w -eq 'run') { "slow$r" } else { $r }) .*"
                 $h = Hold-Files $p 3; [void][P557]::WaitFiles($p, $Files, 90000); Wait-Unpacker; $hit = '-'
                 if ($w -eq 'end') { Start-Sleep -Milliseconds 4000; Free-Files; $m = End-Unpack $id 120; $g = $script:Gap; $n = [P557]::Count($p, $Mark); $k = Temps $p; Row $c 'RUN' (V ($h -and ($n[0] -eq $Files) -and ($n[1] -eq $Files) -and -not $k -and -not $m -and ($g -le 500))) "held $h; files $($n[0]), marked $($n[1]); gap $g ms; whole $($script:Ms) ms; messages: $(Say $m)"; Drop $p; return }
-                Start-Sleep -Milliseconds 6000; $hit = Try-Cancel; $sw = [Diagnostics.Stopwatch]::StartNew(); $m = End-Unpack $id 90; $e = $sw.ElapsedMilliseconds - 600; $g = $script:Gap; $s2 = Second $c 'N'
+                Start-Sleep -Milliseconds 6000; $hit = Try-Cancel; if ($q -eq 'slowcwd') { Start-Sleep -Milliseconds 2500; $hit = $hit -and (Try-Cancel) }; $sw = [Diagnostics.Stopwatch]::StartNew(); $m = End-Unpack $id 90; $e = $sw.ElapsedMilliseconds - 600; $g = $script:Gap; $s2 = Second $c 'N'
                 Free-Files; $gone = Wait-Temps $p 90; $k = Temps $p; $n = [P557]::Count($p, $Mark); $un = $n[0] - $n[1]
-                Row $c 'RUN' (V ($h -and $hit -and ($e -lt 3000) -and ($g -le 500) -and $s2 -and -not $k -and ($m -or ($un -eq 0)))) "held $h; Cancel pressed $hit; ended $e ms after it; gap $g ms; another unpack $s2; let go: temporary folders $k after $gone ms; files $($n[0]), without the mark $un; messages: $(Say $m)"; Drop $p
+                Row $c 'RUN' (V ($h -and $hit -and ($e -lt 5000) -and ($g -le 500) -and $s2 -and -not $k -and ($m -or ($un -eq 0)))) "held $h; Cancel pressed $hit; ended $e ms after it; gap $g ms; another unpack $s2; let go: temporary folders $k after $gone ms; files $($n[0]), without the mark $un; messages: $(Say $m)"; Drop $p
             }
         }
     }
     foreach ($q in @(@('QUIT-cwd', 'slowcwd', 0), @('QUIT-tp', 'slowtp', 0), @('QUITHELD', 'slowtp', 1))) {
         $c = $q[0]
         Try-Row2 $c {
-            $d = Case-Dir $c "$Root\many.tar" 'cwd' $Mark; $p = "$O\$c"; NewDir $p; Begin-Unpack $id $d "$NO\$c" "T557 $($q[1]) .*"; $h = '-'; if ($q[2]) { $h = Hold-Files $p 1 }
+            $d = Case-Dir $c "$Root\many.tar" 'cwd' $Mark; $f = $(if ($q[1] -eq 'slowcwd') { 'slowcwd' } else { $c }); $p = "$O\$f"; NewDir $p; Begin-Unpack $id $d "$NO\$f" "T557 $($q[1]) .*"; $h = '-'; if ($q[2]) { $h = Hold-Files $p 1 }
             [void][P557]::WaitFiles($p, $Files, 90000); Wait-Unpacker; $hit = Try-Cancel; $sw = [Diagnostics.Stopwatch]::StartNew(); $m = End-Unpack $id 60; $main = Get-Main $id; $told = ''
             [void][Drv098f]::PostMessageW($main, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero)
             while ((Test-Alive $id) -and $sw.Elapsed.TotalSeconds -lt 150) { foreach ($h2 in @(Get-Tops $id | Where-Object { [Drv098f]::Cls($_) -eq '#32770' })) { $told += (FullText $h2); $b = Buttons $h2 | Select-Object -First 1; if ($b) { Click $b } }; Start-Sleep -Milliseconds 50 }
@@ -154,7 +154,7 @@ try {
                 $p = "$O\tgt_$q$loc"; Drop $p; NewDir "$p\t"; NewDir "$p\dest"; WriteFile "$p\t\0mine.txt" 'MINE'; $d = Case-Dir $c "$Root\few.tar" 'cwd' $Mark
                 Begin-Unpack $id $d $(if ($loc -eq 'N') { "$NO\tgt_$q$loc\t" } else { "$p\t" }) "T557 $q$loc .*"; $m = End-Unpack $id 60
                 $n = [P557]::Count($p, $Mark); $mf = @([IO.Directory]::GetFiles($p, '0mine.txt', [IO.SearchOption]::AllDirectories)); $mine = ($mf.Count -eq 1) -and ($null -eq [P557]::Mark($mf[0])); $all = $(if ($q -eq 'both') { 6 } else { 3 })
-                Row $c 'RUN' (V (($n[0] -eq $all + 1) -and (($n[1] -eq $all) -or $m) -and ($m -notmatch 'returned an error') -and $mine -and ($script:Gap -le 500))) "unpacked $($n[0] - 1) of $all, marked $($n[1]); own file without a mark $mine; gap $($script:Gap) ms; messages: $(Say $m)"; Drop $p
+                Row $c 'RUN' (V (($n[0] -eq $all + 1) -and (($n[1] -eq $all) -or ($m -match 'could not be marked')) -and ($m -notmatch 'returned an error') -and $mine -and ($script:Gap -le 500))) "unpacked $($n[0] - 1) of $all, marked $($n[1]); own file without a mark $mine; gap $($script:Gap) ms; messages: $(Say $m)"; Drop $p
             }
         }
     }

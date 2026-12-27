@@ -359,6 +359,45 @@ static void TestZoneTarget558(bool net)
     }
 }
 
+// another program holds a file of the temporary folder when it is to go: it goes once the file is let go, and the end of the program does not wait
+static void TestZoneHeld558(bool net)
+{
+    CZoneTest558 t;
+    if (!t.Make(L"saltests558h_", net))
+        return;
+    t.Folder(L"\\out");
+    for (int end = 0; end < 2; end++)
+    {
+        CSalZoneRun run;
+        t.Set(run, L"\\out");
+        run.Prepare();
+        const std::wstring temp = run.TempFolder.substr(t.Dir.size());
+        t.Folder((temp + L"\\sub").c_str());
+        CHECK(t.Put(temp + L"\\1.txt") && t.Put(temp + L"\\sub\\2.txt"));
+        HANDLE held = CreateFileW((run.TempFolder + L"\\sub\\2.txt").c_str(), GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, 0, NULL);
+        CHECK(held != INVALID_HANDLE_VALUE);
+        run.Finish(false);
+        std::thread remover([&]
+                            { run.RemoveTemp(); });
+        Sleep(700);
+        CHECK(!t.Is(temp + L"\\1.txt") && t.Is(temp + L"\\sub\\2.txt"));
+        if (end == 1)
+        {
+            InterlockedExchange(&CSalZoneRun::NoMoreTries, 1);
+            const ULONGLONG start = GetTickCount64();
+            remover.join();
+            CHECK(GetTickCount64() - start < 2000 && t.Is(temp));
+            InterlockedExchange(&CSalZoneRun::NoMoreTries, 0);
+        }
+        CloseHandle(held);
+        if (end == 0)
+            remover.join();
+        else
+            run.RemoveTemp();
+        CHECK(!t.Is(temp));
+    }
+}
+
 // the target or a folder above it is renamed, moved, deleted or replaced by the command: nothing stops it, and all its files are found or it is said
 static void TestZoneReplaced558(bool net)
 {
@@ -647,6 +686,8 @@ static void TestZoneRuns558()
     }
     CSalZoneWatch::NoNumbers = CSalZoneRun::NoWatch = false;
     TestZoneCancel558();
+    TestZoneHeld558(false);
+    TestZoneHeld558(true);
     CHECK(SalZonePlainPath(L"\\\\?\\UNC\\s\\h\\x") == L"\\\\s\\h\\x" && SalZonePlainPath(L"\\\\?\\D:\\x") == L"D:\\x");
     CHECK(SalZoneIsBelow(L"\\\\?\\D:\\A\\b", L"\\\\?\\d:\\a\\") && SalZoneIsBelow(L"\\\\?\\D:\\a", L"\\\\?\\d:\\a\\") && !SalZoneIsBelow(L"\\\\?\\D:\\ab", L"\\\\?\\d:\\a\\") && !SalZoneIsBelow(L"\\\\?\\D:\\", L"\\\\?\\d:\\a\\"));
 }

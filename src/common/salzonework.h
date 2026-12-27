@@ -130,9 +130,10 @@ private:
     {
         HANDLE Thread;
         volatile LONG Stopping; // a thread ends its calls
-        volatile LONG Gone;     // it has no more of them
+        volatile LONG Calling;  // it is just doing so
+        volatile LONG Gone;     // the worker has no more of them
 
-        CWorker(HANDLE thread) : Thread(thread), Stopping(0), Gone(0) {}
+        CWorker(HANDLE thread) : Thread(thread), Stopping(0), Calling(0), Gone(0) {}
         ~CWorker() { CloseHandle(Thread); }
         CWorker(const CWorker&) = delete;
         CWorker& operator=(const CWorker&) = delete;
@@ -144,7 +145,10 @@ private:
         std::unique_ptr<std::shared_ptr<CWorker>> worker((std::shared_ptr<CWorker>*)param);
         while (!ReadAcquire(&(*worker)->Gone))
         {
-            CancelSynchronousIo((*worker)->Thread);
+            InterlockedExchange(&(*worker)->Calling, 1);
+            if (InterlockedCompareExchange(&(*worker)->Gone, 0, 0) == 0)
+                CancelSynchronousIo((*worker)->Thread);
+            InterlockedExchange(&(*worker)->Calling, 0);
             Sleep(20); // it can be just before such a call
         }
         return 0;
@@ -185,6 +189,8 @@ public:
             if (!Worker)
                 return;
             InterlockedExchange(&Worker->Gone, 1);
+            while (ReadAcquire(&Worker->Calling)) // else it would end a call of what this thread does next
+                Sleep(1);
             AcquireSRWLockExclusive(&Progress.Lock);
             Progress.Workers.erase(std::remove(Progress.Workers.begin(), Progress.Workers.end(), Worker), Progress.Workers.end());
             ReleaseSRWLockExclusive(&Progress.Lock);
