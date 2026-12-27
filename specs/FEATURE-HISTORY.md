@@ -38,7 +38,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | Plug-in interface 107/108/109/110/111/112/113, closing for an update (Restart Manager) | 080, 088, 118, 121, 245, 428, 432, 449, 527, 528, 548 |
 | Git Client plug-in (window, Git engine, operations, Undo, LFS, progress window, New Tab page, sidebar, repository lock, tab order and drag) | 449, 451, 452, 455, 457, 458, 459, 460, 461, 462, 463, 466, 483, 503, 504, 507, 508, 510, 545 |
 | WebView2 viewers (Markdown, Code) | 081, 085, 262, 314, 408, 424, 430, 450, 497 |
-| Privacy and security | 083, 085, 086, 090, 123, 420, 421, 422, 467, 473, 495, 533, 534, 543, 554, 555 |
+| Privacy and security | 083, 085, 086, 090, 123, 420, 421, 422, 467, 473, 495, 533, 534, 543, 554, 555, 557 |
 | FTP / SFTP | 051, 056, 085, 090, 094, 099, 116, 121, 258, 269, 277, 279, 288, 303, 323, 341, 345, 347, 348, 384, 385, 410, 476, 477, 487, 529, 531, 532, 538, 541, 550 (dark wait windows) |
 | PictView | 105, 111, 120, 267, 427, 440, 485, 511, 537, 545 |
 | Undelete | 114, 115, 148, 324, 489, 491, 506 |
@@ -10363,3 +10363,11 @@ a few early ones are out of sequence).
   the program used, so entries are followed by their file number; a mark with a control character is read as "local" by Windows; `ReadDirectoryChangesExW` is not in the headers the core is compiled
   with - `saltests` compiled, the core did not. Limits: such a program decides itself about existing files, as in 0.7.0; a file another program writes there meanwhile is marked too.
   From backlog item `custom-unpacker-with-a-bare-archive-name-unpacks-nothing`. Probe `motw554_probe.ps1` with 130 new rows 163 of 163, six older probes without a FAIL; five reviews, a MUST in the first three.
+- 557-mark-without-freeze: while the files of an external unpacker got the Mark of the Web, the window did not answer (8,000 files: 9 to 11 s, on a network folder 30 to 64 s), and some files got no mark, silently - now a
+  worker thread (`CArchiveMarkRun`, `src/arcmark.*`) lives from before the program starts to the end of the marking, the wait window answers, says what goes on and has Cancel, also when a server is silent; one
+  message per unpack tells how many files have no mark. The mark also reaches the archive's folder, folders and files the command names, links in the target, and what is moved out of them on the same disk. Header-only
+  rules: `salzonework.h` (progress, threads, walk, removal), `salzonewatch.h` (one watch of a disk at its root), `salcmdpaths.h` (what a command names), `salzonerun.h` (one run). Traps: a command line must be read the way the
+  program gets it (quotes anywhere, `cmd /c`, PowerShell) - every exception for a spelling was followed by the next one until `SalCommandNames` did that; Windows takes a dot at the end of a name away, 7-Zip keeps it; ReFS and servers tell a
+  rename by halves; a named folder can be renamed before the program ends; a temporary folder is removed only through handles checked to be in it; the end of the program waits as long as that removal goes on.
+  Limits: fix-log, *What stays open*. From backlog item `window-freezes-while-unpacked-files-get-the-mark` (taken over from the stopped run 556). Probe `mark557_probe.ps1` 35 rows without a FAIL, longest time
+  without an answer 64.4 s -> 42 ms, marking on a network folder 22.3 -> 10.9 s; `mark557_sbx.ps1` (ReFS, exFAT; only in Windows Sandbox) 23 of 23; ten reviews in 556 and four in 557, the last without a MUST.

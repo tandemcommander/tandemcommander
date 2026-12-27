@@ -1,0 +1,33 @@
+05:44:37 sandbox d659a0d6-d917-474d-a326-560f26e106fc started
+05:45:02 user session ready; preparing the test folder
+05:45:11 Proces byl ukončen s kódem: 0
+05:47:26 after PASS MOUNTED: base \\?\C:\mnt\ | put 1, command 0, marked 1 1, failed 0 (0 ), lost 0, elsewhere 0, finish 0 ms, shown \\?\C:\mnt\t\out\q
+05:47:26 after PASS HIDDEN-ROOT: base \\?\C:\mnt\t\out\ | put 1, command 0, marked 1 1, failed 0 (0 ), lost 0, elsewhere 0, finish 0 ms, shown \\?\C:\mnt\t\out\q
+05:47:26 after PASS SALTESTS on ReFS: saltests: 14494 checks, 0 failed
+05:47:26 after - mark557_probe after: C:\TC_after\tandemcommander.exe, 1000 files
+05:47:26 after - fixture 1 s
+05:47:26 after PASS GAP-cwd-L: files 1000, marked 1000; longest time without an answer 2 ms; whole 360 ms; messages: none; shown: Spou\u0161t\u011Bn\u00ED extern\u00EDho programu, \u010Dekejte pros\u00EDm...\u000A\u000ARozbalen\u00E9 soubory budou ozna\u010Deny jako soubory z jin\u00E9ho po\u010D\u00EDta\u010De. Ozna\u010Deny mohou b\u00FDt i soubory, kter\u00E9 mezit\u00EDm do stejn\u00FDch adres\u00E1\u0159\u016F ulo\u017E\u00ED jin\u00E9 programy.
+05:47:26 after PASS GAP-tp-L: files 1000, marked 1000; longest time without an answer 3 ms; whole 372 ms; messages: none; shown: Spou\u0161t\u011Bn\u00ED extern\u00EDho programu, \u010Dekejte pros\u00EDm...\u000A\u000ARozbalen\u00E9 soubory budou ozna\u010Deny jako soubory z jin\u00E9ho po\u010D\u00EDta\u010De. Ozna\u010Deny mohou b\u00FDt i soubory, kter\u00E9 mezit\u00EDm do stejn\u00FDch adres\u00E1\u0159\u016F ulo\u017E\u00ED jin\u00E9 programy.
+05:47:26 after PASS GAP-7z-L: files 1000, marked 1000; longest time without an answer 16 ms; whole 525 ms; messages: none; shown: P\u0159esouv\u00E1n\u00ED / Spou\u0161t\u011Bn\u00ED extern\u00EDho programu, \u010Dekejte pros\u00EDm...\u000A\u000ARozbalen\u00E9 soubory budou ozna\u010Deny jako soubory z jin\u00E9ho po\u010D\u00EDta\u010De. Ozna\u010Deny mohou b\u00FDt i soubory, kter\u00E9 mezit\u00EDm do stejn\u00FDch adres\u00E1\u0159\u016F ulo\u017E\u00ED jin\u00E9 programy.
+05:47:26 after PASS GAP-zip-L: files 1000, marked 1000; longest time without an answer 5 ms; whole 479 ms; messages: none; shown: Extrahov\u00E1n\u00ED ZIP archivu - a.zip
+05:47:26 after PASS PLAIN-cwd: files 1000, with any mark 0; whole 249 ms; messages: none; shown: Spou\u0161t\u011Bn\u00ED extern\u00EDho programu, \u010Dekejte pros\u00EDm...
+05:47:26 after PASS JUNC: marked 3 of 3; the junction stayed True; messages: none
+05:47:26 after PASS CASE: files 3, marked 3; the folder is now 'pkg'; messages: none
+05:47:26 after PASS EXFAT-cwd: files 3; messages: none
+05:47:26 after PASS EXFAT-tp: files 3; messages: none
+05:47:26 after PASS EXFAT-zip: files 3; messages: none
+05:47:26 after PASS ARCPATH: files 3, marked 3 of 3; messages: none
+05:47:26 after PASS FIXED: files 3, marked 3 of 3; messages: none; the second try, the first one: [Static id=2477] Extern\u00ED program "C:\Windows\System32\tar.exe" vr\u00E1til chybu: K\u00F3d dokon\u010Den\u00ED 1. | [Button id=1] OK
+05:47:26 after PASS FIXEDBAT: files 3, marked 0 of 3; messages: none
+05:47:26 after - FIXEDNET   RUN    NOT DRIVEN  no network path to the test folder
+05:47:26 after PASS DENY-cwd: files 3, marked 0; messages 1: [Static id=2477] N\u011Bkter\u00E9 soubory se nepoda\u0159ilo ozna\u010Dit jako soubory z jin\u00E9ho po\u010D\u00EDta\u010De. Windows je budou otev\u00EDrat bez varov\u00E1n\u00ED. Po\u010Det soubor\u016F: 3 Prvn\u00ED z nich: R:\t\tc557p\o\DENY-cwd\Pkg\in\three.txt D\u016Fvod: (5) P\u0159\u00EDstup byl odep\u0159en.  | [Button id=1] OK
+05:47:26 after PASS DENY-tp: files 3, marked 0; messages 1: [Static id=2477] N\u011Bkter\u00E9 soubory se nepoda\u0159ilo ozna\u010Dit jako soubory z jin\u00E9ho po\u010D\u00EDta\u010De. Windows je budou otev\u00EDrat bez varov\u00E1n\u00ED. Po\u010Det soubor\u016F: 3 Prvn\u00ED z nich: Pkg\in\three.txt D\u016Fvod: (5) P\u0159\u00EDstup byl odep\u0159en.  | [Button id=1] OK
+05:47:26 after PASS DENY-7z: files 3, marked 0; messages 1: [Static id=2477] N\u011Bkter\u00E9 soubory se nepoda\u0159ilo ozna\u010Dit jako soubory z jin\u00E9ho po\u010D\u00EDta\u010De. Windows je budou otev\u00EDrat bez varov\u00E1n\u00ED. Po\u010Det soubor\u016F: 3 Prvn\u00ED z nich: Pkg\in\three.txt D\u016Fvod: (5) P\u0159\u00EDstup byl odep\u0159en.  | [Button id=1] OK
+05:47:26 after PASS DENY-zip: files 3, marked 0; messages 1: [Static id=2477] N\u011Bkter\u00E9 soubory se nepoda\u0159ilo ozna\u010Dit jako soubory z jin\u00E9ho po\u010D\u00EDta\u010De. Windows je budou otev\u00EDrat bez varov\u00E1n\u00ED. Po\u010Det soubor\u016F: 3 Prvn\u00ED z nich: R:\t\tc557p\o\DENY-zip\one.txt D\u016Fvod: (5) P\u0159\u00EDstup byl odep\u0159en.  | [Button id=1] OK
+05:47:26 after PASS TIMES: stored folder times 2 of 2 (local); the program could not be started (time kept/entries/message): with the mark False/0/True, without False/0/True; messages: none
+05:47:26 after PASS GROUP: entries 5, with the usual group 5
+05:47:26 after PASS LIFE: exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+05:47:26 after - Registry: key did not exist before - deleted
+05:47:26 after - Rows: PASS 20, FAIL 0; 74 s; fixture removed: True; registry restored+identical: True
+05:47:30 sandbox stopped
+05:47:30 FAIL rows: 0

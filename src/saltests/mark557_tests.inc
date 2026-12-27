@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Pavel Stupka
+﻿// SPDX-FileCopyrightText: 2026 Pavel Stupka
 // SPDX-License-Identifier: GPL-2.0-or-later
 //
 // mark557_tests.inc - feature 557 (files of external unpackers get the Mark of the Web away from the main thread and wherever the
@@ -604,8 +604,8 @@ static void TestZonePlaces557()
         ULONGLONG start = GetTickCount64();
         run.Prepare();
         ULONGLONG took = GetTickCount64() - start;
-        CHECK(took < 5000);
-        if (took >= 5000)
+        CHECK(took < 30000); // 1 to 2 s alone; on a busy machine several times that
+        if (took >= 30000)
             printf("TestZonePlaces557: a command of '%ls' was read in %u ms\n", part, (unsigned)took);
     }
     CSalZoneProgress p;

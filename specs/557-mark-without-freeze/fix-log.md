@@ -19,18 +19,18 @@ limitation is not a repair"; the session that wrote it down corrected during thi
 
 | Row | before | after |
 |---|---|---|
-| cwd (command without `$(TargetPath)`), local: longest time the window does not answer / whole | 11,483 ms / 14.9 s | see *Measured after* |
-| tp (with it), local | 8,921 ms | |
-| 7z (predefined archiver), local | 8,898 ms | |
-| cwd, network | 64,439 ms / 89.2 s | |
-| tp, network | 32,440 ms / 53.5 s | |
-| 7z, network | 29,710 ms / 75.1 s | |
-| zip (plug-in), local / network, 1,000 files | 22 / 22 ms; 1.9 / 8.0 s | |
-| four files another program wrote meanwhile | marked, nothing said | |
-| through a junction of the target | 1 of 3 marked | |
-| to a folder the command / its batch file names | 0 of 3 | |
-| files that deny writing a stream | 0 marked, no message | |
-| Cancel, a file that does not open | not possible | |
+| cwd (command without `$(TargetPath)`), local: longest time the window does not answer / whole | 11,483 ms / 14.9 s | 6 ms / 7.0 s |
+| tp (with it), local | 8,921 ms | 14 ms / 6.9 s |
+| 7z (predefined archiver), local | 8,898 ms | 18 ms / 9.2 s |
+| cwd, network | 64,439 ms / 89.2 s | 7 ms / 39.9 s |
+| tp, network | 32,440 ms / 53.5 s | 18 ms / 35.2 s |
+| 7z, network | 29,710 ms / 75.1 s | 14 ms / 62.7 s |
+| zip (plug-in), local / network, 1,000 files | 22 / 22 ms; 1.9 / 8.0 s | with 8,000 files: 36 / 42 ms; 13.9 / 68.0 s |
+| four files another program wrote meanwhile | marked, nothing said | marked, the wait window says it |
+| through a junction of the target | 1 of 3 marked | 3 of 3 |
+| to a folder the command / its batch file names | 0 of 3 | named by the command 3 of 3; known only to the batch file 0 of 3 (stated) |
+| files that deny writing a stream | 0 marked, no message | one message with the number |
+| Cancel, a file that does not open | not possible | ends 0.6 s / 0.4 s after it, one message with the number |
 
 ## The design
 
@@ -328,6 +328,8 @@ that comes to a name above a place did not fail at first and showed a fault: the
 - How a command line is written that neither reading of it knows (review 2 of 557 below): a path put together by a variable of the command itself, by `for`, by a script.
 - When the program is closed right after an unpack was cancelled, it ends only when the temporary folder is gone, however long that takes; only when the server does not answer for 5 seconds it ends
   before, and what is left there (`PACK*.tmp`, without marks) stays. The same when Windows ends the program.
+- A command of very many different paths without quotes takes long to read before the unpacker starts (4,000 characters of `/c/a0 /c/a1 ...` 14.5 s: every path is looked for on the disk with its shorter forms). The
+  window answers and Cancel ends it.
 - Where only the time can tell (the watch lost changes, a folder was moved, a link of the target): a file made by a copying program that keeps the time of its source and is older than
   the start (`copy`, `xcopy`, `robocopy`) is not found. While the watch tells, it is.
 - What is written through a link of the target and then moved out of the folder the link leads to.
@@ -452,3 +454,37 @@ The harness of the second reviewer with the cases of both (227 cases, each in up
 
 The 554 probe was first run by this session without its parameter `-Long`, so that six rows were missing; they were run afterwards on the repaired code: LONG-7zext, -cwd, -7zv250, -7zv258, -7zvf, -7zvs PASS.
 PERF-zip: 2,442 ms without and 4,511 ms with the mark (1.03 ms per file, FAIL, limit 1) while a Release build, the whole saltests and the reviewer ran; 1,779 and 3,473 ms (0.85 ms, PASS) with nothing else running.
+
+### Review 4 (independent, on ae9d8d5e6): accepted, 0 MUST
+
+| Finding | Severity | What was done |
+|---|---|---|
+| S1 the time limit of a test (5 s for the longest commands) fails on a busy machine | 2 | 30 s |
+| S2 the last commit took the BOM from five source files (a script of this session) | 1 | put back, in three files of `probe/` too |
+| N1 a command of very many different paths is slow to read | 1 | *What stays open* |
+| N2 *Measured after* missing | 1 | below |
+| N3 the program lives on without a window while the temporary folder goes | 1 | stated under *What stays open*; a new copy of the program starts meanwhile |
+
+No code of the program changed after it: only the BOM, the limit of the test and the documents.
+
+### Measured after
+
+Debug x64 of the final code, hidden desktop, nothing else running; `probe/result_after.txt`, 35 rows, 0 FAIL. The longest time without an answer with 8,000 files: 36 ms local, 42 ms network (before 11.5 s and 64.4 s).
+The rows of the table above are filled from it.
+
+The marking alone, the function of 555 against the one of 557, 8,000 files in 8 folders over `\\localhost`, three times each in turn: 22.1, 22.5, 22.4 s before, 11.0, 10.8, 11.0 s after (49 %). A command without
+`$(TargetPath)` was marked twice before: the 64.4 s of the window are now about 15 s of marking beside the unpacking.
+
+| Check | Result |
+|---|---|
+| `check_encoding.py --strict` and the other source checks | 0 findings |
+| `build.cmd full` Debug, `build.cmd full release` (own folder) | succeeded |
+| `translator.vcxproj` Release Win32 from scratch | succeeded |
+| `saltests`, whole | 793,561 checks, 0 failed |
+| `test_translate_fit.py`; `translate.slt --verify` | 46 tests OK; byte-exact; dry run 0 gaps in 11 languages |
+| Windows Sandbox, ReFS and exFAT (`probe/result_sandbox.txt`) | 23 PASS, 0 FAIL; FIXEDNET not driven there (no network), it passes on the host |
+| 554 probe with `-Long`, whole, final code | 163 PASS, 0 FAIL; PERF-zip 1,764 ms without and 3,530 ms with the mark (0.88 ms per file) |
+| 204, 176, 153, final code | 22, 12 and 22 PASS, 0 FAIL |
+| 524, 113, 093 (three), 479, 492 | 0 FAIL, on 455f9245d |
+
+What changed after 455f9245d: which names a command names are watched, the wait at the end of the program, one unused member. Release, translator and Sandbox ran on ae9d8d5e6, whose code is the final one.

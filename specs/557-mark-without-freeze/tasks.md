@@ -47,12 +47,12 @@ Tests are asked for by the item (*Expected*: new probe rows). Order: the phases 
 ## Phase 7: Polish
 
 - [X] T015 [P] CHANGELOG.md, PRIVACY.md
-- [ ] T016 Encoding guard, build.cmd full, saltests, translator.vcxproj from scratch, the probe, results in specs/557-mark-without-freeze/probe/
-- [ ] T017 Older probes 554, 524, 204, 176, 153, 113, 093
-- [ ] T018 ReFS and exFAT in Windows Sandbox: specs/557-mark-without-freeze/probe/mark557_sbx.ps1
+- [X] T016 Encoding guard, build.cmd full, saltests, translator.vcxproj from scratch, the probe, results in specs/557-mark-without-freeze/probe/
+- [X] T017 Older probes 554, 524, 204, 176, 153, 113, 093
+- [X] T018 ReFS and exFAT in Windows Sandbox: specs/557-mark-without-freeze/probe/mark557_sbx.ps1
 
-- [ ] T019 Independent review of the whole; its findings repaired, each with a test in src/saltests/mark557_tests.inc or a probe row
-- [ ] T020 *Measured after* in specs/557-mark-without-freeze/fix-log.md; dry run of the translations: 0 gaps, no change
+- [X] T019 Independent review of the whole; its findings repaired, each with a test in src/saltests/mark557_tests.inc or a probe row
+- [X] T020 *Measured after* in specs/557-mark-without-freeze/fix-log.md; dry run of the translations: 0 gaps, no change
 
 ## Dependencies
 

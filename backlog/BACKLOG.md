@@ -13,13 +13,12 @@ procedure: `RELEASE.md`.
 
 Last triaged: 2026-12-27
 
-Go to: [In progress](#in-progress) (1) · [Next](#next) (183) · [Decisions for the maintainer](#decisions-for-the-maintainer) (26) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (95) · [Parked](#parked) (50) · [Rejected](#rejected) (53) · [Legend](#legend)
+Go to: [In progress](#in-progress) (0) · [Next](#next) (183) · [Decisions for the maintainer](#decisions-for-the-maintainer) (26) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (95) · [Parked](#parked) (50) · [Rejected](#rejected) (53) · [Legend](#legend)
 
 ## In progress
 
 | # | Item | Type | Sev | Area | Feature |
 |---|---|---|---|---|---|
-| 1 | [The window freezes while files from an external unpacker get the mark](items/window-freezes-while-unpacked-files-get-the-mark/desc.md) | bug | 5 | archives | 557 |
 
 ## Next
 

@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Feature 557 probe: the main window answers while unpacked files get the Mark of the Web, and the right files get it.
 
