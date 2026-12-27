@@ -1,7 +1,7 @@
 ---
 title: Unpacking a marked archive by an added unpacker waits while the target is searched for links
 type: bug
-status: new
+status: open
 severity: 4
 area: archives
 source: review:556
@@ -50,3 +50,4 @@ Code: `CSalZoneRun::FinishWatch` in `src/common/salzonerun.h` - the second `SalZ
 
 - 2026-12-27 — created (source review:556)
 - 2026-12-27 — moved to Inbox
+- 2026-12-27 — moved to Next position 4

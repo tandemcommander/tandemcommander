@@ -1,7 +1,7 @@
 ---
 title: The window freezes while files from an external unpacker get the mark
 type: bug
-status: blocked
+status: open
 severity: 5
 area: archives
 source: review:555
@@ -13,7 +13,7 @@ effort: L
 feature: -
 related: []
 depends-on: []
-reason: ten independent reviews rejected the fix; the last two findings (a named folder or file that is renamed, a rename by letter case only) are repaired and tested in fd6641de5 but not yet reviewed; next: one review, then the final measurements listed at the end of the fix-log (feature 556, branch 556-mark-without-freeze)
+reason: -
 ---
 
 # The window freezes while files from an external unpacker get the mark
@@ -66,7 +66,7 @@ At 731b3b2a9 no route stopped answering for more than 0.25 s. Causes: `PackExecu
 
 ## Decisions
 
-- Everything has to be repaired and working; a documented limitation is not a repair (the maintainer's words: "vsechno musi byt opravene a funkci") (2026-12-26)
+- Everything has to be repaired and working (the maintainer's words: "vsechno musi byt opravene a funkci") (2026-12-26)
 - It does not matter when the work ends; everything has to be repaired, stability and security come first (the maintainer's words: "neni dulezite kdy skoncime, je dulezite aby vse bylo opraveno, stabilita a bezpecnost je na prvnim miste") (2026-12-26)
 
 ## Log
@@ -75,3 +75,5 @@ At 731b3b2a9 no route stopped answering for more than 0.25 s. Causes: `PackExecu
 - 2026-12-26 — added to Decisions
 - 2026-12-26 — moved to Next position 1
 - 2026-12-27 — blocked: ten independent reviews rejected the fix; the last two findings (a named folder or file that is renamed, a rename by letter case only) are repaired and tested in fd6641de5 but not yet reviewed; next: one review, then the final measurements listed at the end of the fix-log (feature 556, branch 556-mark-without-freeze)
+- 2026-12-27 — Decisions corrected: the words 'a documented limitation is not a repair' were the recording session's, not the maintainer's
+- 2026-12-27 — unblocked: continued in a new run, all of the batch has to be repaired (see Decisions); the work and the record are on branch 556-mark-without-freeze (its tip 530d89294, fix-log section on what is left): carry it over, then one review of the whole and the final measurements
