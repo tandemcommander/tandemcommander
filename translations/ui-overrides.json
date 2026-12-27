@@ -1132,7 +1132,7 @@
       "IDS_CFGIMP_GRP_HOTPATHS": "Adresářové zkratky",
       "IDS_HOTPATH_NAMEWITHOUTPATH": "Adresářová zkratka má název, ale nemá cestu. Zadejte prosím cestu nebo název smažte.",
       "IDS_PACK_MARKING": "Soubory se označují jako soubory z jiného počítače, čekejte prosím...",
-      "IDS_PACK_MARKNOTE": "Rozbalené soubory budou označeny jako soubory z jiného počítače. Označeny mohou být i soubory, které mezitím do stejných adresářů uloží jiné programy.",
+      "IDS_PACK_MARKNOTE": "Soubory rozbalené do cílového adresáře budou označeny jako soubory z jiného počítače. Označeny mohou být i soubory, které tam mezitím uloží jiné programy.",
       "IDS_PACK_MARKFAILED": "Některé soubory se nepodařilo označit jako soubory z jiného počítače. Windows je budou otevírat bez varování.\\n\\nPočet souborů: %d\\nPrvní z nich: %s\\nDůvod: %s",
       "IDS_PACK_MARKSTOPPED": "Zastavili jste označování rozbalených souborů jako souborů z jiného počítače. Soubory bez označení bude Windows otevírat bez varování.\\n\\nPočet dosud označených souborů: %d"
     },
@@ -1232,7 +1232,7 @@
       "IDS_CFGIMP_GRP_HOTPATHS": "Adresárové skratky",
       "IDS_HOTPATH_NAMEWITHOUTPATH": "Adresárová skratka má názov, ale nemá cestu. Zadajte prosím cestu alebo vymažte názov.",
       "IDS_PACK_MARKING": "Súbory sa označujú ako súbory z iného počítača, čakajte prosím...",
-      "IDS_PACK_MARKNOTE": "Rozbalené súbory budú označené ako súbory z iného počítača. Označené môžu byť aj súbory, ktoré medzitým do rovnakých adresárov uložia iné programy.",
+      "IDS_PACK_MARKNOTE": "Súbory rozbalené do cieľového adresára budú označené ako súbory z iného počítača. Označené môžu byť aj súbory, ktoré tam medzitým uložia iné programy.",
       "IDS_PACK_MARKFAILED": "Niektoré súbory sa nepodarilo označiť ako súbory z iného počítača. Windows ich bude otvárať bez varovania.\\n\\nPočet súborov: %d\\nPrvý z nich: %s\\nDôvod: %s",
       "IDS_PACK_MARKSTOPPED": "Zastavili ste označovanie rozbalených súborov ako súborov z iného počítača. Súbory bez označenia bude Windows otvárať bez varovania.\\n\\nPočet doteraz označených súborov: %d"
     },
@@ -1372,7 +1372,7 @@
       "IDS_CFGIMP_GRP_HOTPATHS": "Favoriten",
       "IDS_HOTPATH_NAMEWITHOUTPATH": "Der Favorit hat einen Namen, aber keinen Pfad. Bitte geben Sie den Pfad ein oder löschen Sie den Namen.",
       "IDS_PACK_MARKING": "Die entpackten Dateien werden als von einem anderen Computer stammend gekennzeichnet, bitte warten...",
-      "IDS_PACK_MARKNOTE": "Die entpackten Dateien werden als von einem anderen Computer stammend gekennzeichnet. Auch Dateien, die andere Programme inzwischen in denselben Verzeichnissen speichern, können gekennzeichnet werden.",
+      "IDS_PACK_MARKNOTE": "Die in das Zielverzeichnis entpackten Dateien werden als von einem anderen Computer stammend gekennzeichnet. Auch Dateien, die andere Programme inzwischen dort speichern, können gekennzeichnet werden.",
       "IDS_PACK_MARKFAILED": "Einige Dateien konnten nicht als von einem anderen Computer stammend gekennzeichnet werden. Windows öffnet sie ohne Warnung.\\n\\nAnzahl der Dateien: %d\\nDie erste Datei: %s\\nGrund: %s",
       "IDS_PACK_MARKSTOPPED": "Sie haben die Kennzeichnung der entpackten Dateien als von einem anderen Computer stammend abgebrochen. Windows öffnet die Dateien ohne Kennzeichnung ohne Warnung.\\n\\nAnzahl der bisher gekennzeichneten Dateien: %d"
     },
@@ -1523,7 +1523,7 @@
       "IDS_CFGIMP_GRP_HOTPATHS": "Répertoires favoris",
       "IDS_HOTPATH_NAMEWITHOUTPATH": "Le répertoire favori a un nom mais pas de chemin d'accès. Veuillez entrer le chemin d'accès ou effacer le nom.",
       "IDS_PACK_MARKING": "Marquage des fichiers décompressés comme provenant d'un autre ordinateur, veuillez patienter...",
-      "IDS_PACK_MARKNOTE": "Les fichiers décompressés seront marqués comme provenant d'un autre ordinateur. Les fichiers que d'autres programmes enregistrent entre-temps dans les mêmes répertoires peuvent également être marqués.",
+      "IDS_PACK_MARKNOTE": "Les fichiers décompressés dans le répertoire de destination seront marqués comme provenant d'un autre ordinateur. Les fichiers que d'autres programmes y enregistrent entre-temps peuvent également être marqués.",
       "IDS_PACK_MARKFAILED": "Certains fichiers n'ont pas pu être marqués comme provenant d'un autre ordinateur. Windows les ouvrira sans avertissement.\\n\\nNombre de fichiers : %d\\nLe premier : %s\\nRaison : %s",
       "IDS_PACK_MARKSTOPPED": "Vous avez arrêté le marquage des fichiers décompressés comme provenant d'un autre ordinateur. Windows ouvrira les fichiers non marqués sans avertissement.\\n\\nNombre de fichiers déjà marqués : %d"
     },
@@ -1621,7 +1621,7 @@
       "IDS_CFGIMP_GRP_HOTPATHS": "Favorieten",
       "IDS_HOTPATH_NAMEWITHOUTPATH": "De favoriet heeft een naam maar geen pad. Voer het pad in of wis de naam.",
       "IDS_PACK_MARKING": "De uitgepakte bestanden worden gemarkeerd als afkomstig van een andere computer, a.u.b. wachten...",
-      "IDS_PACK_MARKNOTE": "De uitgepakte bestanden worden gemarkeerd als afkomstig van een andere computer. Bestanden die andere programma's intussen in dezelfde mappen opslaan, kunnen ook worden gemarkeerd.",
+      "IDS_PACK_MARKNOTE": "De in de doelmap uitgepakte bestanden worden gemarkeerd als afkomstig van een andere computer. Bestanden die andere programma's daar intussen opslaan, kunnen ook worden gemarkeerd.",
       "IDS_PACK_MARKFAILED": "Sommige bestanden konden niet worden gemarkeerd als afkomstig van een andere computer. Windows opent ze zonder waarschuwing.\\n\\nAantal bestanden: %d\\nHet eerste bestand: %s\\nReden: %s",
       "IDS_PACK_MARKSTOPPED": "U hebt het markeren van de uitgepakte bestanden als afkomstig van een andere computer gestopt. Windows opent de bestanden zonder markering zonder waarschuwing.\\n\\nAantal tot nu toe gemarkeerde bestanden: %d"
     },
@@ -1722,7 +1722,7 @@
       "IDS_CFGIMP_GRP_HOTPATHS": "Gyors elérési utak",
       "IDS_HOTPATH_NAMEWITHOUTPATH": "A gyors elérési útnak van neve, de nincs elérési útja. Kérjük, adja meg az elérési utat, vagy törölje a nevet.",
       "IDS_PACK_MARKING": "A kibontott fájlok megjelölése másik számítógépről származóként, kérem várjon...",
-      "IDS_PACK_MARKNOTE": "A kibontott fájlok másik számítógépről származóként lesznek megjelölve. Azok a fájlok is megjelölést kaphatnak, amelyeket közben más programok mentenek ugyanezekbe a mappákba.",
+      "IDS_PACK_MARKNOTE": "A célmappába kibontott fájlok másik számítógépről származóként lesznek megjelölve. Azok a fájlok is megjelölést kaphatnak, amelyeket közben más programok mentenek oda.",
       "IDS_PACK_MARKFAILED": "Néhány fájlt nem sikerült másik számítógépről származóként megjelölni. A Windows ezeket figyelmeztetés nélkül nyitja meg.\\n\\nFájlok száma: %d\\nAz első: %s\\nOk: %s",
       "IDS_PACK_MARKSTOPPED": "Leállította a kibontott fájlok másik számítógépről származóként való megjelölését. A megjelöletlen fájlokat a Windows figyelmeztetés nélkül nyitja meg.\\n\\nAz eddig megjelölt fájlok száma: %d"
     },
@@ -1821,7 +1821,7 @@
       "IDS_EMPTYHOTPATHS": "Gol (Folosiți combinația Ctrl+Shift+număr pentru a asigna Calea Rapidă)",
       "#You can use Ctrl+Shift+number to assign Hot Path from panel.": "Puteți folosi Ctrl+Shift+număr pentru a desemna o Cale Rapidă din panou.",
       "IDS_PACK_MARKING": "Fișierele dezarhivate se marchează ca provenind de la alt computer, vă rugăm așteptați...",
-      "IDS_PACK_MARKNOTE": "Fișierele dezarhivate vor fi marcate ca provenind de la alt computer. Pot fi marcate și fișierele pe care alte programe le salvează între timp în aceleași directoare.",
+      "IDS_PACK_MARKNOTE": "Fișierele dezarhivate în directorul țintă vor fi marcate ca provenind de la alt computer. Pot fi marcate și fișierele pe care alte programe le salvează acolo între timp.",
       "IDS_PACK_MARKFAILED": "Unele fișiere nu au putut fi marcate ca provenind de la alt computer. Windows le va deschide fără avertizare.\\n\\nNumăr de fișiere: %d\\nPrimul: %s\\nMotiv: %s",
       "IDS_PACK_MARKSTOPPED": "Ați oprit marcarea fișierelor dezarhivate ca provenind de la alt computer. Windows va deschide fișierele nemarcate fără avertizare.\\n\\nNumăr de fișiere marcate până acum: %d"
     },
@@ -2397,7 +2397,7 @@
       "#Unable to find packer for %s plugin (see Packers in Pack Dialog Box page in Configuration).": "Не удается найти упаковщик для модуля %s (см. страницу \"Упаковщики в окне упаковки\" в окне \"Настройка\").",
       "#Unable to find unpacker for %s plugin (see Unpackers in Unpack Dialog Box page in Configuration).": "Не удается найти распаковщик для модуля %s (см. страницу \"Распаковщики в окне распаковки\" в окне \"Настройка\").",
       "IDS_PACK_MARKING": "Распакованные файлы помечаются как полученные с другого компьютера, пожалуйста, подождите...",
-      "IDS_PACK_MARKNOTE": "Распакованные файлы будут помечены как полученные с другого компьютера. Могут быть помечены и файлы, которые другие программы тем временем сохранят в те же папки.",
+      "IDS_PACK_MARKNOTE": "Файлы, распакованные в папку назначения, будут помечены как полученные с другого компьютера. Могут быть помечены и файлы, которые другие программы тем временем сохранят туда же.",
       "IDS_PACK_MARKFAILED": "Некоторые файлы не удалось пометить как полученные с другого компьютера. Windows будет открывать их без предупреждения.\\n\\nКоличество файлов: %d\\nПервый из них: %s\\nПричина: %s",
       "IDS_PACK_MARKSTOPPED": "Вы остановили пометку распакованных файлов как полученных с другого компьютера. Файлы без пометки Windows будет открывать без предупреждения.\\n\\nКоличество уже помеченных файлов: %d"
     },
@@ -3190,7 +3190,7 @@
       "#Unable to find packer for %s plugin (see Packers in Pack Dialog Box page in Configuration).": "Не вдалося знайти пакувальник для плагіна %s (див. сторінку «Пакувальники в діалоговому вікні „Запакувати“» у вікні «Конфігурація»).",
       "#Unable to find unpacker for %s plugin (see Unpackers in Unpack Dialog Box page in Configuration).": "Не вдалося знайти розпакувальник для плагіна %s (див. сторінку «Програми для розпакування у діалоговому вікні „Розпакувати“» у вікні «Конфігурація»).",
       "IDS_PACK_MARKING": "Розпаковані файли позначаються як отримані з іншого комп'ютера, будь ласка, зачекайте...",
-      "IDS_PACK_MARKNOTE": "Розпаковані файли буде позначено як отримані з іншого комп'ютера. Можуть бути позначені й файли, які інші програми тим часом збережуть у ті самі папки.",
+      "IDS_PACK_MARKNOTE": "Файли, розпаковані до цільової папки, буде позначено як отримані з іншого комп'ютера. Можуть бути позначені й файли, які інші програми тим часом збережуть туди ж.",
       "IDS_PACK_MARKFAILED": "Деякі файли не вдалося позначити як отримані з іншого комп'ютера. Windows відкриватиме їх без попередження.\\n\\nКількість файлів: %d\\nПерший із них: %s\\nПричина: %s",
       "IDS_PACK_MARKSTOPPED": "Ви зупинили позначення розпакованих файлів як отриманих з іншого комп'ютера. Файли без позначки Windows відкриватиме без попередження.\\n\\nКількість уже позначених файлів: %d"
     },
@@ -3565,7 +3565,7 @@
       "#Choose a language for Tandem Commander. The setting affects the language for text that appears in dialog boxes, menus and toolbars.": "为 Tandem Commander 选择语言。此设置影响显示在对话框、菜单和工具栏中的文本语言。",
       "#The path specified contains path to a file. The file is not registered archive file (see Configuration/Archivers/Archives Associations in Panels), so Tandem Commander doesn't know how to open it.": "指定的路径包含一个文件的路径。该文件未注册为压缩包文件(参见\"配置 / 压缩包管理程序 / 面板中的压缩包关联\")，因此 Tandem Commander 无法打开它。",
       "IDS_PACK_MARKING": "正在将解压出的文件标记为来自其他计算机，请稍候...",
-      "IDS_PACK_MARKNOTE": "解压出的文件将被标记为来自其他计算机。其他程序在此期间保存到相同目录中的文件也可能会被标记。",
+      "IDS_PACK_MARKNOTE": "解压到目标目录的文件将被标记为来自其他计算机。其他程序在此期间保存到该目录中的文件也可能会被标记。",
       "IDS_PACK_MARKFAILED": "某些文件无法标记为来自其他计算机。Windows 打开这些文件时不会发出警告。\\n\\n文件数: %d\\n第一个文件: %s\\n原因: %s",
       "IDS_PACK_MARKSTOPPED": "您已停止将解压出的文件标记为来自其他计算机。Windows 打开未标记的文件时不会发出警告。\\n\\n目前已标记的文件数: %d"
     },
@@ -3650,7 +3650,7 @@
       "IDS_CFGIMP_GRP_HOTPATHS": "Rutas rápidas",
       "IDS_HOTPATH_NAMEWITHOUTPATH": "La ruta rápida tiene un nombre pero no una ruta. Introduzca la ruta o borre el nombre.",
       "IDS_PACK_MARKING": "Marcando los ficheros descomprimidos como procedentes de otro equipo; espere por favor...",
-      "IDS_PACK_MARKNOTE": "Los ficheros descomprimidos se marcarán como procedentes de otro equipo. También pueden quedar marcados los ficheros que otros programas guarden mientras tanto en los mismos directorios.",
+      "IDS_PACK_MARKNOTE": "Los ficheros descomprimidos en el directorio destino se marcarán como procedentes de otro equipo. También pueden quedar marcados los ficheros que otros programas guarden allí mientras tanto.",
       "IDS_PACK_MARKFAILED": "Algunos ficheros no se han podido marcar como procedentes de otro equipo. Windows los abrirá sin advertencia.\\n\\nNúmero de ficheros: %d\\nEl primero: %s\\nMotivo: %s",
       "IDS_PACK_MARKSTOPPED": "Ha detenido el marcado de los ficheros descomprimidos como procedentes de otro equipo. Windows abrirá los ficheros sin marcar sin advertencia.\\n\\nNúmero de ficheros marcados hasta ahora: %d"
     },
@@ -3814,7 +3814,8 @@
       "Shorter texts that fit the closed lists and their windows."
     ],
     "_feature_557": [
-      "The four texts about the marking of unpacked files (Mark of the Web) were written by hand in all languages: the wait window, its note, the message about files without the mark and the one after Cancel say the same words for the same thing, in the formal register."
+      "The four texts about the marking of unpacked files (Mark of the Web) were written by hand in all languages: the wait window, its note, the message about files without the mark and the one after Cancel say the same words for the same thing, in the formal register.",
+      "Feature 558: the note names the target folder - only what is unpacked there gets the mark."
     ]
   },
   "zip": {

@@ -2582,7 +2582,7 @@ SLGINCOMPLETE,""
 11073,1,"No se ha encontrado el compresor «%1». Indique su ubicación en la página «Localización de compresores externos» de la configuración, o utilice «Autoconfiguración de compresores» del menú Opciones."
 11074,1,"La operación se ha cancelado y el compresor se ha detenido. Es posible que el archivo «%1» esté incompleto."
 11075,1,"Marcando los ficheros descomprimidos como procedentes de otro equipo; espere por favor..."
-11076,1,"Los ficheros descomprimidos se marcarán como procedentes de otro equipo. También pueden quedar marcados los ficheros que otros programas guarden mientras tanto en los mismos directorios."
+11076,1,"Los ficheros descomprimidos en el directorio destino se marcarán como procedentes de otro equipo. También pueden quedar marcados los ficheros que otros programas guarden allí mientras tanto."
 11077,1,"Algunos ficheros no se han podido marcar como procedentes de otro equipo. Windows los abrirá sin advertencia.\n\nNúmero de ficheros: %d\nEl primero: %s\nMotivo: %s"
 11078,1,"Ha detenido el marcado de los ficheros descomprimidos como procedentes de otro equipo. Windows abrirá los ficheros sin marcar sin advertencia.\n\nNúmero de ficheros marcados hasta ahora: %d"
 

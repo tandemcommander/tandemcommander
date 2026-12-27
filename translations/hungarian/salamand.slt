@@ -2582,7 +2582,7 @@ SLGINCOMPLETE,""
 11073,1,"A(z) „%1” archiváló nem található. Adja meg a helyét a Beállítások „Külső archiválók elérése” lapján, vagy használja a Beállítások menü „Archiválók automatikus beállítása” parancsát."
 11074,1,"A művelet megszakadt, és az archiváló leállt. Lehet, hogy a(z) „%1” archívum hiányos."
 11075,1,"A kibontott fájlok megjelölése másik számítógépről származóként, kérem várjon..."
-11076,1,"A kibontott fájlok másik számítógépről származóként lesznek megjelölve. Azok a fájlok is megjelölést kaphatnak, amelyeket közben más programok mentenek ugyanezekbe a mappákba."
+11076,1,"A célmappába kibontott fájlok másik számítógépről származóként lesznek megjelölve. Azok a fájlok is megjelölést kaphatnak, amelyeket közben más programok mentenek oda."
 11077,1,"Néhány fájlt nem sikerült másik számítógépről származóként megjelölni. A Windows ezeket figyelmeztetés nélkül nyitja meg.\n\nFájlok száma: %d\nAz első: %s\nOk: %s"
 11078,1,"Leállította a kibontott fájlok másik számítógépről származóként való megjelölését. A megjelöletlen fájlokat a Windows figyelmeztetés nélkül nyitja meg.\n\nAz eddig megjelölt fájlok száma: %d"
 

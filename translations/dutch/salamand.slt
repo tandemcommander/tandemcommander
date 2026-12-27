@@ -2582,7 +2582,7 @@ SLGINCOMPLETE,""
 11073,1,"Het archiveringsprogramma „%1” is niet gevonden. Stel de locatie in op de pagina „Locatie van externe archiefprogramma's” van de configuratie, of gebruik „Autoconfiguratie archiveringsprogramma's” in het menu Opties."
 11074,1,"De bewerking is geannuleerd en het archiveringsprogramma is gestopt. Het archief „%1” is mogelijk onvolledig."
 11075,1,"De uitgepakte bestanden worden gemarkeerd als afkomstig van een andere computer, a.u.b. wachten..."
-11076,1,"De uitgepakte bestanden worden gemarkeerd als afkomstig van een andere computer. Bestanden die andere programma's intussen in dezelfde mappen opslaan, kunnen ook worden gemarkeerd."
+11076,1,"De in de doelmap uitgepakte bestanden worden gemarkeerd als afkomstig van een andere computer. Bestanden die andere programma's daar intussen opslaan, kunnen ook worden gemarkeerd."
 11077,1,"Sommige bestanden konden niet worden gemarkeerd als afkomstig van een andere computer. Windows opent ze zonder waarschuwing.\n\nAantal bestanden: %d\nHet eerste bestand: %s\nReden: %s"
 11078,1,"U hebt het markeren van de uitgepakte bestanden als afkomstig van een andere computer gestopt. Windows opent de bestanden zonder markering zonder waarschuwing.\n\nAantal tot nu toe gemarkeerde bestanden: %d"
 

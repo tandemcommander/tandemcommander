@@ -14,16 +14,17 @@
       OTHER-cwd / OTHER-7zc / OTHER-py   while the unpacker runs, this script (another program) saves a document the way Word does, edits
                     a script, appends to a log and writes a new program in the target. PASS = every unpacked file is marked and, when
                     one of the four gets the mark as well (nothing tells who wrote it), the wait window says so
-      JUNC          the target holds a junction: what is unpacked through it is marked
+      JUNC          the target holds a junction: what is unpacked beside it is marked, what goes through it is not (feature 558: only the target)
       CASE          the script unpacks and changes the case of a letter of a folder's name: marked (ReFS tells such a rename only by half)
       EXFAT-cwd/tp/zip  -ExFat: a disk that holds no marks: the files are there, no message
-      ARCPATH       the command unpacks to $(ArchivePath), another target is chosen: marked
-      FIXED         the command names a folder of its own; FIXEDNET: a network folder: marked
-      FIXEDBAT      only a batch file knows the folder: the files are there, without the mark (the limit the changelog states), no message
-      RENAME        the command names a folder below D, its batch file renames D, makes a new one and unpacks there: works as without the mark, marked
+      POLICY-cwd/tp/7z  -Policy: Windows is set not to keep where files came from: the files are there, no mark, no message
+      ARCPATH       the command unpacks to $(ArchivePath), another target is chosen: no mark (this and the four next rows: feature 558, marked before it)
+      FIXED         the command names a folder of its own; FIXEDNET: a network folder: no mark, no message
+      FIXEDBAT      only a batch file knows the folder: the files are there, without the mark, no message
+      RENAME        the command names a folder below D, its batch file renames D, makes a new one and unpacks there: works as without the mark, no mark
       DENY-cwd/tp/7z/zip   files whose permissions deny writing a stream: one message, with the number of files
       ABOVE         the archive lies in the folder above the target and the files deny writing a stream: the message has their number, not twice
-      ASIDE         a script given $(TargetPath) unpacks there, beside the archive and into the folder it runs in: all three are marked
+      ASIDE         a script given $(TargetPath) unpacks there, beside the archive and into the folder it runs in: only the file beside the archive has no mark
       ROSHARE       the archive on a share where the user may only read, with files of others: all marked, nothing said, no search of the share
       CANCEL        Cancel while files get the mark: the window answers, and it is said that files are left without it
       DROP          Cancel in the same moment with $(TargetPath) in the command: nothing reaches the target, the temporary folder goes
@@ -42,6 +43,7 @@ param(
     [string]$OutFile,
     [string[]]$Only,
     [int]$Files = 8000,
+    [switch]$Policy, # the Windows setting "Do not preserve zone information" is on, inside Windows Sandbox only
     [string]$ExFat, # a disk without streams (X:), inside Windows Sandbox only
     [string]$SevenZip = 'C:\Program Files\7-Zip\7z.exe'
 )
@@ -260,8 +262,8 @@ try {
         $d = Case-Dir 'JUNC' "$Root\junc.tar" 'cwd' $Mark; $o = "$Root\o\junc"; NewDir $o; NewDir "$Root\real"; & cmd.exe /c "mklink /J `"$o\J`" `"$Root\real`"" | Out-Null; WriteFile "$Root\real\mine.txt" 'MINE'
         Begin-Unpack $id $d $o 'T557 cwd .*'; $m = End-Unpack $id; $again = ''
         if ($ExFat -and $m -match 'tar' -and $m -match ' 1\.') { $again = '; the second try, the first one: ' + (Say $m); $d = Case-Dir 'JUNC2' "$Root\junc.tar" 'cwd' $Mark; Begin-Unpack $id $d $o 'T557 cwd .*'; $m = End-Unpack $id } # tar on ReFS, see FIXED below
-        $f = @("$o\o.txt", "$Root\real\a.txt", "$Root\real\b.txt"); $k = @($f | Where-Object { [IO.File]::Exists($_) -and ([P557]::Mark($_) -ceq $Mark) }).Count; $link = ([IO.File]::GetAttributes("$o\J") -band 1024) -ne 0
-        Row 'JUNC' 'RUN' (V (($k -eq 3) -and $link -and ($null -eq [P557]::Mark("$Root\real\mine.txt")) -and -not $m)) "marked $k of 3; the junction stayed $link; messages: $(Say $m)$again"; & cmd.exe /c "rd `"$o\J`"" | Out-Null; Drop $o
+        $f = @("$Root\real\a.txt", "$Root\real\b.txt"); $k = @($f | Where-Object { [IO.File]::Exists($_) }).Count; $z = @($f | Where-Object { $null -ne [P557]::Mark($_) }).Count; $in = [P557]::Mark("$o\o.txt") -ceq $Mark; $link = ([IO.File]::GetAttributes("$o\J") -band 1024) -ne 0
+        Row 'JUNC' 'RUN' (V (($k -eq 2) -and ($z -eq 0) -and $in -and $link -and ($null -eq [P557]::Mark("$Root\real\mine.txt")) -and -not $m)) "in the target marked $in; through the junction files $k, marked $z; the junction stayed $link; messages: $(Say $m)$again"; & cmd.exe /c "rd `"$o\J`"" | Out-Null; Drop $o
     }
     Try-Row 'CASE' {
         $d = Case-Dir 'CASE' "$Root\few.tar" 'cwd' $Mark; $o = "$Root\o\case"; NewDir $o; Begin-Unpack $id $d $o 'T557 case .*'; $m = End-Unpack $id
@@ -277,6 +279,15 @@ try {
             }
         }
     }
+    if ($Policy) {
+        foreach ($r in 'cwd', 'tp', '7z') {
+            Try-Row "POLICY-$r" {
+                $d = Case-Dir "POLICY-$r" $(if ($r -eq '7z') { "$Root\few.7z" } else { "$Root\few.tar" }) $(if ($r -eq '7z') { 'arj' } else { 'cwd' }) $Mark; $o = "$Root\o\policy_$r"; NewDir $o
+                Begin-Unpack $id $d $o $(if ($r -eq '7z') { '*7-Zip*' } else { "T557 $r .*" }) $(if ($r -eq '7z') { '*Plugin*' }); $m = End-Unpack $id; $n = [P557]::Count($o, $Mark)
+                Row "POLICY-$r" 'RUN' (V (($n[0] -eq 3) -and ($n[2] -eq 0) -and -not $m)) "files $($n[0]), with any mark $($n[2]); messages: $(Say $m)"; Drop $o
+            }
+        }
+    }
     foreach ($q in @(@('ARCPATH', 'arcpath', ''), @('FIXED', 'fixed', "$Root\fixed"), @('FIXEDBAT', 'fixedbat', "$Root\own"), @('FIXEDNET', 'fixednet', "$Root\fixednet"))) {
         if ($q[0] -eq 'FIXEDNET' -and -not [IO.Directory]::Exists($NetRoot)) { Row 'FIXEDNET' 'RUN' 'NOT DRIVEN' 'no network path to the test folder'; continue }
         Try-Row $q[0] {
@@ -284,15 +295,15 @@ try {
             Begin-Unpack $id $d $o "T557 $($q[1]) .*"; $m = End-Unpack $id; $again = ''
             # tar on a ReFS disk of the Sandbox sometimes takes a folder for its own archive and ends with 1 with all files there, with the old build too (fix-log)
             if ($ExFat -and $m -match 'tar|cmd' -and $m -match ' 1\.') { $again = '; the second try, the first one: ' + (Say $m); Drop $w; NewDir $w; WriteFile "$w\0mine.txt" 'MINE'; Begin-Unpack $id $d $o "T557 $($q[1]) .*"; $m = End-Unpack $id }
-            $f = @('one.txt', 'Pkg\two.txt', 'Pkg\in\three.txt'); $k = @($f | Where-Object { [IO.File]::Exists("$w\$_") }).Count; $z = @($f | Where-Object { [P557]::Mark("$w\$_") -ceq $Mark }).Count
-            Row $q[0] 'RUN' (V (($k -eq 3) -and ($z -eq $(if ($q[0] -eq 'FIXEDBAT') { 0 } else { 3 })) -and ($null -eq [P557]::Mark("$w\0mine.txt")) -and -not $m)) "files $k, marked $z of 3; messages: $(Say $m)$again"; Drop $o
+            $f = @('one.txt', 'Pkg\two.txt', 'Pkg\in\three.txt'); $k = @($f | Where-Object { [IO.File]::Exists("$w\$_") }).Count; $z = @($f | Where-Object { $null -ne [P557]::Mark("$w\$_") }).Count
+            Row $q[0] 'RUN' (V (($k -eq 3) -and ($z -eq 0) -and ($null -eq [P557]::Mark("$w\0mine.txt")) -and -not $m)) "files $k, marked $z of 3; messages: $(Say $m)$again"; Drop $o
         }
     }
     Try-Row 'RENAME' {
         $r = "$Root\ren"; NewDir "$r\app\logs"; WriteFile "$r\app\logs\0mine.txt" 'MINE'
         $d = Case-Dir 'RENAME' "$Root\few.tar" 'cwd' $Mark; $o = "$Root\o\rename"; NewDir $o; Begin-Unpack $id $d $o 'T557 ren .*'; $m = End-Unpack $id
         $n = [P557]::Count("$r\app\logs", $Mark); $old = [IO.File]::Exists("$r\app_old\logs\0mine.txt") -and ($null -eq [P557]::Mark("$r\app_old\logs\0mine.txt"))
-        Row 'RENAME' 'RUN' (V (($n[0] -eq 3) -and ($n[1] -eq 3) -and $old -and -not $m)) "files $($n[0]), marked $($n[1]) of 3; the old folder kept, without the mark $old; messages: $(Say $m)"; Drop $o
+        Row 'RENAME' 'RUN' (V (($n[0] -eq 3) -and ($n[2] -eq 0) -and $old -and -not $m)) "files $($n[0]), with any mark $($n[2]); the old folder kept, without the mark $old; messages: $(Say $m)"; Drop $o
     }
     foreach ($q in @(@('cwd', 'few.7z', 'cwd', 'T557 7zc .*', ''), @('tp', 'few.7z', 'cwd', 'T557 7ztp .*', ''), @('7z', 'few.7z', 'arj', '*7-Zip*', '*Plugin*'), @('zip', 'few.zip', 'zip', '', ''))) {
         $c = "DENY-$($q[0])"
@@ -312,7 +323,7 @@ try {
     Try-Row 'ASIDE' {
         $d = Case-Dir 'ASIDE' "$Root\few.tar" 'cwd' $Mark; $o = "$Root\o\aside"; NewDir $o; Begin-Unpack $id $d $o 'T557 aside .*'; $m = End-Unpack $id
         $f = @("$o\one.txt", "$o\Pkg\two.txt", "$o\Pkg\in\three.txt", "$o\here.txt", "$d\beside.txt"); $k = @($f | Where-Object { [IO.File]::Exists($_) }).Count; $z = @($f | Where-Object { [P557]::Mark($_) -ceq $Mark }).Count
-        Row 'ASIDE' 'RUN' (V (($k -eq 5) -and ($z -eq 5) -and -not $m)) "files $k of 5, marked $z; messages: $(Say $m)"; Drop $o
+        Row 'ASIDE' 'RUN' (V (($k -eq 5) -and ($z -eq 4) -and ($null -eq [P557]::Mark("$d\beside.txt")) -and -not $m)) "files $k of 5, marked $z; messages: $(Say $m)"; Drop $o
     }
     if (-not [IO.Directory]::Exists($NetRoot)) { if (Want 'ROSHARE') { Row 'ROSHARE' 'RUN' 'NOT DRIVEN' 'no network path to the test folder' } }
     else {

@@ -342,11 +342,11 @@ given its name, the export is kept under the temporary name and the program
 tells you that name; if the program crashes during the export, the file can
 remain in that folder.
 
-While an external unpacker you added runs on an archive that has the mark
-described in the next section, the program makes an empty hidden file in a
-folder on a server where files are to get the mark, usually once before and
-once after the run, and deletes it at once (named `~tc`, 16 digits and letters,
-and `.tm0` or `.tmp`): it tells the clock of the server.
+When an external unpacker you added has ended and the archive has the mark
+described in the next section, the program makes an empty hidden file in its own
+temporary folder, which is in the folder you unpack to, and deletes it at once
+(named `~tc`, digits and letters, and `.tmp`): when Windows reports it, all
+earlier changes in the folder have been reported too.
 
 ### Where an unpacked archive came from
 
@@ -362,47 +362,27 @@ the Internet, without addresses. A mark longer than 64 KB is stored without
 them, and a file the unpacker has marked itself keeps its own mark unless that
 is a weaker one.
 
-An unpacker you added in the settings can write where it likes: the mark also
-goes to the files written while it runs in the target folder, in the folder of
-the archive, in the folders and to the files its command names, and in folders
-that links in the target folder lead to - also to files written there by
-another program meanwhile, sometimes also to files that were only renamed or
-moved there, or of which only a property was changed; the window shown
-meanwhile says so. A file written there or a new folder made there and then
-moved to another folder of the same disk is followed, and gets the mark with
-all that is written into that folder until the unpacking ends; only what is
-moved out of a folder a link leads to is not followed. Nothing is followed into
-the folders of Windows, of programs, of their data and of temporary files,
-unless the target folder, the archive or a folder the command names is in the
-same one, nor into the Recycle Bin, unless one of these folders is the whole
-disk. On a server, and on a disk formatted with ReFS, it can be lost sight of
-when it gets another name or something else changes at that moment, and
-anywhere when Windows does not tell all changes clearly (very many at once, or
-a file with a short name such as `ABCDEF~1.TMP`) or your account may not list
-the root of the disk or share. A file that was written elsewhere in that time
-and then comes to these folders, by itself or in a folder, gets the mark too.
+An unpacker you added in the settings can write where it likes. Only files in
+the target folder and its sub-folders get the mark. What it writes to another
+place - beside the archive, to a folder its command names, through a link that
+is in the target folder - gets none, and the program does not look there. What
+is written in the target folder while the unpacker runs counts as unpacked:
+also a file another program saves there meanwhile, sometimes also one that was
+only renamed or moved there, or of which only a property was changed; the
+window shown meanwhile says so. A file that has a second name elsewhere (a
+*hard link*) has the mark under that name too. When the command moves the
+target folder to another place of the same disk, or puts another folder in its
+place, the files of both get the mark; when the program cannot find the
+original one any more, it tells you.
 
-Less is marked in places every program writes to: a disk, a share, your
-profile, and any folder that has your profile or one of the folders named next
-in it. When the command names such a place only as a part of a longer path,
-only what is made right in it and in new folders counts, and, when Windows does
-not tell all changes clearly, what was changed in the other folders in it. The
-same holds for the folders of Windows, of programs, of their data (such as
-`%APPDATA%`) and of temporary files when the command names one of them itself
-or the archive is right in it; they are left out when the command names a
-folder above them, the archive is in such a folder, or a link in the target
-folder leads there (a folder of temporary files that you moved out of the
-programs' data is reached by such a link). Any other folder inside one of them
-that the command names or the archive is in, and the target folder, count
-whole.
-
-While such an unpacker runs, Windows reports to the program the changes on the
-whole disk or share those folders are on; the program uses them only for what
-is described here and forgets them when the unpacking has ended. When one of
-these folders is on a server, that server is asked for the files changed
-there, as when you open the folder in a panel; so is a server that a path in
-the command, or a link the unpacker made in the target folder, leads to.
-Nothing is sent to anybody else.
+To know what was written in the target folder, the program lets Windows report
+the changes on the disk or share the folder is on while such an unpacker runs.
+It uses those in the target folder and those that tell where the target folder
+itself was moved, passes over all others, and forgets them when the unpacking
+has ended. When Windows does not tell all changes clearly (very many at once,
+say), the program looks through the target folder for files changed since the
+start. When the folder is on a server, that server is asked for all this, as
+when you open the folder in a panel. Nothing is sent to anybody else.
 
 When you press *Cancel* and files stay without the mark, or one of your files
 cannot be marked, the program tells you. It says nothing about a disk that

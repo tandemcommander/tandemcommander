@@ -2582,7 +2582,7 @@ SLGINCOMPLETE,""
 11073,1,"L'archiveur « %1 » est introuvable. Indiquez son emplacement dans la page « Emplacements des compresseurs externes » de la configuration, ou utilisez « Autoconfiguration des archiveurs » dans le menu Options."
 11074,1,"L'opération a été annulée et l'archiveur a été arrêté. L'archive « %1 » est peut-être incomplète."
 11075,1,"Marquage des fichiers décompressés comme provenant d'un autre ordinateur, veuillez patienter..."
-11076,1,"Les fichiers décompressés seront marqués comme provenant d'un autre ordinateur. Les fichiers que d'autres programmes enregistrent entre-temps dans les mêmes répertoires peuvent également être marqués."
+11076,1,"Les fichiers décompressés dans le répertoire de destination seront marqués comme provenant d'un autre ordinateur. Les fichiers que d'autres programmes y enregistrent entre-temps peuvent également être marqués."
 11077,1,"Certains fichiers n'ont pas pu être marqués comme provenant d'un autre ordinateur. Windows les ouvrira sans avertissement.\n\nNombre de fichiers : %d\nLe premier : %s\nRaison : %s"
 11078,1,"Vous avez arrêté le marquage des fichiers décompressés comme provenant d'un autre ordinateur. Windows ouvrira les fichiers non marqués sans avertissement.\n\nNombre de fichiers déjà marqués : %d"
 

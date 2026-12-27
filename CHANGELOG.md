@@ -23,16 +23,12 @@ application and every plugin. Versions up to 0.1.10 raised only the third number
   0.7.0, the program does not ask before such an unpacker replaces your files - add `$(TargetPath)` to its command to be asked
   (features 554 and 555). While the files of an external unpacker get the mark, the window answers, says what is going on and has a
   *Cancel* button, also when a server stops answering; when files stay without the mark, one message says so, with their number and the reason, or, after
-  *Cancel*, with the number of those marked so far. The mark also reaches what the unpacker writes next to the archive, to another folder its command
-  names, and through a link in the target folder, and follows what it writes there (not through a link) and then moves to another folder of the same disk
-  (feature 557). Limits: a disk that cannot hold marks (FAT, exFAT) gets none; FTP and SFTP
-  downloads and Git checkouts are not marked, nor is a self-extracting program you create from a marked ZIP, nor what an added unpacker writes
-  to a folder its command does not name (one that only a script knows), through a link that is not in the target or one that
-  leads to the folders of Windows, of programs and their data, or into those folders by moving files there or when its command names only a folder
-  above them (your profile, say) or, for a sub-folder that was there before, just one of them (`%APPDATA%`); a file of another user
-  that refuses the mark is passed over; a file another program saves into the same folders while an added unpacker runs gets the mark too (the wait window says so); unpacking takes less than 1 ms
-  longer per file, about 2 ms on a network folder. After an added unpacker the program also looks through the whole target folder for links, which takes
-  longer the more folders there are in it: measured 4 to 15 seconds for a whole data disk and 30 seconds for 238,000 folders on a network folder.
+  *Cancel*, with the number of those marked so far. *Cancel* works at once also while the unpacker still runs and its temporary folder on a server
+  has to be removed (features 557 and 558). Limits: only files in the target folder and its sub-folders get the mark - what an added unpacker
+  writes to another place (beside the archive, to a folder its command names, through a link in the target folder) does not; a disk that cannot
+  hold marks (FAT, exFAT) gets none; FTP and SFTP downloads and Git checkouts are not marked, nor is a self-extracting program you create from a
+  marked ZIP; a file of another user that refuses the mark is passed over; a file another program saves into the target folder while an added unpacker
+  runs gets the mark too (the wait window says so); unpacking takes less than 1 ms longer per file, about 2 ms on a network folder.
 - **Current 7-Zip engine** (feature 553): 7z and RAR archives were read by 7-Zip 26.03 (2026-09-03), and its author
   has released security fixes three times since. The program now carries 7-Zip 26.06, whose reading of RAR archives
   with text compression is safer when the archive cannot be read to the end. Everything works as before, and archives
