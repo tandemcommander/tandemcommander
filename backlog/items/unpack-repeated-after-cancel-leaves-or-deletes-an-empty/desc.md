@@ -1,16 +1,16 @@
 ---
 title: Unpack and Undelete: no lost file after Cancel or Retry, no hang on a server
 type: bug
-status: open
+status: in-progress
 severity: 7
 area: archives
 source: review:558
 who: agent
 created: 2026-12-27
 updated: 2026-12-27
-verified: -
+verified: 2026-12-27 a1736cb45
 effort: L
-feature: -
+feature: 559
 related: [undelete-retry-after-a-write-error-damages-the-file, unpack-to-a-server-that-stops-answering-hangs-the-window]
 depends-on: []
 reason: -
@@ -130,3 +130,5 @@ One feature, one run, in this order: the clean-up after *Cancel* (the document f
 - 2026-12-27 — added to Approach
 - 2026-12-27 — added to Decisions
 - 2026-12-27 — Approach: one simple rule for the clean-up, tests in proportion; the words of the maintainer added to Decisions
+- 2026-12-27 — verified at a1736cb45: DOC-L, DOC-N, OTHERPROG, SWAPNEW measured on the same sources today; CREATE_ALWAYS after Retry and the calls on the main thread read at HEAD
+- 2026-12-27 — run started, feature 559
