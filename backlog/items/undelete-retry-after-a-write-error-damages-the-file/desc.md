@@ -1,19 +1,19 @@
 ---
 title: Undelete can write a damaged file after Retry on a write error
 type: bug
-status: open
+status: rejected
 severity: 6
 area: other-plugins
 source: review:554
 who: agent
 created: 2026-12-26
-updated: 2026-12-26
+updated: 2026-12-27
 verified: -
 effort: S
 feature: -
 related: []
 depends-on: []
-reason: -
+reason: merged into unpack-repeated-after-cancel-leaves-or-deletes-an-empty, which holds its whole text; maintainer 2026-12-27
 ---
 
 # Undelete can write a damaged file after Retry on a write error
@@ -34,3 +34,4 @@ After *Retry* the restored file is the same as without an error, or the restore 
 
 - 2026-12-26 — created (source review:554)
 - 2026-12-26 — moved to Next position 2
+- 2026-12-27 — moved to Rejected: merged into unpack-repeated-after-cancel-leaves-or-deletes-an-empty, which holds its whole text; maintainer 2026-12-27

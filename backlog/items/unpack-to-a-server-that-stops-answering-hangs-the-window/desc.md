@@ -1,7 +1,7 @@
 ---
 title: Unpacking to a network server that stops answering hangs the main window
 type: bug
-status: open
+status: rejected
 severity: 6
 area: archives
 source: review:555
@@ -13,7 +13,7 @@ effort: M
 feature: -
 related: []
 depends-on: []
-reason: -
+reason: merged into unpack-repeated-after-cancel-leaves-or-deletes-an-empty, which holds its whole text; maintainer 2026-12-27
 ---
 
 # Unpacking to a network server that stops answering hangs the main window
@@ -50,3 +50,4 @@ Which calls of the main thread wait here is not known yet; candidates by reading
 - 2026-12-26 — moved to Next position 3
 - 2026-12-27 — Decisions corrected: the words 'a documented limitation is not a repair' were the recording session's, not the maintainer's
 - 2026-12-27 — related item window-freezes-while-unpacked-files-get-the-mark done in feature 557
+- 2026-12-27 — moved to Rejected: merged into unpack-repeated-after-cancel-leaves-or-deletes-an-empty, which holds its whole text; maintainer 2026-12-27
