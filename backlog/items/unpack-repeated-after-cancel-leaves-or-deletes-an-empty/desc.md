@@ -89,12 +89,26 @@ Merged from `unpack-to-a-server-that-stops-answering-hangs-the-window` (Unpackin
 - Everything has to be repaired and working (the maintainer's words: "vsechno musi byt opravene a funkci") (2026-12-26)
 - It does not matter when the work ends; everything has to be repaired, stability and security come first (the maintainer's words: "neni dulezite kdy skoncime, je dulezite aby vse bylo opraveno, stabilita a bezpecnost je na prvnim miste") (2026-12-26)
 - The remaining repairs of the batch are one item and one run and are not split (the maintainer's words: "cilem puvodniho spojeni polozek bylo aby se polozky nerozdelovaly") (2026-12-27)
+- No long testing that leads nowhere: repair what is broken and do what was planned (the maintainer's words: "tvuj ukol neni cele odpoledne provadet testy, ktere nikam nevedou", "Proste oprav to co mas, to co jsi rozbil oprav, to co bylo naplanovane udelej") (2026-12-27)
 
 ## Approach
 
 Hand the first list (the `CSalZoneRemover` objects) over to the second unpack instead of the path only; forget the folders taken over only when the second unpack really starts; compare the folders by identity (`src/common/salsamefile.h`), not as typed.
 
 One feature, one run, in this order: the clean-up after *Cancel* (the document first), Undelete after *Retry*, the server that stops answering. The first and the last part share the code of the unpack, the builds and the network probes.
+
+**Clean-up after Cancel - one simple rule in place of the code per case** (it replaces the approach written with review 3: no hand-over between two unpacks):
+
+- The content of the temporary folder is listed once, when the processes of the unpacker have ended, with the number, size and times of every file. A later try deletes only a file of that list which is still the same one and unchanged; everything else stays, and so do the folders that hold it.
+- Of the new target folder the program removes only the folders it made itself, by their number and only when empty. Empty folders the unpacker made in the target are left alone.
+- A second unpack into the same place only stops the pending clean-up of the first one; nothing is taken over. An empty folder too many may stay in rare cases; that is accepted here, a deleted thing of the user is not. This takes the place of "exactly the empty folders ... are removed" and "a refused or closed second unpack leaves the removal of the first one as it was" in *Expected*.
+- The code for the hand-over (`KeepNewUnpackFolders` and what belongs to it in `src/arcmark.cpp`) goes away or shrinks to that stop. The code should be smaller after the change.
+
+**Undelete** (`SafeFileWrite` in `src/safefile.cpp`): *Retry* opens the file with `CREATE_ALWAYS`, which empties it. Open the existing file without emptying it and check that it still holds the bytes written so far; otherwise end with an error. In the same function `dlgRet |= DIALOG_SKIP` uses a variable that was never set (since the initial commit); repair it too.
+
+**Server that does not answer**: one short measurement of the stacks first. By reading, `PackMakeExtractTmpDir` in `src/pack1.cpp` makes the temporary folder in the target on the main thread. The work in the target moves to the thread the mark already has, with the wait window and *Cancel*.
+
+**Tests in proportion**: while working only the tests of what changes; the whole set of checks and probes once, at the end. No repeats of a passing probe, no runs of old versions as a control unless a row fails and the cause is not clear. The probes `x_doc`, `x_new`, `x_link` in `D:\tc558v\probe` can be taken over as they are.
 
 ## Log
 
@@ -113,3 +127,6 @@ One feature, one run, in this order: the clean-up after *Cancel* (the document f
 - 2026-12-27 — added to Approach
 - 2026-12-27 — added to Decisions
 - 2026-12-27 — merged with undelete-retry-after-a-write-error-damages-the-file, unpack-to-a-server-that-stops-answering-hangs-the-window to save runs; severity 7: a saved document of the user is deleted; maintainer 2026-12-27
+- 2026-12-27 — added to Approach
+- 2026-12-27 — added to Decisions
+- 2026-12-27 — Approach: one simple rule for the clean-up, tests in proportion; the words of the maintainer added to Decisions
