@@ -18,6 +18,7 @@
 #include "restore.h"
 
 #include "../../common/salsamefile.h" // feature 115: a folder's identity (FileIdInfo 128-bit, usable ids only)
+#include "../../common/salreopen.h"   // feature 559
 
 #define COPY_BUFFER_SIZE (256 * 1024)
 
@@ -438,6 +439,8 @@ static BOOL RestoreFileAt(const char* srcpath, char* dstpath)
         SalamanderSafeFile->SafeFileClose(&srcfile); // feature 115: the source stayed open
         return FALSE;
     }
+    CSalMadeFile made; // feature 559
+    made.Made(dstfile.HFile);
 
     // recover encrypted files from backup
     if (real)
@@ -505,7 +508,7 @@ static BOOL RestoreFileAt(const char* srcpath, char* dstpath)
             SetFileAttributesW(dstpathW, attr | FILE_ATTRIBUTE_ENCRYPTED);
     }
     else if (dstpathW != NULL) // the file is not whole: made (or emptied, as the user agreed) by SafeFileCreate above. Feature 559: also after
-        DeleteFileW(dstpathW); // an error, not only after Cancel in the window with the progress
+        made.Remove(dstpathW); // an error, not only after Cancel in the window with the progress
     free(dstpathW);
 
     return ret;

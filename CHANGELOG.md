@@ -12,8 +12,8 @@ application and every plugin. Versions up to 0.1.10 raised only the third number
 
 ## [Unreleased]
 
-- **The program hung when a server stopped answering** (feature 559): unpacking to a network folder, copying there or reading a panel again could block
-  the whole window for minutes. The window now answers, says which path it waits for and has a *Cancel* button; after *Cancel* the program can be used
+- **The program hung when a server stopped answering** (feature 559): unpacking to a network folder, copying there or reading a panel again
+  (in the Tree view too) could block the whole window for minutes. The window now answers, says which path it waits for and has a *Cancel* button; after *Cancel* the program can be used
   within a few seconds, and can be closed. What was begun is cleaned up when the server is back: the temporary folder goes, no file is lost. When the
   server answers in time, the operation goes on as if nothing had happened. Limits: the window of a copy that already runs stays until the server or
   Windows ends the call, but the main window can be used meanwhile; while a panel reads a folder, the main window
@@ -21,7 +21,7 @@ application and every plugin. Versions up to 0.1.10 raised only the third number
   wait as before.
 - **Undelete damaged a file after *Retry*** (feature 559): when writing the restored file failed (a full disk, for example) and you pressed *Retry*, the
   beginning of the file was overwritten with zeros and nothing was said. The file is now continued where it stopped; when that is not possible, the
-  error is shown again.
+  error is shown again. *Restore Encrypted Files* no longer leaves an incomplete file behind after an error.
 - **A document saved while a cancelled unpack was cleaned up is never deleted** (feature 559): after *Cancel* the program removes only the files the
   unpacker made and nobody has changed since, and of the new folders only those it made itself and that are empty. In doubt a file or folder stays.
 - **Files unpacked from a downloaded archive passed as files of this computer** (feature 554): Windows marks a file that

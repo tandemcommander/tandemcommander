@@ -68,6 +68,13 @@ public:
     BOOL GivenUp = FALSE;
     BOOL Cancelled = FALSE; // the user has cancelled, but the call has ended well: the reader asks
 
+    // Esc before the window that says what is read is on the screen can be meant for something else (the command line): it does not end a call
+    struct CEarlyEsc
+    {
+        BOOL AtOnce = FALSE;  // the user has started the reading: it does
+        BOOL Pressed = FALSE; // it was pressed
+    };
+
     HANDLE First(const char* pattern, WIN32_FIND_DATAW* data)
     {
         Batch.reset();
@@ -79,9 +86,10 @@ public:
         Server = IsPathOnServer(pattern);
         if (!Server)
             return SalFindFirstFile(pattern, data);
-        CSalAnswering scope(Wait, NULL, PackAnswerThread);
+        CSalAnswering scope(Wait, &Esc, PackAnswerThread);
         const HANDLE find = SalFindFirstFile(pattern, data);
         const DWORD err = GetLastError();
+        AskForEarlyEsc();
         if (CSalAnswering::IsGivenUp())
             (find == INVALID_HANDLE_VALUE ? GivenUp : Cancelled) = TRUE;
         SetLastError(err);
@@ -97,7 +105,7 @@ public:
             {
                 const CBatchPtr batch = std::make_shared<CBatch>();
                 Last = batch;
-                CSalAnswering scope(Wait, NULL, PackAnswerThread);
+                CSalAnswering scope(Wait, &Esc, PackAnswerThread);
                 if (!CSalAnswering::Call<bool>(false, [batch, find]
                                                { batch->Read(find); return true; }))
                 {
@@ -107,6 +115,7 @@ public:
                 }
                 Batch = batch;
                 Pos = 0;
+                AskForEarlyEsc();
                 if (CSalAnswering::IsGivenUp())
                 {
                     const BOOL aborted = batch->Err == ERROR_OPERATION_ABORTED; // Cancel has ended the call
@@ -143,20 +152,43 @@ public:
             CloseElsewhere(find);
     }
 
-    // the program can only be told by Esc or by the window that says what is read (it has a thread of its own)
-    static bool Wait(CSalAnswering& scope, HANDLE done, void*)
+    // the program can only be told by Esc or by the window that says what is read (it has a thread of its own). 'param' is NULL or a CEarlyEsc
+    static bool Wait(CSalAnswering& scope, HANDLE done, void* param)
     {
+        CEarlyEsc* early = (CEarlyEsc*)param;
+        const DWORD start = GetTickCount();
+        BOOL counts = early != NULL && early->AtOnce || IsSafeWaitWindowShown(); // Esc does
         DWORD cancelTime = 0;
         const SHORT esc = GetAsyncKeyState(VK_ESCAPE);
         BOOL escHeld = (esc & 0x8000) != 0; // pressed for something else, a dialog that was closed by it
         BOOL cancelled = FALSE;
         BOOL active = SalamanderActive();
         BOOL tapped = !escHeld && (esc & 1) && active; // since the last question
+        if (tapped && !counts)
+        {
+            tapped = FALSE;
+            if (early != NULL)
+                early->Pressed = TRUE;
+        }
         while (WaitForSingleObject(done, 100) != WAIT_OBJECT_0)
         {
-            if (escHeld)
-                escHeld = (GetAsyncKeyState(VK_ESCAPE) & 0x8000) != 0;
-            const BOOL wanted = tapped || (escHeld ? GetSafeWaitWindowClosePressed() : UserWantsToCancelSafeWaitWindow());
+            BOOL wanted;
+            if (counts)
+            {
+                if (escHeld)
+                    escHeld = (GetAsyncKeyState(VK_ESCAPE) & 0x8000) != 0;
+                wanted = tapped || (escHeld ? GetSafeWaitWindowClosePressed() : UserWantsToCancelSafeWaitWindow());
+            }
+            else
+            {
+                const SHORT now = GetAsyncKeyState(VK_ESCAPE);
+                const BOOL held = (now & 0x8000) != 0;
+                if (early != NULL && (held ? !escHeld : (now & 1) != 0) && active)
+                    early->Pressed = TRUE;
+                escHeld = held;
+                wanted = GetSafeWaitWindowClosePressed();
+                counts = IsSafeWaitWindowShown() || GetTickCount() - start >= 3000; // another window of that kind can be in its place
+            }
             const BOOL wasActive = active;
             active = SalamanderActive();
             if (active && !wasActive && !cancelled && !wanted)
@@ -227,6 +259,15 @@ private:
     };
     typedef std::shared_ptr<CBatch> CBatchPtr;
 
+    // an Esc pressed too early: the reader asks, as when it sees the key by itself
+    void AskForEarlyEsc()
+    {
+        if (Esc.Pressed)
+            Cancelled = TRUE;
+        Esc.Pressed = FALSE;
+    }
+
+    CEarlyEsc Esc;
     CBatchPtr Batch;
     CBatchPtr Last; // the one asked for last
     size_t Pos = 0;
@@ -263,12 +304,15 @@ CReadingServer::CReadingServer(const char* path)
     CreateReadingWindow(path);
 }
 
-BOOL CReadingServer::Open(std::optional<CSalAnswering>& scope, const char* path)
+BOOL CReadingServer::Open(std::optional<CSalAnswering>& scope, const char* path, BOOL escAtOnce, BOOL anyPath)
 {
-    if (CSalAnswering::Get() != NULL || GetCurrentThreadId() != MainThreadID || !IsPathOnServer(path))
+    const BOOL server = IsPathOnServer(path);
+    if (CSalAnswering::Get() != NULL || GetCurrentThreadId() != MainThreadID || !server && !anyPath)
         return FALSE;
-    scope.emplace(CPanelListing::Wait, (void*)NULL, PackAnswerThread);
-    if (JustGivenUp(path) && CSalAnswering::Get() != NULL)
+    static CPanelListing::CEarlyEsc atOnce;
+    atOnce.AtOnce = TRUE;
+    scope.emplace(CPanelListing::Wait, (void*)(escAtOnce ? &atOnce : NULL), PackAnswerThread);
+    if (server && JustGivenUp(path) && CSalAnswering::Get() != NULL)
         CSalAnswering::Get()->GiveUp();
     return TRUE;
 }
@@ -1166,6 +1210,8 @@ BOOL CFilesWindow::ReadDirectory(HWND parent, BOOL isRefresh)
             if (search != NULL) // the first pass
             {
                 listing.Close(search);
+                if (listing.GivenUp)
+                    CReadingServer::SetGivenUp(GetPath());
                 DestroySafeWaitWindow();
             }
 
@@ -1219,7 +1265,11 @@ BOOL CFilesWindow::ReadDirectory(HWND parent, BOOL isRefresh)
                                     dosNameU8, sizeof(dosNameU8)); // takes over the times of the current directory
             }
             if (onServer)
+            {
                 DestroySafeWaitWindow();
+                if (listing.GivenUp)
+                    CReadingServer::SetGivenUp(GetPath());
+            }
             search = NULL;                                              // the second/third pass
             fileData.dwFileAttributes |= FILE_ATTRIBUTE_DIRECTORY;      // this is ptDisk
             fileData.dwFileAttributes &= ~FILE_ATTRIBUTE_REPARSE_POINT; // need to remove flag FILE_ATTRIBUTE_REPARSE_POINT, otherwise link overlay will be on ".."

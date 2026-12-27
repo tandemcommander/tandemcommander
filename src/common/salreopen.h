@@ -11,11 +11,15 @@
 // over has gone), so the file is opened again and the work goes on where it stopped - in the same file, with all that was written so far.
 // Until then a file that had been created was created again, that is emptied, and its beginning was zeros.
 //
+// CSalMadeFile: a file that could not be finished is removed only as long as its path leads to it.
+//
 // Header-only; checked by saltests (reopen559_tests.inc).
 //
 //*****************************************************************************
 
 #include <windows.h>
+
+#include "salsamefile.h"
 
 class CSalReopen
 {
@@ -64,4 +68,37 @@ private:
     LONGLONG Needed = 0; // so many bytes the file has to have
     bool Known = false;
     BY_HANDLE_FILE_INFORMATION Info = {0};
+};
+
+// a file the program has made: when it cannot be finished, it is to be removed - unless its path leads to another file by now (another disk under the
+// same letter, a file somebody has put there). In doubt it stays
+class CSalMadeFile
+{
+public:
+    void Made(HANDLE file) { SalFileIdentityFromHandle(file, &Id); } // right after it was made
+
+    BOOL Remove(const WCHAR* path) const // the exact form
+    {
+        // plain path: the caller gives the exact form
+        const HANDLE file = CreateFileW(path, DELETE | FILE_READ_ATTRIBUTES | FILE_WRITE_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL,
+                                        OPEN_EXISTING, FILE_FLAG_OPEN_REPARSE_POINT, NULL);
+        if (file == INVALID_HANDLE_VALUE)
+            return FALSE;
+        CSalFileIdentity now;
+        BOOL ok = SalFileIdentityFromHandle(file, &now) && SalFileIdMatch(Id, now) == simEqual;
+        if (ok)
+        {
+            FILE_BASIC_INFO basic = {0}; // times: not changed
+            basic.FileAttributes = FILE_ATTRIBUTE_NORMAL;
+            if (now.Attr & FILE_ATTRIBUTE_READONLY)
+                SetFileInformationByHandle(file, FileBasicInfo, &basic, sizeof(basic));
+            FILE_DISPOSITION_INFO remove = {TRUE};
+            ok = SetFileInformationByHandle(file, FileDispositionInfo, &remove, sizeof(remove));
+        }
+        CloseHandle(file);
+        return ok;
+    }
+
+private:
+    CSalFileIdentity Id = {0};
 };

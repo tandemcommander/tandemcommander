@@ -725,8 +725,8 @@ class CTreeReadWait
 
 public:
     // 'byUser': an expansion the user asked for (review 12: Esc stops it at any time, FR-013), not
-    // a re-read of the expanded folders that a refresh started by itself
-    CTreeReadWait(const char* root, const char* rel, int relLen, BOOL byUser = FALSE)
+    // a re-read of the expanded folders that a refresh started by itself. 'links' (feature 559): the user has expanded a link - it can lead to a server
+    CTreeReadWait(const char* root, const char* rel, int relLen, BOOL byUser, BOOL links)
     {
         Own = FALSE;
         if (TreeReadWaitDepth++ == 0)
@@ -753,9 +753,9 @@ public:
                 TreeReadOwnWindow = TRUE;
             }
             GetAsyncKeyState(VK_ESCAPE); // an Esc pressed before (a quick search ended) does not count
-            Root = root;
-            CReadingServer::Open(Scope, root);
         }
+        if (CReadingServer::Open(Scope, root, TreeReadByUser, links))
+            Root = root;
     }
     ~CTreeReadWait()
     {
@@ -764,7 +764,8 @@ public:
             if (CSalAnswering::IsGivenUp())
             {
                 TreeReadCancelled = TRUE;
-                CReadingServer::SetGivenUp(Root.c_str());
+                if (IsPathOnServer(Root.c_str()))
+                    CReadingServer::SetGivenUp(Root.c_str());
             }
             Scope.reset();
         }
@@ -898,10 +899,10 @@ static int TreeFolderHasShownItem(CFilesWindow* w, const char* rel, int relLen, 
     DWORD endErr = result == 0 && !capped ? GetLastError() : NO_ERROR;
     if (capped)
     {
-        HANDLES(FindClose(search));
+        SalFindClose(search);
         return -1;
     }
-    HANDLES(FindClose(search));
+    SalFindClose(search);
     if (result == 0 && endErr != NO_ERROR && endErr != ERROR_NO_MORE_FILES)
     {
         *err = endErr;
@@ -1961,7 +1962,7 @@ void CFilesWindow::TreeReadExpanded(BOOL givenUp)
     }
     CIconSizeEnum iconSize = GetIconSizeForCurrentViewMode();
     std::vector<std::string> iconNames;
-    CTreeReadWait wait(GetPath(), "", 0);
+    CTreeReadWait wait(GetPath(), "", 0, FALSE, !st->ExplicitLinks.empty());
     std::unordered_set<std::string> done; // folders read in this pass (an alias spelling is not read twice)
     for (size_t t = 0; t < todo.size(); t++)
     {
@@ -2165,7 +2166,7 @@ BOOL CFilesWindow::TreeExpand(int item, BOOL explicitUser, BOOL focusIt, BOOL by
     CTreeReadWait* linkWait = NULL;
     if (isLink)
     {
-        linkWait = new CTreeReadWait(GetPath(), rel.c_str(), (int)rel.size(), TRUE);
+        linkWait = new CTreeReadWait(GetPath(), rel.c_str(), (int)rel.size(), TRUE, TRUE);
         BOOL cycle = TreeIsCycle(this, rel.c_str(), (int)rel.size());
         if (cycle || CTreeReadWait::Cancelled())
         {
@@ -2196,7 +2197,7 @@ BOOL CFilesWindow::TreeExpand(int item, BOOL explicitUser, BOOL focusIt, BOOL by
     DWORD err;
     BOOL ok;
     {
-        CTreeReadWait wait(GetPath(), rel.c_str(), (int)rel.size(), TRUE);
+        CTreeReadWait wait(GetPath(), rel.c_str(), (int)rel.size(), TRUE, isLink || !st->ExplicitLinks.empty());
         ok = TreeReadFolderItems(this, rel.c_str(), (int)rel.size(), GetIconSizeForCurrentViewMode(),
                                  &iconNames, &added, &err);
     }
@@ -2359,7 +2360,7 @@ void CFilesWindow::TreeExpandRecursive(int item)
     BOOL startIsLink = TreeIsLinkFolder(this, f); // 'f' and 'item' are not used below: a quick search ends
     // review 5: the wait window names the folder being expanded, not the root; review 17/18: it spans
     // the link's cycle check too (as TreeExpand)
-    CTreeReadWait* wait = new CTreeReadWait(GetPath(), rel.c_str(), (int)rel.size(), TRUE);
+    CTreeReadWait* wait = new CTreeReadWait(GetPath(), rel.c_str(), (int)rel.size(), TRUE, startIsLink || !TreeStateOf(this)->ExplicitLinks.empty());
     if (startIsLink && (TreeIsCycle(this, rel.c_str(), (int)rel.size()) || CTreeReadWait::Cancelled()))
     {
         if (CTreeReadWait::Cancelled())
@@ -3599,7 +3600,7 @@ BOOL CFilesWindow::TreeReveal(const char* path, const char* focusName)
     // expand every ancestor (the folders are listed one by one; each must exist as a row). Review 13:
     // one wait for all of them - the reads inside are nested (an Esc between two folders is not
     // dropped, the wait window shows after a second of the whole reveal)
-    CTreeReadWait wait(GetPath(), rel.c_str(), (int)rel.size(), TRUE);
+    CTreeReadWait wait(GetPath(), rel.c_str(), (int)rel.size(), TRUE, !TreeStateOf(this)->ExplicitLinks.empty());
     int start = 0;
     while (TRUE)
     {
@@ -3707,10 +3708,14 @@ BOOL CFilesWindow::TreeRevealMissing(HWND parent, const char* path, BOOL showErr
         return FALSE; // review 9: below the root's twin - the classic change finds its folder there
     CReadingServer asking(GetPath()); // feature 559
     DWORD rootAttrs = SalGetFileAttributes(GetPath());
+    if (CSalAnswering::IsGivenUp())
+        return TRUE; // the panel stays as it is
     if (rootAttrs == INVALID_FILE_ATTRIBUTES || !(rootAttrs & FILE_ATTRIBUTE_DIRECTORY))
         return FALSE; // the root itself is gone: the classic change finds an existing folder (review 7)
     DWORD err;
     DWORD attrs = SalGetFileAttributes(path);
+    if (CSalAnswering::IsGivenUp())
+        return TRUE;
     if (attrs != INVALID_FILE_ATTRIBUTES)
     {
         if (!(attrs & FILE_ATTRIBUTE_DIRECTORY))
@@ -3726,9 +3731,13 @@ BOOL CFilesWindow::TreeRevealMissing(HWND parent, const char* path, BOOL showErr
         if (find != INVALID_HANDLE_VALUE)
         {
             SalFindClose(find);
+            if (CSalAnswering::IsGivenUp())
+                return TRUE;
             return FALSE; // it can be listed (hidden, filtered...): the caller changes the path as always
         }
         err = GetLastError();
+        if (CSalAnswering::IsGivenUp())
+            return TRUE;
         if (err != ERROR_ACCESS_DENIED)
             return FALSE;
     }
@@ -3751,7 +3760,7 @@ BOOL CFilesWindow::TreeRevealMissing(HWND parent, const char* path, BOOL showErr
             if (find != INVALID_HANDLE_VALUE)
             {
                 SalFindClose(find);
-                return FALSE;
+                return CSalAnswering::IsGivenUp();
             }
         }
     }

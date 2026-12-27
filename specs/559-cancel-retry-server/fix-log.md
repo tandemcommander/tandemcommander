@@ -171,6 +171,20 @@ count the windows that had to be closed: at most one.
 **Row Q** failed only by its own condition: it wanted an exit code of the closed program during the silence. Windows keeps the process, as running (259), until its call to
 the server ends. What the user meets is right and is what the row asks now: the window is gone, the program starts again, the old process ends when the server is back.
 
+**Review 4** (independent, reading and `saltests --clean559`, on `277d67a0f`): 2 MUST, 3 SHOULD, 2 NOTE; the nested scopes, the state of the tree, `JustGivenUp`,
+`worker.cpp` and the watch thread found right. All repaired.
+
+| Finding | Severity | What was done |
+|---|---|---|
+| M1 Undelete removed an unfinished file by its path: another disk put in under the same letter meanwhile, or a file somebody made there, was deleted (new since the repair of finding 5 of review 3; `fs2.cpp` did it since ever) | 6 | `CSalMadeFile` (`salreopen.h`): the file is opened, its volume and number are compared with those noted when it was made, and it is removed through that handle; in doubt it stays. In `restore.cpp` and `fs2.cpp`; 15 checks in `reopen559_tests.inc` |
+| M2 on a slow server that works, a tap on Esc meant for something else (the command line) ended a reading the user had not started: the tree was closed, or the panel went to another folder, before any window said that Esc cancels | 4 | Esc ends a call only when that window is on the screen (`IsSafeWaitWindowShown`), or at once when the user opened the folder of the tree (454, FR-013). An Esc pressed earlier while a folder is listed brings the question "stop reading?", as before 559 |
+| S1 *Load Selection* with a nested row, the focus after a refresh in another spelling, *Focus* of Find on the folder of the panel in another spelling asked directly | 4 | through `CReadingServer` |
+| S2 a link in a local tree that leads to a server | 3 | with an expanded link the tree is always read through the scope |
+| S3 `TreeRevealMissing`: *Cancel* of the first questions took the panel elsewhere | 3 | the panel stays |
+| N1, N2 `Close` given up was not noted; `FindClose` in the look into folders | 1 | done |
+
+The Esc key itself is NOT DRIVEN (there is no keyboard on the hidden desktop): a step for a person.
+
 ## Notes
 
 - **The maintainer's registry key**: one probe run was ended by its time limit while the probe itself went on; that one had started without the key and deleted it at

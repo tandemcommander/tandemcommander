@@ -3380,6 +3380,7 @@ static BOOL TreeSpellingsSameItem(const char* root, BOOL rootFolds, const char* 
         base += '\\';
     std::vector<std::string> parting;
     SalTreePartingFolders((base + std::string(a, al)).c_str(), (base + std::string(b, bl)).c_str(), &parting);
+    CReadingServer asking(root); // feature 559
     for (const std::string& folder : parting)
     {
         if (folder.size() <= base.size() ? !rootFolds : SalDirCaseSensitivity(folder.c_str()) != 0)

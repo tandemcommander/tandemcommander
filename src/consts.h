@@ -702,6 +702,7 @@ void ShowSafeWaitWindow(BOOL show);
 // po zavolani CreateSafeWaitWindow nebo ShowSafeWaitWindow vraci funkce FALSE az do doby,
 // kdy user kliknul mysi na Close tlacitko (pokud je zobrazeno); pak vraci TRUE
 BOOL GetSafeWaitWindowClosePressed();
+BOOL IsSafeWaitWindowShown(); // feature 559: the window of this thread is on the screen
 // vraci TRUE pokud uzivatel macka ESC nebo kliknul mysi na Close tlacitko
 BOOL UserWantsToCancelSafeWaitWindow();
 // slouzi pro dodatecnou zmenu textu v okenku

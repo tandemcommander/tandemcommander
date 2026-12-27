@@ -340,6 +340,7 @@ CRITICAL_SECTION SafeWaitMessageTextSection; // for synchronizing access to Safe
 BOOL SafeWaitMessageCallerSet = FALSE;
 unsigned SafeWaitMessageCallerID = 0;
 BOOL SafeWaitWindowClosePressed = FALSE;
+static volatile BOOL SafeWaitWindowShown = FALSE; // feature 559
 BOOL SafeWaitShowCloseButton = TRUE; // of the window to be shown, guarded by SafeWaitMessageTextSection
 
 class C__SafeWaitMessageCallerSetSection
@@ -438,6 +439,7 @@ void ThreadSafeWaitWindowFBody(BOOL showCloseButton)
                              SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOSIZE);
                 SetWindowPos(waitWnd.HWindow, HWND_NOTOPMOST, 0, 0, 0, 0,
                              (showWindow ? SWP_SHOWWINDOW : 0) | SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOSIZE);
+                SafeWaitWindowShown = showWindow;
             }
             break;
         }
@@ -458,7 +460,10 @@ void ThreadSafeWaitWindowFBody(BOOL showCloseButton)
                     timer = SetTimer(NULL, 0, 100, NULL); // show the window again after 100ms
             }
             else
+            {
+                SafeWaitWindowShown = FALSE;
                 ShowWindow(waitWnd.HWindow, SW_HIDE);
+            }
             break;
         }
 
@@ -509,6 +514,7 @@ void ThreadSafeWaitWindowFBody(BOOL showCloseButton)
                 DestroyWindow(waitWnd.HWindow);
                 waitWnd.HWindow = NULL;
             }
+            SafeWaitWindowShown = FALSE;
             if (msg.wParam)
                 run = FALSE; // terminate the thread
             hForegroundWnd = NULL;
@@ -575,6 +581,7 @@ void CreateSafeWaitWindow(const char* message, const char* caption,
         SafeWaitMessageCallerSet = TRUE;
         HANDLES(LeaveCriticalSection(&SafeWaitMessageCallerSetSection.cs));
         SafeWaitWindowClosePressed = FALSE;
+        SafeWaitWindowShown = FALSE;
         SafeWaitMessageCallerID = GetCurrentThreadId();
         if (!SafeWaitMessageThreadStarted) // the thread is not running
         {
@@ -645,6 +652,11 @@ BOOL SafeWaitWindowOwnedByThisThread()
     BOOL own = SafeWaitMessageCallerSet && SafeWaitMessageCallerID == GetCurrentThreadId();
     HANDLES(LeaveCriticalSection(&SafeWaitMessageCallerSetSection.cs));
     return own;
+}
+
+BOOL IsSafeWaitWindowShown()
+{
+    return SafeWaitWindowShown && SafeWaitWindowOwnedByThisThread();
 }
 
 BOOL GetSafeWaitWindowClosePressed()

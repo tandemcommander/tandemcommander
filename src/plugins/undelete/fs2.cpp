@@ -18,6 +18,7 @@
 #include "../../common/salheapstr.h"    // feature 163: the disk-cache key of a viewed file, whole
 #include "../../common/salsamevolume.h" // feature 324: the same-volume guard fails closed
 #include "../../common/salfspathfits.h" // feature 528: the length of a whole path
+#include "../../common/salreopen.h"     // feature 559
 #include "stream.h"
 #include "dialogs.h"
 #include "undelete.h"
@@ -1067,6 +1068,7 @@ BOOL CPluginFSInterface::CopyRecordToFile(FILE_RECORD_I<char>* record, char* fil
     ret = TRUE;
     BOOL skipThisFile = FALSE; // feature 506: the partial-recovery question answered No
     BOOL deleteTargetOnError = TRUE;
+    CSalMadeFile made; // feature 559
     // feature 115 (review): a record with named streams only (a damaged MFT record) creates
     // "<name>:<stream>" - inside an EXISTING <name> without any overwrite question; the cleanup
     // after a failure then deleted <name> itself, a file this restore did not create. Such a base
@@ -1127,6 +1129,8 @@ BOOL CPluginFSInterface::CopyRecordToFile(FILE_RECORD_I<char>* record, char* fil
             deleteTargetOnError = FALSE; // overwrite dialog was cancelled, keep target file
             break;
         }
+        if (streamIndex == 0) // the other streams are of the same file
+            made.Made(file.HFile);
 
         // extract data
         if (encrypted) // encrypted file
@@ -1294,11 +1298,10 @@ BOOL CPluginFSInterface::CopyRecordToFile(FILE_RECORD_I<char>* record, char* fil
         // one created first.
         if (!(encrypted && BackupEncryptedFiles))
             *pathend = 0;
-        SalamanderGeneral->ClearReadOnlyAttr(path);
         WCHAR* pathW = SplU8ToWExtAlloc(path);
         if (pathW != NULL)
         {
-            DeleteFileW(pathW);
+            made.Remove(pathW); // feature 559: not a file of another disk put in meanwhile
             free(pathW);
         }
     }

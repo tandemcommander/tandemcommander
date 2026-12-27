@@ -2327,7 +2327,10 @@ void CFilesWindow::RestoreGlobalSelection()
                         return;
                     }
                     if (TreeItemFolder(ff, folder, folder.Size()))
+                    {
+                        CReadingServer asking(folder); // feature 559
                         caseSensitive = SalDirIsCaseSensitive(folder);
+                    }
                 }
             }
             selection->SetCaseSensitive(caseSensitive);

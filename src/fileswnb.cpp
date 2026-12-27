@@ -1047,10 +1047,13 @@ CFilesWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         // identity - in a folder that tells names apart by case "cs\d" is the twin of "cs\D" (its file
         // was focused in the wrong folder); an unknown identity goes through ChangeDir. The same spelling
         // is compared without a trailing backslash (Find passes "C:\foo\", review 23)
-        if (Is(ptDisk) && (SalTreeRootsSameSpelling(GetPath(), (char*)lParam) ||
-                           SalPathEqualOrdinalCI(GetPath(), (char*)lParam) &&
-                               SalPathsAreSameFile(GetPath(), (char*)lParam)) ||
-            ChangeDir((char*)lParam, -1, treeFocus ? (char*)wParam : NULL))
+        BOOL same = Is(ptDisk) && SalTreeRootsSameSpelling(GetPath(), (char*)lParam);
+        if (!same && Is(ptDisk) && SalPathEqualOrdinalCI(GetPath(), (char*)lParam))
+        {
+            CReadingServer asking(GetPath()); // feature 559
+            same = SalPathsAreSameFile(GetPath(), (char*)lParam);
+        }
+        if (same || ChangeDir((char*)lParam, -1, treeFocus ? (char*)wParam : NULL))
         {
             // feature 454: a tree's rows are named relative to its root - the file's own name alone
             // would focus a same-named file at the root (review 4); a file outside it focuses nothing

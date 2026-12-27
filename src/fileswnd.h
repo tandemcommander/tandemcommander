@@ -548,8 +548,9 @@ public:
     BOOL End();                                // TRUE = the user has given up
     static BOOL JustGivenUp(const char* path); // the user has given up its server a moment ago: what follows is not asked about again
     static void SetGivenUp(const char* path);
-    // the same without its window, for who shows one: FALSE = nothing to wait for (not a server, not the main thread, or the caller has a scope)
-    static BOOL Open(std::optional<CSalAnswering>& scope, const char* path);
+    // the same without its window, for who shows one: FALSE = nothing to wait for (not a server, not the main thread, or the caller has a scope).
+    // 'escAtOnce': Esc counts before that window is shown; 'anyPath': also when it is not a server (a link can lead to one)
+    static BOOL Open(std::optional<CSalAnswering>& scope, const char* path, BOOL escAtOnce = FALSE, BOOL anyPath = FALSE);
 
 private:
     CSalPathBuf Path;

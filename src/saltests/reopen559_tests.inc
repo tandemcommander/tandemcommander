@@ -58,4 +58,29 @@ static void TestReopen559()
     CHECK(DeleteFileW(name.c_str()));
     refused(name, ERROR_FILE_NOT_FOUND); // it is not made again
     CHECK(GetFileAttributesW(name.c_str()) == INVALID_FILE_ATTRIBUTES && DeleteFileW(other.c_str()));
+    // a file that was not finished goes, unless its path leads to another one by now
+    auto make = [&](const std::wstring& path, const char* text, DWORD attrs, CSalMadeFile* made)
+    {
+        HANDLE f = CreateFileW(path.c_str(), access, 0, NULL, CREATE_ALWAYS, attrs, NULL);
+        CHECK(f != INVALID_HANDLE_VALUE && WriteFile(f, text, (DWORD)strlen(text), &w, NULL));
+        if (made != NULL)
+            made->Made(f);
+        CloseHandle(f);
+    };
+    for (DWORD attrs : {FILE_ATTRIBUTE_NORMAL, FILE_ATTRIBUTE_READONLY})
+    {
+        CSalMadeFile made;
+        make(name, "part", attrs, &made);
+        CHECK(made.Remove(name.c_str()) && GetFileAttributesW(name.c_str()) == INVALID_FILE_ATTRIBUTES);
+        CHECK(!made.Remove(name.c_str())); // it is not there
+    }
+    CSalMadeFile made;
+    make(name, "part", FILE_ATTRIBUTE_NORMAL, &made);
+    CHECK(MoveFileW(name.c_str(), other.c_str())); // it still exists, so its number is not given to the next file
+    make(name, "the user's", FILE_ATTRIBUTE_NORMAL, NULL);
+    CHECK(!made.Remove(name.c_str()) && content(name) == "the user's");
+    CHECK(made.Remove(other.c_str()));
+    CSalMadeFile unknown;
+    CHECK(!unknown.Remove(name.c_str()) && content(name) == "the user's"); // in doubt it stays
+    CHECK(DeleteFileW(name.c_str()));
 }
