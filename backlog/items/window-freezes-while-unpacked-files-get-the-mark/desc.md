@@ -1,7 +1,7 @@
 ---
 title: The window freezes while files from an external unpacker get the mark
 type: bug
-status: open
+status: in-progress
 severity: 5
 area: archives
 source: review:555
@@ -10,7 +10,7 @@ created: 2026-12-26
 updated: 2026-12-27
 verified: 2026-12-27 1c6f9aeaf
 effort: L
-feature: -
+feature: 557
 related: []
 depends-on: []
 reason: -
@@ -78,3 +78,4 @@ At 731b3b2a9 no route stopped answering for more than 0.25 s. Causes: `PackExecu
 - 2026-12-27 — Decisions corrected: the words 'a documented limitation is not a repair' were the recording session's, not the maintainer's
 - 2026-12-27 — unblocked: continued in a new run, all of the batch has to be repaired (see Decisions); the work and the record are on branch 556-mark-without-freeze (its tip 530d89294, fix-log section on what is left): carry it over, then one review of the whole and the final measurements
 - 2026-12-27 — verified at 1c6f9aeaf: sites unchanged since 618b2aaa3 where the probe of 556 measured up to 64 s without an answer
+- 2026-12-27 — run started, feature 557
