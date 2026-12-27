@@ -609,9 +609,9 @@ void CFilesWindow::UnpackZIPArchive(CFilesWindow* target, BOOL deleteOp, const c
                 // instead of a 'switch', use 'if' so that 'break' and 'continue' work correctly
                 if (pathType == PATH_TYPE_WINDOWS) // Windows path (disk + UNC)
                 {
-                    char* newDirs = newDirsBuf.Get(); // if a directory is being created for the operation, remember its name (so we can delete it in case of an error)
+                    char* newDirs = newDirsBuf.Get(); // the path as far as it was created
                     newDirs[0] = 0;
-                    KeepNewUnpackFolders(path);
+                    BeginNewUnpackFolders();
 
                     if (pathIsDir) // the existing part of the path is a directory
                     {
@@ -665,7 +665,6 @@ void CFilesWindow::UnpackZIPArchive(CFilesWindow* target, BOOL deleteOp, const c
 
                             BOOL ok = TRUE;
                             char* st = newDirs + (secondPart - path);
-                            char* firstSlash = NULL;
                             while (1)
                             {
                                 BOOL invalidPath = *st != 0 && *st <= ' ';
@@ -675,8 +674,6 @@ void CFilesWindow::UnpackZIPArchive(CFilesWindow* target, BOOL deleteOp, const c
                                     if (slash > st && (*(slash - 1) <= ' ' || *(slash - 1) == '.'))
                                         invalidPath = TRUE;
                                     *slash = 0;
-                                    if (firstSlash == NULL)
-                                        firstSlash = slash;
                                 }
                                 else
                                 {
@@ -694,6 +691,7 @@ void CFilesWindow::UnpackZIPArchive(CFilesWindow* target, BOOL deleteOp, const c
                                     ok = FALSE;
                                     break;
                                 }
+                                AddNewUnpackFolders(newDirs, newDirs);
                                 if (slash != NULL)
                                     *slash = '\\';
                                 else
@@ -722,8 +720,6 @@ void CFilesWindow::UnpackZIPArchive(CFilesWindow* target, BOOL deleteOp, const c
                                 }
                                 goto _DLG_AGAIN;
                             }
-                            if (firstSlash != NULL)
-                                *firstSlash = 0; // put the name of the first created directory into newDirs
                         }
                     }
                     else // overwrite file - 'secondPart' points to the filename in 'path'
@@ -762,7 +758,7 @@ void CFilesWindow::UnpackZIPArchive(CFilesWindow* target, BOOL deleteOp, const c
                     }
                     else
                     {
-                        RemoveNewUnpackFolders(newDirs);
+                        RemoveNewUnpackFolders();
                     }
                     SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL);
 
@@ -2517,9 +2513,10 @@ void CFilesWindow::Unpack(CFilesWindow* target, int pluginIndex, const char* plu
                     return;
                 }
                 char* newDir = newDirBuf.Get(); // CheckAndCreateDirectory writes a full path here
-                KeepNewUnpackFolders(path);
+                BeginNewUnpackFolders();
                 if (CheckAndCreateDirectory(path, NULL, TRUE, NULL, 0, newDir, FALSE, TRUE))
                 {
+                    AddNewUnpackFolders(newDir, path);
                     // launch the unpacker
                     SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_NORMAL);
                     CDynamicStringImp archiveVolumes;
@@ -2527,7 +2524,7 @@ void CFilesWindow::Unpack(CFilesWindow* target, int pluginIndex, const char* plu
                                                         path, delArchiveWhenDone,
                                                         delArchiveWhenDone ? &archiveVolumes : NULL))
                     {
-                        RemoveNewUnpackFolders(newDir);
+                        RemoveNewUnpackFolders();
                     }
                     else // unpacking succeeded (no Cancel, Skip may have occurred)
                     {

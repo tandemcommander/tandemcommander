@@ -53,6 +53,7 @@ public:
     // thrown away). Returns the event that is set when it is done
     HANDLE BeginPrepare();
     HANDLE BeginFinish(BOOL keepTemp);
+    void ProgramEnded(BOOL keepTemp); // right when it has ended or was told to, before BeginFinish: what is in the temporary folder later is not of the program
     void Cancel();         // ends the step soon, does not wait; to be called again until it is done or left alone
     LONG GetSteps() const; // moves while the thread works
 
@@ -75,12 +76,11 @@ private:
     BOOL Arrived;
 };
 
-// An unpack that failed or was cancelled had made the folder 'dir' for its target ("" = none): it goes with the empty folders in it, when the
-// temporary folder of that unpack is gone, on a thread that the main one does not wait for longer than a moment. So do the folders that
-// KeepNewUnpackFolders took over. Main thread only
-void RemoveNewUnpackFolders(const char* dir);
-// before an unpack to 'path' begins, always: folders RemoveNewUnpackFolders has not removed there yet are left to this unpack
-void KeepNewUnpackFolders(const char* path);
+// The folders made for the target of an unpack: when it fails or is cancelled they go, only these and only when they are empty, once the temporary
+// folder of that unpack is gone, on a thread that the main one does not wait for longer than a moment. Main thread only
+void BeginNewUnpackFolders();               // an unpack begins: what the one before it has not removed yet stays
+void AddNewUnpackFolders(const char* first, const char* last); // these were just made: 'first' and those from it down to 'last'
+void RemoveNewUnpackFolders();              // it has failed
 
 // the end of the program: gives the threads that still remove a temporary folder a moment
 void WaitForArchiveMarkRuns();

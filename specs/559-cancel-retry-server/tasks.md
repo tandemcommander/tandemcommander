@@ -5,20 +5,20 @@
 ## Phase 1: Setup
 
 - [X] T001 `probe/smbfreeze.py`, `probe/run_probe.ps1`, `probe/freeze559_probe.ps1`: a server that stops answering
-- [ ] T002 Measure the stacks of the main thread and the defects on the build before the change (`fix-log.md`; FR-010)
+- [X] T002 Measure the stacks of the main thread and the defects on the build before the change (`fix-log.md`; FR-010)
 
 ## Phase 2: User Story 1 - A saved document survives Cancel (P1)
 
-- [ ] T003 [US1] `src/common/salzonework.h`: the list made once, removal by it, made folders (FR-001, FR-002, FR-003, FR-005)
-- [ ] T004 [US1] `src/common/salzonerun.h`: `RemoveTemp` with one list (FR-001)
-- [ ] T005 [US1] `src/arcmark.h`, `src/arcmark.cpp`, `src/fileswn7.cpp`: new folders by number, stop instead of hand-over (FR-003, FR-004)
-- [ ] T006 [US1] `src/saltests/clean559_tests.inc`, `mark558_tests.inc` adapted (FR-005)
-- [ ] T007 [US1] `probe/clean559_probe.ps1` from the reviewer's `x_doc`, `x_new`, `x_link`; `mark558_probe.ps1` rows NEW adapted (SC-001, SC-004)
+- [X] T003 [US1] `src/common/salzonework.h`: the list made once, removal by it, made folders (FR-001, FR-002, FR-003, FR-005)
+- [X] T004 [US1] `src/common/salzonerun.h`: `RemoveTemp` with one list (FR-001)
+- [X] T005 [US1] `src/arcmark.h`, `src/arcmark.cpp`, `src/fileswn7.cpp`: new folders by number, stop instead of hand-over (FR-003, FR-004)
+- [X] T006 [US1] `src/saltests/clean559_tests.inc`, `mark558_tests.inc` adapted (FR-005)
+- [X] T007 [US1] `probe/clean559_probe.ps1` from the reviewer's `x_doc`, `x_new`, `x_link`; `mark558_probe.ps1` rows NEW adapted (SC-001, SC-004)
 
 ## Phase 3: User Story 2 - A restored file is whole or the restore says it is not (P1)
 
-- [ ] T008 [US2] `src/common/salreopen.h`, `src/safefile.cpp` (FR-006, FR-007)
-- [ ] T009 [US2] `src/saltests/reopen559_tests.inc` with the old behaviour as a negative control; a full disk that gets space again (SC-002)
+- [X] T008 [US2] `src/common/salreopen.h`, `src/safefile.cpp` (FR-006, FR-007)
+- [X] T009 [US2] `src/saltests/reopen559_tests.inc` with the old behaviour as a negative control; a full disk that gets space again (SC-002)
 
 ## Phase 4: User Story 3 - A server that does not answer does not take the window with it (P1)
 

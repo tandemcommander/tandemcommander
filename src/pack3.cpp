@@ -2077,12 +2077,17 @@ EPackRunResult PackRunArchiver(HWND parent, const char* cmdLineIn, const char* c
     }
 
     // feature 557: the files the program has written get the mark of the archive; the wait window stays and can cancel it
-    if (hasMark && job != NULL)
-        TerminateJobObject(job, 255); // what the program left running ends before, not after: it could still write
+    BOOL keepTemp = FALSE;
+    if (hasMark)
+    {
+        if (job != NULL)
+            TerminateJobObject(job, 255); // what the program left running ends before, not after: it could still write
+        DWORD code;
+        keepTemp = result == PACKRUN_EXITED && waitError == 0 && GetExitCodeProcess(pi.hProcess, &code) && code == 0; // else the temporary folder is thrown away
+        mark->ProgramEnded(keepTemp);
+    }
     if (marking)
     {
-        DWORD code;
-        BOOL keepTemp = result == PACKRUN_EXITED && waitError == 0 && GetExitCodeProcess(pi.hProcess, &code) && code == 0; // else the temporary folder is thrown away
         CSalHeapString text;
         if ((keepTemp || mark->IsWatching()) &&
             !PackWaitForMark(mark, mark->BeginFinish(keepTemp), &waitWindow, text.Copy(LoadStrU8(IDS_PACK_MARKING)) ? text.Get() : NULL) &&

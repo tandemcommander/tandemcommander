@@ -15,6 +15,14 @@ static void Cmd558(const std::wstring& what)
     CloseHandle(pi.hThread);
 }
 
+// what is in the folder now goes
+static void RemoveFolder558(CSalZoneProgress& progress, const std::wstring& dir)
+{
+    CSalZoneRemover remover(progress);
+    remover.List(dir);
+    remover.Remove(dir);
+}
+
 // the removal of the temporary folder: what links in it lead to keeps its contents, attributes and times
 static void TestZoneRemove558()
 {
@@ -73,7 +81,7 @@ static void TestZoneRemove558()
         if (where == 1 && !useNet)
             printf("TestZoneRemove558: no network path to %%TEMP%%, that part says nothing\n");
         CSalZoneProgress p;
-        SalZoneRemoveFolder(p, (useNet ? net : dir) + L"\\tmp\\");
+        RemoveFolder558(p, (useNet ? net : dir) + L"\\tmp\\");
         CHECK(whole(dir + L"\\mine\\a.txt", hidden) && whole(dir + L"\\mine\\b.txt", hidden) && whole(dir + L"\\mine\\deep\\c.txt", FILE_ATTRIBUTE_ARCHIVE));
         CHECK(!exists(dir + L"\\tmp"));
 
@@ -83,10 +91,10 @@ static void TestZoneRemove558()
         CHECK(CreateProcessW(NULL, &cmd[0], NULL, NULL, FALSE, CREATE_NO_WINDOW, NULL, NULL, &si, &pi) && WaitForSingleObject(pi.hProcess, 20000) == WAIT_OBJECT_0);
         CloseHandle(pi.hProcess);
         CloseHandle(pi.hThread);
-        SalZoneRemoveFolder(p, (useNet ? net : dir) + L"\\tmp\\");
+        RemoveFolder558(p, (useNet ? net : dir) + L"\\tmp\\");
         CHECK(whole(dir + L"\\mine\\a.txt", hidden) && whole(dir + L"\\mine\\deep\\c.txt", FILE_ATTRIBUTE_ARCHIVE));
         RemoveDirectoryW((dir + L"\\tmp").c_str());
-        SalZoneRemoveFolder(p, dir + L"\\");
+        RemoveFolder558(p, dir + L"\\");
         CHECK(!exists(dir));
     }
 }
@@ -97,7 +105,7 @@ static void TestZoneRemoveRace558()
     WCHAR temp[MAX_PATH];
     CHECK(GetTempPathW(MAX_PATH, temp) != 0);
     const std::wstring plain = std::wstring(temp) + L"saltests558x_" + std::to_wstring(GetCurrentProcessId()), dir = L"\\\\?\\" + plain;
-    const int files = 200, folders = 400;
+    const int files = 200, folders = 400, listed = 2 + folders + files; // steps
     auto fill = [&](const std::wstring& folder)
     {
         BOOL ok = CreateDirectoryW(folder.c_str(), NULL) || GetLastError() == ERROR_ALREADY_EXISTS;
@@ -121,24 +129,24 @@ static void TestZoneRemoveRace558()
         volatile LONG end = 0;
         std::thread swapper([&]
                             {
-            while (p.GetSteps() < 2 && !ReadAcquire(&end)) // the folder is listed, its files are not deleted yet
+            while (p.GetSteps() < listed && !ReadAcquire(&end)) // its files are not deleted yet
                 YieldProcessor();
             while (!ReadAcquire(&end))
             {
                 if (MoveFileW((dir + L"\\tmp\\d").c_str(), (dir + L"\\kept").c_str())) // not while a file in it is open
                 {
-                    swaps += MoveFileW((dir + L"\\junc").c_str(), (dir + L"\\tmp\\d").c_str()) && p.GetSteps() < folders;
+                    swaps += MoveFileW((dir + L"\\junc").c_str(), (dir + L"\\tmp\\d").c_str()) && p.GetSteps() < listed + folders;
                     break;
                 }
             } });
-        SalZoneRemoveFolder(p, dir + L"\\tmp\\");
+        RemoveFolder558(p, dir + L"\\tmp\\");
         InterlockedExchange(&end, 1);
         swapper.join();
         for (const WCHAR* rest : {L"\\junc", L"\\tmp\\d", L"\\tmp"}) // a junction, or an empty folder that came too late
             RemoveDirectoryW((dir + rest).c_str());
         CSalZoneProgress rest;
-        SalZoneRemoveFolder(rest, dir + L"\\kept\\");
-        SalZoneRemoveFolder(rest, dir + L"\\tmp\\");
+        RemoveFolder558(rest, dir + L"\\kept\\");
+        RemoveFolder558(rest, dir + L"\\tmp\\");
     }
     int left = 0;
     for (int i = 0; i < files; i++)
@@ -146,7 +154,7 @@ static void TestZoneRemoveRace558()
     printf("TestZoneRemoveRace558: %d of %d files of the user are there after %d of 6 exchanges in time\n", left, files, swaps);
     CHECK(left == files && swaps > 0);
     CSalZoneProgress p;
-    SalZoneRemoveFolder(p, dir + L"\\");
+    RemoveFolder558(p, dir + L"\\");
     CHECK(GetFileAttributesW(dir.c_str()) == INVALID_FILE_ATTRIBUTES);
 }
 
@@ -179,7 +187,7 @@ struct CZoneTest558
     ~CZoneTest558()
     {
         CSalZoneProgress p;
-        SalZoneRemoveFolder(p, Local + L"\\");
+        RemoveFolder558(p, Local + L"\\");
         CHECK(GetFileAttributesW(Local.c_str()) == INVALID_FILE_ATTRIBUTES);
     }
 
@@ -380,37 +388,6 @@ static void TestZoneTarget558(bool net)
     }
 }
 
-// the folder made for an unpack that failed: only empty folders and links go, no file, and nothing a link leads to
-static void TestZoneNewFolders558(bool net)
-{
-    CZoneTest558 t;
-    if (!t.Make(L"saltests558n_", net))
-        return;
-    for (const WCHAR* name : {L"\\new", L"\\new\\a", L"\\new\\a\\b", L"\\new\\a\\c", L"\\new\\d", L"\\mine", L"\\mine\\empty"})
-        t.Folder(name);
-    CHECK(t.Put(L"\\new\\a\\c\\f.txt") && t.Put(L"\\mine\\m.txt"));
-    Cmd558(L"mklink /J \"" + t.Plain + L"\\new\\d\\junc\" \"" + t.Plain + L"\\mine\"");
-    auto removeEmpty = [&](CSalZoneProgress& p, const WCHAR* later = NULL)
-    {
-        CSalZoneRemover remover(p, true);
-        remover.List(t.Dir + L"\\new\\", {t.Dir + L"\\new\\PACK1.tmp\\"});
-        if (later != NULL)
-            t.Folder(later);
-        remover.Remove();
-    };
-    CSalZoneProgress cancelled;
-    cancelled.Cancel();
-    removeEmpty(cancelled);
-    CHECK(t.Is(L"\\new\\a\\b") && t.Is(L"\\new\\d\\junc"));
-    CSalZoneProgress p;
-    t.Folder(L"\\new\\PACK1.tmp");
-    removeEmpty(p, L"\\new\\d\\user"); // made by the user after the list
-    CHECK(t.Is(L"\\new\\a\\c\\f.txt") && !t.Is(L"\\new\\a\\b") && !t.Is(L"\\new\\d\\junc") && t.Is(L"\\new\\d\\user") && t.Is(L"\\new\\PACK1.tmp"));
-    CHECK(DeleteFileW((t.Dir + L"\\new\\a\\c\\f.txt").c_str()) && RemoveDirectoryW((t.Dir + L"\\new\\PACK1.tmp").c_str()));
-    removeEmpty(p);
-    CHECK(!t.Is(L"\\new") && t.Is(L"\\mine\\m.txt") && t.Is(L"\\mine\\empty"));
-}
-
 // another program holds a file of the temporary folder when it is to go: it goes once the file is let go, and the end of the program does not wait
 static void TestZoneHeld558(bool net)
 {
@@ -518,7 +495,7 @@ static void TestZoneReplaced558(bool net)
             break;
         case whDelete:
         case whDeleteNew:
-            SalZoneRemoveFolder(p, t.Dir + out + L"\\");
+            RemoveFolder558(p, t.Dir + out + L"\\");
             CHECK(!t.Is(out));
             now.clear();
             made = what == whDeleteNew;
@@ -738,8 +715,6 @@ static void TestZoneRuns558()
     }
     CSalZoneWatch::NoNumbers = CSalZoneRun::NoWatch = false;
     TestZoneCancel558();
-    TestZoneNewFolders558(false);
-    TestZoneNewFolders558(true);
     TestZoneHeld558(false);
     TestZoneHeld558(true);
     CHECK(SalZoneKnownId(~0ULL) == 0 && SalZoneKnownId(~0ULL - 1) == ~0ULL - 1 && SalZoneKnownId(5) == 5);

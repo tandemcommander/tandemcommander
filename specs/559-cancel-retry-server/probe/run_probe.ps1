@@ -22,6 +22,13 @@ while (-not $p.HasExited) {
     if ($t.Elapsed.TotalSeconds -gt $Wait + 60) { & taskkill /pid $p.Id /t /f | Out-Null; "ABORTED ${Label}: too long; the key's state before: $b"; exit 97 }
     Start-Sleep -Milliseconds 300
 }
+# at its time limit the hidden desktop leaves the probe itself running: it cleans up and restores the key on its own, and only then may this one
+# look at the key (measured in 559: both restored at once and the key was gone)
+$leaf = [IO.Path]::GetFileName($Probe)
+for ($i = 0; $i -lt 1200 -and @(Get-CimInstance Win32_Process -Filter "name='powershell.exe'" | Where-Object { $_.CommandLine -like "*$leaf*" }).Count; $i++) {
+    if ($i -ge 60) { Get-Process tandemcommander -ErrorAction SilentlyContinue | Where-Object { $own -contains $_.Path } | Stop-Process -Force -ErrorAction SilentlyContinue }
+    Start-Sleep -Milliseconds 500
+}
 Start-Sleep -Milliseconds 500
 Get-Process tandemcommander -ErrorAction SilentlyContinue | Where-Object { $own -contains $_.Path } | Stop-Process -Force -ErrorAction SilentlyContinue
 & reg.exe export 'HKCU\Software\Tandem Commander' $a /y | Out-Null

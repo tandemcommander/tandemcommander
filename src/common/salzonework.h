@@ -17,9 +17,11 @@
 //   - SalZoneWalk: the files below folders. A loop, not a recursion; links are never entered.
 //   - CSalZoneMarker: marks finished files. The archive never gets the mark; a mark a file has already is
 //     replaced only by a stricter one, a damaged one always.
-//   - CSalZoneRemover, SalZoneRemoveFolder: removes a temporary folder of the program; nothing outside of it is entered, changed or deleted.
+//   - CSalZoneRemover: removes a temporary folder of the program by a list made once (feature 559): what was changed or added since stays.
+//     Nothing outside of it is entered, changed or deleted.
+//   - CSalZoneMadeFolders: the folders made for a target; they go when they are still the same and empty.
 //
-// All paths are in the exact form ("\\?\"). Header-only; checked by saltests (mark558_tests.inc).
+// All paths are in the exact form ("\\?\"). Header-only; checked by saltests (mark558_tests.inc, clean559_tests.inc).
 //
 //*****************************************************************************
 
@@ -648,10 +650,10 @@ inline bool SalZoneIsRealFolder(HANDLE h)
 
 // opens the item itself, never what a link leads to, and only when Windows says it is in the folder 'root' (where that is, with a
 // backslash at its end) or is that folder. INVALID_HANDLE_VALUE = not there, not allowed, or elsewhere
-inline HANDLE SalZoneOpenBelow(const std::wstring& path, DWORD access, const std::wstring& root)
+inline HANDLE SalZoneOpenBelow(const std::wstring& path, DWORD access, const std::wstring& root, DWORD share = FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE)
 {
     // plain path: made of the exact form
-    HANDLE h = CreateFileW(path.c_str(), access | FILE_READ_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_EXISTING,
+    HANDLE h = CreateFileW(path.c_str(), access | FILE_READ_ATTRIBUTES, share, NULL, OPEN_EXISTING,
                            FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT, NULL);
     if (h == INVALID_HANDLE_VALUE)
         return h;
@@ -668,80 +670,161 @@ inline HANDLE SalZoneOpenBelow(const std::wstring& path, DWORD access, const std
     if (!below)
     {
         CloseHandle(h);
+        SetLastError(ERROR_INVALID_NAME); // it is not gone
         return INVALID_HANDLE_VALUE;
     }
     return h;
 }
 
-// deletes the file, the link itself or the empty folder that was opened and checked, whatever stands at its path by now. A read-only one
-// too: without touching its attributes, or, where the disk cannot do that (a server), with the attributes put back by the same handle.
-// 'onlyFolder': never a file
-inline void SalZoneDeleteBelow(const std::wstring& path, const std::wstring& root, bool onlyFolder = false)
+// the number of a file or folder on its volume
+class CSalZoneNumber
 {
-    HANDLE h = SalZoneOpenBelow(path, DELETE, root);
-    if (h == INVALID_HANDLE_VALUE)
-        return;
-    FILE_ATTRIBUTE_TAG_INFO kind;
-    if (onlyFolder && (!GetFileInformationByHandleEx(h, FileAttributeTagInfo, &kind, sizeof(kind)) || !(kind.FileAttributes & FILE_ATTRIBUTE_DIRECTORY)))
+public:
+    bool Read(HANDLE h)
     {
-        CloseHandle(h);
-        return;
+        // the headers have it only for Windows 8 and newer, the program is compiled for an older one
+        const FILE_INFO_BY_HANDLE_CLASS fileIdInfo = (FILE_INFO_BY_HANDLE_CLASS)18; // FileIdInfo
+        memset(&Data, 0, sizeof(Data));
+        Long = GetFileInformationByHandleEx(h, fileIdInfo, &Data, sizeof(Data)) != FALSE && IsKnown();
+        BY_HANDLE_FILE_INFORMATION info;
+        if (!Long && GetFileInformationByHandle(h, &info)) // some servers know only this one
+        {
+            Data.Volume = info.dwVolumeSerialNumber;
+            Data.Number[0] = SalZoneKnownId((ULONGLONG)info.nFileIndexHigh << 32 | info.nFileIndexLow);
+            Data.Number[1] = 0;
+        }
+        return IsKnown();
     }
+    bool IsKnown() const { return (Data.Number[0] | Data.Number[1]) != 0; }
+    bool operator==(const CSalZoneNumber& other) const { return Long == other.Long && memcmp(&Data, &other.Data, sizeof(Data)) == 0; }
+
+    // opens the folder with this number; 'hint' = anything on its volume. Not over a network
+    HANDLE Open(HANDLE hint) const
+    {
+        struct // FILE_ID_DESCRIPTOR of Windows 8 and newer
+        {
+            DWORD Size;
+            DWORD Type;
+            ULONGLONG Number[2];
+        } id = {sizeof(id), Long ? 2u : 0u, {Data.Number[0], Data.Number[1]}}; // ExtendedFileIdType, FileIdType
+        return OpenFileById(hint, (LPFILE_ID_DESCRIPTOR)&id, FILE_READ_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, FILE_FLAG_BACKUP_SEMANTICS);
+    }
+
+private:
+    struct
+    {
+        ULONGLONG Volume;
+        ULONGLONG Number[2];
+    } Data = {0};
+    bool Long = false;
+};
+
+// one thing in the temporary folder, as it was when the program that made it had ended
+struct CSalZoneItem
+{
+    std::wstring Name; // below the temporary folder; a folder has a backslash at the end
+    CSalZoneNumber Number;
+    LONGLONG Size = 0, Created = 0, Written = 0, Changed = 0;
+    DWORD Names = 0;    // hard links
+    bool Known = false; // the rest was read
+    bool Done = false;  // it is gone, or it is not ours any more
+
+    CSalZoneItem(const std::wstring& name) : Name(name) {}
+
+    void Read(HANDLE h)
+    {
+        BY_HANDLE_FILE_INFORMATION info;
+        FILE_BASIC_INFO basic;
+        Known = GetFileInformationByHandle(h, &info) != FALSE && GetFileInformationByHandleEx(h, FileBasicInfo, &basic, sizeof(basic)) != FALSE;
+        if (!Known)
+            return;
+        Number.Read(h);
+        Size = (LONGLONG)info.nFileSizeHigh << 32 | info.nFileSizeLow;
+        Created = basic.CreationTime.QuadPart;
+        Written = basic.LastWriteTime.QuadPart;
+        Changed = basic.ChangeTime.QuadPart;
+        Names = info.nNumberOfLinks;
+    }
+
+    // a file nobody has changed. The change time cannot be set by usual programs; it also moves when another name of the same file goes
+    bool IsSame(const CSalZoneItem& now) const
+    {
+        return Known && now.Known && Number == now.Number && Size == now.Size && Created == now.Created && Written == now.Written &&
+               (Changed == now.Changed || Names != now.Names);
+    }
+    bool IsLater(LONGLONG time) const { return time != 0 && (Changed != 0 ? Changed : Created) > time; } // FAT has no change time
+};
+
+inline LONGLONG SalZoneNow()
+{
+    LONGLONG now;
+    GetSystemTimeAsFileTime((FILETIME*)&now);
+    return now;
+}
+
+// the time the disk or server that holds the folder 'dir' (without a backslash at the end) gives to a change made now
+inline LONGLONG SalZoneDiskTime(const std::wstring& dir)
+{
+    FILE_BASIC_INFO info = {0};
+    // plain path: the caller gives the exact form
+    HANDLE h = CreateFileW(dir.c_str(), FILE_READ_ATTRIBUTES | FILE_WRITE_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, NULL);
+    if (h != INVALID_HANDLE_VALUE)
+    {
+        FILE_BASIC_INFO set = {0}; // the times stay but that of the change, which is now
+        const bool ok = GetFileInformationByHandleEx(h, FileBasicInfo, &info, sizeof(info)) && (set.FileAttributes = info.FileAttributes) != 0 &&
+                        SetFileInformationByHandle(h, FileBasicInfo, &set, sizeof(set)) && GetFileInformationByHandleEx(h, FileBasicInfo, &info, sizeof(info));
+        CloseHandle(h);
+        if (ok && info.ChangeTime.QuadPart != 0)
+            return info.ChangeTime.QuadPart;
+    }
+    return SalZoneNow(); // a local disk, most likely
+}
+
+// marks what the handle has opened to be deleted; closes it. FALSE = it stays
+inline bool SalZoneDeleteOpen(HANDLE h)
+{
     // the headers have these only for Windows 10 1607 and newer, the program is compiled for an older one
     const FILE_INFO_BY_HANDLE_CLASS dispositionInfoEx = (FILE_INFO_BY_HANDLE_CLASS)21; // FileDispositionInfoEx
     DWORD flags = 0x1 | 0x2 | 0x10;                                                    // DELETE, POSIX_SEMANTICS, IGNORE_READONLY_ATTRIBUTE
     FILE_DISPOSITION_INFO info = {TRUE};
-    BOOL ok = SetFileInformationByHandle(h, dispositionInfoEx, &flags, sizeof(flags)) || SetFileInformationByHandle(h, FileDispositionInfo, &info, sizeof(info));
+    const bool ok = SetFileInformationByHandle(h, dispositionInfoEx, &flags, sizeof(flags)) || SetFileInformationByHandle(h, FileDispositionInfo, &info, sizeof(info));
     CloseHandle(h);
-    if (ok || (h = SalZoneOpenBelow(path, DELETE | FILE_WRITE_ATTRIBUTES, root)) == INVALID_HANDLE_VALUE)
-        return;
-    FILE_BASIC_INFO basic;
-    if (GetFileInformationByHandleEx(h, FileBasicInfo, &basic, sizeof(basic)) && (basic.FileAttributes & FILE_ATTRIBUTE_READONLY))
-    {
-        FILE_BASIC_INFO set = {0}; // the times stay
-        set.FileAttributes = FILE_ATTRIBUTE_NORMAL;
-        if (SetFileInformationByHandle(h, FileBasicInfo, &set, sizeof(set)))
-        {
-            SetFileInformationByHandle(h, FileDispositionInfo, &info, sizeof(info));
-            set.FileAttributes = basic.FileAttributes; // the file can have another name elsewhere
-            SetFileInformationByHandle(h, FileBasicInfo, &set, sizeof(set));
-        }
-    }
-    CloseHandle(h);
+    return ok;
 }
 
-// removes a folder of the program and all below it. An archive can put links there: a link of any kind goes as a link and is never
-// entered. Every folder is asked again when it is open, and every item is deleted by the handle that was checked to be below the folder;
-// what is in doubt stays
+// removes a temporary folder of the program. An archive can put links there: a link of any kind goes as a link and is never entered. Every
+// item is deleted by the handle that was checked to be the listed one, below the folder; what is in doubt stays
 class CSalZoneRemover
 {
 public:
-    // 'onlyEmpty': files stay, and so do the folders they are in
-    CSalZoneRemover(CSalZoneProgress& progress, bool onlyEmpty) : Progress(progress), OnlyEmpty(onlyEmpty) {}
+    CSalZoneRemover(CSalZoneProgress& progress) : Progress(progress) {}
 
-    // finds what is to go; 'dir' has a backslash at its end, as have the folders 'skip', which are passed over
-    void List(const std::wstring& dir, const std::vector<std::wstring>& skip = std::vector<std::wstring>())
+    bool IsListed() const { return Listed; }
+
+    // finds what is to go in 'dir' (with a backslash at its end), once, when the program that wrote there has ended. 'until' = the time of the disk at that
+    // end when it was some time ago (0 = just now): what is newer is not ours. FALSE = the folder cannot be opened now
+    bool List(const std::wstring& dir, LONGLONG until = 0)
     {
-        {
-            // plain path: the caller gives the exact form
-            CHolder top = {CreateFileW(dir.substr(0, dir.size() - 1).c_str(), FILE_READ_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_EXISTING,
-                                       FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT, NULL)};
-            if (top.H == INVALID_HANDLE_VALUE || !SalZoneIsRealFolder(top.H))
-                return;
-            Root = SalZoneRealPath(top.H, true);
-        }
-        if (Root.empty() || Root.back() == L'\\') // not known, or a whole disk
-            return;
-        Root += L'\\';
-
-        Folders.push_back(dir);
+        if (Listed)
+            return true;
+        Folders.assign(1, CSalZoneItem(L""));
+        if (!Open(dir, true))
+            return false;
+        Listed = true;
         std::vector<LONGLONG> buffer(8192);
         for (size_t i = 0; i < Folders.size() && !Progress.IsCancelled(); i++)
         {
-            CHolder folder = {SalZoneOpenBelow(Folders[i].substr(0, Folders[i].size() - 1), FILE_LIST_DIRECTORY, Root)};
+            const std::wstring below = Folders[i].Name;
+            CHolder folder = {SalZoneOpenBelow(Without(dir + below), FILE_LIST_DIRECTORY, Root)};
             Progress.Step();
             if (folder.H == INVALID_HANDLE_VALUE || !SalZoneIsRealFolder(folder.H))
                 continue;
+            Folders[i].Read(folder.H);
+            if (i > 0 && until != 0 && Folders[i].Created > until)
+            {
+                Folders[i].Done = true;
+                continue;
+            }
             while (GetFileInformationByHandleEx(folder.H, FileFullDirectoryInfo, buffer.data(), (DWORD)(buffer.size() * sizeof(LONGLONG))))
             {
                 const BYTE* p = (const BYTE*)buffer.data();
@@ -751,15 +834,10 @@ public:
                     const std::wstring name(info->FileName, info->FileNameLength / sizeof(WCHAR));
                     if (name != L"." && name != L"..")
                     {
-                        const std::wstring path = Folders[i] + name;
                         if ((info->FileAttributes & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT)) == FILE_ATTRIBUTE_DIRECTORY)
-                        {
-                            if (std::none_of(skip.begin(), skip.end(), [&](const std::wstring& one)
-                                             { return SalZoneIsBelow(path, one); }))
-                                Folders.push_back(path + L'\\');
-                        }
-                        else if (!OnlyEmpty || (info->FileAttributes & FILE_ATTRIBUTE_DIRECTORY) && SalZoneIsLink(info->FileAttributes, info->EaSize)) // the tag of a link
-                            Items.push_back(path);
+                            Folders.emplace_back(below + name + L'\\');
+                        else
+                            Items.emplace_back(below + name);
                     }
                     if (info->NextEntryOffset == 0)
                         break;
@@ -767,22 +845,38 @@ public:
                 }
             }
         }
+        // from the file itself: a listing can be older than the file
+        auto read = [&](size_t i)
+        {
+            CHolder item = {SalZoneOpenBelow(dir + Items[i].Name, 0, Root)};
+            if (item.H != INVALID_HANDLE_VALUE)
+                Items[i].Read(item.H);
+            Items[i].Done = !Items[i].Known || Items[i].IsLater(until);
+            Progress.Step();
+        };
+        SalZoneParallel(Progress, Items.size(), SAL_ZONE_MARK_THREADS, read);
+        return true;
     }
 
-    // removes that; what was made since then stays
-    void Remove()
+    // removes that from the same folder, which can be at another place by now. FALSE = something can go later: another program holds it
+    bool Remove(const std::wstring& dir)
     {
+        if (!Open(dir, false))
+            return Gone;
         auto remove = [&](size_t i)
         {
-            SalZoneDeleteBelow(Items[i], Root, OnlyEmpty);
+            if (!Items[i].Done)
+                Items[i].Done = Delete(dir + Items[i].Name, Items[i]);
             Progress.Step();
         };
         SalZoneParallel(Progress, Items.size(), SAL_ZONE_MARK_THREADS, remove);
         for (size_t i = Folders.size(); i > 0 && !Progress.IsCancelled(); i--)
         {
-            SalZoneDeleteBelow(Folders[i - 1].substr(0, Folders[i - 1].size() - 1), Root, true);
+            if (!Folders[i - 1].Done)
+                Folders[i - 1].Done = Delete(Without(dir + Folders[i - 1].Name), Folders[i - 1]);
             Progress.Step();
         }
+        return Folders[0].Done;
     }
 
 private:
@@ -796,19 +890,155 @@ private:
         }
     };
 
+    static std::wstring Without(const std::wstring& dir) { return dir.substr(0, dir.size() - 1); } // the backslash at the end
+
+    // finds out where the folder is; FALSE when it cannot be opened or it is not the listed one ('first': then it is to be listed), 'Gone' = for good
+    bool Open(const std::wstring& dir, bool first)
+    {
+        Gone = false;
+        Root.clear();
+        // plain path: the caller gives the exact form
+        CHolder top = {CreateFileW(Without(dir).c_str(), FILE_READ_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_EXISTING,
+                                   FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT, NULL)};
+        if (top.H == INVALID_HANDLE_VALUE)
+        {
+            Gone = SalZoneIsGone(GetLastError());
+            return false;
+        }
+        CSalZoneItem now(L"");
+        now.Read(top.H);
+        if (!now.Known)
+            return false;
+        Gone = !SalZoneIsRealFolder(top.H) || !first && !(Listed && now.Number == Folders[0].Number);
+        if (Gone)
+            return false;
+        if (first)
+            Folders[0] = now;
+        Root = SalZoneRealPath(top.H, true);
+        if (Root.empty() || Root.back() == L'\\') // not known, or a whole disk
+            return false;
+        Root += L'\\';
+        return true;
+    }
+
+    // deletes the file, the link itself or the empty folder when it is still the listed one, whatever stands at its path by now. A read-only one too:
+    // without touching its attributes, or, where the disk cannot do that (a server), with them put back by the same handle. FALSE = it can go later
+    bool Delete(const std::wstring& path, const CSalZoneItem& item) const
+    {
+        const bool folder = item.Name.empty() || item.Name.back() == L'\\';
+        for (DWORD access : {(DWORD)DELETE, (DWORD)(DELETE | FILE_WRITE_ATTRIBUTES)})
+        {
+            // a file nobody writes to while it is compared and deleted
+            HANDLE h = SalZoneOpenBelow(path, access, Root, FILE_SHARE_READ | FILE_SHARE_DELETE | (folder ? FILE_SHARE_WRITE : 0));
+            if (h == INVALID_HANDLE_VALUE)
+                return SalZoneIsGone(GetLastError());
+            CSalZoneItem now(L"");
+            now.Read(h);
+            if (folder ? !now.Known || !(now.Number == item.Number) || !SalZoneIsRealFolder(h) : !item.IsSame(now))
+            {
+                CloseHandle(h);
+                return true;
+            }
+            FILE_BASIC_INFO basic;
+            if (access != DELETE && GetFileInformationByHandleEx(h, FileBasicInfo, &basic, sizeof(basic)) && (basic.FileAttributes & FILE_ATTRIBUTE_READONLY))
+            {
+                FILE_BASIC_INFO set = {0}; // the times stay
+                set.FileAttributes = FILE_ATTRIBUTE_NORMAL;
+                FILE_DISPOSITION_INFO info = {TRUE};
+                bool ok = false;
+                if (SetFileInformationByHandle(h, FileBasicInfo, &set, sizeof(set)))
+                {
+                    ok = SetFileInformationByHandle(h, FileDispositionInfo, &info, sizeof(info)) != FALSE;
+                    set.FileAttributes = basic.FileAttributes; // the file can have another name elsewhere
+                    set.ChangeTime = basic.ChangeTime;         // and it is the same one in the next try
+                    SetFileInformationByHandle(h, FileBasicInfo, &set, sizeof(set));
+                }
+                CloseHandle(h);
+                return ok;
+            }
+            if (SalZoneDeleteOpen(h))
+                return true;
+        }
+        return false;
+    }
+
     CSalZoneProgress& Progress;
-    bool OnlyEmpty;
+    bool Listed = false;
+    bool Gone = false;
     std::wstring Root;                 // where the folder is, with a backslash at the end
-    std::vector<std::wstring> Folders; // with a backslash at the end, one before those below it
-    std::vector<std::wstring> Items;   // files and links
+    std::vector<CSalZoneItem> Folders; // one before those below it; the first one is the folder itself
+    std::vector<CSalZoneItem> Items;   // files and links
 };
 
-inline void SalZoneRemoveFolder(CSalZoneProgress& progress, const std::wstring& dir)
+// the folders the program has made for the target of one unpack. One goes only when it is still the same and empty
+class CSalZoneMadeFolders
 {
-    CSalZoneRemover remover(progress, false);
-    remover.List(dir);
-    remover.Remove();
-}
+public:
+    // right after the folder was made; 'path' without a backslash at the end. Any thread
+    void Add(const std::wstring& path)
+    {
+        CSalZoneItem folder(path);
+        // plain path: the caller gives the exact form
+        HANDLE h = CreateFileW(path.c_str(), FILE_READ_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_EXISTING, Flags, NULL);
+        if (h == INVALID_HANDLE_VALUE)
+            return;
+        folder.Read(h);
+        CloseHandle(h);
+        if (!folder.Number.IsKnown()) // it could not be told from another one later
+            return;
+        AcquireSRWLockExclusive(&Lock);
+        try
+        {
+            Folders.push_back(folder);
+        }
+        catch (const std::bad_alloc&)
+        {
+        }
+        ReleaseSRWLockExclusive(&Lock);
+    }
+
+    bool IsEmpty()
+    {
+        AcquireSRWLockShared(&Lock);
+        const bool empty = Folders.empty();
+        ReleaseSRWLockShared(&Lock);
+        return empty;
+    }
+
+    // removes them, those made last first; one that stays keeps those above it. Nothing is added meanwhile
+    void Remove(const CSalZoneProgress& progress)
+    {
+        for (size_t i = Folders.size(); i > 0; i--)
+        {
+            for (int tries = 5; !RemoveOne(Folders[i - 1]); tries--)
+            {
+                if (tries == 0 || progress.IsCancelled())
+                    return;
+                Sleep(100); // what was in it can take a moment to go
+            }
+        }
+    }
+
+private:
+    static const DWORD Flags = FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT;
+
+    // FALSE = something is there
+    static bool RemoveOne(const CSalZoneItem& folder)
+    {
+        // plain path: made of the exact form
+        HANDLE h = CreateFileW(folder.Name.c_str(), DELETE | FILE_READ_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_EXISTING, Flags, NULL);
+        if (h == INVALID_HANDLE_VALUE)
+            return SalZoneIsGone(GetLastError());
+        CSalZoneNumber now;
+        if (now.Read(h) && now == folder.Number && SalZoneIsRealFolder(h))
+            return SalZoneDeleteOpen(h);
+        CloseHandle(h);
+        return false;
+    }
+
+    SRWLOCK Lock = SRWLOCK_INIT;
+    std::vector<CSalZoneItem> Folders; // whole paths
+};
 
 // gives the mark to every file below the folder 'dir' (with a backslash at its end)
 inline void SalZoneMarkFolder(CSalZoneProgress& progress, CSalZoneMarker& marker, const std::wstring& dir)

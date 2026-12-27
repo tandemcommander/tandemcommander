@@ -22,8 +22,8 @@
 //
 // The start is the change time of the temporary folder: the clock of the disk or server itself.
 //
-// Prepare is called before the program runs, Finish after it has ended, RemoveTemp when nobody needs the temporary folder: all on the same
-// thread and never on the main one. Every one of them can wait for a disk or a server.
+// Prepare is called before the program runs, Finish after it has ended, then ListTemp when the temporary folder is thrown away, RemoveTemp when
+// nobody needs it: all on the same thread and never on the main one. Every one of them can wait for a disk or a server.
 //
 // All paths are in the exact form ("\\?\"). Header-only; checked by saltests (mark558_tests.inc).
 //
@@ -42,49 +42,7 @@ inline std::wstring SalZonePlainPath(const std::wstring& path)
 #define SAL_ZONE_CLOCK_DOUBT (5 * 60 * 10000000LL) // when the disk does not tell its time: a domain lets the clocks differ by 5 minutes
 
 #define SAL_ZONE_REMOVE_LONGEST 300000 // milliseconds
-
-// the number of a file or folder on its volume
-class CSalZoneNumber
-{
-public:
-    bool Read(HANDLE h)
-    {
-        // the headers have it only for Windows 8 and newer, the program is compiled for an older one
-        const FILE_INFO_BY_HANDLE_CLASS fileIdInfo = (FILE_INFO_BY_HANDLE_CLASS)18; // FileIdInfo
-        memset(&Data, 0, sizeof(Data));
-        Long = GetFileInformationByHandleEx(h, fileIdInfo, &Data, sizeof(Data)) != FALSE && IsKnown();
-        BY_HANDLE_FILE_INFORMATION info;
-        if (!Long && GetFileInformationByHandle(h, &info)) // some servers know only this one
-        {
-            Data.Volume = info.dwVolumeSerialNumber;
-            Data.Number[0] = SalZoneKnownId((ULONGLONG)info.nFileIndexHigh << 32 | info.nFileIndexLow);
-            Data.Number[1] = 0;
-        }
-        return IsKnown();
-    }
-    bool IsKnown() const { return (Data.Number[0] | Data.Number[1]) != 0; }
-    bool operator==(const CSalZoneNumber& other) const { return Long == other.Long && memcmp(&Data, &other.Data, sizeof(Data)) == 0; }
-
-    // opens the folder with this number; 'hint' = anything on its volume. Not over a network
-    HANDLE Open(HANDLE hint) const
-    {
-        struct // FILE_ID_DESCRIPTOR of Windows 8 and newer
-        {
-            DWORD Size;
-            DWORD Type;
-            ULONGLONG Number[2];
-        } id = {sizeof(id), Long ? 2u : 0u, {Data.Number[0], Data.Number[1]}}; // ExtendedFileIdType, FileIdType
-        return OpenFileById(hint, (LPFILE_ID_DESCRIPTOR)&id, FILE_READ_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, FILE_FLAG_BACKUP_SEMANTICS);
-    }
-
-private:
-    struct
-    {
-        ULONGLONG Volume;
-        ULONGLONG Number[2];
-    } Data = {0};
-    bool Long = false;
-};
+#define SAL_ZONE_END_DOUBT 10000000LL  // one second: the last files of a program can get a time a little later than its end
 
 class CSalZoneRun
 {
@@ -106,6 +64,7 @@ public:
 
     void Prepare()
     {
+        Clock = SalZoneDiskTime(TempFolder) - SalZoneNow();
         if (Mark.IsEmpty())
             return;
         try
@@ -143,8 +102,28 @@ public:
         }
     }
 
-    // the temporary folder is no longer needed by anybody else. What another program holds in it (an antivirus reads new files) is tried
-    // again until NoMoreTries, SAL_ZONE_REMOVE_LONGEST at most
+    // the program has just ended: what will be newer in the temporary folder is not of the program. Does not touch the disk
+    void TempEnded() { Until = SalZoneNow() + Clock + SAL_ZONE_END_DOUBT; }
+
+    // the program has just ended and the temporary folder is thrown away: what is in it now goes, nothing else
+    void ListTemp()
+    {
+        try
+        {
+            if (!Remover.List(TempFolder + L'\\'))
+            {
+                const std::wstring moved = GetMovedTemp();
+                if (moved.empty() || !Remover.List(moved))
+                    TempEnded(); // a server does not answer now: later
+            }
+        }
+        catch (const std::bad_alloc&)
+        {
+        }
+    }
+
+    // nobody needs the temporary folder any more. What another program holds in it (an antivirus reads new files) is tried again until NoMoreTries,
+    // SAL_ZONE_REMOVE_LONGEST at most
     void RemoveTemp()
     {
         try
@@ -196,35 +175,26 @@ private:
         return CreateFileW(path.c_str(), FILE_READ_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, NULL);
     }
 
-    // removes our temporary folder at 'dir'. FALSE = something of it stays. A folder of another number that has its name by now is not ours
-    bool RemoveAt(const std::wstring& dir)
+    // the temporary folder in a target the program has moved, with a backslash at the end; "" = there is none
+    std::wstring GetMovedTemp()
     {
-        for (int i = 0;; i++)
-        {
-            CSalZoneNumber number;
-            {
-                CHolder temp = {OpenAny(dir)};
-                if (temp.H == INVALID_HANDLE_VALUE)
-                    return SalZoneIsGone(GetLastError());
-                number.Read(temp.H);
-            }
-            if (i == 0 && !TempNumber.IsKnown())
-                TempNumber = number;
-            else if (!TempNumber.IsKnown() || !(number == TempNumber)) // when it cannot be known it is not tried again
-                return true;
-            if (i == 1)
-                return false;
-            SalZoneRemoveFolder(Removal, dir + L'\\');
-        }
+        bool deleted;
+        const std::wstring target = HasTarget ? FindTarget(&deleted) : std::wstring();
+        return target.empty() ? target : target + TempName;
     }
 
+    // FALSE = something of it can go later
     bool RemoveOnce()
     {
-        if (!RemoveAt(TempFolder))
+        const std::wstring temp = TempFolder + L'\\';
+        Remover.List(temp, Until);
+        if (!Remover.Remove(temp))
             return false;
-        bool deleted; // it can have gone with the target the program moved
-        const std::wstring target = HasTarget ? FindTarget(&deleted) : std::wstring();
-        return target.empty() || RemoveAt(target + TempName.substr(0, TempName.size() - 1));
+        const std::wstring moved = GetMovedTemp();
+        if (moved.empty())
+            return true;
+        Remover.List(moved, Until);
+        return Remover.Remove(moved);
     }
 
     static bool IsFolder(HANDLE h)
@@ -400,6 +370,8 @@ private:
     std::wstring TargetReal; // where Windows says it was before the program ran, with a backslash at the end
     std::wstring TempName;   // of the temporary folder, the same
     CSalZoneNumber Number;   // of the target
-    CSalZoneNumber TempNumber;
     LONGLONG From = 0;
+    CSalZoneRemover Remover{Removal}; // of the temporary folder
+    volatile LONGLONG Until = 0;      // what is newer there is not of the program, 0 = not known
+    LONGLONG Clock = 0;               // the time of the disk minus the time here
 };

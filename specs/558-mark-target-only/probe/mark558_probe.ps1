@@ -22,7 +22,7 @@
       TWO             N; two copies of the program unpack into two folders of one share at once: all files of both marked
       NEW-<w>-<L>     (tp) the target folder is not there (two levels), the program makes it. <w>: part, mark = Cancel as above, error = the archive ends
                       too early, again = Cancel and at once the same unpack to the same place. PASS = the new folders go, with again all files are there and marked.
-                      twice = Cancel, the same again and Cancel: they go too; held = Cancel while another program holds a file of the temporary folder,
+                      twice = Cancel, the same again and Cancel: they may stay, empty (559); held = Cancel while another program holds a file of the temporary folder,
                       then the user makes the folder Mine in the new one and the file is let go: Mine stays, the temporary folder goes
       MOVES           N; the same small unpack (tp) 5 times, a file in one of its folders is held open until 150 ms after the move out of the temporary
                       folder began (the network client does that by itself now and then): no folder is refused ("Access is denied")
@@ -183,7 +183,7 @@ try {
                 while ($(if ('again', 'held' -contains $w) { [IO.Directory]::GetDirectories("$p\new", 'PACK*').Count } else { [IO.Directory]::Exists($p) }) -and $sw.Elapsed.TotalSeconds -lt 20) { Start-Sleep -Milliseconds 50 }
                 if ($w -eq 'held') { Row $c 'RUN' (V ($hit -and [IO.Directory]::Exists("$p\new\Mine\Sub") -and -not (Temps "$p\new") -and ($g -le 500))) "Cancel pressed $hit; the user's folder stayed $([IO.Directory]::Exists("$p\new\Mine\Sub")); temporary folders $(Temps "$p\new") $($sw.ElapsedMilliseconds) ms after the file was let go; gap $g ms; messages: $(Say $m)"; Drop $p; return }
                 $gone = -not [IO.Directory]::Exists($p); $n = $(if ($gone) { @(0, 0) } else { [P557]::Count($p, $Mark) })
-                Row $c 'RUN' (V ($made -and ($hit -ne $false) -and ($gone -eq ($w -ne 'again')) -and ($n[0] -eq $all) -and ($n[1] -eq $all) -and ($g -le 500))) "made $made; Cancel pressed $hit; the new folder gone $gone after $($sw.ElapsedMilliseconds) ms; files $($n[0]), marked $($n[1]) of $all; gap $g ms; messages: $(Say $m)"; Drop $p
+                Row $c 'RUN' (V ($made -and ($hit -ne $false) -and ($w -eq 'twice' -or $gone -eq ($w -ne 'again')) -and ($n[0] -eq $all) -and ($n[1] -eq $all) -and ($g -le 500))) "made $made; Cancel pressed $hit; the new folder gone $gone after $($sw.ElapsedMilliseconds) ms; files $($n[0]), marked $($n[1]) of $all; gap $g ms; messages: $(Say $m)"; Drop $p
             }
         }
     }
