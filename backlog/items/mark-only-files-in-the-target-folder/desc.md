@@ -1,16 +1,16 @@
 ---
 title: Mark only files unpacked into the target folder; Cancel on a server hangs the window
 type: bug
-status: open
+status: in-progress
 severity: 6
 area: archives
 source: review:557
 who: agent
 created: 2026-12-27
 updated: 2026-12-27
-verified: -
+verified: 2026-12-27 1f19a3b04
 effort: L
-feature: -
+feature: 558
 related: [added-unpacker-waits-while-the-target-is-searched-for-links, unpack-to-a-server-that-stops-answering-hangs-the-window]
 depends-on: []
 reason: -
@@ -82,3 +82,5 @@ Proposals, not decisions of the maintainer:
 - 2026-12-27 — edited Decisions
 - 2026-12-27 — moved to Next position 1
 - 2026-12-27 — edited Evidence
+- 2026-12-27 — verified at 1f19a3b04: measured at 1f19a3b04: window blocked 3.8 to 11.9 s after Cancel on a network folder, one CancelSynchronousIo 238 s
+- 2026-12-27 — run started, feature 558
