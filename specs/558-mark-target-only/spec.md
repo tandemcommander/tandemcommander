@@ -132,7 +132,7 @@ carries the mark. Nothing outside it is looked at or changed.
 - **SC-002**: 100 % of files unpacked into the target have the mark, or a message was shown, in every row of the probes.
 - **SC-003**: 0 files outside the target get a mark in every row of the probes.
 - **SC-004**: After every *Cancel* and every close no temporary folder, no process and no thread of the unpack is left once the server answers.
-- **SC-005**: The part of the program that serves the mark is smaller than before (3,354 lines in seven files at the start).
+- **SC-005**: The part of the program that serves the mark is smaller than before (4,130 lines in seven files at the start).
 
 ## Assumptions
 
