@@ -64,12 +64,8 @@ public:
     void Prepare()
     {
         const LONGLONG now = SalZoneDiskTime(TempFolder);
-        Clock = now - SalZoneNow();
+        End.Clock = now - SalZoneNow();
         End.Start = now - SAL_ZONE_END_DOUBT;
-        {
-            CHolder temp = {OpenAny(TempFolder)};
-            TempNetwork = temp.H != INVALID_HANDLE_VALUE && SalZoneIsNetwork(temp.H);
-        }
         if (Mark.IsEmpty())
             return;
         try
@@ -90,7 +86,7 @@ public:
     void Finish(bool temp)
     {
         if (temp)
-            NoteTemp();
+            NoteTemp(Progress, false);
         if (Mark.IsEmpty())
             return;
         try
@@ -110,21 +106,21 @@ public:
     }
 
     // the program has just ended: what will be newer in the temporary folder is not of the program. Does not touch the disk
-    void TempEnded() { End.Until = SalZoneNow() + Clock + SAL_ZONE_END_DOUBT; }
+    void TempEnded() { End.Until = SalZoneNow() + End.Clock + SAL_ZONE_END_DOUBT; }
 
     // the same thread as the steps, after TempEnded: the program still runs, or it is gone
     void TempSeen(bool runs)
     {
-        if (TempNetwork && End.Gone == 0)
-            (runs ? End.Ran : End.Gone) = SalZoneNow() + Clock;
+        if (End.Gone == 0)
+            (runs ? End.Ran : End.Gone) = SalZoneNow() + End.Clock;
     }
 
-    // the files of the temporary folder are going to be moved, the user can be asked meanwhile: what the program has left there is noted now
-    void NoteTemp()
+    // what the program has left in the temporary folder is noted, before anything else is done there. 'runs': it was told to end and has not ended yet
+    void NoteTemp(CSalZoneProgress& progress, bool runs)
     {
         try
         {
-            Remover.Note(TempFolder + L'\\', Progress);
+            Remover.Note(TempFolder + L'\\', progress, End, runs);
         }
         catch (const std::bad_alloc&)
         {
@@ -209,11 +205,7 @@ private:
         return target.empty() ? target : target + TempName;
     }
 
-    bool List(const std::wstring& dir)
-    {
-        End.Passed = SalZoneNow() + Clock > End.Until;
-        return Remover.List(dir, End);
-    }
+    bool List(const std::wstring& dir) { return Remover.List(dir, End); }
 
     // FALSE = something of it can go later
     bool RemoveOnce()
@@ -405,6 +397,4 @@ private:
     LONGLONG From = 0;
     CSalZoneRemover Remover{Removal}; // of the temporary folder
     CSalZoneEnd End;
-    bool TempNetwork = false;         // the temporary folder is on a server
-    LONGLONG Clock = 0;               // the time of the disk minus the time here
 };

@@ -68,7 +68,9 @@ function Thaw { if ([IO.File]::Exists($Flag)) { $script:Ran = Unpackers; $script
 function Left-There([string]$d) {
     $n = 0; $s = @()
     foreach ($t in [IO.Directory]::GetDirectories($d, 'PACK*')) {
-        foreach ($f in [IO.Directory]::GetFiles($t, '*', 'AllDirectories')) { if ($n++ -lt 5) { $s += "$([IO.Path]::GetFileName($f)): $([W559]::Times($f, $script:At.ToFileTimeUtc()))" } }
+        $all = @([IO.Directory]::GetFiles($t, '*', 'AllDirectories')); $n += $all.Count; $all = @($all | ForEach-Object { "$([IO.Path]::GetFileName($_)): $([W559]::Times($_, $script:At.ToFileTimeUtc()))" })
+        $s += @([IO.Directory]::GetDirectories($t, '*', 'AllDirectories') | ForEach-Object { "folder $([IO.Path]::GetFileName($_)): $([W559]::Times($_, $script:At.ToFileTimeUtc()))" })
+        $s += @($all | Sort-Object { [double](($_ -split 'changed ')[1] -replace ',', '.') } -Descending | Select-Object -First 4) # changed last
     }
     return "$($script:Ran) unpackers ran when the server came back; $n files, $($s -join ' / ')"
 }
@@ -113,7 +115,7 @@ public static class W559
     {
         IntPtr h = CreateFileW(p, 0x80, 7, IntPtr.Zero, 3, 0x02000000, IntPtr.Zero); B b; if (h == (IntPtr)(-1)) return "cannot be opened";
         bool ok = GetFileInformationByHandleEx(h, 0, out b, Marshal.SizeOf(typeof(B))); CloseHandle(h); if (!ok) return "?";
-        return new System.IO.FileInfo(p).Length + " B, created " + ((b.c - from) / 1e7).ToString("F2") + ", written " + ((b.w - from) / 1e7).ToString("F2") + ", changed " + ((b.h - from) / 1e7).ToString("F2");
+        return (System.IO.File.Exists(p) ? new System.IO.FileInfo(p).Length : 0) + " B, created " + ((b.c - from) / 1e7).ToString("F2") + ", written " + ((b.w - from) / 1e7).ToString("F2") + ", changed " + ((b.h - from) / 1e7).ToString("F2");
     }
     public static long ExitCode(int id) // 259 = it runs, -1 = there is none
     {

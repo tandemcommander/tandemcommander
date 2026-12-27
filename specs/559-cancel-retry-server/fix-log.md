@@ -199,8 +199,51 @@ The Esc key itself is NOT DRIVEN (there is no keyboard on the hidden desktop): a
 
 | Found | Severity | Cause and repair |
 |---|---|---|
-| After *Cancel* on a silent server one file, or a folder with 130 files, of the cancelled program stayed in the target for good | 3 | Windows keeps the ended program until its last call to the server ends; that call is done when the server is back, so its file is newer than the end of the program. The thread of the unpack notes when the program still ran and when it was gone; over a network a file made last, or a new empty one, that was changed in that time is the program's. `TestCleanLastCall559` |
+| After *Cancel* on a silent server one file, or a folder with 130 files, of the cancelled program stayed in the target for good | 3 | Windows keeps the ended program until its last call to the server ends; that call is done when the server is back, so its file is newer than the end of the program. The thread of the unpack notes when the program still ran and when it was gone; over a network what it did in that time is told by the table below. `TestCleanTable559` |
 | The main window did not answer for 5 s, to the return of the server: a panel on the silent server left after *Cancel* of the move | 5 | the thread that watches the folders asks the server for the next change (`FindNextChangeNotification`) and closes watches while it holds the data the main thread waits for. Both are done by other threads now (`CWatchThread::Next`, `SafeFindClose`). Limit: a panel in a local folder that is a link to a server asks as before |
+
+**Review 6** (independent, on `47cd18b42`): 2 MUST, 2 SHOULD, 4 NOTE; the threads, `pack3.cpp`, the marks and the watch of folders found right. The rule "what is the unpacker's" had been changed after
+reviews 1, 5 and 6, each time for one case. It was settled over the whole table below and written once (`CSalZoneRemover::Note` and `List`); `TestCleanTable559` drives every row.
+
+| Finding | Severity | What was done |
+|---|---|---|
+| M1 *Cancel* of a big unpack to a local disk left the file that was being written (5.7 GB) for good when the unpacker needed more than a second to end; on FAT everything stayed | 5 | what is there is noted at once when the program is told to end, with the one file it still has open for writing; the same on local disks and servers |
+| M2 a document saved in the moment a silent server came back was deleted | 5 | a file with something in it that was written in that moment stays, unless it is the one the program had open |
+| S1 a folder moved in between the end and the note | 4 | the note leaves out folders changed after the end |
+| S2 missing tests | 3 | the table |
+| N1 the last handle of a watch could be closed by the thread that holds the shared data | 2 | closed by the thread that asked |
+| N2 an earlier round of the closing thread can end a wait of up to 200 ms too soon | 1-2 | recorded |
+| N3, N4 the time of the note; no note when a folder cannot be read | 1 | recorded; without a note the times decide |
+
+## What is the unpacker's: the table
+
+The item says which way doubt goes: something left behind is accepted, a deleted thing of the user is not. "The end" is the moment the program ended or was told to (one second of doubt: the last files of a
+program can get a time a little later). "The last call": a program that is told to end does so only when its last call to a slow disk or a silent server is done, at most one. The note cannot be made while a
+server is silent; when the server is back, the last call and the note can come in either order.
+
+| Who | What | When | Local disk, server | FAT, exFAT (no change time) | Server silent at the end (no note) |
+|---|---|---|---|---|---|
+| unpacker | finished files, folders | before the end | go | go | go |
+| unpacker | the file it had open | written by the last call | goes; stays when the note came after it | the same | stays: cannot be told from a saved document |
+| unpacker | a new empty file or folder | the last call | goes | goes | goes, with what is beside it |
+| unpacker | the old time given to a finished file | the last call | goes | stays; goes when the note came after it | goes |
+| unpacker | a read-only file our move touched and the user skipped | after the end | goes | goes | - |
+| user | anything put there | before the end | goes (FR-001: cannot be told) | goes | goes |
+| user | a new file; a document edited; one replaced by an editor | after the end | stays | stays | stays |
+| user | a file or folder moved in, with all its old times | after the end, also before the note is made | stays | stays | stays |
+| user | a document saved, also the file made last | in the moment of the last call | stays | stays | stays |
+| both | two things that can be the last call | the same moment | both stay | both stay | both stay |
+| unpacker | what is beside a file the user has put into a folder of the unpacker | after the end | goes; stays when the note came after it | goes | stays |
+
+Accepted, because nothing is lost by it: one new empty file or folder the user makes in the moment of the last call goes when it is the only such thing. Not told on FAT: a folder made during the unpack and moved
+in while the note is read (moments after the end).
+
+**Found by the probe on that rule**: `F-tp-run` left the 130 files of one folder in 7 of 14 runs. The server was back, `tar` made its last file before the note reached that folder, the note left the folder
+out as changed after the end, and `List` never looked into it. The table had the note only before the last call. Now the note keeps the names of such folders and `List` judges them as without a note;
+`TestCleanTable559` drives both orders (30 combinations). `F-tp-run` then: 14 of 14 runs PASS.
+
+**M1 measured with the real 7-Zip** (a small program with the same headers, a local disk, three files of 6 GB from a `.7z`, ended after 3, 8, 12 and 16 s; two of 6 GB from a ZIP after 2, 6 and 9 s):
+7-Zip was gone up to 6.8 s after it was told to end, and the temporary folder was gone whole in all 7 runs, 0.05 to 0.6 s after that.
 
 ## Notes
 

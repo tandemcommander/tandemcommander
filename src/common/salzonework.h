@@ -28,6 +28,7 @@
 #include <windows.h>
 #include <process.h>
 #include <algorithm>
+#include <functional>
 #include <memory>
 #include <new>
 #include <set>
@@ -726,8 +727,9 @@ struct CSalZoneItem
     std::wstring Name; // below the temporary folder; a folder has a backslash at the end
     CSalZoneNumber Number;
     LONGLONG Size = 0, Created = 0, Written = 0, Changed = 0;
-    DWORD Names = 0;    // hard links
+    DWORD Names = 0; // hard links
     bool ReadOnly = false;
+    bool Held = false;  // the program had it open for writing when it was told to end
     bool Known = false; // the rest was read
     bool Done = false;  // it is gone, or it is not ours any more
 
@@ -744,7 +746,7 @@ struct CSalZoneItem
         Size = (LONGLONG)info.nFileSizeHigh << 32 | info.nFileSizeLow;
         Created = basic.CreationTime.QuadPart;
         Written = basic.LastWriteTime.QuadPart;
-        Changed = basic.ChangeTime.QuadPart;
+        Changed = NoChangeTime ? 0 : basic.ChangeTime.QuadPart;
         Names = info.nNumberOfLinks;
         ReadOnly = (info.dwFileAttributes & FILE_ATTRIBUTE_READONLY) != 0;
     }
@@ -756,28 +758,8 @@ struct CSalZoneItem
                (Changed == now.Changed || Names != now.Names);
     }
     bool HasTimesOf(const CSalZoneItem& other) const { return Size == other.Size && Created == other.Created && Written == other.Written; }
-    // it can have come after 'time' (0 = no question). What is moved here keeps all times but that of the change, which FAT has not: 'passed' = that time
-    // is over, so it cannot be told there
-    bool IsLater(LONGLONG time, bool passed) const { return time != 0 && (Changed == 0 ? passed || Created > time : Changed > time); }
-};
 
-#define SAL_ZONE_END_DOUBT 10000000LL // one second: the last files of a program can get a time a little later than its end
-
-// when the program that wrote to the temporary folder ended; the times are of the disk
-struct CSalZoneEnd
-{
-    LONGLONG Until = 0; // it was told to end or has ended: what is newer is not ours; 0 = just now
-    bool Passed = true; // that time is over by now
-    LONGLONG Start = 0; // before it ran; some programs give whole seconds to what they make
-    // over a network: a server did not answer it. It still ran at 'Ran' and was gone at 'Gone', its last calls done; 0 = that was not so
-    LONGLONG Ran = 0;
-    LONGLONG Gone = 0;
-
-    // nothing the program did after Until but its last calls
-    bool IsLastCall(const CSalZoneItem& item) const
-    {
-        return Ran != 0 && Gone != 0 && item.Changed >= Ran - SAL_ZONE_END_DOUBT && item.Changed <= Gone + SAL_ZONE_END_DOUBT;
-    }
+    static inline bool NoChangeTime = false; // for the tests: as on FAT and exFAT
 };
 
 inline LONGLONG SalZoneNow()
@@ -786,6 +768,25 @@ inline LONGLONG SalZoneNow()
     GetSystemTimeAsFileTime((FILETIME*)&now);
     return now;
 }
+
+#define SAL_ZONE_END_DOUBT 10000000LL // one second: the last files of a program can get a time a little later than its end
+
+// when the program that wrote to the temporary folder ended; the times are of the disk
+struct CSalZoneEnd
+{
+    LONGLONG Until = 0; // it was told to end or has ended: what is newer is not ours; 0 = just now
+    LONGLONG Start = 0; // before it ran; some programs give whole seconds to what they make
+    LONGLONG Clock = 0; // the time of the disk minus the time here
+    // a program that is told to end does so only when its last call to a slow disk or a silent server is done: it still ran at 'Ran', was gone at 'Gone'
+    LONGLONG Ran = 0;
+    LONGLONG Gone = 0;
+
+    bool IsPassed() const { return SalZoneNow() + Clock > Until; }
+    // it has come or was changed after Until, or that cannot be told: FAT has no change time
+    bool IsLater(const CSalZoneItem& item) const { return Until != 0 && (item.Changed == 0 ? item.Created > Until || IsPassed() : item.Changed > Until); }
+    bool IsNew(const CSalZoneItem& item) const { return Until != 0 && item.Created > Until; }
+    bool IsLastCall(LONGLONG time) const { return Until != 0 && Ran != 0 && Gone > Until && time >= Ran - SAL_ZONE_END_DOUBT && time <= Gone + SAL_ZONE_END_DOUBT; }
+};
 
 // the time the disk or server that holds the folder 'dir' (without a backslash at the end) gives to a change made now
 inline LONGLONG SalZoneDiskTime(const std::wstring& dir)
@@ -824,16 +825,21 @@ class CSalZoneRemover
 public:
     CSalZoneRemover(CSalZoneProgress& progress) : Progress(progress) {}
 
-    // right when the program that wrote to 'dir' has ended and its files will be used first: what will come there later, a folder that is moved there
-    // with all its times too, is not ours. Only the folders are read. Not to the end (cancelled, an error): List decides by the time alone
-    void Note(const std::wstring& dir, CSalZoneProgress& progress)
+    // when the program that wrote to 'dir' has ended or was told to ('runs': it has not ended yet), before its files are used: what comes there later, a folder
+    // that is moved there with all its times too, is not ours. Not to the end (cancelled, an error): List decides by the times alone
+    void Note(const std::wstring& dir, CSalZoneProgress& progress, const CSalZoneEnd& end, bool runs)
     {
         Noted.clear();
+        NotedLater.clear();
         Folders.assign(1, CSalZoneItem(L""));
         if (Listed || !Open(dir, true))
             return;
-        CNoted noted;
+        // FAT does not tell what was moved here while this reads: at least what is older than the program
+        auto old = [&](const CSalZoneItem& item)
+        { return item.Changed == 0 && end.Until != 0 && (item.Created > end.Until || item.Created < end.Start && end.IsPassed()); };
+        CNoted noted, later;
         std::vector<std::wstring> folders(1);
+        std::vector<std::pair<LONGLONG, std::wstring>> files; // when made
         std::vector<LONGLONG> buffer(8192);
         for (size_t i = 0; i < folders.size(); i++)
         {
@@ -841,28 +847,56 @@ public:
             CHolder folder = {SalZoneOpenBelow(Without(dir + below), FILE_LIST_DIRECTORY, Root)};
             CSalZoneItem item(L"");
             item.Read(folder.H);
-            noted.emplace(below, item);
-            const bool whole = item.Known && ForEach(folder.H, buffer, [&](const std::wstring& name, const FILE_FULL_DIR_INFO& info)
-                                                     {
-                                                         if (IsFolder(info))
-                                                         {
-                                                             folders.push_back(below + name + L'\\');
-                                                             return;
-                                                         }
-                                                         CSalZoneItem file(L"");
-                                                         file.Size = info.EndOfFile.QuadPart;
-                                                         file.Created = info.CreationTime.QuadPart;
-                                                         file.Written = info.LastWriteTime.QuadPart;
-                                                         noted.emplace(below + name, file);
-                                                     });
             progress.Step();
-            if (!whole || progress.IsCancelled())
+            if (!item.Known || progress.IsCancelled())
+                return;
+            if (i > 0 && (item.Changed != 0 ? end.IsLater(item) : old(item)))
+            {
+                if (item.Changed != 0) // somebody has moved it here or put something into it, or the last call of the program did
+                    later.emplace(below, item);
+                continue;
+            }
+            noted.emplace(below, item);
+            const bool whole = ForEach(folder.H, buffer, [&](const std::wstring& name, const CSalZoneItem& entry, bool isFolder)
+                                       {
+                                           if (isFolder)
+                                               folders.push_back(below + name + L'\\');
+                                           else if (!old(entry) && (entry.Changed != 0 || end.Until == 0 || entry.Written <= end.Until))
+                                           {
+                                               noted.emplace(below + name, entry);
+                                               if (runs)
+                                                   files.emplace_back(entry.Created, below + name);
+                                           } });
+            if (!whole)
                 return;
         }
-        Noted.swap(noted);
+        // the file it was just writing is one of those made last, and nobody else can write to it
+        const size_t last = min(files.size(), (size_t)8);
+        std::partial_sort(files.begin(), files.begin() + last, files.end(), std::greater<>());
+        CSalZoneItem* held = NULL;
+        int count = 0;
+        for (size_t i = 0; i < last && !progress.IsCancelled(); i++)
+        {
+            const std::wstring path = dir + files[i].second;
+            CHolder file = {SalZoneOpenBelow(path, FILE_READ_DATA, Root, FILE_SHARE_READ | FILE_SHARE_DELETE)};
+            if (file.H != INVALID_HANDLE_VALUE || GetLastError() != ERROR_SHARING_VIOLATION)
+                continue;
+            file.H = SalZoneOpenBelow(path, 0, Root);
+            held = &noted.find(files[i].second)->second;
+            held->Read(file.H);
+            count++;
+        }
+        if (count == 1)
+            held->Held = held->Known && held->Number.IsKnown();
+        if (!progress.IsCancelled())
+        {
+            Noted.swap(noted);
+            NotedLater.swap(later);
+        }
     }
 
-    // finds what is to go in 'dir' (with a backslash at its end), once, when the program that wrote there has ended. FALSE = the folder cannot be opened now
+    // finds what is to go in 'dir' (with a backslash at its end), once, when the program that wrote there has ended. FALSE = the folder cannot be opened now.
+    // The rule for every case: the table in specs/559-cancel-retry-server/fix-log.md. In doubt a thing stays
     bool List(const std::wstring& dir, const CSalZoneEnd& end = CSalZoneEnd())
     {
         if (Listed)
@@ -870,11 +904,15 @@ public:
         Folders.assign(1, CSalZoneItem(L""));
         if (!Open(dir, true))
             return false;
-        Gone = !Noted.empty() && !(Folders[0].Number == Noted.find(L"")->second.Number); // another one stands there now
+        const bool hasNote = !Noted.empty();
+        Gone = hasNote && !(Folders[0].Number == Noted.find(L"")->second.Number); // another one stands there now
         if (Gone)
             return false;
         Listed = true;
         std::vector<LONGLONG> buffer(8192);
+        std::vector<std::wstring> touched; // folders the last call seems to have changed
+        std::vector<CSalZoneItem*> last;   // what it can have done
+        std::vector<size_t> empty;         // new empty folders
         for (size_t i = 0; i < Folders.size() && !Progress.IsCancelled(); i++)
         {
             const std::wstring below = Folders[i].Name;
@@ -883,45 +921,83 @@ public:
             if (folder.H == INVALID_HANDLE_VALUE || !SalZoneIsRealFolder(folder.H))
                 continue;
             Folders[i].Read(folder.H);
-            // without the note a folder that was changed later can be one moved here, and nothing in it would tell: it is left alone
             const auto noted = Noted.find(below);
-            if (i > 0 && (noted == Noted.end() ? Folders[i].IsLater(end.Until, end.Passed) && !(end.IsLastCall(Folders[i]) && Folders[i].Created >= end.Start) : !(Folders[i].Number == noted->second.Number) || Folders[i].Created != noted->second.Created))
+            const bool known = i == 0 || noted != Noted.end();
+            bool made = false; // a new empty thing is in it
+            std::vector<CSalZoneItem> folders, files;
+            ForEach(folder.H, buffer, [&](const std::wstring& name, const CSalZoneItem& entry, bool isFolder)
+                    {
+                        const std::wstring path = isFolder ? below + name + L'\\' : below + name;
+                        const bool isNew = end.IsNew(entry) && (isFolder || entry.Size == 0) && end.IsLastCall(entry.Created);
+                        made |= isNew;
+                        if (!hasNote || !known || isNew || Noted.find(path) != Noted.end() || NotedLater.find(path) != NotedLater.end())
+                            (isFolder ? folders : files).emplace_back(path); });
+            bool ours = true;
+            if (i > 0 && known && hasNote)
+                ours = Folders[i].Number == noted->second.Number && Folders[i].Created == noted->second.Created;
+            else if (i > 0 && end.IsNew(Folders[i]))
+            {
+                ours = false;
+                if (folders.empty() && files.empty() && end.IsLastCall(Folders[i].Created))
+                    empty.push_back(i);
+            }
+            else if (i > 0 && end.IsLater(Folders[i]))
+            {
+                // it can be one moved here, and nothing in it would tell; or the last call made something in it
+                ours = made && Folders[i].Created >= end.Start && end.IsLastCall(Folders[i].Changed);
+                if (ours)
+                    touched.push_back(below);
+            }
+            if (!ours)
             {
                 Folders[i].Done = true;
                 continue;
             }
-            ForEach(folder.H, buffer, [&](const std::wstring& name, const FILE_FULL_DIR_INFO& info)
-                    {
-                        const std::wstring path = IsFolder(info) ? below + name + L'\\' : below + name;
-                        if (Noted.empty() || Noted.find(path) != Noted.end())
-                            (IsFolder(info) ? Folders : Items).emplace_back(path);
-                    });
+            Folders.insert(Folders.end(), folders.begin(), folders.end());
+            Items.insert(Items.end(), files.begin(), files.end());
         }
         // from the file itself: a listing can be older than the file
         auto read = [&](size_t i)
         {
-            CHolder item = {SalZoneOpenBelow(dir + Items[i].Name, 0, Root)};
-            if (item.H != INVALID_HANDLE_VALUE)
-                Items[i].Read(item.H);
-            // our own move takes the attribute off a read-only file and gives it back when the file is skipped then; nobody else writes to such a one
-            const auto noted = Noted.find(Items[i].Name);
-            const bool same = noted != Noted.end() && (Items[i].ReadOnly || Items[i].Changed == 0) && Items[i].HasTimesOf(noted->second);
-            Items[i].Done = !Items[i].Known || !same && Items[i].IsLater(end.Until, end.Passed);
+            CSalZoneItem& item = Items[i];
+            CHolder file = {SalZoneOpenBelow(dir + item.Name, 0, Root)};
+            if (file.H != INVALID_HANDLE_VALUE)
+                item.Read(file.H);
+            item.Done = !item.Known || end.IsLater(item);
             Progress.Step();
+            const auto noted = Noted.find(item.Name);
+            if (!item.Done || !item.Known || noted == Noted.end())
+                return;
+            // our own move takes the attribute off a read-only file and gives it back when the file is skipped then; nobody else writes to such a one
+            const bool same = item.HasTimesOf(noted->second) && (item.Changed == 0 || item.ReadOnly && noted->second.Changed <= end.Until);
+            // the program was writing it, and what is newer than its end is of somebody else
+            const LONGLONG changed = item.Changed != 0 ? item.Changed : item.Written;
+            item.Held = noted->second.Held && item.Number == noted->second.Number && end.Gone != 0 && changed <= end.Gone + SAL_ZONE_END_DOUBT;
+            item.Done = !same && !item.Held;
         };
         SalZoneParallel(Progress, Items.size(), SAL_ZONE_MARK_THREADS, read);
         CNoted().swap(Noted);
-        // the program ended in the middle of a file: that is one of those made last, or a new empty one. A file somebody has edited meanwhile is older
-        LONGLONG last = end.Start;
-        for (const CSalZoneItem& item : Items)
-        {
-            if (item.Known && item.Created <= end.Until)
-                last = max(last, item.Created);
-        }
+        CNoted().swap(NotedLater);
+        // the program has done one last call at most. It is told from what a user does: a new thing with nothing in it, or an old time given to a file
         for (CSalZoneItem& item : Items)
         {
-            if (item.Done && item.Known && end.IsLastCall(item) && (item.Created > end.Until ? item.Size == 0 : item.Created >= max(end.Start, last - SAL_ZONE_END_DOUBT)))
-                item.Done = false;
+            const bool isOld = item.Created >= end.Start && item.Written < end.Start && end.IsLastCall(item.Changed);
+            if (item.Done && item.Known && (end.IsNew(item) ? item.Size == 0 && end.IsLastCall(item.Created) : isOld))
+                last.push_back(&item);
+        }
+        for (size_t i : empty)
+            last.push_back(&Folders[i]);
+        if (last.size() == 1)
+            last[0]->Done = false;
+        for (const std::wstring& folder : touched)
+        {
+            if (last.size() == 1 && last[0]->Name.compare(0, folder.size(), folder) == 0)
+                continue;
+            for (std::vector<CSalZoneItem>* items : {&Folders, &Items})
+            {
+                for (CSalZoneItem& item : *items)
+                    item.Done |= item.Name.compare(0, folder.size(), folder) == 0;
+            }
         }
         return true;
     }
@@ -962,9 +1038,7 @@ private:
 
     static std::wstring Without(const std::wstring& dir) { return dir.substr(0, dir.size() - 1); } // the backslash at the end
 
-    static bool IsFolder(const FILE_FULL_DIR_INFO& info) { return (info.FileAttributes & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT)) == FILE_ATTRIBUTE_DIRECTORY; }
-
-    // what is in the folder 'h'; FALSE = not all of it
+    // what is in the folder 'h': each(name, times and size, is it a folder); FALSE = not all of it
     template <class F>
     static bool ForEach(HANDLE h, std::vector<LONGLONG>& buffer, F each)
     {
@@ -975,8 +1049,13 @@ private:
             {
                 const FILE_FULL_DIR_INFO* info = (const FILE_FULL_DIR_INFO*)p;
                 const std::wstring name(info->FileName, info->FileNameLength / sizeof(WCHAR));
+                CSalZoneItem entry(L"");
+                entry.Size = info->EndOfFile.QuadPart;
+                entry.Created = info->CreationTime.QuadPart;
+                entry.Written = info->LastWriteTime.QuadPart;
+                entry.Changed = CSalZoneItem::NoChangeTime ? 0 : info->ChangeTime.QuadPart;
                 if (name != L"." && name != L"..")
-                    each(name, *info);
+                    each(name, entry, (info->FileAttributes & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT)) == FILE_ATTRIBUTE_DIRECTORY);
                 if (info->NextEntryOffset == 0)
                     break;
                 p += info->NextEntryOffset;
@@ -1062,6 +1141,7 @@ private:
     std::vector<CSalZoneItem> Folders; // one before those below it; the first one is the folder itself
     std::vector<CSalZoneItem> Items;   // files and links
     CNoted Noted;                      // what was there at the end of the program; empty = not known
+    CNoted NotedLater;                 // folders that were changed after the end when the rest was noted: List decides
 };
 
 // the folders the program has made for the target of one unpack. One goes only when it is still the same and empty

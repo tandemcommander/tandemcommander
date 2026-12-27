@@ -188,7 +188,11 @@ private:
                 continue;
             }
             if (ask->Watch != NULL)
+            {
                 FindNextChangeNotification(ask->Watch);
+                CloseHandle(ask->Watch); // here: when it is the last one, that waits for the server too
+                ask->Watch = NULL;
+            }
             else
                 ask->Result = HANDLES_Q(FindFirstChangeNotificationW(ask->Path.c_str(), ask->Tree, ask->Filter));
             ask->Err = GetLastError();

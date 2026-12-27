@@ -82,47 +82,137 @@ static void TestCleanUsers559(bool net, bool thrown, bool marked, bool late = fa
     }
 }
 
-// a server did not answer: the program that was told to end does so only when the server is back, with its last calls (found by the probe)
-static void TestCleanLastCall559(bool net)
+// The table in specs/559-cancel-retry-server/fix-log.md: who made or changed a thing x when x what it is x the disk. A program is told to end and ends only
+// 2 seconds later, with its last call done. 'note': what is there could be noted at once (not when a server is silent)
+enum class EDisk559
+{
+    local,
+    server,
+    fat // no change time
+};
+enum class ELast559
+{
+    write,  // to the file it had open
+    file,   // a new one, nothing written yet
+    folder, // a new one
+    time,   // the old time of the archive to a finished file
+    user    // nothing to be seen; the user saves the file made last just then
+};
+
+enum class ENote559
+{
+    none,  // the server is silent
+    first, // before the last call
+    late   // the last call and the user were faster
+};
+
+static void TestCleanTable559(EDisk559 disk, ENote559 note, ELast559 last)
 {
     CZoneTest558 t;
-    if (!t.Make(L"saltests559l_", net))
+    if (!t.Make(L"saltests559t_", disk == EDisk559::server))
         return;
-    for (const WCHAR* name : {L"\\out", L"\\docs"})
+    CSalZoneItem::NoChangeTime = disk == EDisk559::fat;
+    for (const WCHAR* name : {L"\\out", L"\\docs1", L"\\docs2", L"\\docs3"})
         t.Folder(name);
-    CHECK(t.Put(L"\\docs\\a.txt", "old"));
-    Sleep(1200); // older than the start
+    for (const WCHAR* name : {L"\\docs1\\a.txt", L"\\docs2\\a.txt", L"\\docs3\\a.txt", L"\\moved.txt"})
+        CHECK(t.Put(name, "old"));
+    Sleep(1100); // older than the start
     CSalZoneRun run;
     t.Set(run, L"\\out");
     run.UsesTemp = true;
     run.Prepare();
     const std::wstring temp = run.TempFolder.substr(t.Dir.size());
-    for (const WCHAR* name : {L"\\d", L"\\e", L"\\e\\d"})
+    for (const WCHAR* name : {L"\\d", L"\\e", L"\\f"})
         t.Folder((temp + name).c_str());
-    for (const WCHAR* name : {L"\\1.txt", L"\\e\\edited.txt", L"\\e\\2.txt"})
+    for (const WCHAR* name : {L"\\1.txt", L"\\d\\2.txt", L"\\e\\3.txt", L"\\e\\edited.txt", L"\\f\\4.txt", L"\\replaced.txt"})
         CHECK(t.Put(temp + name));
-    Sleep(1200);
-    for (const WCHAR* name : {L"\\3.txt", L"\\d\\4.txt", L"\\d\\5.txt"})
-        CHECK(t.Put(temp + name));
-    HANDLE h = CreateFileW((run.TempFolder + L"\\d\\5.txt").c_str(), FILE_WRITE_ATTRIBUTES, 7, NULL, OPEN_EXISTING, 0, NULL);
-    LONGLONG made;
-    CHECK(GetFileTime(h, (FILETIME*)&made, NULL, NULL));
-    made -= made % 10000000; // tar gives whole seconds
-    CHECK(SetFileTime(h, (FILETIME*)&made, NULL, NULL));
-    CloseHandle(h);
-    run.TempEnded();
-    Sleep(1200);
-    CHECK(t.Put(temp + L"\\e\\d\\document.txt", "mine")); // e\d is left alone then, but not what is beside it
-    Sleep(1200);
+    Sleep(30);
+    HANDLE h = CreateFileW((run.TempFolder + L"\\d\\last.txt").c_str(), GENERIC_WRITE, FILE_SHARE_READ, NULL, CREATE_NEW, 0, NULL);
+    DWORD w;
+    CHECK(h != INVALID_HANDLE_VALUE && WriteFile(h, "part", 4, &w, NULL));
+    if (last != ELast559::write)
+        CloseHandle(h);
+    run.TempEnded(); // Cancel
     run.TempSeen(true);
-    CHECK(t.Put(temp + L"\\d\\5.txt", "the rest", OPEN_EXISTING) && t.Put(temp + L"\\d\\6.txt", "")); // its last calls
-    CHECK(t.Put(temp + L"\\e\\edited.txt", "y", OPEN_EXISTING) && t.Put(temp + L"\\new.txt", "mine") && t.Move(L"\\docs", temp + L"\\docs"));
+    Sleep(1100);
+    CHECK(t.Move(L"\\docs1", temp + L"\\docs1")); // before the folder is read
+    if (note == ENote559::first)
+        run.NoteTemp(run.Removal, true);
+    CHECK(t.Move(L"\\docs2", temp + L"\\docs2") && t.Move(L"\\moved.txt", temp + L"\\moved.txt"));
+    CHECK(t.Put(temp + L"\\new.txt", "mine") && t.Put(temp + L"\\e\\new.txt", "mine") && t.Put(temp + L"\\e\\edited.txt", "y!", OPEN_EXISTING));
+    CHECK(DeleteFileW((run.TempFolder + L"\\replaced.txt").c_str()) && t.Put(temp + L"\\replaced.txt", "mine"));
+    Sleep(1100);
+    run.TempSeen(true);
+    if (last == ELast559::write)
+    {
+        CHECK(WriteFile(h, " rest", 5, &w, NULL));
+        CloseHandle(h);
+    }
+    if (last == ELast559::file)
+        CHECK(t.Put(temp + L"\\d\\last call.txt", ""));
+    if (last == ELast559::folder)
+        t.Folder((temp + L"\\d\\last call").c_str());
+    if (last == ELast559::time)
+    {
+        h = CreateFileW((run.TempFolder + L"\\d\\last.txt").c_str(), FILE_WRITE_ATTRIBUTES, 7, NULL, OPEN_EXISTING, 0, NULL);
+        LONGLONG made, old = SalZoneNow() - 36000000000LL;
+        CHECK(GetFileTime(h, (FILETIME*)&made, NULL, NULL));
+        made -= made % 10000000; // tar gives whole seconds
+        CHECK(SetFileTime(h, (FILETIME*)&made, NULL, (FILETIME*)&old));
+        CloseHandle(h);
+    }
+    if (last == ELast559::user)
+        CHECK(t.Put(temp + L"\\d\\last.txt", "mine", OPEN_EXISTING));
+    CHECK(t.Put(temp + L"\\saved.txt", "mine")); // in the same moment
+    if (note == ENote559::late)
+        run.NoteTemp(run.Removal, true);
+    run.TempSeen(false);
+    Sleep(1100);
+    CHECK(t.Move(L"\\docs3", temp + L"\\docs3") && t.Put(temp + L"\\late.txt", "mine"));
+    RemoveOnce559(run);
+    CSalZoneItem::NoChangeTime = false;
+
+    auto check = [&](const WCHAR* name, bool there)
+    {
+        const bool ok = t.Is(temp + name) == there;
+        CHECK(ok);
+        if (!ok)
+            printf("TestCleanTable559: %ls %s (disk %d, note %d, last call %d)\n", name, there ? "was deleted" : "is still there", (int)disk, (int)note, (int)last);
+    };
+    for (const WCHAR* name : {L"\\docs1\\a.txt", L"\\docs2\\a.txt", L"\\docs3\\a.txt", L"\\moved.txt", L"\\new.txt", L"\\e\\new.txt", L"\\e\\edited.txt", L"\\replaced.txt", L"\\saved.txt",
+                              L"\\late.txt"})
+        check(name, true);
+    for (const WCHAR* name : {L"\\1.txt", L"\\d\\2.txt", L"\\f"})
+        check(name, false);
+    check(L"\\e\\3.txt", note == ENote559::none || note == ENote559::late && disk != EDisk559::fat); // a folder somebody has put a file into before the note is left alone
+    const bool stays = last == ELast559::user || last == ELast559::write && note != ENote559::first ||
+                       last == ELast559::time && note == ENote559::first && disk == EDisk559::fat; // it cannot be told from a document
+    check(L"\\d\\last.txt", stays);
+    check(L"\\d\\last call.txt", false);
+    check(L"\\d\\last call", false);
+    check(L"\\d", stays);
+}
+
+// two things that can be the last call: one of them is of the user, both stay
+static void TestCleanTwo559()
+{
+    CZoneTest558 t;
+    if (!t.Make(L"saltests559w_", false))
+        return;
+    t.Folder(L"\\out");
+    CSalZoneRun run;
+    t.Set(run, L"\\out");
+    run.Prepare();
+    const std::wstring temp = run.TempFolder.substr(t.Dir.size());
+    t.Folder((temp + L"\\d").c_str());
+    CHECK(t.Put(temp + L"\\d\\1.txt"));
+    run.TempEnded();
+    run.TempSeen(true);
+    Sleep(1100);
+    CHECK(t.Put(temp + L"\\d\\a.txt", "") && t.Put(temp + L"\\b.txt", ""));
     run.TempSeen(false);
     RemoveOnce559(run);
-    CHECK(!t.Is(temp + L"\\1.txt") && !t.Is(temp + L"\\3.txt") && !t.Is(temp + L"\\e\\2.txt"));
-    for (const WCHAR* name : {L"\\e\\d\\document.txt", L"\\e\\edited.txt", L"\\new.txt", L"\\docs\\a.txt"})
-        CHECK(t.Is(temp + name));
-    CHECK(t.Is(temp + L"\\d") == !net); // a disk of this computer always answers: what is newer there is of somebody else
+    CHECK(t.Is(temp + L"\\d\\a.txt") && t.Is(temp + L"\\b.txt"));
 }
 
 // another folder at the path of the temporary one, and the temporary one elsewhere
@@ -205,8 +295,16 @@ static void TestClean559()
         TestCleanUsers559((i & 1) != 0, (i & 2) != 0, (i & 4) != 0);
     for (int i = 0; i < 4; i++)
         TestCleanUsers559((i & 1) != 0, true, (i & 2) != 0, true);
-    TestCleanLastCall559(false);
-    TestCleanLastCall559(true);
+    for (ELast559 last : {ELast559::write, ELast559::file, ELast559::folder, ELast559::time, ELast559::user})
+    {
+        TestCleanTable559(EDisk559::local, ENote559::first, last);
+        TestCleanTable559(EDisk559::server, ENote559::first, last);
+        TestCleanTable559(EDisk559::server, ENote559::late, last);
+        TestCleanTable559(EDisk559::server, ENote559::none, last);
+        TestCleanTable559(EDisk559::fat, ENote559::first, last);
+        TestCleanTable559(EDisk559::fat, ENote559::late, last);
+    }
+    TestCleanTwo559();
     TestCleanSwapped559();
     TestCleanMade559(false);
     TestCleanMade559(true);

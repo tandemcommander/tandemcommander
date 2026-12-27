@@ -218,25 +218,26 @@ struct CMarkRunState
         SetEvent(Go);
     }
 
+    // the program or something it has started has not ended yet
+    BOOL IsRunning()
+    {
+        JOBOBJECT_BASIC_ACCOUNTING_INFORMATION info;
+        const BOOL runs = Process != NULL && WaitForSingleObject(Process, 0) == WAIT_TIMEOUT ||
+                          Job != NULL && QueryInformationJobObject(Job, JobObjectBasicAccountingInformation, &info, sizeof(info), NULL) && info.ActiveProcesses != 0;
+        Run.TempSeen(runs != FALSE);
+        return runs;
+    }
+
     // the program and all it has started were told to end: until then they can write files and hold them. FALSE = they have not ended
     BOOL WaitForEnd(CSalZoneProgress& progress, DWORD longest)
     {
         const ULONGLONG start = GetTickCount64();
         while (!progress.IsCancelled() && GetTickCount64() - start < longest)
         {
-            JOBOBJECT_BASIC_ACCOUNTING_INFORMATION info;
-            const BOOL runs = Process != NULL && WaitForSingleObject(Process, 0) == WAIT_TIMEOUT;
-            if (runs)
-                Run.TempSeen(true);
-            if (runs && WaitForSingleObject(Process, 50) == WAIT_TIMEOUT)
-                continue;
-            if (Job == NULL || !QueryInformationJobObject(Job, JobObjectBasicAccountingInformation, &info, sizeof(info), NULL) || info.ActiveProcesses == 0)
-            {
-                Run.TempSeen(false);
+            if (!IsRunning())
                 return TRUE;
-            }
-            Run.TempSeen(true);
-            Sleep(10);
+            if (Process == NULL || WaitForSingleObject(Process, 50) != WAIT_TIMEOUT)
+                Sleep(10);
         }
         return FALSE;
     }
@@ -244,8 +245,12 @@ struct CMarkRunState
     // FALSE = the end
     BOOL Do(LONG orders)
     {
-        if ((orders & MARKRUN_LIST) && WaitForEnd(Run.Removal, 10000)) // else when it is removed
-            Run.ListTemp();
+        if (orders & MARKRUN_LIST)
+        {
+            Run.NoteTemp(Run.Removal, IsRunning() != FALSE);
+            if (WaitForEnd(Run.Removal, 10000)) // else when it is removed
+                Run.ListTemp();
+        }
         if (orders & (MARKRUN_PREPARE | MARKRUN_FINISH | MARKRUN_FINISH_TEMP))
         {
             CSalZoneProgress::CThread thread(Run.Progress); // Cancel ends its calls
