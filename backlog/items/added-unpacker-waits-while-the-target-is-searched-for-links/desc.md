@@ -51,3 +51,4 @@ Code: `CSalZoneRun::FinishWatch` in `src/common/salzonerun.h` - the second `SalZ
 - 2026-12-27 — created (source review:556)
 - 2026-12-27 — moved to Inbox
 - 2026-12-27 — moved to Next position 4
+- 2026-12-27 — after mark-only-files-in-the-target-folder (the maintainer's decision of 2026-12-27: only the target folder) the search for links may be gone; check at HEAD first
