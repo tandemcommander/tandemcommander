@@ -33,6 +33,7 @@ param(
     [int]$Silence = 20,
     [int]$Port = 44559,
     [int]$Rounds = 1, # of the rows TREE
+    [int]$Times = 1,  # the rows F are driven so many times
     [string]$Stacks = '',
     [string]$Cdb = 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\cdb.exe',
     [string]$SevenZip = 'C:\Program Files\7-Zip\7z.exe'
@@ -62,7 +63,15 @@ function Add-Unpackers559 {
     }
 }
 function Freeze { [IO.File]::WriteAllText($Flag, 'x'); $script:Since = [Diagnostics.Stopwatch]::StartNew() }
-function Thaw { if ([IO.File]::Exists($Flag)) { [IO.File]::Delete($Flag) } }
+function Thaw { if ([IO.File]::Exists($Flag)) { $script:Ran = Unpackers; $script:At = [DateTime]::UtcNow; [IO.File]::Delete($Flag) } }
+# what is left of a temporary folder; the times in seconds from the return of the server
+function Left-There([string]$d) {
+    $n = 0; $s = @()
+    foreach ($t in [IO.Directory]::GetDirectories($d, 'PACK*')) {
+        foreach ($f in [IO.Directory]::GetFiles($t, '*', 'AllDirectories')) { if ($n++ -lt 5) { $s += "$([IO.Path]::GetFileName($f)): $([W559]::Times($f, $script:At.ToFileTimeUtc()))" } }
+    }
+    return "$($script:Ran) unpackers ran when the server came back; $n files, $($s -join ' / ')"
+}
 function Unpackers { return @(Get-Process tar, 7z -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $Tar -or $_.Path -eq $SevenZip }).Count }
 function Wait-Unpacker([int]$ms = 60000) { $w = [Diagnostics.Stopwatch]::StartNew(); while ((Unpackers) -and $w.ElapsedMilliseconds -lt $ms) { Start-Sleep -Milliseconds 5 } }
 function Temps([string]$d) { if ([IO.Directory]::Exists($d)) { return @([IO.Directory]::GetDirectories($d, 'PACK*')).Count } else { return 0 } }
@@ -96,6 +105,15 @@ public static class W559
     {
         IntPtr h = OpenProcess(0x1000, false, id); IO c; if (h == IntPtr.Zero) return -1;
         GetProcessIoCounters(h, out c); CloseHandle(h); return (long)(c.r + c.w + c.o);
+    }
+    [StructLayout(LayoutKind.Sequential)] struct B { public long c, a, w, h; public uint at; }
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern IntPtr CreateFileW(string n, uint a, uint s, IntPtr x, uint c, uint f, IntPtr t);
+    [DllImport("kernel32.dll")] static extern bool GetFileInformationByHandleEx(IntPtr h, int k, out B b, int n);
+    public static string Times(string p, long from)
+    {
+        IntPtr h = CreateFileW(p, 0x80, 7, IntPtr.Zero, 3, 0x02000000, IntPtr.Zero); B b; if (h == (IntPtr)(-1)) return "cannot be opened";
+        bool ok = GetFileInformationByHandleEx(h, 0, out b, Marshal.SizeOf(typeof(B))); CloseHandle(h); if (!ok) return "?";
+        return new System.IO.FileInfo(p).Length + " B, created " + ((b.c - from) / 1e7).ToString("F2") + ", written " + ((b.w - from) / 1e7).ToString("F2") + ", changed " + ((b.h - from) / 1e7).ToString("F2");
     }
     public static long ExitCode(int id) // 259 = it runs, -1 = there is none
     {
@@ -152,7 +170,7 @@ function Free-Program([int]$s) {
         }
         Start-Sleep -Milliseconds 40
     }
-    Stack 'NOT FREE'; $script:Said = $said -join ' || '; return -1
+    Stacks-All 'NOT FREE'; $script:Said = $said -join ' || '; return -1
 }
 # rows of the left panel in the Tree view (the dump of feature 454; -1 = not a Debug build)
 function Tree-Rows {
@@ -195,7 +213,7 @@ try {
     if (-not (Test-Path ($RKey + '\Packers & Unpackers'))) { $id = Start-Tc $StartDir; Stop-Tc $id; $id = 0 }
     Add-Unpackers559
     $id = Start-Tc $StartDir
-    foreach ($r in 'cwd', 'tp', '7z', 'tp-P') {
+    foreach ($r in @('cwd', 'tp', '7z', 'tp-P') * $Times) {
         foreach ($w in 'ok', 'run', 'mark', 'move') {
             if ($r -eq 'cwd' -and $w -eq 'move') { continue }
             $c = "F-$r-$w"; $side = $r.EndsWith('-P'); $r2 = $r -replace '-P$', ''
@@ -207,7 +225,7 @@ try {
                 if ($free -ge 0) { $d2 = Case-Dir "$c-2" "$Root\few1.tar" 'cwd' $Mark; NewDir "$O\$c-2"; Begin-Unpack $id $d2 "$O\$c-2" 'T557 tp .*'; $m2 = End-Unpack $id 15; $second = [IO.File]::Exists("$O\$c-2\f1.txt") -and -not $m2 -and $script:Gap -le 1000 }
                 $still = [IO.File]::Exists($Flag) -and $Since.Elapsed.TotalSeconds -lt $Silence; while ($Since.Elapsed.TotalSeconds -lt $Silence) { Start-Sleep -Milliseconds 100 }; Thaw
                 if ($free -lt 0) { $g = [Math]::Max($g, [P557]::MonStop()); [P557]::MonStart((Get-Main $id)); $late = Free-Program 60; [void][P557]::MonStop() } else { $late = 0 }
-                $ms = Wait-Temps $P 30; $k = Temps $P; $n = [P557]::Count($P, $Mark)
+                $ms = Wait-Temps $P 30; $k = Temps $P; $n = [P557]::Count($P, $Mark); if ($k) { $m += " LEFT: $(Left-There $P)" }
                 Row $c 'RUN' (V ($g -le 1000 -and $cancel -and $free -ge 0 -and $free -le $(if ($side) { 10000 } else { 5000 }) -and $second -eq $true -and -not $k)) "gap $g ms; shown '$($texts -join ' / ')', Cancel there $cancel; free $free ms after Cancel; a local unpack meanwhile $second (silence still on $still); server back: PACK $k after $ms ms, files $($n[0]), marked $($n[1]); free then after $late ms; messages: $(Say $m)"
                 Drop $P; Drop "$O\$c-2"
             }

@@ -225,10 +225,17 @@ struct CMarkRunState
         while (!progress.IsCancelled() && GetTickCount64() - start < longest)
         {
             JOBOBJECT_BASIC_ACCOUNTING_INFORMATION info;
-            if (Process != NULL && WaitForSingleObject(Process, 50) == WAIT_TIMEOUT)
+            const BOOL runs = Process != NULL && WaitForSingleObject(Process, 0) == WAIT_TIMEOUT;
+            if (runs)
+                Run.TempSeen(true);
+            if (runs && WaitForSingleObject(Process, 50) == WAIT_TIMEOUT)
                 continue;
             if (Job == NULL || !QueryInformationJobObject(Job, JobObjectBasicAccountingInformation, &info, sizeof(info), NULL) || info.ActiveProcesses == 0)
+            {
+                Run.TempSeen(false);
                 return TRUE;
+            }
+            Run.TempSeen(true);
             Sleep(10);
         }
         return FALSE;
@@ -519,7 +526,7 @@ HANDLE CArchiveMarkRun::BeginFinish(BOOL keepTemp)
 void CArchiveMarkRun::ProgramEnded(BOOL keepTemp)
 {
     State->Run.TempEnded(); // whenever the folder is listed, what came later is not of the program
-    if (!keepTemp)
+    if (!keepTemp) // else BeginFinish notes it
         State->Order(MARKRUN_LIST);
 }
 

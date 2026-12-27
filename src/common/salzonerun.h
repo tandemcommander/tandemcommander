@@ -42,7 +42,6 @@ inline std::wstring SalZonePlainPath(const std::wstring& path)
 #define SAL_ZONE_CLOCK_DOUBT (5 * 60 * 10000000LL) // when the disk does not tell its time: a domain lets the clocks differ by 5 minutes
 
 #define SAL_ZONE_REMOVE_LONGEST 300000 // milliseconds
-#define SAL_ZONE_END_DOUBT 10000000LL  // one second: the last files of a program can get a time a little later than its end
 
 class CSalZoneRun
 {
@@ -64,7 +63,13 @@ public:
 
     void Prepare()
     {
-        Clock = SalZoneDiskTime(TempFolder) - SalZoneNow();
+        const LONGLONG now = SalZoneDiskTime(TempFolder);
+        Clock = now - SalZoneNow();
+        End.Start = now - SAL_ZONE_END_DOUBT;
+        {
+            CHolder temp = {OpenAny(TempFolder)};
+            TempNetwork = temp.H != INVALID_HANDLE_VALUE && SalZoneIsNetwork(temp.H);
+        }
         if (Mark.IsEmpty())
             return;
         try
@@ -84,6 +89,8 @@ public:
     // 'temp' FALSE: the temporary folder is thrown away, what is in it needs no mark
     void Finish(bool temp)
     {
+        if (temp)
+            NoteTemp();
         if (Mark.IsEmpty())
             return;
         try
@@ -103,18 +110,37 @@ public:
     }
 
     // the program has just ended: what will be newer in the temporary folder is not of the program. Does not touch the disk
-    void TempEnded() { Until = SalZoneNow() + Clock + SAL_ZONE_END_DOUBT; }
+    void TempEnded() { End.Until = SalZoneNow() + Clock + SAL_ZONE_END_DOUBT; }
+
+    // the same thread as the steps, after TempEnded: the program still runs, or it is gone
+    void TempSeen(bool runs)
+    {
+        if (TempNetwork && End.Gone == 0)
+            (runs ? End.Ran : End.Gone) = SalZoneNow() + Clock;
+    }
+
+    // the files of the temporary folder are going to be moved, the user can be asked meanwhile: what the program has left there is noted now
+    void NoteTemp()
+    {
+        try
+        {
+            Remover.Note(TempFolder + L'\\', Progress);
+        }
+        catch (const std::bad_alloc&)
+        {
+        }
+    }
 
     // the program has ended (TempEnded was called) and the temporary folder is thrown away: what the program left in it goes, nothing else
     void ListTemp()
     {
         try
         {
-            if (!Remover.List(TempFolder + L'\\', Until))
+            if (!List(TempFolder + L'\\'))
             {
                 const std::wstring moved = GetMovedTemp();
                 if (!moved.empty())
-                    Remover.List(moved, Until); // else a server does not answer now: later
+                    List(moved); // else a server does not answer now: later
             }
         }
         catch (const std::bad_alloc&)
@@ -183,17 +209,23 @@ private:
         return target.empty() ? target : target + TempName;
     }
 
+    bool List(const std::wstring& dir)
+    {
+        End.Passed = SalZoneNow() + Clock > End.Until;
+        return Remover.List(dir, End);
+    }
+
     // FALSE = something of it can go later
     bool RemoveOnce()
     {
         const std::wstring temp = TempFolder + L'\\';
-        Remover.List(temp, Until);
+        List(temp);
         if (!Remover.Remove(temp))
             return false;
         const std::wstring moved = GetMovedTemp();
         if (moved.empty())
             return true;
-        Remover.List(moved, Until);
+        List(moved);
         return Remover.Remove(moved);
     }
 
@@ -372,6 +404,7 @@ private:
     CSalZoneNumber Number;   // of the target
     LONGLONG From = 0;
     CSalZoneRemover Remover{Removal}; // of the temporary folder
-    volatile LONGLONG Until = 0;      // what is newer there is not of the program, 0 = not known
+    CSalZoneEnd End;
+    bool TempNetwork = false;         // the temporary folder is on a server
     LONGLONG Clock = 0;               // the time of the disk minus the time here
 };

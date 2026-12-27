@@ -1,4 +1,4 @@
-# Fix log: 559-cancel-retry-server
+﻿# Fix log: 559-cancel-retry-server
 
 Made from backlog item `unpack-repeated-after-cancel-leaves-or-deletes-an-empty` (three parts, one feature). State of each part at its end; what is missing is
 said in *Open*.
@@ -184,6 +184,23 @@ the server ends. What the user meets is right and is what the row asks now: the 
 | N1, N2 `Close` given up was not noted; `FindClose` in the look into folders | 1 | done |
 
 The Esc key itself is NOT DRIVEN (there is no keyboard on the hidden desktop): a step for a person.
+
+**Review 5** (independent, on `6de272a97`): 1 MUST, 1 SHOULD, 3 NOTE; `CSalMadeFile`, `CPanelListing`, `CTreeReadWait`, `CReadingServer`, the new target folders and all four decisions found right.
+
+| Finding | Severity | What was done |
+|---|---|---|
+| M1 a folder the user moves into the temporary folder was deleted with all its files when the folder is listed late, after every unpack that ended well too (the move can ask questions for minutes): a move keeps the creation time of the folder and all the times of its files. Also in `main` | 5 | what the program has left is noted right at its end, before the marks and the move (`CSalZoneRemover::Note`, only the folders are read; also for an archive without a mark); what is not in the note stays. When there is no note (the server did not answer, the program had not ended), a folder that was changed later is left alone whole. `TestCleanUsers559`: 24 checks failed before, 0 after |
+| S1 a read-only file that the move had touched and the user skipped stayed, with the temporary folder | 3 | taken for ours when it is read-only and its size and its times but that of the change are those of the note. Limit: on a server without file numbers a file renamed there and back by the move stays |
+| N1 Undelete on a target without file numbers: an unfinished file stays also after a plain *Cancel* | 2-3 | recorded, wanted: in doubt it stays |
+| N2 file numbers of FAT belong to the place in the folder | 1 | recorded, no way to it found |
+| N3 SC-005, the clean-up is not smaller by lines | 1 | recorded: not reached. The rules of the maintainer ("nothing is lost") needed more than the code before had |
+
+**Found by the whole set on the Release build** (rows F-tp-run and F-tp-P-move, 2 of 42; each again in 3 of 5 and 3 of 5 tries on the Debug build). Both repaired; then 10 of 10 tries PASS.
+
+| Found | Severity | Cause and repair |
+|---|---|---|
+| After *Cancel* on a silent server one file, or a folder with 130 files, of the cancelled program stayed in the target for good | 3 | Windows keeps the ended program until its last call to the server ends; that call is done when the server is back, so its file is newer than the end of the program. The thread of the unpack notes when the program still ran and when it was gone; over a network a file made last, or a new empty one, that was changed in that time is the program's. `TestCleanLastCall559` |
+| The main window did not answer for 5 s, to the return of the server: a panel on the silent server left after *Cancel* of the move | 5 | the thread that watches the folders asks the server for the next change (`FindNextChangeNotification`) and closes watches while it holds the data the main thread waits for. Both are done by other threads now (`CWatchThread::Next`, `SafeFindClose`). Limit: a panel in a local folder that is a link to a server asks as before |
 
 ## Notes
 

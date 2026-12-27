@@ -52,6 +52,22 @@ public:
         }
     }
 
+    // asks for the next change of the watch 'h' (FindNextChangeNotification, which waits for a server too) and does not wait for it; 'h' can be closed
+    // meanwhile. Returns the event that is set when it is done, NULL = it could not be asked
+    static std::shared_ptr<void> Next(HANDLE h)
+    {
+        try
+        {
+            const std::shared_ptr<CAsk> ask = std::make_shared<CAsk>();
+            if (ask->Done != NULL && DuplicateHandle(GetCurrentProcess(), h, GetCurrentProcess(), &ask->Watch, 0, FALSE, DUPLICATE_SAME_ACCESS) && Give(ask))
+                return std::shared_ptr<void>(ask, ask->Done);
+        }
+        catch (const std::bad_alloc&)
+        {
+        }
+        return NULL;
+    }
+
     // at the end of the program; one that waits for a server is left
     static void Stop()
     {
@@ -78,6 +94,7 @@ public:
 private:
     struct CAsk
     {
+        HANDLE Watch = NULL; // its next change, else a new one:
         std::wstring Path;
         BOOL Tree = FALSE;
         DWORD Filter = 0;
@@ -90,6 +107,8 @@ private:
         CAsk& operator=(const CAsk&) = delete;
         ~CAsk()
         {
+            if (Watch != NULL)
+                CloseHandle(Watch);
             if (Done != NULL)
                 CloseHandle(Done);
         }
@@ -168,7 +187,10 @@ private:
                     break;
                 continue;
             }
-            ask->Result = HANDLES_Q(FindFirstChangeNotificationW(ask->Path.c_str(), ask->Tree, ask->Filter));
+            if (ask->Watch != NULL)
+                FindNextChangeNotification(ask->Watch);
+            else
+                ask->Result = HANDLES_Q(FindFirstChangeNotificationW(ask->Path.c_str(), ask->Tree, ask->Filter));
             ask->Err = GetLastError();
             AcquireSRWLockExclusive(&Lock);
             me->Ask.reset();
@@ -208,6 +230,38 @@ HANDLE SafeFindCloseStart = NULL;               // thread "starter"—waits whil
 HANDLE SafeFindCloseFinished = NULL;            // signaled once the thread has closed all handles
 
 DWORD WINAPI ThreadFindCloseChangeNotification(void* param);
+
+// closes a watch on the "safe handle killer" thread: over a network it can wait for a server. 'wait' = how long this thread waits for it
+static void SafeFindClose(HANDLE h, DWORD wait)
+{
+    HANDLES(EnterCriticalSection(&SafeFindCloseCS));
+    SafeFindCloseCNArr.Add(h);
+    if (!SafeFindCloseCNArr.IsGood())
+        SafeFindCloseCNArr.ResetState(); // ignore errors
+    HANDLES(LeaveCriticalSection(&SafeFindCloseCS));
+    if (wait != 0)
+        ResetEvent(SafeFindCloseFinished); // wait for it to be signaled...
+    SetEvent(SafeFindCloseStart);          // start the cleanup
+    if (wait != 0)
+        WaitForSingleObject(SafeFindCloseFinished, wait);
+}
+
+// feature 559: the panel whose next change is being asked for on a server; NULL = none, or its watch was changed meanwhile. Shared, see DataUsageMutex
+CFilesWindow* SnoopNextWin = NULL;
+
+// asks for the next change of the watch 'index' of the snooper. Over a network another thread does it: this one holds the data the main thread waits for.
+// Returns the event that is set when that is done, NULL = it is done
+static std::shared_ptr<void> SnoopNextChange(int index)
+{
+    std::shared_ptr<void> asked;
+    if (WindowArray[index]->GetPathDriveType() == DRIVE_REMOTE)
+        asked = CWatchThread::Next((HANDLE)ObjectArray[index]);
+    if (asked)
+        SnoopNextWin = WindowArray[index];
+    else
+        FindNextChangeNotification((HANDLE)ObjectArray[index]);
+    return asked;
+}
 
 void DoWantDataEvent()
 {
@@ -363,7 +417,7 @@ unsigned ThreadSnooperBody(void* /*param*/) // do not call main-thread functions
                             UnregisterDeviceNotification(panelDevNotification);
                             WindowArray[index]->DeviceNotification = NULL;
                         }
-                        HANDLES(FindCloseChangeNotification((HANDLE)ObjectArray[index]));
+                        SafeFindClose((HANDLE)ObjectArray[index], 0); // feature 559: the main thread waits for the data this thread holds
                         refreshPanels.Add(WindowArray[index]->HWindow); // add to the refresh list
                         ObjectArray.Delete(index);                      // remove it from the list
                         WindowArray.Delete(index);
@@ -381,7 +435,7 @@ unsigned ThreadSnooperBody(void* /*param*/) // do not call main-thread functions
                                         UnregisterDeviceNotification(panelDevNotification2);
                                         WindowArray[index]->DeviceNotification = NULL;
                                     }
-                                    HANDLES(FindCloseChangeNotification((HANDLE)ObjectArray[index]));
+                                    SafeFindClose((HANDLE)ObjectArray[index], 0);
                                     refreshPanels.Add(WindowArray[index]->HWindow); // add to the refresh list
                                     ObjectArray.Delete(index);                      // remove it from the list
                                     WindowArray.Delete(index);
@@ -500,38 +554,47 @@ unsigned ThreadSnooperBody(void* /*param*/) // do not call main-thread functions
                 HANDLES(EnterCriticalSection(&TimeCounterSection));
                 PostMessage(WindowArray[index]->HWindow, WM_USER_REFRESH_DIR, TRUE, MyTimeCounter++);
                 HANDLES(LeaveCriticalSection(&TimeCounterSection));
-                FindNextChangeNotification((HANDLE)ObjectArray[index]); // discard this change
-                                                                        // indexes might change...
+                std::shared_ptr<void> asked = SnoopNextChange(index); // discard this change
+                                                                      // indexes might change...
             ERROR_BYPASS:
 
-                HANDLE objects[4];
+                HANDLE objects[5];
                 objects[0] = WantDataEvent;        // data may change during the refresh
                 objects[1] = TerminateEvent;       // in case it terminates before the refresh finishes
                 objects[2] = BeginSuspendEvent;    // in case BeginSuspendMode is called during the refresh
                 objects[3] = RefreshFinishedEvent; // message from the main thread about finishing the refresh
 
                 BOOL refreshNotFinished = TRUE;
-                while (refreshNotFinished) // wait for processing to finish
-                {                          // handle everything except directory changes
-                    res = WaitForMultipleObjects(4, objects, FALSE, INFINITE);
+                while (refreshNotFinished || asked) // wait for processing to finish; until the next change is asked for, the watch tells of the last one
+                {                                   // handle everything except directory changes
+                    objects[4] = asked.get();
+                    res = WaitForMultipleObjects(asked ? 5 : 4, objects, FALSE, INFINITE);
 
                     switch (res)
                     {
                     case WAIT_OBJECT_0 + 0:
                         DoWantDataEvent();
+                        if (SnoopNextWin == NULL)
+                            asked.reset();  // that watch is no more
                         break;              // WantDataEvent
                     case WAIT_OBJECT_0 + 1: // TerminateEvent
                         refreshNotFinished = notEnd = FALSE;
+                        asked.reset();
                         break;
                     case WAIT_OBJECT_0 + 2: // BeginSuspendEvent
                         refreshNotFinished = FALSE;
+                        asked.reset();
                         SetEvent(BeginSuspendEvent);
+                        break;
+                    case WAIT_OBJECT_0 + 4: // the next change is asked for
+                        asked.reset();
                         break;
                     default:
                         refreshNotFinished = FALSE;
                         break; // RefreshFinishedEvent
                     }
                 }
+                SnoopNextWin = NULL;
 
                 // work around any system bug here
                 if (sameHandle != NULL)
@@ -549,7 +612,7 @@ unsigned ThreadSnooperBody(void* /*param*/) // do not call main-thread functions
 
                             if (r != WAIT_TIMEOUT) // if the error is cleared, request the next change
                             {
-                                FindNextChangeNotification((HANDLE)ObjectArray[index]); // discard this change
+                                asked = SnoopNextChange(index); // discard this change
                             }
 
                             goto ERROR_BYPASS;
@@ -944,14 +1007,9 @@ void ChangeDirectory(CFilesWindow* win, const char* newPath, BOOL registerDevNot
         {
             // if the change notification targets a disconnected network drive
             // we can't afford to wait... let another thread close it
-            HANDLES(EnterCriticalSection(&SafeFindCloseCS));
-            SafeFindCloseCNArr.Add(ObjectArray[i]);
-            if (!SafeFindCloseCNArr.IsGood())
-                SafeFindCloseCNArr.ResetState(); // ignore errors
-            HANDLES(LeaveCriticalSection(&SafeFindCloseCS));
-            ResetEvent(SafeFindCloseFinished);               // wait for it to be signaled...
-            SetEvent(SafeFindCloseStart);                    // start the cleanup
-            WaitForSingleObject(SafeFindCloseFinished, 200); // 200 ms timeout for closing the handle
+            SafeFindClose((HANDLE)ObjectArray[i], 200);
+            if (SnoopNextWin == win)
+                SnoopNextWin = NULL;
 
             ObjectArray[i] = SnoopFindFirstChangeU8(newPath, win);
             if ((HANDLE)ObjectArray[i] == INVALID_HANDLE_VALUE)
@@ -1026,14 +1084,9 @@ void DetachDirectory(CFilesWindow* win, BOOL waitForHandleClosure, BOOL closeDev
         {
             // if the change notification targets a disconnected network drive
             // we can't afford to wait... let another thread close it
-            HANDLES(EnterCriticalSection(&SafeFindCloseCS));
-            SafeFindCloseCNArr.Add(ObjectArray[i]);
-            if (!SafeFindCloseCNArr.IsGood())
-                SafeFindCloseCNArr.ResetState(); // ignore errors
-            HANDLES(LeaveCriticalSection(&SafeFindCloseCS));
-            ResetEvent(SafeFindCloseFinished);                                             // wait for it to be signaled...
-            SetEvent(SafeFindCloseStart);                                                  // start the cleanup
-            WaitForSingleObject(SafeFindCloseFinished, waitForHandleClosure ? 5000 : 200); // 200 ms timeout for handle closure
+            SafeFindClose((HANDLE)ObjectArray[i], waitForHandleClosure ? 5000 : 200);
+            if (SnoopNextWin == win)
+                SnoopNextWin = NULL;
 
             ObjectArray.Delete(i); // delete it from the list
             WindowArray.Delete(i);

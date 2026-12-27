@@ -2270,11 +2270,11 @@ EPackRunResult PackRunArchiver(HWND parent, const char* cmdLineIn, const char* c
         keepTemp = result == PACKRUN_EXITED && waitError == 0 && GetExitCodeProcess(pi.hProcess, &code) && code == 0; // else the temporary folder is thrown away
         mark->ProgramEnded(keepTemp);
     }
-    if (marking)
+    if (marking || keepTemp) // feature 559: also without a mark, what is in the temporary folder is noted before it is moved
     {
         CSalHeapString text;
         if ((keepTemp || mark->IsWatching()) &&
-            !PackWaitForMark(mark, mark->BeginFinish(keepTemp), &waitWindow, text.Copy(LoadStrU8(IDS_PACK_MARKING)) ? text.Get() : NULL, scope) &&
+            !PackWaitForMark(mark, mark->BeginFinish(keepTemp), &waitWindow, marking && text.Copy(LoadStrU8(IDS_PACK_MARKING)) ? text.Get() : NULL, scope) &&
             keepTemp && mark->IsTempUsed())
             result = PACKRUN_CANCELLED; // the files are still ours: nothing without the mark reaches the target
     }
