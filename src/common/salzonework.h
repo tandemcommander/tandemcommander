@@ -789,6 +789,8 @@ inline LONGLONG SalZoneNow()
 
 #define SAL_ZONE_END_DOUBT 10000000LL // one second: the last files of a program can get a time a little later than its end
 
+#define SAL_ZONE_END_SEEN 100000000LL // ten seconds: when nobody has looked for so long, what came last can be of a user
+
 // when the program that wrote to the temporary folder ended; the times are of the disk
 struct CSalZoneEnd
 {
@@ -984,7 +986,7 @@ public:
             const bool same = item.HasTimesOf(noted->second) && (item.Changed == 0 || item.ReadOnly && noted->second.Changed <= end.Until);
             // the program was writing it, and what is newer than its end is of somebody else
             const LONGLONG changed = item.Changed != 0 ? item.Changed : item.Written;
-            item.Held = noted->second.Held && item.Number == noted->second.Number && end.Gone != 0 && changed <= end.Gone + SAL_ZONE_END_DOUBT;
+            item.Held = noted->second.Held && item.Number == noted->second.Number && end.Gone != 0 && end.Gone - end.Ran <= SAL_ZONE_END_SEEN && changed <= end.Gone + SAL_ZONE_END_DOUBT;
             item.Done = !same && !item.Held;
         };
         SalZoneParallel(Progress, Items.size(), SAL_ZONE_MARK_THREADS, read);

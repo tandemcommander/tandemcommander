@@ -259,6 +259,14 @@ marks found right.
 After these repairs: `TestClean559` 2,738 checks, 0 failed (36 combinations of the table). The real 7-Zip with three files of 6 GB, a document kept open for writing beside them and saved after *Cancel*, 5 runs on a
 local disk and 5 on a share: the files of 7-Zip were gone in all 10 (it ended up to 88 s after it was told to), the document stayed in all 10. `F-tp-run` and `F-7z-run` 8 times each: 16 of 16 PASS.
 
+**Review 8** (independent, on `855376aef`): **no MUST, no SHOULD**, 3 NOTE. Its own measurement: the real 7-Zip on a local disk and a share, 6 of 6 whole, the document kept each time; seven negative controls fail, two did not.
+
+| Finding | Severity | What was done |
+|---|---|---|
+| N1 the end of the unpacker noticed late (a long marking of the target): an edit of the half-written file in that time was taken for the unpacker's | 2 | when nobody has looked for ten seconds the file stays (`SAL_ZONE_END_SEEN`) |
+| N2 no test that a file open also in an editor, or replaced by one, stays | 2 | `TestCleanHeld559`, with N1 |
+| N3 an edit in the second after the end | 1 | the second of doubt of the table |
+
 ## Notes
 
 - **The maintainer's registry key**: one probe run was ended by its time limit while the probe itself went on; that one had started without the key and deleted it at

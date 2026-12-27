@@ -235,6 +235,54 @@ static void TestCleanTable559(EDisk559 disk, ENote559 note, ELast559 last)
     check(L"\\d", stays);
 }
 
+// the file the unpacker had open, and somebody else in the moment of its last call
+enum class EHeld559
+{
+    both,     // an editor has it open too, and saves it
+    replaced, // an editor saves a new file in its place
+    late      // nobody has seen for long that the unpacker is gone; the user has saved it meanwhile
+};
+
+static void TestCleanHeld559(EHeld559 kind)
+{
+    CZoneTest558 t;
+    if (!t.Make(L"saltests559h_", false))
+        return;
+    t.Folder(L"\\out");
+    CSalZoneRun run;
+    t.Set(run, L"\\out");
+    run.Prepare();
+    const std::wstring temp = run.TempFolder.substr(t.Dir.size()), path = run.TempFolder + L"\\last.txt";
+    CHolder559 holder;
+    HANDLE h = CreateFileW(path.c_str(), GENERIC_WRITE, 7, NULL, CREATE_NEW, 0, NULL);
+    DWORD w;
+    CHECK(h != INVALID_HANDLE_VALUE && WriteFile(h, "part", 4, &w, NULL));
+    holder.Take(h);
+    const HANDLE editor = kind == EHeld559::both ? CreateFileW(path.c_str(), GENERIC_READ | GENERIC_WRITE, 7, NULL, OPEN_EXISTING, 0, NULL) : INVALID_HANDLE_VALUE;
+    run.TempEnded();
+    run.TempSeen(true);
+    run.NoteTemp(run.Removal, holder.GetRunning());
+    Sleep(1100);
+    if (kind != EHeld559::late)
+        run.TempSeen(true);
+    CloseHandle(holder.Return());
+    if (kind == EHeld559::both)
+    {
+        CHECK(WriteFile(editor, "mine", 4, &w, NULL));
+        CloseHandle(editor);
+    }
+    else if (kind == EHeld559::replaced)
+        CHECK(DeleteFileW(path.c_str()) && t.Put(temp + L"\\last.txt", "mine"));
+    else
+    {
+        CHECK(t.Put(temp + L"\\last.txt", "mine", OPEN_EXISTING));
+        Sleep(9500);
+    }
+    run.TempSeen(false);
+    RemoveOnce559(run);
+    CHECK(t.Is(temp + L"\\last.txt"));
+}
+
 // two things that can be the last call: one of them is of the user, both stay
 static void TestCleanTwo559()
 {
@@ -346,6 +394,8 @@ static void TestClean559()
         TestCleanTable559(EDisk559::fat, ENote559::first, last);
         TestCleanTable559(EDisk559::fat, ENote559::late, last);
     }
+    for (EHeld559 kind : {EHeld559::both, EHeld559::replaced, EHeld559::late})
+        TestCleanHeld559(kind);
     TestCleanTwo559();
     TestCleanSwapped559();
     TestCleanMade559(false);
