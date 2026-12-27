@@ -228,6 +228,34 @@ struct CMarkRunState
         return runs;
     }
 
+    // the processes of the program that have not ended yet; not enough memory: none
+    std::vector<DWORD> GetRunning()
+    {
+        std::vector<DWORD> running;
+        struct
+        {
+            JOBOBJECT_BASIC_PROCESS_ID_LIST List;
+            ULONG_PTR More[255];
+        } ids = {0};
+        try
+        {
+            if (!IsRunning())
+                return running;
+            if (Process != NULL)
+                running.push_back(GetProcessId(Process));
+            if (Job != NULL && (QueryInformationJobObject(Job, JobObjectBasicProcessIdList, &ids, sizeof(ids), NULL) || GetLastError() == ERROR_MORE_DATA))
+            {
+                for (DWORD i = 0; i < ids.List.NumberOfProcessIdsInList; i++)
+                    running.push_back((DWORD)ids.List.ProcessIdList[i]);
+            }
+        }
+        catch (const std::bad_alloc&)
+        {
+            running.clear();
+        }
+        return running;
+    }
+
     // the program and all it has started were told to end: until then they can write files and hold them. FALSE = they have not ended
     BOOL WaitForEnd(CSalZoneProgress& progress, DWORD longest)
     {
@@ -247,7 +275,7 @@ struct CMarkRunState
     {
         if (orders & MARKRUN_LIST)
         {
-            Run.NoteTemp(Run.Removal, IsRunning() != FALSE);
+            Run.NoteTemp(Run.Removal, GetRunning());
             if (WaitForEnd(Run.Removal, 10000)) // else when it is removed
                 Run.ListTemp();
         }
@@ -531,7 +559,7 @@ HANDLE CArchiveMarkRun::BeginFinish(BOOL keepTemp)
 void CArchiveMarkRun::ProgramEnded(BOOL keepTemp)
 {
     State->Run.TempEnded(); // whenever the folder is listed, what came later is not of the program
-    if (!keepTemp) // else BeginFinish notes it
+    if (!keepTemp)          // else BeginFinish notes it
         State->Order(MARKRUN_LIST);
 }
 

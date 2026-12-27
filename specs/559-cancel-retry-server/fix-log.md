@@ -224,19 +224,19 @@ server is silent; when the server is back, the last call and the note can come i
 | Who | What | When | Local disk, server | FAT, exFAT (no change time) | Server silent at the end (no note) |
 |---|---|---|---|---|---|
 | unpacker | finished files, folders | before the end | go | go | go |
-| unpacker | the file it had open | written by the last call | goes; stays when the note came after it | the same | stays: cannot be told from a saved document |
+| unpacker | the file it had open (Windows tells which: only its own processes have it open) | written, or its old time set, by the last call | goes; stays when the note came after it | the same, but an old time set before the note: goes | stays: cannot be told from a saved document |
 | unpacker | a new empty file or folder | the last call | goes | goes | goes, with what is beside it |
-| unpacker | the old time given to a finished file | the last call | goes | stays; goes when the note came after it | goes |
 | unpacker | a read-only file our move touched and the user skipped | after the end | goes | goes | - |
 | user | anything put there | before the end | goes (FR-001: cannot be told) | goes | goes |
 | user | a new file; a document edited; one replaced by an editor | after the end | stays | stays | stays |
 | user | a file or folder moved in, with all its old times | after the end, also before the note is made | stays | stays | stays |
-| user | a document saved, also the file made last | in the moment of the last call | stays | stays | stays |
+| user | a document saved, also the file made last, also one kept open for writing by an editor all the time | in the moment of the last call | stays | stays | stays |
+| user | the file the unpacker had open, edited | after the end | stays | stays | stays |
 | both | two things that can be the last call | the same moment | both stay | both stay | both stay |
 | unpacker | what is beside a file the user has put into a folder of the unpacker | after the end | goes; stays when the note came after it | goes | stays |
 
-Accepted, because nothing is lost by it: one new empty file or folder the user makes in the moment of the last call goes when it is the only such thing. Not told on FAT: a folder made during the unpack and moved
-in while the note is read (moments after the end).
+Accepted, because nothing is lost by it: one new empty file or folder the user makes in the moment of the last call goes when it is the only such thing. Not told on FAT: a file or folder made during the unpack
+and moved in while the note is read (moments after the end).
 
 **Found by the probe on that rule**: `F-tp-run` left the 130 files of one folder in 7 of 14 runs. The server was back, `tar` made its last file before the note reached that folder, the note left the folder
 out as changed after the end, and `List` never looked into it. The table had the note only before the last call. Now the note keeps the names of such folders and `List` judges them as without a note;
@@ -244,6 +244,20 @@ out as changed after the end, and `List` never looked into it. The table had the
 
 **M1 measured with the real 7-Zip** (a small program with the same headers, a local disk, three files of 6 GB from a `.7z`, ended after 3, 8, 12 and 16 s; two of 6 GB from a ZIP after 2, 6 and 9 s):
 7-Zip was gone up to 6.8 s after it was told to end, and the temporary folder was gone whole in all 7 runs, 0.05 to 0.6 s after that.
+
+**Review 7** (independent, on `fecd8a484`): 1 MUST, 2 SHOULD, 4 NOTE; the findings of review 6 are gone (its own measurement: a program that needed up to 24 s to end, 6 of 6 whole), `NotedLater`, the threads and the
+marks found right.
+
+| Finding | Severity | What was done |
+|---|---|---|
+| M1 a document an editor keeps open for writing was taken for the file of the unpacker and deleted | 5 | Windows is asked which processes have the file open (`NtQueryInformationFile`, measured: it answers on a local disk and on a share); only a file that nobody but the processes of the unpacker has open is theirs. With that N1 is gone (two open files) and N4 too (the file is no longer opened without write sharing) |
+| S1 a user's copy with an old time, moved in at the moment of the last call, was deleted | 3 | the old time decides nothing any more; one file of `tar` can stay after a silent server |
+| S2 tests | 3 | rows for a document open for writing, the old copy, the later edited file; the folder with two possible last calls |
+| N2 a creation time set by the unpacker | 2 | gone with S1 |
+| N3 the program closed while the unpacker needs more than 5 s to end: the temporary folder stays | 2 | recorded: something left behind, nothing lost |
+
+After these repairs: `TestClean559` 2,738 checks, 0 failed (36 combinations of the table). The real 7-Zip with three files of 6 GB, a document kept open for writing beside them and saved after *Cancel*, 5 runs on a
+local disk and 5 on a share: the files of 7-Zip were gone in all 10 (it ended up to 88 s after it was told to), the document stayed in all 10. `F-tp-run` and `F-7z-run` 8 times each: 16 of 16 PASS.
 
 ## Notes
 

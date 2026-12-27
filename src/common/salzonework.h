@@ -721,6 +721,24 @@ private:
     bool Long = false;
 };
 
+// TRUE = programs of 'processes' have the file open, and no other one. Windows tells it for a file of a server too: what is open on this computer
+inline bool SalZoneIsHeldOnlyBy(HANDLE h, const std::vector<DWORD>& processes)
+{
+    // of winternl.h and newer headers: FileProcessIdsUsingFileInformation
+    typedef LONG(WINAPI * FQuery)(HANDLE, void* status, void* info, ULONG size, int kind);
+    static const FQuery query = (FQuery)GetProcAddress(GetModuleHandleW(L"ntdll.dll"), "NtQueryInformationFile");
+    ULONG_PTR status[2], info[65] = {0}; // the number of processes and their ids
+    if (query == NULL || query(h, status, info, sizeof(info), 47) != 0)
+        return false;
+    const ULONG count = min((ULONG)info[0], (ULONG)_countof(info) - 1);
+    for (ULONG i = 0; i < count; i++)
+    {
+        if (std::find(processes.begin(), processes.end(), (DWORD)info[i + 1]) == processes.end())
+            return false;
+    }
+    return count > 0;
+}
+
 // one thing in the temporary folder, as it was when the program that made it had ended
 struct CSalZoneItem
 {
@@ -729,7 +747,7 @@ struct CSalZoneItem
     LONGLONG Size = 0, Created = 0, Written = 0, Changed = 0;
     DWORD Names = 0; // hard links
     bool ReadOnly = false;
-    bool Held = false;  // the program had it open for writing when it was told to end
+    bool Held = false;  // the program, and nobody else, had it open when it was told to end
     bool Known = false; // the rest was read
     bool Done = false;  // it is gone, or it is not ours any more
 
@@ -825,9 +843,9 @@ class CSalZoneRemover
 public:
     CSalZoneRemover(CSalZoneProgress& progress) : Progress(progress) {}
 
-    // when the program that wrote to 'dir' has ended or was told to ('runs': it has not ended yet), before its files are used: what comes there later, a folder
-    // that is moved there with all its times too, is not ours. Not to the end (cancelled, an error): List decides by the times alone
-    void Note(const std::wstring& dir, CSalZoneProgress& progress, const CSalZoneEnd& end, bool runs)
+    // when the program that wrote to 'dir' has ended or was told to ('running': its processes that have not ended yet), before its files are used: what comes there
+    // later, a folder that is moved there with all its times too, is not ours. Not to the end (cancelled, an error): List decides by the times alone
+    void Note(const std::wstring& dir, CSalZoneProgress& progress, const CSalZoneEnd& end, const std::vector<DWORD>& running)
     {
         Noted.clear();
         NotedLater.clear();
@@ -864,30 +882,24 @@ public:
                                            else if (!old(entry) && (entry.Changed != 0 || end.Until == 0 || entry.Written <= end.Until))
                                            {
                                                noted.emplace(below + name, entry);
-                                               if (runs)
+                                               if (!running.empty())
                                                    files.emplace_back(entry.Created, below + name);
                                            } });
             if (!whole)
                 return;
         }
-        // the file it was just writing is one of those made last, and nobody else can write to it
+        // the file it was just writing is one of those made last. A document somebody has open for writing looks the same, so Windows is asked whose it is
         const size_t last = min(files.size(), (size_t)8);
         std::partial_sort(files.begin(), files.begin() + last, files.end(), std::greater<>());
-        CSalZoneItem* held = NULL;
-        int count = 0;
         for (size_t i = 0; i < last && !progress.IsCancelled(); i++)
         {
-            const std::wstring path = dir + files[i].second;
-            CHolder file = {SalZoneOpenBelow(path, FILE_READ_DATA, Root, FILE_SHARE_READ | FILE_SHARE_DELETE)};
-            if (file.H != INVALID_HANDLE_VALUE || GetLastError() != ERROR_SHARING_VIOLATION)
+            CHolder file = {SalZoneOpenBelow(dir + files[i].second, 0, Root)};
+            if (file.H == INVALID_HANDLE_VALUE || !SalZoneIsHeldOnlyBy(file.H, running))
                 continue;
-            file.H = SalZoneOpenBelow(path, 0, Root);
-            held = &noted.find(files[i].second)->second;
-            held->Read(file.H);
-            count++;
+            CSalZoneItem& held = noted.find(files[i].second)->second;
+            held.Read(file.H);
+            held.Held = held.Known && held.Number.IsKnown();
         }
-        if (count == 1)
-            held->Held = held->Known && held->Number.IsKnown();
         if (!progress.IsCancelled())
         {
             Noted.swap(noted);
@@ -978,11 +990,10 @@ public:
         SalZoneParallel(Progress, Items.size(), SAL_ZONE_MARK_THREADS, read);
         CNoted().swap(Noted);
         CNoted().swap(NotedLater);
-        // the program has done one last call at most. It is told from what a user does: a new thing with nothing in it, or an old time given to a file
+        // the program has done one last call at most. What it made then has nothing in it; anything else can be of a user
         for (CSalZoneItem& item : Items)
         {
-            const bool isOld = item.Created >= end.Start && item.Written < end.Start && end.IsLastCall(item.Changed);
-            if (item.Done && item.Known && (end.IsNew(item) ? item.Size == 0 && end.IsLastCall(item.Created) : isOld))
+            if (item.Done && item.Known && end.IsNew(item) && item.Size == 0 && end.IsLastCall(item.Created))
                 last.push_back(&item);
         }
         for (size_t i : empty)

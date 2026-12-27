@@ -86,7 +86,7 @@ public:
     void Finish(bool temp)
     {
         if (temp)
-            NoteTemp(Progress, false);
+            NoteTemp(Progress, {});
         if (Mark.IsEmpty())
             return;
         try
@@ -115,12 +115,12 @@ public:
             (runs ? End.Ran : End.Gone) = SalZoneNow() + End.Clock;
     }
 
-    // what the program has left in the temporary folder is noted, before anything else is done there. 'runs': it was told to end and has not ended yet
-    void NoteTemp(CSalZoneProgress& progress, bool runs)
+    // what the program has left in the temporary folder is noted, before anything else is done there. 'running': the processes that were told to end and have not ended yet
+    void NoteTemp(CSalZoneProgress& progress, const std::vector<DWORD>& running)
     {
         try
         {
-            Remover.Note(TempFolder + L'\\', progress, End, runs);
+            Remover.Note(TempFolder + L'\\', progress, End, running);
         }
         catch (const std::bad_alloc&)
         {
