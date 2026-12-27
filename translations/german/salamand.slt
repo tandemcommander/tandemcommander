@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\salamand\salamand.atp"
-TEXTVERSION,"0.6.1 (x64)"
-VERSION,"0,6,1,200"
+TEXTVERSION,"0.7.0 (x64)"
+VERSION,"0,7,0,201"
 
 [TRANSLATION]
 LANGID,1031
@@ -2581,6 +2581,10 @@ SLGINCOMPLETE,""
 11072,1,"Das Packprogramm „%1“ konnte nicht gestartet werden. Der Fehler lautete: %2"
 11073,1,"Das Packprogramm „%1“ wurde nicht gefunden. Legen Sie seinen Speicherort auf der Seite „Position ext. Packprogramme“ der Konfiguration fest, oder verwenden Sie „Autokonfig. Packprogramme“ im Menü „Optionen“."
 11074,1,"Der Vorgang wurde abgebrochen und das Packprogramm wurde beendet. Das Archiv „%1“ ist möglicherweise unvollständig."
+11075,1,"Die entpackten Dateien werden als von einem anderen Computer stammend gekennzeichnet, bitte warten..."
+11076,1,"Die entpackten Dateien werden als von einem anderen Computer stammend gekennzeichnet. Auch Dateien, die andere Programme inzwischen in denselben Verzeichnissen speichern, können gekennzeichnet werden."
+11077,1,"Einige Dateien konnten nicht als von einem anderen Computer stammend gekennzeichnet werden. Windows öffnet sie ohne Warnung.\n\nAnzahl der Dateien: %d\nDie erste Datei: %s\nGrund: %s"
+11078,1,"Sie haben die Kennzeichnung der entpackten Dateien als von einem anderen Computer stammend abgebrochen. Windows öffnet die Dateien ohne Kennzeichnung ohne Warnung.\n\nAnzahl der bisher gekennzeichneten Dateien: %d"
 
 [STRINGTABLE 65]
 11102,1,"Der Packer unterstützt das Komprimieren in Unterverzeichnisse nicht.\nMöchten Sie stattdessen die Dateien in das Wurzelverzeichnis des Archivs schreiben?"

@@ -1,0 +1,31 @@
+mark556_probe before: D:\tc556t\b_before\tandemcommander.exe, 8000 files
+fixture 6 s
+GAP-cwd-L  RUN    FAIL        files 8000, marked 8000; longest time without an answer 11483 ms; whole 15636 ms; messages: none; shown: none
+GAP-tp-L   RUN    FAIL        files 8000, marked 8000; longest time without an answer 8921 ms; whole 12822 ms; messages: none; shown: Move
+GAP-7z-L   RUN    FAIL        files 8000, marked 8000; longest time without an answer 8898 ms; whole 15532 ms; messages: none; shown: Move
+GAP-zip-L  RUN    FAIL        files 157, marked 157; longest time without an answer 58 ms; whole 3723 ms; messages: [Static id=1150] File: | [Static id=1151] Total: | [Button id=2] Cancel || [Static id=1150] File: | [Static id=1151] Total: | [Button id=2] Cancel || [Static id=2477] Do you want to cancel this operation? | [Button id=6] &Yes | [Button id=7] &No; shown: Unpacking ZIP Archive - a.zip / Question
+GAP-cwd-N  RUN    FAIL        files 8000, marked 8000; longest time without an answer 64439 ms; whole 89215 ms; messages: none; shown: none
+GAP-tp-N   RUN    FAIL        files 8000, marked 8000; longest time without an answer 32440 ms; whole 53490 ms; messages: none; shown: Move
+GAP-7z-N   RUN    FAIL        files 8000, marked 8000; longest time without an answer 29710 ms; whole 75062 ms; messages: none; shown: Move
+GAP-zip-N  RUN    FAIL        files 38, marked 38; longest time without an answer 40 ms; whole 3696 ms; messages: [Static id=1150] File: | [Static id=1151] Total: | [Button id=2] Cancel || [Static id=1150] File: | [Static id=1151] Total: | [Button id=2] Cancel || [Static id=2477] Do you want to cancel this operation? | [Button id=6] &Yes | [Button id=7] &No; shown: Unpacking ZIP Archive - a.zip / Question
+PLAIN-cwd  RUN    PASS        files 8000, with any mark 0; whole 3209 ms; messages: none; shown: none
+OTHER-cwd  RUN    FAIL        files 8004, marked 8004; written while it ran False; marked of the user's four: 4 letter.docx,edit.ps1,run.log,tool.exe; messages: none; shown: none
+OTHER-7zc  RUN    FAIL        files 8004, marked 8004; written while it ran True; marked of the user's four: 4 letter.docx,edit.ps1,run.log,tool.exe; messages: none; shown: none
+OTHER-py   RUN    FAIL        files 8004, marked 8004; written while it ran False; marked of the user's four: 4 letter.docx,edit.ps1,run.log,tool.exe; messages: none; shown: none
+JUNC       RUN    FAIL        marked 1 of 3; the junction stayed True; messages: none
+ARCPATH    RUN    FAIL        files 0, marked 0 of 3; messages: [Static id=2477] External program "C:\WINDOWS\System32\tar.exe" has returned an error: Exit code 1. | [Button id=1] OK
+FIXED      RUN    FAIL        files 3, marked 0 of 3; messages: none
+FIXEDBAT   RUN    FAIL        files 3, marked 0 of 3; messages: none
+FIXEDNET   RUN    FAIL        files 0, marked 0 of 3; messages: [Static id=2477] External program "C:\WINDOWS\System32\tar.exe" has returned an error: Exit code 1. | [Button id=1] OK
+DENY-cwd   RUN    FAIL        files 3, marked 0; messages 0: none
+DENY-tp    RUN    FAIL        files 3, marked 0; messages 0: none
+DENY-7z    RUN    FAIL        files 3, marked 0; messages 0: none
+DENY-zip   RUN    FAIL        files 3, marked 0; messages 0: none
+CANCEL     RUN    FAIL        Cancel pressed False; files 8000, marked 8000; longest time without an answer 56376 ms; ended 56243 ms after it; messages: none
+STUCK      RUN    FAIL        a file held True; Cancel pressed False; files 8000, marked 8000; longest time without an answer 15244 ms; ended 9857 ms after Cancel; messages: none
+CLOSE      RUN    PASS        files 8000, marked 8000; the program runs on True; messages: none
+TIMES      RUN    FAIL        stored folder times 2 of 2; the program could not be started: the target keeps its time False; messages: [Static id=2477] The archiver "%TEMP%\tc556p\nothing.exe" was not found. Set its location on the "External Archivers Locations" page of the configuration, or use Archivers Autoconfiguration from the Options menu. | [Button id=1] OK
+GROUP      RUN    PASS        entries 5, with the usual group 5
+LIFE       END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+Registry: restored; identical=True; SHA-256 before 822A505AC1D4A475C14FEBF86BE7F71B47C52ADCD341557647E83DC951015879 / after 822A505AC1D4A475C14FEBF86BE7F71B47C52ADCD341557647E83DC951015879
+Rows: PASS 4, FAIL 23; 583 s; fixture removed: True; registry restored+identical: True

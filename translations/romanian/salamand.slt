@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\salamand\salamand.atp"
-TEXTVERSION,"0.6.1 (x64)"
-VERSION,"0,6,1,200"
+TEXTVERSION,"0.7.0 (x64)"
+VERSION,"0,7,0,201"
 
 [TRANSLATION]
 LANGID,1048
@@ -2581,6 +2581,10 @@ SLGINCOMPLETE,""
 11072,1,"Nu se poate porni programul de arhivare „%1”. Eroarea a fost: %2"
 11073,1,"Arhivatorul „%1” nu a fost găsit. Setați locația sa în pagina „Localizările Arhivatorilor Externi” din configurație sau folosiți comanda „Autoconfigurare Arhivatori” din meniul Opțiuni."
 11074,1,"Operațiunea a fost anulată, iar programul de arhivare a fost oprit. Este posibil ca arhiva „%1” să fie incompletă."
+11075,1,"Fișierele dezarhivate se marchează ca provenind de la alt computer, vă rugăm așteptați..."
+11076,1,"Fișierele dezarhivate vor fi marcate ca provenind de la alt computer. Pot fi marcate și fișierele pe care alte programe le salvează între timp în aceleași directoare."
+11077,1,"Unele fișiere nu au putut fi marcate ca provenind de la alt computer. Windows le va deschide fără avertizare.\n\nNumăr de fișiere: %d\nPrimul: %s\nMotiv: %s"
+11078,1,"Ați oprit marcarea fișierelor dezarhivate ca provenind de la alt computer. Windows va deschide fișierele nemarcate fără avertizare.\n\nNumăr de fișiere marcate până acum: %d"
 
 [STRINGTABLE 65]
 11102,1,"Arhivatorul nu suportă compresie la subdirectoare.\nDoriți să plasați fișierele în directorul rădăcină al arhivei?"

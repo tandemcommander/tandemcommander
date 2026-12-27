@@ -1251,6 +1251,11 @@
 #define IDS_PACKERR_STARTFAIL        11072
 #define IDS_PACKERR_EXEMISSING       11073
 #define IDS_PACKERR_CANCELLED_ARC    11074
+// feature 557: the Mark of the Web for what an external archiver unpacks (text of the wait window, a note in it, two messages)
+#define IDS_PACK_MARKING             11075
+#define IDS_PACK_MARKNOTE            11076
+#define IDS_PACK_MARKFAILED          11077
+#define IDS_PACK_MARKSTOPPED         11078
 
 #define IDS_PACKQRY_PREFIX           11101
 // User query, whether discard root dir in archive while compressing

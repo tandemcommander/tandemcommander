@@ -19,12 +19,20 @@ application and every plugin. Versions up to 0.1.10 raised only the third number
   gets the same mark, addresses included; so does a file you view, open or edit inside an archive, and what you unpack from
   an archive inside an archive. Content, attributes and times stay as they were. The Windows setting *Do not preserve zone
   information in file attachments* is honoured. An unpacker you added in the settings whose command does not name
-  `$(TargetPath)` runs as in 0.7.0, straight in the target folder, and what it wrote there gets the mark when it ends; as in
+  `$(TargetPath)` runs as in 0.7.0, straight in the target folder, and what it wrote gets the mark when it ends; as in
   0.7.0, the program does not ask before such an unpacker replaces your files - add `$(TargetPath)` to its command to be asked
-  (features 554 and 555). Limits: a disk that cannot hold marks (FAT, exFAT) gets none; FTP and SFTP downloads and Git
-  checkouts are not marked, nor is a self-extracting program you create from a marked ZIP, nor what such an added unpacker
-  writes outside the target folder; a file another program writes into the target folder or below it
-  while such an unpacker runs gets the mark too; unpacking takes about 1 ms longer per file, about 3 ms on a network folder.
+  (features 554 and 555). While the files of an external unpacker get the mark, the window answers, says what is going on and has a
+  *Cancel* button, also when a server stops answering; when files stay without the mark, one message says so, with their number and the reason, or, after
+  *Cancel*, with the number of those marked so far. The mark also reaches what the unpacker writes next to the archive, to another folder its command
+  names, and through a link in the target folder, and follows what it writes there (not through a link) and then moves to another folder of the same disk
+  (feature 557). Limits: a disk that cannot hold marks (FAT, exFAT) gets none; FTP and SFTP
+  downloads and Git checkouts are not marked, nor is a self-extracting program you create from a marked ZIP, nor what an added unpacker writes
+  to a folder its command does not name (one that only a script knows), through a link that is not in the target or one that
+  leads to the folders of Windows, of programs and their data, or into those folders by moving files there or when its command names only a folder
+  above them (your profile, say) or, for a sub-folder that was there before, just one of them (`%APPDATA%`); a file of another user
+  that refuses the mark is passed over; a file another program saves into the same folders while an added unpacker runs gets the mark too (the wait window says so); unpacking takes less than 1 ms
+  longer per file, about 2 ms on a network folder. After an added unpacker the program also looks through the whole target folder for links, which takes
+  longer the more folders there are in it: measured 4 to 15 seconds for a whole data disk and 30 seconds for 238,000 folders on a network folder.
 - **Current 7-Zip engine** (feature 553): 7z and RAR archives were read by 7-Zip 26.03 (2026-09-03), and its author
   has released security fixes three times since. The program now carries 7-Zip 26.06, whose reading of RAR archives
   with text compression is safer when the archive cannot be read to the end. Everything works as before, and archives

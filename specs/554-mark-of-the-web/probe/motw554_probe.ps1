@@ -241,7 +241,7 @@ function Case555([int]$Id, $X, [string]$T) {
     Row $c 'RUN' (V $ok) ("files $($f.Count)$(if ($names -ceq $want) { '' } else { " [$names]" }); marked $marked; files that were there untouched, no mark $kept; temporary folders $dirs; archive kept $([IO.File]::Exists($a)); asked $asked; error $err; windows: " + (Tail $m 110))
 }
 # 'helper': a list file that is only in the target; 'parent': unpacks into the folder beside the target; 'start': a
-# program nobody waits for is ended with the command, before feature 554 too: PASS = nothing unpacked (parent: PASS = there, not marked); 'aot': 7-Zip renames the
+# program nobody waits for is ended with the command, before feature 554 too: PASS = nothing unpacked (parent: PASS = there, marked since feature 557: the command names the folder); 'aot': 7-Zip renames the
 # user's old file to doc554_1.txt and that one gets no mark
 function Case555x([int]$Id, $X, [string]$T) {
     $c = "X-$($X[0])-$T"; $d = "$Root\x\$c"; NewDir $d; $a = "$d\a.cwd"; [IO.File]::Copy($arc['cwd'], $a, $true); Set-Mark $a $(if ($T -eq 'plain') { '' } else { $Mark }); $o = $d
@@ -253,7 +253,7 @@ function Case555x([int]$Id, $X, [string]$T) {
     $f = @(Files-Of $o | Where-Object { ($_ -ne $a) -and ($_ -ne "$d\list.txt") -and ($_ -ne $bak) }); $names = @($f | ForEach-Object { $_.Substring($o.Length + 1) } | Sort-Object) -join ','
     $want = $(switch ($X[0]) { 'parent' { $Files3 } 'start' { '' } default { $X[3] } })
     $marked = @($f | Where-Object { (Get-Mark $_) -ceq $Mark }).Count; $in = @([IO.Directory]::GetDirectories($d) | Where-Object { [IO.Path]::GetFileName($_) -match '^(PACK|~)' }).Count
-    $wm = $(if ($T -eq 'plain' -or $X[0] -eq 'parent' -or $X[0] -eq 'start') { 0 } else { $f.Count })   # parent, start: as before feature 554
+    $wm = $(if ($T -eq 'plain' -or $X[0] -eq 'start') { 0 } else { $f.Count })   # start: as before feature 554
     Row $c 'RUN' (V (($names -ceq $want) -and ($marked -eq $wm) -and ($in -eq 0) -and ($m -eq 'no window') -and [IO.File]::Exists($a) -and -not (Get-Mark "$d\list.txt") -and ($X[0] -ne 'aot' -or ([IO.File]::ReadAllText($bak) -ceq 'OLD' -and $null -eq (Get-Mark $bak))))) ("files $($f.Count)$(if ($names -ceq $want) { '' } else { " [$names]" }); marked $marked; temporary folders $in; windows: " + (Tail $m 110))
 }
 # the unpacker does not end: Cancel in the wait window once doc554.txt and sub\in.txt are unpacked

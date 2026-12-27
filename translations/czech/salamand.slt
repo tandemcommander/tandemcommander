@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\salamand\salamand.atp"
-TEXTVERSION,"0.6.1 (x64)"
-VERSION,"0,6,1,200"
+TEXTVERSION,"0.7.0 (x64)"
+VERSION,"0,7,0,201"
 
 [TRANSLATION]
 LANGID,1029
@@ -2581,6 +2581,10 @@ SLGINCOMPLETE,""
 11072,1,"Nelze spustit archivační program „%1“. Došlo k následující chybě: %2"
 11073,1,"Archivační program „%1“ nebyl nalezen. Nastavte jeho umístění na stránce „Umístění externích archivátorů“ v konfiguraci nebo použijte příkaz „Autokonfigurace archivačních programů“ z nabídky Možnosti."
 11074,1,"Operace byla zrušena a archivační program byl zastaven. Archiv „%1“ může být neúplný."
+11075,1,"Soubory se označují jako soubory z jiného počítače, čekejte prosím..."
+11076,1,"Rozbalené soubory budou označeny jako soubory z jiného počítače. Označeny mohou být i soubory, které mezitím do stejných adresářů uloží jiné programy."
+11077,1,"Některé soubory se nepodařilo označit jako soubory z jiného počítače. Windows je budou otevírat bez varování.\n\nPočet souborů: %d\nPrvní z nich: %s\nDůvod: %s"
+11078,1,"Zastavili jste označování rozbalených souborů jako souborů z jiného počítače. Soubory bez označení bude Windows otevírat bez varování.\n\nPočet dosud označených souborů: %d"
 
 [STRINGTABLE 65]
 11102,1,"Archivační program nepodporuje komprimaci do podadresářů.\nChcete umístit soubory do kořenového adresáře archivu?"

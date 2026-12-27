@@ -1,0 +1,12 @@
+mark556_probe before2: D:\tc556t\b_before\tandemcommander.exe, 1000 files
+fixture 1 s
+GAP-zip-L  RUN    PASS        files 1000, marked 1000; longest time without an answer 22 ms; whole 1922 ms; messages: none; shown: Unpacking ZIP Archive - a.zip
+GAP-zip-N  RUN    PASS        files 1000, marked 1000; longest time without an answer 22 ms; whole 7958 ms; messages: none; shown: Unpacking ZIP Archive - a.zip
+OTHER-cwd  RUN    FAIL        files 1004, marked 1004; written while it ran False; marked of the user's four: 4 letter.docx,edit.ps1,run.log,tool.exe; messages: none; shown: none
+OTHER-7zc  RUN    FAIL        files 1004, marked 1004; written while it ran True; marked of the user's four: 4 letter.docx,edit.ps1,run.log,tool.exe; messages: none; shown: none
+OTHER-py   RUN    FAIL        files 1004, marked 1004; written while it ran False; marked of the user's four: 4 letter.docx,edit.ps1,run.log,tool.exe; messages: none; shown: none
+ARCPATH    RUN    FAIL        files 0, marked 0 of 3; messages: [Static id=2477] External program "C:\Program" has returned an error: Exit code 2. | [Button id=1] OK
+FIXEDNET   RUN    FAIL        files 3, marked 0 of 3; messages: none
+LIFE       END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+Registry: restored; identical=True; SHA-256 before 822A505AC1D4A475C14FEBF86BE7F71B47C52ADCD341557647E83DC951015879 / after 822A505AC1D4A475C14FEBF86BE7F71B47C52ADCD341557647E83DC951015879
+Rows: PASS 3, FAIL 5; 77 s; fixture removed: True; registry restored+identical: True

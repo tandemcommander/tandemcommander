@@ -400,10 +400,11 @@ BOOL PackUncompress(HWND parent, CFilesWindow* panel, const char* archiveFileNam
         return FALSE;
     const SPackBrowseTable* browseTable = ArchiverConfig.GetUnpackerConfigTable(index);
 
+    CArchiveMarkRun mark(parent, archiveFileName); // feature 554: the archive's Mark of the Web
     return PackUniversalUncompress(parent, browseTable->UncompressCommand,
                                    browseTable->ErrorTable, browseTable->UncompressInitDir, TRUE, panel,
                                    browseTable->SupportLongNames, archiveFileName, targetDir,
-                                   archiveRoot, nextName, param, browseTable->NeedANSIListFile, TRUE);
+                                   archiveRoot, nextName, param, browseTable->NeedANSIListFile, TRUE, &mark);
 }
 
 //
@@ -439,7 +440,7 @@ BOOL PackUniversalUncompress(HWND parent, const char* command, TPackErrorTable* 
                              const BOOL supportLongNames, const char* archiveFileName,
                              const char* targetDir, const char* archiveRoot,
                              SalEnumSelection nextName, void* param, BOOL needANSIListFile,
-                             BOOL ownCommand, CArchiveTargetWatch* watch)
+                             BOOL ownCommand, CArchiveMarkRun* mark)
 {
     CALL_STACK_MESSAGE9("PackUniversalUncompress(, %s, , %s, %d, , %d, %s, %s, %s, , , %d)",
                         command, initDir, expandInitDir, supportLongNames, archiveFileName,
@@ -676,18 +677,26 @@ BOOL PackUniversalUncompress(HWND parent, const char* command, TPackErrorTable* 
         return FALSE;
     }
 
+    // feature 557: the archive's Mark of the Web for what the program writes, given while the wait window is shown:
+    // before the files are in the target folder, or where a command of the user writes by itself
+    if (mark != NULL && mark->IsNeeded())
+    {
+        if (ownCommand || SalUnpackCommandNamesTarget(command))
+            mark->SetTempFolder(tmpDirNameBuf);
+        if (!ownCommand)
+            mark->SetCommand(cmdLine, targetDir);
+    }
+
     // and run the external program
-    if (!PackExecute(NULL, cmdLine, currentDir, errorTable, watch))
+    if (!PackExecute(NULL, cmdLine, currentDir, errorTable, mark))
     {
         SalDeleteFile(tmpListNameBuf);
-        RemoveTemporaryDir(tmpDirNameBuf);
+        if (mark == NULL || !mark->HasDroppedTemp())
+            RemoveTemporaryDir(tmpDirNameBuf);
         return FALSE; // the error message has already been shown
     }
     // the file list is no longer needed
     SalDeleteFile(tmpListNameBuf);
-
-    // feature 554: the archive's Mark of the Web, before the files are in the target folder
-    MarkFilesOfArchive(archiveFileName, tmpDirNameBuf);
 
     // and now finally move the files where they belong
     // feature 098: on the heap - the temporary folder + the path in the archive (up to 258 bytes)
@@ -778,6 +787,8 @@ BOOL PackUniversalUncompress(HWND parent, const char* command, TPackErrorTable* 
             }
         }
     }
+    if (mark != NULL)
+        mark->FilesArrived();
     if (!panel->MoveFiles(srcDir, targetDir, tmpDirNameBuf, archiveFileName))
     {
         RemoveTemporaryDir(tmpDirNameBuf);
@@ -1009,15 +1020,15 @@ BOOL PackUnpackOneFile(CFilesWindow* panel, const char* archiveFileName,
         return FALSE;
     }
 
-    // and run the external program
-    if (!PackExecute(NULL, cmdLine, currentDir, browseTable->ErrorTable))
+    // and run the external program; the file gets the archive's Mark of the Web before it is in the target folder
+    CArchiveMarkRun mark(NULL, archiveFileName);
+    mark.SetTempFolder(tmpDirNameBuf);
+    if (!PackExecute(NULL, cmdLine, currentDir, browseTable->ErrorTable, &mark))
     {
-        RemoveTemporaryDir(tmpDirNameBuf);
+        if (!mark.HasDroppedTemp())
+            RemoveTemporaryDir(tmpDirNameBuf);
         return FALSE; // the error message has already been shown
     }
-
-    // feature 554: the archive's Mark of the Web, before the file is in the target folder
-    MarkFilesOfArchive(archiveFileName, tmpDirNameBuf);
 
     // find the extracted file - the name may not match due to the Czech characters and long names :-(
     char* extractedFile = (char*)malloc(strlen(tmpDirNameBuf) + 2 + 1);
@@ -1083,6 +1094,7 @@ BOOL PackUnpackOneFile(CFilesWindow* panel, const char* archiveFileName,
     }
 
     // and clean up
+    mark.FilesArrived();
     free(srcName);
     free(destName);
     RemoveTemporaryDir(tmpDirNameBuf);

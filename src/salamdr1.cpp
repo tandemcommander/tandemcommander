@@ -25,6 +25,7 @@
 #include "find.h"
 #include "zip.h"
 #include "pack.h"
+#include "arcmark.h" // feature 557
 #include "cache.h"
 #include "dialogs.h"
 #include "gui.h"
@@ -5368,6 +5369,7 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
 #endif
     //---
     DeleteOldMailDrafts();       // feature 544
+    WaitForArchiveMarkRuns();    // feature 557
     DestroySafeWaitWindow(TRUE); // povel "terminate" safe-wait-message threadu
     Sleep(1000);                 // nechame vsem threadum viewru cas, aby se ukoncili
     NBWNetAC3Thread.Close(TRUE); // bezici thread nechame zabit (presun do AuxThreads), dalsi akce zablokujeme

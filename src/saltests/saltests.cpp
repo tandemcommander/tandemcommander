@@ -119,7 +119,7 @@
 #include "salcpiolink.h"      // feature 310
 #include "salunpackdefault.h" // feature 315
 #include "salzonemark.h"      // feature 554
-#include "salzonewatch.h"     // feature 555
+#include "salzonerun.h"     // feature 555
 #include "salpackname.h"      // feature 317
 #include "sallistingname.h"   // feature 321
 #include "salhfscatalog.h"    // feature 322
@@ -34987,6 +34987,7 @@ static void TestDarkControls512()
 #include "plural549_tests.inc"     // feature 549: plural forms of Russian and Ukrainian
 #include "panel550_tests.inc"      // feature 550: the calm panel of the Dark theme
 #include "lang551_tests.inc"       // feature 551: every language by its own name
+#include "mark557_tests.inc"       // feature 557: the Mark of the Web away from the main thread
 
 // feature 535: the tests build their folders below the temporary folder and compare paths with the ones
 // the system resolves. Where TEMP is an 8.3 path (GitHub's runners: C:\Users\RUNNER~1\...) both differ,
@@ -35003,6 +35004,53 @@ static void UseLongTempPath535()
         SetEnvironmentVariableW(L"TEMP", full);
     }
 }
+
+// the watch of one folder and the marking of what it told (feature 557 parted them)
+struct CZoneWatchTest
+{
+    CSalZoneProgress Progress;
+    CSalZoneWatch Watch;
+    CSalZoneMarker* Marker = NULL;
+    std::wstring Dir;
+    bool Active = false;
+
+    ~CZoneWatchTest() { delete Marker; }
+
+    void Start(const WCHAR* dir, const WCHAR* archive, const CSalZoneMark* mark, DWORD buffer = 0)
+    {
+        if (mark->IsEmpty())
+            return;
+        Marker = new CSalZoneMarker(Progress, *mark);
+        Marker->SetArchive(archive);
+        Dir = std::wstring(dir) + L"\\";
+        Watch.Start(CSalZoneWatch::GetBase(Dir), {{Dir, true, true}}, std::vector<std::wstring>(), std::wstring(), buffer);
+        Active = true;
+    }
+
+    int Finish(DWORD* err)
+    {
+        *err = ERROR_SUCCESS;
+        if (!Active)
+            return 0;
+        Active = false;
+        Watch.Stop(Progress);
+        CSalZoneFound found;
+        CSalZoneWalkRule rule;
+        rule.From = Watch.GetFrom();
+        rule.To = MAXLONGLONG;
+        std::vector<std::wstring> folders;
+        if (Watch.HasLost())
+            folders.push_back(Dir);
+        else
+            Watch.Collect(Progress, found.Files, folders);
+        SalZoneWalk(Progress, folders, rule, found);
+        Marker->MarkFiles(found.Files);
+        *err = Progress.GetFirst(NULL);
+        return Progress.GetFailed();
+    }
+
+    bool HasLost() const { return Watch.HasLost(); }
+};
 
 // feature 555: what another program writes into a folder gets the mark, nothing else does. 'buffer' 16 bytes: the watch loses the changes and
 // the folder is searched
@@ -35076,16 +35124,20 @@ static void TestZoneWatch555(DWORD buffer)
         m.Read((dir + L"\\a.zip").c_str());
         DWORD err;
         {
-            CSalZoneWatch w; // no mark: nothing is done
+            CZoneWatchTest w; // no mark: nothing is done
             w.Start(dir.c_str(), (dir + L"\\a.zip").c_str(), &none);
             CHECK(put(dir + L"\\plain.txt", "x") && w.Finish(&err) == 0 && !marked(L"\\plain.txt"));
         }
         {
-            CSalZoneWatch w; // not finished: nothing stays open
+            CZoneWatchTest w; // not finished: nothing stays open
             w.Start(dir.c_str(), (dir + L"\\a.zip").c_str(), &m, buffer);
         }
         Sleep(50); // the files above are older than the next start
-        CSalZoneWatch w;
+        WCHAR fs[MAX_PATH + 1] = {0};
+        HANDLE disk = CreateFileW(dir.c_str(), 0, 7, NULL, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, NULL);
+        CHECK(GetVolumeInformationByHandleW(disk, NULL, 0, NULL, NULL, NULL, fs, _countof(fs)) && CloseHandle(disk));
+        const bool refs = _wcsicmp(fs, L"ReFS") == 0;
+        CZoneWatchTest w;
         w.Start(dir.c_str(), (dir + L"\\a.zip").c_str(), &m, buffer);
         CHECK(put(dir + L"\\new.txt", "x", CREATE_ALWAYS, true) && put(dir + L"\\over.txt", "2", OPEN_EXISTING, true)); // replaced: the same size, old times
         CHECK(put(dir + L"\\old\\deep\\over.txt", "2", OPEN_EXISTING, true) && put(dir + L"\\old\\deep\\new.txt", "x", CREATE_ALWAYS, true));
@@ -35124,11 +35176,11 @@ static void TestZoneWatch555(DWORD buffer)
         CHECK(put(dir + L"\\a.zip", "zip", OPEN_EXISTING)); // the program wrote to the archive itself
         CHECK(DeleteFileW((dir + L"\\a.zip" + S).c_str()));
         CHECK(w.Finish(&err) == 0 && err == ERROR_SUCCESS);
-        CHECK(w.HasLost() == (buffer != 0));
+        CHECK(w.HasLost() == (buffer != 0) || w.HasLost() && refs); // ReFS tells a change of letter case only by half
         CHECK(marked(L"\\new.txt") && marked(L"\\over.txt") && marked(L"\\old\\deep\\over.txt") && marked(L"\\old\\deep\\new.txt"));
         CHECK(marked(L"\\sub\\sub2\\in.txt") && marked(L"\\moved\\in.txt") && marked(L"\\ronew.txt"));
         CHECK(marked(L"\\ren.txt") && marked(L"\\fold2\\w.txt") && !marked(L"\\fold2\\same.txt"));
-        if (buffer == 0) // the search cannot tell
+        if (!w.HasLost()) // the search cannot tell
             CHECK(!marked(L"\\ren.txt~") && !marked(L"\\old\\deep\\mv.txt") && !marked(L"\\case2.txt"));
         CHECK(marked(L"\\asidef.txt") && marked(L"\\docs\\in.txt"));
         CHECK(marked(L"\\pkg\\in.txt") && marked(L"\\case3.txt") && marked(L"\\case1.txt"));
@@ -35155,7 +35207,7 @@ static void TestZoneWatch555(DWORD buffer)
         if (buffer == 0) // many files in a folder that was there: still told by the watch
         {
             ULONGLONG start = GetTickCount64();
-            CSalZoneWatch many;
+            CZoneWatchTest many;
             many.Start(dir.c_str(), (dir + L"\\a.zip").c_str(), &m);
             BOOL ok = TRUE;
             for (int i = 0; i < 3000; i++)
@@ -35173,7 +35225,7 @@ static void TestZoneWatch555(DWORD buffer)
         if (buffer == 0) // written under the long name, renamed by the short one
         {
             WCHAR shortName[1024];
-            CSalZoneWatch two;
+            CZoneWatchTest two;
             two.Start(dir.c_str(), (dir + L"\\a.zip").c_str(), &m);
             CHECK(CreateDirectoryW((dir + L"\\Package name 1.0").c_str(), NULL) && put(dir + L"\\Package name 1.0\\in.txt", "x"));
             DWORD len = GetShortPathNameW((dir + L"\\Package name 1.0").c_str(), shortName, _countof(shortName));
@@ -35187,7 +35239,7 @@ static void TestZoneWatch555(DWORD buffer)
         if (buffer == 0) // the user's file goes, comes back in a folder, is written to and renamed: the watch cannot tell, the folder is searched
         {
             CHECK(CreateDirectoryW((dir + L"\\back").c_str(), NULL) && put(dir + L"\\back\\f.txt", "1"));
-            CSalZoneWatch two;
+            CZoneWatchTest two;
             two.Start(dir.c_str(), (dir + L"\\a.zip").c_str(), &m);
             CHECK(MoveFileW((dir + L"\\back\\f.txt").c_str(), (out + L"\\f.txt").c_str()) && MoveFileW((dir + L"\\back").c_str(), (out + L"\\back").c_str()) &&
                   MoveFileW((out + L"\\f.txt").c_str(), (out + L"\\back\\f.txt").c_str()) && MoveFileW((out + L"\\back").c_str(), (dir + L"\\back").c_str()) &&
@@ -35196,7 +35248,7 @@ static void TestZoneWatch555(DWORD buffer)
         }
         if (buffer == 0) // the letter case of a name differs from call to call
         {
-            CSalZoneWatch two;
+            CZoneWatchTest two;
             two.Start(dir.c_str(), (dir + L"\\a.zip").c_str(), &m);
             CHECK(CreateDirectoryW((dir + L"\\Upper").c_str(), NULL) && put(dir + L"\\UPPER\\In.txt", "x") && MoveFileW((dir + L"\\upper").c_str(), (dir + L"\\u").c_str()));
             CHECK(put(dir + L"\\old\\C.txt", "x") && MoveFileW((dir + L"\\OLD\\c.TXT").c_str(), (dir + L"\\old\\c2.txt").c_str()));
@@ -35210,7 +35262,7 @@ static void TestZoneWatch555(DWORD buffer)
             BOOL ok = TRUE;
             for (int i = 0; i < n; i++)
                 ok &= put(dir + L"\\old\\d" + std::to_wstring(i), "1") && (i % 2 == 0 || put(dir + L"\\old\\t" + std::to_wstring(i), "1"));
-            CSalZoneWatch two;
+            CZoneWatchTest two;
             two.Start(dir.c_str(), (dir + L"\\a.zip").c_str(), &m);
             std::thread deleting([&]
                                  { for (int i = 0; i < n; i++) DeleteFileW((dir + L"\\old\\d" + std::to_wstring(i)).c_str()); });
@@ -35429,8 +35481,10 @@ static void TestZoneMark554()
         CloseHandle(h);
     }
     CHECK(SetFileAttributesW(files[1].c_str(), FILE_ATTRIBUTE_READONLY));
-    DWORD err;
-    CHECK(SalZoneMarkFolder(sub.c_str(), m, &err) == 0 && err == ERROR_SUCCESS);
+    CSalZoneProgress progress;
+    CSalZoneMarker marker(progress, m);
+    SalZoneMarkFolder(progress, marker, sub + L"\\");
+    CHECK(progress.GetFailed() == 0 && progress.GetMarked() > 0);
     for (auto& f : files)
     {
         WIN32_FILE_ATTRIBUTE_DATA a;
@@ -35444,7 +35498,8 @@ static void TestZoneMark554()
         CHECK(get(outside + L"\\mine.txt" + S) == "<none>"); // a link is not entered
         RemoveDirectoryW((sub + L"\\lnk").c_str());
     }
-    CHECK(SalZoneMarkFolder((dir + L"\\nowhere").c_str(), m, &err) == 1 && err == ERROR_PATH_NOT_FOUND);
+    SalZoneMarkFolder(progress, marker, dir + L"\\nowhere\\"); // gone meanwhile: nothing is without the mark
+    CHECK(progress.GetFailed() == 0);
 
     // clean up what this test made
     for (auto& f : files)
@@ -35474,6 +35529,19 @@ int main(int argc, char** argv)
     if (argc == 2 && strcmp(argv[1], "--texts546") == 0) // only the texts of the user interface (Windows Sandbox, other code pages)
     {
         TestTexts546();
+        printf("saltests: %d checks, %d failed\n", g_checks, g_failures);
+        return g_failures == 0 ? 0 : 1;
+    }
+    if (argc == 2 && strcmp(argv[1], "--zone557") == 0) // only the Mark of the Web (another disk in %TEMP%: ReFS in Windows Sandbox)
+    {
+        TestZoneMark554();
+        TestZoneWatch555(0);
+        TestZoneWatch555(16);
+        TestCommandPaths557();
+        TestZoneRun557();
+        TestZoneRuns557();
+        TestZoneRemoveRace557();
+        TestZoneRemove557();
         printf("saltests: %d checks, %d failed\n", g_checks, g_failures);
         return g_failures == 0 ? 0 : 1;
     }
@@ -35833,6 +35901,11 @@ int main(int argc, char** argv)
     TestZoneMark554();
     TestZoneWatch555(0);
     TestZoneWatch555(16);
+    TestCommandPaths557();
+    TestZoneRun557();
+    TestZoneRuns557();
+    TestZoneRemoveRace557();
+    TestZoneRemove557();
 
     printf("saltests: %d checks, %d failed\n", g_checks, g_failures);
     return g_failures;

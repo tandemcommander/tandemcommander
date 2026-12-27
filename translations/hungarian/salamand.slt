@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\salamand\salamand.atp"
-TEXTVERSION,"0.6.1 (x64)"
-VERSION,"0,6,1,200"
+TEXTVERSION,"0.7.0 (x64)"
+VERSION,"0,7,0,201"
 
 [TRANSLATION]
 LANGID,1038
@@ -2581,6 +2581,10 @@ SLGINCOMPLETE,""
 11072,1,"A(z) „%1” archiváló nem indítható el. A hiba: %2"
 11073,1,"A(z) „%1” archiváló nem található. Adja meg a helyét a Beállítások „Külső archiválók elérése” lapján, vagy használja a Beállítások menü „Archiválók automatikus beállítása” parancsát."
 11074,1,"A művelet megszakadt, és az archiváló leállt. Lehet, hogy a(z) „%1” archívum hiányos."
+11075,1,"A kibontott fájlok megjelölése másik számítógépről származóként, kérem várjon..."
+11076,1,"A kibontott fájlok másik számítógépről származóként lesznek megjelölve. Azok a fájlok is megjelölést kaphatnak, amelyeket közben más programok mentenek ugyanezekbe a mappákba."
+11077,1,"Néhány fájlt nem sikerült másik számítógépről származóként megjelölni. A Windows ezeket figyelmeztetés nélkül nyitja meg.\n\nFájlok száma: %d\nAz első: %s\nOk: %s"
+11078,1,"Leállította a kibontott fájlok másik számítógépről származóként való megjelölését. A megjelöletlen fájlokat a Windows figyelmeztetés nélkül nyitja meg.\n\nAz eddig megjelölt fájlok száma: %d"
 
 [STRINGTABLE 65]
 11102,1,"Az archiváló nem támogatja az almappákba tömörítést.\nElhelyezi a fájlokat az archívum gyökérkönyvtárában?"

@@ -176,6 +176,12 @@
     </ClInclude>
     <ClInclude Include="..\..\common\salzonewatch.h">
     </ClInclude>
+    <ClInclude Include="..\..\common\salzonework.h">
+    </ClInclude>
+    <ClInclude Include="..\..\common\salzonerun.h">
+    </ClInclude>
+    <ClInclude Include="..\..\common\salcmdpaths.h">
+    </ClInclude>
     <ClInclude Include="..\..\common\salzonemark.h">
     </ClInclude>
     <ClInclude Include="..\..\common\salarcedit.h">

@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\salamand\salamand.atp"
-TEXTVERSION,"0.6.1 (x64)"
-VERSION,"0,6,1,200"
+TEXTVERSION,"0.7.0 (x64)"
+VERSION,"0,7,0,201"
 
 [TRANSLATION]
 LANGID,3082
@@ -2581,6 +2581,10 @@ SLGINCOMPLETE,""
 11072,1,"No se ha podido iniciar el compresor «%1». El error fue: %2"
 11073,1,"No se ha encontrado el compresor «%1». Indique su ubicación en la página «Localización de compresores externos» de la configuración, o utilice «Autoconfiguración de compresores» del menú Opciones."
 11074,1,"La operación se ha cancelado y el compresor se ha detenido. Es posible que el archivo «%1» esté incompleto."
+11075,1,"Marcando los ficheros descomprimidos como procedentes de otro equipo; espere por favor..."
+11076,1,"Los ficheros descomprimidos se marcarán como procedentes de otro equipo. También pueden quedar marcados los ficheros que otros programas guarden mientras tanto en los mismos directorios."
+11077,1,"Algunos ficheros no se han podido marcar como procedentes de otro equipo. Windows los abrirá sin advertencia.\n\nNúmero de ficheros: %d\nEl primero: %s\nMotivo: %s"
+11078,1,"Ha detenido el marcado de los ficheros descomprimidos como procedentes de otro equipo. Windows abrirá los ficheros sin marcar sin advertencia.\n\nNúmero de ficheros marcados hasta ahora: %d"
 
 [STRINGTABLE 65]
 11102,1,"El compresor no permite compresión a subdirectorios.\n¿Desea colocar ficheros en el directorio raíz del archivo?"

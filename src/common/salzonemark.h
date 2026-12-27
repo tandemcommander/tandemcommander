@@ -21,8 +21,7 @@
 //     refuses it, so the bit is taken off through the open handle and put back.
 //   - Only a volume with FILE_NAMED_STREAMS gets it: a WSL share (9P) opens the stream's name too,
 //     and leaves a separate file beside every unpacked one.
-//   - SalZoneMarkFolder gives it to every file below a folder (an external archiver's output); a
-//     loop, not a recursion, and links are not entered. Times and attributes stay as they were.
+//   - Many finished files (an external archiver's output) are marked by salzonework.h.
 //
 // The paths are given in the exact form (\\?\...). Header-only, wide API only; checked by saltests.
 //
@@ -99,6 +98,44 @@ inline int SalZoneOfText(const char* text, size_t size)
         i = end;
     }
     return SAL_ZONE_INTERNET;
+}
+
+// the zone of a mark that Windows reads for certain: the one section [ZoneTransfer] at its start and one "ZoneId=" with a digit;
+// -1 for anything else. SalZoneOfText takes a damaged mark for the Internet - right for the archive, but a file with such a
+// mark is a local one to Windows
+inline int SalZoneOfValidText(const char* text, size_t size)
+{
+    static const char section[] = "[ZoneTransfer]";
+    const size_t sectionLen = sizeof(section) - 1;
+    if (size <= sectionLen || _strnicmp(text, section, sectionLen) != 0 || memchr(text, 0, size) != NULL ||
+        text[sectionLen] != '\r' && text[sectionLen] != '\n')
+        return -1;
+    int zone = -1;
+    for (size_t i = sectionLen; i < size;)
+    {
+        size_t end = i;
+        while (end < size && text[end] != '\r' && text[end] != '\n')
+            end++;
+        const char* s = text + i;
+        size_t len = end - i;
+        for (size_t j = 0; j < len; j++)
+        {
+            if ((unsigned char)s[j] < ' ') // Windows skips some of these before a name or a section
+                return -1;
+        }
+        if (len > 0 && !(s[0] >= 'A' && s[0] <= 'Z' || s[0] >= 'a' && s[0] <= 'z')) // another section, a comment, a space before the name
+            return -1;
+        if (len > 9 && _strnicmp(s, "AppZoneId", 9) == 0)
+            return -1;
+        if (len >= 6 && _strnicmp(s, "ZoneId", 6) == 0)
+        {
+            if (zone != -1 || len != 8 || s[6] != '=' || s[7] < '0' || s[7] > '4')
+                return -1;
+            zone = s[7] - '0';
+        }
+        i = end + 1;
+    }
+    return zone;
 }
 
 // "<path>:Zone.Identifier", malloc'ed; NULL when memory is low
@@ -219,15 +256,31 @@ private:
     DWORD Size;
 };
 
+// the zone of the mark the file 'streamPath' (the name of its stream) has; -1 when it has none, a damaged one or one that cannot be read
+inline int SalZoneOfFile(const WCHAR* streamPath)
+{
+    // plain path: the caller gives the exact form
+    HANDLE h = CreateFileW(streamPath, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_EXISTING, 0, NULL);
+    if (h == INVALID_HANDLE_VALUE)
+        return -1;
+    char text[4096];
+    DWORD size = 0;
+    BOOL ok = ReadFile(h, text, sizeof(text), &size, NULL); // a longer one is replaced
+    CloseHandle(h);
+    return ok && size < sizeof(text) ? SalZoneOfValidText(text, size) : -1;
+}
+
 // Gives the mark to the file 'path' (exact form), which is open as 'file' with the right to write its
 // attributes. 'keepTimes': its times are put back (a finished file); else they are left to the one who
 // is writing the file - times set through its handle would stop following the writes.
+// 'hasStreams': the caller has asked the volume already (feature 557: one question less over a network).
+// 'keepZone': a mark the file has already and Windows reads is kept when its zone is this one or stricter; -1 = replaced.
 // ERROR_SUCCESS, ERROR_NOT_SUPPORTED (a volume without named streams) or the error.
-inline DWORD SalZoneMarkFile(HANDLE file, const WCHAR* path, const CSalZoneMark& mark, bool keepTimes)
+inline DWORD SalZoneMarkFile(HANDLE file, const WCHAR* path, const CSalZoneMark& mark, bool keepTimes, bool hasStreams = false, int keepZone = -1)
 {
     if (mark.IsEmpty())
         return ERROR_SUCCESS;
-    if (SalZoneVolumeHasNoStreams(file))
+    if (!hasStreams && SalZoneVolumeHasNoStreams(file))
         return ERROR_NOT_SUPPORTED;
     WCHAR* name = SalZoneStreamPathAlloc(path);
     if (name == NULL)
@@ -235,6 +288,13 @@ inline DWORD SalZoneMarkFile(HANDLE file, const WCHAR* path, const CSalZoneMark&
 
     FILE_BASIC_INFO was;
     bool known = GetFileInformationByHandleEx(file, FileBasicInfo, &was, sizeof(was)) != FALSE;
+    FILE_ATTRIBUTE_TAG_INFO tag;
+    if (known && (was.FileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) && (!GetFileInformationByHandleEx(file, FileAttributeTagInfo, &tag, sizeof(tag)) ||
+        tag.ReparseTag == 0 || IsReparseTagNameSurrogate(tag.ReparseTag)))
+    {
+        free(name);
+        return ERROR_NOT_SUPPORTED; // a link opened as such: what it leads to is another file
+    }
     bool readOnly = known && (was.FileAttributes & FILE_ATTRIBUTE_READONLY) != 0;
     if (known && was.FileAttributes == 0)
         was.FileAttributes = FILE_ATTRIBUTE_NORMAL; // 0 would mean "leave them"
@@ -249,20 +309,32 @@ inline DWORD SalZoneMarkFile(HANDLE file, const WCHAR* path, const CSalZoneMark&
 
     DWORD err = ERROR_SUCCESS;
     HANDLE h;
+    bool existed = false;
     for (int i = 0;; i++)
     {
         // OPEN_ALWAYS, not CREATE_ALWAYS: that one is refused for a hidden or system file
         // plain path: the caller gives the exact form
-        h = CreateFileW(name, GENERIC_WRITE, FILE_SHARE_READ, NULL, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
-        err = h == INVALID_HANDLE_VALUE ? GetLastError() : ERROR_SUCCESS;
+        h = CreateFileW(name, GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_DELETE, NULL, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+        err = GetLastError();
+        existed = h != INVALID_HANDLE_VALUE && err == ERROR_ALREADY_EXISTS;
+        if (h != INVALID_HANDLE_VALUE)
+            err = ERROR_SUCCESS;
         if (err != ERROR_SHARING_VIOLATION || i == 4)
             break;
         Sleep(20); // an antivirus program looking at the new file
     }
+    bool kept = false;
+    if (keepZone >= 0 && (existed || h == INVALID_HANDLE_VALUE) && err != ERROR_OPERATION_ABORTED && SalZoneOfFile(name) >= keepZone)
+    {
+        kept = true;
+        err = ERROR_SUCCESS;
+    }
     if (h != INVALID_HANDLE_VALUE)
     {
         DWORD written = 0;
-        if (!WriteFile(h, mark.Data(), mark.GetSize(), &written, NULL) || !SetEndOfFile(h))
+        if (kept)
+            ;
+        else if (!WriteFile(h, mark.Data(), mark.GetSize(), &written, NULL) || existed && !SetEndOfFile(h))
             err = GetLastError();
         else if (written != mark.GetSize())
             err = ERROR_DISK_FULL;
@@ -270,7 +342,7 @@ inline DWORD SalZoneMarkFile(HANDLE file, const WCHAR* path, const CSalZoneMark&
     }
     free(name);
 
-    if (readOnly || known && keepTimes)
+    if (readOnly || known && keepTimes && !kept)
     {
         FILE_BASIC_INFO back = {0};
         if (keepTimes)
@@ -280,105 +352,4 @@ inline DWORD SalZoneMarkFile(HANDLE file, const WCHAR* path, const CSalZoneMark&
             err = GetLastError();
     }
     return err;
-}
-
-// Gives the mark to every file below the folder 'dir' (exact form). Returns the number of files and
-// folders it could not do (0 also on a volume without named streams), '*firstErr' the first error.
-inline int SalZoneMarkFolder(const WCHAR* dir, const CSalZoneMark& mark, DWORD* firstErr)
-{
-    struct CItem
-    {
-        CItem* Next;
-        WCHAR Path[1];
-    };
-    struct CJoin
-    {
-        static CItem* Make(const WCHAR* path, const WCHAR* name)
-        {
-            size_t len = wcslen(path), add = wcslen(name);
-            CItem* item = (CItem*)malloc(sizeof(CItem) + (len + 1 + add + 2) * sizeof(WCHAR));
-            if (item == NULL)
-                return NULL;
-            item->Next = NULL;
-            memcpy(item->Path, path, len * sizeof(WCHAR));
-            if (add > 0)
-            {
-                item->Path[len++] = L'\\';
-                memcpy(item->Path + len, name, add * sizeof(WCHAR));
-            }
-            item->Path[len + add] = 0;
-            return item;
-        }
-    };
-
-    *firstErr = ERROR_SUCCESS;
-    if (mark.IsEmpty())
-        return 0;
-    int failed = 0;
-    auto fail = [&failed, firstErr](DWORD err)
-    {
-        if (failed++ == 0)
-            *firstErr = err;
-    };
-    CItem* todo = CJoin::Make(dir, L"");
-    if (todo == NULL)
-        fail(ERROR_NOT_ENOUGH_MEMORY);
-    while (todo != NULL)
-    {
-        CItem* folder = todo;
-        todo = folder->Next;
-        size_t len = wcslen(folder->Path);
-        wcscpy_s(folder->Path + len, 3, L"\\*"); // Make left the room
-        WIN32_FIND_DATAW data;
-        // plain path: the caller gives the exact form
-        HANDLE find = FindFirstFileW(folder->Path, &data);
-        DWORD err = find == INVALID_HANDLE_VALUE ? GetLastError() : ERROR_SUCCESS;
-        folder->Path[len] = 0;
-        if (find == INVALID_HANDLE_VALUE)
-        {
-            if (err != ERROR_FILE_NOT_FOUND)
-                fail(err);
-            free(folder);
-            continue;
-        }
-        do
-        {
-            if (wcscmp(data.cFileName, L".") == 0 || wcscmp(data.cFileName, L"..") == 0)
-                continue;
-            if ((data.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) && IsReparseTagNameSurrogate(data.dwReserved0))
-                continue; // a link: what it leads to was not unpacked here
-            CItem* item = CJoin::Make(folder->Path, data.cFileName);
-            if (item == NULL)
-            {
-                fail(ERROR_NOT_ENOUGH_MEMORY);
-                continue;
-            }
-            if (data.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)
-            {
-                item->Next = todo;
-                todo = item;
-                continue;
-            }
-            // plain path: the caller gives the exact form
-            HANDLE file = CreateFileW(item->Path, FILE_READ_ATTRIBUTES | FILE_WRITE_ATTRIBUTES,
-                                      FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_EXISTING,
-                                      FILE_FLAG_OPEN_REPARSE_POINT, NULL);
-            if (file == INVALID_HANDLE_VALUE)
-                fail(GetLastError());
-            else
-            {
-                err = SalZoneMarkFile(file, item->Path, mark, true);
-                CloseHandle(file);
-                if (err != ERROR_SUCCESS && err != ERROR_NOT_SUPPORTED)
-                    fail(err);
-            }
-            free(item);
-        } while (FindNextFileW(find, &data));
-        err = GetLastError();
-        if (err != ERROR_NO_MORE_FILES)
-            fail(err);
-        FindClose(find);
-        free(folder);
-    }
-    return failed;
 }

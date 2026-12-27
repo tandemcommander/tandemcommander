@@ -48,6 +48,8 @@ protected:
     HWND HParent;
     HWND HCancel;       // the Cancel button (feature 084)
     int TextAreaHeight; // height of the part with the text; the button is below it
+    int CancelWidth;
+    int CancelHeight;
 
 public:
     BOOL Cancelled; // set by the Cancel button (feature 084)
@@ -57,8 +59,14 @@ public:
 
     HWND Create();
 
+    // feature 557: other text (one paragraph a line), also in the open window, which takes the size for it
+    void SetText(const char* text);
+    void EnableCancel(); // the next thing to cancel has begun
+
 protected:
     virtual LRESULT WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam);
+    void Measure(RECT* r); // the place of the window
+    void SetWindowTextFromText();
 };
 
 //
@@ -1723,8 +1731,62 @@ static void PackNormalizeProgramQuotes(const char* cmdLine, char* out, size_t ou
     memmove(s, s + 1, strlen(s + 1) + 1);       // the opening ""  -> "
 }
 
+// feature 557: waits for a step of 'mark' (the event 'done'), the main window answers and 'window' can cancel it; 'text' (may be
+// NULL) is shown when it takes longer than a moment. FALSE when it was cancelled: the step has ended, or its thread was left alone
+// because a disk or a server does not answer
+static BOOL PackWaitForMark(CArchiveMarkRun* mark, HANDLE done, CExecuteWindow* window, const char* text)
+{
+    window->EnableCancel();
+    BOOL escHeld = (GetAsyncKeyState(VK_ESCAPE) & 0x8000) != 0; // the key that has cancelled the program cancels only that
+    BOOL cancelled = FALSE;
+    DWORD start = GetTickCount(), cancelTime = 0, stepTime = 0;
+    LONG steps = 0;
+    while (1)
+    {
+        DWORD ret = MsgWaitForMultipleObjects(1, &done, FALSE, 50, QS_ALLINPUT);
+        if (ret == WAIT_OBJECT_0)
+            return !cancelled;
+        if (ret == WAIT_FAILED)
+            Sleep(50);
+        MSG msg;
+        while (PeekMessageW(&msg, NULL, 0, 0, PM_REMOVE))
+        {
+            TranslateMessage(&msg);
+            DispatchMessageW(&msg);
+        }
+        DWORD now = GetTickCount();
+        if (text != NULL && now - start >= 200)
+        {
+            window->SetText(text);
+            text = NULL;
+        }
+        if (escHeld)
+            escHeld = (GetAsyncKeyState(VK_ESCAPE) & 0x8000) != 0;
+        if (!cancelled && (window->Cancelled || !escHeld && UserWantsToCancelSafeWaitWindow()))
+        {
+            cancelled = TRUE;
+            cancelTime = stepTime = now;
+            steps = mark->GetSteps();
+        }
+        if (cancelled)
+        {
+            mark->Cancel();
+            if (steps != mark->GetSteps())
+            {
+                steps = mark->GetSteps();
+                stepTime = now;
+            }
+            if (now - stepTime >= 3000 || now - cancelTime >= 4000)
+            {
+                mark->Leave();
+                return FALSE;
+            }
+        }
+    }
+}
+
 EPackRunResult PackRunArchiver(HWND parent, const char* cmdLineIn, const char* currentDir,
-                               CPackOutput* output, DWORD* exitCode)
+                               CPackOutput* output, DWORD* exitCode, CArchiveMarkRun* mark)
 {
     CALL_STACK_MESSAGE3("PackRunArchiver(, %s, %s, ,)", cmdLineIn, currentDir);
     BOOL listing = output != NULL;
@@ -1856,7 +1918,10 @@ EPackRunResult PackRunArchiver(HWND parent, const char* cmdLineIn, const char* c
         NOHANDLES(CloseHandle(job));
         job = NULL; // Cancel then stops at least the archiver itself
     }
-    ResumeThread(pi.hThread);
+    // feature 557: before the program runs, a thread begins to watch where it writes
+    BOOL marking = !listing && mark != NULL && mark->IsNeeded();
+    if (!marking)
+        ResumeThread(pi.hThread);
 
     // the wait window with Cancel - for a run that executes the archiver; a listing
     // shows none of its own: its callers already show "Reading list of files ...
@@ -1866,6 +1931,12 @@ EPackRunResult PackRunArchiver(HWND parent, const char* cmdLineIn, const char* c
     HWND hFocusedWnd = GetFocus();
     HWND main = parent == NULL ? MainWindow->HWindow : parent;
     CExecuteWindow waitWindow(main, IDS_PACK_EXECUTING, ooStatic);
+    if (marking && mark->IsWatching()) // nothing tells the files of other programs from those of this one
+    {
+        CSalHeapString text;
+        if (text.Printf("%s\n\n%s", LoadStrU8(IDS_PACK_EXECUTING), LoadStrU8(IDS_PACK_MARKNOTE)))
+            waitWindow.SetText(text.Get());
+    }
     BOOL waitShown = FALSE;
     HWND oldPluginMsgBoxParent = PluginMsgBoxParent;
     EnableWindow(main, FALSE);
@@ -1885,8 +1956,19 @@ EPackRunResult PackRunArchiver(HWND parent, const char* cmdLineIn, const char* c
     BOOL pipeBroken = FALSE;
     BOOL overflow = FALSE;
     DWORD waitError = 0;
+    if (marking)
+    {
+        if (PackWaitForMark(mark, mark->BeginPrepare(), &waitWindow, NULL))
+            ResumeThread(pi.hThread);
+        else // the program has not run
+        {
+            result = PACKRUN_CANCELLED;
+            mark->DropTempFolder();
+            marking = FALSE;
+        }
+    }
     DWORD start = GetTickCount();
-    while (1)
+    while (result == PACKRUN_EXITED)
     {
         if (listing && !pipeBroken && !PackDrainPipe(outRd, output, &pipeBroken))
         {
@@ -1961,6 +2043,28 @@ EPackRunResult PackRunArchiver(HWND parent, const char* cmdLineIn, const char* c
         }
     }
 
+    // feature 557: the files the program has written get the mark of the archive; the wait window stays and can cancel it
+    if (marking)
+    {
+        DWORD code;
+        BOOL keepTemp = result == PACKRUN_EXITED && waitError == 0 && GetExitCodeProcess(pi.hProcess, &code) && code == 0; // else the temporary folder is thrown away
+        if (job != NULL) // what the program left running ends before, not after: it could still write
+        {
+            TerminateJobObject(job, 255);
+            JOBOBJECT_BASIC_ACCOUNTING_INFORMATION info;
+            for (int i = 0; i < 40 && QueryInformationJobObject(job, JobObjectBasicAccountingInformation, &info, sizeof(info), NULL) && info.ActiveProcesses > 0; i++)
+                Sleep(10);
+        }
+        CSalHeapString text;
+        if ((keepTemp || mark->IsWatching()) &&
+            !PackWaitForMark(mark, mark->BeginFinish(keepTemp), &waitWindow, text.Copy(LoadStrU8(IDS_PACK_MARKING)) ? text.Get() : NULL) &&
+            keepTemp && mark->HasTempFolder())
+        {
+            result = PACKRUN_CANCELLED; // the files are still ours: nothing without the mark reaches the target
+            mark->DropTempFolder();
+        }
+    }
+
     EnableWindow(main, TRUE);
     PluginMsgBoxParent = oldPluginMsgBoxParent;
     if (waitShown)
@@ -2018,19 +2122,16 @@ EPackRunResult PackRunArchiver(HWND parent, const char* cmdLineIn, const char* c
 //        cmdLine is the command line to execute
 //        currentDir is the full current directory for the launched program or NULL if it doesn't matter
 //        errorTable is a pointer to the return code table (if NULL, no table)
-//        watch (feature 555, may be NULL) runs with the program and ends before its error code is shown
+//        mark (feature 557, may be NULL) gives the files the program writes the mark of the archive, before its error
+//        code is shown
 
 BOOL PackExecute(HWND parent, char* cmdLine, const char* currentDir, TPackErrorTable* const errorTable,
-                 CArchiveTargetWatch* watch)
+                 CArchiveMarkRun* mark)
 {
     CALL_STACK_MESSAGE3("PackExecute(, %s, %s, ,)", cmdLine, currentDir);
     PackLastRunCancelled = FALSE;
     DWORD exitCode;
-    if (watch != NULL)
-        watch->Start();
-    EPackRunResult run = PackRunArchiver(parent, cmdLine, currentDir, NULL, &exitCode);
-    if (watch != NULL)
-        watch->Finish();
+    EPackRunResult run = PackRunArchiver(parent, cmdLine, currentDir, NULL, &exitCode, mark);
     switch (run)
     {
     case PACKRUN_FAILED:
@@ -2057,14 +2158,11 @@ CExecuteWindow::CExecuteWindow(HWND hParent, int textResID, CObjectOrigin origin
     HParent = hParent;
     HCancel = NULL;
     TextAreaHeight = 0;
+    CancelWidth = 0;
+    CancelHeight = 0;
     Cancelled = FALSE;
-    char* t = LoadStrU8(textResID);
-    int len = (int)strlen(t);
-    Text = new char[len + 1];
-    if (Text == NULL)
-        TRACE_E(LOW_MEMORY);
-    else
-        strcpy(Text, t);
+    Text = NULL;
+    SetText(LoadStrU8(textResID));
 }
 
 CExecuteWindow::~CExecuteWindow()
@@ -2077,9 +2175,10 @@ CExecuteWindow::~CExecuteWindow()
 #define EXECUTEWINDOW_HMARGIN 25
 #define EXECUTEWINDOW_VMARGIN 18
 
-HWND CExecuteWindow::Create()
+#define EXECUTEWINDOW_MAXCHARS 70 // a longer paragraph goes on the next line
+
+void CExecuteWindow::Measure(RECT* r)
 {
-    CALL_STACK_MESSAGE1("CExecuteWindow::Create()");
     // compute text size => window size
     SIZE s;
     s.cx = 300;
@@ -2092,27 +2191,87 @@ HWND CExecuteWindow::Create()
     if (dc != NULL)
     {
         HFONT old = (HFONT)SelectObject(dc, EnvFont);
-        SalGetTextExtentPoint32U8(dc, Text, (int)strlen(Text), &s);
+        SIZE some;
+        GetTextExtentPoint32W(dc, L"abcdefghijklmnopqrstuvwxyz", 26, &some);
+        RECT t = {0, 0, some.cx * EXECUTEWINDOW_MAXCHARS / 26, 0};
+        if (Text != NULL && SalDrawTextU8(dc, Text, (int)strlen(Text), &t, DT_CENTER | DT_WORDBREAK | DT_NOPREFIX | DT_CALCRECT) != 0)
+        {
+            s.cx = t.right - t.left;
+            s.cy = t.bottom - t.top;
+        }
         GetTextExtentPoint32W(dc, cancelText, (int)wcslen(cancelText), &b);
         SelectObject(dc, old);
         HANDLES(ReleaseDC(NULL, dc));
     }
 
-    int buttonW = b.cx + 2 * b.cy;
-    if (buttonW < 5 * b.cy)
-        buttonW = 5 * b.cy;
-    int buttonH = b.cy + b.cy / 2 + 6;
+    CancelWidth = b.cx + 2 * b.cy;
+    if (CancelWidth < 5 * b.cy)
+        CancelWidth = 5 * b.cy;
+    CancelHeight = b.cy + b.cy / 2 + 6;
     TextAreaHeight = s.cy + 2 * EXECUTEWINDOW_VMARGIN;
-    int width = (s.cx > buttonW ? s.cx : buttonW) + 2 * EXECUTEWINDOW_HMARGIN;
-    int height = TextAreaHeight + buttonH + EXECUTEWINDOW_VMARGIN;
-    int x;
-    int y;
+    int width = (s.cx > CancelWidth ? s.cx : CancelWidth) + 2 * EXECUTEWINDOW_HMARGIN;
+    int height = TextAreaHeight + CancelHeight + EXECUTEWINDOW_VMARGIN;
 
     RECT r2;
     GetWindowRect(MainWindow->HWindow, &r2);
-    x = (r2.right + r2.left - width) / 2;
+    r->left = (r2.right + r2.left - width) / 2;
     GetWindowRect(MainWindow->LeftPanel->HWindow, &r2);
-    y = (r2.bottom + r2.top - height) / 2;
+    r->top = (r2.bottom + r2.top - height) / 2;
+    r->right = r->left + width;
+    r->bottom = r->top + height;
+}
+
+void CExecuteWindow::SetText(const char* text)
+{
+    char* copy = new char[strlen(text) + 1];
+    if (copy == NULL)
+    {
+        TRACE_E(LOW_MEMORY);
+        return;
+    }
+    strcpy(copy, text);
+    if (Text != NULL)
+        delete[] Text;
+    Text = copy;
+    if (HWindow == NULL)
+        return;
+    SetWindowTextFromText();
+    RECT r;
+    Measure(&r);
+    SetWindowPos(HWindow, NULL, r.left, r.top, r.right - r.left, r.bottom - r.top, SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOCOPYBITS);
+    RECT cr;
+    GetClientRect(HWindow, &cr);
+    if (HCancel != NULL)
+        SetWindowPos(HCancel, NULL, (cr.right - CancelWidth) / 2, TextAreaHeight, CancelWidth, CancelHeight, SWP_NOZORDER | SWP_NOACTIVATE);
+    InvalidateRect(HWindow, NULL, TRUE);
+}
+
+// the text is painted; what reads windows finds it as the text of the window
+void CExecuteWindow::SetWindowTextFromText()
+{
+    WCHAR* wide = Text != NULL ? SalU8ToWAlloc(Text) : NULL;
+    if (wide != NULL)
+        SetWindowTextW(HWindow, wide);
+    free(wide);
+}
+
+void CExecuteWindow::EnableCancel()
+{
+    Cancelled = FALSE;
+    if (HCancel != NULL)
+        ::EnableWindow(HCancel, TRUE);
+}
+
+HWND CExecuteWindow::Create()
+{
+    CALL_STACK_MESSAGE1("CExecuteWindow::Create()");
+    const WCHAR* cancelText = LoadStrW(IDS_BUTTON_CANCEL);
+    RECT r;
+    Measure(&r);
+    int x = r.left;
+    int y = r.top;
+    int width = r.right - r.left;
+    int height = r.bottom - r.top;
 
     CreateEx(WS_EX_DLGMODALFRAME,
              SAVEBITS_CLASSNAME,
@@ -2132,10 +2291,11 @@ HWND CExecuteWindow::Create()
         GetClientRect(HWindow, &cr);
         HCancel = CreateWindowExW(0, L"BUTTON", cancelText,
                                   WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON,
-                                  (cr.right - buttonW) / 2, TextAreaHeight, buttonW, buttonH,
+                                  (cr.right - CancelWidth) / 2, TextAreaHeight, CancelWidth, CancelHeight,
                                   HWindow, (HMENU)IDCANCEL, HInstance, NULL);
         if (HCancel != NULL)
             SendMessage(HCancel, WM_SETFONT, (WPARAM)EnvFont, TRUE);
+        SetWindowTextFromText();
         ThemeApplyToWindowTree(HWindow);
     }
 
@@ -2197,7 +2357,8 @@ CExecuteWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             HFONT hOldFont = (HFONT)SelectObject(dc, EnvFont);
             int prevBkMode = SetBkMode(dc, TRANSPARENT);
             SetTextColor(dc, ThemeSysColor(COLOR_BTNTEXT));
-            SalDrawTextU8(dc, Text, (int)strlen(Text), &r, DT_CENTER | DT_SINGLELINE | DT_VCENTER | DT_NOPREFIX);
+            InflateRect(&r, -EXECUTEWINDOW_HMARGIN / 2, -EXECUTEWINDOW_VMARGIN);
+            SalDrawTextU8(dc, Text, (int)strlen(Text), &r, DT_CENTER | DT_WORDBREAK | DT_NOPREFIX);
             SetBkMode(dc, prevBkMode);
             SelectObject(dc, hOldFont);
         }

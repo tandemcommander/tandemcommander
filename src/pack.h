@@ -707,8 +707,9 @@ public:
 // after PackWinTimeout so the user can answer a question. While it runs, the
 // main window is disabled and a wait window with a Cancel button is shown (for
 // a listing only when it takes longer than half a second).
+// 'mark' (feature 557, may be NULL) gives what the program writes the mark of the archive while the wait window is shown
 EPackRunResult PackRunArchiver(HWND parent, const char* cmdLine, const char* currentDir,
-                               CPackOutput* output, DWORD* exitCode);
+                               CPackOutput* output, DWORD* exitCode, class CArchiveMarkRun* mark = NULL);
 
 // reports a non-zero exit code through the error table (or as a plain number)
 // and returns the error handler's result
@@ -824,7 +825,7 @@ BOOL PackUniversalUncompress(HWND parent, const char* command, TPackErrorTable* 
                              const char* targetDir, const char* archiveRoot,
                              SalEnumSelection nextName, void* param, BOOL needANSIListFile,
                              BOOL ownCommand = FALSE, // feature 524: TRUE = the program's own command (every path absolute)
-                             class CArchiveTargetWatch* watch = NULL); // feature 555: ends with the program
+                             class CArchiveMarkRun* mark = NULL); // feature 557: gives the files the mark of the archive
 
 // extract a single file from the archive (for viewer)
 BOOL PackUnpackOneFile(CFilesWindow* panel, const char* archiveFileName,
@@ -859,7 +860,7 @@ void PackMigrateArchiversTo106();
 
 // runs the external program cmdLine and interprets the return code according to errorTable
 BOOL PackExecute(HWND parent, char* cmdLine, const char* currentDir, TPackErrorTable* const errorTable,
-                 class CArchiveTargetWatch* watch = NULL);
+                 class CArchiveMarkRun* mark = NULL);
 
 // callback for enumeration by mask (used to extract all files matching the mask)
 const char* WINAPI PackEnumMask(HWND parent, int enumFiles, BOOL* isDir, CQuadWord* size,

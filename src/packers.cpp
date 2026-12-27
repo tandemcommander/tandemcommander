@@ -1488,11 +1488,14 @@ BOOL CUnpackerConfig::ExecuteUnpacker(HWND parent, CFilesWindow* panel, const ch
             // and stays there: relative names of the command (the archive's too), existing files, exit codes, long
             // targets - all of it is between the program and the user, as they set it up. 554 ran it in the temporary folder
             // and broke that. The archive's mark is given to what it wrote
-            CArchiveTargetWatch* watch = SalUnpackCommandNamesTarget(command) ? NULL : new CArchiveTargetWatch(zipFile, targetDir);
-            BOOL ret = PackUniversalUncompress(parent, command, NULL, targetDir, FALSE, panel,
-                                               data->SupportLongNames, zipFile, targetDir,
-                                               NULL, PackEnumMask, &tmpMask, data->NeedANSIListFile, FALSE, watch);
-            delete watch;
+            // (feature 557: also where the command writes outside the target)
+            BOOL ret;
+            {
+                CArchiveMarkRun mark(parent, zipFile);
+                ret = PackUniversalUncompress(parent, command, NULL, targetDir, FALSE, panel,
+                                              data->SupportLongNames, zipFile, targetDir,
+                                              NULL, PackEnumMask, &tmpMask, data->NeedANSIListFile, FALSE, &mark);
+            }
             free(tmpMask2);
             free(command);
             return ret;
