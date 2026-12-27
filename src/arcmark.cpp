@@ -172,23 +172,36 @@ void CArchiveMarkScope::FileCreated(HANDLE file, const char* fileName)
 // CArchiveMarkRun
 //
 
+// orders for the thread; it does those it finds in this order
+#define MARKRUN_PREPARE 1
+#define MARKRUN_FINISH 2 // the temporary folder is thrown away
+#define MARKRUN_FINISH_TEMP 4
+#define MARKRUN_REMOVE 8
+#define MARKRUN_END 16
+
 struct CMarkRunState
 {
     CSalZoneRun Run;
+    char* Archive;
+    std::wstring ListFile; // to be deleted with the temporary folder
+    HANDLE Process;        // the program that unpacks, and its job
+    HANDLE Job;
     volatile LONG Refs;
-    HANDLE Go;             // set: do the step, or end when there is none
-    HANDLE Done;           // set: the step is done
-    volatile LONG Step;    // 1 = prepare, 2 = finish, 3 = finish without the temporary folder, 0 = end
-    volatile LONG End;     // no more steps come
-    volatile LONG Dropped; // the thread removes the temporary folder
+    volatile LONG Orders;
+    HANDLE Go;      // set: there are orders
+    HANDLE Done;    // set: prepared, finished
+    HANDLE Removed; // set: the temporary folder is gone
 
-    CMarkRunState() : Refs(1), Go(NOHANDLES(CreateEventW(NULL, FALSE, FALSE, NULL))), Done(NOHANDLES(CreateEventW(NULL, TRUE, FALSE, NULL))), Step(0), End(0), Dropped(0) {}
+    CMarkRunState() : Archive(NULL), Process(NULL), Job(NULL), Refs(1), Orders(0), Go(NOHANDLES(CreateEventW(NULL, FALSE, FALSE, NULL))),
+                      Done(NOHANDLES(CreateEventW(NULL, TRUE, FALSE, NULL))), Removed(NOHANDLES(CreateEventW(NULL, TRUE, FALSE, NULL))) {}
     ~CMarkRunState()
     {
-        if (Go != NULL)
-            NOHANDLES(CloseHandle(Go));
-        if (Done != NULL)
-            NOHANDLES(CloseHandle(Done));
+        free(Archive);
+        for (HANDLE h : {Process, Job, Go, Done, Removed})
+        {
+            if (h != NULL)
+                NOHANDLES(CloseHandle(h));
+        }
     }
 
     void Release()
@@ -197,13 +210,55 @@ struct CMarkRunState
             delete this;
     }
 
-    void DoStep(LONG step)
+    void Order(LONG what)
     {
-        CSalZoneProgress::CThread thread(Run.Progress);
-        if (step == 1)
-            Run.Prepare();
-        else
-            Run.Finish(step == 2);
+        InterlockedOr(&Orders, what);
+        SetEvent(Go);
+    }
+
+    // the program and all it has started were told to end: until then they can write files and hold them
+    void WaitForEnd(CSalZoneProgress& progress, DWORD longest)
+    {
+        const ULONGLONG start = GetTickCount64();
+        while (!progress.IsCancelled() && GetTickCount64() - start < longest)
+        {
+            JOBOBJECT_BASIC_ACCOUNTING_INFORMATION info;
+            if (Process != NULL && WaitForSingleObject(Process, 50) == WAIT_TIMEOUT)
+                continue;
+            if (Job == NULL || !QueryInformationJobObject(Job, JobObjectBasicAccountingInformation, &info, sizeof(info), NULL) || info.ActiveProcesses == 0)
+                break;
+            Sleep(10);
+        }
+    }
+
+    // FALSE = the end
+    BOOL Do(LONG orders)
+    {
+        if (orders & (MARKRUN_PREPARE | MARKRUN_FINISH | MARKRUN_FINISH_TEMP))
+        {
+            CSalZoneProgress::CThread thread(Run.Progress); // Cancel ends its calls
+            if (orders & MARKRUN_PREPARE)
+            {
+                ReadArchiveMark(Archive, Run.Mark); // now: the program can delete the archive
+                Run.Prepare();
+            }
+            if (orders & (MARKRUN_FINISH | MARKRUN_FINISH_TEMP))
+            {
+                WaitForEnd(Run.Progress, 10000);
+                Run.Finish((orders & MARKRUN_FINISH_TEMP) != 0);
+            }
+        }
+        if (orders & (MARKRUN_PREPARE | MARKRUN_FINISH | MARKRUN_FINISH_TEMP))
+            SetEvent(Done);
+        if (orders & MARKRUN_REMOVE)
+        {
+            WaitForEnd(Run.Removal, 300000);
+            if (!ListFile.empty())
+                DeleteFileW(ListFile.c_str());
+            Run.RemoveTemp();
+            SetEvent(Removed);
+        }
+        return (orders & MARKRUN_END) == 0;
     }
 };
 
@@ -214,19 +269,9 @@ static unsigned MarkThreadBody(void* param)
     CALL_STACK_MESSAGE1("MarkThreadBody()");
     SetThreadNameInVCAndTrace("ArchiveMark");
     CMarkRunState* state = (CMarkRunState*)param;
-    for (;;)
-    {
+    do
         WaitForSingleObject(state->Go, INFINITE);
-        LONG step = InterlockedExchange(&state->Step, 0);
-        if (step == 0)
-            break;
-        state->DoStep(step);
-        SetEvent(state->Done);
-        if (ReadAcquire(&state->End)) // it was let go before it took the step: 'Go' was set only once for both
-            break;
-    }
-    if (state->Dropped)
-        state->Run.RemoveTemp();
+    while (state->Do(InterlockedExchange(&state->Orders, 0)));
     state->Release();
     return 0;
 }
@@ -281,39 +326,34 @@ static BOOL SetExactPath(std::wstring& out, const char* path)
 }
 
 CArchiveMarkRun::CArchiveMarkRun(HWND parent, const char* archiveFileName)
-    : State(NULL), Parent(parent), Watching(FALSE), Stopped(FALSE), Finished(FALSE), Dropped(FALSE), Arrived(FALSE)
+    : State(NULL), Parent(parent), Stopped(FALSE), Finished(FALSE), Arrived(FALSE)
 {
     CALL_STACK_MESSAGE2("CArchiveMarkRun(, %s)", archiveFileName);
     CMarkRunState* state = new CMarkRunState;
-    if (state == NULL)
+    if (state != NULL && (state->Archive = DupStr(archiveFileName)) != NULL && SetExactPath(state->Run.Archive, archiveFileName) &&
+        state->Go != NULL && state->Done != NULL && state->Removed != NULL)
     {
-        TRACE_E(LOW_MEMORY);
-        ReportNotMarked(Parent != NULL ? Parent : MainWindow->HWindow, 1, archiveFileName, ERROR_NOT_ENOUGH_MEMORY);
-        return;
-    }
-    ReadArchiveMark(archiveFileName, state->Run.Mark);
-    if (!state->Run.Mark.IsEmpty())
-    {
-        // the thread waits for the steps; it has to live through both of them: the system ends the calls of a thread with it
-        if (SetExactPath(state->Run.Archive, archiveFileName) && state->Go != NULL && state->Done != NULL)
+        // the thread has to live through all the steps: the system ends the calls of a thread with it
+        InterlockedIncrement(&state->Refs);
+        InterlockedIncrement(&MarkThreads);
+        DWORD id;
+        HANDLE thread = HANDLES(CreateThread(NULL, 0, MarkThread, state, 0, &id));
+        if (thread != NULL)
         {
-            InterlockedIncrement(&state->Refs);
-            InterlockedIncrement(&MarkThreads);
-            DWORD id;
-            HANDLE thread = HANDLES(CreateThread(NULL, 0, MarkThread, state, 0, &id));
-            if (thread != NULL)
-            {
-                HANDLES(CloseHandle(thread));
-                State = state;
-                return;
-            }
-            InterlockedDecrement(&MarkThreads);
-            InterlockedDecrement(&state->Refs);
+            HANDLES(CloseHandle(thread));
+            State = state;
+            return;
         }
-        TRACE_E("CArchiveMarkRun: no thread or no memory, the files will not get the mark");
-        ReportNotMarked(Parent != NULL ? Parent : MainWindow->HWindow, 1, archiveFileName, ERROR_NOT_ENOUGH_MEMORY);
+        InterlockedDecrement(&MarkThreads);
+        InterlockedDecrement(&state->Refs);
     }
-    state->Release();
+    TRACE_E("CArchiveMarkRun: no thread or no memory, the files will not get the mark");
+    if (state != NULL)
+        state->Release();
+    CSalZoneMark mark;
+    ReadArchiveMark(archiveFileName, mark);
+    if (!mark.IsEmpty())
+        ReportNotMarked(Parent != NULL ? Parent : MainWindow->HWindow, 1, archiveFileName, ERROR_NOT_ENOUGH_MEMORY);
 }
 
 CArchiveMarkRun::~CArchiveMarkRun()
@@ -323,15 +363,14 @@ CArchiveMarkRun::~CArchiveMarkRun()
         return;
     HWND parent = Parent != NULL ? Parent : MainWindow->HWindow;
     CSalZoneProgress& progress = State->Run.Progress;
-    InterlockedExchange(&State->End, 1);
-    SetEvent(State->Go); // no step: the thread ends, one that was left as soon as it can
-    if (Stopped && ReadAcquire(&State->Run.Elsewhere) != 0) // else no file without the mark is left
+    State->Order(MARKRUN_END); // after what it has been told to do
+    if (Stopped && ReadAcquire(&State->Run.Unfinished) != 0) // else no file without the mark is left
     {
         CSalHeapString text;
         if (text.Printf(LoadStrU8(IDS_PACK_MARKSTOPPED), progress.GetMarked()))
             SalMessageBox(parent, text.Get(), LoadStrU8(IDS_PACKERR_TITLE), MB_OK | MB_ICONEXCLAMATION);
     }
-    else if (Finished && !Stopped && progress.GetFailed() > 0 && (Watching || Arrived))
+    else if (Finished && !Stopped && progress.GetFailed() > 0 && (IsWatching() || Arrived))
     {
         char* name = NULL;
         DWORD err = ERROR_SUCCESS;
@@ -341,7 +380,7 @@ CArchiveMarkRun::~CArchiveMarkRun()
             err = progress.GetFirst(&first);
             // the temporary folder is gone: what is told is where the file is below the target
             std::wstring temp = SalZoneWithSlash(State->Run.TempFolder);
-            if (HasTempFolder() && first.size() > temp.size() && first.compare(0, temp.size(), temp) == 0)
+            if (first.size() > temp.size() && first.compare(0, temp.size(), temp) == 0)
                 first.erase(0, temp.size());
             name = SalWToU8Alloc(SalZonePlainPath(State->Run.GetShown(first)).c_str());
         }
@@ -355,60 +394,48 @@ CArchiveMarkRun::~CArchiveMarkRun()
     State->Release();
 }
 
-void CArchiveMarkRun::SetTempFolder(const char* dir)
+void CArchiveMarkRun::SetTempFolder(const char* dir, BOOL used)
 {
-    if (State != NULL && !SetExactPath(State->Run.TempFolder, dir))
+    if (State == NULL)
+        return;
+    State->Run.UsesTemp = used != FALSE;
+    if (!SetExactPath(State->Run.TempFolder, dir))
     {
         TRACE_E(LOW_MEMORY);
+        State->Run.TempFolder.clear();
         State->Run.Progress.Fail(ERROR_NOT_ENOUGH_MEMORY, L""); // it is said at the end
     }
 }
 
-void CArchiveMarkRun::SetCommand(const char* cmdLine, const char* workDir)
+void CArchiveMarkRun::SetTarget(const char* dir)
 {
-    if (State == NULL)
-        return;
-    WCHAR* command = SalU8ToWAlloc(cmdLine);
-    BOOL ok = command != NULL && SetExactPath(State->Run.WorkDir, workDir);
-    try
-    {
-        if (ok)
-        {
-            State->Run.Command = command;
-            State->Run.Target = State->Run.WorkDir;
-        }
-    }
-    catch (const std::bad_alloc&)
-    {
-        ok = FALSE;
-    }
-    free(command);
-    if (!ok)
+    if (State != NULL && !SetExactPath(State->Run.Target, dir))
     {
         TRACE_E(LOW_MEMORY);
         State->Run.Progress.Fail(ERROR_NOT_ENOUGH_MEMORY, L"");
     }
-    Watching = TRUE;
 }
 
-BOOL CArchiveMarkRun::IsNeeded() const { return State != NULL; }
-
-BOOL CArchiveMarkRun::HasTempFolder() const { return State != NULL && !State->Run.TempFolder.empty(); }
+void CArchiveMarkRun::SetProcess(HANDLE process, HANDLE job)
+{
+    HANDLE own = GetCurrentProcess();
+    if (!NOHANDLES(DuplicateHandle(own, process, own, &State->Process, 0, FALSE, DUPLICATE_SAME_ACCESS)))
+        State->Process = NULL;
+    if (job != NULL && !NOHANDLES(DuplicateHandle(own, job, own, &State->Job, 0, FALSE, DUPLICATE_SAME_ACCESS)))
+        State->Job = NULL;
+}
 
 HANDLE CArchiveMarkRun::BeginPrepare()
 {
-    ResetEvent(State->Done);
-    InterlockedExchange(&State->Step, 1);
-    SetEvent(State->Go);
+    State->Order(MARKRUN_PREPARE);
     return State->Done;
 }
 
 HANDLE CArchiveMarkRun::BeginFinish(BOOL keepTemp)
 {
-    ResetEvent(State->Done);
-    InterlockedExchange(&State->Step, keepTemp ? 2 : 3);
-    SetEvent(State->Go);
     Finished = TRUE;
+    ResetEvent(State->Done);
+    State->Order(keepTemp ? MARKRUN_FINISH_TEMP : MARKRUN_FINISH);
     return State->Done;
 }
 
@@ -421,18 +448,21 @@ void CArchiveMarkRun::Cancel()
 
 LONG CArchiveMarkRun::GetSteps() const { return State->Run.Progress.GetSteps(); }
 
-void CArchiveMarkRun::Leave()
-{
-    TRACE_I("CArchiveMarkRun::Leave(): the thread does not answer");
-    // it ends after the step it is in, when this object is gone: what is still said to it (DropTempFolder) is said before that
-}
+BOOL CArchiveMarkRun::IsNeeded() const { return !State->Run.Mark.IsEmpty(); }
 
-void CArchiveMarkRun::DropTempFolder()
+BOOL CArchiveMarkRun::IsWatching() const { return !State->Run.Target.empty(); }
+
+BOOL CArchiveMarkRun::IsTempUsed() const { return State->Run.UsesTemp; }
+
+BOOL CArchiveMarkRun::RemoveTempFolder(const char* listFile)
 {
-    if (!HasTempFolder() || Dropped)
-        return;
-    Dropped = TRUE;
-    InterlockedExchange(&State->Dropped, 1);
+    if (State == NULL || State->Run.TempFolder.empty())
+        return FALSE;
+    if (listFile != NULL && !SetExactPath(State->ListFile, listFile))
+        State->ListFile.clear();
+    State->Order(MARKRUN_REMOVE);
+    WaitForSingleObject(State->Removed, 250); // the panel is read again next
+    return TRUE;
 }
 
 void WaitForArchiveMarkRuns()

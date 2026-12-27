@@ -1777,12 +1777,36 @@ static BOOL PackWaitForMark(CArchiveMarkRun* mark, HANDLE done, CExecuteWindow* 
                 stepTime = now;
             }
             if (now - stepTime >= 3000 || now - cancelTime >= 4000)
-            {
-                mark->Leave();
-                return FALSE;
-            }
+                return FALSE; // it ends by itself
         }
     }
+}
+
+// feature 558: waits up to 10 seconds for the end of a process that was told to end, the main window answers meanwhile: a call to a server that does not
+// answer can hold the process
+static void PackWaitForEnd(HANDLE process)
+{
+    const DWORD start = GetTickCount();
+    for (DWORD elapsed = 0; elapsed < 10000; elapsed = GetTickCount() - start)
+    {
+        if (MsgWaitForMultipleObjects(1, &process, FALSE, 10000 - elapsed, QS_ALLINPUT) != WAIT_OBJECT_0 + 1)
+            break;
+        MSG msg;
+        while (PeekMessageW(&msg, NULL, 0, 0, PM_REMOVE))
+        {
+            TranslateMessage(&msg);
+            DispatchMessageW(&msg);
+        }
+    }
+}
+
+// feature 557: what the wait window says while files of other programs can get the mark
+static BOOL PackSetMarkNote(CExecuteWindow* window)
+{
+    CSalHeapString text;
+    if (text.Printf("%s\n\n%s", LoadStrU8(IDS_PACK_EXECUTING), LoadStrU8(IDS_PACK_MARKNOTE)))
+        window->SetText(text.Get());
+    return TRUE;
 }
 
 EPackRunResult PackRunArchiver(HWND parent, const char* cmdLineIn, const char* currentDir,
@@ -1918,9 +1942,17 @@ EPackRunResult PackRunArchiver(HWND parent, const char* cmdLineIn, const char* c
         NOHANDLES(CloseHandle(job));
         job = NULL; // Cancel then stops at least the archiver itself
     }
-    // feature 557: before the program runs, a thread begins to watch where it writes
-    BOOL marking = !listing && mark != NULL && mark->IsNeeded();
-    if (!marking)
+    // features 557 and 558: before the program runs, a thread reads the mark of the archive and begins to watch the target
+    const BOOL hasMark = !listing && mark != NULL && mark->IsReady();
+    BOOL marking = hasMark;
+    HANDLE prepared = NULL;
+    BOOL noted = FALSE;
+    if (marking)
+    {
+        mark->SetProcess(pi.hProcess, job);
+        prepared = mark->BeginPrepare();
+    }
+    else
         ResumeThread(pi.hThread);
 
     // the wait window with Cancel - for a run that executes the archiver; a listing
@@ -1931,12 +1963,8 @@ EPackRunResult PackRunArchiver(HWND parent, const char* cmdLineIn, const char* c
     HWND hFocusedWnd = GetFocus();
     HWND main = parent == NULL ? MainWindow->HWindow : parent;
     CExecuteWindow waitWindow(main, IDS_PACK_EXECUTING, ooStatic);
-    if (marking && mark->IsWatching()) // nothing tells the files of other programs from those of this one
-    {
-        CSalHeapString text;
-        if (text.Printf("%s\n\n%s", LoadStrU8(IDS_PACK_EXECUTING), LoadStrU8(IDS_PACK_MARKNOTE)))
-            waitWindow.SetText(text.Get());
-    }
+    if (marking && WaitForSingleObject(prepared, 100) == WAIT_OBJECT_0 && mark->IsNeeded() && mark->IsWatching()) // so the window has its text from the beginning
+        noted = PackSetMarkNote(&waitWindow);
     BOOL waitShown = FALSE;
     HWND oldPluginMsgBoxParent = PluginMsgBoxParent;
     EnableWindow(main, FALSE);
@@ -1958,12 +1986,16 @@ EPackRunResult PackRunArchiver(HWND parent, const char* cmdLineIn, const char* c
     DWORD waitError = 0;
     if (marking)
     {
-        if (PackWaitForMark(mark, mark->BeginPrepare(), &waitWindow, NULL))
+        if (PackWaitForMark(mark, prepared, &waitWindow, NULL))
+        {
+            marking = mark->IsNeeded();
+            if (marking && mark->IsWatching() && !noted)
+                PackSetMarkNote(&waitWindow);
             ResumeThread(pi.hThread);
+        }
         else // the program has not run
         {
             result = PACKRUN_CANCELLED;
-            mark->DropTempFolder();
             marking = FALSE;
         }
     }
@@ -2024,7 +2056,8 @@ EPackRunResult PackRunArchiver(HWND parent, const char* cmdLineIn, const char* c
             TerminateJobObject(job, 255);
         else
             TerminateProcess(pi.hProcess, 255);
-        WaitForSingleObject(pi.hProcess, 10000);
+        if (!hasMark) // else the thread waits, before it does anything with the files
+            PackWaitForEnd(pi.hProcess);
     }
     else if (listing)
     {
@@ -2044,25 +2077,17 @@ EPackRunResult PackRunArchiver(HWND parent, const char* cmdLineIn, const char* c
     }
 
     // feature 557: the files the program has written get the mark of the archive; the wait window stays and can cancel it
+    if (hasMark && job != NULL)
+        TerminateJobObject(job, 255); // what the program left running ends before, not after: it could still write
     if (marking)
     {
         DWORD code;
         BOOL keepTemp = result == PACKRUN_EXITED && waitError == 0 && GetExitCodeProcess(pi.hProcess, &code) && code == 0; // else the temporary folder is thrown away
-        if (job != NULL) // what the program left running ends before, not after: it could still write
-        {
-            TerminateJobObject(job, 255);
-            JOBOBJECT_BASIC_ACCOUNTING_INFORMATION info;
-            for (int i = 0; i < 40 && QueryInformationJobObject(job, JobObjectBasicAccountingInformation, &info, sizeof(info), NULL) && info.ActiveProcesses > 0; i++)
-                Sleep(10);
-        }
         CSalHeapString text;
         if ((keepTemp || mark->IsWatching()) &&
             !PackWaitForMark(mark, mark->BeginFinish(keepTemp), &waitWindow, text.Copy(LoadStrU8(IDS_PACK_MARKING)) ? text.Get() : NULL) &&
-            keepTemp && mark->HasTempFolder())
-        {
+            keepTemp && mark->IsTempUsed())
             result = PACKRUN_CANCELLED; // the files are still ours: nothing without the mark reaches the target
-            mark->DropTempFolder();
-        }
     }
 
     EnableWindow(main, TRUE);

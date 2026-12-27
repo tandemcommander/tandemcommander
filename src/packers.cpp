@@ -1487,8 +1487,7 @@ BOOL CUnpackerConfig::ExecuteUnpacker(HWND parent, CFilesWindow* panel, const ch
             // feature 555: a command that does not name our temporary folder unpacks into its working folder, the target,
             // and stays there: relative names of the command (the archive's too), existing files, exit codes, long
             // targets - all of it is between the program and the user, as they set it up. 554 ran it in the temporary folder
-            // and broke that. The archive's mark is given to what it wrote
-            // (feature 557: also where the command writes outside the target)
+            // and broke that. The archive's mark is given to what it wrote into the target
             BOOL ret;
             {
                 CArchiveMarkRun mark(parent, zipFile);

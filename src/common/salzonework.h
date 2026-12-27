@@ -10,21 +10,23 @@
 // Feature 557: giving the Mark of the Web (salzonemark.h) to many files away from the main thread.
 //
 //   - CSalZoneProgress: what the window of the program knows of the work: how much is done, what failed, and
-//     Cancel, which also ends the calls that wait for a disk or a server that does not answer.
+//     Cancel, which also ends the calls that wait for a disk or a server that does not answer. Ending such a call can itself
+//     take minutes (feature 558: 238 s were measured, a file held on a server), so it is done on threads of its own.
 //   - SalZoneParallel: the same work for many items on a few threads (measured: four threads take half of
 //     the time over a network, more of them bring nothing).
-//   - SalZoneWalk: the files and links below folders. A loop, not a recursion; links are never entered.
+//   - SalZoneWalk: the files below folders. A loop, not a recursion; links are never entered.
 //   - CSalZoneMarker: marks finished files. The archive never gets the mark; a mark a file has already is
 //     replaced only by a stricter one, a damaged one always.
 //   - SalZoneRemoveFolder: removes a temporary folder of the program; nothing outside of it is entered, changed or deleted.
 //
-// All paths are in the exact form ("\\?\"). Header-only; checked by saltests (mark557_tests.inc).
+// All paths are in the exact form ("\\?\"). Header-only; checked by saltests (mark558_tests.inc).
 //
 //*****************************************************************************
 
 #include <windows.h>
 #include <process.h>
 #include <algorithm>
+#include <memory>
 #include <new>
 #include <set>
 #include <string>
@@ -39,14 +41,33 @@ public:
     CSalZoneProgress(const CSalZoneProgress&) = delete;
     CSalZoneProgress& operator=(const CSalZoneProgress&) = delete;
 
-    // ends the work: nothing new is begun and a call that waits for an answer returns. Called again until the work has
-    // ended: a thread can be just before such a call
+    // ends the work: nothing new is begun and a call that waits for an answer returns. Never waits itself. To be called again until the
+    // work has ended: a thread can begin its work only now, and there can be no memory for the thread that ends its calls
     void Cancel()
     {
         InterlockedExchange(&Cancelled, 1);
         AcquireSRWLockShared(&Lock);
-        for (HANDLE thread : Threads)
-            CancelSynchronousIo(thread);
+        for (const std::shared_ptr<CWorker>& worker : Workers)
+        {
+            if (InterlockedCompareExchange(&worker->Stopping, 1, 0) != 0)
+                continue;
+            std::shared_ptr<CWorker>* param = NULL;
+            try
+            {
+                param = new std::shared_ptr<CWorker>(worker);
+            }
+            catch (const std::bad_alloc&)
+            {
+            }
+            HANDLE thread = param != NULL ? (HANDLE)_beginthreadex(NULL, 64 * 1024, StopCalls, param, STACK_SIZE_PARAM_IS_A_RESERVATION, NULL) : NULL;
+            if (thread != NULL)
+                CloseHandle(thread);
+            else
+            {
+                delete param;
+                InterlockedExchange(&worker->Stopping, 0);
+            }
+        }
         ReleaseSRWLockShared(&Lock);
     }
     bool IsCancelled() const { return ReadAcquire(&Cancelled) != 0; }
@@ -104,53 +125,76 @@ public:
         ReleaseSRWLockExclusive(&Lock);
     }
 
+private:
+    struct CWorker // a thread that does the work
+    {
+        HANDLE Thread;
+        volatile LONG Stopping; // a thread ends its calls
+        volatile LONG Gone;     // it has no more of them
+
+        CWorker(HANDLE thread) : Thread(thread), Stopping(0), Gone(0) {}
+        ~CWorker() { CloseHandle(Thread); }
+        CWorker(const CWorker&) = delete;
+        CWorker& operator=(const CWorker&) = delete;
+    };
+
+    // ends the calls of one worker until it has none
+    static unsigned __stdcall StopCalls(void* param)
+    {
+        std::unique_ptr<std::shared_ptr<CWorker>> worker((std::shared_ptr<CWorker>*)param);
+        while (!ReadAcquire(&(*worker)->Gone))
+        {
+            CancelSynchronousIo((*worker)->Thread);
+            Sleep(20); // it can be just before such a call
+        }
+        return 0;
+    }
+
+public:
     // on the stack of a thread that does the work: its calls can be ended by Cancel
     class CThread
     {
     public:
-        CThread(CSalZoneProgress& progress) : Progress(progress), Thread(OpenThread(THREAD_TERMINATE, FALSE, GetCurrentThreadId()))
+        CThread(CSalZoneProgress& progress) : Progress(progress)
         {
-            if (Thread == NULL)
+            HANDLE thread = OpenThread(THREAD_TERMINATE, FALSE, GetCurrentThreadId());
+            if (thread == NULL)
                 return;
-            AcquireSRWLockExclusive(&Progress.Lock);
-            bool ok = true;
             try
             {
-                Progress.Threads.push_back(Thread);
+                Worker = std::make_shared<CWorker>(thread);
             }
             catch (const std::bad_alloc&)
             {
-                ok = false;
+                CloseHandle(thread);
+                return;
+            }
+            AcquireSRWLockExclusive(&Progress.Lock);
+            try
+            {
+                Progress.Workers.push_back(Worker);
+            }
+            catch (const std::bad_alloc&)
+            {
+                Worker.reset();
             }
             ReleaseSRWLockExclusive(&Progress.Lock);
-            if (!ok)
-            {
-                CloseHandle(Thread);
-                Thread = NULL;
-            }
         }
         ~CThread()
         {
-            if (Thread == NULL)
+            if (!Worker)
                 return;
+            InterlockedExchange(&Worker->Gone, 1);
             AcquireSRWLockExclusive(&Progress.Lock);
-            for (size_t i = 0; i < Progress.Threads.size(); i++)
-            {
-                if (Progress.Threads[i] == Thread)
-                {
-                    Progress.Threads.erase(Progress.Threads.begin() + i);
-                    break;
-                }
-            }
+            Progress.Workers.erase(std::remove(Progress.Workers.begin(), Progress.Workers.end(), Worker), Progress.Workers.end());
             ReleaseSRWLockExclusive(&Progress.Lock);
-            CloseHandle(Thread);
         }
         CThread(const CThread&) = delete;
         CThread& operator=(const CThread&) = delete;
 
     private:
         CSalZoneProgress& Progress;
-        HANDLE Thread;
+        std::shared_ptr<CWorker> Worker;
     };
 
 private:
@@ -162,7 +206,7 @@ private:
     SRWLOCK Lock; // of what follows
     DWORD FirstErr;
     std::wstring FirstPath;
-    std::vector<HANDLE> Threads;
+    std::vector<std::shared_ptr<CWorker>> Workers;
 };
 
 #define SAL_ZONE_MARK_THREADS 4
@@ -247,6 +291,21 @@ inline std::wstring SalZoneWithSlash(std::wstring path)
     return path;
 }
 
+// the root of the disk, of the mounted volume or of the share 'path' is on, with a backslash at the end; "" when it cannot be told
+inline std::wstring SalZoneVolumeRoot(const std::wstring& path)
+{
+    std::vector<WCHAR> root(path.size() + 10);
+    // plain path: the caller gives the exact form
+    return GetVolumePathNameW(path.c_str(), root.data(), (DWORD)root.size()) ? SalZoneWithSlash(root.data()) : std::wstring();
+}
+
+// TRUE unless the open file or folder is on a local disk
+inline bool SalZoneIsNetwork(HANDLE file)
+{
+    FILE_REMOTE_PROTOCOL_INFO info;
+    return GetFileInformationByHandleEx(file, FileRemoteProtocolInfo, &info, sizeof(info)) || GetLastError() != ERROR_INVALID_PARAMETER;
+}
+
 // where Windows says the open file or folder is, without a backslash at its end (a whole disk has it); "" when it cannot be told
 inline std::wstring SalZoneRealPath(HANDLE h, bool compareOnly = false)
 {
@@ -269,7 +328,7 @@ inline std::wstring SalZoneRealPath(HANDLE h, bool compareOnly = false)
 }
 
 // TRUE when the file or folder belongs to somebody else: what the user cannot write to there was not written by a program the user has
-// just run. In doubt FALSE
+// just run. In doubt FALSE, so on a server for an owner that is not of the user's domain: the server can know this user as somebody else
 inline bool SalZoneIsOthers(const std::wstring& path)
 {
     // plain path: made of the exact form
@@ -280,9 +339,7 @@ inline bool SalZoneIsOthers(const std::wstring& path)
     DWORD size;
     PSID owner = NULL;
     BOOL defaulted;
-    bool unknown = false;
-    FILE_REMOTE_PROTOCOL_INFO remote;
-    bool network = GetFileInformationByHandleEx(h, FileRemoteProtocolInfo, &remote, sizeof(remote)) || GetLastError() != ERROR_INVALID_PARAMETER;
+    const bool network = SalZoneIsNetwork(h);
     bool others = GetKernelObjectSecurity(h, OWNER_SECURITY_INFORMATION, (PSECURITY_DESCRIPTOR)data, sizeof(data), &size) &&
                   GetSecurityDescriptorOwner((PSECURITY_DESCRIPTOR)data, &owner, &defaulted) && owner != NULL;
     CloseHandle(h);
@@ -298,67 +355,34 @@ inline bool SalZoneIsOthers(const std::wstring& path)
         if (!GetTokenInformation(token, what, own, sizeof(own), &size) || EqualSid(*(PSID*)own, owner))
             others = false;
         else if (network && what == TokenUser && (!EqualDomainSid(*(PSID*)own, owner, &same) || !same))
-            network = false, unknown = true; // a user of the server itself, its administrators, a user of Unix: that can be this one
+            others = false;
     }
     CloseHandle(token);
-    if (others && unknown)
-    {
-        // then it is of others only when the user may not make files there
-        // plain path: made of the exact form
-        h = CreateFileW(path.substr(0, path.find_last_of(L'\\', path.size() - 2) + 1).c_str(), FILE_ADD_FILE, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, NULL);
-        others = h == INVALID_HANDLE_VALUE && GetLastError() == ERROR_ACCESS_DENIED;
-        if (h != INVALID_HANDLE_VALUE)
-            CloseHandle(h);
-    }
     return others;
-}
-
-// when the folder was changed; the list of the folder above can tell an older time. 0 = cannot be told
-inline LONGLONG SalZoneChangeTime(const std::wstring& path)
-{
-    // plain path: the caller gives the exact form
-    HANDLE h = CreateFileW(path.c_str(), FILE_READ_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT, NULL);
-    FILE_BASIC_INFO info;
-    LONGLONG time = h != INVALID_HANDLE_VALUE && GetFileInformationByHandleEx(h, FileBasicInfo, &info, sizeof(info)) ? info.ChangeTime.QuadPart : 0;
-    if (h != INVALID_HANDLE_VALUE)
-        CloseHandle(h);
-    return time;
 }
 
 struct CSalZoneWalkRule
 {
-    bool AllFiles = false; // every file; else those changed from 'From' to 'To' (none when From > To, as here)
-    LONGLONG From = MAXLONGLONG;
-    LONGLONG To = 0;
-    bool Shallow = false; // of the folders right in the first ones only those that changed are entered
-    const std::vector<std::wstring>* Except = NULL; // folders that are not entered, with a backslash at the end
+    bool AllFiles = false;          // every file; else those changed since 'From'
+    LONGLONG From = MAXLONGLONG;    // no end of the time: a scanner can have touched a file since, that must not cost it the mark
+    std::vector<std::wstring> Skip; // folders that are not entered, with a backslash at the end
+    std::wstring Within;            // the folders given are entered only when they are folders, no links, and really below this one ("" = they are entered as they are)
 };
 
-struct CSalZoneFound
-{
-    struct CLink
-    {
-        std::wstring Path;
-        bool IsDir;
-    };
-    std::vector<std::wstring> Files;
-    std::vector<CLink> Links;          // junctions, symbolic links, mounted volumes
-    std::vector<std::wstring> Folders; // with a backslash at the end, a folder before those below it
-};
-
-// what is below the folders 'dirs' (each with a backslash at its end). A folder that cannot be listed is a failed one only when
-// something can have been put there: 'AllFiles', one of 'dirs' or one that changed; never when only links are looked for
-inline void SalZoneWalk(CSalZoneProgress& progress, const std::vector<std::wstring>& dirs, const CSalZoneWalkRule& rule, CSalZoneFound& found)
+// adds the files below the folders 'dirs' (each with a backslash at its end) to 'files'. A folder that
+// cannot be listed is a failed one only when something can have been put there: 'AllFiles', one of 'dirs' or one that changed
+inline void SalZoneWalk(CSalZoneProgress& progress, const std::vector<std::wstring>& dirs, const CSalZoneWalkRule& rule, std::vector<std::wstring>& files)
 {
     struct CFolder
     {
         std::wstring Path;
         bool Changed;
-        bool Root; // one of 'dirs': it is entered also when it is a link
+        bool Root;  // it is entered also when it is a link
+        bool Check; // that it is in 'rule.Within'
     };
     std::vector<CFolder> level;
     for (const std::wstring& dir : dirs)
-        level.push_back({dir, rule.AllFiles || rule.From <= rule.To, true}); // else only the links are wanted
+        level.push_back({dir, true, rule.Within.empty(), !rule.Within.empty()});
     SRWLOCK lock = SRWLOCK_INIT;
     while (!level.empty() && !progress.IsCancelled())
     {
@@ -367,15 +391,15 @@ inline void SalZoneWalk(CSalZoneProgress& progress, const std::vector<std::wstri
         {
             const CFolder& folder = level[i];
             // plain path: the caller gives the exact form
-            HANDLE h = CreateFileW(folder.Path.c_str(), FILE_LIST_DIRECTORY, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_EXISTING,
-                                   FILE_FLAG_BACKUP_SEMANTICS | (folder.Root ? 0 : FILE_FLAG_OPEN_REPARSE_POINT), NULL);
+            HANDLE h = CreateFileW((folder.Root ? folder.Path : folder.Path.substr(0, folder.Path.size() - 1)).c_str(), FILE_LIST_DIRECTORY,
+                                   FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS | (folder.Root ? 0 : FILE_FLAG_OPEN_REPARSE_POINT), NULL);
             FILE_ATTRIBUTE_TAG_INFO tag;
             if (h != INVALID_HANDLE_VALUE && !folder.Root && GetFileInformationByHandleEx(h, FileAttributeTagInfo, &tag, sizeof(tag)) &&
-                (tag.FileAttributes & FILE_ATTRIBUTE_REPARSE_POINT))
+                (tag.FileAttributes & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT)) != FILE_ATTRIBUTE_DIRECTORY)
             {
                 CloseHandle(h);
-                if (SalZoneIsLink(tag.FileAttributes, tag.ReparseTag))
-                    return; // put there since the folder above was listed
+                if ((tag.FileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0 || SalZoneIsLink(tag.FileAttributes, tag.ReparseTag))
+                    return; // a file, or put there since the folder above was listed
                 // a folder of a cloud and the like
                 // plain path: the caller gives the exact form
                 h = CreateFileW(folder.Path.c_str(), FILE_LIST_DIRECTORY, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, NULL);
@@ -392,8 +416,14 @@ inline void SalZoneWalk(CSalZoneProgress& progress, const std::vector<std::wstri
                 HANDLE H;
                 ~CHolder() { CloseHandle(H); }
             } holder = {h};
+            if (folder.Check)
+            {
+                const std::wstring real = SalZoneRealPath(h);
+                if (!real.empty() && !SalZoneIsBelow(real, rule.Within))
+                    return; // a folder above it became a link
+            }
             std::vector<LONGLONG> buffer(8192);
-            CSalZoneFound here;
+            std::vector<std::wstring> here;
             std::vector<CFolder> below;
             while (!progress.IsCancelled() &&
                    GetFileInformationByHandleEx(h, FileFullDirectoryInfo, buffer.data(), (DWORD)(buffer.size() * sizeof(LONGLONG))))
@@ -406,31 +436,21 @@ inline void SalZoneWalk(CSalZoneProgress& progress, const std::vector<std::wstri
                     if (name != L"." && name != L"..")
                     {
                         bool isDir = (info->FileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0;
-                        bool changed = info->ChangeTime.QuadPart >= rule.From && info->ChangeTime.QuadPart <= rule.To;
+                        bool changed = info->ChangeTime.QuadPart >= rule.From;
                         std::wstring path = folder.Path + name;
                         if (SalZoneIsLink(info->FileAttributes, info->EaSize)) // the tag
-                            here.Links.push_back({path, isDir});
+                            ;                                                  // it leads to another place
                         else if (!isDir)
                         {
                             if (rule.AllFiles || changed)
-                                here.Files.push_back(std::move(path));
+                                here.push_back(std::move(path));
                         }
                         else if (rule.AllFiles || (info->FileAttributes & FILE_ATTRIBUTE_RECALL_ON_OPEN) == 0) // a cloud folder nobody has opened yet
                         {
                             path += L'\\';
-                            bool except = false;
-                            for (size_t j = 0; rule.Except != NULL && j < rule.Except->size() && !except; j++)
-                                except = SalZoneIsBelow(path, (*rule.Except)[j]);
-                            if (!except && rule.Shallow && folder.Root && !changed)
-                            {
-                                LONGLONG time = SalZoneChangeTime(path);
-                                except = time < rule.From || time > rule.To;
-                            }
-                            if (!except)
-                            {
-                                here.Folders.push_back(path);
-                                below.push_back({std::move(path), rule.AllFiles || changed, false});
-                            }
+                            if (std::none_of(rule.Skip.begin(), rule.Skip.end(), [&](const std::wstring& skip)
+                                             { return SalZoneIsBelow(path, skip); }))
+                                below.push_back({std::move(path), rule.AllFiles || changed, false, false});
                         }
                     }
                     if (info->NextEntryOffset == 0)
@@ -442,7 +462,7 @@ inline void SalZoneWalk(CSalZoneProgress& progress, const std::vector<std::wstri
             progress.Step();
             if (err != ERROR_NO_MORE_FILES && folder.Changed && !progress.IsCancelled())
                 progress.Fail(err, folder.Path.c_str());
-            if (here.Files.empty() && here.Links.empty() && below.empty())
+            if (here.empty() && below.empty())
                 return;
             struct CLock
             {
@@ -450,12 +470,8 @@ inline void SalZoneWalk(CSalZoneProgress& progress, const std::vector<std::wstri
                 CLock(SRWLOCK* l) : L(l) { AcquireSRWLockExclusive(L); }
                 ~CLock() { ReleaseSRWLockExclusive(L); }
             } locked(&lock);
-            for (std::wstring& file : here.Files)
-                found.Files.push_back(std::move(file));
-            for (CSalZoneFound::CLink& link : here.Links)
-                found.Links.push_back(std::move(link));
-            for (std::wstring& path : here.Folders)
-                found.Folders.push_back(std::move(path));
+            for (std::wstring& file : here)
+                files.push_back(std::move(file));
             for (CFolder& path : below)
                 next.push_back(std::move(path));
         };
@@ -488,8 +504,9 @@ public:
     }
 
     // marks the files, each once, also when it comes again in another call (from one thread only). 'files' is put in order. 'shared':
-    // other programs write there too, so a file of another user that cannot be marked is not a failed one
-    void MarkFiles(std::vector<std::wstring>& files, bool shared = false)
+    // other programs write there too, so a file of another user that cannot be marked is not a failed one. 'within': a file is marked only
+    // when its folder really is below this one, not when a folder above it became a link ("" = not asked)
+    void MarkFiles(std::vector<std::wstring>& files, bool shared = false, const std::wstring& within = std::wstring())
     {
         std::sort(files.begin(), files.end());
         files.erase(std::remove_if(files.begin(), files.end(), [&](const std::wstring& path)
@@ -503,7 +520,7 @@ public:
             {
                 try
                 {
-                    MarkFile(files[j], folder, shared);
+                    MarkFile(files[j], folder, shared, within);
                 }
                 catch (const std::bad_alloc&)
                 {
@@ -515,11 +532,18 @@ public:
     }
 
 private:
+    struct CHolder
+    {
+        HANDLE H;
+        ~CHolder() { CloseHandle(H); }
+    };
+
     struct CFolder // what is known of the folder of the last file
     {
         std::wstring Path;
         bool HasStreams = false;
         bool HasArchive = false; // it is on the volume of the archive
+        bool IsOut = false;      // it is not where it should be
     };
 
     static ULONGLONG IdOf(const BY_HANDLE_FILE_INFORMATION& info) { return (ULONGLONG)info.nFileIndexHigh << 32 | info.nFileIndexLow; }
@@ -536,7 +560,25 @@ private:
         return is;
     }
 
-    void MarkFile(const std::wstring& path, CFolder& folder, bool shared)
+    static bool IsFolder(const std::wstring& path)
+    {
+        // plain path: made of the exact form
+        const DWORD attributes = GetFileAttributesW(path.c_str());
+        return attributes != INVALID_FILE_ATTRIBUTES && (attributes & FILE_ATTRIBUTE_DIRECTORY) != 0;
+    }
+
+    static bool IsReallyBelow(const std::wstring& folder, const std::wstring& within)
+    {
+        // plain path: made of the exact form
+        HANDLE h = CreateFileW(folder.c_str(), FILE_READ_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, NULL);
+        if (h == INVALID_HANDLE_VALUE)
+            return true; // the files are asked
+        CHolder holder = {h};
+        const std::wstring real = SalZoneRealPath(h);
+        return real.empty() || SalZoneIsBelow(real, within);
+    }
+
+    void MarkFile(const std::wstring& path, CFolder& folder, bool shared, const std::wstring& within)
     {
         // plain path: made of the exact form
         HANDLE file = CreateFileW(path.c_str(), FILE_READ_ATTRIBUTES | FILE_WRITE_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL,
@@ -544,15 +586,11 @@ private:
         if (file == INVALID_HANDLE_VALUE)
         {
             DWORD err = GetLastError();
-            if (!SalZoneIsGone(err) && !(shared && err == ERROR_ACCESS_DENIED && SalZoneIsOthers(path)) && !IsArchive(path))
+            if (!SalZoneIsGone(err) && !(shared && err == ERROR_ACCESS_DENIED && (IsFolder(path) || SalZoneIsOthers(path))) && !IsArchive(path))
                 Progress.Fail(err, path.c_str());
             return;
         }
-        struct CHolder
-        {
-            HANDLE H;
-            ~CHolder() { CloseHandle(H); }
-        } holder = {file};
+        CHolder holder = {file};
 
         size_t len = path.rfind(L'\\') + 1;
         if (folder.Path.size() != len || path.compare(0, len, folder.Path) != 0)
@@ -562,8 +600,9 @@ private:
             folder.HasStreams = !ok || (flags & FILE_NAMED_STREAMS) != 0;
             folder.HasArchive = FileID != 0 && (!ok || serial == VolumeID);
             folder.Path = path.substr(0, len);
+            folder.IsOut = !within.empty() && !IsReallyBelow(folder.Path, within);
         }
-        if (!folder.HasStreams)
+        if (!folder.HasStreams || folder.IsOut)
             return; // the disk cannot hold a mark: nothing is wrong
         BY_HANDLE_FILE_INFORMATION info;
         bool known = GetFileInformationByHandle(file, &info) != FALSE;
@@ -726,9 +765,9 @@ inline void SalZoneRemoveFolder(CSalZoneProgress& progress, const std::wstring& 
 // gives the mark to every file below the folder 'dir' (with a backslash at its end)
 inline void SalZoneMarkFolder(CSalZoneProgress& progress, CSalZoneMarker& marker, const std::wstring& dir)
 {
-    CSalZoneFound found;
+    std::vector<std::wstring> files;
     CSalZoneWalkRule all;
     all.AllFiles = true;
-    SalZoneWalk(progress, std::vector<std::wstring>(1, dir), all, found);
-    marker.MarkFiles(found.Files);
+    SalZoneWalk(progress, std::vector<std::wstring>(1, dir), all, files);
+    marker.MarkFiles(files);
 }

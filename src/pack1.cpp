@@ -255,6 +255,14 @@ static BOOL PackMakeExtractTmpDir(HWND parent, const char* targetDir, int archiv
     return TRUE;
 }
 
+// feature 558: the thread of 'mark' (may be NULL) removes the temporary folder of an unpack that was begun: on a server it takes long. 'listFile'
+// (may be NULL) = the list of files, when the program can still hold it
+static void PackRemoveExtractTmpDir(CArchiveMarkRun* mark, const char* dir, const char* listFile = NULL)
+{
+    if (mark == NULL || !mark->RemoveTempFolder(listFile))
+        RemoveTemporaryDir(dir);
+}
+
 BOOL PackList(CFilesWindow* panel, const char* archiveFileName, CSalamanderDirectory& dir,
               CPluginDataInterfaceAbstract*& pluginData, CPluginData*& plugin)
 {
@@ -677,22 +685,20 @@ BOOL PackUniversalUncompress(HWND parent, const char* command, TPackErrorTable* 
         return FALSE;
     }
 
-    // feature 557: the archive's Mark of the Web for what the program writes, given while the wait window is shown:
-    // before the files are in the target folder, or where a command of the user writes by itself
-    if (mark != NULL && mark->IsNeeded())
+    // features 557 and 558: the archive's Mark of the Web for what the program leaves in the target folder, given while the wait window is shown:
+    // before the files are moved there, or where a command of the user has written them by itself
+    if (mark != NULL)
     {
-        if (ownCommand || SalUnpackCommandNamesTarget(command))
-            mark->SetTempFolder(tmpDirNameBuf);
+        mark->SetTempFolder(tmpDirNameBuf, ownCommand || SalUnpackCommandNamesTarget(command));
         if (!ownCommand)
-            mark->SetCommand(cmdLine, targetDir);
+            mark->SetTarget(targetDir);
     }
 
     // and run the external program
     if (!PackExecute(NULL, cmdLine, currentDir, errorTable, mark))
     {
-        SalDeleteFile(tmpListNameBuf);
-        if (mark == NULL || !mark->HasDroppedTemp())
-            RemoveTemporaryDir(tmpDirNameBuf);
+        BOOL held = !SalDeleteFile(tmpListNameBuf); // the program was told to end and has not ended yet
+        PackRemoveExtractTmpDir(mark, tmpDirNameBuf, held ? tmpListNameBuf.Get() : NULL);
         return FALSE; // the error message has already been shown
     }
     // the file list is no longer needed
@@ -706,7 +712,7 @@ BOOL PackUniversalUncompress(HWND parent, const char* command, TPackErrorTable* 
     if (!srcDirBuf.Copy(tmpDirNameBuf, SAL_MAX_PATH_UTF8 - strlen(tmpDirNameBuf) - 1))
     {
         TRACE_E(LOW_MEMORY);
-        RemoveTemporaryDir(tmpDirNameBuf);
+        PackRemoveExtractTmpDir(mark, tmpDirNameBuf);
         return FALSE;
     }
     char* srcDir = srcDirBuf.Get();
@@ -739,7 +745,7 @@ BOOL PackUniversalUncompress(HWND parent, const char* command, TPackErrorTable* 
             _ERR:
 
                 strcat(buffer, GetErrorText(GetLastError()));
-                RemoveTemporaryDir(tmpDirNameBuf);
+                PackRemoveExtractTmpDir(mark, tmpDirNameBuf);
                 return (*PackErrorHandlerPtr)(parent, IDS_PACKERR_GENERAL, buffer);
             }
             SalConvertFindDataW(&foundFileW, &foundFile, foundNameU8, sizeof(foundNameU8), NULL, 0);
@@ -764,7 +770,7 @@ BOOL PackUniversalUncompress(HWND parent, const char* command, TPackErrorTable* 
                 srcDir[strlen(srcDir) - 1] = 0;
                 if (strlen(srcDir) + strlen(foundNameU8) + 3 > (size_t)srcDirBuf.Size()) // feature 098 (+ "\*" next round)
                 {
-                    RemoveTemporaryDir(tmpDirNameBuf);
+                    PackRemoveExtractTmpDir(mark, tmpDirNameBuf);
                     return (*PackErrorHandlerPtr)(parent, IDS_PACKERR_PATH, srcDir);
                 }
                 strcat(srcDir, foundNameU8);
@@ -775,14 +781,14 @@ BOOL PackUniversalUncompress(HWND parent, const char* command, TPackErrorTable* 
                 {
                     CSalHeapString text; // the path at any length (feature 098), never cut
                     text.Printf("%s: %s", srcDir, GetErrorText(ERROR_REPARSE_POINT_ENCOUNTERED));
-                    RemoveTemporaryDir(tmpDirNameBuf); // the link removed as a link (feature 212)
+                    PackRemoveExtractTmpDir(mark, tmpDirNameBuf); // the link removed as a link (feature 212)
                     return (*PackErrorHandlerPtr)(parent, IDS_PACKERR_GENERAL, text.Text());
                 }
             }
             else
             {
                 TRACE_E("Unexpected error in PackUniversalUncompress().");
-                RemoveTemporaryDir(tmpDirNameBuf);
+                PackRemoveExtractTmpDir(mark, tmpDirNameBuf);
                 return FALSE;
             }
         }
@@ -791,11 +797,11 @@ BOOL PackUniversalUncompress(HWND parent, const char* command, TPackErrorTable* 
         mark->FilesArrived();
     if (!panel->MoveFiles(srcDir, targetDir, tmpDirNameBuf, archiveFileName))
     {
-        RemoveTemporaryDir(tmpDirNameBuf);
+        PackRemoveExtractTmpDir(mark, tmpDirNameBuf);
         return (*PackErrorHandlerPtr)(parent, IDS_PACKERR_MOVE);
     }
 
-    RemoveTemporaryDir(tmpDirNameBuf);
+    PackRemoveExtractTmpDir(mark, tmpDirNameBuf);
     return TRUE;
 }
 
@@ -1022,11 +1028,10 @@ BOOL PackUnpackOneFile(CFilesWindow* panel, const char* archiveFileName,
 
     // and run the external program; the file gets the archive's Mark of the Web before it is in the target folder
     CArchiveMarkRun mark(NULL, archiveFileName);
-    mark.SetTempFolder(tmpDirNameBuf);
+    mark.SetTempFolder(tmpDirNameBuf, TRUE);
     if (!PackExecute(NULL, cmdLine, currentDir, browseTable->ErrorTable, &mark))
     {
-        if (!mark.HasDroppedTemp())
-            RemoveTemporaryDir(tmpDirNameBuf);
+        PackRemoveExtractTmpDir(&mark, tmpDirNameBuf);
         return FALSE; // the error message has already been shown
     }
 
@@ -1047,7 +1052,7 @@ BOOL PackUnpackOneFile(CFilesWindow* panel, const char* archiveFileName,
         char buffer[1000];
         strcpy(buffer, "FindFirstFile: ");
         strcat(buffer, GetErrorText(GetLastError()));
-        RemoveTemporaryDir(tmpDirNameBuf);
+        PackRemoveExtractTmpDir(&mark, tmpDirNameBuf);
         free(extractedFile);
         return (*PackErrorHandlerPtr)(NULL, IDS_PACKERR_GENERAL, buffer);
     }
@@ -1062,7 +1067,7 @@ BOOL PackUnpackOneFile(CFilesWindow* panel, const char* archiveFileName,
             strcpy(buffer, "FindNextFile: ");
             strcat(buffer, GetErrorText(GetLastError()));
             HANDLES(FindClose(found));
-            RemoveTemporaryDir(tmpDirNameBuf);
+            PackRemoveExtractTmpDir(&mark, tmpDirNameBuf);
             return (*PackErrorHandlerPtr)(NULL, IDS_PACKERR_GENERAL, buffer);
         }
         // re-convert every record - see the note at the twin loop above
@@ -1087,7 +1092,7 @@ BOOL PackUnpackOneFile(CFilesWindow* panel, const char* archiveFileName,
         char buffer[1000];
         strcpy(buffer, "MoveFile: ");
         strcat(buffer, GetErrorText(GetLastError()));
-        RemoveTemporaryDir(tmpDirNameBuf);
+        PackRemoveExtractTmpDir(&mark, tmpDirNameBuf);
         free(srcName);
         free(destName);
         return (*PackErrorHandlerPtr)(NULL, IDS_PACKERR_GENERAL, buffer);
@@ -1097,7 +1102,7 @@ BOOL PackUnpackOneFile(CFilesWindow* panel, const char* archiveFileName,
     mark.FilesArrived();
     free(srcName);
     free(destName);
-    RemoveTemporaryDir(tmpDirNameBuf);
+    PackRemoveExtractTmpDir(&mark, tmpDirNameBuf);
     return TRUE;
 }
 

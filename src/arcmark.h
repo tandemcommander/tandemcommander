@@ -29,11 +29,11 @@ private:
     struct CScope* Scope;
 };
 
-// Feature 557: the mark for what an external program writes when it unpacks 'archiveFileName' (rules: src/common/salzonerun.h). The
-// work is done on a thread of its own, the main thread only waits for it (PackRunArchiver) - a server that does not answer never
-// holds the program. The thread and this object share the state and the last one frees it: it can be left alone (Leave).
-// The mark is read when the object is made: the program may delete the archive. When it is destroyed it tells the user once what
-// could not be marked. Used on the main thread only.
+// Features 557 and 558: one unpack of 'archiveFileName' by an external program (rules: src/common/salzonerun.h): the archive's mark for
+// what it leaves in the target folder, and the removal of the temporary folder, also for an archive without a mark. All of that can
+// wait for a disk or a server, so it is done on a thread of its own; the main thread gives it orders and never waits for it
+// longer than a moment (PackRunArchiver shows messages meanwhile). The thread and this object share the state and the last one frees
+// it. When the object is destroyed it tells the user once what could not be marked. Used on the main thread only.
 class CArchiveMarkRun
 {
 public:
@@ -42,33 +42,36 @@ public:
     CArchiveMarkRun(const CArchiveMarkRun&) = delete;
     CArchiveMarkRun& operator=(const CArchiveMarkRun&) = delete;
 
-    // before the program runs; an archive without a mark: nothing is done anywhere
-    void SetTempFolder(const char* dir);                      // it unpacks here, into our temporary folder
-    void SetCommand(const char* cmdLine, const char* workDir); // the user's own command: it can write to 'workDir', the target, and elsewhere
+    BOOL IsReady() const { return State != NULL; } // else there is no thread: nothing below may be called but what says so
 
-    BOOL IsNeeded() const; // the archive has a mark: the two steps have to be done
-    BOOL IsWatching() const { return Watching; } // files other programs write meanwhile can get the mark too
-    BOOL HasTempFolder() const;
+    // before the program runs (also when not ready)
+    void SetTempFolder(const char* dir, BOOL used); // our temporary folder in the target; 'used': the program unpacks into it
+    void SetTarget(const char* dir);                // the user's own command: it can write straight into the target
+    void SetProcess(HANDLE process, HANDLE job);    // the program, made but not running yet; 'job' may be NULL
 
-    // begins a step on the thread: before the program runs / after it ended ('keepTemp' FALSE: the temporary folder is thrown away).
-    // Returns the event that is set when it is done
+    // begins a step on the thread: before the program runs / after it ended or was told to ('keepTemp' FALSE: the temporary folder is
+    // thrown away). Returns the event that is set when it is done
     HANDLE BeginPrepare();
     HANDLE BeginFinish(BOOL keepTemp);
-    void Cancel();           // ends the step soon; to be called again until it is done
-    LONG GetSteps() const;   // moves while the thread works
-    void Leave();            // it does not answer: the thread ends by itself, nothing more is asked of it
-    void DropTempFolder();   // the unpack was cancelled: the thread removes the temporary folder
-    BOOL HasDroppedTemp() const { return Dropped; } // then nobody else does
+    void Cancel();         // ends the step soon, does not wait; to be called again until it is done or left alone
+    LONG GetSteps() const; // moves while the thread works
+
+    // after the first step
+    BOOL IsNeeded() const;   // the archive has a mark: the second step has to be done
+    BOOL IsWatching() const; // files other programs write to the target meanwhile can get the mark too
+    BOOL IsTempUsed() const;
 
     void FilesArrived() { Arrived = TRUE; } // the files of the temporary folder are in the target: what is not marked is told
+
+    // the thread removes the temporary folder once the program has ended, and the file 'listFile' (may be NULL); a small one is gone on
+    // return. FALSE = the caller has to do it (also when not ready)
+    BOOL RemoveTempFolder(const char* listFile);
 
 private:
     struct CMarkRunState* State;
     HWND Parent;
-    BOOL Watching;
     BOOL Stopped; // the marking was cancelled
     BOOL Finished;
-    BOOL Dropped;
     BOOL Arrived;
 };
 

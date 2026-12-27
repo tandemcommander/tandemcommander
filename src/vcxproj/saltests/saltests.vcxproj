@@ -180,8 +180,6 @@
     </ClInclude>
     <ClInclude Include="..\..\common\salzonerun.h">
     </ClInclude>
-    <ClInclude Include="..\..\common\salcmdpaths.h">
-    </ClInclude>
     <ClInclude Include="..\..\common\salzonemark.h">
     </ClInclude>
     <ClInclude Include="..\..\common\salarcedit.h">

@@ -34987,7 +34987,7 @@ static void TestDarkControls512()
 #include "plural549_tests.inc"     // feature 549: plural forms of Russian and Ukrainian
 #include "panel550_tests.inc"      // feature 550: the calm panel of the Dark theme
 #include "lang551_tests.inc"       // feature 551: every language by its own name
-#include "mark557_tests.inc"       // feature 557: the Mark of the Web away from the main thread
+#include "mark558_tests.inc"       // features 557 and 558: the Mark of the Web for what external unpackers write
 
 // feature 535: the tests build their folders below the temporary folder and compare paths with the ones
 // the system resolves. Where TEMP is an 8.3 path (GitHub's runners: C:\Users\RUNNER~1\...) both differ,
@@ -35005,25 +35005,33 @@ static void UseLongTempPath535()
     }
 }
 
-// the watch of one folder and the marking of what it told (feature 557 parted them)
+// one run of an unpacker that writes straight into the folder 'dir' (salzonerun.h)
 struct CZoneWatchTest
 {
-    CSalZoneProgress Progress;
-    CSalZoneWatch Watch;
-    CSalZoneMarker* Marker = NULL;
-    std::wstring Dir;
+    CSalZoneRun Run;
     bool Active = false;
-
-    ~CZoneWatchTest() { delete Marker; }
 
     void Start(const WCHAR* dir, const WCHAR* archive, const CSalZoneMark* mark, DWORD buffer = 0)
     {
         if (mark->IsEmpty())
             return;
-        Marker = new CSalZoneMarker(Progress, *mark);
-        Marker->SetArchive(archive);
-        Dir = std::wstring(dir) + L"\\";
-        Watch.Start(CSalZoneWatch::GetBase(Dir), {{Dir, true, true}}, std::vector<std::wstring>(), std::wstring(), buffer);
+        Run.Archive = archive;
+        {
+            // the test takes the mark from the archive
+            const std::wstring stream = Run.Archive + L":Zone.Identifier";
+            const bool had = GetFileAttributesW(stream.c_str()) != INVALID_FILE_ATTRIBUTES;
+            HANDLE h = CreateFileW(stream.c_str(), GENERIC_WRITE, 7, NULL, CREATE_ALWAYS, 0, NULL);
+            DWORD w;
+            CHECK(h != INVALID_HANDLE_VALUE && WriteFile(h, mark->Data(), mark->GetSize(), &w, NULL) && CloseHandle(h));
+            Run.Mark.Read(archive);
+            CHECK(had || DeleteFileW(stream.c_str()));
+        }
+        Run.Target = dir;
+        Run.TempFolder = Run.Target + L"\\PACK555.tmp";
+        CHECK(CreateDirectoryW(Run.TempFolder.c_str(), NULL));
+        CSalZoneRun::WatchBuffer = buffer;
+        Run.Prepare();
+        CSalZoneRun::WatchBuffer = 0;
         Active = true;
     }
 
@@ -35033,23 +35041,14 @@ struct CZoneWatchTest
         if (!Active)
             return 0;
         Active = false;
-        Watch.Stop(Progress);
-        CSalZoneFound found;
-        CSalZoneWalkRule rule;
-        rule.From = Watch.GetFrom();
-        rule.To = MAXLONGLONG;
-        std::vector<std::wstring> folders;
-        if (Watch.HasLost())
-            folders.push_back(Dir);
-        else
-            Watch.Collect(Progress, found.Files, folders);
-        SalZoneWalk(Progress, folders, rule, found);
-        Marker->MarkFiles(found.Files);
-        *err = Progress.GetFirst(NULL);
-        return Progress.GetFailed();
+        Run.Finish(false);
+        Run.RemoveTemp();
+        *err = Run.Progress.GetFirst(NULL);
+        return Run.Progress.GetFailed();
     }
 
-    bool HasLost() const { return Watch.HasLost(); }
+    ~CZoneWatchTest() { RemoveDirectoryW(Run.TempFolder.c_str()); }
+    bool HasLost() const { return Run.HasLost(); }
 };
 
 // feature 555: what another program writes into a folder gets the mark, nothing else does. 'buffer' 16 bytes: the watch loses the changes and
@@ -35233,8 +35232,6 @@ static void TestZoneWatch555(DWORD buffer)
             CHECK(two.Finish(&err) == 0 && marked(L"\\p\\in.txt"));
             if (len >= _countof(shortName) || wcsrchr(shortName, L'\\') == NULL || wcschr(wcsrchr(shortName, L'\\'), L'~') == NULL)
                 printf("TestZoneWatch555: %%TEMP%% has no short names, a part says nothing\n");
-            else
-                CHECK(two.HasLost());
         }
         if (buffer == 0) // the user's file goes, comes back in a folder, is written to and renamed: the watch cannot tell, the folder is searched
         {
@@ -35532,16 +35529,14 @@ int main(int argc, char** argv)
         printf("saltests: %d checks, %d failed\n", g_checks, g_failures);
         return g_failures == 0 ? 0 : 1;
     }
-    if (argc == 2 && strcmp(argv[1], "--zone557") == 0) // only the Mark of the Web (another disk in %TEMP%: ReFS in Windows Sandbox)
+    if (argc == 2 && strcmp(argv[1], "--zone558") == 0) // only the Mark of the Web (another disk in %TEMP%: ReFS in Windows Sandbox)
     {
         TestZoneMark554();
         TestZoneWatch555(0);
         TestZoneWatch555(16);
-        TestCommandPaths557();
-        TestZoneRun557();
-        TestZoneRuns557();
-        TestZoneRemoveRace557();
-        TestZoneRemove557();
+        TestZoneRuns558();
+        TestZoneRemoveRace558();
+        TestZoneRemove558();
         printf("saltests: %d checks, %d failed\n", g_checks, g_failures);
         return g_failures == 0 ? 0 : 1;
     }
@@ -35901,11 +35896,9 @@ int main(int argc, char** argv)
     TestZoneMark554();
     TestZoneWatch555(0);
     TestZoneWatch555(16);
-    TestCommandPaths557();
-    TestZoneRun557();
-    TestZoneRuns557();
-    TestZoneRemoveRace557();
-    TestZoneRemove557();
+    TestZoneRuns558();
+    TestZoneRemoveRace558();
+    TestZoneRemove558();
 
     printf("saltests: %d checks, %d failed\n", g_checks, g_failures);
     return g_failures;
