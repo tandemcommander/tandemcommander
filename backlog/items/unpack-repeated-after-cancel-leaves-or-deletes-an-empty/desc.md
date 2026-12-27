@@ -1,7 +1,7 @@
 ---
 title: The same unpack repeated after Cancel can leave or delete an empty folder
 type: bug
-status: new
+status: open
 severity: 3
 area: archives
 source: review:558
@@ -46,3 +46,5 @@ Hand the first list (the `CSalZoneRemover` objects) over to the second unpack in
 ## Log
 
 - 2026-12-27 — created (source review:558)
+- 2026-12-27 — moved to Next position 1
+- 2026-12-27 — moved to the top of Next: a fault brought by the batch is repaired in the batch (maintainer 2026-12-26); findings of the verification of 558 are added first
