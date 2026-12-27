@@ -234,13 +234,16 @@ static BOOL TreeIsLinkFolder(CFilesWindow* w, const CFileData* d)
     }
     if (TreeFullPath(w->GetPath(), d->Name, d->NameLen, path, path.Size()))
     {
+        CReadingServer asking(path); // feature 559
         WIN32_FIND_DATAW fd;
         HANDLE find = SalFindFirstFile(path, &fd);
         if (find != INVALID_HANDLE_VALUE)
         {
-            HANDLES(FindClose(find));
+            SalFindClose(find);
             link = TreeReparseIsLink(fd.dwFileAttributes, fd.dwReserved0);
         }
+        else if (CSalAnswering::IsGivenUp())
+            return link; // not remembered
     }
     st->LinkKinds[key] = link;
     return link;
@@ -717,6 +720,8 @@ static BOOL TreeReadByUser = FALSE;    // the user started the read (an expansio
 class CTreeReadWait
 {
     BOOL Own;
+    std::string Root;                   // feature 559: a server that stops answering: Esc ends the
+    std::optional<CSalAnswering> Scope; // reading, every further call of it fails at once
 
 public:
     // 'byUser': an expansion the user asked for (review 12: Esc stops it at any time, FR-013), not
@@ -748,10 +753,21 @@ public:
                 TreeReadOwnWindow = TRUE;
             }
             GetAsyncKeyState(VK_ESCAPE); // an Esc pressed before (a quick search ended) does not count
+            Root = root;
+            CReadingServer::Open(Scope, root);
         }
     }
     ~CTreeReadWait()
     {
+        if (Scope.has_value())
+        {
+            if (CSalAnswering::IsGivenUp())
+            {
+                TreeReadCancelled = TRUE;
+                CReadingServer::SetGivenUp(Root.c_str());
+            }
+            Scope.reset();
+        }
         if (--TreeReadWaitDepth == 0 && Own)
             DestroySafeWaitWindow();
     }
@@ -763,6 +779,8 @@ public:
     {
         if (TreeReadWaitDepth == 0)
             return FALSE;
+        if (CSalAnswering::IsGivenUp())
+            TreeReadCancelled = TRUE;
 #ifdef _DEBUG
         if (!TreeReadCancelled && TreeProbeStopReads > 0)
         {
@@ -781,7 +799,7 @@ public:
         return TreeReadCancelled;
     }
     // the last read was stopped by the user (until the next read starts, or Reset)
-    static BOOL Stopped() { return TreeReadCancelled; }
+    static BOOL Stopped() { return TreeReadCancelled || CSalAnswering::IsGivenUp(); }
     static void ResetStopped() { TreeReadCancelled = FALSE; }
 };
 
@@ -1093,7 +1111,7 @@ static BOOL TreeReadFolderItems(CFilesWindow* w, const char* rel, int relLen, CI
     if (ok && probeBreakErr != NO_ERROR)
         endErr = probeBreakErr; // probe seam 15: as a FindNextFile that failed
 #endif
-    HANDLES(FindClose(search));
+    SalFindClose(search);
     if (ok && endErr != NO_ERROR && endErr != ERROR_NO_MORE_FILES)
     {
         *err = endErr; // review 7: the listing broke off (a share dropped) - not the whole folder
@@ -1880,10 +1898,8 @@ void CFilesWindow::TreeProbeContinue()
     TreeProbeFolders(TRUE, FALSE);
 }
 
-void CFilesWindow::TreeReadExpanded(BOOL* stopped)
+void CFilesWindow::TreeReadExpanded(BOOL givenUp)
 {
-    if (stopped != NULL)
-        *stopped = FALSE;
     if (!IsTreeActive())
         return;
     BOOL userStopped = FALSE;
@@ -1912,6 +1928,8 @@ void CFilesWindow::TreeReadExpanded(BOOL* stopped)
     for (auto r = st->Retry.begin(); r != st->Retry.end(); ++r)
         st->Expanded.emplace(r->first, r->second); // review 13: read again
     st->Retry.clear();
+    if (givenUp) // feature 559: the server does not answer, the next refresh reads them
+        st->Retry.swap(st->Expanded);
     if (st->Expanded.empty())
     {
         TreeProbePrune(this, st);      // review 30: answers of rows gone
@@ -2022,10 +2040,9 @@ void CFilesWindow::TreeReadExpanded(BOOL* stopped)
         if (CTreeReadWait::Cancelled())
         {
             PostMessage(HWindow, WM_USER_TREE_DROPKEYS, 0, 0); // the Esc that stopped it does nothing else
+            // the user's own stop: the rest stays collapsed (a folder stopped inside was dropped above -
+            // nothing of it is shown)
             userStopped = TRUE;
-            if (stopped != NULL)
-                *stopped = TRUE; // the user's own stop: the rest stays collapsed (a folder stopped
-                                 // inside was dropped above - nothing of it is shown)
             for (size_t k = t + 1; k < todo.size(); k++)
                 st->Expanded.erase(todo[k].second);
             break;
@@ -2810,6 +2827,7 @@ void CFilesWindow::TreeSelectStored(CNames& names, BOOL clearOthers)
         }
     }
     std::unordered_map<std::string, BOOL> folderCI; // a row's folder -> known not case-sensitive (read once)
+    CReadingServer asking(GetPath());               // feature 559
     for (int i = 0; i < total; i++)
     {
         BOOL isDir = i < Dirs->Count;
@@ -3179,6 +3197,7 @@ static BOOL TreeSameRootFolder(const char* a, const char* b)
     std::string rel;
     if (!SalTreeRelOfPath(a, b, &rel) || !rel.empty())
         return FALSE;
+    CReadingServer asking(a); // feature 559
     CSalFileIdentity x, y;
     BOOL readA = SalGetFileIdentity(a, FALSE, &x), readB = SalGetFileIdentity(b, FALSE, &y);
     int m = readA && readB ? SalFileIdMatch(x, y) : simUnknown;
@@ -3472,6 +3491,7 @@ BOOL CFilesWindow::TreeGoUp()
         // the same folder unless the parent says it tells names apart by case
         std::string oldKey(oldName);
         // (review 20: a parent that cannot say - a share - decides by identity, the twin d is kept)
+        CReadingServer asking(parentPath); // feature 559
         int parentCase = SalDirCaseSensitivity(parentPath);
         std::string parentDir(parentPath);
         if (!parentDir.empty() && parentDir.back() != '\\')
@@ -3685,6 +3705,7 @@ BOOL CFilesWindow::TreeRevealMissing(HWND parent, const char* path, BOOL showErr
         return FALSE;
     if (TreePathThroughTwin(GetPath(), path))
         return FALSE; // review 9: below the root's twin - the classic change finds its folder there
+    CReadingServer asking(GetPath()); // feature 559
     DWORD rootAttrs = SalGetFileAttributes(GetPath());
     if (rootAttrs == INVALID_FILE_ATTRIBUTES || !(rootAttrs & FILE_ATTRIBUTE_DIRECTORY))
         return FALSE; // the root itself is gone: the classic change finds an existing folder (review 7)
@@ -3704,7 +3725,7 @@ BOOL CFilesWindow::TreeRevealMissing(HWND parent, const char* path, BOOL showErr
         HANDLE find = SalFindFirstFile(pattern.c_str(), &fd);
         if (find != INVALID_HANDLE_VALUE)
         {
-            HANDLES(FindClose(find));
+            SalFindClose(find);
             return FALSE; // it can be listed (hidden, filtered...): the caller changes the path as always
         }
         err = GetLastError();
@@ -3729,7 +3750,7 @@ BOOL CFilesWindow::TreeRevealMissing(HWND parent, const char* path, BOOL showErr
             HANDLE find = SalFindFirstFile(pattern.c_str(), &fd);
             if (find != INVALID_HANDLE_VALUE)
             {
-                HANDLES(FindClose(find));
+                SalFindClose(find);
                 return FALSE;
             }
         }
@@ -3779,6 +3800,8 @@ BOOL CFilesWindow::TreeRevealMissing(HWND parent, const char* path, BOOL showErr
             PostMessage(HWindow, WM_USER_REFRESH_DIR, 0, t);
         }
     }
+    if (asking.End())
+        return TRUE; // the user has given up: no box, as above
     if (showError && !UnattendedClose)
     {
         CSalHeapString errBuf; // feature 525: names the whole path

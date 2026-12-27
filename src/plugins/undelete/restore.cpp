@@ -504,12 +504,8 @@ static BOOL RestoreFileAt(const char* srcpath, char* dstpath)
         if (dstpathW != NULL)
             SetFileAttributesW(dstpathW, attr | FILE_ATTRIBUTE_ENCRYPTED);
     }
-    // on cancel remove incomplete file
-    else if (Progress->GetWantCancel())
-    {
-        if (dstpathW != NULL)
-            DeleteFileW(dstpathW);
-    }
+    else if (dstpathW != NULL) // the file is not whole: made (or emptied, as the user agreed) by SafeFileCreate above. Feature 559: also after
+        DeleteFileW(dstpathW); // an error, not only after Cancel in the window with the progress
     free(dstpathW);
 
     return ret;

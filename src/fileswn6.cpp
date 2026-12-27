@@ -181,7 +181,10 @@ BOOL SalDirIsCaseSensitive(const char* dir)
 // matches names without case only where that is safe takes -1 as case-sensitive
 int SalDirCaseSensitivity(const char* dir)
 {
-    int r = SalDirCaseQuery(dir);
+    int r;
+    if (CSalAnswering::Path<int>(-1, &r, dir, SalDirCaseSensitivity)) // feature 559
+        return r;
+    r = SalDirCaseQuery(dir);
     if (r >= 0)
         return r;
     // review 16: FAT and exFAT (USB sticks) do not answer the query, and they never tell names apart

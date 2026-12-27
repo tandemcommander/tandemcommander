@@ -6667,6 +6667,8 @@ BOOL DoMoveFile(COperation* op, HWND hProgressDlg, void* buffer,
                         }
                     }
 
+                    if (*dlgData.CancelWorker) // feature 559: the calls above can wait for a server, Cancel then leaves the target
+                        return FALSE;
                     ClearReadOnlyAttr(op->TargetName, attr); // make sure it can be deleted ...
                     while (1)
                     {

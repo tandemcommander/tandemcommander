@@ -546,8 +546,10 @@ public:
     CReadingServer(const char* path);
     ~CReadingServer() { End(); }
     BOOL End();                                // TRUE = the user has given up
-    static BOOL JustGivenUp(const char* path); // the user has given up its server less than a second ago: what follows at once is not asked about again
+    static BOOL JustGivenUp(const char* path); // the user has given up its server a moment ago: what follows is not asked about again
     static void SetGivenUp(const char* path);
+    // the same without its window, for who shows one: FALSE = nothing to wait for (not a server, not the main thread, or the caller has a scope)
+    static BOOL Open(std::optional<CSalAnswering>& scope, const char* path);
 
 private:
     CSalPathBuf Path;
@@ -1785,7 +1787,8 @@ public:
     BOOL TreeMayExpand(int item);           // a folder that can be expanded (not "..", not known empty)
     int TreeParentItem(int item);           // the item's folder row (-1 = the root)
     int TreeDepthOf(int item);
-    void TreeReadExpanded(BOOL* stopped);   // ReadDirectory: lists every expanded folder
+    // ReadDirectory: lists every expanded folder; 'givenUp' = the server does not answer, none now (feature 559)
+    void TreeReadExpanded(BOOL givenUp);
     void TreeProbeFolders(BOOL shownFirst, BOOL inListing, int focusItem = -1); // looks into collapsed folders: none shown = no expander
     void TreeProbeContinue();                                                   // IDT_TREEPROBE: the next slice of TreeProbeFolders
     void TreeProbeLater(UINT ms);                                               // the next slice by the timer IDT_TREEPROBE (after input)

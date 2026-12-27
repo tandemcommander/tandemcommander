@@ -249,30 +249,46 @@ static void CreateReadingWindow(const char* path)
     CreateSafeWaitWindow(buf, NULL, 2000, TRUE, MainWindow->HWindow);
 }
 
-// what was given up last: the steps that follow at once are not asked about again (main thread only)
+// what was given up last: the steps that follow are not asked about again (main thread only) - those of the same message, however late they come
+// (a refresh begins its watch at its end), and everything for a second
 static CSalPathBuf ServerGivenUp;
 static ULONGLONG ServerGivenUpTime = 0;
+static LONG ServerGivenUpMessage = 0; // GetMessageTime()
 
 CReadingServer::CReadingServer(const char* path)
 {
-    if (CSalAnswering::Get() != NULL || GetCurrentThreadId() != MainThreadID || !IsPathOnServer(path) || !Path.Set(path))
+    if (!Path.Set(path) || !Open(Scope, path))
         return;
     GetAsyncKeyState(VK_ESCAPE); // forget what was pressed before
     CreateReadingWindow(path);
-    Scope.emplace(CPanelListing::Wait, (void*)NULL, PackAnswerThread);
+}
+
+BOOL CReadingServer::Open(std::optional<CSalAnswering>& scope, const char* path)
+{
+    if (CSalAnswering::Get() != NULL || GetCurrentThreadId() != MainThreadID || !IsPathOnServer(path))
+        return FALSE;
+    scope.emplace(CPanelListing::Wait, (void*)NULL, PackAnswerThread);
     if (JustGivenUp(path) && CSalAnswering::Get() != NULL)
         CSalAnswering::Get()->GiveUp();
+    return TRUE;
 }
 
 BOOL CReadingServer::JustGivenUp(const char* path)
 {
-    return !ServerGivenUp.IsEmpty() && GetTickCount64() - ServerGivenUpTime < 1000 && HasTheSameRootPath(path, ServerGivenUp.Get());
+    if (ServerGivenUp.IsEmpty() || GetTickCount64() - ServerGivenUpTime >= 1000 && GetMessageTime() != ServerGivenUpMessage ||
+        !HasTheSameRootPath(path, ServerGivenUp.Get()))
+        return FALSE;
+    ServerGivenUpMessage = GetMessageTime(); // what is refused is refused to its end
+    return TRUE;
 }
 
 void CReadingServer::SetGivenUp(const char* path)
 {
     if (!JustGivenUp(path) && ServerGivenUp.Set(path))
+    {
         ServerGivenUpTime = GetTickCount64();
+        ServerGivenUpMessage = GetMessageTime();
+    }
 }
 
 BOOL CReadingServer::End()
@@ -609,7 +625,7 @@ BOOL CFilesWindow::ReadDirectory(HWND parent, BOOL isRefresh)
                 UpdateWindow(HWindow);
 
                 BOOL showErr = TRUE;
-                if (err == ERROR_INVALID_PARAMETER || err == ERROR_NOT_READY)
+                if (!listing.GivenUp && (err == ERROR_INVALID_PARAMETER || err == ERROR_NOT_READY))
                 {
                     DWORD attrs = SalGetFileAttributes(GetPath());
                     if (attrs != INVALID_FILE_ATTRIBUTES &&
@@ -1265,7 +1281,7 @@ BOOL CFilesWindow::ReadDirectory(HWND parent, BOOL isRefresh)
 
         // feature 454: the tree's expanded folders join the listing (breadth-first, FR-016)
         if (IsTreeActive())
-            TreeReadExpanded(NULL);
+            TreeReadExpanded(listing.GivenUp);
 
         if (Files->Count + Dirs->Count == 0)
             StatusLine->SetText(LoadStrU8(IDS_NOFILESFOUND)); // u8: drawn by the information line

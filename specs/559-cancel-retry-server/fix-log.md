@@ -148,11 +148,28 @@ drive in `SetPath` and `ReadDirectory` (`CReadingServer`); `FindClose`. The last
 | N3 a server given up without a question prolonged the second | 2 | it does not any more |
 | N4 the window "Reading directory" had no *Close* when the first window of that kind had none | 2 | each window has its own |
 
-## Open (2026-12-27 19:55)
+**Review 3** (independent, reading only, on `55f0fe618`): 1 MUST; the watch thread, the listing, `SetPath` and Undelete after *Retry* found right.
 
-- Parts 1 and 2: repaired, their checks passed, reviewed twice without a MUST left (M1 of review 1 is repaired and has its check).
-- Part 3: repaired; all rows of the target, the copy and the panel pass. Missing: row Q on the Release build of the last code, review 3 (runs), and the whole set of
-  checks once on the final code. Only then the item is closed.
+| Finding | Severity | What was done |
+|---|---|---|
+| 1 MUST the Tree view (Alt+1) read the silent server directly: the expanded folders at every refresh, a folder being opened, the reveal of a path | 6 | `CTreeReadWait` holds the scope (`CReadingServer::Open`), the other questions of the tree ask through `CReadingServer`; after *Cancel* nothing more is asked. When the panel's own folder was given up, the expanded folders are not read and stay remembered for the next refresh; when *Cancel* comes while they are read, they are closed, as Esc does since 454 (review 14 there). Row TREE |
+| 2 no saltests check of `CPanelListing` / `CWatchThread` | 3 | recorded: they need the program; the rows PANEL, TREE and WATCH drive them, and `answer559_tests.inc` checks the scope under them |
+| 3 a move that overwrites: *Cancel* during the questions about the target was seen only after the target had been deleted | 4 | asked right before `SalDeleteFile` (`worker.cpp`) |
+| 4 a list that is not whole after *Cancel* has no sign | 3 | recorded, not changed |
+| 5 Undelete, *Restore Encrypted Files*: *Cancel* in the message of a write error left the incomplete file | 3 | every file that was not finished is removed (it was made, or emptied with the user's consent, by the restore itself) |
+| 6 within the second after *Cancel* the other panel on the same root is refused too and goes to another folder | 2-3 | recorded: under one second, not prolonged; else the user would have to cancel once more at once |
+| 7 *Cancel* counts for a root: a mapped drive and the share under it, or two shares of one server, are cancelled one by one | 2 | recorded: whether two roots are one server cannot be told without asking it |
+| 8 `ERROR_NOT_READY` after *Cancel* asked for the attributes once more | 2 | not after *Cancel* |
+| 9 the watch thread could sleep over a question | 1 | it looks again before it waits |
+| 10 `ChangeDirectory` asks while it holds the data of the snooper | 1 | recorded: the snooper waits meanwhile, nothing else does |
+
+**Found by the new row TREE** (severity 4, repaired): in 2 of 27 rows on the Release build the user had to press *Close* twice: the server was given up while the panel
+began its watch, and more than a second later, at the end of the same refresh, the tree asked for its own watch (`SnoopTreeWatch`). A server that was given up is now not
+asked again to the end of the same step, however long that takes (`JustGivenUp`, the time of the message being handled), besides the second for what follows. The rows
+count the windows that had to be closed: at most one.
+
+**Row Q** failed only by its own condition: it wanted an exit code of the closed program during the silence. Windows keeps the process, as running (259), until its call to
+the server ends. What the user meets is right and is what the row asks now: the window is gone, the program starts again, the old process ends when the server is back.
 
 ## Notes
 

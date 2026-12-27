@@ -13,13 +13,15 @@
                       within 5 s of Cancel, a local unpack works during the silence, and no PACK* folder is left 30 s after the server is back.
                       -P: the other panel shows the target; it is read again after the unpack, which is a wait of its own with its own Cancel: free within 10 s
       B-<r>-<w>       the same silence for 5 s and nobody cancels: all files are there and marked, no message
-      Q-<r>           Cancel during the silence and the program is closed: its window is gone within 5 s, the process has ended for everybody (it has an exit
-                      code) and the program can be started again, all during the silence; Windows removes the rest of the process when the call ends
+      Q-<r>           Cancel during the silence and the program is closed: its window is gone within 5 s and the program can be started again, all during the
+                      silence; Windows keeps the old process (exit code 259) until its call to the server ends: it must be gone when the server is back
       COPY-<w>        the panel copies the files to the server, <w> = ok, run: "gap" as above for 6 s, then Cancel; whether the main window can be used
                       during the silence and when the window of the copy is gone
       PANEL           the panel shows a folder of the server and is read again during the silence. The main window does not answer then (the panel is not whole);
-                      PASS = the window "Reading directory" with its Close button is there and the program is free within 10 s of a click on it, twice in a
+                      PASS = the window "Reading directory" with its Close button is there and the program is free within 10 s of one click on it, twice in a
                       row; -back: the server answers again after 5 s and nobody cancels: read within 5 s. (Esc is not driven: no keyboard there)
+      TREE            the same in the Tree view with five expanded folders: -1, -2 = read again during the silence and its Close button, -open = a folder is
+                      opened by the Right key during the silence, -back = nobody cancels and all is there again. "rows" (Debug build only) = of the panel
       WATCH           a panel shows a folder of the server that answers: a new file there makes it read again, and nothing is read while nothing happens
       LIFE            the program ends by itself, no crash report
 #>
@@ -30,6 +32,7 @@ param(
     [int]$Files = 1500,
     [int]$Silence = 20,
     [int]$Port = 44559,
+    [int]$Rounds = 1, # of the rows TREE
     [string]$Stacks = '',
     [string]$Cdb = 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\cdb.exe',
     [string]$SevenZip = 'C:\Program Files\7-Zip\7z.exe'
@@ -45,7 +48,7 @@ $from = $t557.IndexOf('$Root = $TempRoot'); $to = $t557.IndexOf('$backup = Join-
 . ([scriptblock]::Create($t557.Substring($from, $to - $from).Replace("'\tc557p'", "'\tc559\f'")))
 function Want([string]$n) { return (-not $Only) -or (@($Only | Where-Object { $n -like ($_ + '*') }).Count -gt 0) }
 $Share = '\\127.0.0.1\' + $Root.Substring(0, 1) + '$'; $NetRoot = $Share + $Root.Substring(2)
-$O = "$Root\o"; $NO = "$NetRoot\o"; $Flag = "$Root\freeze.flag"
+$env:TC_PROBE_TREE_DUMP = "$Root\tree.txt"; $O = "$Root\o"; $NO = "$NetRoot\o"; $Flag = "$Root\freeze.flag"
 
 function Add-Unpackers559 {
     $k = $RKey + '\Packers & Unpackers\Custom Unpackers'; if (-not (Test-Path $k)) { throw 'no list of unpackers in the registry' }
@@ -70,6 +73,7 @@ public static class W559
 {
     [StructLayout(LayoutKind.Sequential)] public struct R { public int l, t, r, b; }
     [StructLayout(LayoutKind.Sequential)] public struct P { public int x, y; }
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern uint RegisterWindowMessageW(string s);
     [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out R r);
     [StructLayout(LayoutKind.Sequential)] struct M { public IntPtr h; public uint m; public IntPtr w, l; public uint t; public P p; }
     [DllImport("user32.dll")] static extern bool PeekMessageW(out M m, IntPtr h, uint a, uint b, uint f);
@@ -134,21 +138,28 @@ function Open-ByCmd([int]$Id, [int]$C, [double]$Seconds = 10) {
 }
 # until nothing but the main window is there and it answers, for 1.5 s (a window that says what is waited for comes after 1 s); presses Cancel, or the first button of a message
 function Free-Program([int]$s) {
-    $w = [Diagnostics.Stopwatch]::StartNew(); $quiet = $null; $said = @()
+    $w = [Diagnostics.Stopwatch]::StartNew(); $quiet = $null; $said = @(); $script:Waits = 0; $wins = @{}
     while ($w.Elapsed.TotalSeconds -lt $s) {
         $e = Extra
         if (-not $e.Count -and [P557]::MonNow() -lt 100) { if ($null -eq $quiet) { $quiet = $w.ElapsedMilliseconds } elseif ($w.ElapsedMilliseconds - $quiet -gt 1500) { $script:Said = $said -join ' || '; return $quiet } }
         else {
             $quiet = $null
             foreach ($h in $e) {
-                $b = Buttons $h; if (-not $b.Count) { $t = [Drv098f]::Txt($h); if ($t) { $script:Shown[$t] = 1; [void][W559]::Close($h); $script:Closed++; Start-Sleep -Milliseconds 200 }; continue }
+                $b = Buttons $h; if (-not $b.Count) { $t = [Drv098f]::Txt($h); if ($t) { $script:Shown[$t] = 1; if (-not $wins.ContainsKey($h)) { $wins[$h] = 1; $script:Waits++; if ($script:Waits -gt 1) { Stack "WAIT $($script:Waits)" } }; [void][W559]::Close($h); $script:Closed++; Start-Sleep -Milliseconds 200 }; continue }
                 if ($b.Count -eq 1 -and @([Drv098f]::Kids($h) | Where-Object { [Drv098f]::GetDlgCtrlID($_) -eq 2477 }).Count) { $said += (FullText $h) }
                 $c = @($b | Where-Object { [Drv098f]::GetDlgCtrlID($_) -eq 2 })[0]; if (-not $c) { $c = $b[0] }; if ([Drv098f]::IsWindowEnabled($c)) { Click $c }
             }
         }
         Start-Sleep -Milliseconds 40
     }
-    $script:Said = $said -join ' || '; return -1
+    Stack 'NOT FREE'; $script:Said = $said -join ' || '; return -1
+}
+# rows of the left panel in the Tree view (the dump of feature 454; -1 = not a Debug build)
+function Tree-Rows {
+    $f = $env:TC_PROBE_TREE_DUMP; if ([IO.File]::Exists($f)) { [IO.File]::Delete($f) }
+    [void][Drv098f]::PostMessageW([Drv098f]::GetParent((Get-LeftList $id)), [W559]::RegisterWindowMessageW('TandemCommander.TreeProbe454'), [IntPtr]10, [IntPtr]::Zero)
+    for ($i = 0; $i -lt 40; $i++) { Start-Sleep -Milliseconds 50; if ([IO.File]::Exists($f)) { Start-Sleep -Milliseconds 100; return @([IO.File]::ReadAllLines($f) | Where-Object { $_.StartsWith("R`t") }).Count } }
+    return -1
 }
 function Try-Row2([string]$c, [scriptblock]$b) { try { Try-Row $c $b } finally { Thaw } }
 function Start-Row([string]$c, [string]$r, [string]$w) {
@@ -222,9 +233,9 @@ try {
                 Start-Sleep -Milliseconds 50; if (-not (Test-Alive $id) -or -not (Extra).Count -and -not [Drv098f]::IsWindow($win)) { $gone = $sw.ElapsedMilliseconds; break }
                 $h = @(Extra | Where-Object { (FullText $_) -match 'monitored handles|memory leaks' })[0]; if ($h) { $dbg = $true; $n7 = @(Buttons $h | Where-Object { @(7, 2, 1) -contains [Drv098f]::GetDlgCtrlID($_) })[0]; if ($n7) { Click $n7 } }
             }
-            $code = [W559]::ExitCode($old); $froze = [IO.File]::Exists($Flag); $s2 = $false; $script:id = Start-Tc $StartDir; $s2 = (Get-Main $script:id) -ne [IntPtr]::Zero; $s2ms = $sw.ElapsedMilliseconds; $left = Test-Alive $old
+            $froze = [IO.File]::Exists($Flag); $s2 = $false; $script:id = Start-Tc $StartDir; $s2 = (Get-Main $script:id) -ne [IntPtr]::Zero; $s2ms = $sw.ElapsedMilliseconds; $left = Test-Alive $old; $code = [W559]::ExitCode($old)
             Thaw; $w2 = [Diagnostics.Stopwatch]::StartNew(); while ((Test-Alive $old) -and $w2.Elapsed.TotalSeconds -lt 30) { Start-Sleep -Milliseconds 50 }; $end = -not (Test-Alive $old)
-            Row $c 'RUN' (V ($free -ge 0 -and $gone -ge 0 -and $gone -le 5000 -and $froze -and $code -ne 259 -and $s2 -and $end)) "free $free ms after Cancel; closed during the silence (silence still on $froze): the window is gone after $gone ms, exit code $code; another copy of the program is there after $s2ms ms $s2; what Windows keeps of the old process until its call ends: $left, gone $($w2.ElapsedMilliseconds) ms after the server is back $end; box of the Debug build $dbg"
+            Row $c 'RUN' (V ($free -ge 0 -and $gone -ge 0 -and $gone -le 5000 -and $froze -and $s2 -and $end)) "free $free ms after Cancel; closed during the silence (silence still on $froze): the window is gone after $gone ms, exit code $code; another copy of the program is there after $s2ms ms $s2; what Windows keeps of the old process until its call ends: $left, gone $($w2.ElapsedMilliseconds) ms after the server is back $end; box of the Debug build $dbg"
             if (-not $end) { Stop-Process -Id $old -Force }; Drop $P
         }
     }
@@ -247,13 +258,33 @@ try {
             [P557]::MonStart((Get-Main $id)); $script:Shown = @{}; $script:Closed = 0
             Freeze; Post-Cmd (Get-Main $id) 740; Start-Sleep -Milliseconds 6000; Stack "PANEL $n"; $texts = @(Extra | ForEach-Object { [Drv098f]::Txt($_) } | Where-Object { $_ })
             $free = Free-Program ([Math]::Max(3, $Silence - 9)); $g = [P557]::MonNow(); Thaw; $g = [Math]::Max($g, [P557]::MonStop()); $late = $(if ($free -lt 0) { Free-Program 60 } else { 0 }); $m = $script:Said
-            Row "PANEL-$n" 'RUN' (V (($texts.Count -or $g -le 1000) -and $free -ge 0 -and $free -le 10000)) "the main window did not answer for $g ms; after 6 s shown '$($texts -join ' / ')'; free $free ms after its Close button was pressed ($($script:Closed) times; $([W559]::Last)); free then after $late ms; messages: $(Say $m)"
+            Row "PANEL-$n" 'RUN' (V (($texts.Count -or $g -le 1000) -and $free -ge 0 -and $free -le 10000 -and $script:Waits -le 1)) "the main window did not answer for $g ms; after 6 s shown '$($texts -join ' / ')'; free $free ms after its Close button was pressed ($($script:Closed) times, $($script:Waits) windows; $([W559]::Last)); free then after $late ms; messages: $(Say $m)"
             Start-Sleep -Milliseconds 1500; [void](Do-ChangeDir $id "$NO\PANEL")
         }
         [P557]::MonStart((Get-Main $id)); $script:Shown = @{}; Freeze; Post-Cmd (Get-Main $id) 740; Start-Sleep -Milliseconds 5000; Thaw; $w = [Diagnostics.Stopwatch]::StartNew()
         while ([P557]::MonNow() -gt 100 -and $w.Elapsed.TotalSeconds -lt 60) { Start-Sleep -Milliseconds 20 }; $e = $w.ElapsedMilliseconds; $g = [P557]::MonStop(); Start-Sleep -Milliseconds 700; $x = @(Extra).Count
         Row 'PANEL-back' 'RUN' (V ($e -le 5000 -and -not $x)) "the server is back after 5 s, nobody cancels: read $e ms later, the main window did not answer for $g ms; windows left $x"
         [void](Do-ChangeDir $id $StartDir); Drop $P
+    }
+    Try-Row2 'TREE' {
+        $script:P = "$O\TREE"; NewDir $P; foreach ($d in 0..5) { NewDir "$P\e$d"; for ($i = 0; $i -lt 30; $i++) { WriteFile "$P\e$d\p$i.txt" 'x' } }
+        [void](Do-ChangeDir $id "$NO\TREE"); Post-Cmd (Get-Main $id) 2970; Start-Sleep -Milliseconds 1500; $l = Get-LeftList $id
+        function Open-Tree { Key $id 0x24; foreach ($d in 0..4) { Key $id 0x28 }; foreach ($d in 0..4) { Key $id 0x27; Key $id 0x26 }; Start-Sleep -Milliseconds 700 }
+        Open-Tree; $all = Tree-Rows
+        foreach ($n in @('1', '2', 'open') * $Rounds) {
+            if ($n -eq 'open') { Key $id 0x23 } # the last row: the folder e5, closed
+            [P557]::MonStart((Get-Main $id)); $script:Shown = @{}; $script:Closed = 0; Freeze
+            if ($n -eq 'open') { [void][Drv098f]::PostMessageW($l, 0x0100, [IntPtr]0x27, [IntPtr]1) } else { Post-Cmd (Get-Main $id) 740 }
+            Start-Sleep -Milliseconds 6000; Stack "TREE $n"; $texts = @(Extra | ForEach-Object { [Drv098f]::Txt($_) } | Where-Object { $_ })
+            $free = Free-Program ([Math]::Max(3, $Silence - 9)); $g = [P557]::MonNow(); Thaw; $g = [Math]::Max($g, [P557]::MonStop()); $late = $(if ($free -lt 0) { Free-Program 60 } else { 0 }); $m = $script:Said; $r1 = Tree-Rows
+            Start-Sleep -Milliseconds 1500; [void](Do-ChangeDir $id "$NO\TREE"); Start-Sleep -Milliseconds 1500; Post-Cmd (Get-Main $id) 740; Start-Sleep -Milliseconds 1500; $r2 = Tree-Rows
+            Row "TREE-$n" 'RUN' (V (($texts.Count -or $g -le 1000) -and $free -ge 0 -and $free -le 10000 -and $script:Waits -le 1)) "the main window did not answer for $g ms; after 6 s shown '$($texts -join ' / ')'; free $free ms after its Close button was pressed ($($script:Closed) times, $($script:Waits) windows); free then after $late ms; rows: $all at first, $r1 after Cancel, $r2 read again; messages: $(Say $m)"
+            Open-Tree
+        }
+        $r0 = Tree-Rows; [P557]::MonStart((Get-Main $id)); $script:Shown = @{}; Freeze; Post-Cmd (Get-Main $id) 740; Start-Sleep -Milliseconds 5000; Thaw; $w = [Diagnostics.Stopwatch]::StartNew()
+        while ([P557]::MonNow() -gt 100 -and $w.Elapsed.TotalSeconds -lt 60) { Start-Sleep -Milliseconds 20 }; $e = $w.ElapsedMilliseconds; $g = [P557]::MonStop(); Start-Sleep -Milliseconds 700; $x = @(Extra).Count; $r1 = Tree-Rows
+        Row 'TREE-back' 'RUN' (V ($e -le 5000 -and -not $x -and $r0 -eq $r1)) "the server is back after 5 s, nobody cancels: read $e ms later, the main window did not answer for $g ms; windows left $x; rows $r0 before, $r1 after"
+        [void](Do-ChangeDir $id $StartDir); Post-Cmd (Get-Main $id) 2972; Start-Sleep -Milliseconds 500; Drop $P
     }
     Try-Row2 'WATCH' {
         $script:P = "$O\WATCH"; NewDir $P; for ($i = 0; $i -lt 50; $i++) { WriteFile "$P\p$i.txt" 'x' }; $r = @()

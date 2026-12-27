@@ -152,13 +152,16 @@ private:
     static void Body(void* param)
     {
         CWatchThread* me = (CWatchThread*)param;
+        bool wait = true;
         while (true)
         {
-            WaitForSingleObject(me->Go, INFINITE);
+            if (wait)
+                WaitForSingleObject(me->Go, INFINITE);
             AcquireSRWLockExclusive(&Lock);
             std::shared_ptr<CAsk> ask = me->Ask;
             const bool end = me->End;
             ReleaseSRWLockExclusive(&Lock);
+            wait = ask == NULL; // after a call it looks once more
             if (ask == NULL)
             {
                 if (end)
