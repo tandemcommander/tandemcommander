@@ -390,15 +390,24 @@ static void TestZoneNewFolders558(bool net)
         t.Folder(name);
     CHECK(t.Put(L"\\new\\a\\c\\f.txt") && t.Put(L"\\mine\\m.txt"));
     Cmd558(L"mklink /J \"" + t.Plain + L"\\new\\d\\junc\" \"" + t.Plain + L"\\mine\"");
+    auto removeEmpty = [&](CSalZoneProgress& p, const WCHAR* later = NULL)
+    {
+        CSalZoneRemover remover(p, true);
+        remover.List(t.Dir + L"\\new\\", {t.Dir + L"\\new\\PACK1.tmp\\"});
+        if (later != NULL)
+            t.Folder(later);
+        remover.Remove();
+    };
     CSalZoneProgress cancelled;
     cancelled.Cancel();
-    SalZoneRemoveFolder(cancelled, t.Dir + L"\\new\\", true);
+    removeEmpty(cancelled);
     CHECK(t.Is(L"\\new\\a\\b") && t.Is(L"\\new\\d\\junc"));
     CSalZoneProgress p;
-    SalZoneRemoveFolder(p, t.Dir + L"\\new\\", true);
-    CHECK(t.Is(L"\\new\\a\\c\\f.txt") && !t.Is(L"\\new\\a\\b") && !t.Is(L"\\new\\d"));
-    CHECK(DeleteFileW((t.Dir + L"\\new\\a\\c\\f.txt").c_str()));
-    SalZoneRemoveFolder(p, t.Dir + L"\\new\\", true);
+    t.Folder(L"\\new\\PACK1.tmp");
+    removeEmpty(p, L"\\new\\d\\user"); // made by the user after the list
+    CHECK(t.Is(L"\\new\\a\\c\\f.txt") && !t.Is(L"\\new\\a\\b") && !t.Is(L"\\new\\d\\junc") && t.Is(L"\\new\\d\\user") && t.Is(L"\\new\\PACK1.tmp"));
+    CHECK(DeleteFileW((t.Dir + L"\\new\\a\\c\\f.txt").c_str()) && RemoveDirectoryW((t.Dir + L"\\new\\PACK1.tmp").c_str()));
+    removeEmpty(p);
     CHECK(!t.Is(L"\\new") && t.Is(L"\\mine\\m.txt") && t.Is(L"\\mine\\empty"));
 }
 
@@ -733,6 +742,7 @@ static void TestZoneRuns558()
     TestZoneNewFolders558(true);
     TestZoneHeld558(false);
     TestZoneHeld558(true);
+    CHECK(SalZoneKnownId(~0ULL) == 0 && SalZoneKnownId(~0ULL - 1) == ~0ULL - 1 && SalZoneKnownId(5) == 5);
     CHECK(SalZonePlainPath(L"\\\\?\\UNC\\s\\h\\x") == L"\\\\s\\h\\x" && SalZonePlainPath(L"\\\\?\\D:\\x") == L"D:\\x");
     CHECK(SalZoneIsBelow(L"\\\\?\\D:\\A\\b", L"\\\\?\\d:\\a\\") && SalZoneIsBelow(L"\\\\?\\D:\\a", L"\\\\?\\d:\\a\\") && !SalZoneIsBelow(L"\\\\?\\D:\\ab", L"\\\\?\\d:\\a\\") && !SalZoneIsBelow(L"\\\\?\\D:\\", L"\\\\?\\d:\\a\\"));
 }

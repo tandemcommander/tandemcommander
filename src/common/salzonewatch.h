@@ -80,7 +80,9 @@ public:
         DWORD volume, own;
         if (Folder == INVALID_HANDLE_VALUE || !VolumeOf(Folder, &volume) || !VolumeOf(Target, &own) || own != volume) // a share that leads to other servers
             return;
-        Buffer.resize((bufferSize != 0 ? bufferSize : network ? SAL_ZONE_WATCH_BUFFER_NET : SAL_ZONE_WATCH_BUFFER) / sizeof(LONGLONG));
+        Buffer.resize((bufferSize != 0 ? bufferSize : network ? SAL_ZONE_WATCH_BUFFER_NET
+                                                              : SAL_ZONE_WATCH_BUFFER) /
+                      sizeof(LONGLONG));
         static volatile LONG count = 0;
         swprintf_s(LastName, L"~tc%08X%08X%X.tmp", GetCurrentProcessId(), GetTickCount(), InterlockedIncrement(&count));
         Io = CreateEventW(NULL, TRUE, FALSE, NULL);

@@ -57,9 +57,9 @@ struct CScope
     DWORD ThreadID;
     char* TargetDir;
     CScope* Prev;
-    SRWLOCK Lock;        // of what follows
-    char* CheckedDir;    // feature 557: this folder below 'TargetDir', with a backslash at its end, is on a disk that holds marks: not asked again
-    int Failed;          // files without the mark
+    SRWLOCK Lock;     // of what follows
+    char* CheckedDir; // feature 557: this folder below 'TargetDir', with a backslash at its end, is on a disk that holds marks: not asked again
+    int Failed;       // files without the mark
     char* FirstFailed;
     DWORD FirstErr;
 };
@@ -264,25 +264,55 @@ struct CMarkRunState
 
 static volatile LONG MarkThreads = 0; // threads that have not ended
 
+typedef std::shared_ptr<void> CSharedHandle;
+
+struct CRemovedTemp // the temporary folder of an unpack
+{
+    std::wstring Folder;   // with a backslash at the end
+    CSharedHandle Removed; // set: it is gone
+};
+
 // the empty folders made for an unpack that failed
 struct CNewFoldersTask
 {
-    std::wstring Dir;
-    HANDLE After; // set: the temporary folder in them is gone; may be NULL
+    std::vector<std::wstring> Dirs;  // with a backslash at the end; none lies in another one
+    std::vector<CRemovedTemp> Temps; // to be waited for: they can be in 'Dirs'
     HANDLE Done;
     CSalZoneProgress Progress;
 
-    CNewFoldersTask() : After(NULL), Done(NOHANDLES(CreateEventW(NULL, TRUE, FALSE, NULL))) {}
+    CNewFoldersTask() : Done(NOHANDLES(CreateEventW(NULL, TRUE, FALSE, NULL))) {}
     ~CNewFoldersTask()
     {
-        for (HANDLE h : {After, Done})
-        {
-            if (h != NULL)
-                NOHANDLES(CloseHandle(h));
-        }
+        if (Done != NULL)
+            NOHANDLES(CloseHandle(Done));
     }
     CNewFoldersTask(const CNewFoldersTask&) = delete;
     CNewFoldersTask& operator=(const CNewFoldersTask&) = delete;
+
+    void Do()
+    {
+        CSalZoneProgress::CThread thread(Progress);
+        std::vector<std::wstring> skip;
+        for (const CRemovedTemp& temp : Temps)
+            skip.push_back(temp.Folder);
+        // what is there now: folders the user makes before the temporary one is gone are not ours
+        std::vector<std::unique_ptr<CSalZoneRemover>> removers;
+        for (const std::wstring& dir : Dirs)
+        {
+            removers.push_back(std::make_unique<CSalZoneRemover>(Progress, true));
+            removers.back()->List(dir, skip);
+        }
+        for (const CRemovedTemp& temp : Temps)
+        {
+            while (!Progress.IsCancelled() && WaitForSingleObject(temp.Removed.get(), 50) == WAIT_TIMEOUT)
+                ;
+        }
+        for (const std::unique_ptr<CSalZoneRemover>& remover : removers)
+        {
+            if (!Progress.IsCancelled())
+                remover->Remove();
+        }
+    }
 };
 
 typedef std::shared_ptr<CNewFoldersTask> CNewFoldersTaskPtr;
@@ -308,13 +338,9 @@ static unsigned MarkThreadBody(void* param)
         return 0;
     }
     CNewFoldersTask& task = *p->NewFolders;
-    while (task.After != NULL && !task.Progress.IsCancelled() && WaitForSingleObject(task.After, 50) == WAIT_TIMEOUT)
-        ;
     try
     {
-        CSalZoneProgress::CThread thread(task.Progress);
-        if (!task.Progress.IsCancelled())
-            SalZoneRemoveFolder(task.Progress, SalZoneWithSlash(task.Dir), true);
+        task.Do();
     }
     catch (const std::bad_alloc&)
     {
@@ -426,7 +452,7 @@ CArchiveMarkRun::~CArchiveMarkRun()
         return;
     HWND parent = Parent != NULL ? Parent : MainWindow->HWindow;
     CSalZoneProgress& progress = State->Run.Progress;
-    State->Order(MARKRUN_END); // after what it has been told to do
+    State->Order(MARKRUN_END);                               // after what it has been told to do
     if (Stopped && ReadAcquire(&State->Run.Unfinished) != 0) // else no file without the mark is left
     {
         CSalHeapString text;
@@ -517,8 +543,14 @@ BOOL CArchiveMarkRun::IsWatching() const { return !State->Run.Target.empty(); }
 
 BOOL CArchiveMarkRun::IsTempUsed() const { return State->Run.UsesTemp; }
 
-static HANDLE LastRemoved = NULL;                     // set: the last temporary folder is gone; of the main thread, as the next one
-static std::vector<CNewFoldersTaskPtr>* NewFolders = NULL; // those that have not ended, perhaps
+// of the main thread, for RemoveNewUnpackFolders and KeepNewUnpackFolders
+struct CNewFoldersState
+{
+    std::vector<CNewFoldersTaskPtr> Tasks; // those that have not ended, perhaps
+    std::vector<std::wstring> Dirs;        // folders of an unpack that failed: taken over by the one that runs now
+    std::vector<CRemovedTemp> Temps;       // of the unpack that runs now, and of those it took the folders from
+};
+static CNewFoldersState* NewFolders = NULL;
 
 BOOL CArchiveMarkRun::RemoveTempFolder(const char* listFile)
 {
@@ -526,35 +558,71 @@ BOOL CArchiveMarkRun::RemoveTempFolder(const char* listFile)
         return FALSE;
     if (listFile != NULL && !SetExactPath(State->ListFile, listFile))
         State->ListFile.clear();
-    if (LastRemoved != NULL)
-        NOHANDLES(CloseHandle(LastRemoved));
-    if (!NOHANDLES(DuplicateHandle(GetCurrentProcess(), State->Removed, GetCurrentProcess(), &LastRemoved, 0, FALSE, DUPLICATE_SAME_ACCESS)))
-        LastRemoved = NULL;
+    try
+    {
+        HANDLE removed;
+        if (NewFolders != NULL && NOHANDLES(DuplicateHandle(GetCurrentProcess(), State->Removed, GetCurrentProcess(), &removed, 0, FALSE, DUPLICATE_SAME_ACCESS)))
+        {
+            CSharedHandle shared(removed, [](void* h)
+                                 { NOHANDLES(CloseHandle(h)); });
+            std::vector<CRemovedTemp>& temps = NewFolders->Temps; // a run of another kind (a file is viewed) adds to them as well
+            temps.erase(std::remove_if(temps.begin(), temps.end(), [](const CRemovedTemp& temp)
+                                       { return WaitForSingleObject(temp.Removed.get(), 0) == WAIT_OBJECT_0; }),
+                        temps.end());
+            temps.push_back({SalZoneWithSlash(State->Run.TempFolder), shared});
+        }
+    }
+    catch (const std::bad_alloc&)
+    {
+        TRACE_E(LOW_MEMORY); // a new folder with this one in it stays
+    }
     State->Order(MARKRUN_REMOVE);
     WaitForSingleObject(State->Removed, 250); // the panel is read again next
     return TRUE;
 }
 
+// adds the folder 'dir' unless it is in one of them; those in it go
+static void AddNewFolder(std::vector<std::wstring>& dirs, const std::wstring& dir)
+{
+    for (size_t i = dirs.size(); i > 0; i--)
+    {
+        if (SalZoneIsBelow(dir.substr(0, dir.size() - 1), dirs[i - 1]))
+            return;
+        if (SalZoneIsBelow(dirs[i - 1].substr(0, dirs[i - 1].size() - 1), dir))
+            dirs.erase(dirs.begin() + (i - 1));
+    }
+    dirs.push_back(dir);
+}
+
 void RemoveNewUnpackFolders(const char* dir)
 {
     CALL_STACK_MESSAGE2("RemoveNewUnpackFolders(%s)", dir);
+    if (NewFolders == NULL)
+        return; // KeepNewUnpackFolders had no memory
     try
     {
         CNewFoldersTaskPtr task = std::make_shared<CNewFoldersTask>();
-        task->After = LastRemoved;
-        LastRemoved = NULL;
-        if (NewFolders == NULL)
-            NewFolders = new std::vector<CNewFoldersTaskPtr>;
-        if (NewFolders != NULL && task->Done != NULL && SetExactPath(task->Dir, dir))
+        task->Dirs.swap(NewFolders->Dirs);
+        task->Temps.swap(NewFolders->Temps);
+        std::wstring made;
+        if (dir[0] != 0 && SetExactPath(made, dir))
+            AddNewFolder(task->Dirs, SalZoneWithSlash(made));
+        if (task->Dirs.empty())
+            return;
+        if (task->Done != NULL)
         {
-            NewFolders->push_back(task);
+            NewFolders->Tasks.push_back(task);
             if (StartMarkThread(NULL, task))
             {
-                if (task->After == NULL || WaitForSingleObject(task->After, 0) == WAIT_OBJECT_0)
-                    WaitForSingleObject(task->Done, 200); // the panel is read again next
+                for (const CRemovedTemp& temp : task->Temps)
+                {
+                    if (WaitForSingleObject(temp.Removed.get(), 0) != WAIT_OBJECT_0)
+                        return;
+                }
+                WaitForSingleObject(task->Done, 200); // the panel is read again next
                 return;
             }
-            NewFolders->pop_back();
+            NewFolders->Tasks.pop_back();
         }
     }
     catch (const std::bad_alloc&)
@@ -566,20 +634,39 @@ void RemoveNewUnpackFolders(const char* dir)
 void KeepNewUnpackFolders(const char* path)
 {
     CALL_STACK_MESSAGE2("KeepNewUnpackFolders(%s)", path);
-    if (NewFolders == NULL)
-        return;
-    std::wstring exact;
-    const BOOL known = SetExactPath(exact, path);
-    for (size_t i = NewFolders->size(); i > 0; i--)
+    try
     {
-        CNewFoldersTask& task = *(*NewFolders)[i - 1];
-        if (WaitForSingleObject(task.Done, 0) == WAIT_OBJECT_0)
-            NewFolders->erase(NewFolders->begin() + (i - 1));
-        else if (!known || SalZoneIsBelow(exact, task.Dir + L'\\') || SalZoneIsBelow(task.Dir, exact + L'\\'))
+        if (NewFolders == NULL)
+            NewFolders = new CNewFoldersState;
+        if (NewFolders == NULL)
+            return;
+        NewFolders->Dirs.clear();
+        NewFolders->Temps.clear();
+        std::wstring exact;
+        const BOOL known = SetExactPath(exact, path);
+        const ULONGLONG start = GetTickCount64();
+        for (size_t i = NewFolders->Tasks.size(); i > 0; i--)
         {
-            task.Progress.Cancel();
-            WaitForSingleObject(task.Done, 200); // it does not delete a folder that is made now
+            const CNewFoldersTaskPtr task = NewFolders->Tasks[i - 1];
+            if (WaitForSingleObject(task->Done, 0) != WAIT_OBJECT_0)
+            {
+                if (known && std::none_of(task->Dirs.begin(), task->Dirs.end(), [&](const std::wstring& dir)
+                                          { return SalZoneIsBelow(exact, dir) || SalZoneIsBelow(dir.substr(0, dir.size() - 1), SalZoneWithSlash(exact)); }))
+                    continue;
+                // its folders are ours now: it must not delete one that is needed, and they go when this unpack fails too
+                task->Progress.Cancel();
+                const ULONGLONG waited = GetTickCount64() - start;
+                WaitForSingleObject(task->Done, waited < 200 ? (DWORD)(200 - waited) : 0);
+                for (const std::wstring& dir : task->Dirs)
+                    AddNewFolder(NewFolders->Dirs, dir);
+                NewFolders->Temps.insert(NewFolders->Temps.end(), task->Temps.begin(), task->Temps.end());
+            }
+            NewFolders->Tasks.erase(NewFolders->Tasks.begin() + (i - 1));
         }
+    }
+    catch (const std::bad_alloc&)
+    {
+        TRACE_E(LOW_MEMORY); // a folder of an unpack that failed can stay
     }
 }
 
@@ -601,7 +688,4 @@ void WaitForArchiveMarkRuns()
     }
     delete NewFolders; // the threads hold what they need
     NewFolders = NULL;
-    if (LastRemoved != NULL)
-        NOHANDLES(CloseHandle(LastRemoved));
-    LastRemoved = NULL;
 }

@@ -174,7 +174,7 @@ public:
     }
 
     // for the tests
-    static inline bool NoWatch = false;    // the target is always searched by the time
+    static inline bool NoWatch = false;  // the target is always searched by the time
     static inline DWORD WatchBuffer = 0; // the size of the watch's buffer, 0 = the usual one
     bool HasLost() const { return Watch.HasLost(); }
     bool HasNumbers() const { return Watch.HasNumbers(); }

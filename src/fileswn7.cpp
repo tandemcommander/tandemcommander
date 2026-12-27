@@ -762,8 +762,7 @@ void CFilesWindow::UnpackZIPArchive(CFilesWindow* target, BOOL deleteOp, const c
                     }
                     else
                     {
-                        if (newDirs[0] != 0)
-                            RemoveNewUnpackFolders(newDirs);
+                        RemoveNewUnpackFolders(newDirs);
                     }
                     SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL);
 
@@ -2528,8 +2527,7 @@ void CFilesWindow::Unpack(CFilesWindow* target, int pluginIndex, const char* plu
                                                         path, delArchiveWhenDone,
                                                         delArchiveWhenDone ? &archiveVolumes : NULL))
                     {
-                        if (newDir[0] != 0)
-                            RemoveNewUnpackFolders(newDir);
+                        RemoveNewUnpackFolders(newDir);
                     }
                     else // unpacking succeeded (no Cancel, Skip may have occurred)
                     {

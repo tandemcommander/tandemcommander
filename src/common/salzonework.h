@@ -17,7 +17,7 @@
 //   - SalZoneWalk: the files below folders. A loop, not a recursion; links are never entered.
 //   - CSalZoneMarker: marks finished files. The archive never gets the mark; a mark a file has already is
 //     replaced only by a stricter one, a damaged one always.
-//   - SalZoneRemoveFolder: removes a temporary folder of the program; nothing outside of it is entered, changed or deleted.
+//   - CSalZoneRemover, SalZoneRemoveFolder: removes a temporary folder of the program; nothing outside of it is entered, changed or deleted.
 //
 // All paths are in the exact form ("\\?\"). Header-only; checked by saltests (mark558_tests.inc).
 //
@@ -689,7 +689,7 @@ inline void SalZoneDeleteBelow(const std::wstring& path, const std::wstring& roo
     }
     // the headers have these only for Windows 10 1607 and newer, the program is compiled for an older one
     const FILE_INFO_BY_HANDLE_CLASS dispositionInfoEx = (FILE_INFO_BY_HANDLE_CLASS)21; // FileDispositionInfoEx
-    DWORD flags = 0x1 | 0x2 | 0x10;                                                   // DELETE, POSIX_SEMANTICS, IGNORE_READONLY_ATTRIBUTE
+    DWORD flags = 0x1 | 0x2 | 0x10;                                                    // DELETE, POSIX_SEMANTICS, IGNORE_READONLY_ATTRIBUTE
     FILE_DISPOSITION_INFO info = {TRUE};
     BOOL ok = SetFileInformationByHandle(h, dispositionInfoEx, &flags, sizeof(flags)) || SetFileInformationByHandle(h, FileDispositionInfo, &info, sizeof(info));
     CloseHandle(h);
@@ -710,11 +710,82 @@ inline void SalZoneDeleteBelow(const std::wstring& path, const std::wstring& roo
     CloseHandle(h);
 }
 
-// removes the folder 'dir' (with a backslash at its end) of the program and all below it. An archive can put links there: a link of any
-// kind goes as a link and is never entered. Every folder is asked again when it is open, and every item is deleted by the handle that was
-// checked to be below 'dir'; what is in doubt stays. 'onlyEmpty': files stay, and so do the folders they are in
-inline void SalZoneRemoveFolder(CSalZoneProgress& progress, const std::wstring& dir, bool onlyEmpty = false)
+// removes a folder of the program and all below it. An archive can put links there: a link of any kind goes as a link and is never
+// entered. Every folder is asked again when it is open, and every item is deleted by the handle that was checked to be below the folder;
+// what is in doubt stays
+class CSalZoneRemover
 {
+public:
+    // 'onlyEmpty': files stay, and so do the folders they are in
+    CSalZoneRemover(CSalZoneProgress& progress, bool onlyEmpty) : Progress(progress), OnlyEmpty(onlyEmpty) {}
+
+    // finds what is to go; 'dir' has a backslash at its end, as have the folders 'skip', which are passed over
+    void List(const std::wstring& dir, const std::vector<std::wstring>& skip = std::vector<std::wstring>())
+    {
+        {
+            // plain path: the caller gives the exact form
+            CHolder top = {CreateFileW(dir.substr(0, dir.size() - 1).c_str(), FILE_READ_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_EXISTING,
+                                       FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT, NULL)};
+            if (top.H == INVALID_HANDLE_VALUE || !SalZoneIsRealFolder(top.H))
+                return;
+            Root = SalZoneRealPath(top.H, true);
+        }
+        if (Root.empty() || Root.back() == L'\\') // not known, or a whole disk
+            return;
+        Root += L'\\';
+
+        Folders.push_back(dir);
+        std::vector<LONGLONG> buffer(8192);
+        for (size_t i = 0; i < Folders.size() && !Progress.IsCancelled(); i++)
+        {
+            CHolder folder = {SalZoneOpenBelow(Folders[i].substr(0, Folders[i].size() - 1), FILE_LIST_DIRECTORY, Root)};
+            Progress.Step();
+            if (folder.H == INVALID_HANDLE_VALUE || !SalZoneIsRealFolder(folder.H))
+                continue;
+            while (GetFileInformationByHandleEx(folder.H, FileFullDirectoryInfo, buffer.data(), (DWORD)(buffer.size() * sizeof(LONGLONG))))
+            {
+                const BYTE* p = (const BYTE*)buffer.data();
+                for (;;)
+                {
+                    const FILE_FULL_DIR_INFO* info = (const FILE_FULL_DIR_INFO*)p;
+                    const std::wstring name(info->FileName, info->FileNameLength / sizeof(WCHAR));
+                    if (name != L"." && name != L"..")
+                    {
+                        const std::wstring path = Folders[i] + name;
+                        if ((info->FileAttributes & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT)) == FILE_ATTRIBUTE_DIRECTORY)
+                        {
+                            if (std::none_of(skip.begin(), skip.end(), [&](const std::wstring& one)
+                                             { return SalZoneIsBelow(path, one); }))
+                                Folders.push_back(path + L'\\');
+                        }
+                        else if (!OnlyEmpty || (info->FileAttributes & FILE_ATTRIBUTE_DIRECTORY) && SalZoneIsLink(info->FileAttributes, info->EaSize)) // the tag of a link
+                            Items.push_back(path);
+                    }
+                    if (info->NextEntryOffset == 0)
+                        break;
+                    p += info->NextEntryOffset;
+                }
+            }
+        }
+    }
+
+    // removes that; what was made since then stays
+    void Remove()
+    {
+        auto remove = [&](size_t i)
+        {
+            SalZoneDeleteBelow(Items[i], Root, OnlyEmpty);
+            Progress.Step();
+        };
+        SalZoneParallel(Progress, Items.size(), SAL_ZONE_MARK_THREADS, remove);
+        for (size_t i = Folders.size(); i > 0 && !Progress.IsCancelled(); i--)
+        {
+            SalZoneDeleteBelow(Folders[i - 1].substr(0, Folders[i - 1].size() - 1), Root, true);
+            Progress.Step();
+        }
+    }
+
+private:
     struct CHolder
     {
         HANDLE H;
@@ -724,58 +795,19 @@ inline void SalZoneRemoveFolder(CSalZoneProgress& progress, const std::wstring& 
                 CloseHandle(H);
         }
     };
-    std::wstring root;
-    {
-        // plain path: the caller gives the exact form
-        CHolder top = {CreateFileW(dir.substr(0, dir.size() - 1).c_str(), FILE_READ_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_EXISTING,
-                                   FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT, NULL)};
-        if (top.H == INVALID_HANDLE_VALUE || !SalZoneIsRealFolder(top.H))
-            return;
-        root = SalZoneRealPath(top.H, true);
-    }
-    if (root.empty() || root.back() == L'\\') // not known, or a whole disk
-        return;
-    root += L'\\';
 
-    std::vector<std::wstring> folders(1, dir), items; // the folders with a backslash at the end, one before those below it
-    std::vector<LONGLONG> buffer(8192);
-    for (size_t i = 0; i < folders.size() && !progress.IsCancelled(); i++)
-    {
-        CHolder folder = {SalZoneOpenBelow(folders[i].substr(0, folders[i].size() - 1), FILE_LIST_DIRECTORY, root)};
-        progress.Step();
-        if (folder.H == INVALID_HANDLE_VALUE || !SalZoneIsRealFolder(folder.H))
-            continue;
-        while (GetFileInformationByHandleEx(folder.H, FileFullDirectoryInfo, buffer.data(), (DWORD)(buffer.size() * sizeof(LONGLONG))))
-        {
-            const BYTE* p = (const BYTE*)buffer.data();
-            for (;;)
-            {
-                const FILE_FULL_DIR_INFO* info = (const FILE_FULL_DIR_INFO*)p;
-                std::wstring name(info->FileName, info->FileNameLength / sizeof(WCHAR));
-                if (name != L"." && name != L"..")
-                {
-                    if ((info->FileAttributes & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT)) == FILE_ATTRIBUTE_DIRECTORY)
-                        folders.push_back(folders[i] + name + L'\\');
-                    else if (!onlyEmpty || (info->FileAttributes & FILE_ATTRIBUTE_DIRECTORY) && SalZoneIsLink(info->FileAttributes, info->EaSize)) // the tag of a link
-                        items.push_back(folders[i] + name);
-                }
-                if (info->NextEntryOffset == 0)
-                    break;
-                p += info->NextEntryOffset;
-            }
-        }
-    }
-    auto remove = [&](size_t i)
-    {
-        SalZoneDeleteBelow(items[i], root, onlyEmpty);
-        progress.Step();
-    };
-    SalZoneParallel(progress, items.size(), SAL_ZONE_MARK_THREADS, remove);
-    for (size_t i = folders.size(); i > 0 && !progress.IsCancelled(); i--)
-    {
-        SalZoneDeleteBelow(folders[i - 1].substr(0, folders[i - 1].size() - 1), root, true);
-        progress.Step();
-    }
+    CSalZoneProgress& Progress;
+    bool OnlyEmpty;
+    std::wstring Root;                 // where the folder is, with a backslash at the end
+    std::vector<std::wstring> Folders; // with a backslash at the end, one before those below it
+    std::vector<std::wstring> Items;   // files and links
+};
+
+inline void SalZoneRemoveFolder(CSalZoneProgress& progress, const std::wstring& dir)
+{
+    CSalZoneRemover remover(progress, false);
+    remover.List(dir);
+    remover.Remove();
 }
 
 // gives the mark to every file below the folder 'dir' (with a backslash at its end)

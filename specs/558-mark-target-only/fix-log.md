@@ -89,6 +89,19 @@ The artifacts of the plan (`plan.md`, `research.md`, `data-model.md`, `tasks.md`
 | N1 the file number -1 of ReFS means "not known" | taken as 0 everywhere |
 | N2 a file changed only through memory mapping with the same size gets no mark (not new); N3 one attempt to remove the temporary folder when the program ends | left: severity 1, no loss |
 
+**Review 2** (a new independent agent, on `0e8935f6a`; it ran `RemoveNewUnpackFolders` in a program of its own, locally and over the network): 0 MUST, 3 SHOULD,
+5 NOTE. The three are in the code made for M1 of review 1.
+
+| Finding | Done |
+|---|---|
+| S1 (severity 4) the empty folders were listed only when the temporary folder was gone: an empty folder the user made meanwhile went with them | listed right after *Cancel* (`CSalZoneRemover::List`), only those are removed later (`Remove`). Test `TestZoneNewFolders558`, row NEW-held |
+| S2 (3) *Cancel*, the same unpack again, *Cancel*: nobody removed the new folder | the second unpack takes over the folders and the temporary folders of the first. Row NEW-twice |
+| S3 (3) a failed unpack by a plug-in could wait for the temporary folder of an earlier, unrelated unpack | `KeepNewUnpackFolders` forgets it before every unpack |
+| N1 (2) the pending removal can delete the folder between the check of the path and the start of the unpack (milliseconds) | left: the unpack then says that the folder is not there, nothing is lost |
+| N2 (1) no test of the number -1 | added |
+| N3 (1) paths are compared as typed; 200 ms of waiting for each task | 200 ms for all; the comparison is left |
+| N4, N5 (1) `quickstart.md`, error 50 (here 123) for a search by the number over the network, formatting | corrected; both errors mean "not possible there" |
+
 ## Translations
 
 One changed text (`IDS_PACK_MARKNOTE`), written by hand for all 11 languages (pins, with the words for "target folder" each language file uses), `.origin`
