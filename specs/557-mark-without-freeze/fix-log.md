@@ -484,7 +484,7 @@ The marking alone, the function of 555 against the one of 557, 8,000 files in 8 
 | `test_translate_fit.py`; `translate.slt --verify` | 46 tests OK; byte-exact; dry run 0 gaps in 11 languages |
 | Windows Sandbox, ReFS and exFAT (`probe/result_sandbox.txt`) | 23 PASS, 0 FAIL; FIXEDNET not driven there (no network), it passes on the host |
 | 554 probe with `-Long`, whole, final code | 163 PASS, 0 FAIL; PERF-zip 1,764 ms without and 3,530 ms with the mark (0.88 ms per file) |
-| 204, 176, 153, final code | 22, 12 and 22 PASS, 0 FAIL |
+| 204, 176, 153, final code | 22, 12 and 11 PASS, 0 FAIL |
 | 524, 113, 093 (three), 479, 492 | 0 FAIL, on 455f9245d |
 
 What changed after 455f9245d: which names a command names are watched, the wait at the end of the program, one unused member. Release, translator and Sandbox ran on ae9d8d5e6, whose code is the final one.
