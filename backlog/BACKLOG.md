@@ -13,7 +13,7 @@ procedure: `RELEASE.md`.
 
 Last triaged: 2026-12-26
 
-Go to: [In progress](#in-progress) (0) · [Next](#next) (183) · [Decisions for the maintainer](#decisions-for-the-maintainer) (26) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (95) · [Parked](#parked) (50) · [Rejected](#rejected) (53) · [Legend](#legend)
+Go to: [In progress](#in-progress) (0) · [Next](#next) (183) · [Decisions for the maintainer](#decisions-for-the-maintainer) (26) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (96) · [Parked](#parked) (50) · [Rejected](#rejected) (53) · [Legend](#legend)
 
 ## In progress
 
@@ -24,7 +24,7 @@ Go to: [In progress](#in-progress) (0) · [Next](#next) (183) · [Decisions for 
 
 | # | Item | Type | Sev | Area | Who | Effort | Status |
 |---|---|---|---|---|---|---|---|
-| 1 | [The window freezes while files from an external unpacker get the mark](items/window-freezes-while-unpacked-files-get-the-mark/desc.md) | bug | 5 | archives | agent | L | open |
+| 1 | [The window freezes while files from an external unpacker get the mark](items/window-freezes-while-unpacked-files-get-the-mark/desc.md) | bug | 5 | archives | agent | L | blocked |
 | 2 | [Undelete can write a damaged file after Retry on a write error](items/undelete-retry-after-a-write-error-damages-the-file/desc.md) | bug | 6 | other-plugins | agent | S | open |
 | 3 | [Unpacking to a network server that stops answering hangs the main window](items/unpack-to-a-server-that-stops-answering-hangs-the-window/desc.md) | bug | 6 | archives | agent | M | open |
 | 4 | [Binary hardening: safe DLL loading, compiler mitigations, SBOM and CVE check](items/dll-search-order-hardening/desc.md) | improvement | 5 | enterprise | agent | L | open |
@@ -446,6 +446,7 @@ Go to: [In progress](#in-progress) (0) · [Next](#next) (183) · [Decisions for 
 | [Window probe of 546: the DB Viewer case has no table to open](items/window-probe-of-546-the-db-viewer-case-has-no-table/desc.md) | tech-debt | 2 | tooling | review:546 | 2026-12-24 |
 | [Open Git Client forms and File Comparator colours keep the old look](items/open-git-client-forms-and-file-comparator-colours-keep-the/desc.md) | bug | 3 | git-client | review:552 | 2026-12-26 |
 | [The title bar check accepts some windows that would stay light](items/the-title-bar-check-accepts-some-windows-that-would-stay/desc.md) | improvement | 2 | tooling | review:552 | 2026-12-26 |
+| [Unpacking a marked archive by an added unpacker waits while the target is searched for links](items/added-unpacker-waits-while-the-target-is-searched-for-links/desc.md) | bug | 4 | archives | review:556 | 2026-12-27 |
 
 ## Parked
 

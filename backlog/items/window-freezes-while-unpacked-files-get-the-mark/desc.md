@@ -1,19 +1,19 @@
 ---
 title: The window freezes while files from an external unpacker get the mark
 type: bug
-status: open
+status: blocked
 severity: 5
 area: archives
 source: review:555
 who: agent
 created: 2026-12-26
-updated: 2026-12-26
+updated: 2026-12-27
 verified: -
 effort: L
 feature: -
 related: []
 depends-on: []
-reason: -
+reason: ten independent reviews rejected the fix; the last two findings (a named folder or file that is renamed, a rename by letter case only) are repaired and tested in fd6641de5 but not yet reviewed; next: one review, then the final measurements listed at the end of the fix-log (feature 556, branch 556-mark-without-freeze)
 ---
 
 # The window freezes while files from an external unpacker get the mark
@@ -74,3 +74,4 @@ At 731b3b2a9 no route stopped answering for more than 0.25 s. Causes: `PackExecu
 - 2026-12-26 — created (source review:555)
 - 2026-12-26 — added to Decisions
 - 2026-12-26 — moved to Next position 1
+- 2026-12-27 — blocked: ten independent reviews rejected the fix; the last two findings (a named folder or file that is renamed, a rename by letter case only) are repaired and tested in fd6641de5 but not yet reviewed; next: one review, then the final measurements listed at the end of the fix-log (feature 556, branch 556-mark-without-freeze)
