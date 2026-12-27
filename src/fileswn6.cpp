@@ -742,6 +742,7 @@ BOOL CFilesWindow::MoveFiles(const char* source, const char* target, const char*
             CTargetPathState targetPathState = GetTargetPathState(tpsUnknown, targetDir);
             DWORD srcAndTgtPathsFlags = GetPathFlagsForCopyOp(sourceDir, OPFL_SRCPATH_IS_NET, OPFL_SRCPATH_IS_FAST) |
                                         GetPathFlagsForCopyOp(targetDir, OPFL_TGTPATH_IS_NET, OPFL_TGTPATH_IS_FAST);
+            script->SourcePathIsNetwork = (srcAndTgtPathsFlags & OPFL_SRCPATH_IS_NET) != 0;
 
             script->TargetPathSupADS = targetSupADS;
             //      script->TargetPathSupEFS = targetSupEFS;

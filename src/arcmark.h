@@ -75,5 +75,11 @@ private:
     BOOL Arrived;
 };
 
+// An unpack that failed or was cancelled had made the folder 'dir' for its target: it goes with the empty folders in it, when the temporary folder
+// of that unpack is gone, on a thread that the main one does not wait for longer than a moment. Main thread only
+void RemoveNewUnpackFolders(const char* dir);
+// before an unpack to 'path' begins: what RemoveNewUnpackFolders has not finished there is left alone
+void KeepNewUnpackFolders(const char* path);
+
 // the end of the program: gives the threads that still remove a temporary folder a moment
 void WaitForArchiveMarkRuns();

@@ -15,6 +15,7 @@
 #include "dialogs.h"
 #include "zip.h"
 #include "pack.h"
+#include "arcmark.h" // feature 558
 
 BOOL PackErrorHandler(HWND parent, const WORD err, ...); // salamdr1.cpp (feature 176)
 
@@ -610,6 +611,7 @@ void CFilesWindow::UnpackZIPArchive(CFilesWindow* target, BOOL deleteOp, const c
                 {
                     char* newDirs = newDirsBuf.Get(); // if a directory is being created for the operation, remember its name (so we can delete it in case of an error)
                     newDirs[0] = 0;
+                    KeepNewUnpackFolders(path);
 
                     if (pathIsDir) // the existing part of the path is a directory
                     {
@@ -761,7 +763,7 @@ void CFilesWindow::UnpackZIPArchive(CFilesWindow* target, BOOL deleteOp, const c
                     else
                     {
                         if (newDirs[0] != 0)
-                            RemoveEmptyDirs(newDirs);
+                            RemoveNewUnpackFolders(newDirs);
                     }
                     SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL);
 
@@ -2516,6 +2518,7 @@ void CFilesWindow::Unpack(CFilesWindow* target, int pluginIndex, const char* plu
                     return;
                 }
                 char* newDir = newDirBuf.Get(); // CheckAndCreateDirectory writes a full path here
+                KeepNewUnpackFolders(path);
                 if (CheckAndCreateDirectory(path, NULL, TRUE, NULL, 0, newDir, FALSE, TRUE))
                 {
                     // launch the unpacker
@@ -2526,7 +2529,7 @@ void CFilesWindow::Unpack(CFilesWindow* target, int pluginIndex, const char* plu
                                                         delArchiveWhenDone ? &archiveVolumes : NULL))
                     {
                         if (newDir[0] != 0)
-                            RemoveEmptyDirs(newDir);
+                            RemoveNewUnpackFolders(newDir);
                     }
                     else // unpacking succeeded (no Cancel, Skip may have occurred)
                     {

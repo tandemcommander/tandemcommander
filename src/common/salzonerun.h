@@ -57,7 +57,7 @@ public:
         if (!Long && GetFileInformationByHandle(h, &info)) // some servers know only this one
         {
             Data.Volume = info.dwVolumeSerialNumber;
-            Data.Number[0] = (ULONGLONG)info.nFileIndexHigh << 32 | info.nFileIndexLow;
+            Data.Number[0] = SalZoneKnownId((ULONGLONG)info.nFileIndexHigh << 32 | info.nFileIndexLow);
             Data.Number[1] = 0;
         }
         return IsKnown();

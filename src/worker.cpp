@@ -6685,6 +6685,8 @@ BOOL DoMoveFile(COperation* op, HWND hProgressDlg, void* buffer,
                     {               // auto-retry added to handle move errors while directory icons are being read (SHGetFileInfo running in parallel with MoveFile)
                         Sleep(100); // wait a moment before the next attempt
                     }
+                    else if (err == ERROR_ACCESS_DENIED && dir && script->SourcePathIsNetwork && ++autoRetryAttempts <= 10)
+                        Sleep(50); // feature 558: the network client keeps a folder that was just filled or read open for some 50 ms
                     else
                     {
                         int ret;

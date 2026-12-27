@@ -167,7 +167,7 @@ struct CZoneTest558
         Net = net;
         if (net)
             Dir = Plain[1] == L':' ? std::wstring(L"\\\\?\\UNC\\localhost\\") + Plain[0] + L"$" + Plain.substr(2) : std::wstring(L"?");
-        Folder(L"\\arc");
+        CreateDirectoryW((Dir + L"\\arc").c_str(), NULL);
         if (!Is(L"\\arc") || !Put(L"\\arc\\a.zip") || !Put(L"\\arc\\a.zip:Zone.Identifier", "[ZoneTransfer]\r\nZoneId=3\r\n"))
         {
             printf("CZoneTest558: %%TEMP%% %s, a part says nothing\n", net ? "cannot be reached over the network" : "has no named streams");
@@ -239,7 +239,22 @@ struct CZoneTest558
     }
 };
 
-static bool SureZone558() { return !CSalZoneRun::NoWatch; } // what was only renamed can be told
+// FALSE where the root of the volume cannot be listed: the target is searched by the time there
+static bool CanWatch558()
+{
+    WCHAR temp[MAX_PATH];
+    HANDLE h = GetTempPathW(MAX_PATH, temp) != 0 ? CreateFileW(temp, 0, 7, NULL, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, NULL) : INVALID_HANDLE_VALUE;
+    const std::wstring root = h != INVALID_HANDLE_VALUE ? SalZoneVolumeRoot(SalZoneWithSlash(SalZoneRealPath(h))) : std::wstring();
+    if (h != INVALID_HANDLE_VALUE)
+        CloseHandle(h);
+    h = CreateFileW(root.c_str(), FILE_LIST_DIRECTORY, 7, NULL, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, NULL);
+    if (h == INVALID_HANDLE_VALUE)
+        return false;
+    CloseHandle(h);
+    return true;
+}
+
+static bool SureZone558() { return !CSalZoneRun::NoWatch && CanWatch558(); } // what was only renamed can be told
 
 static void TestZoneTarget558(bool net)
 {
@@ -263,7 +278,7 @@ static void TestZoneTarget558(bool net)
         run.Finish(false);
         run.RemoveTemp();
         CHECK(run.Progress.GetFailed() == 0 && run.Unfinished == 0 && !t.Is(run.TempFolder.substr(t.Dir.size())));
-        CHECK(run.HasLost() == CSalZoneRun::NoWatch);
+        CHECK(run.HasLost() != SureZone558());
         t.Check(__LINE__, {L"\\out\\new.txt", L"\\out\\sub\\new.txt", L"\\out\\over.txt", L"!\\arc\\beside.txt", L"!\\named\\n.txt", L"!\\real\\j.txt", L"!\\real\\over.txt", L"!\\real\\same.txt",
                            L"!\\named\\moved.txt", L"!\\out\\same.txt", L"!\\out\\old\\same.txt"});
         if (SureZone558())
@@ -271,6 +286,7 @@ static void TestZoneTarget558(bool net)
         CHECK(run.Progress.GetMarked() == (SureZone558() ? 3 : 4));
         CHECK(run.GetShown(t.Dir + L"\\out\\new.txt") == t.Dir + L"\\out\\new.txt" && run.GetShown(L"\\\\?\\X:\\a") == L"\\\\?\\X:\\a");
     }
+    Sleep(50); // a disk can tell the time in larger steps
     // the command unpacks into the temporary folder and writes its log to the target
     {
         CSalZoneRun run;
@@ -314,18 +330,23 @@ static void TestZoneTarget558(bool net)
         CHECK(run.Unfinished != 0 && run.Progress.GetFailed() == 0);
         run.RemoveTemp();
     }
-    // the temporary folder is deleted by the command; a folder something was written in becomes a link
+    // a folder something was written in becomes a link; then with the temporary folder deleted by the command, which ends the watch
+    for (int gone = 0; gone < 2; gone++)
     {
+        const std::wstring turn = L"\\turn" + std::to_wstring(gone), file = L"\\t" + std::to_wstring(gone), stays = L"\\out\\stays" + std::to_wstring(gone);
         CSalZoneRun run;
         t.Set(run, L"\\out");
         run.Prepare();
-        t.Folder(L"\\out\\turn");
-        CHECK(t.Put(L"\\real\\t.txt") && t.Put(L"\\out\\turn\\t.txt") && t.Put(L"\\out\\stays.txt") && t.Move(L"\\out\\turn", L"\\named\\turn"));
-        Cmd558(L"mklink /J \"" + t.Plain + L"\\out\\turn\" \"" + t.Plain + L"\\real\"");
-        RemoveDirectoryW(run.TempFolder.c_str());
+        t.Folder((L"\\out" + turn).c_str());
+        CHECK(t.Put(L"\\real" + file) && t.Put(L"\\out" + turn + file) && t.Put(stays) && t.Move(L"\\out" + turn, L"\\named" + turn));
+        Cmd558(L"mklink /J \"" + t.Plain + L"\\out" + turn + L"\" \"" + t.Plain + L"\\real\"");
+        CHECK(t.Is(L"\\out" + turn + file));
+        if (gone)
+            RemoveDirectoryW(run.TempFolder.c_str());
         run.Finish(false);
         CHECK(run.Progress.GetFailed() == 0);
-        t.Check(__LINE__, {L"\\out\\stays.txt", L"!\\real\\t.txt", L"!\\out\\same.txt"});
+        CHECK(gone || run.HasLost() != SureZone558());
+        t.Check(__LINE__, {stays.c_str(), (L"!\\real" + file).c_str(), L"!\\out\\same.txt"});
         run.RemoveTemp();
     }
     // several unpacks at once
@@ -351,12 +372,34 @@ static void TestZoneTarget558(bool net)
         {
             runs[i].Finish(false);
             runs[i].RemoveTemp();
-            CHECK(runs[i].Progress.GetFailed() == 0 && runs[i].HasLost() == CSalZoneRun::NoWatch);
+            CHECK(runs[i].Progress.GetFailed() == 0 && runs[i].HasLost() != SureZone558());
             for (int j = 0; j < 100; j++)
                 missing += !t.IsMarked(L"\\out\\sub\\s" + std::to_wstring(i) + L"_" + std::to_wstring(j));
             CHECK(missing == 0);
         }
     }
+}
+
+// the folder made for an unpack that failed: only empty folders and links go, no file, and nothing a link leads to
+static void TestZoneNewFolders558(bool net)
+{
+    CZoneTest558 t;
+    if (!t.Make(L"saltests558n_", net))
+        return;
+    for (const WCHAR* name : {L"\\new", L"\\new\\a", L"\\new\\a\\b", L"\\new\\a\\c", L"\\new\\d", L"\\mine", L"\\mine\\empty"})
+        t.Folder(name);
+    CHECK(t.Put(L"\\new\\a\\c\\f.txt") && t.Put(L"\\mine\\m.txt"));
+    Cmd558(L"mklink /J \"" + t.Plain + L"\\new\\d\\junc\" \"" + t.Plain + L"\\mine\"");
+    CSalZoneProgress cancelled;
+    cancelled.Cancel();
+    SalZoneRemoveFolder(cancelled, t.Dir + L"\\new\\", true);
+    CHECK(t.Is(L"\\new\\a\\b") && t.Is(L"\\new\\d\\junc"));
+    CSalZoneProgress p;
+    SalZoneRemoveFolder(p, t.Dir + L"\\new\\", true);
+    CHECK(t.Is(L"\\new\\a\\c\\f.txt") && !t.Is(L"\\new\\a\\b") && !t.Is(L"\\new\\d"));
+    CHECK(DeleteFileW((t.Dir + L"\\new\\a\\c\\f.txt").c_str()));
+    SalZoneRemoveFolder(p, t.Dir + L"\\new\\", true);
+    CHECK(!t.Is(L"\\new") && t.Is(L"\\mine\\m.txt") && t.Is(L"\\mine\\empty"));
 }
 
 // another program holds a file of the temporary folder when it is to go: it goes once the file is let go, and the end of the program does not wait
@@ -686,6 +729,8 @@ static void TestZoneRuns558()
     }
     CSalZoneWatch::NoNumbers = CSalZoneRun::NoWatch = false;
     TestZoneCancel558();
+    TestZoneNewFolders558(false);
+    TestZoneNewFolders558(true);
     TestZoneHeld558(false);
     TestZoneHeld558(true);
     CHECK(SalZonePlainPath(L"\\\\?\\UNC\\s\\h\\x") == L"\\\\s\\h\\x" && SalZonePlainPath(L"\\\\?\\D:\\x") == L"D:\\x");

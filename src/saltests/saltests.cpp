@@ -35175,12 +35175,13 @@ static void TestZoneWatch555(DWORD buffer)
         CHECK(put(dir + L"\\a.zip", "zip", OPEN_EXISTING)); // the program wrote to the archive itself
         CHECK(DeleteFileW((dir + L"\\a.zip" + S).c_str()));
         CHECK(w.Finish(&err) == 0 && err == ERROR_SUCCESS);
-        CHECK(w.HasLost() == (buffer != 0) || w.HasLost() && refs); // ReFS tells a change of letter case only by half
+        CHECK(w.HasLost() == (buffer != 0 || !SureZone558()) || w.HasLost() && refs);
         CHECK(marked(L"\\new.txt") && marked(L"\\over.txt") && marked(L"\\old\\deep\\over.txt") && marked(L"\\old\\deep\\new.txt"));
         CHECK(marked(L"\\sub\\sub2\\in.txt") && marked(L"\\moved\\in.txt") && marked(L"\\ronew.txt"));
         CHECK(marked(L"\\ren.txt") && marked(L"\\fold2\\w.txt") && !marked(L"\\fold2\\same.txt"));
         if (!w.HasLost()) // the search cannot tell
-            CHECK(!marked(L"\\ren.txt~") && !marked(L"\\old\\deep\\mv.txt") && !marked(L"\\case2.txt"));
+            // ReFS gives no numbers of files, and tells a change of letter case only by half
+            CHECK(!marked(L"\\ren.txt~") && (refs || !marked(L"\\old\\deep\\mv.txt") && !marked(L"\\case2.txt")));
         CHECK(marked(L"\\asidef.txt") && marked(L"\\docs\\in.txt"));
         CHECK(marked(L"\\pkg\\in.txt") && marked(L"\\case3.txt") && marked(L"\\case1.txt"));
         CHECK(marked(L"\\old\\deep\\del.txt") && marked(L"\\pl2\\f.txt"));
@@ -35250,7 +35251,7 @@ static void TestZoneWatch555(DWORD buffer)
             CHECK(CreateDirectoryW((dir + L"\\Upper").c_str(), NULL) && put(dir + L"\\UPPER\\In.txt", "x") && MoveFileW((dir + L"\\upper").c_str(), (dir + L"\\u").c_str()));
             CHECK(put(dir + L"\\old\\C.txt", "x") && MoveFileW((dir + L"\\OLD\\c.TXT").c_str(), (dir + L"\\old\\c2.txt").c_str()));
             CHECK(put(dir + L"\\old\\SAME.txt", "2", OPEN_EXISTING) && MoveFileW((dir + L"\\Old\\same.txt").c_str(), (dir + L"\\old\\same2.txt").c_str()));
-            CHECK(two.Finish(&err) == 0 && !two.HasLost());
+            CHECK(two.Finish(&err) == 0 && two.HasLost() != SureZone558());
             CHECK(marked(L"\\u\\in.txt") && marked(L"\\old\\c2.txt") && marked(L"\\old\\same2.txt"));
         }
         if (buffer == 0) // one thread writes files and renames them (every other one is the user's and is only renamed), another deletes files meanwhile
@@ -35267,14 +35268,14 @@ static void TestZoneWatch555(DWORD buffer)
                 ok &= (i % 2 != 0 || put(dir + L"\\old\\t" + std::to_wstring(i), "x")) &&
                       MoveFileW((dir + L"\\old\\t" + std::to_wstring(i)).c_str(), (dir + L"\\old\\r" + std::to_wstring(i)).c_str());
             deleting.join();
-            CHECK(ok && two.Finish(&err) == 0 && !two.HasLost());
+            CHECK(ok && two.Finish(&err) == 0 && two.HasLost() != SureZone558());
             int wrong = 0;
             for (int i = 0; i < n; i++)
             {
                 wrong += marked((L"\\old\\r" + std::to_wstring(i)).c_str()) != (i % 2 == 0);
                 DeleteFileW((dir + L"\\old\\r" + std::to_wstring(i)).c_str());
             }
-            CHECK(wrong == 0);
+            CHECK(wrong == 0 || !SureZone558());
         }
     }
     for (const WCHAR* f : {L"a.zip", L"same.txt", L"over.txt", L"ro.txt", L"ren.txt", L"plain.txt", L"new.txt", L"ronew.txt", L"late.txt", L"old\\same.txt", L"old\\deep\\over.txt",

@@ -53,6 +53,41 @@ The artifacts of the plan (`plan.md`, `research.md`, `data-model.md`, `tasks.md`
    before it goes on.
 9. The rows `*-cwd-run` first ran a script in a working folder on a server; `cmd.exe` cannot do that and goes to the folder of Windows. The script
    names the folder now. (Nothing was written there: the user may not.)
+10. Windows Sandbox, `saltests --zone558`: 5, 21 and 7 of about 11,790 checks failed on a mounted volume, on the same with a root that may not be listed,
+    and on ReFS. All were wrong expectations of the tests, none an unmarked file: (a) no loopback share there, where the test wanted
+    one; (b) where the root cannot be listed there is no watch and the target is searched by the time, as designed; (c) ReFS refuses
+    `ReadDirectoryChangesExW` (measured by a small program there: the first call fails, NTFS gives the numbers), so a file only moved to another folder
+    of the target gets the mark, as on a server; (d) two runs one right after the other fell into one step of the time of ReFS. Tests corrected: 0 failed
+    of 11,698 / 11,696 / 11,699.
+11. The target folder the program had made itself stayed after *Cancel* or an error of the unpacker on a server (review 1, MUST): it was removed on the
+    main thread, before the temporary folder in it was gone. `RemoveNewUnpackFolders` waits for that on a thread and removes only empty folders;
+    a new unpack to the same place ends it first (`KeepNewUnpackFolders`). Probe rows NEW-*: before (Release of `62f92cb80`) 4 of 9 rows FAIL, the
+    folder there after 20 s; after 9 of 9 PASS. Test `TestZoneNewFolders558`.
+12. The first run of the NEW rows was ended by a time limit of the calling script that was too short; the probe then finished by itself and restored
+    the registry key (compared with the backup: identical).
+
+## Findings fixed on the way (severity 5 or less)
+
+- **"Moving directory ... Access is denied" in an unpack to a server** (severity 4, already in 0.7.0): the move out of the temporary folder was refused now and
+  then and waited for an answer; *Retry* helped. Measured without the program (tar and `MoveFileW` over `\\localhost\D$`): 20 of 55
+  unpacks had one refused folder, all let go within 51 ms; 0.7.0 itself: 3 of 25 unpacks. The worker tries such a folder again, 10 times after 50 ms, only
+  for a source on the network and only for a folder. The first version of this fix had no effect (`MoveFiles` did not set `SourcePathIsNetwork`)
+  although 20 of 20 unpacks passed. A row that waits for chance proves nothing (40 of 40 on the old build too), so MOVES holds a file of one folder
+  itself until 150 ms after the move began: before (Release of `62f92cb80`) 0 of 5 unpacks without the question, after 5 of 5.
+
+## Review
+
+**Review 1** (independent agent, on `62f92cb80`): 1 MUST, 4 SHOULD, 3 NOTE. Right: the maintainer's decisions, the threads and their handshakes, the texts;
+6 of its 7 mutants were caught.
+
+| Finding | Done |
+|---|---|
+| M1 the new target folder stays after *Cancel* or an error on a server; its removal on the main thread took up to 2,000 ms | attempt 11 |
+| S1 no test covers the check that a folder turned into a link is left alone while the watch works | `TestZoneTarget558` does it with and without the temporary folder; the mutant now fails 3 checks |
+| S2, S3 `CHANGELOG`: "about 2 ms" on a network folder, "*Cancel* works at once" | "2 to 5 ms"; "the window answers at once" |
+| S4 proof incomplete (rows TWO, ELSE, HELD-cwd-run, comparison with 0.7.0) | section *After* |
+| N1 the file number -1 of ReFS means "not known" | taken as 0 everywhere |
+| N2 a file changed only through memory mapping with the same size gets no mark (not new); N3 one attempt to remove the temporary folder when the program ends | left: severity 1, no loss |
 
 ## Translations
 

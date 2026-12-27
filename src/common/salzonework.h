@@ -273,6 +273,9 @@ void SalZoneParallel(CSalZoneProgress& progress, size_t count, int threads, CWor
         CloseHandle(handles[i]);
 }
 
+// a file number of 64 bits, 0 = not known: ReFS says -1 when it does not fit
+inline ULONGLONG SalZoneKnownId(ULONGLONG id) { return id == ~0ULL ? 0 : id; }
+
 inline bool SalZoneIsGone(DWORD err) { return err == ERROR_FILE_NOT_FOUND || err == ERROR_PATH_NOT_FOUND; }
 
 // TRUE when 'path' is the folder 'dir' (with a backslash at its end) or something below it
@@ -552,7 +555,7 @@ private:
         bool IsOut = false;      // it is not where it should be
     };
 
-    static ULONGLONG IdOf(const BY_HANDLE_FILE_INFORMATION& info) { return (ULONGLONG)info.nFileIndexHigh << 32 | info.nFileIndexLow; }
+    static ULONGLONG IdOf(const BY_HANDLE_FILE_INFORMATION& info) { return SalZoneKnownId((ULONGLONG)info.nFileIndexHigh << 32 | info.nFileIndexLow); }
 
     bool IsArchive(const std::wstring& path) const // for one that cannot be opened for writing
     {
@@ -671,12 +674,19 @@ inline HANDLE SalZoneOpenBelow(const std::wstring& path, DWORD access, const std
 }
 
 // deletes the file, the link itself or the empty folder that was opened and checked, whatever stands at its path by now. A read-only one
-// too: without touching its attributes, or, where the disk cannot do that (a server), with the attributes put back by the same handle
-inline void SalZoneDeleteBelow(const std::wstring& path, const std::wstring& root)
+// too: without touching its attributes, or, where the disk cannot do that (a server), with the attributes put back by the same handle.
+// 'onlyFolder': never a file
+inline void SalZoneDeleteBelow(const std::wstring& path, const std::wstring& root, bool onlyFolder = false)
 {
     HANDLE h = SalZoneOpenBelow(path, DELETE, root);
     if (h == INVALID_HANDLE_VALUE)
         return;
+    FILE_ATTRIBUTE_TAG_INFO kind;
+    if (onlyFolder && (!GetFileInformationByHandleEx(h, FileAttributeTagInfo, &kind, sizeof(kind)) || !(kind.FileAttributes & FILE_ATTRIBUTE_DIRECTORY)))
+    {
+        CloseHandle(h);
+        return;
+    }
     // the headers have these only for Windows 10 1607 and newer, the program is compiled for an older one
     const FILE_INFO_BY_HANDLE_CLASS dispositionInfoEx = (FILE_INFO_BY_HANDLE_CLASS)21; // FileDispositionInfoEx
     DWORD flags = 0x1 | 0x2 | 0x10;                                                   // DELETE, POSIX_SEMANTICS, IGNORE_READONLY_ATTRIBUTE
@@ -702,8 +712,8 @@ inline void SalZoneDeleteBelow(const std::wstring& path, const std::wstring& roo
 
 // removes the folder 'dir' (with a backslash at its end) of the program and all below it. An archive can put links there: a link of any
 // kind goes as a link and is never entered. Every folder is asked again when it is open, and every item is deleted by the handle that was
-// checked to be below 'dir'; what is in doubt stays
-inline void SalZoneRemoveFolder(CSalZoneProgress& progress, const std::wstring& dir)
+// checked to be below 'dir'; what is in doubt stays. 'onlyEmpty': files stay, and so do the folders they are in
+inline void SalZoneRemoveFolder(CSalZoneProgress& progress, const std::wstring& dir, bool onlyEmpty = false)
 {
     struct CHolder
     {
@@ -746,7 +756,7 @@ inline void SalZoneRemoveFolder(CSalZoneProgress& progress, const std::wstring& 
                 {
                     if ((info->FileAttributes & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT)) == FILE_ATTRIBUTE_DIRECTORY)
                         folders.push_back(folders[i] + name + L'\\');
-                    else
+                    else if (!onlyEmpty || (info->FileAttributes & FILE_ATTRIBUTE_DIRECTORY) && SalZoneIsLink(info->FileAttributes, info->EaSize)) // the tag of a link
                         items.push_back(folders[i] + name);
                 }
                 if (info->NextEntryOffset == 0)
@@ -757,13 +767,13 @@ inline void SalZoneRemoveFolder(CSalZoneProgress& progress, const std::wstring& 
     }
     auto remove = [&](size_t i)
     {
-        SalZoneDeleteBelow(items[i], root);
+        SalZoneDeleteBelow(items[i], root, onlyEmpty);
         progress.Step();
     };
     SalZoneParallel(progress, items.size(), SAL_ZONE_MARK_THREADS, remove);
     for (size_t i = folders.size(); i > 0 && !progress.IsCancelled(); i--)
     {
-        SalZoneDeleteBelow(folders[i - 1].substr(0, folders[i - 1].size() - 1), root);
+        SalZoneDeleteBelow(folders[i - 1].substr(0, folders[i - 1].size() - 1), root, true);
         progress.Step();
     }
 }

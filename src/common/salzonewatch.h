@@ -283,7 +283,7 @@ private:
             const std::wstring name(Extended ? infoEx->FileName : info->FileName, (Extended ? infoEx->FileNameLength : info->FileNameLength) / sizeof(WCHAR));
             if (_wcsicmp(name.c_str() + name.rfind(L'\\') + 1, LastName) == 0)
                 return true;
-            Store(name, info->Action, Extended ? infoEx->FileId.QuadPart : 0,
+            Store(name, info->Action, Extended ? SalZoneKnownId(infoEx->FileId.QuadPart) : 0,
                   !Extended || infoEx->FileAttributes == 0 ? -1 : (infoEx->FileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0);
             if (info->NextEntryOffset == 0)
                 return false;

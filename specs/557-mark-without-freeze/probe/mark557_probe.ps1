@@ -283,8 +283,10 @@ try {
         foreach ($r in 'cwd', 'tp', '7z') {
             Try-Row "POLICY-$r" {
                 $d = Case-Dir "POLICY-$r" $(if ($r -eq '7z') { "$Root\few.7z" } else { "$Root\few.tar" }) $(if ($r -eq '7z') { 'arj' } else { 'cwd' }) $Mark; $o = "$Root\o\policy_$r"; NewDir $o
-                Begin-Unpack $id $d $o $(if ($r -eq '7z') { '*7-Zip*' } else { "T557 $r .*" }) $(if ($r -eq '7z') { '*Plugin*' }); $m = End-Unpack $id; $n = [P557]::Count($o, $Mark)
-                Row "POLICY-$r" 'RUN' (V (($n[0] -eq 3) -and ($n[2] -eq 0) -and -not $m)) "files $($n[0]), with any mark $($n[2]); messages: $(Say $m)"; Drop $o
+                Begin-Unpack $id $d $o $(if ($r -eq '7z') { '*7-Zip*' } else { "T557 $r .*" }) $(if ($r -eq '7z') { '*Plugin*' }); $m = End-Unpack $id; $again = ''
+                if ($ExFat -and $r -ne '7z' -and $m -match 'tar' -and $m -match ' 1\.') { $again = '; the second try, the first one: ' + (Say $m); Drop $o; NewDir $o; Begin-Unpack $id $d $o "T557 $r .*"; $m = End-Unpack $id } # tar on ReFS, see FIX
+                $n = [P557]::Count($o, $Mark)
+                Row "POLICY-$r" 'RUN' (V (($n[0] -eq 3) -and ($n[2] -eq 0) -and -not $m)) "files $($n[0]), with any mark $($n[2]); messages: $(Say $m)$again"; Drop $o
             }
         }
     }

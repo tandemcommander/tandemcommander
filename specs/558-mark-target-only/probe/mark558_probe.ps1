@@ -20,6 +20,10 @@
                       a new one and unpacks there; both = unpacks, gives it another name, makes a new one and unpacks there too; away = unpacks,
                       then moves it into another folder under another name. PASS = every unpacked file is marked, or a message says that files are not
       TWO             N; two copies of the program unpack into two folders of one share at once: all files of both marked
+      NEW-<w>-<L>     (tp) the target folder is not there (two levels), the program makes it. <w>: part, mark = Cancel as above, error = the archive ends
+                      too early, again = Cancel and at once the same unpack to the same place. PASS = the new folders go, with again all files are there and marked
+      MOVES           N; the same small unpack (tp) 5 times, a file in one of its folders is held open until 150 ms after the move out of the temporary
+                      folder began (the network client does that by itself now and then): no folder is refused ("Access is denied")
       ELSE            a script unpacks into the target and copies a file beside the archive, into a folder its command names, and through a junction in the
                       target: only the target has marks, nothing is said
       LIFE            the program ends by itself, no crash report
@@ -157,6 +161,37 @@ try {
                 Row $c 'RUN' (V (($n[0] -eq $all + 1) -and (($n[1] -eq $all) -or ($m -match 'could not be marked')) -and ($m -notmatch 'returned an error') -and $mine -and ($script:Gap -le 500))) "unpacked $($n[0] - 1) of $all, marked $($n[1]); own file without a mark $mine; gap $($script:Gap) ms; messages: $(Say $m)"; Drop $p
             }
         }
+    }
+    $b = [IO.File]::ReadAllBytes("$Root\many.tar"); [IO.File]::WriteAllBytes("$Root\cut.tar", $b[0..([int]($b.Length * 0.6) + 100)])
+    foreach ($w in 'part', 'mark', 'error', 'again') {
+        foreach ($loc in 'L', 'N') {
+            $c = "NEW-$w-$loc"
+            Try-Row $c {
+                $d = Case-Dir $c $(if ($w -eq 'error') { "$Root\cut.tar" } else { "$Root\many.tar" }) 'cwd' $Mark; $p = "$O\$c"; Drop $p; $to = $(if ($loc -eq 'N') { "$NO\$c\new\" } else { "$p\new\" }); $hit = '-'; $m2 = '-'; $g2 = 0; $all = 0
+                Begin-Unpack $id $d $to 'T557 tp .*'; $made = $false
+                while (-not $made -and $script:Op.Elapsed.TotalSeconds -lt 20) { foreach ($h in @(Get-Tops $id | Where-Object { [Drv098f]::Cls($_) -eq '#32770' })) { $y = @(Buttons $h | Where-Object { [Drv098f]::GetDlgCtrlID($_) -eq 6 })[0]; if ($y) { Click $y } }; $made = [IO.Directory]::Exists("$p\new"); Start-Sleep -Milliseconds 20 }
+                if ($w -ne 'error') { if ($w -eq 'mark') { [void][P557]::WaitFiles($p, $Files, 60000); Wait-Unpacker; if ($loc -eq 'N') { Start-Sleep -Milliseconds 100 } } else { [void][P557]::WaitFiles($p, [int]($Files / 3), 60000) }; $hit = Try-Cancel }
+                if ($w -eq 'again') {
+                    $n = 0; while (@(Get-Tops $id | Where-Object { [Drv098f]::Cls($_) -ne $MainClass }).Count -and $n++ -lt 200) { Start-Sleep -Milliseconds 10 }; [void][P557]::MonStop(); Begin-Unpack $id $d $to 'T557 tp .*'; $all = $Files
+                }
+                $m = End-Unpack $id 120; $g = $script:Gap; $sw = [Diagnostics.Stopwatch]::StartNew()
+                while ($(if ($w -eq 'again') { [IO.Directory]::GetDirectories("$p\new", 'PACK*').Count } else { [IO.Directory]::Exists($p) }) -and $sw.Elapsed.TotalSeconds -lt 20) { Start-Sleep -Milliseconds 50 }
+                $gone = -not [IO.Directory]::Exists($p); $n = $(if ($gone) { @(0, 0) } else { [P557]::Count($p, $Mark) })
+                Row $c 'RUN' (V ($made -and ($hit -ne $false) -and ($gone -eq ($w -ne 'again')) -and ($n[0] -eq $all) -and ($n[1] -eq $all) -and ($g -le 500))) "made $made; Cancel pressed $hit; the new folder gone $gone after $($sw.ElapsedMilliseconds) ms; files $($n[0]), marked $($n[1]) of $all; gap $g ms; messages: $(Say $m)"; Drop $p
+            }
+        }
+    }
+    Try-Row 'MOVES' {
+        $a = "$Root\src\mid"; for ($q = 0; $q -lt 8; $q++) { NewDir "$a\d$q"; for ($i = 0; $i -lt 60; $i++) { [IO.File]::WriteAllBytes("$a\d$q\f$i.txt", $x) } }; & $Tar -cf "$Root\mid.tar" -C $a .
+        $d = Case-Dir 'MOVES' "$Root\mid.tar" 'cwd' $Mark; $ok = 0; $told = @(); $g = 0; $hold = 0
+        for ($i = 0; $i -lt 5; $i++) {
+            $p = "$O\moves$i"; NewDir $p; Begin-Unpack $id $d "$NO\moves$i" 'T557 tp .*'; $h = $null; $sw = [Diagnostics.Stopwatch]::StartNew()
+            while (-not $h -and $sw.ElapsedMilliseconds -lt 15000) { foreach ($q in [IO.Directory]::GetDirectories($p, 'PACK*')) { try { $h = [IO.File]::Open("$q\d4\f4.txt", 'Open', 'Read', 'ReadWrite, Delete') } catch { } } }
+            while (-not [IO.Directory]::Exists("$p\d0") -and $sw.ElapsedMilliseconds -lt 15000) { [Threading.Thread]::Sleep(1) }
+            $hold += [int]($h -and -not [IO.Directory]::Exists("$p\d4")); [Threading.Thread]::Sleep(150); if ($h) { $h.Dispose() }
+            $m = End-Unpack $id 25; $n = [P557]::Count($p, $Mark); $ok += [int]($n[1] -eq 480 -and -not $m); if ($m) { $told += $m; [void](Serve $id 5 @(2, 1)) }; $g = [Math]::Max($g, $script:Gap); try { Drop $p } catch { }
+        }
+        Row 'MOVES' 'RUN' (V (($ok -eq 5) -and ($hold -eq 5) -and ($g -le 500))) "held in time $hold of 5; whole, marked and without a message $ok of 5; gap $g ms; messages: $(Say ($told -join ' / '))"
     }
     Try-Row 'TWO' {
         $d1 = Case-Dir 'TWO1' "$Root\many.tar" 'cwd' $Mark; $d2 = Case-Dir 'TWO2' "$Root\many.tar" 'cwd' $Mark; NewDir "$O\two1"; NewDir "$O\two2"; $id2 = Start-Tc $StartDir
