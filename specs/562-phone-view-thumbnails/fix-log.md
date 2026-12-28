@@ -19,6 +19,13 @@ Code trace (nothing run yet - listing the devices opens every real device of the
 
 A request that never returns (`hang=enum`) was not run on the old code: the main thread makes the request itself, so it would never answer again.
 
+## After (the finished code; `probe/result_after.txt`, `probe/result_after_listing.txt`, `probe/result_433.txt`)
+
+The same command without `-Limit`, the same simulated device: 113 PASS / 0 FAIL (105 lines of the whole run, the eight of four listing rows from a run of their own). LIST-SLOW: 3,000 files, 20 ms per request, are shown after about 3 s, the main thread answers within 70 ms all the time, wait window after
+0.5 s, 71 requests instead of 6,011. VIEW-TEXT, OPEN-ENTER, THUMB pass (previews 3 of 3, 0 requests for the content of a picture). Requests that never return: rows CANCEL-*, *-HANG-*, EXIT-HUNG. The probe of
+feature 433 (copy, move, delete, rename, new folder) on the same build: 93 PASS / 0 FAIL.
+NOT DRIVEN: a real phone, a real keyboard and mouse (messages are posted on the hidden desktop); steps for a person in the release checklist.
+
 ## Decisions of the run
 
 See *Clarifications* in spec.md.
@@ -50,7 +57,7 @@ See *Clarifications* in spec.md.
 
 ## Translations
 
-New: `portables` strings 19507-19512 (6). Dry run 6 gaps in each of 11 languages; 3,223 characters sent; no validation failure; no control laid out anew. Read back whole. Pins (`ui-overrides.json`, `_feature_562`):
+New: `portables` strings 19507-19512 (6). Dry run 6 gaps in each of 11 languages; 3,223 characters sent; no validation failure; no control laid out anew. Read back whole. Reviews 1 and 3 brought three more (19513-19515), done the same way. Pins (`ui-overrides.json`, `_feature_562`):
 French 4 (*appareil*, three dots), German 1 (*Dateifenster*), Slovak 1 (*zložka*), Hungarian 1, Chinese 2 (three dots). `slt --verify`: byte-exact.
 
 ## Review
@@ -95,10 +102,16 @@ The repairs of round 1 were checked with negative controls (the row fails when t
 | SHOULD (3): two messages that contradict each other when only the check after a finished transfer fails | one: the new file is in place, the original is kept as ... Row LATE-HANG-ASK |
 | SHOULD (3): "The new file could not be written" said when that is not known (the last request of a transfer never returned) | a text of its own (19515, 11 languages; pins for French, German, Hungarian); the old file is not given its name back over a new one that may be there. Row LATE-HANG-COMMIT |
 | SHOULD (2-3): no rows for these ends | LATE-HANG-COMMIT, -ASK, -DELETE, -BACK; the simulated device can hang one kind of change (`commit`, `rename`, `back`, `delete`) |
-| NOTE: a read error of the disk hid "not known" of a connection that was left | both are told |
+| NOTE: a read error of the disk hid "not known" of a connection that was left | "not known" is told (the read error is not: *Cancel* was pressed before) |
 | NOTE: a folder made without an id was told as not made | told as not known, and the panel is read again |
 | NOTE: a comment, this file's missing section | corrected |
 | NOTE: EXIT-VIEW-* pass when the program ends at the second request only | kept: the number is in the row; no close was refused in any run |
+
+### Round 4 (a fresh reviewer, by reading, on `6f2019831`: the last commit and the upload of one file, request by request) - no MUST, no SHOULD
+
+Four notes of severity 1-2, no lost file in any of them. The first was a wrong sentence in this file (corrected). The others are one Inbox item, `phone-upload-messages-and-names-in-rare-ends`: a file the device
+made without telling its id is not known to the next file of the same operation; a move of a new file cancelled during the last check says nothing about the original that stays; two texts say a little more than
+is known. The section below was checked against the code: a Release build cannot hang that way.
 
 ### Hang at exit (seen by reviewer 1 once, in my runs twice) - found, not in the shipped program
 
@@ -109,6 +122,35 @@ The program did not end within 30 s after WM_CLOSE. It was caught with the stack
 - that thread cannot start: Windows starts no thread while a library is being unloaded (`LdrInitializeThunk` waits).
 
 The note exists only with `MHANDLES_ENABLE`, set in `plugin_debug.props` alone: a Release build has no such box, so the user cannot meet this. It has nothing to do with the phone's files; the row only shows a text in the Code Viewer. Nothing was changed for it in the program. The probe library now writes what is open after 30 s and, with `TC562_HANGSTACKS`, the stacks. The first explanation (a close refused while the program is busy) was wrong, and so was a "reproduction" at 11:30: the new rows EXIT-VIEW-* did not press OK in that note.
+
+### Two failures seen once (28 December, first whole run on the finished code: 109 PASS, 3 FAIL)
+
+One of the three was the probe's (CHANGE-HANG-WRITE read the simulated device's own file in use; corrected). The other two:
+
+- **CANCEL-REPLACE-700 - explained by the computer.** The panel had not opened the device at the start of the program, so the copy went to a folder of the disk; nothing on the device changed. The program started at 12:12:45
+  and the row took 41 s instead of 9: NTFS event 147 records a write to `C:` that was stuck for 31 s until 12:13:19, and the simulated device is a folder of that disk. Repeated: 63 of 63 PASS.
+- **ICON-BESIDE - NOT explained.** The main window did not answer for 7.0 s (otherwise 64 ms). The row ran from 12:13:57 to 12:14:36, between two recorded stalls of the disk (31 s until 12:13:19, 48 s from 12:15:27), and took 39 s
+  instead of 26; a slow computer is likely, but nothing recorded proves it. (I first wrote that both rows lay in the stalls; the start times of the programs in the event log showed that this one did not.) Repeated: 22 of 22 PASS.
+  What the code can do there was measured by six new rows (`probe/result_after_icon.txt`, 15 PASS, 0 FAIL): when the list of devices is left while the icon of the device is asked for, the main thread waits for the reader of icons
+  - 0.9 s at most in the rows ICON-ASKED-* and ICON-QUEUED-*; the limit is 2 s for the request and as long for its turn, once for a device in a run of the program. Two such waits do not make 7 s, and no other wait was found.
+
+The probe now writes a recorded stall of a disk into its result, says when the panel did not open the device at the start and which message was shown then; `TC562_REPEAT` repeats a row, `TC562_GAPSTACKS` takes the stacks while
+the window is silent, so the next occurrence would show its cause.
+
+### Hollow listing rows (my mistake in the probe, found by the coordinator of the run on 28 December, 12:49)
+
+The repeat mode (`TC562_REPEAT`) gave `Run562` a variable `$n`. The blocks of a row see the variables of the functions they run below, so `List-Row` made its folder with 1 file instead of 3,000 / 300 / 120 / 120: in the
+second whole run LIST-SLOW, LIST-GAP and LIST-BULKHANG passed without proving anything (LIST-BULKHANG without one bulk request), LIST-NOBULK failed. It was the probe, not the program; the first whole run was made before that change.
+
+- The variables have names of their own now. All 36 rows and the 82 functions of the probe and its library were searched (by the syntax tree) for a variable that `Run562` / `Run562One` hides: `$n` of `List-Row` was the only one;
+  `$Dev`, `$Disk`, `$Tmp` are set there on purpose, to the folders of the row.
+- A listing row fails when the folder does not hold the number of files it asked for; LIST-SLOW, LIST-GAP and LIST-BULKHANG also when no bulk request was made. Control: with the old mistake put back on purpose (the block sees 1 instead of its number)
+  all four rows FAIL ("1 files of 3000", "1 files of 300", "8 files of 127", "1 files of 120"). The first form of the check compared with a variable that the same mistake hides as well, and LIST-GAP still passed;
+  the number is therefore kept in the scope of the script.
+- The repeats of the two rows above had the right fixtures: the question of all 60 runs of CANCEL-REPLACE-700 kept in the record names 15 bytes to be replaced by 3,000,000, every one of the 10 runs of
+  ICON-BESIDE kept in the record drew 5 of 5 previews. Neither row uses a variable of that name.
+- The four rows were run again on the finished code (`probe/result_after_listing.txt`: 11 PASS, 0 FAIL); only these results count for the listing. In
+  `probe/result_after.txt` the eight lines of these four rows are void (said at its top); the other 105 lines are not touched by the mistake and all PASS.
 
 ## Outside helpers (`agy`, `codex`; input only, not review rounds)
 

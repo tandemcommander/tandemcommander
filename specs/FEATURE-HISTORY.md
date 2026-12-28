@@ -35,7 +35,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | Archives in the core, disk cache, external archivers | 084, 095, 096, 097, 108, 109, 112, 144, 252, 260, 273, 275, 306, 308, 309, 310, 316, 317, 318, 319, 321, 325, 326, 327, 328, 329, 330, 331, 332, 333, 334, 335, 336, 337, 338, 339, 340, 349, 350, 351, 352, 353, 354, 355, 356, 357, 358, 359, 360, 361, 362, 363, 364, 365, 366, 367, 368, 369, 370, 377, 378, 382, 383, 393, 394, 395, 396, 400, 401, 402, 403, 471, 475, 478, 479, 484, 488, 492, 499, 500, 501, 502, 505, 509, 554, 555, 559, 561 |
 | ZIP plug-in | 086, 094, 106, 110, 113, 119, 271, 290, 320, 399, 480, 481, 490 |
 | 7zip plug-in (engine 26.06, RAR) | 087, 089, 093, 113, 553 |
-| Plug-in interface 107/108/109/110/111/112/113, closing for an update (Restart Manager) | 080, 088, 118, 121, 245, 428, 432, 449, 527, 528, 548 |
+| Plug-in interface 107/108/109/110/111/112/113/114, closing for an update (Restart Manager) | 080, 088, 118, 121, 245, 428, 432, 449, 527, 528, 548, 562 |
 | Git Client plug-in (window, Git engine, operations, Undo, LFS, progress window, New Tab page, sidebar, repository lock, tab order and drag) | 449, 451, 452, 455, 457, 458, 459, 460, 461, 462, 463, 466, 483, 503, 504, 507, 508, 510, 545 |
 | WebView2 viewers (Markdown, Code) | 081, 085, 262, 314, 408, 424, 430, 450, 497 |
 | Privacy and security | 083, 085, 086, 090, 123, 420, 421, 422, 467, 473, 495, 533, 534, 543, 554, 555, 557, 558, 560 |
@@ -47,7 +47,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | Crash reporting, antivirus findings | 077, 079 |
 | Cloud status icons | 058, 059 |
 | Panel Tree view (Alt+1: tree rows, root, empty-folder look, refresh pause, twins) | 454 |
-| User-facing features (Command Shell, panel tabs, new version check, quick search filter, settings import, network drive names, UNC share lists) | 071, 078, 123, 244, 245, 246, 284, 285, 312, 313, 346, 372, 373, 374, 375, 376, 404, 405, 407, 413, 416, 417, 418, 420, 421, 422, 423, 425, 431, 442, 444, 448, 454, 512, 534, 544, 547, 548 |
+| User-facing features (Command Shell, panel tabs, new version check, quick search filter, settings import, network drive names, UNC share lists) | 071, 078, 123, 244, 245, 246, 284, 285, 312, 313, 346, 372, 373, 374, 375, 376, 404, 405, 407, 413, 416, 417, 418, 420, 421, 422, 423, 425, 431, 442, 444, 448, 454, 512, 534, 544, 547, 548, 562 (phone panel: listing, F3, Enter, thumbnails) |
 
 ## Feature notes
 
@@ -10416,3 +10416,16 @@ a few early ones are out of sequence).
   was refused in nearly every folder (since 069). Limits, in the changelog: PowerShell `-Command`, `bash -c`, a nested `cmd /c "..."`, `for /f`, `hh.exe`; the option *Support long names* of an
   unpacker has no effect any more. From backlog item `short-dos-name-variables-are-removed-from-commands-of`. Probe `dos561_probe.ps1` 15 -> 44 PASS; comparison: 0 of 5,794 commands differ;
   six independent reviews (the sixth without a MUST).
+- 562-phone-view-thumbnails: **the panel of a phone froze in a folder with many photos, F3 / Enter / a double-click did nothing on a file, there were no thumbnails** (GitHub #42) - every request to a
+  device now runs in a thread of its own (a *lane*, `src/plugins/portables/wpdsession.cpp`), the main thread waits with a window and *Cancel* and always answers; a folder is asked for in batches
+  (`IPortableDevicePropertiesBulk`), a driver without them one object at a time; F3 and Enter work with a whole temporary copy (Enter: read-only, never written back - maintainer decision); the view
+  *Thumbnails* shows only the previews the device has ready (interface **114**: `CanHaveThumbnail`, `LoadThumbnail`). It is not known whether the reporter's freeze was slowness or a request that never
+  returns, so both are survived: a request that does not return after *Cancel* is **left behind** with its thread, its connection and everything it writes to; the plug-in's module then stays loaded.
+  Traps: Windows calls a window "not responding" when its thread only asks for messages with a filter, also while it paints; a request that **changes** the device and is left may have been done - the
+  user is told "not known" (`WPD_E_MAYBEDONE`), and while an original is renamed aside a request gets 15 s, not 2; `IPortableDevice::Cancel` ends whatever runs, so the next job waits for a late Cancel;
+  a thread is counted by its handle, not by a counter it lowers itself; a preview is shown only after the file's name, size and time were asked for again (ids can move at a reconnect). A repair of a
+  review was wrong three times and a probe row or the next review found it: a repair needs its own row. In a PowerShell probe a block sees the variables of the functions it runs below: `$n` of a helper made every listing row one file long, and three of four still passed - a row checks that its fixture is what it asked for. The simulated device (Debug, `TC_WPD_FAKE_DEVICE`) can now be slow, hang in one kind of request,
+  come back late from Cancel or go away, and keeps real devices out of the list. The Debug program can hang at its end (about 1 of 100 runs, not in Release): its note about open handles is shown while
+  Code Viewer is unloaded, and the main window then waits for a thread that cannot start. One probe row (ICON-BESIDE) once saw the window silent for 7 s, never again in 22 repeats; the cause is not known. Limits: at most 8 requests of a device are left behind, then it has to be connected again; not tried on a real
+  phone (release checklist). From backlog item `portables-open-view-and-thumbnails-of-phone-files`. Probe `wpd562_probe` before: 190.2 s without an answer for 3,000 files, nothing opened, 0 of 3
+  previews -> 113 PASS / 0 FAIL (105 lines of the whole run, the eight of four listing rows from a run of their own); `wpd433_probe` 93 PASS / 0 FAIL; four rounds of independent review (three MUST in the first, none later).

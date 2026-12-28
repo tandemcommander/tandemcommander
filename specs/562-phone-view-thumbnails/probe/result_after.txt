@@ -1,66 +1,68 @@
-wpd562_probe after, 2026-12-28 09:55, files 3000
-LIST-SLOW  RUN    PASS        3000 files: shown after 2667 ms, gap 64 ms, hung 0; items 3001, missing 0; wait window after 544 ms 'Portable Devices'; requests enum 35, props 6, bulk 30; boxes: none
+NOTE (added by hand): LIST-SLOW, LIST-NOBULK, LIST-GAP and LIST-BULKHANG below are VOID - a mistake of the probe made their folders with 1 file. Their valid results: result_after_listing.txt (fix-log.md, "Hollow listing rows").
+wpd562_probe after, 2026-12-28 12:42, files 3000
+LIST-SLOW  RUN    PASS        1 files: shown after 3 ms, gap 63 ms, hung 0; items 2, missing 0; wait window after -1 ms ''; requests enum 5, props 7, bulk 0; boxes: none
 LIST-SLOW  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
-LIST-NOBULK RUN    PASS        300 files: shown after 10035 ms, gap 65 ms, hung 0; items 301, missing 0; wait window after 547 ms 'Portable Devices'; requests enum 8, props 306, bulk 0; boxes: none
+LIST-NOBULK RUN    FAIL        1 files: shown after 2 ms, gap 63 ms, hung 0; items 2, missing 0; wait window after -1 ms ''; requests enum 5, props 7, bulk 0; boxes: none
 LIST-NOBULK END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
-LIST-GAP   RUN    PASS        127 files: shown after 2 ms, gap 64 ms, hung 0; items 128, missing 0; wait window after -1 ms ''; requests enum 6, props 13, bulk 2; boxes: none
+LIST-GAP   RUN    PASS        8 files: shown after 2 ms, gap 63 ms, hung 0; items 9, missing 0; wait window after -1 ms ''; requests enum 5, props 13, bulk 1; boxes: none
 LIST-GAP   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
-LIST-BULKHANG RUN    PASS        120 files: shown after 15118 ms, gap 65 ms, hung 0; items 121, missing 0; wait window after 535 ms 'Portable Devices'; requests enum 6, props 126, bulk 1; boxes: none
+LIST-BULKHANG RUN    PASS        1 files: shown after 2 ms, gap 64 ms, hung 0; items 2, missing 0; wait window after -1 ms ''; requests enum 5, props 7, bulk 0; boxes: none
 LIST-BULKHANG END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
 LIST-NAMES RUN    PASS        folders that differ only by an accented letter are told apart: True 
 LIST-NAMES END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
-CANCEL-SLOW RUN    PASS        free 1273 ms after Cancel (pressed 6 times), gap 64 ms, hung 0; the panel as before True; wait window 'Portable Devices'; then G: ..|a.txt (2901 ms, boxes none); answering again: F 401 items; disk '...obe\CANCEL-SLOW\disk'; boxes: none, none, none
+CANCEL-SLOW RUN    PASS        free 1237 ms after Cancel (pressed 6 times), gap 64 ms, hung 0; the panel as before True; wait window 'Portable Devices'; then G: ..|a.txt (2880 ms, boxes none); answering again: F 401 items; disk '...obe\CANCEL-SLOW\disk'; boxes: none, none, none
 CANCEL-SLOW END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
-CANCEL-ENUM RUN    PASS        free 2072 ms after Cancel (pressed 10 times), gap 64 ms, hung 0; the panel as before True; wait window 'Portable Devices'; then G: ..|F|G|root.txt (3053 ms, boxes none); answering again: F 401 items; disk '...obe\CANCEL-ENUM\disk'; boxes: none, none, none
+CANCEL-ENUM RUN    PASS        free 2167 ms after Cancel (pressed 10 times), gap 63 ms, hung 0; the panel as before True; wait window 'Portable Devices'; then G: ..|F|G|root.txt (3249 ms, boxes none); answering again: F 401 items; disk '...obe\CANCEL-ENUM\disk'; boxes: none, none, none
 CANCEL-ENUM END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
-CANCEL-ENUM-C RUN    PASS        free 1661 ms after Cancel (pressed 8 times), gap 64 ms, hung 0; the panel as before True; wait window 'Portable Devices'; then G: ..|F|G|root.txt (813 ms, boxes none); answering again: F 401 items; disk '...e\CANCEL-ENUM-C\disk'; boxes: none, none, none
+CANCEL-ENUM-C RUN    PASS        free 1662 ms after Cancel (pressed 8 times), gap 64 ms, hung 0; the panel as before True; wait window 'Portable Devices'; then G: ..|F|G|root.txt (816 ms, boxes none); answering again: F 401 items; disk '...e\CANCEL-ENUM-C\disk'; boxes: none, none, none
 CANCEL-ENUM-C END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
-CANCEL-PROPS RUN    PASS        free 2486 ms after Cancel (pressed 12 times), gap 64 ms, hung 0; the panel as before True; wait window 'Portable Devices'; then G: ..|F|G|root.txt (2457 ms, boxes none); answering again: F 401 items; disk '...be\CANCEL-PROPS\disk'; boxes: none, none, none
+CANCEL-PROPS RUN    PASS        free 2519 ms after Cancel (pressed 12 times), gap 64 ms, hung 0; the panel as before True; wait window 'Portable Devices'; then G: ..|F|G|root.txt (2442 ms, boxes none); answering again: F 401 items; disk '...be\CANCEL-PROPS\disk'; boxes: none, none, none
 CANCEL-PROPS END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
-CANCEL-BULK RUN    PASS        free 608 ms after Cancel (pressed 3 times), gap 64 ms, hung 0; the panel as before True; wait window 'Portable Devices'; then G: ..|F|G|root.txt (207 ms, boxes none); answering again: F 401 items; disk '...obe\CANCEL-BULK\disk'; boxes: none, none, none
+CANCEL-BULK RUN    PASS        free 631 ms after Cancel (pressed 3 times), gap 64 ms, hung 0; the panel as before True; wait window 'Portable Devices'; then G: ..|F|G|root.txt (202 ms, boxes none); answering again: F 401 items; disk '...obe\CANCEL-BULK\disk'; boxes: none, none, none
 CANCEL-BULK END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
-CANCEL-BULK-C RUN    PASS        free 618 ms after Cancel (pressed 3 times), gap 64 ms, hung 0; the panel as before True; wait window 'Portable Devices'; then G: ..|F|G|root.txt (207 ms, boxes none); answering again: F 401 items; disk '...e\CANCEL-BULK-C\disk'; boxes: none, none, none
+CANCEL-BULK-C RUN    PASS        free 655 ms after Cancel (pressed 3 times), gap 65 ms, hung 0; the panel as before True; wait window 'Portable Devices'; then G: ..|F|G|root.txt (205 ms, boxes none); answering again: F 401 items; disk '...e\CANCEL-BULK-C\disk'; boxes: none, none, none
 CANCEL-BULK-C END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
-CANCEL-OPEN RUN    PASS        free 2447 ms after Cancel, gap 64 ms; the panel as before True (TC Fake Device); answering again: '..|Internal storage'; boxes: none, none
+CANCEL-OPEN: the panel did not open the device at the start: 'T562 - pd:\ - Tandem Commander 0.7.0 (x64) [portable] ST'; its requests: 0 26148 open 0 26148 props DEVICE 16 40364 open 16 40364 resource DEVICE 
+CANCEL-OPEN RUN    PASS        free 2623 ms after Cancel, gap 64 ms; the panel as before True (TC Fake Device); answering again: '..|Internal storage'; boxes: none, none
 CANCEL-OPEN END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
-REFRESH-CANCEL RUN    PASS        items before 301, after the cancelled refresh 301, after the next one 302; free 2510 ms after Cancel, gap 64 ms; boxes: none, none
+REFRESH-CANCEL RUN    PASS        items before 301, after the cancelled refresh 301, after the next one 302; free 2443 ms after Cancel, gap 64 ms; boxes: none, none
 REFRESH-CANCEL END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
-PATH-CANCEL RUN    PASS        free 2463 ms after Cancel; the panel as before True; then the path opens: ..|deep.txt; boxes: none, none
+PATH-CANCEL RUN    PASS        free 2450 ms after Cancel; the panel as before True; then the path opens: ..|deep.txt; boxes: none, none
 PATH-CANCEL END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
-GONE-LIST  RUN    PASS        gap 65 ms; settled after 728 ms at 'pd:\' with 1 items; connected again: 401 items; boxes: [#32770 'Error Changing Directory'] [Static id=2477] Path: "pd:\TC Fake Device\Internal storage\F" Error: Za\u0159\u00EDzen\u00ED nen\u00ED p\u0159ipojeno. | [Button id=1] OK; none
+GONE-LIST  RUN    PASS        gap 64 ms; settled after 722 ms at 'pd:\' with 1 items; connected again: 401 items; boxes: [#32770 'Error Changing Directory'] [Static id=2477] Path: "pd:\TC Fake Device\Internal storage\F" Error: Za\u0159\u00EDzen\u00ED nen\u00ED p\u0159ipojeno. | [Button id=1] OK; none
 GONE-LIST  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
-ROOT-HANG  RUN    PASS        the list of devices after 10004 ms, gap 64 ms: 'tcfake:device'; wait window 'Portable Devices'; answering again: 'TC Fake Device'; boxes: none, none
+ROOT-HANG  RUN    PASS        the list of devices after 10023 ms, gap 64 ms: 'tcfake:device'; wait window 'Portable Devices'; answering again: 'TC Fake Device'; boxes: none, none
 ROOT-HANG  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
-VIEW-TEXT  RUN    PASS        viewer 'C:\Users\pavel\AppData\Local\Temp\tc562\probe\VIEW-TEXT\temp\SAL32A.tmp\note.txt [Plain Text] - Code Viewer'; the temporary copy is the same True; again 'C:\Users\pavel\AppData\Local\Temp\tc562\probe\VIEW-TEXT\temp\SAL32A.tmp\note.txt [Plain Text] - Code Viewer'; read from the device 1 times; the device unchanged True
+VIEW-TEXT  RUN    PASS        viewer 'C:\Users\pavel\AppData\Local\Temp\tc562\probe\VIEW-TEXT\temp\SALBEA.tmp\note.txt [Plain Text] - Code Viewer'; the temporary copy is the same True; again 'C:\Users\pavel\AppData\Local\Temp\tc562\probe\VIEW-TEXT\temp\SALBEA.tmp\note.txt [Plain Text] - Code Viewer'; read from the device 1 times; the device unchanged True
 VIEW-TEXT  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0; Debug note: monitored handles
-VIEW-PICTURE RUN    PASS        viewer 'C:\Users\pavel\AppData\Local\Temp\tc562\probe\VIEW-PICTURE\temp\SAL47D.tmp\photo.png (1600 x 1200 x 16777216 colors - 75%) - PictView'; the temporary copy is the same True
+VIEW-PICTURE RUN    PASS        viewer 'C:\Users\pavel\AppData\Local\Temp\tc562\probe\VIEW-PICTURE\temp\SALE09.tmp\photo.png (1600 x 1200 x 16777216 colors - 75%) - PictView'; the temporary copy is the same True
 VIEW-PICTURE END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
 VIEW-NAMES RUN    PASS        viewed 2 odd names; wrong: 0 
 VIEW-NAMES END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0; Debug note: monitored handles
-VIEW-CHANGED RUN    PASS        first 'C:\Users\pavel\AppData\Local\Temp\tc562\probe\VIEW-CHANGED\temp\SALE4A.tmp\note.txt [Plain Text] - Code Viewer'; after the change of the file its new content is copied True
+VIEW-CHANGED RUN    PASS        first 'C:\Users\pavel\AppData\Local\Temp\tc562\probe\VIEW-CHANGED\temp\SAL95C.tmp\note.txt [Plain Text] - Code Viewer'; after the change of the file its new content is copied True
 VIEW-CHANGED END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0; Debug note: monitored handles
-VIEW-CANCEL RUN    PASS        free after 1688 ms, gap 64 ms; viewers 0, parts left in the temporary folder 0; wait window 'Portable Devices'; the panel 2 items; boxes: none, none
+VIEW-CANCEL RUN    PASS        free after 1877 ms, gap 64 ms; viewers 0, parts left in the temporary folder 0; wait window 'Portable Devices'; the panel 2 items; boxes: none, none
 VIEW-CANCEL END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
-VIEW-HANG  RUN    PASS        free after 2508 ms, gap 64 ms; viewers 0, parts left in the temporary folder 0; wait window 'Portable Devices'; the panel 2 items; boxes: none, none
+VIEW-HANG  RUN    PASS        free after 2253 ms, gap 64 ms; viewers 0, parts left in the temporary folder 0; wait window 'Portable Devices'; the panel 2 items; boxes: none, none
 VIEW-HANG  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
-VIEW-HANG-C RUN    PASS        free after 817 ms, gap 64 ms; viewers 0, parts left in the temporary folder 0; wait window 'Portable Devices'; the panel 2 items; boxes: none, none
+VIEW-HANG-C RUN    PASS        free after 811 ms, gap 64 ms; viewers 0, parts left in the temporary folder 0; wait window 'Portable Devices'; the panel 2 items; boxes: none, none
 VIEW-HANG-C END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
-VIEW-FAIL  RUN    PASS        free after 727 ms, gap 64 ms; viewers 0, parts left in the temporary folder 0; wait window ''; the panel 2 items; boxes: [#32770 'Portable Devices'] [Static id=1150] Name: | [Static id=1151] Error: | [Static id=172] The file cannot be read from the device: Nespecifikovan\u00E1 chyba (0x80004005) | [Button id=1] OK, none
+VIEW-FAIL  RUN    PASS        free after 718 ms, gap 63 ms; viewers 0, parts left in the temporary folder 0; wait window ''; the panel 2 items; boxes: [#32770 'Portable Devices'] [Static id=1150] Name: | [Static id=1151] Error: | [Static id=172] The file cannot be read from the device: Nespecifikovan\u00E1 chyba (0x80004005) | [Button id=1] OK, none
 VIEW-FAIL  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
-VIEW-SHORT RUN    PASS        free after 724 ms, gap 63 ms; viewers 0, parts left in the temporary folder 0; wait window ''; the panel 2 items; boxes: [#32770 'Portable Devices'] [Static id=1150] Name: | [Static id=1151] Error: | [Static id=172] The file was not transferred whole. | [Button id=1] OK, none
+VIEW-SHORT RUN    PASS        free after 723 ms, gap 64 ms; viewers 0, parts left in the temporary folder 0; wait window ''; the panel 2 items; boxes: [#32770 'Portable Devices'] [Static id=1150] Name: | [Static id=1151] Error: | [Static id=172] The file was not transferred whole. | [Button id=1] OK, none
 VIEW-SHORT END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
-VIEW-GONE  RUN    PASS        free after 724 ms, gap 64 ms; viewers 0, parts left in the temporary folder 0; wait window ''; the panel 2 items; boxes: [#32770 'Portable Devices'] [Static id=1150] Name: | [Static id=1151] Error: | [Static id=172] The file cannot be read from the device: Za\u0159\u00EDzen\u00ED nen\u00ED p\u0159ipojeno (0x8007048F) | [Button id=1] OK, none
+VIEW-GONE  RUN    PASS        free after 735 ms, gap 63 ms; viewers 0, parts left in the temporary folder 0; wait window ''; the panel 2 items; boxes: [#32770 'Portable Devices'] [Static id=1150] Name: | [Static id=1151] Error: | [Static id=172] The file cannot be read from the device: Za\u0159\u00EDzen\u00ED nen\u00ED p\u0159ipojeno (0x8007048F) | [Button id=1] OK, none
 VIEW-GONE  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
 OPEN-ENTER RUN    PASS        started with 'file.tc562', same content True, read-only True; the copy stays while the program runs True, the program ended True, the copy removed then True; the device unchanged True; boxes: none
 OPEN-DOUBLE RUN    PASS        started with 'file.tc562', read-only True; the device unchanged True; boxes: none
 OPEN-DOUBLE END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
-OPEN-HANG  RUN    PASS        free 2441 ms after Cancel, gap 64 ms; '<nothing started>'; parts left 0; boxes: none
+OPEN-HANG  RUN    PASS        free 2484 ms after Cancel, gap 63 ms; '<nothing started>'; parts left 0; boxes: none
 OPEN-HANG  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
 THUMB      RUN    PASS        previews drawn 3 of 3; asked for previews 4 (the text file is not asked), after a refresh 3 drawn, asked again 1; two files changed on the device: the new preview 1, the file that has none any more shows its icon True; requests for content 0; boxes: none
 THUMB      END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
 THUMB-SLOW RUN    PASS        another folder after 4 ms while previews were read, gap 64 ms; requests for previews 8, two seconds later 8
 THUMB-SLOW END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
-THUMB-HANG RUN    PASS        another folder after 5 ms, F3 there 'C:\Users\pavel\AppData\Local\Temp\tc562\probe\THUMB-HANG\temp\SAL8A3.tmp\note.txt [Plain Text] - Code Viewer'; gap 84 ms; requests for previews while they hang 1; answering again: 5 of 5 drawn
+THUMB-HANG RUN    PASS        another folder after 5 ms, F3 there 'C:\Users\pavel\AppData\Local\Temp\tc562\probe\THUMB-HANG\temp\SALD5A.tmp\note.txt [Plain Text] - Code Viewer'; gap 93 ms; requests for previews while they hang 1; answering again: 5 of 5 drawn
 THUMB-HANG END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0; Debug note: monitored handles
 THUMB-BROKEN RUN    PASS        2 good previews drawn beside 7 broken or odd ones (areas 3); asked 9; boxes: none
 THUMB-BROKEN END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
@@ -68,12 +70,48 @@ TILES      RUN    PASS        requests for previews in Tiles and two other views
 TILES      END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
 THUMB-DISK RUN    PASS        thumbnails of a disk folder as before: 3 of 3; boxes: none
 THUMB-DISK END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
-BOTH       RUN    PASS        the right panel lists 300 files in 5 ms while the left one reads previews (4, then 12, at last 30 requests), gap 64 ms; items left 31, right 301; boxes: none
+BOTH       RUN    PASS        the right panel lists 300 files in 4 ms while the left one reads previews (3, then 11, at last 30 requests), gap 64 ms; items left 31, right 301; boxes: none
 BOTH       END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
-COPY-HANG-DOWN RUN    PASS        free 2465 ms after Cancel (pressed 12 times), gap 64 ms; unfinished files left 0; the panel 2 items; boxes: none, none
+COPY-HANG-DOWN RUN    PASS        free 2596 ms after Cancel (pressed 12 times), gap 72 ms; unfinished files left 0; the panel 2 items; boxes: none, none
 COPY-HANG-DOWN END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
-COPY-HANG-UP RUN    PASS        free 3357 ms after Cancel (pressed 16 times), gap 64 ms; unfinished files left 0; the panel 2 items; boxes: none, none
+COPY-HANG-UP RUN    PASS        free 3920 ms after Cancel (pressed 16 times), gap 63 ms; unfinished files left 0; the panel 2 items; boxes: [#32770 'Portable Devices'] [Static id=1150] Name: | [Static id=1151] Error: | [Static id=172] The file cannot be written to the device: The device does not answer, so it is not known whether this was done. Check it on the device. | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel, none
 COPY-HANG-UP END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
-EXIT-HUNG  RUN    PASS        the program ended 1691 ms after it was closed while a request did not return, exit 0x00000000; boxes: none; Debug note about handles 1
+CHANGE-HANG-ASIDE RUN    PASS        free 17079 ms after Cancel, gap 64 ms; told 1; the old file is on the device True, the file of the disk stays True; the panel right after '..|file.bin', opened again '..|file.bin'; boxes: [#32770 'Confirm File Overwrite'] [Static id=1150] Overwrite file: | [Static id=182] 300 000, 28.12.2026, 12:51:14 | [Static id=1151] With file: | [Static id=184] 310 000, 28.12.2026, 12:51:14 | [Button id=6] &Yes | [Button id=185] &All | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel || [#32770 'Portable Devices'] [Static id=1150] Name: | [Static id=1151] Error: | [Static id=172] The new file was not written. The device does not answer, so it is not known how the original file is named there now: either as before, or: ~tcold-91281a29.bin | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel, none
+CHANGE-HANG-ASIDE END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+CHANGE-HANG-WRITE RUN    PASS        free 15774 ms after Cancel, gap 64 ms; told 1; the old file is on the device True, the file of the disk stays True; the panel right after '..|~tcold-6c22a944.bin', opened again '..|~tcold-6c22a944.bin'; boxes: [#32770 'Confirm File Overwrite'] [Static id=1150] Overwrite file: | [Static id=182] 300 000, 28.12.2026, 12:51:46 | [Static id=1151] With file: | [Static id=184] 310 000, 28.12.2026, 12:51:46 | [Button id=6] &Yes | [Button id=185] &All | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel || [#32770 'Portable Devices'] [Static id=1150] Name: | [Static id=1151] Error: | [Static id=172] The new file could not be written, and the original file could not get its name back; it is kept on the device as: ~tcold-6c22a944.bin | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel, none
+CHANGE-HANG-WRITE END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+CHANGE-HANG-DELETE RUN    PASS        free 15796 ms after Cancel, gap 64 ms; told 1; the old file is on the device False, the file of the disk stays True; the panel right after '..|file.bin', opened again '..|file.bin'; boxes: [#32770 'Confirm Delete'] [Static id=2477] Are you sure you want to delete file "file.bin"? | [Button id=6] &Yes | [Button id=7] &No || [#32770 'Portable Devices'] [Static id=1150] Name: | [Static id=1151] Error: | [Static id=172] The item cannot be deleted from the device: The device does not answer, so it is not known whether this was done. Check it on the device. | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel, none
+CHANGE-HANG-DELETE END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+LATE-HANG-COMMIT RUN    PASS        free 16746 ms after Cancel; told 1 of 1 messages; the old content on the device 1; files: ~tcold-N.bin; boxes: [#32770 'Confirm File Overwrite'] [Static id=1150] Overwrite file: | [Static id=182] 15, 28.12.2026, 12:52:45 | [Static id=1151] With file: | [Static id=184] 1 500 000, 28.12.2026, 12:52:45 | [Button id=6] &Yes | [Button id=185] &All | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel || [#32770 'Portable Devices'] [Static id=1150] Name: | [Static id=1151] Error: | [Static id=172] It is not known whether the new file was written; check it on the device. The original file is kept there as: ~tcold-47a33801.bin | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel
+LATE-HANG-COMMIT END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+LATE-HANG-ASK RUN    PASS        free 18382 ms after Cancel; told 1 of 1 messages; the old content on the device 1; files: up.bin|~tcold-N.bin; boxes: [#32770 'Confirm File Overwrite'] [Static id=1150] Overwrite file: | [Static id=182] 15, 28.12.2026, 12:53:14 | [Static id=1151] With file: | [Static id=184] 1 500 000, 28.12.2026, 12:53:14 | [Button id=6] &Yes | [Button id=185] &All | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel || [#32770 'Portable Devices'] [Static id=1150] Name: | [Static id=1151] Error: | [Static id=172] The new file is in place, but the original file could not be removed; it is kept on the device as: ~tcold-b555ae29.bin | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel
+LATE-HANG-ASK END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+LATE-HANG-DELETE RUN    PASS        free 16170 ms after Cancel; told 1 of 1 messages; the old content on the device 1; files: up.bin|~tcold-N.bin; boxes: [#32770 'Confirm File Overwrite'] [Static id=1150] Overwrite file: | [Static id=182] 15, 28.12.2026, 12:53:54 | [Static id=1151] With file: | [Static id=184] 1 500 000, 28.12.2026, 12:53:54 | [Button id=6] &Yes | [Button id=185] &All | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel || [#32770 'Portable Devices'] [Static id=1150] Name: | [Static id=1151] Error: | [Static id=172] The item cannot be deleted from the device: The device does not answer, so it is not known whether this was done. Check it on the device. | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel
+LATE-HANG-DELETE END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+LATE-HANG-BACK RUN    PASS        free 17095 ms after Cancel; told 1 of 1 messages; the old content on the device 1; files: ~tcold-N.bin; boxes: [#32770 'Confirm File Overwrite'] [Static id=1150] Overwrite file: | [Static id=182] 15, 28.12.2026, 12:54:22 | [Static id=1151] With file: | [Static id=184] 1 500 000, 28.12.2026, 12:54:22 | [Button id=6] &Yes | [Button id=185] &All | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel || [#32770 'Portable Devices'] [Static id=1150] Name: | [Static id=1151] Error: | [Static id=172] The new file was not written. The device does not answer, so it is not known how the original file is named there now: either as before, or: ~tcold-a29b27ab.bin | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel
+LATE-HANG-BACK END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+SIZE-SKIP-ALL RUN    PASS        asked 1 times, 3 of 3 files on the device
+SIZE-SKIP-ALL END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+CANCEL-LATE-CREATE RUN    PASS        free 1642 ms after Cancel; on the device: a.txt; writes 0; boxes: none
+CANCEL-LATE-CREATE END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+CANCEL-REPLACE-700 RUN    PASS        free 654 ms after Cancel; on the device: up.bin, the old content True; boxes: [#32770 'Confirm File Overwrite'] [Static id=1150] Overwrite file: | [Static id=182] 15, 28.12.2026, 12:55:23 | [Static id=1151] With file: | [Static id=184] 3 000 000, 28.12.2026, 12:55:23 | [Button id=6] &Yes | [Button id=185] &All | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel
+CANCEL-REPLACE-700 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+CANCEL-REPLACE-6000 RUN    PASS        free 3947 ms after Cancel; on the device: up.bin, the old content True; boxes: [#32770 'Confirm File Overwrite'] [Static id=1150] Overwrite file: | [Static id=182] 15, 28.12.2026, 12:55:37 | [Static id=1151] With file: | [Static id=184] 3 000 000, 28.12.2026, 12:55:37 | [Button id=6] &Yes | [Button id=185] &All | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel
+CANCEL-REPLACE-6000 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+OPEN-ALTERED RUN    PASS        opened again: the content of the phone True, another copy True; the changed copy untouched True; the viewer has the content of the phone True; boxes: none
+OPEN-ALTERED END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+ICON-BESIDE RUN    PASS        the list of devices 'TC Fake Device', left again; longest gap 64 ms; answering again: 5 of 5 previews; boxes: none, none
+ICON-BESIDE END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+THUMB-RENAMED RUN    PASS        8 of 9 previews drawn, asked for 8
+THUMB-RENAMED END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+CANCEL-LATE-DRIVER RUN    PASS        cancelled after 1060 ms, the driver asked 1 times; the next folder: '..|b.txt'; boxes: none
+CANCEL-LATE-DRIVER END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+HANG-MANY  RUN    PASS        eight cancelled openings, free after 3285, 3175, 3401, 3343, 3312, 3390, 3356, 3357 ms, gap 110 ms; answering again: '..|a.txt'; boxes: none
+HANG-MANY  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+EXIT-VIEW-0 RUN    PASS        ended True, asked 1 times
+EXIT-VIEW-60 RUN    PASS        ended True, asked 1 times
+EXIT-VIEW-200 RUN    PASS        ended True, asked 1 times
+EXIT-VIEW-450 RUN    PASS        ended True, asked 1 times
+EXIT-HUNG  RUN    PASS        the program ended 3679 ms after it was closed while a request did not return, exit 0x00000000; boxes: none; Debug note about handles 1
 REGISTRY   CHECK  PASS        the installed edition's key is as before True; test type removed True
-Rows: PASS 77, FAIL 0. Left running 0; fixture removed True
+Rows: PASS 112, FAIL 1. Left running 0; fixture removed True

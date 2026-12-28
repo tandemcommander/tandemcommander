@@ -2,18 +2,21 @@
 $Slow = 'delay.enum=20;delay.props=20;delay.bulk=20'
 
 # ---- listing
-function List-Row([string]$c, [int]$n, [string]$control, [int]$limit, [scriptblock]$More = { }, [scriptblock]$Check = { $true }) {
-    Run562 $c { param($d) Many "$d\F" $n; & $More "$d\F" } {
+# '$made' files by Many and '$added' by $More: a folder with another number of files is a FAIL, the row would prove nothing.
+# (the number wanted is kept in the script's scope, where no function between can hide it)
+function List-Row([string]$c, [int]$made, [string]$control, [int]$limit, [scriptblock]$Check, [int]$added = 0, [scriptblock]$More = { }) {
+    $script:FilesWanted = $made + $added
+    Run562 $c { param($d) Many "$d\F" $made; & $More "$d\F" } {
         param($id) $all = @(Get-ChildItem -LiteralPath "$Dev\F" -Force | ForEach-Object { $_.Name }); Down $id 1; Control $control; [W562]::Start((Get-Main $id)); PostKey $id 0x0D
         $s = Settle $id $limit; $g = [W562]::Stop(); $i = Items $id; $missing = @($all | Where-Object { $i -cnotcontains $_ }).Count
-        @{ Ok = ($s.Ms -ge 0 -and $g -le 1000 -and [W562]::Hung() -eq 0 -and $i.Count -eq $all.Count + 1 -and -not $missing -and -not $s.Boxes.Count -and (& $Check))
-            Facts = "$($all.Count) files: shown after $($s.Ms) ms, gap $g ms, hung $([W562]::Hung()); items $($i.Count), missing $missing; wait window after $($s.FirstWait) ms '$(Txt $s)'; requests enum $((Requests 'enum').Count), props $((Requests 'props').Count), bulk $((Requests 'bulk').Count); boxes: $(Bx $s)" }
+        @{ Ok = ($all.Count -eq $script:FilesWanted -and $s.Ms -ge 0 -and $g -le 1000 -and [W562]::Hung() -eq 0 -and $i.Count -eq $all.Count + 1 -and -not $missing -and -not $s.Boxes.Count -and (& $Check))
+            Facts = "$($all.Count) files of $($script:FilesWanted): shown after $($s.Ms) ms, gap $g ms, hung $([W562]::Hung()); items $($i.Count), missing $missing; wait window after $($s.FirstWait) ms '$(Txt $s)'; requests enum $((Requests 'enum').Count), props $((Requests 'props').Count), bulk $((Requests 'bulk').Count); boxes: $(Bx $s)" }
     }
 }
-List-Row 'LIST-SLOW' $Files $Slow $Limit
-List-Row 'LIST-NOBULK' 300 "bulk=0;$Slow" 60 { } { (Requests 'props').Count -ge 300 }
-List-Row 'LIST-GAP' 120 '' 30 { param($f) foreach ($k in 1..7) { PutText "$f\~bulkgap$k.txt" 'x' } } { (Requests 'props').Count -ge 7 }
-List-Row 'LIST-BULKHANG' 120 'hang=bulk' 60
+List-Row 'LIST-SLOW' $Files $Slow $Limit { (Requests 'bulk').Count -ge 1 }
+List-Row 'LIST-NOBULK' 300 "bulk=0;$Slow" 60 { (Requests 'props').Count -ge 300 }
+List-Row 'LIST-GAP' 120 '' 30 { (Requests 'props').Count -ge 7 -and (Requests 'bulk').Count -ge 1 } 7 { param($f) foreach ($k in 1..7) { PutText "$f\~bulkgap$k.txt" 'x' } }
+List-Row 'LIST-BULKHANG' 120 'hang=bulk' 60 { (Requests 'bulk').Count -ge 1 -and (Requests 'props').Count -ge 120 }
 Run562 'LIST-NAMES' { param($d) foreach ($n in 0x00CA, 0x00DA, 0x00EA) { NewDir "$d\$([char]$n)"; PutText "$d\$([char]$n)\in-$('{0:X}' -f $n).txt" 'x' } } {
     param($id) $bad = @(); foreach ($n in 0x00CA, 0x00DA) {
         [void](Do-ChangeDir $id "$Storage\$([char]$n)"); $s = Settle $id 20; $i = Items $id; if ($i -notcontains ('in-{0:X}.txt' -f $n)) { $bad += ('{0:X}: {1}; boxes {2}' -f $n, ($i -join ','), (Bx $s)) }
@@ -188,7 +191,7 @@ CopyHang-Row 'COPY-HANG-UP' $false 'hang=write'
 function ChangeHang-Row([string]$c, [scriptblock]$start, [string]$control, [string]$box, [bool]$mayGo = $false) {
     Run562 $c { param($d) PutBytes "$d\file.bin" (RandBytes 300000); PutBytes "$Disk\file.bin" (RandBytes 310000) } {
         param($id) $old = Hash "$Dev\file.bin"; Control $control; & $start $id; [W562]::Start((Get-Main $id)); $s = Settle $id 70 4000; $g = [W562]::Stop(); Control ''
-        $olds = @(Get-ChildItem -LiteralPath $Dev -File | Where-Object { (Hash $_.FullName) -eq $old }).Count; $src = [IO.File]::Exists("$Disk\file.bin"); $told = @($s.Boxes | Where-Object { $_ -like $box }).Count
+        $olds = @(Get-ChildItem -LiteralPath $Dev -File | Where-Object { $_.Name -notlike '.~fake*' } | Where-Object { (Hash $_.FullName) -eq $old }).Count; $src = [IO.File]::Exists("$Disk\file.bin"); $told = @($s.Boxes | Where-Object { $_ -like $box }).Count
         $i0 = (Items $id) -join '|'; [void](Do-ChangeDir $id $Storage); $s2 = Settle $id 30; $i1 = (Items $id) -join '|'; $n = (Items $id).Count
         @{ Ok = ($s.Pressed -ge 1 -and $s.Ms -ge 0 -and $s.Ms -le 25000 -and $g -le 1000 -and $told -eq 1 -and ($olds -eq 1 -or $mayGo) -and $src -and $i0 -like '..*' -and $i1 -like '..*'); Facts = "free $($s.Ms) ms after Cancel, gap $g ms; told $told; the old file is on the device $($olds -eq 1), the file of the disk stays $src; the panel right after '$i0', opened again '$i1'; boxes: $(Bx $s), $(Bx $s2)" }
     }
@@ -246,6 +249,20 @@ Run562 'ICON-BESIDE' { param($d) Thumbs "$d\P" 5 } {
     [void](Do-ChangeDir $id $Disk); $s2 = Settle $id 30; Start-Sleep -Seconds 12; $s3 = Settle $id 10; $g = [W562]::Stop(); Control ''; Key $id 0x09; Post-Cmd (Get-Main $id) 724; [void](Settle $id 20); $n = Wait-Colored $id 'OrangeRed' 5
     @{ Ok = ($s.Ms -ge 0 -and $s2.Ms -ge 0 -and $s3.Ms -ge 0 -and $g -le 5000 -and $i -like '*TC Fake Device*' -and $n -eq 5); Facts = "the list of devices '$i', left again; longest gap $g ms; answering again: $n of 5 previews; boxes: $(Bx $s), $(Bx $s2)" }
 } "$Storage\P"
+# the list of devices is left while the icon of the device is asked for: the main thread waits for the reader of icons, but not long.
+# ASKED: the driver has the request and does not return; QUEUED: it waits behind a preview that does not return (then the driver never gets it).
+# (each time in a new program: a device without an icon is not asked again)
+foreach ($wait in 0, 700, 1500) { foreach ($kind in 'ASKED', 'QUEUED') {
+    Run562 "ICON-$kind-$wait" { param($d) Thumbs "$d\P" 5 } {
+        param($id) if ($kind -eq 'QUEUED') { Control 'hang=thumb,resource'; Post-Cmd (Get-Main $id) 2974; Start-Sleep -Milliseconds 800 } else { Control 'hang=resource' }
+        Key $id 0x09; [W562]::Start((Get-Main $id)); [void](Do-ChangeDir $id 'pd:\')
+        $w = [Diagnostics.Stopwatch]::StartNew(); while ($kind -eq 'ASKED' -and -not (Requests 'resource').Count -and $w.Elapsed.TotalSeconds -lt 10) { Start-Sleep -Milliseconds 20 }
+        $asked = (Requests 'resource').Count; $hung = (Requests 'thumb').Count; Start-Sleep -Milliseconds $wait
+        [void](Do-ChangeDir $id $Disk); $s = Settle $id 30; $g = [W562]::Stop(); $loc = Get-Loc $id
+        $real = if ($kind -eq 'ASKED') { $asked -eq 1 } else { $asked -eq 0 -and $hung -ge 1 }
+        @{ Ok = ($real -and $s.Ms -ge 0 -and $g -le 5000 -and $loc -like "$Disk*" -and -not $s.Boxes.Count); Facts = "the driver has $asked requests for the icon, $hung for a preview; left $wait ms later; longest gap $g ms; now on the disk $($loc -like "$Disk*"); boxes: $(Bx $s)" }
+    } "$Storage\P"
+} }
 # a picture renamed on the device while the previews are read: only that one has none
 Run562 'THUMB-RENAMED' { param($d) Thumbs "$d\P" 9 } {
     param($id) Control 'delay.thumb=500'; $f = @(Get-ChildItem -LiteralPath "$Dev\P" -File | Sort-Object Name); Post-Cmd (Get-Main $id) 2974; Start-Sleep -Milliseconds 300; [IO.File]::Move($f[4].FullName, "$($f[4].DirectoryName)\zz-renamed.jpg")

@@ -13,13 +13,12 @@ procedure: `RELEASE.md`.
 
 Last triaged: 2026-12-28
 
-Go to: [In progress](#in-progress) (1) · [Next](#next) (179) · [Decisions for the maintainer](#decisions-for-the-maintainer) (26) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (96) · [Parked](#parked) (50) · [Rejected](#rejected) (55) · [Legend](#legend)
+Go to: [In progress](#in-progress) (0) · [Next](#next) (179) · [Decisions for the maintainer](#decisions-for-the-maintainer) (26) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (97) · [Parked](#parked) (50) · [Rejected](#rejected) (55) · [Legend](#legend)
 
 ## In progress
 
 | # | Item | Type | Sev | Area | Feature |
 |---|---|---|---|---|---|
-| 1 | [Phone panel: a large folder freezes, files do not open, no thumbnails](items/portables-open-view-and-thumbnails-of-phone-files/desc.md) | bug | 8 | other-plugins | 562 |
 
 ## Next
 
@@ -443,6 +442,7 @@ Go to: [In progress](#in-progress) (1) · [Next](#next) (179) · [Decisions for 
 | [Window probe of 546: the DB Viewer case has no table to open](items/window-probe-of-546-the-db-viewer-case-has-no-table/desc.md) | tech-debt | 2 | tooling | review:546 | 2026-12-24 |
 | [Open Git Client forms and File Comparator colours keep the old look](items/open-git-client-forms-and-file-comparator-colours-keep-the/desc.md) | bug | 3 | git-client | review:552 | 2026-12-26 |
 | [The title bar check accepts some windows that would stay light](items/the-title-bar-check-accepts-some-windows-that-would-stay/desc.md) | improvement | 2 | tooling | review:552 | 2026-12-26 |
+| [Copy to a phone: messages and names in three rare ends](items/phone-upload-messages-and-names-in-rare-ends/desc.md) | bug | 2 | other-plugins | review:562 | 2026-12-28 |
 | [The full build stops in the menu check when the build folder has a long path](items/the-full-build-stops-in-the-menu-check-when-the-build-folder/desc.md) | bug | 2 | build-release | measure:561 | 2026-12-28 |
 
 ## Parked

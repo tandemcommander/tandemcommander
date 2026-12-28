@@ -1,0 +1,13 @@
+wpd562_probe after_listing, 2026-12-28 13:01, files 3000
+LIST-SLOW  RUN    PASS        3000 files of 3000: shown after 2936 ms, gap 64 ms, hung 0; items 3001, missing 0; wait window after 531 ms 'Portable Devices'; requests enum 35, props 6, bulk 30; boxes: none
+LIST-SLOW  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+LIST-NOBULK RUN    PASS        300 files of 300: shown after 10242 ms, gap 64 ms, hung 0; items 301, missing 0; wait window after 513 ms 'Portable Devices'; requests enum 8, props 306, bulk 0; boxes: none
+LIST-NOBULK END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+LIST-GAP   RUN    PASS        127 files of 127: shown after 4 ms, gap 63 ms, hung 0; items 128, missing 0; wait window after -1 ms ''; requests enum 6, props 13, bulk 2; boxes: none
+LIST-GAP   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+LIST-BULKHANG RUN    PASS        120 files of 120: shown after 15096 ms, gap 64 ms, hung 0; items 121, missing 0; wait window after 516 ms 'Portable Devices'; requests enum 6, props 126, bulk 1; boxes: none
+LIST-BULKHANG END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+LIST-NAMES RUN    PASS        folders that differ only by an accented letter are told apart: True 
+LIST-NAMES END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+REGISTRY   CHECK  PASS        the installed edition's key is as before True; test type removed True
+Rows: PASS 11, FAIL 0. Left running 0; fixture removed True

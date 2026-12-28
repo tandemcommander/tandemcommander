@@ -56,11 +56,23 @@ public static class W562
                 IntPtr r;
                 if (IsHungAppWindow(h)) hung++;
                 if (SendMessageTimeoutW(h, 0, IntPtr.Zero, IntPtr.Zero, 0, 500, out r) != IntPtr.Zero) { if (since.ElapsedMilliseconds > gap) gap = since.ElapsedMilliseconds; since.Restart(); }
-                else if (since.ElapsedMilliseconds > gap) gap = since.ElapsedMilliseconds;
+                else if (since.ElapsedMilliseconds > gap) { gap = since.ElapsedMilliseconds; if (gap > 1500) Stacks(h); }
                 Thread.Sleep(50);
             }
         });
         thread.IsBackground = true; thread.Start();
+    }
+    // diagnostics only (TC562_GAPSTACKS = the file): what the threads do while the window does not answer; once per program
+    static uint looked; static uint seen;
+    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint p);
+    static void Stacks(IntPtr h)
+    {
+        string f = Environment.GetEnvironmentVariable("TC562_GAPSTACKS"); GetWindowThreadProcessId(h, out seen);
+        if (string.IsNullOrEmpty(f) || seen == looked) return;
+        looked = seen;
+        var i = new System.Diagnostics.ProcessStartInfo(@"C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\cdb.exe", "-pv -p " + seen + " -logo \"" + f + "." + seen + ".txt\" -c \"~*kn 40; qd\"");
+        i.UseShellExecute = false; i.CreateNoWindow = true;
+        try { System.Diagnostics.Process.Start(i); } catch { }
     }
     public static long Stop() { stop = true; thread.Join(2000); return gap; }
     public static long Gap() { return gap; }
@@ -170,11 +182,19 @@ function Start-562([string]$Left, [string]$Right) {
     $sw = [Diagnostics.Stopwatch]::StartNew()
     while ($sw.Elapsed.TotalSeconds -lt 60 -and (Test-Alive $p.Id) -and (Get-Main $p.Id) -eq [IntPtr]::Zero) { Start-Sleep -Milliseconds 100 }
     if ((Get-Main $p.Id) -eq [IntPtr]::Zero) { throw 'the program did not show its main window' }
-    Start-Sleep -Milliseconds 1500; [void](Settle $p.Id 60)
+    Start-Sleep -Milliseconds 1500; $script:AtStart = Settle $p.Id 60
+    if ($AtStart.Boxes.Count -or $AtStart.Shown.Count) { Out ("at the start of the program: $($AtStart.Boxes -join ' || ') $($AtStart.Shown.Keys -join ' / ')") }
     return $p.Id
 }
+# TC562_REPEAT = how many times each wanted row runs (it stops at the first FAIL, or when the file 'stop' lies beside the folder of the probe):
+# to look for what happens rarely
 function Run562([string]$Case, [scriptblock]$Setup, [scriptblock]$Act, [string]$DevPath = $Storage) {
     if (-not (Want $Case)) { return }
+    # (the blocks of a row see the variables of this function: its names must not be those of a row - '$n' once made every listing one file long)
+    $rep562Times = [Math]::Max(1, [int]$env:TC562_REPEAT); $rep562Rows = $Rows.Count
+    for ($rep562 = 0; $rep562 -lt $rep562Times -and -not [IO.File]::Exists("$Root.stop") -and -not @($Rows | Select-Object -Skip $rep562Rows | Where-Object { $_.Verdict -eq 'FAIL' }).Count; $rep562++) { Run562One $Case $Setup $Act $DevPath }
+}
+function Run562One([string]$Case, [scriptblock]$Setup, [scriptblock]$Act, [string]$DevPath) {
     if (@(Get-Process tandemcommander -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path -notlike ($Root + '\*') }).Count) { Out 'note: another copy of the program runs on this computer (not touched)' }
     $script:Dev = "$Root\$Case\dev"; $script:Disk = "$Root\$Case\disk"; $script:Ctl = "$Root\$Case\control.txt"; $script:LogF = "$Root\$Case\log.txt"; $script:DumpF = "$Root\$Case\dump.txt"; $tmp = "$Root\$Case\temp"; $script:Tmp = $tmp
     NewDir $Dev; NewDir $Disk; NewDir $tmp; $oldTemp = $env:TEMP; $oldTmp = $env:TMP
@@ -184,6 +204,7 @@ function Run562([string]$Case, [scriptblock]$Setup, [scriptblock]$Act, [string]$
         $env:TC_WPD_FAKE_DEVICE = $Dev; $env:TC_WPD_FAKE_CONTROL = $Ctl; $env:TC_WPD_FAKE_LOG = $LogF; $env:TC_PROBE_TREE_DUMP = $DumpF; $env:TEMP = $tmp; $env:TMP = $tmp
         [IO.File]::WriteAllBytes("$Root\TC\settings\tandemcommander.reg", $script:Base) # each row starts from the same settings (the view of the panels is saved)
         $id = Start-562 $DevPath $Disk
+        if ($DevPath -like '*Internal storage*' -and [Drv098f]::Txt((Get-Main $id)) -notlike '*Internal storage*') { Out "${Case}: the panel did not open the device at the start: '$([Drv098f]::Txt((Get-Main $id)))'; its requests: $(([IO.File]::ReadAllText($LogF) -replace '\s+', ' '))" }
         $env:TEMP = $oldTemp; $env:TMP = $oldTmp
         $r = & $Act $id
         if ($r.Id0) { $id = 0 }
@@ -245,6 +266,7 @@ try {
     NewDir "$Root\TC"; NewDir "$Root\first"; $keyBefore = KeyHash
     & robocopy.exe (Split-Path -Parent $Exe) "$Root\TC" /E /NFL /NDL /NJH /NJS /NP /XD Intermediate saltests settings /XF *.pdb *.ilk *.lib *.exp | Out-Null
     $Exe = "$Root\TC\tandemcommander.exe"
+    $ProbeStart = Get-Date
     Out "wpd562_probe $Label, $(Get-Date -Format 'yyyy-MM-dd HH:mm'), files $Files"
     $env:TC_WPD_FAKE_DEVICE = "$Root\first"
     $p = Start-Process -FilePath $Exe -ArgumentList @('-l', ('"{0}"' -f "$Root\first"), '-r', ('"{0}"' -f "$Root\first")) -PassThru
@@ -267,6 +289,9 @@ finally {
     foreach ($k in "$Cls\.tc562", "$Cls\tc562file") { if (Test-Path $k) { Remove-Item -Path $k -Recurse -Force } }
     $keyAfter = KeyHash; Row 'REGISTRY' 'CHECK' (V ($keyAfter -eq $keyBefore)) "the installed edition's key is as before $($keyAfter -eq $keyBefore); test type removed $(-not (Test-Path "$Cls\.tc562"))"
     try { [IO.Directory]::Delete($LP + $Root, $true) } catch { Out ('fixture: ' + $_.Exception.Message) }
+    # Windows writes down when a disk of the computer is stuck for more than 30 s (seen: 31 s and 48 s): rows then fail for nothing
+    # (the simulated device is a folder of that disk, and the program waits for the disk too)
+    foreach ($e in @(Get-WinEvent -FilterHashtable @{ LogName = 'Microsoft-Windows-Ntfs/Operational'; Id = 147; StartTime = $ProbeStart } -ErrorAction SilentlyContinue)) { Out "note: until $($e.TimeCreated.ToString('HH:mm:ss')) a disk of this computer was stuck for more than 30 s (NTFS event 147)" }
     $nf = @($script:Rows | Where-Object { $_.Verdict -eq 'FAIL' }).Count
     Out ("Rows: PASS {0}, FAIL {1}. Left running {2}; fixture removed {3}" -f @($script:Rows | Where-Object { $_.Verdict -eq 'PASS' }).Count, $nf, @($Started | Where-Object { Test-Alive $_ }).Count, (-not [IO.Directory]::Exists($LP + $Root)))
 }

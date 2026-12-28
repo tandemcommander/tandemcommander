@@ -1,0 +1,17 @@
+wpd562_probe icon, 2026-12-28 13:09, files 3000
+ICON-BESIDE RUN    PASS        the list of devices 'TC Fake Device', left again; longest gap 64 ms; answering again: 5 of 5 previews; boxes: none, none
+ICON-BESIDE END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+ICON-ASKED-0 RUN    PASS        the driver has 1 requests for the icon, 0 for a preview; left 0 ms later; longest gap 880 ms; now on the disk True; boxes: none
+ICON-ASKED-0 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+ICON-QUEUED-0 RUN    PASS        the driver has 0 requests for the icon, 1 for a preview; left 0 ms later; longest gap 848 ms; now on the disk True; boxes: none
+ICON-QUEUED-0 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+ICON-ASKED-700 RUN    PASS        the driver has 1 requests for the icon, 0 for a preview; left 700 ms later; longest gap 178 ms; now on the disk True; boxes: none
+ICON-ASKED-700 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+ICON-QUEUED-700 RUN    PASS        the driver has 0 requests for the icon, 1 for a preview; left 700 ms later; longest gap 134 ms; now on the disk True; boxes: none
+ICON-QUEUED-700 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+ICON-ASKED-1500 RUN    PASS        the driver has 1 requests for the icon, 0 for a preview; left 1500 ms later; longest gap 64 ms; now on the disk True; boxes: none
+ICON-ASKED-1500 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+ICON-QUEUED-1500 RUN    PASS        the driver has 0 requests for the icon, 1 for a preview; left 1500 ms later; longest gap 63 ms; now on the disk True; boxes: none
+ICON-QUEUED-1500 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+REGISTRY   CHECK  PASS        the installed edition's key is as before True; test type removed True
+Rows: PASS 15, FAIL 0. Left running 0; fixture removed True
