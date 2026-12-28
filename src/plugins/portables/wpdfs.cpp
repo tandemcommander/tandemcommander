@@ -350,8 +350,11 @@ BOOL WINAPI CWpdFS::CreateDirEx(const char* fsName, int mode, HWND parent, char*
         cancel = TRUE;
         return FALSE;
     }
-    bool ok = WpdCreateFolder(parent, device, folderId, epoch, newName, DisplayDir());
+    bool unknown;
+    bool ok = WpdCreateFolder(parent, device, folderId, epoch, newName, DisplayDir(), unknown);
     device->Release();
+    if (unknown)
+        SalamanderGeneral->PostRefreshPanelFS(this, FALSE);
     if (!ok)
         return FALSE; // the dialog again with the name
     SalamanderGeneral->PostRefreshPanelFS(this, TRUE);
@@ -394,8 +397,11 @@ BOOL WINAPI CWpdFS::QuickRenameEx(const char* fsName, int mode, HWND parent, CFi
     sel.Info = c->GetInfo();
     sel.Epoch = c->GetEpoch();
     sel.NameU8 = file.Name;
-    bool ok = WpdRename(parent, folderId, epoch, sel, newName, DisplayDir());
+    bool unknown;
+    bool ok = WpdRename(parent, folderId, epoch, sel, newName, DisplayDir(), unknown);
     device->Release();
+    if (unknown)
+        SalamanderGeneral->PostRefreshPanelFS(this, FALSE);
     if (!ok)
         return FALSE;
     SalamanderGeneral->PostRefreshPanelFS(this, FALSE);

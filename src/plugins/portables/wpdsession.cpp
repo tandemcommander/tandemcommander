@@ -48,13 +48,13 @@ namespace
     {
         HANDLE Thread;
         std::wstring Device;
-        const CWpdLane* Lane; // only compared; NULL = calls Cancel
+        ULONG Lane; // CWpdLane::Id; 0 = calls Cancel
         bool Left;
     };
     CComAutoCriticalSection s_threadsLock; // the innermost one: nothing else is locked under it
     std::vector<CThreadNote> s_threads;
-    volatile LONG s_threadLost = 0;     // a thread without a note
-    volatile LONG s_bulkResults = 0;    // objects a driver can still call
+    volatile LONG s_bulkResults = 0; // objects a driver can still call
+    volatile LONG s_bulkUsed = 0;
 
     void ForgetEndedThreads() // under s_threadsLock
     {
@@ -68,8 +68,8 @@ namespace
         }
     }
 
-    // NULL = not started
-    HANDLE StartThread(unsigned(__stdcall* body)(void*), void* param, const std::wstring& device, const CWpdLane* lane)
+    // NULL = not started; the caller closes the handle
+    HANDLE StartThread(unsigned(__stdcall* body)(void*), void* param, const std::wstring& device, ULONG lane)
     {
         CComCritSecLock<CComAutoCriticalSection> lock(s_threadsLock);
         ForgetEndedThreads();
@@ -83,17 +83,20 @@ namespace
         }
         // (_beginthreadex keeps this module loaded until the thread ends)
         HANDLE thread = (HANDLE)_beginthreadex(nullptr, 0, body, param, 0, nullptr);
-        if (thread == nullptr || !DuplicateHandle(GetCurrentProcess(), thread, GetCurrentProcess(), &s_threads.back().Thread,
-                                                  0, FALSE, DUPLICATE_SAME_ACCESS))
+        if (thread == nullptr)
         {
             s_threads.pop_back();
-            if (thread != nullptr)
-                InterlockedExchange(&s_threadLost, 1);
+            return nullptr;
         }
-        return thread;
+        s_threads.back().Thread = thread;
+        HANDLE copy = nullptr;
+        if (!DuplicateHandle(GetCurrentProcess(), thread, GetCurrentProcess(), &copy, 0, FALSE, DUPLICATE_SAME_ACCESS))
+            copy = GetCurrentProcess(); // (it runs, but nobody can wait for it: as if it never ended)
+        return copy;
     }
 
     void LeaveLane(const CWpdLanePtr& lane);
+    volatile LONG s_laneId = 0;
 }
 
 class CWpdLane
@@ -101,6 +104,7 @@ class CWpdLane
 public:
     const std::wstring PnpId;
     const CWpdLaneKind Kind;
+    const ULONG Id; // never used twice, unlike the address
     HANDLE Thread = nullptr;
 
 private:
@@ -116,7 +120,7 @@ private:
 
 public:
     CWpdLane(const std::wstring& pnpId, CWpdLaneKind kind)
-        : PnpId(pnpId), Kind(kind), m_wake(CreateEventW(nullptr, FALSE, FALSE, nullptr)), m_lastUse(GetTickCount64())
+        : PnpId(pnpId), Kind(kind), Id((ULONG)InterlockedIncrement(&s_laneId)), m_wake(CreateEventW(nullptr, FALSE, FALSE, nullptr)), m_lastUse(GetTickCount64())
     {
     }
     ~CWpdLane()
@@ -220,7 +224,7 @@ public:
         if (m_running != job || m_device == nullptr || m_cancelThread != nullptr)
             return;
         CComPtr<IPortableDevice> device = m_device;
-        m_cancelThread = StartThread(CancelThread, device.p, PnpId, nullptr);
+        m_cancelThread = StartThread(CancelThread, device.p, PnpId, 0);
         if (m_cancelThread != nullptr)
             device.Detach(); // the thread's now
     }
@@ -376,7 +380,7 @@ namespace
         {
             CComCritSecLock<CComAutoCriticalSection> lock2(s_threadsLock);
             for (CThreadNote& n : s_threads)
-                if (n.Lane == lane.get())
+                if (n.Lane == lane->Id)
                     n.Left = true;
         }
         for (auto it = s_lanes.begin(); it != s_lanes.end(); ++it)
@@ -430,7 +434,7 @@ CWpdLanePtr WpdGetLane(const std::wstring& pnpId, CWpdLaneKind kind)
     if (!lane->Ready())
         return CWpdLanePtr();
     CWpdLanePtr* param = new CWpdLanePtr(lane);
-    lane->Thread = StartThread(LaneThread, param, pnpId, lane.get());
+    lane->Thread = StartThread(LaneThread, param, pnpId, lane->Id);
     if (lane->Thread == nullptr)
     {
         delete param;
@@ -463,18 +467,21 @@ bool WpdStopLanes()
         {
             CComCritSecLock<CComAutoCriticalSection> lock(s_threadsLock);
             ForgetEndedThreads();
-            ended = s_threads.empty() && s_threadLost == 0;
+            ended = s_threads.empty();
         }
         if (ended && s_bulkResults == 0)
+        {
+            if (s_bulkUsed != 0) // the driver's thread may be on its way back from the last Release
+                Sleep(50);
             return true;
+        }
         if (GetTickCount64() - start >= 2000)
         {
-            if (ended) // no thread keeps this module, but a driver still has an object of it: it must never go
-            {
-                HMODULE module;
-                GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_PIN | GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS,
-                                   (LPCWSTR)&s_bulkResults, &module);
-            }
+            // A thread keeps the module by itself, but not longer than it runs, and a driver can still have an object
+            // of ours then: the module must never go.
+            HMODULE module;
+            GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_PIN | GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS,
+                               (LPCWSTR)&s_bulkResults, &module);
             return false;
         }
         Sleep(20);
@@ -964,7 +971,11 @@ namespace
         HANDLE News; // something came, or the end
         volatile LONG Ended = 0;
 
-        CBulkResult() : News(CreateEventW(nullptr, FALSE, FALSE, nullptr)) { InterlockedIncrement(&s_bulkResults); }
+        CBulkResult() : News(CreateEventW(nullptr, FALSE, FALSE, nullptr))
+        {
+            InterlockedExchange(&s_bulkUsed, 1);
+            InterlockedIncrement(&s_bulkResults);
+        }
         virtual ~CBulkResult()
         {
             if (News != nullptr)
@@ -1318,8 +1329,10 @@ HRESULT CWpdLink::Commit(ULONG stream, std::wstring& newId)
         if (id != nullptr && id[0] != 0)
             newId = id;
         else
-            hr = E_UNEXPECTED; // committed, but which object it is cannot be told
+            hr = E_UNEXPECTED;
     }
+    if (FAILED(hr)) // committed, but which object it is cannot be told
+        hr = WPD_E_MAYBEDONE;
     ::CoTaskMemFree(id);
     return hr;
 }

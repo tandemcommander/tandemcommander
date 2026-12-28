@@ -341,6 +341,11 @@ function Take-Reports($Before) {
     }
     return $out
 }
+# diagnostics only (TC562_HANGSTACKS = the file): the stacks of a program that does not end; the process is not changed
+function Stacks([int]$Id) {
+    $cdb = 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\cdb.exe'
+    if ($env:TC562_HANGSTACKS -and (Test-Path -LiteralPath $cdb)) { & $cdb -pv -p $Id -y (Split-Path -Parent $Exe) -c '.reload; ~*kn 60; qd' *> $env:TC562_HANGSTACKS }
+}
 # END row
 function End-Row([string]$Case, [int]$Id, [string]$Fatal, $Before) {
     $alive = Test-Alive $Id
@@ -355,7 +360,13 @@ function End-Row([string]$Case, [int]$Id, [string]$Fatal, $Before) {
             foreach ($h in @(Get-Tops $Id | Where-Object { [Drv098f]::Cls($_) -eq '#32770' })) { $extra += ('at exit: ' + (WinDesc $h)); $b = Buttons $h | Where-Object { @(1, 6) -contains [Drv098f]::GetDlgCtrlID($_) } | Select-Object -First 1; if ($b) { Click $b } }
             Start-Sleep -Milliseconds 200
         }
-        if (Test-Alive $Id) { Kill-Mine $Id; $ec = 'did not exit in 30 s - ended by the probe' } else { $ec = ExitCodeOf $Id }
+        if (Test-Alive $Id) {
+            Stacks $Id
+            # hanging, or was the close only refused (the main window does so while the program is busy)? asked once more
+            [void][Drv098f]::PostMessageW((Get-Main $Id), 0x0010, [IntPtr]::Zero, [IntPtr]::Zero)
+            $sw = [Diagnostics.Stopwatch]::StartNew(); while ($sw.Elapsed.TotalSeconds -lt 15 -and (Test-Alive $Id)) { Start-Sleep -Milliseconds 200 }
+            if (Test-Alive $Id) { Kill-Mine $Id; $ec = 'did not exit in 30 s - ended by the probe' } else { $ec = 'did not exit in 30 s, but after a second close: ' + (ExitCodeOf $Id) }
+        } else { $ec = ExitCodeOf $Id }
     }
     Start-Sleep -Milliseconds 400
     $rep = Take-Reports $Before

@@ -96,8 +96,8 @@ BOOL CWpdPreviews::LoadOne(CWpdBaseContentItem* item, CSalamanderThumbnailMakerA
     // the job can outlive this call, so it owns all it needs
     auto picture = std::make_shared<CWpdPreviewPicture>();
     std::wstring id = item->GetInfo().Id;
-    std::wstring name = item->GetInfo().Name;
-    auto job = std::make_shared<CWpdJob>([picture, id, name](CWpdLink& link) -> HRESULT
+    CWpdObjectInfo listed = item->GetInfo();
+    auto job = std::make_shared<CWpdJob>([picture, id, listed](CWpdLink& link) -> HRESULT
                                          {
         HRESULT hr = link.Open(GENERIC_READ);
         if (FAILED(hr))
@@ -106,16 +106,16 @@ BOOL CWpdPreviews::LoadOne(CWpdBaseContentItem* item, CSalamanderThumbnailMakerA
             return hr;
         }
         // The ids were read in another connection. Devices give the same ones again, but nothing promises it, and a
-        // picture at the wrong file could make the user delete the wrong one: each file is asked for its name.
+        // picture at the wrong file could make the user delete the wrong one: each file is asked what it is. One that
+        // is not the same any more has no picture until the folder is read again; the other ones go on.
         CWpdObjectInfo now;
         hr = link.GetInfo(id, now);
         if (FAILED(hr))
             return hr;
-        if (now.Name != name)
-        {
-            picture->Unusable = true;
+        if (now.Name != listed.Name || now.IsFolder != listed.IsFolder ||
+            now.HasSize && listed.HasSize && now.Size != listed.Size ||
+            now.HasTime && listed.HasTime && CompareFileTime(&now.LastWrite, &listed.LastWrite) != 0)
             return WPD_E_RECONNECTED;
-        }
         if (link.Stopped())
             return E_ABORT;
         std::vector<BYTE> data;

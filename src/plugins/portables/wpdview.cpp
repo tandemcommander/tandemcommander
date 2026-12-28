@@ -128,13 +128,11 @@ struct CWpdCopy
     std::string Disp; // the item's whole path, for messages
     CWpdObjectInfo Info;
     std::string Key;
-    bool OnceOnly = false; // the copy must not serve again
     std::string LocalName;
 
     // the copy under Key was changed; it stays (it may be open), the file is read again beside it
     void UseAnotherKey()
     {
-        OnceOnly = true;
         Key += "|once" + std::to_string(InterlockedIncrement(&s_onceOnly));
     }
 };
@@ -216,7 +214,8 @@ void WpdViewFile(HWND parent, CSalamanderForViewFileOnFSAbstract* salamander, co
         lock = nullptr;
         lockOwner = FALSE;
     }
-    salamander->FreeFileNameInCache(copy.Key.c_str(), exists, hr == S_OK, CQuadWord().SetUI64(size), lock, lockOwner, copy.OnceOnly);
+    salamander->FreeFileNameInCache(copy.Key.c_str(), exists, hr == S_OK, CQuadWord().SetUI64(size), lock, lockOwner,
+                                    FALSE); // (a viewer need not hold a lock: the copy stays as long as the cache keeps it)
 }
 
 void WpdOpenFile(HWND parent, const CWpdSelItem& item, const std::string& displayDir)

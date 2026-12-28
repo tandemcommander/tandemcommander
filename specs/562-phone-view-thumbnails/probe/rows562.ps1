@@ -170,10 +170,12 @@ Run562 'BOTH' { param($d) Thumbs "$d\P" 30; Many "$d\F" 300 } {
     Control ''; Start-Sleep -Milliseconds 2500; $c = (Requests 'thumb').Count
     @{ Ok = ($s.Ms -ge 0 -and $g -le 1000 -and $r -eq 301 -and $l -eq 31 -and $c -ge 30 -and -not $s.Boxes.Count); Facts = "the right panel lists 300 files in $($s.Ms) ms while the left one reads previews ($a, then $b, at last $c requests), gap $g ms; items left $l, right $r; boxes: $(Bx $s)" }
 } "$Storage\P"
+# the command is not taken right after Tab: it is enabled when the program is idle again
+function Open-Again([int]$id, [int]$cmd) { foreach ($k in 1..3) { Start-Sleep -Milliseconds 400; $d = Open-ByCmd $id $cmd 4; if ($d -ne [IntPtr]::Zero) { return $d } }; return [IntPtr]::Zero }
 function CopyHang-Row([string]$c, [bool]$down, [string]$control) {
     Run562 $c { param($d) PutBytes "$d\file.bin" (RandBytes 3000000); PutBytes "$Root\first\up.bin" (RandBytes 3000000); PutBytes "$Disk\up.bin" (RandBytes 3000000) } {
         param($id) $h = Tree-Hash $Dev; if (-not $down) { Key $id 0x09; $l = @([Drv098f]::Kids((Get-Main $id)) | Where-Object { [Drv098f]::Cls($_) -eq 'SalamanderItemsBox' -and [Drv098f]::IsWindowVisible($_) })[1]; foreach ($k in 0x24, 0x28) { [void][Drv098f]::Send($l, 0x0100, $k, 1, 30000) } } else { Down $id 1 }
-        $dlg = Open-ByCmd $id 727; Control $control; [W562]::Start((Get-Main $id)); Click-Ok $dlg; $s = Settle $id 60 2500; $g = [W562]::Stop(); Control ''
+        $dlg = Open-Again $id 727; Control $control; [W562]::Start((Get-Main $id)); Click-Ok $dlg; $s = Settle $id 60 2500; $g = [W562]::Stop(); Control ''
         $part = if ($down) { @(Get-ChildItem -LiteralPath $Disk -File | Where-Object { $_.Name -ne 'up.bin' }).Count } else { @(Get-ChildItem -LiteralPath $Dev -File | Where-Object { $_.Name -ne 'file.bin' }).Count }
         Post-Cmd (Get-Main $id) 724; $s2 = Settle $id 30; $n = (Items $id).Count
         @{ Ok = ($s.Pressed -ge 1 -and $s.Ms -ge 0 -and $s.Ms -le 17000 -and $g -le 1000 -and ($part -eq 0 -or -not $down)); Facts = "free $($s.Ms) ms after Cancel (pressed $($s.Pressed) times), gap $g ms; unfinished files left $part; the panel $n items; boxes: $(Bx $s), $(Bx $s2)" }
@@ -191,7 +193,7 @@ function ChangeHang-Row([string]$c, [scriptblock]$start, [string]$control, [stri
         @{ Ok = ($s.Pressed -ge 1 -and $s.Ms -ge 0 -and $s.Ms -le 25000 -and $g -le 1000 -and $told -eq 1 -and ($olds -eq 1 -or $mayGo) -and $src -and $i0 -like '..*' -and $i1 -like '..*'); Facts = "free $($s.Ms) ms after Cancel, gap $g ms; told $told; the old file is on the device $($olds -eq 1), the file of the disk stays $src; the panel right after '$i0', opened again '$i1'; boxes: $(Bx $s), $(Bx $s2)" }
     }
 }
-function Copy-Up([int]$id, [int]$cmd) { Key $id 0x09; $l = @([Drv098f]::Kids((Get-Main $id)) | Where-Object { [Drv098f]::Cls($_) -eq 'SalamanderItemsBox' -and [Drv098f]::IsWindowVisible($_) })[1]; foreach ($k in 0x24, 0x28) { [void][Drv098f]::Send($l, 0x0100, $k, 1, 30000) }; Click-Ok (Open-ByCmd $id $cmd) }
+function Copy-Up([int]$id, [int]$cmd) { Key $id 0x09; $l = @([Drv098f]::Kids((Get-Main $id)) | Where-Object { [Drv098f]::Cls($_) -eq 'SalamanderItemsBox' -and [Drv098f]::IsWindowVisible($_) })[1]; foreach ($k in 0x24, 0x28) { [void][Drv098f]::Send($l, 0x0100, $k, 1, 30000) }; Click-Ok (Open-Again $id $cmd) }
 ChangeHang-Row 'CHANGE-HANG-ASIDE' { param($id) Copy-Up $id 727 } 'hang=change' '*not known how the original file is named*'
 ChangeHang-Row 'CHANGE-HANG-WRITE' { param($id) Copy-Up $id 727 } 'hang=write' '*it is kept on the device as*'
 ChangeHang-Row 'CHANGE-HANG-DELETE' { param($id) Down $id 1; Post-Cmd (Get-Main $id) 729 } 'hang=change' '*not known whether this was done*' $true # (the simulated device does it when it answers again)
@@ -220,12 +222,41 @@ Run562 'ICON-BESIDE' { param($d) Thumbs "$d\P" 5 } {
     [void](Do-ChangeDir $id $Disk); $s2 = Settle $id 30; Start-Sleep -Seconds 12; $s3 = Settle $id 10; $g = [W562]::Stop(); Control ''; Key $id 0x09; Post-Cmd (Get-Main $id) 724; [void](Settle $id 20); $n = Wait-Colored $id 'OrangeRed' 5
     @{ Ok = ($s.Ms -ge 0 -and $s2.Ms -ge 0 -and $s3.Ms -ge 0 -and $g -le 5000 -and $i -like '*TC Fake Device*' -and $n -eq 5); Facts = "the list of devices '$i', left again; longest gap $g ms; answering again: $n of 5 previews; boxes: $(Bx $s), $(Bx $s2)" }
 } "$Storage\P"
+# a picture renamed on the device while the previews are read: only that one has none
+Run562 'THUMB-RENAMED' { param($d) Thumbs "$d\P" 9 } {
+    param($id) Control 'delay.thumb=500'; $f = @(Get-ChildItem -LiteralPath "$Dev\P" -File | Sort-Object Name); Post-Cmd (Get-Main $id) 2974; Start-Sleep -Milliseconds 300; [IO.File]::Move($f[4].FullName, "$($f[4].DirectoryName)\zz-renamed.jpg")
+    $n = Wait-Colored $id 'OrangeRed' 8; Start-Sleep -Seconds 3; $n = Wait-Colored $id 'OrangeRed' 8
+    @{ Ok = ($n -ge 8); Facts = "$n of 9 previews drawn, asked for $((Requests 'thumb').Count)" }
+} "$Storage\P"
+# the driver returns from Cancel late, when the next folder is being read already: that one must not be ended by it
+Run562 'CANCEL-LATE-DRIVER' { param($d) NewDir "$d\F"; PutText "$d\F\a.txt" 'a'; NewDir "$d\G"; PutText "$d\G\b.txt" 'b' } {
+    param($id) Down $id 1; Control "delay.enum=1500`r`ncancel=1`r`ndelay.cancel=2800"; PostKey $id 0x0D; $s = Settle $id 30 600; [void](Do-ChangeDir $id "$Storage\G"); $s2 = Settle $id 40; $i = (Items $id) -join '|'
+    @{ Ok = ($s.Pressed -ge 1 -and $i -eq '..|b.txt' -and -not $s2.Boxes.Count -and (Requests 'cancel').Count -ge 1); Facts = "cancelled after $($s.Ms) ms, the driver asked $((Requests 'cancel').Count) times; the next folder: '$i'; boxes: $(Bx $s2)" }
+}
 # more hanging requests than the device may have, then it answers again
 Run562 'HANG-MANY' { param($d) NewDir "$d\F"; PutText "$d\F\a.txt" 'a' } {
     param($id) Control 'hang=enum'; $free = @(); Down $id 1; [W562]::Start((Get-Main $id))
     foreach ($k in 1..8) { PostKey $id 0x0D; $s = Settle $id 30 700; $free += $s.Ms }
     $g = [W562]::Stop(); Control ''; Start-Sleep -Milliseconds 1500; [void](Do-ChangeDir $id "$Storage\F"); $s = Settle $id 30; $i = (Items $id) -join '|'
     @{ Ok = (@($free | Where-Object { $_ -lt 0 -or $_ -gt 6000 }).Count -eq 0 -and $g -le 1000 -and $i -eq '..|a.txt'); Facts = "eight cancelled openings, free after $($free -join ', ') ms, gap $g ms; answering again: '$i'; boxes: $(Bx $s)" }
+}
+# the program is closed soon after the viewer: it ends, at the latest when it is asked again (the main window refuses to
+# close while it is busy)
+foreach ($ms in 0, 60, 200, 450) {
+    Run562 "EXIT-VIEW-$ms" { param($d) PutText "$d\note.txt" 'text of the phone' } {
+        param($id) Down $id 1; $known = Get-Tops $id; $m = Get-Main $id; Post-Cmd $m 742; $w = Wait-NewWin $id $known 15; Start-Sleep -Milliseconds 800
+        $v = @(Get-Tops $id | Where-Object { $known -notcontains $_ -and [Drv098f]::Txt($_) -like '*note.txt*' })[0]
+        [void][Drv098f]::PostMessageW($v, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero); Start-Sleep -Milliseconds $ms; $asked = 0
+        while ($asked -lt 3 -and (Test-Alive $id)) { $asked++; [void][Drv098f]::PostMessageW($m, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero); $k = [Diagnostics.Stopwatch]::StartNew(); while ($k.Elapsed.TotalSeconds -lt 12 -and (Test-Alive $id)) {
+                # (the Debug program tells about handles left open at its end and waits for OK)
+                foreach ($h in @(Get-Tops $id | Where-Object { [Drv098f]::Cls($_) -eq '#32770' })) { $b = Buttons $h | Where-Object { @(1, 6) -contains [Drv098f]::GetDlgCtrlID($_) } | Select-Object -First 1; if ($b) { Click $b } }
+                Start-Sleep -Milliseconds 100
+            }
+        }
+        $ended = -not (Test-Alive $id); $what = ''
+        if (-not $ended) { $what = '; windows: ' + (@(Get-Tops $id | ForEach-Object { WinDesc $_ }) -join ' || '); Stacks $id; Kill-Mine $id }
+        @{ Id0 = $true; Ok = $ended; Facts = "ended $ended, asked $asked times$what" }
+    }
 }
 Run562 'EXIT-HUNG' { param($d) Many "$d\F" 50; Thumbs "$d\P" 3 } {
     param($id) Control 'hang=enum,thumb'; Post-Cmd (Get-Main $id) 2974; [void](Settle $id 10); Down $id 1; PostKey $id 0x0D; $s = Settle $id 30 1500; $known = Get-Tops $id

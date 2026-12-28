@@ -49,11 +49,12 @@ bool WpdUpload(HWND parent, CWpdDevice* device, const std::wstring& folderId, UL
 bool WpdDelete(HWND parent, const std::vector<CWpdSelItem>& items, const std::string& displayDir);
 
 // 'nameU8' a plain name; false after a message (the caller lets the user correct the name)
+// 'unknown' = the request was left, it may have been done: the panel is to be read again
 bool WpdCreateFolder(HWND parent, CWpdDevice* device, const std::wstring& parentId, ULONG epoch, const char* nameU8,
-                     const std::string& displayDir);
+                     const std::string& displayDir, bool& unknown);
 
 bool WpdRename(HWND parent, const std::wstring& parentId, ULONG epoch, const CWpdSelItem& item, const char* newNameU8,
-               const std::string& displayDir);
+               const std::string& displayDir, bool& unknown);
 
 // a plain name for a new or renamed device item: no path separator, valid as a Windows name
 bool WpdIsPlainValidName(const char* nameU8);

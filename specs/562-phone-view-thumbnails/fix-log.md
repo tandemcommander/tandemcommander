@@ -72,6 +72,21 @@ French 4 (*appareil*, three dots), German 1 (*Dateifenster*), Slovak 1 (*zložka
 | One hang at the exit of the program in the row VIEW-TEXT, no window open, not repeated in 52 runs of the reviewer | see *Hang at exit* |
 | Not changed: *Cancel* of a typed `pd:` path brings the *Change Directory* dialog back (the core's way for every file system) | - |
 
+### Round 2 (one independent reviewer on `ddd797b0f`: the whole feature, with special care for the repairs) - no MUST
+
+The repairs of round 1 were checked with negative controls (the row fails when the repair is taken out): 1, 2, 3, 4, 5, 7. The 433 probe on that build: 93 PASS, 0 FAIL (run by the reviewer).
+
+| Finding | What was done |
+|---|---|
+| SHOULD (3, measured): one file renamed on the phone switched off every later preview of the folder | only that file has none. Row THUMB-RENAMED |
+| SHOULD (3): a preview was matched to its file by the name only | size and time are compared too |
+| SHOULD (2-3): module not kept when a thread and a bulk object are both outstanding | pinned whenever something is outstanding after two seconds |
+| Probe rows of an upload fail sometimes (the command is posted before the program enables it) | `Open-Again` in the probe |
+| No row for a late driver Cancel | row CANCEL-LATE-DRIVER (`delay.cancel` of the simulated device) |
+| Panel not read again after "not known whether this was done" of a rename or a new folder | it is |
+| Not changed: after a driver that never returns from Cancel the next action ends with "The device does not answer" (nothing is done) - the connection cannot be trusted, the next one is new | - |
+| Not measurable here: the limit of hanging requests by device (one simulated device) | read by the reviewer |
+
 ## Outside helpers (`agy`, `codex`; input only, not review rounds)
 
 First try, one question about the whole diff with about ten subjects: no usable answer from either.
@@ -93,6 +108,8 @@ Second try:
 | agy, the same diff question for the core | exit 0, no answer: "a tool required the "command" permission that headless mode cannot prompt for, so it was auto-denied" (it wanted `git diff`). Its permissions were not loosened; asked again to read files only |
 | agy: icon thread, thumbnails in the core (about 9 minutes) | 5 findings. Repaired: thumbnails of a file system that gives no size or time were kept over a quick refresh; a second identical request for a picture marked "only preview". Rejected: "lock-order inversion" of `ICThumbLoadSection` / `ICSleepSection` - the order is that of feature 064, the other side never holds both, no deadlock is possible. Left: names that begin with a backslash (icons read earlier than needed, no wrong picture) |
 | codex: the repaired threads | 11 findings. Repaired: threads are kept by their handles, not by a counter (a counted-down thread could still run code of the module); a late callback of a bulk request keeps the module; the cancel thread belongs to one job; endless news of a bulk request could not be cancelled; a lost reference; limits also count threads that hang in closing or cancelling; a stream that cannot be closed ends the connection. Not a defect here: a torn 64-bit read (only x64 is built), made atomic all the same |
+| codex: the threads after the repairs | 10 findings. Repaired: the module is pinned in every unfinished end; a pause after the last bulk object; a handle that cannot be duplicated; a lane is known by a number, not by its address. Not defects: `AddRef` under a lock (does not wait), a Cancel that hits a later step of the same cancelled job (wanted), the limit counts lanes only |
+| agy: copying and the temporary copies | 7 findings. Repaired: a file of the wrong size that is on the device is told also after *Cancel* or *Skip all*; "the new file is in place" is not said of one that is not whole; an unknown result of renaming back or of deleting the old file is told as unknown; an upload left with a hanging request says that the result is not known; a copy read again is no longer removed at once when the viewer holds no lock. By design: temporary copies go at the end of the program (decision: changes are never written back) |
 
 `git status --short` was the same before and after each call, apart from my own edits during one of them.
 

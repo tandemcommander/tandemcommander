@@ -951,6 +951,8 @@ static CXfer UploadFile(CWpdOp& op, CWpdObjects& obj, const std::wstring& localP
     {
         if (localErr != ERROR_SUCCESS)
             op.Error(srcDisp, WpdFormat(IDS_ERRLOCALREAD, SysText(localErr)));
+        else if (!replacing && obj.Left() && op.CheckCancel()) // nobody could make the device discard what it has
+            op.ErrorAlways(dstDisp, WpdFormat(IDS_ERRWRITE, WpdErrorTextU8(WPD_E_MAYBEDONE)));
         else if (failHr != S_OK)
             op.DeviceError(dstDisp, IDS_ERRWRITE, failHr);
         else
@@ -960,7 +962,7 @@ static CXfer UploadFile(CWpdOp& op, CWpdObjects& obj, const std::wstring& localP
             HRESULT back = obj.Rename(old.Id, old.Name);
             if (FAILED(back)) // the old file stays under the aside name - nothing is lost, the user is told
             {
-                op.ErrorAlways(dstDisp, WpdFormat(IDS_ERRASIDE, U8(aside)));
+                op.ErrorAlways(dstDisp, WpdFormat(back == WPD_E_MAYBEDONE ? IDS_ERRMAYBEASIDE : IDS_ERRASIDE, U8(aside)));
                 for (CWpdObjectInfo& k : kids)
                     if (k.Id == old.Id)
                         k.Name = aside;
@@ -970,7 +972,8 @@ static CXfer UploadFile(CWpdOp& op, CWpdObjects& obj, const std::wstring& localP
     }
 
     CWpdObjectInfo ni;
-    bool haveNew = SUCCEEDED(obj.GetInfo(newId, ni));
+    HRESULT infoHr = obj.GetInfo(newId, ni);
+    bool haveNew = SUCCEEDED(infoHr);
     bool verified = haveNew && SalWpdMoveMayRemoveSource(ni.HasSize, ni.Size, size);
     if (!haveNew)
     {
@@ -989,9 +992,13 @@ static CXfer UploadFile(CWpdOp& op, CWpdObjects& obj, const std::wstring& localP
     CXfer r = xOk;
     if (haveNew && ni.HasSize && ni.Size != size)
     {
-        op.Error(dstDisp, WpdText(IDS_ERRINCOMPLETE));
+        op.ErrorAlways(dstDisp, WpdText(IDS_ERRINCOMPLETE)); // it is on the device, whatever was pressed meanwhile
         r = xFailed;
     }
+    // what the user reads when the old file keeps the aside name
+    int oldKept = haveNew && !verified ? IDS_ERRASIDE : IDS_ERRDELETEOLD;
+    if (replacing && !haveNew)
+        op.ErrorAlways(dstDisp, WpdFormat(IDS_ERRWRITE, WpdErrorTextU8(infoHr)));
     // review 3: the old file is deleted (or a wrong replacement taken back) only when the device keeps
     // the two apart - the new object has an id of its own and the old one is still the aside name.
     // A driver whose ids follow names would otherwise make "delete the old one" delete the new one.
@@ -1004,7 +1011,7 @@ static CXfer UploadFile(CWpdOp& op, CWpdObjects& obj, const std::wstring& localP
         {
             old.Name = aside;
             kids.push_back(old);
-            op.ErrorAlways(dstDisp, WpdFormat(IDS_ERRDELETEOLD, U8(aside)));
+            op.ErrorAlways(dstDisp, WpdFormat(oldKept, U8(aside)));
             return xFailed;
         }
     }
@@ -1014,16 +1021,17 @@ static CXfer UploadFile(CWpdOp& op, CWpdObjects& obj, const std::wstring& localP
         // still on the disk) and the old file gets its name back
         if (SUCCEEDED(obj.DeleteOne(newId)))
         {
-            bool back = SUCCEEDED(obj.Rename(old.Id, old.Name));
+            HRESULT backHr = obj.Rename(old.Id, old.Name);
+            bool back = SUCCEEDED(backHr);
             if (!back)
                 old.Name = aside;
             for (CWpdObjectInfo& k : kids)
                 if (k.Id == newId)
                     k = old;
             if (r == xOk)
-                op.Error(dstDisp, WpdText(IDS_ERRINCOMPLETE));
+                op.ErrorAlways(dstDisp, WpdText(IDS_ERRINCOMPLETE));
             if (!back) // the old file stays under the aside name - nothing is lost, the user is told
-                op.ErrorAlways(dstDisp, WpdFormat(IDS_ERRASIDE, U8(aside)));
+                op.ErrorAlways(dstDisp, WpdFormat(backHr == WPD_E_MAYBEDONE ? IDS_ERRMAYBEASIDE : IDS_ERRASIDE, U8(aside)));
             return xFailed;
         }
         // (the new object could not be deleted: both stay, the user is told below)
@@ -1036,7 +1044,10 @@ static CXfer UploadFile(CWpdOp& op, CWpdObjects& obj, const std::wstring& localP
         {
             old.Name = aside;
             kids.push_back(old);
-            op.ErrorAlways(dstDisp, WpdFormat(IDS_ERRDELETEOLD, U8(aside)));
+            if (hr == WPD_E_MAYBEDONE) // the new file is whole; whether the old one is gone is not known
+                op.ErrorAlways(dstDisp.substr(0, dstDisp.rfind('\\') + 1) + U8(aside), WpdFormat(IDS_ERRDELETE, WpdErrorTextU8(hr)));
+            else
+                op.ErrorAlways(dstDisp, WpdFormat(oldKept, U8(aside)));
             return xFailed;
         }
     }
@@ -1397,8 +1408,9 @@ static void SingleError(HWND parent, const std::string& name, const std::string&
 }
 
 bool WpdCreateFolder(HWND parent, CWpdDevice* device, const std::wstring& parentId, ULONG epoch, const char* nameU8,
-                     const std::string& displayDir)
+                     const std::string& displayDir, bool& unknown)
 {
+    unknown = false;
     std::string disp = JoinU8(displayDir, nameU8 != nullptr ? nameU8 : "");
     std::wstring nameW;
     if (!WpdIsPlainValidName(nameU8) || !W(nameU8, nameW))
@@ -1429,6 +1441,7 @@ bool WpdCreateFolder(HWND parent, CWpdDevice* device, const std::wstring& parent
     hr = obj.CreateFolder(parentId, nameW, newId);
     if (FAILED(hr))
     {
+        unknown = hr == WPD_E_MAYBEDONE;
         SingleError(parent, disp, WpdFormat(IDS_ERRMKDIR, WpdErrorTextU8(hr)), hr);
         return false;
     }
@@ -1436,8 +1449,9 @@ bool WpdCreateFolder(HWND parent, CWpdDevice* device, const std::wstring& parent
 }
 
 bool WpdRename(HWND parent, const std::wstring& parentId, ULONG epoch, const CWpdSelItem& item, const char* newNameU8,
-               const std::string& displayDir)
+               const std::string& displayDir, bool& unknown)
 {
+    unknown = false;
     std::string disp = JoinU8(displayDir, newNameU8 != nullptr ? newNameU8 : "");
     std::wstring nameW;
     if (!WpdIsPlainValidName(newNameU8) || !W(newNameU8, nameW))
@@ -1476,6 +1490,7 @@ bool WpdRename(HWND parent, const std::wstring& parentId, ULONG epoch, const CWp
     hr = obj.Rename(self.Id, nameW);
     if (FAILED(hr))
     {
+        unknown = hr == WPD_E_MAYBEDONE;
         SingleError(parent, disp, WpdFormat(IDS_ERRRENAME, WpdErrorTextU8(hr)), hr);
         return false;
     }

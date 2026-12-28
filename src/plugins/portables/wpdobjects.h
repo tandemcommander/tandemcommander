@@ -47,6 +47,7 @@ public:
     CWpdObjects& operator=(const CWpdObjects&) = delete;
 
     HRESULT OpenResult() const { return m_openHr; }
+    bool Left() const { return m_left; } // a request never returned, nothing more is sent
     CWpdDevice* Device() const { return m_device; }
     ULONG Epoch() const { return m_epoch; }
     const CWpdLanePtr& Lane() const { return m_lane; }

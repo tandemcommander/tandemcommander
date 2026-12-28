@@ -326,6 +326,7 @@ namespace
         HRESULT Cancel()
         {
             Control().Log("cancel", std::wstring());
+            Sleep(Control().Int("delay.cancel", 0));
             if (Control().Int("cancel", 0) != 0)
                 InterlockedIncrement(&Cancels);
             return S_OK;
