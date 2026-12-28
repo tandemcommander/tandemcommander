@@ -1,0 +1,79 @@
+wpd562_probe after, 2026-12-28 09:55, files 3000
+LIST-SLOW  RUN    PASS        3000 files: shown after 2667 ms, gap 64 ms, hung 0; items 3001, missing 0; wait window after 544 ms 'Portable Devices'; requests enum 35, props 6, bulk 30; boxes: none
+LIST-SLOW  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+LIST-NOBULK RUN    PASS        300 files: shown after 10035 ms, gap 65 ms, hung 0; items 301, missing 0; wait window after 547 ms 'Portable Devices'; requests enum 8, props 306, bulk 0; boxes: none
+LIST-NOBULK END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+LIST-GAP   RUN    PASS        127 files: shown after 2 ms, gap 64 ms, hung 0; items 128, missing 0; wait window after -1 ms ''; requests enum 6, props 13, bulk 2; boxes: none
+LIST-GAP   END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+LIST-BULKHANG RUN    PASS        120 files: shown after 15118 ms, gap 65 ms, hung 0; items 121, missing 0; wait window after 535 ms 'Portable Devices'; requests enum 6, props 126, bulk 1; boxes: none
+LIST-BULKHANG END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+LIST-NAMES RUN    PASS        folders that differ only by an accented letter are told apart: True 
+LIST-NAMES END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+CANCEL-SLOW RUN    PASS        free 1273 ms after Cancel (pressed 6 times), gap 64 ms, hung 0; the panel as before True; wait window 'Portable Devices'; then G: ..|a.txt (2901 ms, boxes none); answering again: F 401 items; disk '...obe\CANCEL-SLOW\disk'; boxes: none, none, none
+CANCEL-SLOW END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+CANCEL-ENUM RUN    PASS        free 2072 ms after Cancel (pressed 10 times), gap 64 ms, hung 0; the panel as before True; wait window 'Portable Devices'; then G: ..|F|G|root.txt (3053 ms, boxes none); answering again: F 401 items; disk '...obe\CANCEL-ENUM\disk'; boxes: none, none, none
+CANCEL-ENUM END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+CANCEL-ENUM-C RUN    PASS        free 1661 ms after Cancel (pressed 8 times), gap 64 ms, hung 0; the panel as before True; wait window 'Portable Devices'; then G: ..|F|G|root.txt (813 ms, boxes none); answering again: F 401 items; disk '...e\CANCEL-ENUM-C\disk'; boxes: none, none, none
+CANCEL-ENUM-C END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+CANCEL-PROPS RUN    PASS        free 2486 ms after Cancel (pressed 12 times), gap 64 ms, hung 0; the panel as before True; wait window 'Portable Devices'; then G: ..|F|G|root.txt (2457 ms, boxes none); answering again: F 401 items; disk '...be\CANCEL-PROPS\disk'; boxes: none, none, none
+CANCEL-PROPS END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+CANCEL-BULK RUN    PASS        free 608 ms after Cancel (pressed 3 times), gap 64 ms, hung 0; the panel as before True; wait window 'Portable Devices'; then G: ..|F|G|root.txt (207 ms, boxes none); answering again: F 401 items; disk '...obe\CANCEL-BULK\disk'; boxes: none, none, none
+CANCEL-BULK END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+CANCEL-BULK-C RUN    PASS        free 618 ms after Cancel (pressed 3 times), gap 64 ms, hung 0; the panel as before True; wait window 'Portable Devices'; then G: ..|F|G|root.txt (207 ms, boxes none); answering again: F 401 items; disk '...e\CANCEL-BULK-C\disk'; boxes: none, none, none
+CANCEL-BULK-C END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+CANCEL-OPEN RUN    PASS        free 2447 ms after Cancel, gap 64 ms; the panel as before True (TC Fake Device); answering again: '..|Internal storage'; boxes: none, none
+CANCEL-OPEN END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+REFRESH-CANCEL RUN    PASS        items before 301, after the cancelled refresh 301, after the next one 302; free 2510 ms after Cancel, gap 64 ms; boxes: none, none
+REFRESH-CANCEL END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+PATH-CANCEL RUN    PASS        free 2463 ms after Cancel; the panel as before True; then the path opens: ..|deep.txt; boxes: none, none
+PATH-CANCEL END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+GONE-LIST  RUN    PASS        gap 65 ms; settled after 728 ms at 'pd:\' with 1 items; connected again: 401 items; boxes: [#32770 'Error Changing Directory'] [Static id=2477] Path: "pd:\TC Fake Device\Internal storage\F" Error: Za\u0159\u00EDzen\u00ED nen\u00ED p\u0159ipojeno. | [Button id=1] OK; none
+GONE-LIST  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+ROOT-HANG  RUN    PASS        the list of devices after 10004 ms, gap 64 ms: 'tcfake:device'; wait window 'Portable Devices'; answering again: 'TC Fake Device'; boxes: none, none
+ROOT-HANG  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+VIEW-TEXT  RUN    PASS        viewer 'C:\Users\pavel\AppData\Local\Temp\tc562\probe\VIEW-TEXT\temp\SAL32A.tmp\note.txt [Plain Text] - Code Viewer'; the temporary copy is the same True; again 'C:\Users\pavel\AppData\Local\Temp\tc562\probe\VIEW-TEXT\temp\SAL32A.tmp\note.txt [Plain Text] - Code Viewer'; read from the device 1 times; the device unchanged True
+VIEW-TEXT  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0; Debug note: monitored handles
+VIEW-PICTURE RUN    PASS        viewer 'C:\Users\pavel\AppData\Local\Temp\tc562\probe\VIEW-PICTURE\temp\SAL47D.tmp\photo.png (1600 x 1200 x 16777216 colors - 75%) - PictView'; the temporary copy is the same True
+VIEW-PICTURE END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+VIEW-NAMES RUN    PASS        viewed 2 odd names; wrong: 0 
+VIEW-NAMES END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0; Debug note: monitored handles
+VIEW-CHANGED RUN    PASS        first 'C:\Users\pavel\AppData\Local\Temp\tc562\probe\VIEW-CHANGED\temp\SALE4A.tmp\note.txt [Plain Text] - Code Viewer'; after the change of the file its new content is copied True
+VIEW-CHANGED END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0; Debug note: monitored handles
+VIEW-CANCEL RUN    PASS        free after 1688 ms, gap 64 ms; viewers 0, parts left in the temporary folder 0; wait window 'Portable Devices'; the panel 2 items; boxes: none, none
+VIEW-CANCEL END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+VIEW-HANG  RUN    PASS        free after 2508 ms, gap 64 ms; viewers 0, parts left in the temporary folder 0; wait window 'Portable Devices'; the panel 2 items; boxes: none, none
+VIEW-HANG  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+VIEW-HANG-C RUN    PASS        free after 817 ms, gap 64 ms; viewers 0, parts left in the temporary folder 0; wait window 'Portable Devices'; the panel 2 items; boxes: none, none
+VIEW-HANG-C END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+VIEW-FAIL  RUN    PASS        free after 727 ms, gap 64 ms; viewers 0, parts left in the temporary folder 0; wait window ''; the panel 2 items; boxes: [#32770 'Portable Devices'] [Static id=1150] Name: | [Static id=1151] Error: | [Static id=172] The file cannot be read from the device: Nespecifikovan\u00E1 chyba (0x80004005) | [Button id=1] OK, none
+VIEW-FAIL  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+VIEW-SHORT RUN    PASS        free after 724 ms, gap 63 ms; viewers 0, parts left in the temporary folder 0; wait window ''; the panel 2 items; boxes: [#32770 'Portable Devices'] [Static id=1150] Name: | [Static id=1151] Error: | [Static id=172] The file was not transferred whole. | [Button id=1] OK, none
+VIEW-SHORT END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+VIEW-GONE  RUN    PASS        free after 724 ms, gap 64 ms; viewers 0, parts left in the temporary folder 0; wait window ''; the panel 2 items; boxes: [#32770 'Portable Devices'] [Static id=1150] Name: | [Static id=1151] Error: | [Static id=172] The file cannot be read from the device: Za\u0159\u00EDzen\u00ED nen\u00ED p\u0159ipojeno (0x8007048F) | [Button id=1] OK, none
+VIEW-GONE  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+OPEN-ENTER RUN    PASS        started with 'file.tc562', same content True, read-only True; the copy stays while the program runs True, the program ended True, the copy removed then True; the device unchanged True; boxes: none
+OPEN-DOUBLE RUN    PASS        started with 'file.tc562', read-only True; the device unchanged True; boxes: none
+OPEN-DOUBLE END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+OPEN-HANG  RUN    PASS        free 2441 ms after Cancel, gap 64 ms; '<nothing started>'; parts left 0; boxes: none
+OPEN-HANG  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+THUMB      RUN    PASS        previews drawn 3 of 3; asked for previews 4 (the text file is not asked), after a refresh 3 drawn, asked again 1; two files changed on the device: the new preview 1, the file that has none any more shows its icon True; requests for content 0; boxes: none
+THUMB      END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+THUMB-SLOW RUN    PASS        another folder after 4 ms while previews were read, gap 64 ms; requests for previews 8, two seconds later 8
+THUMB-SLOW END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+THUMB-HANG RUN    PASS        another folder after 5 ms, F3 there 'C:\Users\pavel\AppData\Local\Temp\tc562\probe\THUMB-HANG\temp\SAL8A3.tmp\note.txt [Plain Text] - Code Viewer'; gap 84 ms; requests for previews while they hang 1; answering again: 5 of 5 drawn
+THUMB-HANG END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0; Debug note: monitored handles
+THUMB-BROKEN RUN    PASS        2 good previews drawn beside 7 broken or odd ones (areas 3); asked 9; boxes: none
+THUMB-BROKEN END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+TILES      RUN    PASS        requests for previews in Tiles and two other views: 0
+TILES      END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+THUMB-DISK RUN    PASS        thumbnails of a disk folder as before: 3 of 3; boxes: none
+THUMB-DISK END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+BOTH       RUN    PASS        the right panel lists 300 files in 5 ms while the left one reads previews (4, then 12, at last 30 requests), gap 64 ms; items left 31, right 301; boxes: none
+BOTH       END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+COPY-HANG-DOWN RUN    PASS        free 2465 ms after Cancel (pressed 12 times), gap 64 ms; unfinished files left 0; the panel 2 items; boxes: none, none
+COPY-HANG-DOWN END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+COPY-HANG-UP RUN    PASS        free 3357 ms after Cancel (pressed 16 times), gap 64 ms; unfinished files left 0; the panel 2 items; boxes: none, none
+COPY-HANG-UP END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+EXIT-HUNG  RUN    PASS        the program ended 1691 ms after it was closed while a request did not return, exit 0x00000000; boxes: none; Debug note about handles 1
+REGISTRY   CHECK  PASS        the installed edition's key is as before True; test type removed True
+Rows: PASS 77, FAIL 0. Left running 0; fixture removed True
