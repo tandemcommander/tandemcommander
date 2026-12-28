@@ -1,16 +1,16 @@
 ---
 title: Phone panel: a large folder freezes, files do not open, no thumbnails
 type: bug
-status: open
+status: in-progress
 severity: 8
 area: other-plugins
 source: github#42
 who: both
 created: 2026-12-28
 updated: 2026-12-28
-verified: -
+verified: 2026-12-28 8fdaef030
 effort: L
-feature: -
+feature: 562
 related: []
 depends-on: []
 reason: -
@@ -85,3 +85,5 @@ Severity 8: the program freezes and has to be ended in the most usual folder of 
 - 2026-12-28 — edited Decisions
 - 2026-12-28 — edited Approach
 - 2026-12-28 — edited Notes
+- 2026-12-28 — verified at 8fdaef030: code trace at 8fdaef030: ListCurrentPath reads one object per request on the main thread without a wait window; no FS_SERVICE_VIEWFILE; ExecuteItem does nothing for a file; UseThumbnails only for ptDisk. Timed on the simulated device on the feature branch (needs a seam that keeps real devices out first)
+- 2026-12-28 — run started, feature 562
