@@ -1,0 +1,36 @@
+dos561_probe (feature 561) before
+Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
+
+CONV-ufull RUN    FAIL        -xf $(ArchiveDOSFullName)
+CONV-ufile RUN    FAIL        -xf $(archivedosfilename)
+CONV-utarget RUN    FAIL        -xf $(ArchiveDOSFullName) -C $(TargetDOSPath)
+CONV-ulist RUN    FAIL        -xf $(ArchiveDOSFullName) -T $(ListDOSFullName)
+CONV-uquoted RUN    FAIL        -xf "$(ArchiveDOSFullName)" -C "$(TargetDOSPath)"
+CONV-ukeep RUN    PASS        -xf "$(ArchiveFullName)"  -C "$(TargetPath)"
+CONV-pseven RUN    FAIL        a -tzip -bd -y -x!x.. $(ArchiveDOSFullName) @$(ListDOSFullName) / a -tzip -sdel $(ArchiveDOSFullName) @$(ListDOSFullName)
+CONV-pkeep RUN    PASS        a -tzip "$(ArchiveFullName)" @"$(ListFullName)" / a -tzip -sdel "$(ArchiveFullName)" @"$(ListFullName)"
+UNP-full   RUN    PASS        files [doc561.txt,sub\in.txt,two.txt]; windows: no window
+UNP-file   RUN    PASS        files [doc561.txt,sub\in.txt,two.txt]; windows: no window
+UNP-target RUN    PASS        files [doc561.txt,sub\in.txt,two.txt]; windows: no window
+UNP-list   RUN    PASS        files [doc561.txt,sub\in.txt,two.txt]; windows: no window
+UNP-quoted RUN    PASS        files [doc561.txt,sub\in.txt,two.txt]; windows: no window
+UNP-keep   RUN    PASS        files [doc561.txt,sub\in.txt,two.txt]; windows: no window
+WSL-full   RUN    FAIL        files []; windows: [#32770 'Packer Error'] [Static id=2477] External program "C:\WINDOWS\System32\tar.exe" has returned an error: Exit code 1. | [Button id=1] OK
+WSL-target RUN    FAIL        files []; windows: [#32770 'Packer Error'] [Static id=2477] External program "C:\WINDOWS\System32\tar.exe" has returned an error: Exit code 1. | [Button id=1] OK
+PACK-seven RUN    FAIL        in the archive []; other files in the target []; windows: [#32770 'Packer Error'] [Static id=2477] Path to file too long: C:\Users\pavel\AppData\Local\Temp\tc561\p\a long file 561.txt | [Button id=1] OK
+UM         RUN    PASS        [C:\Users\pavel\AppData\Local\Temp\tc561\ALONGF~1\ALONGN~1.CWD][\Users\pavel\AppData\Local\Temp\tc561\ALONGF~1\][ALONGN~1.CWD][ALONGN~1][CWD][C:\Users\pavel\AppData\Local\Temp\tc561\ALONGF~1\][C:\WINDOWS\][C:\WINDOWS\system32\]; windows: no window
+VIEW       RUN    PASS        [C:\Users\pavel\AppData\Local\Temp\tc561\ALONGF~1\ALONGN~1.CWD][\Users\pavel\AppData\Local\Temp\tc561\ALONGF~1\][ALONGN~1.CWD][ALONGN~1][CWD][C:\Users\pavel\AppData\Local\Temp\tc561\ALONGF~1\][C:\WINDOWS\][C:\WINDOWS\system32\]; windows: no window
+MENU-mfl   RUN    FAIL        entries 16; DOS [DOS Name (8.3), DOS Path]; wrong lines 0
+MFL        RUN    PASS        \Users\pavel\AppData\Local\Temp\tc561\ALONGF~1\|ALONGN~1.CWD; windows: no window
+MENU-1-358 RUN    FAIL        entries 36; DOS [DOS Full Name, DOS Path, DOS Name, DOS Name Part, DOS Extension Part, DOS Full Path, DOS Windows Directory, DOS System Directory]; wrong lines 0
+MENU-2-358 RUN    FAIL        entries 18; DOS [DOS Full Name, DOS Path, DOS Name, DOS Name Part, DOS Extension Part, DOS Full Path, DOS Windows Directory, DOS System Directory]; wrong lines 0
+MENU-3-358 RUN    FAIL        entries 18; DOS [DOS Full Name, DOS Path, DOS Name, DOS Name Part, DOS Extension Part, DOS Full Path, DOS Windows Directory, DOS System Directory]; wrong lines 0
+MENU-4-358 RUN    FAIL        entries 18; DOS [DOS Full Name, DOS Path, DOS Name, DOS Name Part, DOS Extension Part, DOS Full Path, DOS Windows Directory, DOS System Directory]; wrong lines 0
+MENU-5-2306 RUN    PASS        entries 5; DOS []; wrong lines 0
+MENU-6-2322 RUN    PASS        entries 5; DOS []; wrong lines 0
+UMKEEP     RUN    PASS        the stored user menu command is not changed
+LIFE       END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+ONCE       RUN    FAIL        the same after the 1st end False, the 2nd start True, the 2nd end True; DOS variables left 12
+Registry: restored; identical=True; SHA-256 before 27B7AD2CD57F8533BFBADA4C05C0A73248F022B36211F2E23DF78417A44100F0 / after 27B7AD2CD57F8533BFBADA4C05C0A73248F022B36211F2E23DF78417A44100F0
+
+Rows: PASS 15, FAIL 15, NOT DRIVEN 0; 58 s; fixture removed: True; registry restored+identical: True

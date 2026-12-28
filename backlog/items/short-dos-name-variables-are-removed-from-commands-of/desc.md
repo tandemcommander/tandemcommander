@@ -1,16 +1,16 @@
 ---
 title: Short DOS name variables are removed from commands of external programs
 type: improvement
-status: open
+status: in-progress
 severity: 3
 area: archives
 source: manual
 who: agent
 created: 2026-12-27
-updated: 2026-12-27
-verified: -
+updated: 2026-12-28
+verified: 2026-12-28 8627b8770
 effort: M
-feature: -
+feature: 561
 related: []
 depends-on: []
 reason: -
@@ -58,3 +58,5 @@ Read at 1f19a3b04 (`main`):
 - 2026-12-27 — edited Approach
 - 2026-12-27 — added to Decisions
 - 2026-12-27 — moved to Next position 5
+- 2026-12-28 — verified at 8627b8770: probe dos561_probe.ps1 on the build of 8627b8770: the variables expand, 8 of them offered in 4 menus and 2 in Make File List, unpacking from a folder without short names fails (tar exit code 1)
+- 2026-12-28 — run started, feature 561
