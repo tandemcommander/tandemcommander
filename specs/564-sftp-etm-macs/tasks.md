@@ -50,8 +50,8 @@
 - [X] T017 [P] The patches in src/common/dep/libssh2/readme.txt
 - [X] T018 All suites: the hostile one with the ordinary MAC and with each ETM MAC alone, also optimised without assert; run_hostile_open.cmd, run_keyauth.cmd, build_and_run.cmd; results in specs/564-sftp-etm-macs/fix-log.md
 - [X] T019 build.cmd, encoding guard, saltests, translator.vcxproj (Release|Win32) from scratch
-- [ ] T020 Independent review, consultations; findings in specs/564-sftp-etm-macs/fix-log.md
-- [ ] T021 CHANGELOG.md with issue #46, specs/FEATURE-HISTORY.md, closing report, answer for the issue in specs/564-sftp-etm-macs/reply.md
+- [X] T020 Independent review, consultations; findings in specs/564-sftp-etm-macs/fix-log.md
+- [X] T021 CHANGELOG.md with issue #46, specs/FEATURE-HISTORY.md, closing report, answer for the issue in specs/564-sftp-etm-macs/reply.md
 
 ## Dependencies
 

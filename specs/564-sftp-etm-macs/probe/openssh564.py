@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Feature 564: the plug-in's algorithms and the vendored libssh2 against a real OpenSSH set as in GitHub issue #46.
 
-    python openssh564.py [--mb 50] [--tree NAME=LIBSSH2_FOLDER] [--macs LIST] [--out FILE]
+    python openssh564.py [--mb 50] [--tree NAME=LIBSSH2_FOLDER] [--macs LIST] [--image NAME] [--out FILE]
 
 Needs Docker and the image tandem-sftp-test (user tctest). Own containers (tc564-*, --rm) on 127.0.0.1 only.
 The client is hostile_packets.c built by run_hostile_packets.cmd, so heap damage and leaks count too.
@@ -9,6 +9,7 @@ The client is hostile_packets.c built by run_hostile_packets.cmd, so heap damage
             server) and download (compared by the client) by password, ECDSA key and RSA key; RekeyLimit 1M 10s
   same      servers that have an ordinary MAC: the two MACs of 0.7.0 and today's four agree on the same algorithms
   message   a server with nothing in common in one kind: the text that is shown
+--image: another image with sshd, sftp and the user tctest / tandem123, for example of a newer OpenSSH.
 --macs gives the client another list for the transfers (the negative control: hmac-sha2-256,hmac-sha2-512).
 Exit code = failed rows.
 """
@@ -45,7 +46,7 @@ def docker(*args):
 
 class Sshd:
     def __init__(self, name, options):
-        self.name, self.options = 'tc564-' + name, options
+        self.name, self.options = 'tc564-%d-%s' % (os.getpid(), name), options
 
     def __enter__(self):
         more = [x for o in self.options for x in ('-o', o)]
@@ -135,8 +136,10 @@ def main():
     parser.add_argument('--mb', type=int, default=50)
     parser.add_argument('--tree', default='vendored=' + os.path.join(ROOT, 'src', 'common', 'dep', 'libssh2'))
     parser.add_argument('--macs')
+    parser.add_argument('--image', default=IMAGE)
     parser.add_argument('--out')
     args = parser.parse_args()
+    globals()['IMAGE'] = args.image
     size, (name, tree) = args.mb * 1000000, args.tree.split('=', 1)
     period = bytes((i * 7 + (i >> 8)) & 255 for i in range(65536))
     want = hashlib.sha256((period * (size // 65536 + 1))[:size]).hexdigest()

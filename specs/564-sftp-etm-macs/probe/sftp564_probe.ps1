@@ -16,6 +16,7 @@ param([Parameter(Mandatory = $true)][string]$Exe, [Parameter(Mandatory = $true)]
 $ISSUE = 'hmac-sha2-256-etm@openssh.com,hmac-sha2-512-etm@openssh.com,umac-128-etm@openssh.com'
 $NOMAC = 'The server offers no message authentication code \(MAC\) this program supports'
 $Data = [IO.Path]::GetFullPath($Data); $StartDir = $Data
+if (Test-Path -LiteralPath $Data) { Write-Output 'NOT RUN: -Data must be a new folder'; exit 3 }
 $Tag = $Expect
 $fails = 0
 function Check([string]$Name, [bool]$Ok, [string]$Facts) { if (-not $Ok) { $script:fails++ }; Out ('{0}  {1}: {2}' -f $(if ($Ok) { 'PASS' } else { 'FAIL' }), $Name, $Facts) }

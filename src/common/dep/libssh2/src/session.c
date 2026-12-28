@@ -1265,6 +1265,12 @@ session_disconnect(LIBSSH2_SESSION *session, int reason,
     size_t descr_len = 0, lang_len = 0;
     int rc;
 
+    /* Tandem Commander local patch (feature 564): no goodbye on a dead
+       connection. After a key exchange that failed halfway a part of the keys
+       is missing, and encrypting the message crashed. */
+    if(session->socket_state != LIBSSH2_SOCKET_CONNECTED)
+        return 0;
+
     if(session->disconnect_state == libssh2_NB_state_idle) {
         _libssh2_debug((session, LIBSSH2_TRACE_TRANS,
                        "Disconnecting: reason=%d, desc=%s, lang=%s", reason,

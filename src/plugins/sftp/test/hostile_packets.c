@@ -16,6 +16,7 @@
  *                 "late"   - one receive that found nothing is followed by 2.2 s in which the client does nothing;
  *                 "nomac"  - the MAC of the first packet that arrives after the SFTP start cannot be computed,
  *                 "nomac-send" - of the first one that is sent;
+ *                 "refuse=<n>" - the n-th block of memory libssh2 asks for after the SFTP start is refused;
  *                 "macs=<list>" - offers these MACs instead of the plug-in's (feature 564)
  * Prints "AGREED ..." with the algorithms agreed on (feature 564), "STAGE <name> ok" or "STAGE <name> fail <rc> <ms> <message>" and "CPU <name> <ms>" per step,
  * then "HEAP ..."
@@ -51,6 +52,7 @@ typedef struct
 
 static Block g_live[65536];
 static int g_liveCount, g_badFrees, g_bigBlocks;
+static int g_refuse; /* counts down to the block that is refused */
 static const char* volatile g_stage = "start";
 
 static int find(const void* p)
@@ -68,6 +70,11 @@ static void* guard_alloc(size_t count, void** abstract)
     {
         g_bigBlocks++;
         printf("[BAD] a block of %zu bytes was asked for\n", count);
+        return NULL;
+    }
+    if (g_refuse > 0 && --g_refuse == 0)
+    {
+        printf("REFUSED\n");
         return NULL;
     }
     size_t size = count ? count : 1;
@@ -533,6 +540,8 @@ int main(int argc, char** argv)
                 }
                 if (strstr(options, "nomac"))
                     prepare_no_mac(ses, strstr(options, "nomac-send") != NULL);
+                if (strstr(options, "refuse="))
+                    g_refuse = atoi(strstr(options, "refuse=") + 7);
                 sftp_op(sftp, op);
                 if (strstr(options, "nomac"))
                     printf("NOMAC %d\n", g_noMacDone);

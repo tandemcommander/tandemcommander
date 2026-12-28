@@ -39,7 +39,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | Git Client plug-in (window, Git engine, operations, Undo, LFS, progress window, New Tab page, sidebar, repository lock, tab order and drag) | 449, 451, 452, 455, 457, 458, 459, 460, 461, 462, 463, 466, 483, 503, 504, 507, 508, 510, 545 |
 | WebView2 viewers (Markdown, Code) | 081, 085, 262, 314, 408, 424, 430, 450, 497 |
 | Privacy and security | 083, 085, 086, 090, 123, 420, 421, 422, 467, 473, 495, 533, 534, 543, 554, 555, 557, 558, 560 |
-| FTP / SFTP | 051, 056, 085, 090, 094, 099, 116, 121, 258, 269, 277, 279, 288, 303, 323, 341, 345, 347, 348, 384, 385, 410, 476, 477, 487, 529, 531, 532, 538, 541, 550 (dark wait windows) |
+| FTP / SFTP | 051, 056, 085, 090, 094, 099, 116, 121, 258, 269, 277, 279, 288, 303, 323, 341, 345, 347, 348, 384, 385, 410, 476, 477, 487, 529, 531, 532, 538, 541, 550 (dark wait windows), 564 |
 | PictView | 105, 111, 120, 267, 427, 440, 485, 511, 537, 545 |
 | Undelete | 114, 115, 148, 324, 489, 491, 506, 559 |
 | File Comparator, Renamer, Database Viewer, Checksum, Disk Map, RegEdit | 102, 104, 117, 118, 121, 143, 147, 254, 257, 266, 278, 287, 387, 388, 427, 474, 482, 486, 494, 513, 514, 529, 540, 545 |
@@ -10437,3 +10437,12 @@ a few early ones are out of sequence).
   container as `thread_local` is made in every thread and shows as a leak at the end; buttons of a viewer must not ask for neighbours of a temporary copy (`TemporaryCopy`), each would be copied. Only `portables` is switched
   on (`SalViewNextFS`); FTP and SFTP need the active panel. Limits: commands not greyed at the ends of the folder; not tried on a real phone (release checklist). From backlog item
   `phone-panel-close-of-the-wait-window-and-next-picture`. Probe rows of 563 before: 5 of 5 clicks lost, next / previous dead -> 52 PASS / 0 FAIL, rows of 562 128 PASS / 0 FAIL; two rounds of independent review (three MUST in the first, none in the second).
+- 564-sftp-etm-macs: SFTP could not connect to a server that offers only encrypt-then-MAC (ETM) algorithms, the usual setting of a hardened OpenSSH (GitHub issue #46) - now it offers
+  `hmac-sha2-256-etm@openssh.com` and `hmac-sha2-512-etm@openssh.com`, behind the two ordinary MACs, so a server that worked before agrees on the same as in 0.7.0; a failed negotiation says which kind
+  of algorithm has nothing in common, in fixed texts. The lists are in one place, `src/plugins/sftp/sshalgs.h`, for the plug-in and its test client. Traps: libssh2 wants a common MAC for
+  chacha20-poly1305 too, sshd does not; the ETM code of libssh2 1.11.1 was broken until feature 538 (the library before it crashes in 38 of the new rows), so a new version of the library has to
+  pass `run_hostile_packets.cmd` with each ETM MAC as its third argument before it is shipped. Corrected on the way in libssh2: a packet whose MAC could not be computed was compared with zeros; a
+  refused renewal of the keys waited for the time-out (`kex_failed()` is the one end of a failed exchange now: the reason stays, the session is dead); the SFTP structure leaked when the server had ended the
+  connection; the goodbye message on a session with half of the new keys crashed (memory refused in a renewal, `refuse=<n>` of the test client). Limits: no `umac`, no AES-GCM, no Ed25519 / Curve25519 (the Windows cryptography backend). From backlog item `sftp-cannot-connect-to-a-server-that-offers-only-etm-macs`. Hostile
+  server: the new rows 306 of 423 before -> all 454 after, and 222 of 222 with each ETM MAC alone; real OpenSSH 9.6 and 9.9 `openssh564.py` 57 of 57; `sftp564_probe.ps1` in the program: the old message before, 9 of 9 after;
+  two rounds of independent review, no MUST in either.

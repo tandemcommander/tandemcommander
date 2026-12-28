@@ -13,13 +13,12 @@ procedure: `RELEASE.md`.
 
 Last triaged: 2026-12-28
 
-Go to: [In progress](#in-progress) (1) · [Next](#next) (179) · [Decisions for the maintainer](#decisions-for-the-maintainer) (26) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (97) · [Parked](#parked) (50) · [Rejected](#rejected) (55) · [Legend](#legend)
+Go to: [In progress](#in-progress) (0) · [Next](#next) (179) · [Decisions for the maintainer](#decisions-for-the-maintainer) (26) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (97) · [Parked](#parked) (50) · [Rejected](#rejected) (55) · [Legend](#legend)
 
 ## In progress
 
 | # | Item | Type | Sev | Area | Feature |
 |---|---|---|---|---|---|
-| 1 | [SFTP cannot connect to a server that offers only ETM MACs](items/sftp-cannot-connect-to-a-server-that-offers-only-etm-macs/desc.md) | bug | 5 | sftp | 564 |
 
 ## Next
 

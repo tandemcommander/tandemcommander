@@ -30,13 +30,14 @@ So ETM itself needed only the two names: feature 538 had corrected the code. The
 
 | Check | Result |
 |---|---|
-| `run_hostile_packets.cmd` | 436 of 436 |
+| `run_hostile_packets.cmd` | 454 of 454 |
 | the same with a server that offers only `hmac-sha2-256-etm`, only `hmac-sha2-512-etm`, only `hmac-sha2-512` | 222 of 222 each |
-| the client optimised and without assert (`_CL_=-O2 -DNDEBUG`) | 436 of 436; before the review also ETM-256 only 222 of 222 |
+| the client optimised and without assert (`_CL_=-O2 -DNDEBUG`) | 454 of 454; before the review also ETM-256 only 222 of 222 |
 | negative control: library before feature 538, today's rows and lists | 214 of the 432 rows of that moment, 38 crashes |
 | `run_hostile_open.cmd`, `run_keyauth.cmd`, `build_and_run.cmd` | 8 of 8, 7 of 7, 281 of 281 |
 | `probe/openssh564.py --mb 50`, OpenSSH 9.6p1 | 57 of 57: 48 transfers with 45-91 renewals each, 4 comparisons with the list of 0.7.0, 5 messages (`probe/openssh564_result.txt`) |
-| `probe/sftp564_probe.ps1`, the program (portable Debug, hidden desktop) | connect, Copy down and up of 6 MB with AES-CTR and chacha20, 16-19 key exchanges, the message: 9 PASS; the build before (`-Expect before`): 2 PASS |
+| the same with OpenSSH 9.9p2, the version of the issue (`--mb 20 --image`, an image of alpine 3.21 made for it and removed) | 57 of 57 (`probe/openssh564_result_9.9.txt`) |
+| `probe/sftp564_probe.ps1`, the program (portable Debug, hidden desktop) | connect, Copy down and up of 6 MB with AES-CTR and chacha20, 16-20 key exchanges, the message: 9 PASS; the build before (`-Expect before`): 2 PASS |
 | `check_encoding.py --strict`, `build.cmd` | TOTAL: 0, BUILD SUCCEEDED |
 | `saltests` | 794,598 checks, 0 failed |
 | `sftp.vcxproj` Release x64 and `translator.vcxproj` Release Win32, from scratch, own folder | built |
@@ -64,11 +65,25 @@ one at a time (4, 9, 5 and 19 rows failed, each only those of that change) and w
 
 | Finding | Judged |
 |---|---|
-| the two early exits of `_libssh2_kex_exchange()` keep the session alive | held: `kex_failed()` is the one end of a failed exchange. Row `renewal-closed` |
+| the two early exits of `_libssh2_kex_exchange()` keep the session alive | held: `kex_failed()` is the one end of a failed exchange. No row of the suite reaches these exits (`renewal-closed` ends in the late one); the second review measured the first with sends that fail: -1 before, -8 after |
 | a layer above can replace the code (-7), then the listing shows a number instead of the reason | held (seen as -7 in the close after a refused upload): `_libssh2_error_flags()` returns the code of the reason |
 | `_libssh2_wait_socket()` clears the code of a final error | held, corrected |
 | the login (as above), the MAC (as above) | the same as the review |
 | open SFTP handles are not freed on a dead connection | known before, named in the comment of `Disconnect()`; not touched - some bytes for a lost transfer, and freeing them could touch a handle the plug-in still holds |
 
 `agy` ended at its limit of 9 minutes without an answer.
+
+Round 2, a second independent agent (commit 3d6c9b949): **no MUST**. Suites and the OpenSSH probe (10 MB) again; the library files of bf82dd298 fail 2 of the 436 rows; a sweep of its own, 243 rows with
+a refused block of memory or failing sends around a renewal: 6 bad, 7 with bf82dd298, 30 with main.
+
+| Finding | Done |
+|---|---|
+| SHOULD: when a renewal fails after a part of the new keys is in place (memory refused), the goodbye message is encrypted without them: a crash. In main too | `session_disconnect()` sends nothing on a dead connection. 18 rows `renewal-no-memory-*`: 16, 17, 18 and 22 crashed before, all pass now |
+| NOTE: the row `renewal-closed` does not prove the early exits | corrected above |
+| NOTE: `session.c` missing in the list of `readme.txt` | added |
+| NOTE: memory refused in the middle of a listing makes the close wait for the time-out; the same in main | not touched, not of this feature (severity 2) |
+| NOTE: a renewal refused just while the server is asked for the methods that are left is told as a refused key or password | kept: a connection closed at that moment is told the same way |
+
+After it, on the final code: suite 454 of 454 (also optimised), 222 of 222 with each ETM MAC alone, 281 / 7 of 7 / 8 of 8 of the other suites, both OpenSSH probes 57 of 57, the probe in the program (table above).
+No third round: the last corrections are of low severity and each has its rows.
 

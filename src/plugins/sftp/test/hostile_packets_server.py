@@ -1308,6 +1308,9 @@ for name, cipher, size in (('etm256', CE256, 32), ('etm512', CE512, 64)):
     ETM_ROWS += [('padding-%s-%d' % (name, n), 'login', etm_packet(cipher, 16, 16, n), 'fail handshake') for n in (16, 17, 255)]
     ETM_ROWS += [('cut-%s-%d' % (name, n), 'login', both(cipher, on_service=cut_off(n)), 'fail handshake')
                  for n in (1, 3, 4, 5, 15, 16, 20, 35, 36, 36 + size - 1)]
+# no memory in the middle of a renewal: with half of the new keys the goodbye message must not be sent
+ETM_ROWS += [('renewal-no-memory-%02d' % n, 'mkdir:refuse=%d' % n, both(CE512, answers={
+    FXP_MKDIR: lambda self, rid, count: (self.exchange(), self.status(rid))}), SOUND) for n in range(8, 26)]
 for mac in MACS:
     # no memory for the MAC of the answer, or of the request; a MAC of zeros is never right
     answer = both(CTR + '|' + mac, answers={FXP_MKDIR: forged_status})
@@ -1370,6 +1373,8 @@ def run_row(exe, key_files, row):
         problems.append('agreed on something else: %s' % ''.join(re.findall('^AGREED (.*)', out, re.M)))
     if says and (not failed or not failed[4].startswith(says + ' (last ')):
         problems.append('another message')
+    if 'refuse=' in operation and 'REFUSED' not in out:
+        problems.append('no memory was refused')
     if 'nomac' in operation and 'NOMAC 1' not in out:
         problems.append('no MAC computation was refused')
     if expected == 'ok' and failed:

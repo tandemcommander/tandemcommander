@@ -335,12 +335,15 @@ Local patches (re-apply when updating; marked "Tandem Commander local patch"):
     Verified by the rows ka-* and no-ka-* of run_hostile_packets.cmd and by
     specs\541-sftp-keepalive-timeout\probe\random541.py.
 
-  - feature 564, src\kex.c, misc.c, packet.c, transport.c, channel.c,
-    libssh2_priv.h: the plugin offers the encrypt-then-MAC (ETM) algorithms
+  - feature 564, src\kex.c, misc.c, session.c, packet.c, transport.c,
+    channel.c, libssh2_priv.h: the plugin offers the encrypt-then-MAC (ETM) algorithms
     (GitHub issue #46), whose code nothing ran before. Not upstream.
       * kex_agree_methods() records which kind of algorithm has nothing in
         common, in fixed texts only; a failed key exchange keeps its reason
-        (LIBSSH2_ERR_FLAG_FINAL) and ends the session.
+        (LIBSSH2_ERR_FLAG_FINAL, also in _libssh2_wait_socket()) and ends the
+        session.
+      * session_disconnect() sends nothing on a dead connection: with half of
+        the new keys the message crashed.
       * _libssh2_packet_add() returns every error of a renewal of the keys, not
         only EAGAIN: the caller waited for its time-out.
       * fullpacket() refuses a packet whose MAC could not be computed; it was
