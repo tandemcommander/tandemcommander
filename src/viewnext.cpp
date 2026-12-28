@@ -20,6 +20,8 @@
 
 // how long a request waits for the program to be idle
 #define VIEWNEXT_BUSY_TIMEOUT 1500
+// how many copies are kept for one viewer
+#define VIEWNEXT_HELD 8
 
 struct CViewNextRequest
 {
@@ -54,21 +56,35 @@ static HWND volatile ViewNextWindow = NULL;
 static CSalViewNextCopies ViewNextCopies; // main thread only
 
 // The copy a viewer shows must stay in the disk cache: the cache deletes a file over its limit as soon as nobody holds it.
-// The viewers give away the lock they were opened with when they go to another file.
+// The viewers give away the lock they were opened with when they go to another file. A viewer that finds out from the
+// content whether it shows a file can ask for several before it shows one: not only the last copy is kept, the one on the
+// screen must stay when the next is cancelled.
+// No container: every thread of the program would allocate one when it starts, also those that end after the leak check.
 struct CViewNextHeld
 {
-    HANDLE Lock = NULL;
+    HANDLE Locks[VIEWNEXT_HELD] = {}; // the oldest first
+    int Count = 0;
 
     void Hold(HANDLE lock)
     {
-        if (Lock != NULL)
-        {
-            SetEvent(Lock); // the cache closes its own handle
-            NOHANDLES(CloseHandle(Lock));
-        }
-        Lock = lock;
+        if (lock == NULL)
+            return; // the file system keeps its file itself
+        if (Count == VIEWNEXT_HELD)
+            ReleaseOldest();
+        Locks[Count++] = lock;
     }
-    ~CViewNextHeld() { Hold(NULL); } // the thread of the viewer ends
+    void ReleaseOldest()
+    {
+        SetEvent(Locks[0]); // the cache closes its own handle
+        NOHANDLES(CloseHandle(Locks[0]));
+        Count--;
+        memmove(Locks, Locks + 1, Count * sizeof(Locks[0]));
+    }
+    ~CViewNextHeld() // the thread of the viewer ends
+    {
+        while (Count > 0)
+            ReleaseOldest();
+    }
 };
 
 static thread_local CViewNextHeld ViewNextHeld;
@@ -175,12 +191,19 @@ void ViewNextRunOne()
         {
             HWND parent = request->Viewer != NULL && IsWindow(request->Viewer) ? request->Viewer : panel->HWindow;
             ViewNextWindow = parent;
+            // a message of the file system belongs to the viewer and disables only that; the main window must not be used
+            // meanwhile (its folder could be left and the plug-in unloaded while its code waits for the answer)
+            const BOOL disable = MainWindow->HWindow != NULL && IsWindowEnabled(MainWindow->HWindow);
+            if (disable)
+                EnableWindow(MainWindow->HWindow, FALSE);
             SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_NORMAL); // as CFilesWindow::ViewFile
             {
                 CSalamanderForViewNext sal(request.get());
                 panel->GetPluginFS()->ViewFile(panel->GetPluginFS()->GetPluginFSName(), parent, &sal, *f);
             }
             SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL);
+            if (disable)
+                EnableWindow(MainWindow->HWindow, TRUE);
             ViewNextWindow = NULL;
         }
     }
@@ -213,11 +236,20 @@ static BOOL CALLBACK ViewNextFindWindow(HWND wnd, LPARAM lParam)
     return FALSE;
 }
 
+// the viewer is to be closed (the end of the program, its plug-in is being unloaded): the main thread waits for that and
+// takes no request, and several commands typed ahead would each wait for the time limit
+BOOL ViewNextClosing()
+{
+    MSG msg; // only the posted messages: no window procedure is called from here (also WM_QUIT is seen)
+    return GetCurrentThreadId() != MainThreadID &&
+           PeekMessageW(&msg, NULL, WM_CLOSE, WM_CLOSE, PM_NOREMOVE | PM_QS_POSTMESSAGE);
+}
+
 BOOL ViewNextGetCopy(int srcUID, int index, const char* item, char* copy)
 {
     CALL_STACK_MESSAGE4("ViewNextGetCopy(%d, %d, %s,)", srcUID, index, item);
     copy[0] = 0;
-    if (MainWindow == NULL || GetCurrentThreadId() == MainThreadID)
+    if (MainWindow == NULL || GetCurrentThreadId() == MainThreadID || ViewNextClosing())
         return FALSE; // (the main thread would wait for itself)
 
     CViewNextRequestPtr request = std::make_shared<CViewNextRequest>();
@@ -243,7 +275,8 @@ BOOL ViewNextGetCopy(int srcUID, int index, const char* item, char* copy)
     {
         MsgWaitForMultipleObjectsEx(1, &request->Done, 50, QS_PAINT | QS_SENDMESSAGE, 0);
         ViewNextPaint();
-        if (GetTickCount64() - start >= VIEWNEXT_BUSY_TIMEOUT && request->Ticket.Withdraw())
+        const BOOL gone = request->Viewer != NULL && !IsWindow(request->Viewer); // (a viewer can take messages while it draws)
+        if ((GetTickCount64() - start >= VIEWNEXT_BUSY_TIMEOUT || gone || ViewNextClosing()) && request->Ticket.Withdraw())
             return FALSE; // a dialog of the main window, another copy, ...
     }
 

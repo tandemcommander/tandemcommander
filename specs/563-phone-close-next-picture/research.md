@@ -2,10 +2,13 @@
 
 ## 1. Why the press is lost (measured)
 
-`rows563.ps1`, `CLOSE-ONCE-*` on f095282a2: the press alone cancels; with `WM_NCACTIVATE` / `WM_ACTIVATE` (off, on) sent without waiting, as Windows does for
-a click on a window of another thread, 4 of 5 presses are lost. The click activates the wait window, the wait window gives the activation back; the main
-thread handles all of it inside one `PeekMessageW`: the caption is drawn (milliseconds, the wait thread sets the flag meanwhile), then `WM_ACTIVATE` calls
-`ShowSafeWaitWindow`, which clears the flag and shows the window again after 100 ms. Only a caller that lets messages in while it waits is hit (562).
+A click activates the wait window and the wait window gives the activation back to the main window; `WM_ACTIVATE` of the main window calls
+`ShowSafeWaitWindow`, which cleared the flag of the press and showed the window again after 100 ms. That is what the user saw: the window comes back, the reading goes on. Only a
+caller that lets messages in while it waits is hit (562).
+
+Measured with a build of ada70f5b4 that writes the time of each step: the press is stored and read 0.3-0.5 ms later; the activation clears it only when it is handled
+between the two. So a click is lost by chance, how often on a real computer is not known. One simulated activation per press hit the gap 4 times of 5 in one run and never in
+the next 60 presses; that row proved nothing. The row now sends the activations for 40 ms around the press: the old build loses 5 of 5, the present one none.
 
 **Decision**: (a) the wait window answers `WM_MOUSEACTIVATE` with `MA_NOACTIVATE`: a click changes no activation at all; (b) the press is stored before anything is
 activated; (c) `ShowSafeWaitWindow` clears only a press that was read and does not show a window whose press nobody has read yet.
@@ -28,8 +31,8 @@ parameter of the core. Only viewers known to behave get the number of the panel 
 ## 3. How long a copy lives
 
 The first copy is held by the viewer's lock (as today). Later copies: the viewer gives its lock away and "only the cache handles it" - with a file over
-100 MB the cache would delete it at once. **Decision**: the core holds the lock of the last copy for the thread of the viewer (`thread_local`), signalled when the next
-copy is taken or the thread ends.
+100 MB the cache would delete it at once. **Decision**: the core holds the locks of the last 8 copies for the thread of the viewer (`thread_local`), the oldest
+signalled when a ninth comes, all when the thread ends: a viewer can ask for several files before it shows one.
 
 ## 4. The panel's number after a change of folder inside one file system
 
@@ -39,3 +42,9 @@ copy is taken or the thread ends.
 ## 5. Other file systems
 
 FTP and SFTP work with the active panel in `ViewFile`; the panel of a viewer need not be active. Only `portables` is switched on.
+
+## 6. While the file system works for a viewer
+
+Its messages belong to the viewer and disable only that. **Decision**: the main window is disabled meanwhile: with it the panel could leave the file system and the plug-in be
+unloaded while its code waits for the answer (review 1, a crash). PictView draws while it waits, drawing can load the shown picture, and loading takes messages from the queue: the
+commands typed ahead and the close of the window ran inside the wait. **Decision**: while it asks for a file, loading takes no messages. A viewer whose window is about to be closed asks for nothing more.

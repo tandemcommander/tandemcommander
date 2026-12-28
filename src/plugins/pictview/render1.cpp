@@ -76,7 +76,7 @@ CRendererWindow::CRendererWindow(int enumFilesSourceUID, int enumFilesCurrentInd
     Viewer = NULL;
     PVHandle = NULL;
     PVSequence = NULL;
-    ImageLoaded = DoNotAttempToLoad = Loading = LoadCanceled = PastePending = FALSE;
+    ImageLoaded = DoNotAttempToLoad = Loading = LoadCanceled = PastePending = AskingForFile = FALSE;
     fMirrorHor = fMirrorVert = FALSE;
     fAutoMirrorHor = fAutoMirrorVert = FALSE; // feature 267
     pvii.Width = pvii.Height = (DWORD)CW_USEDEFAULT;
@@ -1176,6 +1176,10 @@ void CRendererWindow::OnContextMenu(const POINT* p)
 
 BOOL WINAPI ProgressProcedure(int done, void* data)
 {
+    // feature 563: drawn while the next image is being copied: the commands typed ahead and the close of the window wait in
+    // the queue until the copy is here, this image is loaded to its end
+    if (((CRendererWindow*)data)->IsAskingForFile())
+        return FALSE;
     //   if (GetInputState()) //any mouse/keyboard events in the queue?
     {
         MSG msg;
@@ -4209,6 +4213,7 @@ LRESULT CRendererWindow::OnCommand(WPARAM wParam, LPARAM lParam, BOOL* closingVi
             int enumFilesCurrentIndex = EnumFilesCurrentIndex;
             int what = LOWORD(wParam);
             reallyOpenedFileName = openedFileName;
+            AskingForFile = TRUE;
             do
             {
                 if ((what == CMD_FILE_PREV) || (what == CMD_FILE_LAST) || (what == CMD_FILE_PREVSELFILE))
@@ -4263,6 +4268,7 @@ LRESULT CRendererWindow::OnCommand(WPARAM wParam, LPARAM lParam, BOOL* closingVi
                 // repeat the search file if the found one is not supported by us
                 reallyOpenedFileName = fileName;
             } while (ok && (!Loading && !InterfaceForViewer.CanViewFile(fileName)) && (what != CMD_FILE_FIRST) && (what != CMD_FILE_LAST));
+            AskingForFile = FALSE;
 
             if (ok) // we have a new name
             {

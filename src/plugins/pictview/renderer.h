@@ -167,6 +167,7 @@ protected:
     int ZoomIndex;
     int PageWidth, PageHeight;
     BOOL Loading;
+    BOOL AskingForFile; // feature 563: the core is asked for another file; it may copy it first and this window is drawn meanwhile
     HDC LoadingDC;
     BOOL fMirrorHor, fMirrorVert;
     // feature 267: the part of fMirrorHor / fMirrorVert the Exif auto-rotation set (not the user)
@@ -266,6 +267,7 @@ public:
     void SetTitle(void);
 
     BOOL IsCanceled(void) { return Canceled; };
+    BOOL IsAskingForFile() { return AskingForFile; }
 
     void CancelCapture();
 

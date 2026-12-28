@@ -597,6 +597,19 @@ void CWpdWait::Close()
     }
 }
 
+// ... but a change of the device (also the clean-up after a cancelled one) can still take a while: the user is told so
+void CWpdWait::Reopen()
+{
+    if (m_outer != nullptr)
+        m_outer->Reopen();
+    else if (m_closed)
+    {
+        m_closed = false;
+        SalamanderGeneral->CreateSafeWaitWindow(m_text.c_str(), WpdText(IDS_ERRTITLE), 500, TRUE,
+                                                SalamanderGeneral->GetMainWindowHWND());
+    }
+}
+
 void CWpdWait::ShowText(const std::string& text)
 {
     if (m_closed)
@@ -633,6 +646,8 @@ void CWpdWait::Poll()
         m_escHeld = esc;
     else if (esc && active)
         m_pressed = true;
+    if (!active && m_active) // feature 563: not over the windows of another program (a viewer in front does not hide it)
+        SalamanderGeneral->ShowSafeWaitWindow(FALSE);
     if (active && !m_active && !m_pressed)
         SalamanderGeneral->ShowSafeWaitWindow(TRUE); // the user came back: the main window cannot show it, its thread waits here
     m_active = active;
@@ -657,6 +672,8 @@ HRESULT WpdWaitForJobs(std::vector<std::pair<CWpdLanePtr, CWpdJobPtr>>& jobs, bo
 
     if (!changes && wait.Pressed())
         return FX_E_CANCELLED;
+    if (changes)
+        wait.Reopen();
     for (auto& j : jobs)
     {
         if (j.second->Done == nullptr || j.first == nullptr || !j.first->Post(j.second))
@@ -681,12 +698,13 @@ HRESULT WpdWaitForJobs(std::vector<std::pair<CWpdLanePtr, CWpdJobPtr>>& jobs, bo
         if (pressed && pressedAt == 0)
         {
             pressedAt = now;
-            if (!changes) // (a change is waited for to its end, the window says so)
+            if (!changes) // (a change is waited for to its end)
+            {
                 wait.Close();
-            if (!changes)
                 for (size_t k = i; k < jobs.size(); k++)
                     if (jobs[k].second != nullptr)
                         InterlockedExchange(&jobs[k].second->Stop, 1);
+            }
         }
         CSalWpdWaitStep step = SalWpdWaitStep(pressed, (DWORD)(pressed ? now - pressedAt : 0), changes, driverAsked);
         if (step == swwsWait && limit != 0 && now - start >= limit)

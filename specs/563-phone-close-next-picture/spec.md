@@ -20,6 +20,7 @@ None in the item.
 - Q: What if the program is busy (a dialog is open in the main window) when the next picture is asked for? → A: as on a disk: nothing happens and the user tries again; the viewer waits at most about 2 seconds (autonomous run: existing behaviour)
 - Q: Does the wait window of other operations also disappear at the press? → A: no change there: it stays until the operation ends or asks its question; only the press is never lost. For the phone it goes away at once (autonomous run: item *Expected* 1, conservative elsewhere)
 - Q: Operations that ask "really cancel?" by a message rely on the press being erased when the main window is activated after the message. What keeps them right? → A: a press is erased by the same events as before, but only once the operation has read it; an unread press stays (autonomous run: callers enumerated in research.md, FR-003)
+- Q: Code Viewer and PictView step over a file whose content they cannot show; is such a file read from the phone? → A: yes, only its content tells it, as F3 does; each one is named in the wait window and can be cancelled. FR-006 forbids reading for the state of buttons and menus (autonomous run: review 1, S1)
 - Q: Who owns the error message of a failed copy? → A: the viewer that asked, so it is in front of it (autonomous run: conservative)
 
 ## User Scenarios & Testing *(mandatory)*
@@ -75,9 +76,10 @@ A user enters a large camera folder, sees that it takes long, and clicks the clo
 - **FR-003**: An operation that asks and goes on MUST be able to start with no press pending, as before (existing plug-ins unchanged).
 - **FR-004**: The wait window of the phone panel MUST go away at the press.
 - **FR-005**: The viewers named above, opened by F3, Alt+F3 or *View With* from the phone panel, MUST go to the next, previous, first, last and next / previous selected file of the panel's folder.
-- **FR-006**: Only a file that is to be shown MUST be read from the phone; asking whether there is one MUST read nothing.
+- **FR-006**: A file MUST be read from the phone only when the user goes to it (or over it, when only its content tells that the viewer cannot show it); asking whether there is one MUST read nothing.
 - **FR-007**: The copy MUST be made as F3 makes it (whole, read-only, cancelled with nothing left), and MUST exist as long as the viewer shows it.
 - **FR-008**: The windows of the program and of the viewer MUST answer while the copy is made; the wait window MUST be visible with the viewer in front.
+- **FR-013**: While the file system works for a viewer (also while its message waits for an answer), the main window MUST NOT be usable.
 - **FR-009**: After a cancel or an error the viewer MUST keep its file, and keys pressed while waiting MUST NOT close it or start something.
 - **FR-010**: When the panel shows another folder, the viewer MUST NOT get a file of it.
 - **FR-011**: The plug-in interface MUST NOT change; viewers and file systems of others MUST behave as before.
@@ -85,9 +87,9 @@ A user enters a large camera folder, sees that it takes long, and clicks the clo
 
 ## Success Criteria *(mandatory)*
 
-- **SC-001**: 10 of 10 single clicks end the reading (before: 1 of 5).
+- **SC-001**: Every single click ends the reading, also when the main window is told that it is active again at the very moment of the click (before: such clicks were lost, 5 of 5).
 - **SC-002**: After a click the program is free within 5 seconds, also when the device never answers.
-- **SC-003**: Going through 5 pictures reads exactly the files shown, each once (before: 0 shown).
+- **SC-003**: Going through 5 pictures reads exactly the files shown (and a file stepped over because of its content), each once (before: 0 shown).
 - **SC-004**: While the next picture is copied slowly, neither the program nor the viewer is without an answer for more than 1 second.
 - **SC-005**: All rows of the probe of 562 pass as before.
 

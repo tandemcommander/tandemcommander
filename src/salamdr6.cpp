@@ -164,6 +164,12 @@ BOOL GetFileNameForViewer(CFileNamesEnumRequestType requestType, int srcUID, int
         *isFileSelected = FALSE;
     if (FileNamesEnumDone == NULL)
         return FALSE; // this will probably never happen, but we still handle it (error: "source does not exist")
+    if (ViewNextClosing()) // feature 563: the main thread waits until this viewer is closed; it would not answer
+    {
+        if (srcBusy != NULL)
+            *srcBusy = TRUE;
+        return FALSE;
+    }
 
     BOOL ret = FALSE;
     BOOL onPluginFS = FALSE; // feature 563

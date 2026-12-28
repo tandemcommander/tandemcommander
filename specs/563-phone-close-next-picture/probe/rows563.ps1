@@ -17,9 +17,14 @@ public static class W563
     [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr a, int x, int y, int w, int v, uint f);
     [DllImport("user32.dll")] static extern bool PostMessageW(IntPtr h, uint m, IntPtr w, IntPtr l);
     [DllImport("user32.dll")] static extern IntPtr SetThreadDpiAwarenessContext(IntPtr c);
+    [DllImport("user32.dll")] static extern IntPtr GetWindowLongPtrW(IntPtr h, int i);
+    [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr h, uint c);
+    public static bool IsTopmost(IntPtr h) { return ((long)GetWindowLongPtrW(h, -20) & 8) != 0; }
+    public static void Topmost(IntPtr h, bool on) { SetWindowPos(h, (IntPtr)(on ? -1 : -2), 0, 0, 0, 0, 0x13); }
+    public static bool Above(IntPtr a, IntPtr b) { for (IntPtr h = GetWindow(b, 3); h != IntPtr.Zero; h = GetWindow(h, 3)) if (h == a) return true; return false; }
     public static string Info = ""; public static bool Moved; // the mouse of the person at the computer moved: the press can have missed the button
     [DllImport("user32.dll")] static extern bool SendNotifyMessageW(IntPtr h, uint m, IntPtr w, IntPtr l);
-    public static bool Close(IntPtr h, IntPtr main, int ms)
+    public static bool Close(IntPtr h, IntPtr main, int ms, int storm)
     {
         SetThreadDpiAwarenessContext((IntPtr)(-4));
         M m; PeekMessageW(out m, IntPtr.Zero, 0x8000, 0x8000, 1); PostThreadMessageW(GetCurrentThreadId(), 0x8000, IntPtr.Zero, IntPtr.Zero);
@@ -33,11 +38,13 @@ public static class W563
         if (x1 < 0) return false;
         SetWindowPos(h, IntPtr.Zero, m.p.x - (r.r - r.l - (x1 + x2) / 2), m.p.y - (y1 + y2) / 2, 0, 0, 0x15);
         System.Threading.Thread.Sleep(30 + ms);
-        // Windows sends the change of the active window without waiting for the answers: caption, then WM_ACTIVATE; the click
-        // takes it from the main window, the wait window gives it back when it handles the press
+        // The click takes the activation from the main window and the wait window gives it back. Measured in the old program: the press is
+        // stored and asked for only 0.3-0.5 ms later, and "active again" (caption, then WM_ACTIVATE) handled in between cleared it. One such message hits
+        // that moment once in many clicks, so they are sent all the time around the press ('storm' ms); nobody waits for the answers, as with Windows
         if (main != IntPtr.Zero) { SendNotifyMessageW(main, 0x86, IntPtr.Zero, IntPtr.Zero); SendNotifyMessageW(main, 6, IntPtr.Zero, IntPtr.Zero); }
         bool ok = PostMessageW(h, 0xA1, (IntPtr)20, (IntPtr)((m.p.y << 16) | (m.p.x & 0xFFFF)));
-        if (main != IntPtr.Zero) { SendNotifyMessageW(main, 0x86, (IntPtr)1, IntPtr.Zero); SendNotifyMessageW(main, 6, (IntPtr)1, IntPtr.Zero); }
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        while (main != IntPtr.Zero && sw.ElapsedMilliseconds < storm) { SendNotifyMessageW(main, 6, (IntPtr)1, IntPtr.Zero); System.Threading.Thread.SpinWait(2000); }
         PostThreadMessageW(GetCurrentThreadId(), 0x8000, IntPtr.Zero, IntPtr.Zero); PeekMessageW(out m, IntPtr.Zero, 0x8000, 0x8000, 1);
         Moved = m.p.x != aim.x || m.p.y != aim.y; if (Moved) Info += "; THE MOUSE MOVED by " + (m.p.x - aim.x) + "," + (m.p.y - aim.y);
         return ok;
@@ -53,12 +60,12 @@ function Press-Once([int]$Id, [int]$AfterMs, [string]$Order) {
     Start-Sleep -Milliseconds $AfterMs
     # one press - unless the mouse of the person at the computer moved meanwhile and the press did not hit the button
     for ($k = 0; $k -lt 8; $k++) {
-        $ok = [W563]::Close($w[0], $(if ($Order -like 'click*') { Get-Main $Id } else { [IntPtr]::Zero }), [int](($Order -split '-')[1])); if (-not $ok -or -not [W563]::Moved) { return $ok }
+        $ok = [W563]::Close($w[0], $(if ($Order -like 'click*') { Get-Main $Id } else { [IntPtr]::Zero }), [int](($Order -split '-')[1]), [int](($Order -split '-')[2])); if (-not $ok -or -not [W563]::Moved) { return $ok }
         Start-Sleep -Milliseconds 500; if (-not [Drv098f]::IsWindow($w[0]) -or -not [Drv098f]::IsWindowVisible($w[0])) { return $ok }
     }
     return $false
 }
-foreach ($order in 'plain', 'click-2', 'click-8', 'click-15', 'click-25', 'click-40') {
+foreach ($order in 'plain', 'click-2-40', 'click-9-40', 'click-16-40', 'click-23-40', 'click-30-40') { # click-<ms before the press>-<ms of activations>
     Run562 "CLOSE-ONCE-$order" { param($d) Many "$d\F" 1500; PutText "$d\root.txt" 'r' } {
         param($id) $before = (Items $id) -join '|'; Down $id 1; Control 'delay.enum=400;delay.props=400;delay.bulk=400'; PostKey $id 0x0D
         $did = Press-Once $id 700 $order; $s = Settle $id 6; $after = (Items $id) -join '|'; $n = (Requests 'enum').Count + (Requests 'bulk').Count; Control ''; $s2 = Settle $id 60
@@ -95,7 +102,7 @@ foreach ($who in 'main', 'viewer') {
     Run562 "NEXT-CANCEL-$who" { param($d) Pics "$d\P" 4 } {
         param($id) $v = Open-P $id 'p02.png' 2; Control 'hang=read'; $m = Get-Main $id; [W562]::Start($(if ($who -eq 'main') { $m } else { $v })); Cmd $v 147
         Start-Sleep -Milliseconds 6000; [void][Drv098f]::PostMessageW($v, 0x0100, [IntPtr]0x1B, [IntPtr]1); [void][Drv098f]::PostMessageW($v, 0x0101, [IntPtr]0x1B, [IntPtr]0xC0000001)
-        $did = Press-Once $id 200 'plain-5'; $sw = [Diagnostics.Stopwatch]::StartNew(); while ($sw.ElapsedMilliseconds -lt 8000 -and @(WaitWins $id).Count) { Start-Sleep -Milliseconds 40 }; Free-Ask $id; while ($sw.ElapsedMilliseconds -lt 8000 -and -not (Free-Answered)) { Start-Sleep -Milliseconds 40 }; $free = $sw.ElapsedMilliseconds
+        $did = Press-Once $id 200 'plain-5-0'; $sw = [Diagnostics.Stopwatch]::StartNew(); while ($sw.ElapsedMilliseconds -lt 8000 -and @(WaitWins $id).Count) { Start-Sleep -Milliseconds 40 }; Free-Ask $id; while ($sw.ElapsedMilliseconds -lt 8000 -and -not (Free-Answered)) { Start-Sleep -Milliseconds 40 }; $free = $sw.ElapsedMilliseconds
         Start-Sleep -Milliseconds 1500; $g = [W562]::Stop(); $kept = [Drv098f]::IsWindow($v) -and [Drv098f]::Txt($v).Contains('p02.png'); Control ''; Cmd $v 147; $next = Title-Is $v 'p03.png' 12; $s = Shut $id $v
         @{ Ok = ($did -and $free -le 5000 -and $kept -and $next -and $g -le 1000 -and [W562]::Hung() -eq 0 -and -not $s.Boxes.Count); Facts = "pressed once $did; free after $free ms; the viewer keeps p02 $kept, afterwards goes to p03 $next; the $who window: gap $g ms, hung $([W562]::Hung()); boxes: $(Bx $s)" }
     } "$Storage\P"
@@ -160,3 +167,25 @@ Run562 'NEXT-EXIT' { param($d) Pics "$d\P" 4 } { # the program is closed while a
     $gone = -not (Test-Alive $id); $code = $(if ($gone) { $script:Procs[$id].ExitCode } else { 'runs' }); $left = @(Get-ChildItem -LiteralPath $script:Tmp -Recurse -File -Filter '*.png' -ErrorAction SilentlyContinue).Count; if (-not $gone) { Kill-Mine $id }
     @{ Id0 = $true; Ok = ($a -and $gone -and $code -eq 0 -and -not $left); Facts = "closed with the viewer open: ended $gone, code $code, after $([int]$sw.ElapsedMilliseconds) ms; copies left $left; boxes: '$box'" }
 } "$Storage\P"
+# review 1: while the message about a file that cannot be read waits, the main window cannot be used (M1: the plug-in could be unloaded under its own code)
+Run562 'NEXT-FAIL-LOCKED' { param($d) Pics "$d\P" 3; Picture "$d\P\~failread.png" 'Gold' } {
+    param($id) $i = @(Items $id); $first = [Array]::IndexOf($i, '~failread.png') -eq 1; $n = $(if ($first) { 'p01.png' } else { 'p03.png' }); $v = Open-P $id $n ([Array]::IndexOf($i, $n)); $m = Get-Main $id; $was = [Drv098f]::IsWindowEnabled($m)
+    Cmd $v $(if ($first) { 146 } else { 147 }); $box = $null; $sw = [Diagnostics.Stopwatch]::StartNew(); while ($sw.ElapsedMilliseconds -lt 8000 -and -not $box) { Start-Sleep -Milliseconds 80; $box = @(Others $id | Where-Object { $_ -ne $v -and [Drv098f]::Cls($_) -ne $WaitClass -and (Buttons $_).Count })[0] }
+    $locked = $box -and -not [Drv098f]::IsWindowEnabled($m); if ($box) { Click (Buttons $box)[0] }; Start-Sleep -Milliseconds 700; $back = [Drv098f]::IsWindowEnabled($m); $s = Shut $id $v
+    @{ Ok = ($was -and $locked -and $back -and -not $s.Boxes.Count); Facts = "the main window: usable before $was, not while the message waits $locked, usable after $back; boxes after: $(Bx $s)" }
+} "$Storage\P"
+# review 1, M2: the wait window lies over a viewer that is topmost (full screen, always on top)
+Run562 'NEXT-TOPMOST' { param($d) Pics "$d\P" 3 } {
+    param($id) $v = Open-P $id 'p02.png' 2; Control 'hang=read'; [W563]::Topmost($v, $true); $top = [W563]::IsTopmost($v); Cmd $v 147; $sw = [Diagnostics.Stopwatch]::StartNew(); $w = @(); while ($sw.ElapsedMilliseconds -lt 6000 -and -not $w.Count) { Start-Sleep -Milliseconds 60; $w = @(WaitWins $id | Where-Object { [Drv098f]::IsWindowVisible($_) }) }
+    $over = $w.Count -and [W563]::IsTopmost($w[0]) -and [W563]::Above($w[0], $v); [W563]::Topmost($v, $false); $did = Press-Once $id 100 'plain-5-0'; Start-Sleep -Milliseconds 2500; Control ''; $s = Shut $id $v
+    @{ Ok = ($top -and $over -and $did -and -not $s.Boxes.Count); Facts = "viewer topmost $top; the wait window is shown over it $over; pressed $did; boxes: $(Bx $s)" }
+} "$Storage\P"
+# review 1, S2: several commands typed ahead, then the end of the program
+foreach ($later in 0, 100, 400) { # ms from the commands to the end: before the first copy starts, while it runs, later
+Run562 "NEXT-EXIT-QUEUED-$later" { param($d) Pics "$d\P" 8 } {
+    param($id) $v = Open-P $id 'p02.png' 2; Control 'delay.read=300'; foreach ($k in 1..5) { Cmd $v 147 }; if ($later) { Start-Sleep -Milliseconds $later }; [void][Drv098f]::PostMessageW((Get-Main $id), 0x0010, [IntPtr]::Zero, [IntPtr]::Zero); $sw = [Diagnostics.Stopwatch]::StartNew(); $box = @()
+    while ($sw.Elapsed.TotalSeconds -lt 25 -and (Test-Alive $id)) { foreach ($h in (Others $id)) { $b = @(Buttons $h); if ($b.Count -and $h -ne $v -and [Drv098f]::Cls($h) -ne $WaitClass) { $box += (WinDesc $h); Click $b[0]; Start-Sleep -Milliseconds 400 } }; Start-Sleep -Milliseconds 100 }
+    $gone = -not (Test-Alive $id); $code = $(if ($gone) { $script:Procs[$id].ExitCode } else { 'runs' }); if (-not $gone) { Kill-Mine $id }; $bad = @($box | Where-Object { $_ -notlike '*Do you want to close them*' })
+    @{ Id0 = $true; Ok = ($gone -and $code -eq 0 -and -not $bad.Count); Facts = "ended $gone, code $code, after $([int]$sw.ElapsedMilliseconds) ms; boxes besides the question of the viewer: $($bad.Count) $($bad -join ' || ')" }
+} "$Storage\P"
+}

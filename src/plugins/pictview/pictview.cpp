@@ -2495,11 +2495,13 @@ void CViewerWindow::UpdateEnablers()
             // feature 563: every neighbour asked for would be copied from the phone; only the link to the panel is checked
             IsSrcFileSelected = FALSE;
             srcBusy = FALSE;
-            const BOOL linked = SalamanderGeneral->IsFileNameForViewerSelected(Renderer.EnumFilesSourceUID,
-                                                                               Renderer.EnumFilesCurrentIndex,
-                                                                               openedFileName, &IsSrcFileSelected,
-                                                                               &srcBusy) ||
-                                srcBusy;
+            BOOL linked = Renderer.EnumFilesSourceUID != -1;
+            if (linked && openedFileName != NULL) // (a deleted or damaged picture has no name to ask about)
+                linked = SalamanderGeneral->IsFileNameForViewerSelected(Renderer.EnumFilesSourceUID,
+                                                                        Renderer.EnumFilesCurrentIndex,
+                                                                        openedFileName, &IsSrcFileSelected,
+                                                                        &srcBusy) ||
+                         srcBusy;
             Enablers[vwePrevFile] = Enablers[vweNextFile] = Enablers[vweFirstFile] = linked;
             Enablers[vwePrevSelFile] = Enablers[vweNextSelFile] = linked;
             Enablers[vweSelSrcFile] = linked && openedFileName != NULL;

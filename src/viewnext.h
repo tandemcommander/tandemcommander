@@ -20,8 +20,11 @@ const char* ViewNextItemOfCopy(int srcUID, const char* copy);
 
 // The thread of a viewer: the file 'item' (at 'index' in the panel) is copied and its path returned in 'copy'
 // (SAL_MAX_PATH_UTF8 bytes); the thread waits and draws its windows. FALSE = cancelled, failed (the user was told) or the
-// program is busy. The copy exists until the thread gets another one or ends.
+// program is busy. The copy exists until the thread has got several newer ones or ends.
 BOOL ViewNextGetCopy(int srcUID, int index, const char* item, char* copy);
+
+// the thread of a viewer: its window is about to be closed, no other file is wanted
+BOOL ViewNextClosing();
 
 // the idle part of the main loop
 BOOL ViewNextPending();

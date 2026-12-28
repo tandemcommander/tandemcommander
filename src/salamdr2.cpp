@@ -441,7 +441,10 @@ void ThreadSafeWaitWindowFBody(BOOL showCloseButton)
                 // all the way at the bottom (above the desktop but below all other windows)
                 SetWindowPos(waitWnd.HWindow, HWND_TOPMOST, 0, 0, 0, 0,
                              SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOSIZE);
-                SetWindowPos(waitWnd.HWindow, HWND_NOTOPMOST, 0, 0, 0, 0,
+                // feature 563: a full-screen picture or a window that is always on top would cover the only way to cancel
+                const HWND over = hForegroundWnd != NULL ? GetTopVisibleParent(hForegroundWnd) : NULL;
+                const BOOL topmost = over != NULL && (GetWindowLongPtr(over, GWL_EXSTYLE) & WS_EX_TOPMOST) != 0;
+                SetWindowPos(waitWnd.HWindow, topmost ? HWND_TOPMOST : HWND_NOTOPMOST, 0, 0, 0, 0,
                              (showWindow ? SWP_SHOWWINDOW : 0) | SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOSIZE);
                 SafeWaitWindowShown = showWindow;
             }

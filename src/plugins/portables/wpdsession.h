@@ -193,6 +193,7 @@ private:
 
     void Poll();
     void Close();
+    void Reopen();
     void ShowText(const std::string& text);
 
     friend HRESULT WpdWaitForJobs(std::vector<std::pair<CWpdLanePtr, CWpdJobPtr>>& jobs, bool changes, DWORD limit);
