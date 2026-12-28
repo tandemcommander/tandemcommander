@@ -1,16 +1,16 @@
 ---
 title: SFTP cannot connect to a server that offers only ETM MACs
 type: bug
-status: open
+status: in-progress
 severity: 5
 area: sftp
 source: github#46
 who: agent
 created: 2026-12-28
 updated: 2026-12-28
-verified: 2026-12-28 ea093a77d
+verified: 2026-12-28 bf01a7fff
 effort: S
-feature: -
+feature: 564
 related: []
 depends-on: []
 reason: -
@@ -92,3 +92,5 @@ When libssh2 is replaced one day, the ETM rows have to run against the new versi
 - 2026-12-28 — fields and text set from the issue and the analysis of 2026-12-28
 - 2026-12-28 — verified at ea093a77d: the MAC list in session.cpp and the libssh2 sources are unchanged since the measurement
 - 2026-12-28 — moved to Next position 1
+- 2026-12-28 — verified at bf01a7fff: reproduced at bf01a7fff: the client of the regression suite and real OpenSSH 9.6 with the MACs of the issue, AES-CTR and chacha20
+- 2026-12-28 — run started, feature 564
