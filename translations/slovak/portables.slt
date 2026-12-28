@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\portables\portables.atp"
 TEXTVERSION,"0.1 (x64)"
-VERSION,"0,1,0,200"
+VERSION,"0,1,0,201"
 
 [TRANSLATION]
 LANGID,1051
@@ -67,4 +67,10 @@ COMMENT,"Slovenská verzia"
 19504,1,"Prepojená zložka (spojenie alebo symbolický odkaz) sa nekopíruje; položka bola preskočená."
 19505,1,"Tento názov nemožno použiť pre súbor ani zložku."
 19506,1,"Toto zariadenie je pamäťové médium, ktoré systém Windows zobrazuje aj ako disk, takže položka v cieli môže byť práve táto položka; tu sa nenahrádza ani neodstraňuje (použite radšej písmeno jednotky). Pôvodná položka zostala zachovaná."
+19507,1,"Čaká sa na zariadenie..."
+19508,1,"Čítanie zložky:\n%s"
+19509,1,"Prečítané položky: %s"
+19510,1,"Čítanie zoznamu zariadení..."
+19511,1,"Zariadenie neodpovedá. Odblokujte ho alebo ho odpojte a znovu pripojte."
+19512,1,"Zariadenie bolo znova pripojené po prečítaní tejto zložky. Obnovte panel (Ctrl+R) a skúste to znova."
 

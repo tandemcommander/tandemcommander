@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\portables\portables.atp"
 TEXTVERSION,"0.1 (x64)"
-VERSION,"0,1,0,200"
+VERSION,"0,1,0,201"
 
 [TRANSLATION]
 LANGID,3082
@@ -67,4 +67,10 @@ COMMENT,"Versión en español"
 19504,1,"Una carpeta vinculada (una unión o un enlace simbólico) no se copia; se ha omitido el elemento."
 19505,1,"Este nombre no se puede utilizar para un archivo o una carpeta."
 19506,1,"Este dispositivo es una unidad de almacenamiento que Windows también muestra como un disco, por lo que el elemento del destino puede ser este mismo elemento; no se sustituye ni se elimina aquí (utilice la letra de la unidad en su lugar). Se ha conservado el original."
+19507,1,"Esperando al dispositivo..."
+19508,1,"Leyendo la carpeta:\n%s"
+19509,1,"Elementos leídos: %s"
+19510,1,"Leyendo la lista de dispositivos..."
+19511,1,"El dispositivo no responde. Desbloquéelo o desconéctelo y vuelva a conectarlo."
+19512,1,"El dispositivo se ha vuelto a conectar tras la lectura de esta carpeta. Actualice el panel (Ctrl+R) e inténtelo de nuevo."
 

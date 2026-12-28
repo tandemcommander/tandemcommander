@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\portables\portables.atp"
 TEXTVERSION,"0.1 (x64)"
-VERSION,"0,1,0,200"
+VERSION,"0,1,0,201"
 
 [TRANSLATION]
 LANGID,1038
@@ -67,4 +67,10 @@ COMMENT,"Magyar változat"
 19504,1,"Egy hivatkozott mappa (csatlakozási pont vagy szimbolikus hivatkozás) nem kerül másolásra; az elem kihagyásra került."
 19505,1,"Ez a név nem használható fájlhoz vagy mappához."
 19506,1,"Ez az eszköz egy tárolóegység, amelyet a Windows lemezként is megjelenít, így a célhelyen lévő elem lehet éppen ez az elem; itt nem cserélődik le és nem törlődik (használja inkább a meghajtóbetűjelet). Az eredeti megmaradt."
+19507,1,"Várakozás az eszközre..."
+19508,1,"A mappa olvasása:\n%s"
+19509,1,"Beolvasott elemek: %s"
+19510,1,"Az eszközök listájának olvasása..."
+19511,1,"Az eszköz nem válaszol. Oldja fel a zárolást, vagy válassza le, majd csatlakoztassa újra."
+19512,1,"Az eszköz újra csatlakozott a mappa beolvasása után. Frissítse a panelt (Ctrl+R), és próbálja meg újra."
 

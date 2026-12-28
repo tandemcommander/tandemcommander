@@ -4482,11 +4482,13 @@
       "IDS_ERRTARGETMASK": "Cieľová cesta nesmie obsahovať zástupné znaky:\\n%s",
       "IDS_ERRTARGET": "Cieľom musí byť existujúca zložka v úložisku zariadenia:\\n%s",
       "IDS_ERRONLYDISK": "Súbory je možné kopírovať alebo presúvať zo zariadenia iba do zložky na disku.",
-      "IDS_ERRMOVEMSC": "Toto zariadenie je pamäťové médium, ktoré systém Windows zobrazuje aj ako disk, takže položka v cieli môže byť práve táto položka; tu sa nenahrádza ani neodstraňuje (použite radšej písmeno jednotky). Pôvodná položka zostala zachovaná."
+      "IDS_ERRMOVEMSC": "Toto zariadenie je pamäťové médium, ktoré systém Windows zobrazuje aj ako disk, takže položka v cieli môže byť práve táto položka; tu sa nenahrádza ani neodstraňuje (použite radšej písmeno jednotky). Pôvodná položka zostala zachovaná.",
+      "IDS_ERRRECONNECTED": "Zariadenie bolo znova pripojené po prečítaní tejto zložky. Obnovte panel (Ctrl+R) a skúste to znova."
     },
     "german": {
       "IDS_SELECTEDDEVICEFMT": "{!}%d ausgewählte{ Geräte|0|s Gerät|1| Geräte}",
-      "IDS_ERRTARGETMASK": "Der Zielpfad darf keine Platzhalter enthalten:\\n%s"
+      "IDS_ERRTARGETMASK": "Der Zielpfad darf keine Platzhalter enthalten:\\n%s",
+      "IDS_ERRRECONNECTED": "Das Gerät wurde nach dem Lesen dieses Ordners erneut verbunden. Aktualisieren Sie das Dateifenster (Strg+R) und versuchen Sie es erneut."
     },
     "french": {
       "IDS_SELECTEDDEVICEFMT": "{!}%d appareil{s|0||1|s} sélectionné{1:s|0||1|s}",
@@ -4506,7 +4508,11 @@
       "IDS_ERRASIDE": "Le nouveau fichier n’a pas pu être écrit, et le fichier d’origine n’a pas pu récupérer son nom ; il est conservé sur l’appareil sous le nom : %s",
       "IDS_ERRDELETEOLD": "Le nouveau fichier est en place, mais le fichier d’origine n’a pas pu être supprimé ; il est conservé sur l’appareil sous le nom : %s",
       "IDS_ERRONLYDISK": "Les fichiers ne peuvent être copiés ou déplacés depuis un appareil que vers un dossier situé sur un disque.",
-      "IDS_ERRMOVEMSC": "Cet appareil est un lecteur de stockage que Windows affiche aussi comme un disque ; l’élément à la destination peut donc être ce même élément, et il n’est ni remplacé ni supprimé ici (utilisez plutôt la lettre de lecteur). L’original a été conservé."
+      "IDS_ERRMOVEMSC": "Cet appareil est un lecteur de stockage que Windows affiche aussi comme un disque ; l’élément à la destination peut donc être ce même élément, et il n’est ni remplacé ni supprimé ici (utilisez plutôt la lettre de lecteur). L’original a été conservé.",
+      "IDS_WAITDEVICE": "En attente de l’appareil...",
+      "IDS_WAITDEVICELIST": "Lecture de la liste des appareils...",
+      "IDS_ERRNOANSWER": "L’appareil ne répond pas. Déverrouillez-le, ou déconnectez-le puis reconnectez-le.",
+      "IDS_ERRRECONNECTED": "L’appareil a été reconnecté après la lecture de ce dossier. Actualisez le panneau (Ctrl+R) et réessayez."
     },
     "dutch": {
       "IDS_SELECTEDDEVICEFMT": "{!}%d geselecteerd{e apparaten|0| apparaat|1|e apparaten}",
@@ -4516,7 +4522,8 @@
       "IDS_SELECTEDDEVICEFMT": "{!}%d kiválasztott eszköz{|0||1|}",
       "IDS_ERRTARGETMASK": "A célútvonal nem tartalmazhat helyettesítő karaktereket:\\n%s",
       "IDS_ERRRENAME": "Az elem nem nevezhető át az eszközön: %s",
-      "IDS_ERRMOVEMSC": "Ez az eszköz egy tárolóegység, amelyet a Windows lemezként is megjelenít, így a célhelyen lévő elem lehet éppen ez az elem; itt nem cserélődik le és nem törlődik (használja inkább a meghajtóbetűjelet). Az eredeti megmaradt."
+      "IDS_ERRMOVEMSC": "Ez az eszköz egy tárolóegység, amelyet a Windows lemezként is megjelenít, így a célhelyen lévő elem lehet éppen ez az elem; itt nem cserélődik le és nem törlődik (használja inkább a meghajtóbetűjelet). Az eredeti megmaradt.",
+      "IDS_WAITCOUNT": "Beolvasott elemek: %s"
     },
     "romanian": {
       "IDS_SELECTEDDEVICEFMT": "{!}%d {1:dispozitive selectate|0|dispozitiv selectat|1|dispozitive selectate|19|de dispozitive selectate}",
@@ -4546,7 +4553,9 @@
       "#The path specified contains path to a file.": "指定路径中有一部分指向文件。",
       "#The folder cannot be listed: %s": "无法列出该文件夹中的内容：%s",
       "#The original file is gone and the new content could not take its name; it was left in the file: %s": "原文件已不存在，且无法用原文件名保存新内容。新内容保留在以下文件中：%s",
-      "#A linked folder (a junction or a symbolic link) is not copied; the item was skipped.": "链接文件夹（联接或符号链接）不会被复制，该项目已跳过。"
+      "#A linked folder (a junction or a symbolic link) is not copied; the item was skipped.": "链接文件夹（联接或符号链接）不会被复制，该项目已跳过。",
+      "IDS_WAITDEVICE": "正在等待设备...",
+      "IDS_WAITDEVICELIST": "正在读取设备列表..."
     },
     "russian": {
       "IDS_SELECTEDDEVICEFMT": "{!}%d выбранн{ых устройств|0|ое устройство|1|ых устройства|4|ых устройств}",
@@ -4577,6 +4586,9 @@
       "The machine texts of Chinese, Russian and Ukrainian were read against the English by codex with a glossary of the terms the human translators use; its corrections are the texts here (549, review549.py).",
       "Corrected after an independent review (codex): the machine text was wrong or used another term.",
       "Corrected after an independent review (codex): the inherited text was wrong or unclear."
+    ],
+    "_feature_562": [
+      "The French module says 'appareil', not 'périphérique'; the Slovak one 'zložka'; the German program 'Dateifenster' for a panel; three dots as in the other texts of the language; Hungarian: read = 'beolvasott'"
     ]
   },
   "uniso": {

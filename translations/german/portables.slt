@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\portables\portables.atp"
 TEXTVERSION,"0.1 (x64)"
-VERSION,"0,1,0,200"
+VERSION,"0,1,0,201"
 
 [TRANSLATION]
 LANGID,1031
@@ -67,4 +67,10 @@ COMMENT,"Deutsche Version"
 19504,1,"Ein verknüpfter Ordner (eine Verbindung oder ein symbolischer Link) wird nicht kopiert; das Element wurde übersprungen."
 19505,1,"Dieser Name darf nicht für eine Datei oder einen Ordner verwendet werden."
 19506,1,"Dieses Gerät ist ein Speicherlaufwerk, das Windows ebenfalls als Datenträger anzeigt; daher könnte es sich bei dem Element am Zielort um genau dieses Element handeln; es wird hier weder ersetzt noch entfernt (verwenden Sie stattdessen den Laufwerksbuchstaben). Das Original wurde beibehalten."
+19507,1,"Warten auf das Gerät..."
+19508,1,"Ordner wird gelesen:\n%s"
+19509,1,"Gelesene Einträge: %s"
+19510,1,"Geräteliste wird gelesen..."
+19511,1,"Das Gerät antwortet nicht. Entsperren Sie es oder trennen Sie die Verbindung und stellen Sie sie erneut her."
+19512,1,"Das Gerät wurde nach dem Lesen dieses Ordners erneut verbunden. Aktualisieren Sie das Dateifenster (Strg+R) und versuchen Sie es erneut."
 

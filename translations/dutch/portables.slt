@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\portables\portables.atp"
 TEXTVERSION,"0.1 (x64)"
-VERSION,"0,1,0,200"
+VERSION,"0,1,0,201"
 
 [TRANSLATION]
 LANGID,1043
@@ -67,4 +67,10 @@ COMMENT,"Nederlandse versie"
 19504,1,"Een gekoppelde map (een junction of een symbolische koppeling) wordt niet gekopieerd; het item is overgeslagen."
 19505,1,"Deze naam kan niet worden gebruikt voor een bestand of map."
 19506,1,"Dit apparaat is een opslagstation dat Windows ook als schijf weergeeft, dus het item op de bestemming kan ditzelfde item zijn; het wordt hier niet vervangen of verwijderd (gebruik in plaats daarvan de stationsletter). Het origineel is behouden."
+19507,1,"Wachten op het apparaat..."
+19508,1,"De map wordt gelezen:\n%s"
+19509,1,"Gelezen items: %s"
+19510,1,"De lijst met apparaten wordt gelezen..."
+19511,1,"Het apparaat reageert niet. Ontgrendel het, of verbreek de verbinding en sluit het opnieuw aan."
+19512,1,"Het apparaat is opnieuw aangesloten nadat deze map werd gelezen. Vernieuw het paneel (Ctrl+R) en probeer het opnieuw."
 

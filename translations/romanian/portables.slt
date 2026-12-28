@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\portables\portables.atp"
 TEXTVERSION,"0.1 (x64)"
-VERSION,"0,1,0,200"
+VERSION,"0,1,0,201"
 
 [TRANSLATION]
 LANGID,1048
@@ -67,4 +67,10 @@ COMMENT,"Versiunea romana"
 19504,1,"Un folder legat (o joncțiune sau o legătură simbolică) nu este copiat; elementul a fost omis."
 19505,1,"Acest nume nu poate fi utilizat pentru un fișier sau un folder."
 19506,1,"Acest dispozitiv este o unitate de stocare pe care Windows o afișează și ca disc, astfel încât elementul de la destinație poate fi chiar acest element; acesta nu este înlocuit sau eliminat aici (utilizați în schimb litera unității). Originalul a fost păstrat."
+19507,1,"Așteptarea dispozitivului..."
+19508,1,"Se citește folderul:\n%s"
+19509,1,"Elemente citite: %s"
+19510,1,"Se citește lista de dispozitive..."
+19511,1,"Dispozitivul nu răspunde. Deblocați-l sau deconectați-l și reconectați-l."
+19512,1,"Dispozitivul a fost reconectat după ce acest folder a fost citit. Reîmprospătați panoul (Ctrl+R) și încercați din nou."
 
