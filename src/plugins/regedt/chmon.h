@@ -28,7 +28,6 @@ class CChangeMonitorThread : public CThread
     CActionEvent Action;
     HANDLE RegistryEvent;
     CChangeMonitor& Monitor;
-    int IgnoreChanges;
 
 public:
     CChangeMonitorThread(CChangeMonitor& monitor);
@@ -49,7 +48,6 @@ public:
     void AddPath(int root, LPWSTR key, CPluginFSInterface* fs);
     void Cancel(CPluginFSInterface* fs);
     void Stop();
-    void IgnoreNextRootChange(int root);
 
     friend CChangeMonitorThread;
 };

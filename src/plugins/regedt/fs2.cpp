@@ -287,7 +287,7 @@ static LONG OpenPanelKey(int root, const WCHAR* key, HKEY* hKey)
     if (*key != L'\0')
         return RegOpenKeyExW(PredefinedHKeys[root].HKey, key, 0, KEY_READ, hKey);
     *hKey = PredefinedHKeys[root].HKey;
-    return ERROR_SUCCESS;
+    return RegQueryInfoKeyW(*hKey, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL); // HKEY_DYN_DATA cannot be read
 }
 
 static void ClosePanelKey(const WCHAR* key, HKEY hKey)

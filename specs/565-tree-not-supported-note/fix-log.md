@@ -79,3 +79,25 @@ Probe with 8 new rows: the build before 28 PASS, 22 FAIL; the first version of t
 Czech (before the last row, *a change by another program*, was added). `build.cmd` and `build.cmd portable` (Debug): BUILD SUCCEEDED; encoding guard TOTAL: 0.
 
 Wrong turn: one probe run measured the old program - `Select-Object -First` had cut the build off before its end; found by the time stamps, the build repeated. That run is the row of the first version above.
+
+### Review 2 (independent, refute-first, on the commit after review 1): no MUST, 2 SHOULD, 4 NOTE
+
+Probe 51 PASS, 0 FAIL on the build after, 29 PASS, 22 FAIL on the build before; cases of its own for the note (both panels, swapped panels, Alt+3, a start on another item) and for all roots of
+the Registry: right. It measured one refresh of `HKEY_CURRENT_CONFIG` 2.22 s -> 0 s of the processor, `HKEY_LOCAL_MACHINE` 0.78 s -> 0 s, both panels in `HKEY_CURRENT_USER` 3.98 s -> 0 s.
+
+| # | Severity | Finding | Done |
+|---|---|---|---|
+| 1 | SHOULD, 2 | a root that cannot be read (`HKEY_DYN_DATA`, typed) moved the panel away, before only a message came - made by the correction of review 1 | corrected: `OpenPanelKey` asks `RegQueryInfoKey`; new row |
+| 2 | SHOULD, 2 | in a place without items the note stays after a change of tabs and can then name a wrong view | Inbox (below) |
+| 3 | NOTE, 1 | two declarations of the removed counter-measure were left in `chmon.h` | removed |
+| 4 | NOTE, 1 | the note stays when its place disappears and a refresh moves the panel | Inbox, the same item |
+| 5 | NOTE, 1 | a key typed ahead of the note does not end it | accepted: the user has only just been shown it |
+| 6 | NOTE, 1 | the row *one refresh is one refresh* can pass on the old build | a row with `HKEY_CURRENT_CONFIG` added |
+
+A round with findings of severity 1 to 3 only is the last one (the maintainer's rule of 2026-12-06): the rest is recorded as the Inbox item `the-tree-view-note-after-a-change-of-tabs-in-an-empty-place`.
+Finding 1 was corrected all the same because this feature had made it.
+
+## Final state
+
+Probe: 53 PASS, 0 FAIL on the build after; 29 PASS, 24 FAIL on the build before the feature (there also *a change by another program* failed: the removed key stayed in the panel - the old
+counter-measure had swallowed the change). `build.cmd full` (Debug) and `build.cmd portable` (Debug): BUILD SUCCEEDED; `saltests` 794598 checks, 0 failed; `test_translate_fit.py` OK; encoding guard TOTAL: 0.

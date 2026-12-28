@@ -217,6 +217,19 @@ try {
         Focus-Name 'Environment'; $s = State; Check 'Registry, focus moved' (-not (Has-Note $s)) (Facts $s)
         PostKey 0x0D; Start-Sleep -Milliseconds 500; $s = State; Check 'Registry, deeper: no note' (-not (Has-Note $s) -and $s.Rows -notcontains 'Software') (Facts $s)
         & $alt1 0; $b = Take-Boxes; $s = State; Check 'Registry, Alt+1' ((One-Box $b) -and $s.Tree -eq 0) ("boxes {0}; {1}" -f $b.Count, (Facts $s))
+        # ---- review 2: the roots of the Registry, read by their predefined handles
+        [void](Do-ChangeDir $Id 'reg:\HKEY_CURRENT_CONFIG'); Start-Sleep -Milliseconds 1500; $c0 = $p.TotalProcessorTime.TotalSeconds; Cmd 724 4000; $p.Refresh(); $c1 = $p.TotalProcessorTime.TotalSeconds; $s = State
+        Check 'Registry, HKEY_CURRENT_CONFIG: one refresh is one refresh' (($c1 - $c0) -lt 0.5 -and $s.Rows -contains 'Software') ("{0:N2} s of the processor in 4 s" -f ($c1 - $c0))
+        [void](Do-ChangeDir $Id 'reg:\HKEY_USERS'); Start-Sleep -Milliseconds 700; $s1 = State
+        [void](Do-ChangeDir $Id 'reg:\HKEY_DYN_DATA'); $text = ''; $again = $false; $sw = [Diagnostics.Stopwatch]::StartNew()
+        while ($sw.Elapsed.TotalSeconds -lt 6 -and -not $again) {
+            foreach ($w in (Boxes)) {
+                if ((Find-Ctl $w 210) -eq [IntPtr]::Zero) { $text = BoxText $w; Click-Ok $w; Start-Sleep -Milliseconds 400; break }
+                elseif ($text -and [Drv098f]::IsWindowVisible($w) -and [Drv098f]::IsWindowEnabled($w)) { $again = $true; Close-Win $w; Start-Sleep -Milliseconds 400; break }
+            }
+            Start-Sleep -Milliseconds 200
+        }
+        $s2 = State; Check 'Registry, a root that cannot be read: told, the panel stays' ($text -match '"HKEY_DYN_DATA"' -and $again -and $s2.Rows.Count -eq $s1.Rows.Count -and $s2.Rows[1] -eq $s1.Rows[1]) ("box '{0}', the dialog came back: {1}, rows {2} -> {3}" -f $text, $again, $s1.Rows.Count, $s2.Rows.Count)
         # ---- the right panel in the Registry, the left one active on a disk
         To-Disk; PostKey 0x09; [void](Do-ChangeDir $Id 'reg:\HKEY_CURRENT_USER'); PostKey 0x09 1; Start-Sleep -Milliseconds 500
         $sl = State 0; Cmd 2990; $b = Take-Boxes; $s = State 1; $sl2 = State 0

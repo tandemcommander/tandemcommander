@@ -46,7 +46,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | Display scaling (per-monitor DPI) | 536 (viewers: 424) |
 | Crash reporting, antivirus findings | 077, 079 |
 | Cloud status icons | 058, 059 |
-| Panel Tree view (Alt+1: tree rows, root, empty-folder look, refresh pause, twins) | 454 |
+| Panel Tree view (Alt+1: tree rows, root, empty-folder look, refresh pause, twins) | 454, 565 |
 | User-facing features (Command Shell, panel tabs, new version check, quick search filter, settings import, network drive names, UNC share lists) | 071, 078, 123, 244, 245, 246, 284, 285, 312, 313, 346, 372, 373, 374, 375, 376, 404, 405, 407, 413, 416, 417, 418, 420, 421, 422, 423, 425, 431, 442, 444, 448, 454, 512, 534, 544, 547, 548, 562 (phone panel: listing, F3, Enter, thumbnails), 563 |
 
 ## Feature notes
@@ -10446,3 +10446,12 @@ a few early ones are out of sequence).
   connection; the goodbye message on a session with half of the new keys crashed (memory refused in a renewal, `refuse=<n>` of the test client). Limits: no `umac`, no AES-GCM, no Ed25519 / Curve25519 (the Windows cryptography backend). From backlog item `sftp-cannot-connect-to-a-server-that-offers-only-etm-macs`. Hostile
   server: the new rows 306 of 423 before -> all 454 after, and 222 of 222 with each ETM MAC alone; real OpenSSH 9.6 and 9.9 `openssh564.py` 57 of 57; `sftp564_probe.ps1` in the program: the old message before, 9 of 9 after;
   two rounds of independent review, no MUST in either.
+- 565-tree-not-supported-note: *Alt+1* in an archive, on FTP, a phone or in another plug-in's panel did nothing one could see (454: *Tree* stays chosen, *Detailed* is shown), and a panel that went there from a tree
+  changed its view without a word - now the user's own choice of *Tree* there (keys in the panel and in the command line, Left / Right menu, Views button) is answered by a message box, and a panel that shows a
+  tree and goes there says it in its information line until the focus moves. The box is in `ChooseViewTemplate()`, never in `SelectViewTemplate()`, which the start, tabs, the configuration and plug-ins call too; it is
+  the last thing a key handler does, after the skip flag is set (the character of the key arrives in the loop of the box). The note (`TreeGoneNote`) is set at the one place where a tree gives way
+  (`TreeSyncTemplate`), not at the start and not on a change of tabs. Traps: a listing, a refresh and another sort order set the focus too, and `LastFocus` cannot tell them from the user (a move right behind a
+  refresh) - the note remembers the item it began at, by name; a place without items never focuses anything, so there the idle part of the main loop settles the note. Found on the way: one refresh of
+  `HKEY_CURRENT_USER` in the Registry plug-in started hundreds of them - opening a root by an empty name (`RegOpenKeyEx(root, "")`) renews the handle the whole process has for it and signals every
+  `RegNotifyChangeKeyValue` that waits on it; a root is read by its predefined handle now. Not tried: a real phone (release checklist). From backlog item
+  `alt-1-says-nothing-where-the-tree-view-is-not-supported`. Probe `notree565_probe.ps1` 29 PASS / 24 FAIL -> 53 PASS / 0 FAIL; two rounds of independent review, no MUST in either.

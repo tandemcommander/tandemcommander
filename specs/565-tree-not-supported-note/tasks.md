@@ -7,4 +7,4 @@
 - [X] T005 [US3] Start, tabs, wheel, failed archive stay silent - rows of the probe (FR-002, FR-003, FR-005)
 - [X] T006 `.slt` refresh of `salamand` in 11 languages, read back (FR-006)
 - [X] T007 Builds, `saltests`, guards, the probe on the build after, pictures looked at
-- [ ] T008 Independent review, corrections, closing
+- [X] T008 Independent review, corrections, closing

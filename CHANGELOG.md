@@ -12,6 +12,11 @@ application and every plugin. Versions up to 0.1.10 raised only the third number
 
 ## [Unreleased]
 
+- **Alt+1 said nothing where the Tree view is not supported** (feature 565): in an archive, on FTP, a phone or in another plugin's panel the panel stayed in the *Detailed* view without a word.
+  When you choose *Tree* there (the key, the *Left* / *Right* menu, the *Views* button), a message says that it is available for folders on a disk. When a panel that shows a tree goes to such
+  a place, the information line says that the *Detailed* view is shown, until you move to another item. The tree comes back on a disk, as before.
+- **A refresh of `HKEY_CURRENT_USER` in the *Registry* plugin was repeated hundreds of times** (feature 565): one refresh of the panel kept the program busy for a few seconds; the other root
+  keys were affected too. It is read once now.
 - **SFTP could not connect to a server that allows only encrypt-then-MAC algorithms** (feature 564, GitHub issue #46): hardened servers often offer only
   `hmac-sha2-256-etm@openssh.com`, `hmac-sha2-512-etm@openssh.com` and `umac-128-etm@openssh.com`, and the connection ended with *Unable to exchange encryption keys*. The first two are
   supported now. A server that worked before uses the same algorithms as before. When a server and the program have nothing in common, the message says what is missing: the key exchange method, the
