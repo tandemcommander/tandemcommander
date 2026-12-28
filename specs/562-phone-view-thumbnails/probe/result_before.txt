@@ -1,0 +1,11 @@
+wpd562_probe before, 2026-12-28 08:46, files 3000
+LIST-SLOW  RUN    FAIL        3000 files: shown after 190201 ms, gap 190159 ms, hung 327; items 3001; wait window after -1 ms ''; requests enum 3006, props 3005, bulk 0; boxes: none
+LIST-SLOW  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+VIEW-TEXT  RUN    FAIL        viewer '<no viewer>'; the temporary copy is the same False; the device unchanged True
+VIEW-TEXT  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+OPEN-ENTER RUN    FAIL        started with '<nothing started>', same content False, read-only ; the device unchanged True; boxes: none
+OPEN-ENTER END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+THUMB      RUN    FAIL        previews drawn 0 of 3; asked for previews 0, for content 0; boxes: none
+THUMB      END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+REGISTRY   CHECK  PASS        the installed edition's key is as before True; test type removed True
+Rows: PASS 5, FAIL 4. Left running 0; fixture removed True

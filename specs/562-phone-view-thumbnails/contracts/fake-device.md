@@ -14,7 +14,8 @@
 | `gone=1` | every request fails with `ERROR_DEVICE_NOT_CONNECTED` |
 
 Requests: `open`, `enum` (one `Next`), `props` (one `GetValues`), `bulk` (one bulk request), `stream` (`GetStream` of the content), `read` (one `Read`),
-`thumb` (`GetStream` of a preview), `change` (create, delete, rename, commit).
+`write` (one `Write`), `thumb` (`GetStream` of a preview), `resource` (the icon of the device), `change` (create, delete, rename, commit).
+A call of `Cancel` is logged as `cancel`. In the answer of a bulk request the objects `~failprops*` and `~bulkgap*` are missing.
 
 - `TC_WPD_FAKE_LOG=<file>`: one line per request: `<ms since start> <thread id> <request> <name or count>`.
-- Previews: the file `.~fakethumb\<name>.<any picture>` beside a file is its `WPD_RESOURCE_THUMBNAIL` (names beginning `.~fake` are not listed).
+- Previews: the file `.~fakethumb\<name>` (exactly the name of the file, any picture inside) beside a file is its `WPD_RESOURCE_THUMBNAIL` (names beginning `.~fake` are not listed).

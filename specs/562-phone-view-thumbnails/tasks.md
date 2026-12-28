@@ -4,10 +4,10 @@
 
 ## Phase 1: Setup - the simulated device and the measurement before
 
-- [ ] T001 Keep real devices out while `TC_WPD_FAKE_DEVICE` is set, in src/plugins/portables/device.cpp (FR-014)
-- [ ] T002 Control file, request log, delays, hanging requests, lost device, bulk interface and previews in src/plugins/portables/wpdfake.cpp ([contract](contracts/fake-device.md))
+- [X] T001 Keep real devices out while `TC_WPD_FAKE_DEVICE` is set, in src/plugins/portables/device.cpp (FR-014)
+- [X] T002 Control file, request log, delays, hanging requests, lost device, bulk interface and previews in src/plugins/portables/wpdfake.cpp ([contract](contracts/fake-device.md))
 - [ ] T003 Probe specs/562-phone-view-thumbnails/probe/wpd562_probe.ps1: portable copy below `%TEMP%\tc562`, guards, rows of all stories
-- [ ] T004 Measure the code before the change with T001-T003 (freeze, F3, Enter, thumbnails) into specs/562-phone-view-thumbnails/fix-log.md
+- [X] T004 Measure the code before the change with T001-T003 (freeze, F3, Enter, thumbnails) into specs/562-phone-view-thumbnails/fix-log.md
 
 ## Phase 2: Foundational - no request in the main thread
 
