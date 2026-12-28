@@ -1192,6 +1192,28 @@ def disconnect(self, rid, count):
     self.send(bytes([DISCONNECT]) + u32(11) + st('bye') + st(''))
 
 
+def refused_in_login(self, p):
+    """the renewal comes when the client asks about its key or sends its password"""
+    if b'publickey' not in p and b'tandem123' not in p:
+        return Server.on_auth(self, p)
+    self.macs = UMAC
+    self.exchange()
+
+
+def refused_while_sending(self, rid, count):
+    """the refused renewal follows the answer at once: the client finds it while it sends the next request or waits for it"""
+    self.fxp(FXP_HANDLE, rid + st('h1'))
+    self.macs = UMAC
+    self.c2s = self.s2c = CTR
+    self.exchange()
+
+
+def closed_in_renewal(self, rid, count):
+    self.send(self.kexinit())
+    self.recv()
+    raise Closed()
+
+
 def renewal_with_bad_signature(self, rid, count):
     self.make_signature = lambda r, s: mpint(r) + mpint(s ^ 1)
     self.exchange()
@@ -1241,6 +1263,12 @@ ETM_ROWS = [
      'fail mkdir -5'),
     ('renewal-no-mac-upload', 'upload', transfer((9,), CE256, CTR + '|' + UMAC, says=NO_MAC), 'fail upload'),
     ('renewal-no-mac-download', 'download', transfer((9,), CE512, CTR + '|' + UMAC, says=NO_MAC), 'fail download'),
+    # the plug-in decides by this code that no key and no password was refused (IsKeyExchangeFailure)
+    ('renewal-no-mac-in-login', 'key-ec', dict(on_auth=refused_in_login, says=NO_MAC), 'fail login -5'),
+    ('renewal-no-mac-in-password-login', 'login', dict(on_auth=refused_in_login, says=NO_MAC), 'fail login -5'),
+    ('renewal-no-mac-readdir', 'readdir', both(CE256, answers={FXP_OPENDIR: refused_while_sending}, says=NO_MAC),
+     'fail readdir -5'),
+    ('renewal-closed', 'mkdir', dict(answers={FXP_MKDIR: closed_in_renewal}, says=GENERAL), 'fail mkdir -8'),
     ('disconnect-in-operation', 'mkdir', dict(answers={FXP_MKDIR: disconnect}), 'fail mkdir'),
     ('renewal-lists-cut', 'mkdir', dict(answers=refused_renewal(kexinit=lambda: bytes([KEXINIT]) + bytes(90))),
      'fail mkdir -5'),

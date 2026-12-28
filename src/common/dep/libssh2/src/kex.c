@@ -4123,6 +4123,20 @@ static int kex_agree_methods(LIBSSH2_SESSION * session, unsigned char *data,
 
 
 
+/* Tandem Commander local patch (feature 564): there is no session without keys.
+   The reason recorded here is the one to show, whatever the layers above report
+   (_libssh2_error_flags() keeps it), and nothing waits for the server any more.
+   LIBSSH2_ERROR_KEX_FAILURE has its text already. */
+static int kex_failed(LIBSSH2_SESSION *session, int rc)
+{
+    if(rc != LIBSSH2_ERROR_KEX_FAILURE)
+        rc = _libssh2_error(session, LIBSSH2_ERROR_KEY_EXCHANGE_FAILURE,
+                            "Unable to exchange encryption keys");
+    session->err_flags |= LIBSSH2_ERR_FLAG_FINAL;
+    session->socket_state = LIBSSH2_SOCKET_DISCONNECTED;
+    return rc;
+}
+
 /* _libssh2_kex_exchange
  * Exchange keys
  * Returns 0 on success, non-zero on failure
@@ -4183,7 +4197,7 @@ _libssh2_kex_exchange(LIBSSH2_SESSION * session, int reexchange,
                 session->state &= ~LIBSSH2_STATE_INITIAL_KEX;
                 session->state &= ~LIBSSH2_STATE_KEX_ACTIVE;
                 session->state &= ~LIBSSH2_STATE_EXCHANGING_KEYS;
-                return -1;
+                return kex_failed(session, retcode);
             }
 
             key_state->state = libssh2_NB_state_sent1;
@@ -4209,7 +4223,7 @@ _libssh2_kex_exchange(LIBSSH2_SESSION * session, int reexchange,
                 session->state &= ~LIBSSH2_STATE_INITIAL_KEX;
                 session->state &= ~LIBSSH2_STATE_KEX_ACTIVE;
                 session->state &= ~LIBSSH2_STATE_EXCHANGING_KEYS;
-                return -1;
+                return kex_failed(session, retcode);
             }
 
             if(session->remote.kexinit) {
@@ -4244,11 +4258,8 @@ _libssh2_kex_exchange(LIBSSH2_SESSION * session, int reexchange,
                 session->state &= ~LIBSSH2_STATE_KEX_ACTIVE;
                 return retcode;
             }
-            else if(retcode) {
-                rc = _libssh2_error(session,
-                                    LIBSSH2_ERROR_KEY_EXCHANGE_FAILURE,
-                                    "Unable to exchange encryption keys");
-            }
+            else if(retcode)
+                rc = LIBSSH2_ERROR_KEY_EXCHANGE_FAILURE;
         }
     }
 
@@ -4268,15 +4279,7 @@ _libssh2_kex_exchange(LIBSSH2_SESSION * session, int reexchange,
 
     key_state->state = libssh2_NB_state_idle;
 
-    /* Tandem Commander local patch (feature 564): there is no session without
-       keys. This reason is the one to show, and nothing waits for the server
-       any more. */
-    if(rc) {
-        session->err_flags |= LIBSSH2_ERR_FLAG_FINAL;
-        session->socket_state = LIBSSH2_SOCKET_DISCONNECTED;
-    }
-
-    return rc;
+    return rc ? kex_failed(session, rc) : 0;
 }
 
 

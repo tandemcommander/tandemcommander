@@ -618,7 +618,8 @@ int _libssh2_wait_socket(LIBSSH2_SESSION *session,
        called, we can decrease some amount of confusion in user programs by
        resetting the error code in this function to reduce the risk of EAGAIN
        being stored as error when a blocking function has returned */
-    session->err_code = LIBSSH2_ERROR_NONE;
+    if(!(session->err_flags & LIBSSH2_ERR_FLAG_FINAL))  /* feature 564 */
+        session->err_code = LIBSSH2_ERROR_NONE;
 
     dir = session->socket_block_directions;
 

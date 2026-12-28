@@ -321,6 +321,7 @@ static void TestPaths()
     // feature 140: a code read from the session's last error decides only when it is beyond doubt
     CHECK(SftpErrnoIsDeadTransport(-9) && SftpErrnoIsDeadTransport(-30) && SftpErrnoIsDeadTransport(-7) &&
           SftpErrnoIsDeadTransport(-43) && SftpErrnoIsDeadTransport(-13));
+    CHECK(SftpErrnoIsDeadTransport(-5) && SftpErrnoIsDeadTransport(-8)); // feature 564: no keys, no session
     CHECK(!SftpErrnoIsDeadTransport(-37)); // LIBSSH2_ERROR_EAGAIN: left there by a read that succeeded
     CHECK(!SftpErrnoIsDeadTransport(-31) && !SftpErrnoIsDeadTransport(-38) && !SftpErrnoIsDeadTransport(-39));
     CHECK(!SftpErrnoIsDeadTransport(-6) && !SftpErrnoIsDeadTransport(-18)); // memory; a refused password of the connect
@@ -330,7 +331,7 @@ static void TestPaths()
         for (int code = -200; code <= 200; code++)
             if (SftpErrnoIsDeadTransport(code))
                 dead++;
-        CHECK(dead == 5);
+        CHECK(dead == 7);
     }
     // feature 140: only a regular file (or what cannot be told) is read by a download
     CHECK(SftpDownloadKind(TRUE, SFTP_S_IFREG | 0644) == sdkRegular);

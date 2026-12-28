@@ -7,7 +7,7 @@ PASS  transfer  ec key   download aes256-ctr, MACs of the issue; 91 key renewals
 PASS  transfer  rsa key  upload   aes256-ctr, MACs of the issue; 46 key renewals
 PASS  transfer  rsa key  download aes256-ctr, MACs of the issue; 91 key renewals
 PASS  transfer  password upload   aes192-ctr, MACs of the issue; 46 key renewals
-PASS  transfer  password download aes192-ctr, MACs of the issue; 91 key renewals
+PASS  transfer  password download aes192-ctr, MACs of the issue; 90 key renewals
 PASS  transfer  ec key   upload   aes192-ctr, MACs of the issue; 46 key renewals
 PASS  transfer  ec key   download aes192-ctr, MACs of the issue; 91 key renewals
 PASS  transfer  rsa key  upload   aes192-ctr, MACs of the issue; 46 key renewals
@@ -22,10 +22,10 @@ PASS  transfer  password upload   chacha20-poly1305, MACs of the issue; 46 key r
 PASS  transfer  password download chacha20-poly1305, MACs of the issue; 61 key renewals
 PASS  transfer  ec key   upload   chacha20-poly1305, MACs of the issue; 46 key renewals
 PASS  transfer  ec key   download chacha20-poly1305, MACs of the issue; 61 key renewals
-PASS  transfer  rsa key  upload   chacha20-poly1305, MACs of the issue; 45 key renewals
+PASS  transfer  rsa key  upload   chacha20-poly1305, MACs of the issue; 46 key renewals
 PASS  transfer  rsa key  download chacha20-poly1305, MACs of the issue; 61 key renewals
 PASS  transfer  password upload   aes256-ctr, hmac-sha2-512-etm; 46 key renewals
-PASS  transfer  password download aes256-ctr, hmac-sha2-512-etm; 91 key renewals
+PASS  transfer  password download aes256-ctr, hmac-sha2-512-etm; 90 key renewals
 PASS  transfer  ec key   upload   aes256-ctr, hmac-sha2-512-etm; 46 key renewals
 PASS  transfer  ec key   download aes256-ctr, hmac-sha2-512-etm; 91 key renewals
 PASS  transfer  rsa key  upload   aes256-ctr, hmac-sha2-512-etm; 46 key renewals
@@ -37,7 +37,7 @@ PASS  transfer  ec key   download aes128-ctr, hmac-sha2-512-etm; 91 key renewals
 PASS  transfer  rsa key  upload   aes128-ctr, hmac-sha2-512-etm; 46 key renewals
 PASS  transfer  rsa key  download aes128-ctr, hmac-sha2-512-etm; 91 key renewals
 PASS  transfer  password upload   aes256-ctr, hmac-sha2-256-etm; 46 key renewals
-PASS  transfer  password download aes256-ctr, hmac-sha2-256-etm; 91 key renewals
+PASS  transfer  password download aes256-ctr, hmac-sha2-256-etm; 90 key renewals
 PASS  transfer  ec key   upload   aes256-ctr, hmac-sha2-256-etm; 46 key renewals
 PASS  transfer  ec key   download aes256-ctr, hmac-sha2-256-etm; 91 key renewals
 PASS  transfer  rsa key  upload   aes256-ctr, hmac-sha2-256-etm; 46 key renewals
@@ -46,15 +46,15 @@ PASS  transfer  password upload   chacha20-poly1305, hmac-sha2-512-etm; 46 key r
 PASS  transfer  password download chacha20-poly1305, hmac-sha2-512-etm; 61 key renewals
 PASS  transfer  ec key   upload   chacha20-poly1305, hmac-sha2-512-etm; 46 key renewals
 PASS  transfer  ec key   download chacha20-poly1305, hmac-sha2-512-etm; 61 key renewals
-PASS  transfer  rsa key  upload   chacha20-poly1305, hmac-sha2-512-etm; 45 key renewals
+PASS  transfer  rsa key  upload   chacha20-poly1305, hmac-sha2-512-etm; 46 key renewals
 PASS  transfer  rsa key  download chacha20-poly1305, hmac-sha2-512-etm; 61 key renewals
 PASS  same      the defaults of sshd: kex=ecdh-sha2-nistp256 hostkey=ecdsa-sha2-nistp256 cipher=chacha20-poly1305@openssh.com/chacha20-poly1305@openssh.com mac=hmac-sha2-256/hmac-sha2-256
 PASS  same      ETM first: kex=ecdh-sha2-nistp256 hostkey=ecdsa-sha2-nistp256 cipher=aes256-ctr/aes256-ctr mac=hmac-sha2-256/hmac-sha2-256
 PASS  same      ETM and SHA-512: kex=ecdh-sha2-nistp256 hostkey=ecdsa-sha2-nistp256 cipher=aes128-ctr/aes128-ctr mac=hmac-sha2-512/hmac-sha2-512
 PASS  same      ordinary only: kex=ecdh-sha2-nistp256 hostkey=ecdsa-sha2-nistp256 cipher=aes256-ctr/aes256-ctr mac=hmac-sha2-256/hmac-sha2-256
-PASS  message   KexAlgorithms=curve25519-sha256: "The server offers no key exchange method this program supports" | sshd:  54884: no matching key exchange method found. Their offer: ext-info-c,kex-strict-c-v00@openssh.com,ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521,diffie-hellman-group-exchange-sha256,diffie-hellman-group16-sha512,diffie-hellman-group18-sha512,diffie-hellman-group14-sha256 [preauth]
-PASS  message   HostKeyAlgorithms=ssh-ed25519: "The server offers no host key type this program supports" | sshd:  52242: no matching host key type found. Their offer: ecdsa-sha2-nistp256,ecdsa-sha2-nistp384,ecdsa-sha2-nistp521,rsa-sha2-256,rsa-sha2-512 [preauth]
-PASS  message   Ciphers=aes256-gcm@openssh.com: "The server offers no cipher this program supports" | sshd:  45898: no matching cipher found. Their offer: chacha20-poly1305@openssh.com,aes256-ctr,aes192-ctr,aes128-ctr [preauth]
-PASS  message   Ciphers=aes256-ctr: "The server offers no message authentication code (MAC) this program supports" | sshd:  53858: no matching MAC found. Their offer: hmac-sha2-256,hmac-sha2-512,hmac-sha2-256-etm@openssh.com,hmac-sha2-512-etm@openssh.com [preauth]
+PASS  message   KexAlgorithms=curve25519-sha256: "The server offers no key exchange method this program supports" | sshd:  44314: no matching key exchange method found. Their offer: ext-info-c,kex-strict-c-v00@openssh.com,ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521,diffie-hellman-group-exchange-sha256,diffie-hellman-group16-sha512,diffie-hellman-group18-sha512,diffie-hellman-group14-sha256 [preauth]
+PASS  message   HostKeyAlgorithms=ssh-ed25519: "The server offers no host key type this program supports" | sshd:  40190: no matching host key type found. Their offer: ecdsa-sha2-nistp256,ecdsa-sha2-nistp384,ecdsa-sha2-nistp521,rsa-sha2-256,rsa-sha2-512 [preauth]
+PASS  message   Ciphers=aes256-gcm@openssh.com: "The server offers no cipher this program supports" | sshd:  60646: no matching cipher found. Their offer: chacha20-poly1305@openssh.com,aes256-ctr,aes192-ctr,aes128-ctr [preauth]
+PASS  message   Ciphers=aes256-ctr: "The server offers no message authentication code (MAC) this program supports" | sshd:  50962: no matching MAC found. Their offer: hmac-sha2-256,hmac-sha2-512,hmac-sha2-256-etm@openssh.com,hmac-sha2-512-etm@openssh.com [preauth]
 PASS  message   Ciphers=chacha20-poly1305@openssh.com: "The server offers no message authentication code (MAC) this program supports"
 TOTAL: 57 of 57 rows passed

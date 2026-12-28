@@ -30,14 +30,15 @@ So ETM itself needed only the two names: feature 538 had corrected the code. The
 
 | Check | Result |
 |---|---|
-| `run_hostile_packets.cmd` | 432 of 432 |
+| `run_hostile_packets.cmd` | 436 of 436 |
 | the same with a server that offers only `hmac-sha2-256-etm`, only `hmac-sha2-512-etm`, only `hmac-sha2-512` | 222 of 222 each |
-| the client optimised and without assert (`_CL_=-O2 -DNDEBUG`) | 432 of 432; ETM-256 only 222 of 222 |
-| negative control: library before feature 538, today's rows and lists | 214 of 432, 38 crashes |
-| `run_hostile_open.cmd`, `run_keyauth.cmd`, `build_and_run.cmd` | 8 of 8, 7 of 7, 280 of 280 |
+| the client optimised and without assert (`_CL_=-O2 -DNDEBUG`) | 436 of 436; before the review also ETM-256 only 222 of 222 |
+| negative control: library before feature 538, today's rows and lists | 214 of the 432 rows of that moment, 38 crashes |
+| `run_hostile_open.cmd`, `run_keyauth.cmd`, `build_and_run.cmd` | 8 of 8, 7 of 7, 281 of 281 |
 | `probe/openssh564.py --mb 50`, OpenSSH 9.6p1 | 57 of 57: 48 transfers with 45-91 renewals each, 4 comparisons with the list of 0.7.0, 5 messages (`probe/openssh564_result.txt`) |
 | `probe/sftp564_probe.ps1`, the program (portable Debug, hidden desktop) | connect, Copy down and up of 6 MB with AES-CTR and chacha20, 16-19 key exchanges, the message: 9 PASS; the build before (`-Expect before`): 2 PASS |
 | `check_encoding.py --strict`, `build.cmd` | TOTAL: 0, BUILD SUCCEEDED |
+| `saltests` | 794,598 checks, 0 failed |
 | `sftp.vcxproj` Release x64 and `translator.vcxproj` Release Win32, from scratch, own folder | built |
 
 ## Consultations (design, 2026-12-28)
@@ -48,4 +49,26 @@ the MAC of a sent packet that cannot be computed (both; rows `no-memory-for-own-
 Not taken: a server that chooses by its own order instead of the client's (agy) - it breaks the protocol, and it would fail today with other lists too.
 
 ## Review
+
+Round 1, an independent agent (branch at bf82dd298): **no MUST**. It repeated the suites, the OpenSSH probe (20 MB) and the probe in the program, put main's version of each library file back
+one at a time (4, 9, 5 and 19 rows failed, each only those of that change) and wrote 20 rows for refused renewals and 144 rows with a flipped bit: no crash, no damaged heap.
+
+| Finding | Done |
+|---|---|
+| SHOULD: a renewal refused during a login with a key is reported as a refused key | `IsKeyExchangeFailure()` in `session.cpp`: a lost connection, no question for a password; the same for a password. Rows `renewal-no-mac-in-login`, `-in-password-login` |
+| NOTE: a comment in `Disconnect()`, two file names in plan / tasks | corrected |
+| NOTE: a server that closes the connection in the middle of a renewal gives *Unable to exchange encryption keys* | kept: it is what happened |
+| NOTE: a MAC that cannot be computed leaves the socket state | the connection is marked dead |
+
+`codex` on the diff (its first answer was empty, my prompt had forbidden it the shell it reads files with):
+
+| Finding | Judged |
+|---|---|
+| the two early exits of `_libssh2_kex_exchange()` keep the session alive | held: `kex_failed()` is the one end of a failed exchange. Row `renewal-closed` |
+| a layer above can replace the code (-7), then the listing shows a number instead of the reason | held (seen as -7 in the close after a refused upload): `_libssh2_error_flags()` returns the code of the reason |
+| `_libssh2_wait_socket()` clears the code of a final error | held, corrected |
+| the login (as above), the MAC (as above) | the same as the review |
+| open SFTP handles are not freed on a dead connection | known before, named in the comment of `Disconnect()`; not touched - some bytes for a lost transfer, and freeing them could touch a handle the plug-in still holds |
+
+`agy` ended at its limit of 9 minutes without an answer.
 

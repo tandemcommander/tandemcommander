@@ -523,6 +523,8 @@ BOOL SftpErrnoIsDeadTransport(int code)
     case -7:  // LIBSSH2_ERROR_SOCKET_SEND
     case -43: // LIBSSH2_ERROR_SOCKET_RECV
     case -13: // LIBSSH2_ERROR_SOCKET_DISCONNECT
+    case -5:  // LIBSSH2_ERROR_KEX_FAILURE (feature 564: recorded only when the session has ended)
+    case -8:  // LIBSSH2_ERROR_KEY_EXCHANGE_FAILURE (the same)
         return TRUE;
     }
     return FALSE; // (also LIBSSH2_ERROR_EAGAIN: it stays recorded after a read that succeeded)

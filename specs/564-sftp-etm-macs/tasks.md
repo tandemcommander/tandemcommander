@@ -10,7 +10,7 @@
 
 ## Phase 2: Foundational
 
-- [X] T003 One place for the lists of algorithms: src/plugins/sftp/sshalgs.h, used by src/plugins/sftp/session.cpp (vcxproj/sftp.vcxproj, filters) and src/plugins/sftp/test/hostile_packets.c, still with today's MACs
+- [X] T003 One place for the lists of algorithms: src/plugins/sftp/sshalgs.h, used by src/plugins/sftp/session.cpp (vcxproj/sftp.vcxproj) and src/plugins/sftp/test/hostile_packets.c, still with today's MACs
 - [X] T004 The test server negotiates its MACs, knows ETM and hmac-sha2-512, checks the client's MACs, has strict key exchange and `--macs` in src/plugins/sftp/test/hostile_packets_server.py; third argument of src/plugins/sftp/test/run_hostile_packets.cmd
 - [X] T005 The test client prints what was agreed, takes `macs=` and can let one MAC computation fail in src/plugins/sftp/test/hostile_packets.c
 
@@ -42,7 +42,7 @@
 **Goal**: the kind is named. **Independent test**: servers with nothing in common in one kind.
 
 - [X] T014 [US3] Rows for the five kinds, a damaged list, a refused renewal in src/plugins/sftp/test/hostile_packets_server.py; run before the change
-- [X] T015 [US3] The reason is recorded and kept in src/common/dep/libssh2/src/kex.c and src/common/dep/libssh2/src/session.c
+- [X] T015 [US3] The reason is recorded and kept in src/common/dep/libssh2/src/kex.c and src/common/dep/libssh2/src/misc.c
 - [X] T016 [US3] A renewal that fails at once is reported in src/common/dep/libssh2/src/packet.c
 
 ## Phase 7: Polish

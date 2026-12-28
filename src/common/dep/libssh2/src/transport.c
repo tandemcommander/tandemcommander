@@ -231,8 +231,10 @@ fullpacket(LIBSSH2_SESSION * session, int encrypted /* 1 or 0 */ )
             }
 
             /* Tandem Commander local patch (feature 564): without a hash
-               macbuf holds zeros, which a forged packet can carry */
+               macbuf holds zeros, which a forged packet can carry. The
+               packet is lost, so nothing after it can be read. */
             if(rc) {
+                session->socket_state = LIBSSH2_SOCKET_DISCONNECTED;
                 SSH2_SAFEFREE(session, p->payload);
                 return _libssh2_error(session, LIBSSH2_ERROR_MAC_FAILURE,
                                       "Failed to calculate MAC");

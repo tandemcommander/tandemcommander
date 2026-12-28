@@ -425,7 +425,8 @@ BOOL CSFTPSession::SetLastErrorNotConnected()
 static_assert(LIBSSH2_ERROR_SFTP_PROTOCOL == -31 && LIBSSH2_ERROR_BUFFER_TOO_SMALL == -38 && LIBSSH2_ERROR_BAD_USE == -39 &&
                   LIBSSH2_ERROR_TIMEOUT == -9 && LIBSSH2_ERROR_SOCKET_TIMEOUT == -30 && LIBSSH2_ERROR_SOCKET_SEND == -7 &&
                   LIBSSH2_ERROR_SOCKET_RECV == -43 && LIBSSH2_ERROR_SOCKET_DISCONNECT == -13 &&
-                  LIBSSH2_ERROR_EAGAIN == -37 && LIBSSH2_ERROR_ALLOC == -6,
+                  LIBSSH2_ERROR_EAGAIN == -37 && LIBSSH2_ERROR_ALLOC == -6 &&
+                  LIBSSH2_ERROR_KEX_FAILURE == -5 && LIBSSH2_ERROR_KEY_EXCHANGE_FAILURE == -8,
               "SftpRcIsDeadTransport: the numbers of libssh2's error codes have changed");
 
 BOOL CSFTPSession::SetLastErrorLost(const char* detail)
@@ -980,8 +981,16 @@ enum CSFTPAuthFailure
     afTransport,  // connection-level problem
 };
 
+// feature 564: the keys could not be renewed during the login - the session is over, nothing was refused
+static BOOL IsKeyExchangeFailure(int lastErrno)
+{
+    return lastErrno == LIBSSH2_ERROR_KEX_FAILURE || lastErrno == LIBSSH2_ERROR_KEY_EXCHANGE_FAILURE;
+}
+
 static CSFTPAuthFailure ClassifyAuthFailure(int rc, int lastErrno)
 {
+    if (IsKeyExchangeFailure(lastErrno))
+        return afTransport;
     int code = (rc != 0) ? rc : lastErrno;
     switch (code)
     {
@@ -1227,7 +1236,8 @@ BOOL CSFTPSession::AuthenticateSteps(CSFTPConnectResult* result)
             if (KbdStopped)
                 return FALSE;
         }
-        BOOL lost = UserAsked && ClassifyAuthFailure(rc, libssh2_session_last_errno(Ssh)) == afTransport;
+        int lastErrno = libssh2_session_last_errno(Ssh);
+        BOOL lost = IsKeyExchangeFailure(lastErrno) || UserAsked && ClassifyAuthFailure(rc, lastErrno) == afTransport;
         CSFTPAuthMethods left = {FALSE, FALSE, FALSE, FALSE};
         if (!lost)
         {
@@ -1605,7 +1615,7 @@ void CSFTPSession::Disconnect()
     // valid, so libssh2 never reaches another connection that might reuse a closed handle - and
     // the step is repeated: a read then fails at once and the channel and the SFTP structure are
     // freed. Not covered (libssh2): a partly sent packet of an earlier request (a new packet is
-    // refused), SFTP handles left open on a dead session, a server's SSH_MSG_DISCONNECT.
+    // refused) and SFTP handles left open on a dead session.
     BOOL socketShut = FALSE;
     if (Sftp != NULL)
     {

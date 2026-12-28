@@ -33,8 +33,8 @@ Re-checked after the design: PASS.
 ## Structure
 
 - `src/plugins/sftp/sshalgs.h` (new) - the lists and the function that sets them; used by `session.cpp` and by the test client
-- `src/plugins/sftp/session.cpp`, `vcxproj/sftp.vcxproj` (+ filters)
-- `src/common/dep/libssh2/src/kex.c`, `session.c` - the reason of a failed negotiation
+- `src/plugins/sftp/session.cpp`, `vcxproj/sftp.vcxproj` (the project has no filters file)
+- `src/common/dep/libssh2/src/kex.c`, `misc.c` - the reason of a failed negotiation
 - `src/common/dep/libssh2/src/transport.c` - a MAC that could not be computed
 - `src/common/dep/libssh2/src/packet.c` - a failed renewal is reported
 - `src/common/dep/libssh2/readme.txt` - the patches
