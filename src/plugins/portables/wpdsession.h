@@ -38,6 +38,8 @@
 #define WPD_E_NOANSWER MAKE_HRESULT(SEVERITY_ERROR, FACILITY_ITF, 0x0A01)
 // the connection the object ids were read from is gone; the same id can now be another file
 #define WPD_E_RECONNECTED MAKE_HRESULT(SEVERITY_ERROR, FACILITY_ITF, 0x0A02)
+// as WPD_E_NOANSWER, for a request that changes the device: it was sent, so it may have been done
+#define WPD_E_MAYBEDONE MAKE_HRESULT(SEVERITY_ERROR, FACILITY_ITF, 0x0A03)
 
 struct CWpdObjectInfo
 {
@@ -74,6 +76,7 @@ public:
     std::function<HRESULT(CWpdLink&)> Work;
     HANDLE Done;             // set when Hr is valid
     HRESULT Hr = E_PENDING;  // valid after Done
+    volatile LONG64 Started = 0; // GetTickCount64 when the lane began with it
     volatile LONG Stop = 0;  // the one who asked does not wait any more: end between two requests
     volatile LONG Count = 0; // objects read so far
 
@@ -159,6 +162,9 @@ CWpdLanePtr WpdGetLane(const std::wstring& pnpId, CWpdLaneKind kind);
 // false: the lane was left or has ended
 bool WpdLaneUsable(const CWpdLanePtr& lane);
 
+// nothing more is asked in this connection; it is closed as soon as its driver returns
+void WpdLeaveLane(const CWpdLanePtr& lane);
+
 // Keeps the lane's connection while a panel shows what was read from it.
 class CWpdHold
 {
@@ -210,11 +216,12 @@ HRESULT WpdRunJob(const CWpdLanePtr& lane, const CWpdJobPtr& job, bool changes);
 HRESULT WpdRunJobs(std::vector<std::pair<CWpdLanePtr, CWpdJobPtr>>& jobs, DWORD limit);
 
 // For the thread that reads icons: no window. 'stop' is asked about 50 times a second; when it says yes the
-// job is left in its lane (E_ABORT). A lane whose request takes longer than 'limit' ms is left: WPD_E_NOANSWER.
+// job is left in its lane (E_ABORT). A lane whose request takes longer than 'limit' ms is left: WPD_E_NOANSWER;
+// so ends a job that waited as long for the job of the other panel.
 HRESULT WpdRunJobPolled(const CWpdLanePtr& lane, const CWpdJobPtr& job, const std::function<bool()>& stop, DWORD limit);
 
 // The plug-in is being unloaded: idle lanes end. A thread that waits for a driver keeps the module loaded.
-// false = a thread still waits for its driver: this module stays loaded until it returns or the process ends
+// false = a thread still waits for its driver: this module stays loaded until it returns or the process ends.
 bool WpdStopLanes();
 
 // The devices the manager knows, 'info' filled as far as each of them answered; main thread, wait window.

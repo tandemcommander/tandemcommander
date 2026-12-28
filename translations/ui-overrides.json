@@ -4483,7 +4483,8 @@
       "IDS_ERRTARGET": "Cieľom musí byť existujúca zložka v úložisku zariadenia:\\n%s",
       "IDS_ERRONLYDISK": "Súbory je možné kopírovať alebo presúvať zo zariadenia iba do zložky na disku.",
       "IDS_ERRMOVEMSC": "Toto zariadenie je pamäťové médium, ktoré systém Windows zobrazuje aj ako disk, takže položka v cieli môže byť práve táto položka; tu sa nenahrádza ani neodstraňuje (použite radšej písmeno jednotky). Pôvodná položka zostala zachovaná.",
-      "IDS_ERRRECONNECTED": "Zariadenie bolo znova pripojené po prečítaní tejto zložky. Obnovte panel (Ctrl+R) a skúste to znova."
+      "IDS_ERRRECONNECTED": "Zariadenie bolo znova pripojené po prečítaní tejto zložky. Obnovte panel (Ctrl+R) a skúste to znova.",
+      "IDS_ERRMAYBEDONE": "Zariadenie neodpovedá, preto nie je známe, či sa to vykonalo. Skontrolujte to na zariadení."
     },
     "german": {
       "IDS_SELECTEDDEVICEFMT": "{!}%d ausgewählte{ Geräte|0|s Gerät|1| Geräte}",
@@ -4512,7 +4513,9 @@
       "IDS_WAITDEVICE": "En attente de l’appareil...",
       "IDS_WAITDEVICELIST": "Lecture de la liste des appareils...",
       "IDS_ERRNOANSWER": "L’appareil ne répond pas. Déverrouillez-le, ou déconnectez-le puis reconnectez-le.",
-      "IDS_ERRRECONNECTED": "L’appareil a été reconnecté après la lecture de ce dossier. Actualisez le panneau (Ctrl+R) et réessayez."
+      "IDS_ERRRECONNECTED": "L’appareil a été reconnecté après la lecture de ce dossier. Actualisez le panneau (Ctrl+R) et réessayez.",
+      "IDS_ERRMAYBEASIDE": "Le nouveau fichier n’a pas été écrit. L’appareil ne répond pas ; on ignore donc comment le fichier d’origine s’y appelle désormais : soit comme auparavant, soit : %s",
+      "IDS_ERRMAYBEDONE": "L’appareil ne répond pas ; il est donc impossible de savoir si l’opération a été effectuée. Vérifiez-le sur l’appareil."
     },
     "dutch": {
       "IDS_SELECTEDDEVICEFMT": "{!}%d geselecteerd{e apparaten|0| apparaat|1|e apparaten}",
@@ -4523,7 +4526,8 @@
       "IDS_ERRTARGETMASK": "A célútvonal nem tartalmazhat helyettesítő karaktereket:\\n%s",
       "IDS_ERRRENAME": "Az elem nem nevezhető át az eszközön: %s",
       "IDS_ERRMOVEMSC": "Ez az eszköz egy tárolóegység, amelyet a Windows lemezként is megjelenít, így a célhelyen lévő elem lehet éppen ez az elem; itt nem cserélődik le és nem törlődik (használja inkább a meghajtóbetűjelet). Az eredeti megmaradt.",
-      "IDS_WAITCOUNT": "Beolvasott elemek: %s"
+      "IDS_WAITCOUNT": "Beolvasott elemek: %s",
+      "IDS_ERRMAYBEASIDE": "Az új fájl nem lett kiírva. Az eszköz nem válaszol, ezért nem tudható, mi most az eredeti fájl neve az eszközön: ugyanaz, mint korábban, vagy: %s"
     },
     "romanian": {
       "IDS_SELECTEDDEVICEFMT": "{!}%d {1:dispozitive selectate|0|dispozitiv selectat|1|dispozitive selectate|19|de dispozitive selectate}",

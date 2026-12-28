@@ -9,7 +9,7 @@ nothing crosses an apartment, whether the FTM class exists or not. Alternative: 
 would still make requests.
 
 **R3 - Unloading the plug-in with a thread left behind.** `_beginthreadex` of the UCRT holds a reference to the module until the thread ends, so the code
-stays mapped. The left thread touches only its own data and the shared state it holds a reference to. Measured by the probe row UNLOAD-HUNG.
+stays mapped. The left thread touches only its own data and the shared state it holds a reference to. Measured by the probe row EXIT-HUNG (the end of the program); unloading the plug-in alone while a request hangs is not measured.
 
 **R4 - Painting while waiting.** The panel keeps its old listing until the new one is complete, therefore `WM_PAINT` can be processed while waiting;
 input is not. A window whose thread asks for messages is not "not responding" (`IsHungAppWindow`).

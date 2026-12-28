@@ -73,4 +73,6 @@ COMMENT,"Version française"
 19510,1,"Lecture de la liste des appareils..."
 19511,1,"L’appareil ne répond pas. Déverrouillez-le, ou déconnectez-le puis reconnectez-le."
 19512,1,"L’appareil a été reconnecté après la lecture de ce dossier. Actualisez le panneau (Ctrl+R) et réessayez."
+19513,1,"L’appareil ne répond pas ; il est donc impossible de savoir si l’opération a été effectuée. Vérifiez-le sur l’appareil."
+19514,1,"Le nouveau fichier n’a pas été écrit. L’appareil ne répond pas ; on ignore donc comment le fichier d’origine s’y appelle désormais : soit comme auparavant, soit : %s"
 

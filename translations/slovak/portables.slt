@@ -73,4 +73,6 @@ COMMENT,"Slovenská verzia"
 19510,1,"Čítanie zoznamu zariadení..."
 19511,1,"Zariadenie neodpovedá. Odblokujte ho alebo ho odpojte a znovu pripojte."
 19512,1,"Zariadenie bolo znova pripojené po prečítaní tejto zložky. Obnovte panel (Ctrl+R) a skúste to znova."
+19513,1,"Zariadenie neodpovedá, preto nie je známe, či sa to vykonalo. Skontrolujte to na zariadení."
+19514,1,"Nový súbor nebol zapísaný. Zariadenie neodpovedá, takže nie je známe, ako sa tam pôvodný súbor teraz volá: buď rovnako ako predtým, alebo: %s"
 

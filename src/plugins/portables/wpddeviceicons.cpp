@@ -39,6 +39,7 @@ void WINAPI CWpdDeviceIcons::Destroy()
             m_himl[index] = nullptr;
         }
     }
+    m_deviceIcons.RemoveAll(); // their indexes mean nothing without the lists
 }
 
 HIMAGELIST WINAPI CWpdDeviceIcons::CreateImageList(int size)

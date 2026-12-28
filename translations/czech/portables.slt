@@ -73,4 +73,6 @@ COMMENT,"Česká verze"
 19510,1,"Čtení seznamu zařízení..."
 19511,1,"Zařízení neodpovídá. Odemkněte jej, nebo jej odpojte a připojte znovu."
 19512,1,"Po načtení této složky bylo zařízení znovu připojeno. Obnovte panel (Ctrl+R) a zkuste to znovu."
+19513,1,"Zařízení neodpovídá, takže není známo, zda se to provedlo. Zkontrolujte to na zařízení."
+19514,1,"Nový soubor nebyl zapsán. Zařízení neodpovídá, takže není známo, jak se tam nyní jmenuje původní soubor: buď stejně jako předtím, nebo: %s"
 

@@ -88,6 +88,31 @@ static HRESULT CopyWhole(CWpdObjects& obj, const CWpdObjectInfo& info, const cha
     return hr;
 }
 
+// Is the copy in the cache still what was read from the device? A program can have changed it (after clearing the
+// read-only attribute); shown again it would look like the file on the phone.
+static bool CopyIsUntouched(const char* pathU8, const CWpdObjectInfo& info)
+{
+    WCHAR* path = SplU8ToWExtAlloc(pathU8); // exactly this name (545)
+    if (path == nullptr)
+        return false;
+    WIN32_FILE_ATTRIBUTE_DATA d;
+    BOOL read = GetFileAttributesExW(path, GetFileExInfoStandard, &d);
+    free(path);
+    if (!read || (d.dwFileAttributes & FILE_ATTRIBUTE_READONLY) == 0)
+        return false;
+    ULARGE_INTEGER size, now, was;
+    size.LowPart = d.nFileSizeLow;
+    size.HighPart = d.nFileSizeHigh;
+    if (info.HasSize && size.QuadPart != info.Size)
+        return false;
+    now.LowPart = d.ftLastWriteTime.dwLowDateTime;
+    now.HighPart = d.ftLastWriteTime.dwHighDateTime;
+    was.LowPart = info.LastWrite.dwLowDateTime;
+    was.HighPart = info.LastWrite.dwHighDateTime;
+    // (FAT keeps the time in steps of two seconds)
+    return !info.HasTime || (now.QuadPart > was.QuadPart ? now.QuadPart - was.QuadPart : was.QuadPart - now.QuadPart) <= 20000000;
+}
+
 static void ShowFailure(HWND parent, const std::string& disp, HRESULT hr, bool localError)
 {
     if (hr == FX_E_CANCELLED)
@@ -105,6 +130,13 @@ struct CWpdCopy
     std::string Key;
     bool OnceOnly = false; // the copy must not serve again
     std::string LocalName;
+
+    // the copy under Key was changed; it stays (it may be open), the file is read again beside it
+    void UseAnotherKey()
+    {
+        OnceOnly = true;
+        Key += "|once" + std::to_string(InterlockedIncrement(&s_onceOnly));
+    }
 };
 
 static HRESULT PrepareCopy(CWpdObjects& obj, const CWpdSelItem& item, CWpdCopy& copy)
@@ -123,8 +155,8 @@ static HRESULT PrepareCopy(CWpdObjects& obj, const CWpdSelItem& item, CWpdCopy& 
     copy.Key = SalWpdCacheKey(copy.Disp, id, copy.Info.HasSize, copy.Info.Size, copy.Info.HasTime, copy.Info.LastWrite);
     if (copy.Key.empty())
     {
-        copy.OnceOnly = true;
-        copy.Key = copy.Disp + "|" + id + "|once" + std::to_string(InterlockedIncrement(&s_onceOnly));
+        copy.Key = copy.Disp + "|" + id;
+        copy.UseAnotherKey();
     }
     // the cache limits the whole path of a plug-in's copy to MAX_PATH bytes; it is "<temp>\SALxxxx.tmp\<name>"
     size_t used = 24;
@@ -158,6 +190,13 @@ void WpdViewFile(HWND parent, CSalamanderForViewFileOnFSAbstract* salamander, co
 
     BOOL exists = FALSE;
     const char* name = salamander->AllocFileNameInCache(parent, copy.Key.c_str(), copy.LocalName.c_str(), nullptr, exists);
+    if (name != nullptr && exists && !CopyIsUntouched(name, copy.Info))
+    {
+        salamander->FreeFileNameInCache(copy.Key.c_str(), TRUE, FALSE, CQuadWord(0, 0), nullptr, FALSE, FALSE);
+        copy.UseAnotherKey();
+        exists = FALSE;
+        name = salamander->AllocFileNameInCache(parent, copy.Key.c_str(), copy.LocalName.c_str(), nullptr, exists);
+    }
     if (name == nullptr)
         return; // (it has said why)
     ULONGLONG size = 0;
@@ -199,7 +238,13 @@ void WpdOpenFile(HWND parent, const CWpdSelItem& item, const std::string& displa
         CWpdWait wait(WpdFormat(IDS_WAITCOPYFROM, copy.Disp));
         CWpdObjects obj(item.Device);
         hr = PrepareCopy(obj, item, copy);
-        if (SUCCEEDED(hr) && !SalamanderGeneral->GetFileFromCache(copy.Key.c_str(), name, s_openedLock))
+        bool cached = SUCCEEDED(hr) && SalamanderGeneral->GetFileFromCache(copy.Key.c_str(), name, s_openedLock);
+        if (cached && !CopyIsUntouched(name, copy.Info))
+        {
+            copy.UseAnotherKey();
+            cached = false;
+        }
+        if (SUCCEEDED(hr) && !cached)
         {
             name = nullptr;
             CSalMaxPathBuffer temp;

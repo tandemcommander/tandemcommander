@@ -124,6 +124,8 @@ BEGIN
     IDS_WAITDEVICELIST      "Reading the list of devices..."
     IDS_ERRNOANSWER         "The device does not answer. Unlock it, or disconnect it and connect it again."
     IDS_ERRRECONNECTED      "The device was connected again after this folder was read. Refresh the panel (Ctrl+R) and try it again."
+    IDS_ERRMAYBEDONE        "The device does not answer, so it is not known whether this was done. Check it on the device."
+    IDS_ERRMAYBEASIDE       "The new file was not written. The device does not answer, so it is not known how the original file is named there now: either as before, or: %s"
 END
 
 #endif    // Czech (Czech Republic) resources

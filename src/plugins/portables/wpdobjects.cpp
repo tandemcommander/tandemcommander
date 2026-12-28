@@ -49,7 +49,9 @@ HRESULT CWpdObjects::Call(std::function<HRESULT(CWpdLink&)> work, bool changes)
 {
     if (FAILED(m_openHr))
         return m_openHr;
-    if (m_left)
+    if (!m_left && !WpdLaneUsable(m_lane))
+        m_left = true;
+    if (m_left) // (nothing is sent)
         return WPD_E_NOANSWER;
     ULONG epoch = m_epoch;
     HRESULT hr = WpdRunJob(m_lane, std::make_shared<CWpdJob>([epoch, work](CWpdLink& link)
@@ -57,7 +59,7 @@ HRESULT CWpdObjects::Call(std::function<HRESULT(CWpdLink&)> work, bool changes)
                            changes || m_finishing);
     if (!WpdLaneUsable(m_lane))
         m_left = true;
-    return hr;
+    return changes && hr == WPD_E_NOANSWER ? WPD_E_MAYBEDONE : hr;
 }
 
 bool CWpdObjects::IsMassStorage()
@@ -155,6 +157,23 @@ static std::shared_ptr<std::vector<BYTE>> NewBuffer(DWORD optimal)
     return std::make_shared<std::vector<BYTE>>(size);
 }
 
+HRESULT CWpdObjects::TakeStream(HRESULT hr, const std::shared_ptr<CWpdStreamInfo>& info)
+{
+    if (SUCCEEDED(hr))
+    {
+        m_stream = info->Stream;
+        m_buf = NewBuffer(info->Optimal);
+    }
+    else if (!m_left && info->Stream != 0)
+    {
+        // Cancel came while the request ran, and it succeeded all the same: an open stream would stay in the
+        // connection, for a new file as an unfinished one on the device. (A left lane closes all of its own.)
+        m_stream = info->Stream;
+        CloseStream();
+    }
+    return hr;
+}
+
 HRESULT CWpdObjects::OpenRead(const std::wstring& id)
 {
     CloseStream();
@@ -162,12 +181,7 @@ HRESULT CWpdObjects::OpenRead(const std::wstring& id)
     HRESULT hr = Call([id, info](CWpdLink& link)
                       { return link.OpenRead(id, info->Stream, info->Optimal); },
                       false);
-    if (SUCCEEDED(hr))
-    {
-        m_stream = info->Stream;
-        m_buf = NewBuffer(info->Optimal);
-    }
-    return hr;
+    return TakeStream(hr, info);
 }
 
 HRESULT CWpdObjects::Read(ULONG& got)
@@ -195,12 +209,7 @@ HRESULT CWpdObjects::CreateObjectFile(const std::wstring& parentId, const std::w
     HRESULT hr = Call([parentId, name, size, info](CWpdLink& link)
                       { return link.CreateObjectFile(parentId, name, size, info->Stream, info->Optimal); },
                       false);
-    if (SUCCEEDED(hr))
-    {
-        m_stream = info->Stream;
-        m_buf = NewBuffer(info->Optimal);
-    }
-    return hr;
+    return TakeStream(hr, info);
 }
 
 HRESULT CWpdObjects::Write(ULONG size)
@@ -234,18 +243,25 @@ void CWpdObjects::CloseStream()
     ULONG stream = m_stream;
     m_stream = 0;
     // (as a changing request: after Cancel the device still has to discard what was written before the next step)
-    Call([stream](CWpdLink& link)
-         {
-             link.CloseStream(stream);
-             return S_OK;
-         },
-         true);
+    HRESULT hr = Call([stream](CWpdLink& link)
+                      {
+                          link.CloseStream(stream);
+                          return S_OK;
+                      },
+                      true);
+    if (FAILED(hr) && hr != WPD_E_RECONNECTED && !m_left) // it could not even be asked for: the stream goes with the connection
+    {
+        WpdLeaveLane(m_lane);
+        m_left = true;
+    }
 }
 
 std::string WpdErrorTextU8(HRESULT hr)
 {
     if (hr == WPD_E_NOANSWER) // feature 562
         return WpdText(IDS_ERRNOANSWER);
+    if (hr == WPD_E_MAYBEDONE)
+        return WpdText(IDS_ERRMAYBEDONE);
     if (hr == WPD_E_RECONNECTED)
         return WpdText(IDS_ERRRECONNECTED);
     std::string text;

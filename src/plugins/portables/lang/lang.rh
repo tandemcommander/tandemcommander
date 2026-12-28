@@ -45,6 +45,8 @@
 #define IDS_WAITDEVICELIST              19510
 #define IDS_ERRNOANSWER                 19511
 #define IDS_ERRRECONNECTED              19512
+#define IDS_ERRMAYBEDONE                19513
+#define IDS_ERRMAYBEASIDE               19514
 
 // Next default values for new objects
 // 

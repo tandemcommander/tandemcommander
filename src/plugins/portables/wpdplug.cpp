@@ -18,6 +18,7 @@
 #include "globals.h"
 #include "notifier.h"
 #include "wpddeviceicons.h"
+#include "device.h"
 #include "lang/lang.rh"
 #include "wpd.rh"
 
@@ -25,6 +26,7 @@ const TCHAR CWpdPluginInterface::c_szEnglishName[] = TEXT("Portable Devices");
 
 CWpdNotifier* g_pNotifier;
 extern CWpdDeviceIcons g_oDeviceIcons;
+extern CWpdDeviceList g_oDeviceList;
 
 DWORD WINAPI CWpdPluginInterface::GetSupportedFunctions() const
 {
@@ -62,6 +64,7 @@ BOOL WINAPI CWpdPluginInterface::Release(HWND parent, BOOL force)
         g_pNotifier = nullptr;
 
         g_oDeviceIcons.Destroy();
+        g_oDeviceList.SetForceUpdate(); // (the module can stay loaded and be used again)
 
         if (!ended) // the destructors of this module then run when the program's own objects are gone (measured: 0xC0000005)
             SalamanderDebug = nullptr;

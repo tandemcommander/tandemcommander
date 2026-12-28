@@ -52,3 +52,49 @@ See *Clarifications* in spec.md.
 
 New: `portables` strings 19507-19512 (6). Dry run 6 gaps in each of 11 languages; 3,223 characters sent; no validation failure; no control laid out anew. Read back whole. Pins (`ui-overrides.json`, `_feature_562`):
 French 4 (*appareil*, three dots), German 1 (*Dateifenster*), Slovak 1 (*zložka*), Hungarian 1, Chinese 2 (three dots). `slt --verify`: byte-exact.
+
+## Review
+
+### Round 1 (two independent reviewers on `8a5b45cd4`: the whole feature; threads and lifetimes)
+
+| Finding | What was done |
+|---|---|
+| MUST: a request that changes the device and is left 15 s after *Cancel* was not reported (the operation was "cancelled", so nothing was said) - worst: the old file stays under a temporary name and nobody knows | `WPD_E_MAYBEDONE`, `CWpdOp::DeviceError`: always told; two new texts (19513, 19514) in 11 languages. Rows CHANGE-HANG-ASIDE / -WRITE / -DELETE |
+| MUST: *Cancel* while the device creates the new file, and the request then succeeds: the open stream stayed in the connection, an unfinished file on the device (reproduced 3 of 3 by the reviewer) | `CWpdObjects::TakeStream` closes a stream nobody took over. Row CANCEL-LATE-CREATE |
+| MUST: *Cancel* of a copy that replaces a file, while a block takes more than 2 s: the connection was left and the old file could not get its name back (reproduced once) | while the old file is aside, creating and writing wait like the other changing requests (15 s after *Cancel*, never cancelled in the driver). Rows CANCEL-REPLACE-700 / -6000 |
+| A copy changed on the disk was shown later as the phone's file | size, time and read-only state of the copy are compared; a changed one stays untouched and the file is read again beside it. Row OPEN-ALTERED |
+| A preview request of the other panel could wait for ever in a lane that was left | the jobs of a left lane are answered. Row ICON-BESIDE |
+| The limit of left requests was common to all devices | counted by device. Row HANG-MANY |
+| `IPortableDevice::Cancel` could reach the next request | the lane waits for it, and is left when it does not return |
+| A driver that leaves out a size in a bulk answer; an object without an id | asked one by one; the listing fails instead of being short |
+| CHANGELOG said the panel stays in the folder after an unplug; FR-002 said 5 s for every request; research.md named a row that does not exist | texts corrected |
+| Plug-in unloaded while its module stays; exceptions in the icon thread | device list and icon indexes forgotten; caught |
+| One hang at the exit of the program in the row VIEW-TEXT, no window open, not repeated in 52 runs of the reviewer | see *Hang at exit* |
+| Not changed: *Cancel* of a typed `pd:` path brings the *Change Directory* dialog back (the core's way for every file system) | - |
+
+## Outside helpers (`agy`, `codex`; input only, not review rounds)
+
+First try, one question about the whole diff with about ten subjects: no usable answer from either.
+
+| Helper | Command | Exit | Output |
+|---|---|---|---|
+| agy 1.6.4 | `timeout 900 agy --mode plan --print-timeout 14m -p '<question>' </dev/null` | 0 | 119 bytes: "I'll start by reading the feature 562 specification documents ..." - and the end |
+| codex 0.179.0 | `timeout 900 codex exec -s read-only --ephemeral '<question>' </dev/null` | 0 | 4,729 tokens, no command run: "... I need access to the repository contents. No review findings have been verified yet." |
+
+Cause: the question, not the tools. No usage limit, login error, timeout or refused access was reported; both ended their turn after an announcement, without reading a file. Control: the same commands with a
+small question naming one file (`BULK_SILENCE` in `wpdsession.cpp`) were answered correctly by both, exit 0, `git status` unchanged (codex the same with and without `approval_policy="never"`, so its warning
+about approvals was not the cause). Why a large question ends so is not known. Second try: one subject and its files per question, "read first, do not end before the findings".
+
+Second try:
+
+| Helper, subject | Result |
+|---|---|
+| codex: interface 114 | 7 findings. Confirmed in the code and repaired: the picture is handed over in parts (a change of the path waits for the call), TRUE is not returned after a cancel, every file is asked for its name (not only the first one of a connection), three sentences of the contract; the endless wait of a queued preview was the reviewer's finding too |
+| agy, the same diff question for the core | exit 0, no answer: "a tool required the "command" permission that headless mode cannot prompt for, so it was auto-denied" (it wanted `git diff`). Its permissions were not loosened; asked again to read files only |
+| agy: icon thread, thumbnails in the core (about 9 minutes) | 5 findings. Repaired: thumbnails of a file system that gives no size or time were kept over a quick refresh; a second identical request for a picture marked "only preview". Rejected: "lock-order inversion" of `ICThumbLoadSection` / `ICSleepSection` - the order is that of feature 064, the other side never holds both, no deadlock is possible. Left: names that begin with a backslash (icons read earlier than needed, no wrong picture) |
+| codex: the repaired threads | 11 findings. Repaired: threads are kept by their handles, not by a counter (a counted-down thread could still run code of the module); a late callback of a bulk request keeps the module; the cancel thread belongs to one job; endless news of a bulk request could not be cancelled; a lost reference; limits also count threads that hang in closing or cancelling; a stream that cannot be closed ends the connection. Not a defect here: a torn 64-bit read (only x64 is built), made atomic all the same |
+
+`git status --short` was the same before and after each call, apart from my own edits during one of them.
+
+One of the repairs was wrong and my own probe found it (CHANGE-HANG-*, first run 3 FAIL): a device whose driver still held a request was not asked for its name, the panel then showed it as `tcfake:device` and
+the path to its folder did not exist. What a device said about itself is remembered now.

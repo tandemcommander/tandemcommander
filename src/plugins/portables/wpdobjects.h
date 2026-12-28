@@ -35,6 +35,7 @@ private:
     ULONG m_stream = 0;
 
     HRESULT Call(std::function<HRESULT(CWpdLink&)> work, bool changes);
+    HRESULT TakeStream(HRESULT hr, const std::shared_ptr<struct CWpdStreamInfo>& info);
 
 public:
     // 'epoch' = the connection the caller's object ids come from (0 = it has none); another one now:

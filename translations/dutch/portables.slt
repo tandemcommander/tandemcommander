@@ -73,4 +73,6 @@ COMMENT,"Nederlandse versie"
 19510,1,"De lijst met apparaten wordt gelezen..."
 19511,1,"Het apparaat reageert niet. Ontgrendel het, of verbreek de verbinding en sluit het opnieuw aan."
 19512,1,"Het apparaat is opnieuw aangesloten nadat deze map werd gelezen. Vernieuw het paneel (Ctrl+R) en probeer het opnieuw."
+19513,1,"Het apparaat reageert niet, dus is het onbekend of dit is uitgevoerd. Controleer dit op het apparaat."
+19514,1,"Het nieuwe bestand is niet geschreven. Het apparaat reageert niet, dus is het onbekend hoe het oorspronkelijke bestand daar nu heet: ofwel zoals voorheen, ofwel: %s"
 

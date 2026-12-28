@@ -210,6 +210,16 @@ public:
         if (!ErrSkipAll && !CheckCancel())
             ShowError(name, text);
     }
+    // a request to the device failed; one that was left unanswered may have changed the device all the same, and it
+    // is left only after Cancel - that must not be the reason to say nothing
+    void DeviceError(const std::string& name, int fmtId, HRESULT hr)
+    {
+        std::string text = WpdFormat(fmtId, WpdErrorTextU8(hr));
+        if (hr == WPD_E_MAYBEDONE)
+            ErrorAlways(name, text);
+        else
+            Error(name, text);
+    }
     // the user must learn this one even after Cancel or "Skip all" (where a file of theirs now is)
     void ErrorAlways(const std::string& name, const std::string& text)
     {
@@ -606,7 +616,7 @@ static CXfer DownloadFile(CWpdOp& op, CWpdObjects& obj, const CWpdObjectInfo& in
         hr = obj.DeleteOne(info.Id);
         if (FAILED(hr))
         {
-            op.Error(srcDisp, WpdFormat(IDS_ERRDELETE, WpdErrorTextU8(hr)));
+            op.DeviceError(srcDisp, IDS_ERRDELETE, hr);
             return xFailed;
         }
     }
@@ -735,7 +745,7 @@ static CXfer DownloadItem(CWpdOp& op, CWpdObjects& obj, const CDevNode& node, co
         HRESULT hr = DeleteEmptyDeviceFolder(obj, info.Id);
         if (FAILED(hr))
         {
-            op.Error(srcDisp, WpdFormat(IDS_ERRDELETE, WpdErrorTextU8(hr)));
+            op.DeviceError(srcDisp, IDS_ERRDELETE, hr);
             return xFailed;
         }
     }
@@ -868,11 +878,19 @@ static CXfer UploadFile(CWpdOp& op, CWpdObjects& obj, const std::wstring& localP
         if (FAILED(hr))
         {
             CloseHandle(lf);
-            op.Error(dstDisp, WpdFormat(IDS_ERRWRITE, WpdErrorTextU8(hr)));
+            if (hr == WPD_E_MAYBEDONE)
+                op.ErrorAlways(dstDisp, WpdFormat(IDS_ERRMAYBEASIDE, U8(aside)));
+            else
+                op.DeviceError(dstDisp, IDS_ERRWRITE, hr);
             return xFailed;
         }
     }
 
+    // While the old file is aside, a request is not left after two seconds: with it the connection would be
+    // gone, and the old file could not get its name back. Cancel takes effect between two blocks.
+    std::unique_ptr<CWpdObjects::CFinish> whileAside;
+    if (replacing)
+        whileAside.reset(new CWpdObjects::CFinish(obj));
     HRESULT hr = obj.CreateObjectFile(parentId, name, size);
     HRESULT failHr = hr;
     bool ok = SUCCEEDED(hr);
@@ -934,7 +952,7 @@ static CXfer UploadFile(CWpdOp& op, CWpdObjects& obj, const std::wstring& localP
         if (localErr != ERROR_SUCCESS)
             op.Error(srcDisp, WpdFormat(IDS_ERRLOCALREAD, SysText(localErr)));
         else if (failHr != S_OK)
-            op.Error(dstDisp, WpdFormat(IDS_ERRWRITE, WpdErrorTextU8(failHr)));
+            op.DeviceError(dstDisp, IDS_ERRWRITE, failHr);
         else
             op.Failed = true; // cancelled
         if (replacing)
@@ -1142,7 +1160,7 @@ static CXfer UploadDir(CWpdOp& op, CWpdObjects& obj, const CLocNode& node, const
         HRESULT hr = obj.CreateFolder(parentId, name, folderId);
         if (FAILED(hr))
         {
-            op.Error(dstDisp, WpdFormat(IDS_ERRMKDIR, WpdErrorTextU8(hr)));
+            op.DeviceError(dstDisp, IDS_ERRMKDIR, hr);
             return xFailed;
         }
         CWpdObjectInfo ni;
@@ -1334,7 +1352,7 @@ static CXfer DeleteItem(CWpdOp& op, CWpdObjects& obj, const CWpdObjectInfo& info
     HRESULT hr = info.IsFolder ? DeleteEmptyDeviceFolder(obj, info.Id) : obj.DeleteOne(info.Id);
     if (FAILED(hr))
     {
-        op.Error(disp, WpdFormat(IDS_ERRDELETE, WpdErrorTextU8(hr)));
+        op.DeviceError(disp, IDS_ERRDELETE, hr);
         return xFailed;
     }
     return xOk;
@@ -1362,7 +1380,7 @@ bool WpdDelete(HWND parent, const std::vector<CWpdSelItem>& items, const std::st
         HRESULT hr = WpdGetPanelItem(obj, it, true, info);
         if (FAILED(hr))
         {
-            op.Error(disp, WpdFormat(IDS_ERRDELETE, WpdErrorTextU8(hr)));
+            op.DeviceError(disp, IDS_ERRDELETE, hr);
             continue;
         }
         DeleteItem(op, obj, info, disp, 0, true);

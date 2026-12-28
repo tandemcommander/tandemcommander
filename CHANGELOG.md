@@ -14,8 +14,8 @@ application and every plugin. Versions up to 0.1.10 raised only the third number
 
 - **A folder with many photos on a phone froze the program** (feature 562): in the panel of *Portable Devices* the program asked the phone about every file one by one and did nothing else
   meanwhile - 3,000 files of a slow device took minutes, and a phone that stopped answering held the program for good. The whole folder is now asked for at once where the device can do it, the window
-  keeps answering and, after a moment, a small window shows how many items were read and has a *Cancel* button. After *Cancel*, or when the phone is locked or
-  unplugged, the panel stays in the folder where it was; a part of a folder is never shown as the whole.
+  keeps answering and, after a moment, a small window shows how many items were read and has a *Cancel* button. After *Cancel* the panel
+  stays in the folder where it was; when the phone is locked or unplugged, a message says so and the panel shows the nearest folder that can still be read. A part of a folder is never shown as the whole.
 - **Files on a phone can be opened** (feature 562): *F3* shows a file in the viewer set for its type; *Enter* and a double-click open it in the program Windows has for it. Both work with a
   temporary copy, opened by *Enter* as read-only: changes are never written back to the phone.
 - **Previews of the pictures on a phone** (feature 562): the *Thumbnails* view shows them. The program takes only the small previews the device has ready, it never reads a whole picture

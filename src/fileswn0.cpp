@@ -3842,7 +3842,11 @@ void CFilesWindow::RefreshDirectory(BOOL probablyUselessRefresh, BOOL forceReloa
                 {
                     if (!pluginFSIconsFromPlugin && !newPluginFSIconsFromPlugin)
                     { // neither the old nor the new listing has anything to do with FS with custom icons -> transferring old icons makes sense
+                        // (feature 562: thumbnails of a plug-in's file system without the size or the time of its files
+                        // have no mark of the version, so 'the same as before' cannot be said here)
+                        const DWORD marks = VALID_DATA_SIZE | VALID_DATA_DATE | VALID_DATA_TIME;
                         if (probablyUselessRefresh &&
+                            (!Is(ptPluginFS) || !UseThumbnails || (ValidFileData & marks) == marks) &&
                             Dirs->Count == oldDirs->Count && Files->Count == oldFiles->Count &&
                             ValidFileData == oldValidFileData)
                         {

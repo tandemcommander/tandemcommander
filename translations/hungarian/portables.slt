@@ -73,4 +73,6 @@ COMMENT,"Magyar változat"
 19510,1,"Az eszközök listájának olvasása..."
 19511,1,"Az eszköz nem válaszol. Oldja fel a zárolást, vagy válassza le, majd csatlakoztassa újra."
 19512,1,"Az eszköz újra csatlakozott a mappa beolvasása után. Frissítse a panelt (Ctrl+R), és próbálja meg újra."
+19513,1,"Az eszköz nem válaszol, ezért nem tudható, hogy ez megtörtént-e. Ellenőrizze az eszközön."
+19514,1,"Az új fájl nem lett kiírva. Az eszköz nem válaszol, ezért nem tudható, mi most az eredeti fájl neve az eszközön: ugyanaz, mint korábban, vagy: %s"
 

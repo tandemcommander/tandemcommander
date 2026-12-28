@@ -21,7 +21,8 @@ class CWpdPreviews
 private:
     CWpdLanePtr m_lane;
     bool m_off = false;       // no more requests for this listing: the device is gone or does not answer
-    ULONG m_checkedEpoch = 0; // the connection in which the ids of the listing were found to mean the same files
+
+    BOOL LoadOne(CWpdBaseContentItem* item, CSalamanderThumbnailMakerAbstract* thumbMaker);
 
 public:
     // TRUE = the picture was handed to 'thumbMaker'

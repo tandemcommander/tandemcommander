@@ -26,14 +26,75 @@ using namespace ATL;
 
 // a lane without work and without a panel ends after this time
 static const DWORD LANE_IDLE = 10000;
-// requests the drivers have not returned from: more of them = the devices are not asked any more
-static const LONG MAX_LEFT_LANES = 8;
-static const LONG MAX_LEFT_FOR_PREVIEW = 4; // the panel must stay usable when previews hang
+// Threads of one device that have not ended (three in normal work); with more of them its driver does not return and
+// this device is not asked any more, the other ones are. Previews stop earlier: the panel must stay usable when
+// they hang.
+static const size_t MAX_DEVICE_THREADS = 8;
+static const size_t MAX_DEVICE_THREADS_FOR_PREVIEW = 5;
+static const size_t MAX_THREADS = 64; // of all devices together
 // a bulk request that says nothing for so long is replaced by one request per object
 static const DWORD BULK_SILENCE = 15000;
+// a lane of previews that does one job for so long hangs, whoever asked for it
+static const DWORD PREVIEW_LANE_LIMIT = 10000;
 static const ULONG BATCH = 100;
 
 // ---------------------------------------------------------------------------- the lane
+
+namespace
+{
+    // Every thread of this file, by its handle: the handle says that it has ended only when it has also let go of
+    // this module. A driver can hold any of them for ever.
+    struct CThreadNote
+    {
+        HANDLE Thread;
+        std::wstring Device;
+        const CWpdLane* Lane; // only compared; NULL = calls Cancel
+        bool Left;
+    };
+    CComAutoCriticalSection s_threadsLock; // the innermost one: nothing else is locked under it
+    std::vector<CThreadNote> s_threads;
+    volatile LONG s_threadLost = 0;     // a thread without a note
+    volatile LONG s_bulkResults = 0;    // objects a driver can still call
+
+    void ForgetEndedThreads() // under s_threadsLock
+    {
+        for (size_t i = s_threads.size(); i-- > 0;)
+        {
+            if (WaitForSingleObject(s_threads[i].Thread, 0) == WAIT_OBJECT_0)
+            {
+                CloseHandle(s_threads[i].Thread);
+                s_threads.erase(s_threads.begin() + i);
+            }
+        }
+    }
+
+    // NULL = not started
+    HANDLE StartThread(unsigned(__stdcall* body)(void*), void* param, const std::wstring& device, const CWpdLane* lane)
+    {
+        CComCritSecLock<CComAutoCriticalSection> lock(s_threadsLock);
+        ForgetEndedThreads();
+        try
+        {
+            s_threads.push_back(CThreadNote{nullptr, device, lane, false}); // first: it can fail
+        }
+        catch (std::bad_alloc&)
+        {
+            return nullptr;
+        }
+        // (_beginthreadex keeps this module loaded until the thread ends)
+        HANDLE thread = (HANDLE)_beginthreadex(nullptr, 0, body, param, 0, nullptr);
+        if (thread == nullptr || !DuplicateHandle(GetCurrentProcess(), thread, GetCurrentProcess(), &s_threads.back().Thread,
+                                                  0, FALSE, DUPLICATE_SAME_ACCESS))
+        {
+            s_threads.pop_back();
+            if (thread != nullptr)
+                InterlockedExchange(&s_threadLost, 1);
+        }
+        return thread;
+    }
+
+    void LeaveLane(const CWpdLanePtr& lane);
+}
 
 class CWpdLane
 {
@@ -47,6 +108,8 @@ private:
     HANDLE m_wake;
     std::deque<CWpdJobPtr> m_queue;
     CComPtr<IPortableDevice> m_device; // for Cancel, which another thread must call
+    HANDLE m_cancelThread = nullptr;
+    const CWpdJob* m_running = nullptr;
     int m_holds = 0;
     bool m_left = false, m_quit = false, m_ended = false;
     ULONGLONG m_lastUse, m_runningSince = 0;
@@ -61,6 +124,8 @@ public:
         m_device.Detach(); // (empty since the thread closed the connection; never released from another thread)
         if (Thread != nullptr)
             CloseHandle(Thread);
+        if (m_cancelThread != nullptr)
+            CloseHandle(m_cancelThread);
         if (m_wake != nullptr)
             CloseHandle(m_wake);
     }
@@ -103,13 +168,28 @@ public:
     // true = it was not left before
     bool Leave()
     {
-        CComCritSecLock<CComAutoCriticalSection> lock(m_lock);
-        if (m_left || m_ended)
-            return false;
-        m_left = true;
-        m_queue.clear();
-        SetEvent(m_wake);
+        std::deque<CWpdJobPtr> waiting;
+        {
+            CComCritSecLock<CComAutoCriticalSection> lock(m_lock);
+            if (m_left || m_ended)
+                return false;
+            m_left = true;
+            waiting.swap(m_queue);
+            SetEvent(m_wake);
+        }
+        Refuse(waiting);
         return true;
+    }
+    // jobs the lane will not do: the one who waits for them (the icon reader of the other panel) must learn it
+    static void Refuse(std::deque<CWpdJobPtr>& jobs)
+    {
+        for (const CWpdJobPtr& job : jobs)
+        {
+            job->Hr = WPD_E_NOANSWER;
+            job->Work = nullptr;
+            SetEvent(job->Done);
+        }
+        jobs.clear();
     }
     bool IsLeft()
     {
@@ -132,24 +212,43 @@ public:
         m_device = device;
     }
 
-    // asks the driver to end what it does; in a thread of its own: the driver may not return from this either
-    void AskDriver()
+    // Asks the driver to end 'job', when that is what it does; in a thread of its own: the driver may not return from
+    // this either. All under the lock: the next job starts only after it has seen this thread (AwaitCancel).
+    void AskDriver(const CWpdJob* job)
     {
-        CComPtr<IPortableDevice> device;
-        {
-            CComCritSecLock<CComAutoCriticalSection> lock(m_lock);
-            device = m_device;
-        }
-        if (device == nullptr)
+        CComCritSecLock<CComAutoCriticalSection> lock(m_lock);
+        if (m_running != job || m_device == nullptr || m_cancelThread != nullptr)
             return;
-        IPortableDevice* param = device.Detach();
-        HANDLE thread = (HANDLE)_beginthreadex(nullptr, 0, CancelThread, param, 0, nullptr);
-        if (thread != nullptr)
-            CloseHandle(thread);
-        // (no thread: 'param' stays referenced - releasing it here could be the last reference)
+        CComPtr<IPortableDevice> device = m_device;
+        m_cancelThread = StartThread(CancelThread, device.p, PnpId, nullptr);
+        if (m_cancelThread != nullptr)
+            device.Detach(); // the thread's now
     }
 
     // ---- the lane's own thread
+
+    // A Cancel meant for the last request must not end the next one (it may be the one that gives a file its name
+    // back). false = the driver does not return from Cancel, nothing more can be asked in this connection.
+    bool AwaitCancel()
+    {
+        HANDLE thread;
+        {
+            CComCritSecLock<CComAutoCriticalSection> lock(m_lock);
+            thread = m_cancelThread;
+            m_cancelThread = nullptr;
+        }
+        if (thread == nullptr)
+            return true;
+        bool ended = WaitForSingleObject(thread, 3000) == WAIT_OBJECT_0;
+        CloseHandle(thread);
+        return ended;
+    }
+
+    void JobEnded()
+    {
+        CComCritSecLock<CComAutoCriticalSection> lock(m_lock);
+        m_running = nullptr;
+    }
 
     // the next job; NULL = the lane ends
     CWpdJobPtr Next()
@@ -157,18 +256,30 @@ public:
         for (;;)
         {
             DWORD wait = INFINITE;
+            std::deque<CWpdJobPtr> refused;
             {
                 CComCritSecLock<CComAutoCriticalSection> lock(m_lock);
                 m_runningSince = 0;
                 if (m_left || m_quit)
                 {
                     m_ended = true;
-                    return CWpdJobPtr();
+                    refused.swap(m_queue);
                 }
+            }
+            if (m_ended) // (only this thread sets it)
+            {
+                Refuse(refused);
+                return CWpdJobPtr();
+            }
+            {
+                CComCritSecLock<CComAutoCriticalSection> lock(m_lock);
+                if (m_left || m_quit)
+                    continue;
                 if (!m_queue.empty())
                 {
                     CWpdJobPtr job = m_queue.front();
                     m_queue.pop_front();
+                    m_running = job.get();
                     m_lastUse = m_runningSince = GetTickCount64();
                     return job;
                 }
@@ -205,7 +316,6 @@ namespace
 {
     CComAutoCriticalSection s_lanesLock;
     std::vector<CWpdLanePtr> s_lanes;
-    volatile LONG s_leftLanes = 0;
     volatile LONG s_epoch = 0;
     volatile LONG s_ftmFailed = 0;
 
@@ -222,8 +332,16 @@ namespace
             while (CWpdJobPtr job = lane->Next())
             {
                 HRESULT hr = E_ABORT;
-                if (job->Stop == 0)
+                if (!lane->AwaitCancel())
                 {
+                    LeaveLane(lane);
+                    hr = WPD_E_NOANSWER;
+                }
+                else if (lane->IsLeft()) // (between Next and here)
+                    hr = WPD_E_NOANSWER;
+                else if (job->Stop == 0)
+                {
+                    InterlockedExchange64(&job->Started, (LONG64)GetTickCount64());
                     link.Job = job.get();
                     try
                     {
@@ -233,8 +351,13 @@ namespace
                     {
                         hr = E_OUTOFMEMORY;
                     }
+                    catch (...) // (a C++ exception of a library; it must not end the program)
+                    {
+                        hr = E_UNEXPECTED;
+                    }
                     link.Job = nullptr;
                 }
+                lane->JobEnded();
                 job->Hr = hr;
                 job->Work = nullptr; // what it holds goes before the other thread may go on
                 SetEvent(job->Done);
@@ -243,17 +366,22 @@ namespace
         }
         if (SUCCEEDED(co))
             CoUninitialize();
-        if (lane->IsLeft())
-            InterlockedDecrement(&s_leftLanes);
         return 0;
     }
 
-    void ForgetLane(const CWpdLane* lane)
+    void LeaveLane(const CWpdLanePtr& lane)
     {
         CComCritSecLock<CComAutoCriticalSection> lock(s_lanesLock);
+        lane->Leave();
+        {
+            CComCritSecLock<CComAutoCriticalSection> lock2(s_threadsLock);
+            for (CThreadNote& n : s_threads)
+                if (n.Lane == lane.get())
+                    n.Left = true;
+        }
         for (auto it = s_lanes.begin(); it != s_lanes.end(); ++it)
         {
-            if (it->get() == lane)
+            if (*it == lane)
             {
                 s_lanes.erase(it);
                 return;
@@ -261,12 +389,22 @@ namespace
         }
     }
 
-    void LeaveLane(const CWpdLanePtr& lane)
+    size_t DeviceThreads(const std::wstring& pnpId, size_t& all, bool& left)
     {
-        InterlockedIncrement(&s_leftLanes); // before the thread can count itself out
-        if (!lane->Leave())
-            InterlockedDecrement(&s_leftLanes);
-        ForgetLane(lane.get());
+        CComCritSecLock<CComAutoCriticalSection> lock(s_threadsLock);
+        ForgetEndedThreads();
+        size_t count = 0;
+        left = false;
+        for (const CThreadNote& n : s_threads)
+        {
+            if (n.Device == pnpId)
+            {
+                count++;
+                left |= n.Left;
+            }
+        }
+        all = s_threads.size();
+        return count;
     }
 } // namespace
 
@@ -284,14 +422,15 @@ CWpdLanePtr WpdGetLane(const std::wstring& pnpId, CWpdLaneKind kind)
         else
             ++it;
     }
-    if (s_leftLanes >= (kind == wlPreview ? MAX_LEFT_FOR_PREVIEW : MAX_LEFT_LANES))
+    size_t all;
+    bool left;
+    if (DeviceThreads(pnpId, all, left) >= (kind == wlPreview ? MAX_DEVICE_THREADS_FOR_PREVIEW : MAX_DEVICE_THREADS) || all >= MAX_THREADS)
         return CWpdLanePtr();
     CWpdLanePtr lane = std::make_shared<CWpdLane>(pnpId, kind);
     if (!lane->Ready())
         return CWpdLanePtr();
     CWpdLanePtr* param = new CWpdLanePtr(lane);
-    // (_beginthreadex keeps this module loaded until the thread ends)
-    lane->Thread = (HANDLE)_beginthreadex(nullptr, 0, LaneThread, param, 0, nullptr);
+    lane->Thread = StartThread(LaneThread, param, pnpId, lane.get());
     if (lane->Thread == nullptr)
     {
         delete param;
@@ -315,18 +454,36 @@ bool WpdStopLanes()
     }
     for (const CWpdLanePtr& lane : lanes)
         lane->Quit();
+    lanes.clear();
+    // two seconds for all of them; one that waits for its driver goes on alone
     ULONGLONG start = GetTickCount64();
-    for (const CWpdLanePtr& lane : lanes) // two seconds for all of them; one that waits for its driver goes on alone
+    for (;;)
     {
-        ULONGLONG spent = GetTickCount64() - start;
-        WaitForSingleObject(lane->Thread, spent < 2000 ? (DWORD)(2000 - spent) : 0);
-    }
-    if (s_leftLanes != 0)
-        return false;
-    for (const CWpdLanePtr& lane : lanes)
-        if (WaitForSingleObject(lane->Thread, 0) != WAIT_OBJECT_0)
+        bool ended;
+        {
+            CComCritSecLock<CComAutoCriticalSection> lock(s_threadsLock);
+            ForgetEndedThreads();
+            ended = s_threads.empty() && s_threadLost == 0;
+        }
+        if (ended && s_bulkResults == 0)
+            return true;
+        if (GetTickCount64() - start >= 2000)
+        {
+            if (ended) // no thread keeps this module, but a driver still has an object of it: it must never go
+            {
+                HMODULE module;
+                GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_PIN | GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS,
+                                   (LPCWSTR)&s_bulkResults, &module);
+            }
             return false;
-    return true;
+        }
+        Sleep(20);
+    }
+}
+
+void WpdLeaveLane(const CWpdLanePtr& lane)
+{
+    LeaveLane(lane);
 }
 
 CWpdHold::CWpdHold(const CWpdLanePtr& lane)
@@ -516,7 +673,7 @@ HRESULT WpdWaitForJobs(std::vector<std::pair<CWpdLanePtr, CWpdJobPtr>>& jobs, bo
             driverAsked = true;
             for (size_t k = i; k < jobs.size(); k++)
                 if (jobs[k].second != nullptr && WaitForSingleObject(jobs[k].second->Done, 0) != WAIT_OBJECT_0)
-                    jobs[k].first->AskDriver();
+                    jobs[k].first->AskDriver(jobs[k].second.get());
         }
         else if (step == swwsLeave)
         {
@@ -559,6 +716,7 @@ HRESULT WpdRunJobPolled(const CWpdLanePtr& lane, const CWpdJobPtr& job, const st
 {
     if (lane == nullptr || job->Done == nullptr || !lane->Post(job))
         return WPD_E_NOANSWER;
+    const ULONGLONG posted = GetTickCount64();
     while (WaitForSingleObject(job->Done, 20) != WAIT_OBJECT_0)
     {
         if (stop())
@@ -566,10 +724,14 @@ HRESULT WpdRunJobPolled(const CWpdLanePtr& lane, const CWpdJobPtr& job, const st
             InterlockedExchange(&job->Stop, 1);
             return E_ABORT;
         }
-        if (lane->RunningFor() > limit)
+        // the limit counts from the start of the job; as long it may wait for its turn
+        const ULONGLONG started = (ULONGLONG)InterlockedCompareExchange64(&job->Started, 0, 0);
+        const ULONGLONG now = GetTickCount64();
+        if (now - (started != 0 ? started : posted) > limit)
         {
             InterlockedExchange(&job->Stop, 1);
-            LeaveLane(lane);
+            if (started != 0 || lane->RunningFor() > PREVIEW_LANE_LIMIT) // else: the job of the other panel is not to blame yet
+                LeaveLane(lane);
             return WPD_E_NOANSWER;
         }
     }
@@ -802,11 +964,12 @@ namespace
         HANDLE News; // something came, or the end
         volatile LONG Ended = 0;
 
-        CBulkResult() : News(CreateEventW(nullptr, FALSE, FALSE, nullptr)) {}
+        CBulkResult() : News(CreateEventW(nullptr, FALSE, FALSE, nullptr)) { InterlockedIncrement(&s_bulkResults); }
         virtual ~CBulkResult()
         {
             if (News != nullptr)
                 CloseHandle(News);
+            InterlockedDecrement(&s_bulkResults);
         }
         void Take(std::map<std::wstring, CWpdObjectInfo>& found)
         {
@@ -906,9 +1069,10 @@ HRESULT CWpdLink::DescribeInBulk(const std::vector<std::wstring>& ids, std::map<
     ULONGLONG lastNews = GetTickCount64();
     while (result->Ended == 0)
     {
-        if (WaitForSingleObject(result->News, 50) == WAIT_OBJECT_0)
+        bool news = WaitForSingleObject(result->News, 50) == WAIT_OBJECT_0;
+        if (news)
             lastNews = GetTickCount64();
-        else if (Stopped())
+        if (Stopped()) // (asked also when the news never stop)
         {
             m_bulk->Cancel(context);
             return FX_E_CANCELLED;
@@ -934,6 +1098,9 @@ HRESULT CWpdLink::List(const std::wstring& parentId, std::vector<CWpdObjectInfo>
     HRESULT hr = m_content->EnumObjects(0, parentId.c_str(), nullptr, &en);
     if (FAILED(hr))
         return hr;
+    // An answer in bulk can lack a size the device tells when asked for the one file. A device that does not know it
+    // either is not asked again for each of thousands of files.
+    bool noSizes = false;
     for (bool more = true; more;)
     {
         if (Stopped())
@@ -944,12 +1111,14 @@ HRESULT CWpdLink::List(const std::wstring& parentId, std::vector<CWpdObjectInfo>
         std::vector<std::wstring> ids;
         for (ULONG i = 0; i < fetched && i < BATCH; i++)
         {
-            if (raw[i] != nullptr)
+            if (raw[i] != nullptr && raw[i][0] != 0)
                 ids.push_back(raw[i]);
             ::CoTaskMemFree(raw[i]);
         }
         if (FAILED(hr))
             return hr;
+        if (ids.size() != fetched) // an object without an id: the listing would not be whole
+            return E_UNEXPECTED;
         more = hr == S_OK && fetched > 0;
 
         std::map<std::wstring, CWpdObjectInfo> found;
@@ -959,7 +1128,7 @@ HRESULT CWpdLink::List(const std::wstring& parentId, std::vector<CWpdObjectInfo>
         for (const std::wstring& id : ids)
         {
             auto it = found.find(id);
-            if (it != found.end())
+            if (it != found.end() && (it->second.IsFolder || it->second.HasSize || noSizes))
                 out.push_back(it->second);
             else
             {
@@ -969,6 +1138,8 @@ HRESULT CWpdLink::List(const std::wstring& parentId, std::vector<CWpdObjectInfo>
                 hr = GetInfo(id, info);
                 if (FAILED(hr))
                     return hr; // a child that cannot be read: the listing is not whole (434)
+                if (it != found.end() && !info.IsFolder && !info.HasSize)
+                    noSizes = true;
                 out.push_back(info);
             }
             if (Job != nullptr)
@@ -1198,6 +1369,19 @@ HRESULT CWpdLink::DeviceIcon(std::vector<BYTE>& data)
 
 // ---------------------------------------------------------------------------- the devices
 
+// What a device said about itself when it last answered; for the main thread. A device that does not answer now
+// keeps its name: paths contain it.
+static std::map<std::wstring, CWpdDeviceInfo> s_knownDevices;
+
+// it has told what it is, and its driver still holds an earlier request
+static bool NeedNotBeAsked(const std::wstring& pnpId)
+{
+    size_t all;
+    bool left;
+    DeviceThreads(pnpId, all, left);
+    return left && s_knownDevices.count(pnpId) != 0;
+}
+
 static HRESULT ListDevices(std::vector<CWpdDeviceInfo>& devices)
 {
     CComPtr<IPortableDeviceManager> manager;
@@ -1265,7 +1449,8 @@ HRESULT WpdReadDevices(std::vector<CWpdDeviceInfo>& devices)
     {
         auto info = std::make_shared<CWpdDeviceInfo>(d);
         infos.push_back(info);
-        jobs.push_back(std::make_pair(WpdGetLane(d.PnpId, wlMain), std::make_shared<CWpdJob>([info](CWpdLink& link)
+        // (one whose driver still holds an earlier request is not asked: each reading of the list would leave a thread more)
+        jobs.push_back(std::make_pair(NeedNotBeAsked(d.PnpId) ? CWpdLanePtr() : WpdGetLane(d.PnpId, wlMain), std::make_shared<CWpdJob>([info](CWpdLink& link)
                                                                                              {
                                                                                                  bool wasOpen = link.IsOpen();
                                                                                                  HRESULT hr = link.Open(wasOpen ? GENERIC_READ | GENERIC_WRITE : GENERIC_READ);
@@ -1280,7 +1465,22 @@ HRESULT WpdReadDevices(std::vector<CWpdDeviceInfo>& devices)
     if (FAILED(hr))
         return hr;
     for (size_t i = 0; i < jobs.size(); i++)
+    {
         if (jobs[i].second != nullptr && SUCCEEDED(jobs[i].second->Hr)) // else: the shared data may still be written to
+        {
             devices[i] = *infos[i];
+            s_knownDevices[devices[i].PnpId] = devices[i];
+        }
+        else
+        {
+            auto known = s_knownDevices.find(devices[i].PnpId);
+            if (known != s_knownDevices.end())
+            {
+                std::wstring friendly = devices[i].FriendlyName;
+                devices[i] = known->second;
+                devices[i].FriendlyName = friendly;
+            }
+        }
+    }
     return S_OK;
 }

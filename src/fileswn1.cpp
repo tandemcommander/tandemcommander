@@ -1090,7 +1090,7 @@ unsigned IconThreadThreadFBody(void* parameter)
                                                 thumbMaker.Clear(thumbnailSize);
                                                 if (window->PluginData.LoadThumbnail(iconData->GetFSFileData(), thumbnailSize, thumbnailSize, &thumbMaker))
                                                 {
-                                                    thumbnailFlag = wanted == 4 && thumbMaker.IsOnlyPreview() ? 6 : 5;
+                                                    thumbnailFlag = 5; // there is no better one: a second round would ask for the same
                                                     thumbMaker.HandleIncompleteImages();
                                                 }
                                                 else

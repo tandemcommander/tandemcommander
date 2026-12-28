@@ -181,6 +181,52 @@ function CopyHang-Row([string]$c, [bool]$down, [string]$control) {
 }
 CopyHang-Row 'COPY-HANG-DOWN' $true 'hang=read'
 CopyHang-Row 'COPY-HANG-UP' $false 'hang=write'
+# a request that changes the device and never returns: Cancel, 15 s, and the user must be told that nobody knows what
+# became of it. 'Olds' = the files on the device that still hold the old content
+function ChangeHang-Row([string]$c, [scriptblock]$start, [string]$control, [string]$box, [bool]$mayGo = $false) {
+    Run562 $c { param($d) PutBytes "$d\file.bin" (RandBytes 300000); PutBytes "$Disk\file.bin" (RandBytes 310000) } {
+        param($id) $old = Hash "$Dev\file.bin"; Control $control; & $start $id; [W562]::Start((Get-Main $id)); $s = Settle $id 70 4000; $g = [W562]::Stop(); Control ''
+        $olds = @(Get-ChildItem -LiteralPath $Dev -File | Where-Object { (Hash $_.FullName) -eq $old }).Count; $src = [IO.File]::Exists("$Disk\file.bin"); $told = @($s.Boxes | Where-Object { $_ -like $box }).Count
+        $i0 = (Items $id) -join '|'; [void](Do-ChangeDir $id $Storage); $s2 = Settle $id 30; $i1 = (Items $id) -join '|'; $n = (Items $id).Count
+        @{ Ok = ($s.Pressed -ge 1 -and $s.Ms -ge 0 -and $s.Ms -le 25000 -and $g -le 1000 -and $told -eq 1 -and ($olds -eq 1 -or $mayGo) -and $src -and $i0 -like '..*' -and $i1 -like '..*'); Facts = "free $($s.Ms) ms after Cancel, gap $g ms; told $told; the old file is on the device $($olds -eq 1), the file of the disk stays $src; the panel right after '$i0', opened again '$i1'; boxes: $(Bx $s), $(Bx $s2)" }
+    }
+}
+function Copy-Up([int]$id, [int]$cmd) { Key $id 0x09; $l = @([Drv098f]::Kids((Get-Main $id)) | Where-Object { [Drv098f]::Cls($_) -eq 'SalamanderItemsBox' -and [Drv098f]::IsWindowVisible($_) })[1]; foreach ($k in 0x24, 0x28) { [void][Drv098f]::Send($l, 0x0100, $k, 1, 30000) }; Click-Ok (Open-ByCmd $id $cmd) }
+ChangeHang-Row 'CHANGE-HANG-ASIDE' { param($id) Copy-Up $id 727 } 'hang=change' '*not known how the original file is named*'
+ChangeHang-Row 'CHANGE-HANG-WRITE' { param($id) Copy-Up $id 727 } 'hang=write' '*it is kept on the device as*'
+ChangeHang-Row 'CHANGE-HANG-DELETE' { param($id) Down $id 1; Post-Cmd (Get-Main $id) 729 } 'hang=change' '*not known whether this was done*' $true # (the simulated device does it when it answers again)
+# review 1: Cancel while the device creates the new file, and the request then succeeds: nothing unfinished stays
+Run562 'CANCEL-LATE-CREATE' { param($d) PutText "$d\a.txt" 'a'; PutBytes "$Disk\up.bin" (RandBytes 3000000) } {
+    param($id) Control 'delay.change=3300'; Copy-Up $id 727; $s = Settle $id 40 1800; Control ''; Start-Sleep -Seconds 2; $left = @(Get-ChildItem -LiteralPath $Dev -File -Force | ForEach-Object { $_.Name }) -join '|'
+    @{ Ok = ($s.Pressed -ge 1 -and $s.Ms -ge 0 -and $s.Ms -le 6000 -and $left -eq 'a.txt'); Facts = "free $($s.Ms) ms after Cancel; on the device: $left; writes $((Requests 'write').Count); boxes: $(Bx $s)" }
+}
+# review 1: Cancel while a slow device takes a block of the file that replaces another one: the old one gets its name back
+foreach ($slow in 700, 6000) {
+    Run562 "CANCEL-REPLACE-$slow" { param($d) PutText "$d\up.bin" 'the old content'; PutBytes "$Disk\up.bin" (RandBytes 3000000) } {
+        param($id) $h = Hash "$Dev\up.bin"; Control "delay.write=$slow"; Copy-Up $id 727; $s = Settle $id 60 2500; Control ''; Start-Sleep -Seconds 2; $left = @(Get-ChildItem -LiteralPath $Dev -File -Force | ForEach-Object { $_.Name }) -join '|'
+        @{ Ok = ($s.Pressed -ge 1 -and $s.Ms -ge 0 -and $s.Ms -le 17000 -and $left -eq 'up.bin' -and (Hash "$Dev\up.bin") -eq $h); Facts = "free $($s.Ms) ms after Cancel; on the device: $left, the old content $((Hash "$Dev\up.bin") -eq $h); boxes: $(Bx $s)" }
+    }
+}
+# review 1: a copy changed on the disk is never shown again as the file of the phone, and it is not overwritten
+Run562 'OPEN-ALTERED' { param($d) PutBytes "$d\file.tc562" (RandBytes 3000); Reg-Type } {
+    param($id) $h = Hash "$Dev\file.tc562"; Down $id 1; PostKey $id 0x0D; $o = Opened 12; $s = Settle $id 20
+    [IO.File]::SetAttributes($o.Path, 'Normal'); PutText $o.Path 'changed by the user'; $mine = Hash $o.Path
+    Down $id 1; PostKey $id 0x0D; $o2 = Opened 12; $s2 = Settle $id 20; Down $id 1; $v = View $id 'file.tc562'
+    @{ Ok = ($o.Hash -eq $h -and $o2.Hash -eq $h -and $o2.Path -ne $o.Path -and (Hash $o.Path) -eq $mine -and $v.Hashes -contains $h -and (Hash "$Dev\file.tc562") -eq $h); Facts = "opened again: the content of the phone $($o2.Hash -eq $h), another copy $($o2.Path -ne $o.Path); the changed copy untouched $((Hash $o.Path) -eq $mine); the viewer has the content of the phone $($v.Hashes -contains $h); boxes: $(Bx $s2)" }
+}
+# previews of one panel hang while the other one shows the list of devices (its icon uses the same thread) and leaves it
+Run562 'ICON-BESIDE' { param($d) Thumbs "$d\P" 5 } {
+    param($id) Control 'hang=thumb,resource'; Post-Cmd (Get-Main $id) 2974; Start-Sleep -Milliseconds 800; Key $id 0x09; [W562]::Start((Get-Main $id)); [void](Do-ChangeDir $id 'pd:\'); $s = Settle $id 30; $i = (Items $id 1) -join '|'
+    [void](Do-ChangeDir $id $Disk); $s2 = Settle $id 30; Start-Sleep -Seconds 12; $s3 = Settle $id 10; $g = [W562]::Stop(); Control ''; Key $id 0x09; Post-Cmd (Get-Main $id) 724; [void](Settle $id 20); $n = Wait-Colored $id 'OrangeRed' 5
+    @{ Ok = ($s.Ms -ge 0 -and $s2.Ms -ge 0 -and $s3.Ms -ge 0 -and $g -le 5000 -and $i -like '*TC Fake Device*' -and $n -eq 5); Facts = "the list of devices '$i', left again; longest gap $g ms; answering again: $n of 5 previews; boxes: $(Bx $s), $(Bx $s2)" }
+} "$Storage\P"
+# more hanging requests than the device may have, then it answers again
+Run562 'HANG-MANY' { param($d) NewDir "$d\F"; PutText "$d\F\a.txt" 'a' } {
+    param($id) Control 'hang=enum'; $free = @(); Down $id 1; [W562]::Start((Get-Main $id))
+    foreach ($k in 1..8) { PostKey $id 0x0D; $s = Settle $id 30 700; $free += $s.Ms }
+    $g = [W562]::Stop(); Control ''; Start-Sleep -Milliseconds 1500; [void](Do-ChangeDir $id "$Storage\F"); $s = Settle $id 30; $i = (Items $id) -join '|'
+    @{ Ok = (@($free | Where-Object { $_ -lt 0 -or $_ -gt 6000 }).Count -eq 0 -and $g -le 1000 -and $i -eq '..|a.txt'); Facts = "eight cancelled openings, free after $($free -join ', ') ms, gap $g ms; answering again: '$i'; boxes: $(Bx $s)" }
+}
 Run562 'EXIT-HUNG' { param($d) Many "$d\F" 50; Thumbs "$d\P" 3 } {
     param($id) Control 'hang=enum,thumb'; Post-Cmd (Get-Main $id) 2974; [void](Settle $id 10); Down $id 1; PostKey $id 0x0D; $s = Settle $id 30 1500; $known = Get-Tops $id
     [void][Drv098f]::PostMessageW((Get-Main $id), 0x0010, [IntPtr]::Zero, [IntPtr]::Zero); $w = [Diagnostics.Stopwatch]::StartNew(); $box = @()

@@ -26,7 +26,6 @@ struct CWpdPreviewPicture
 {
     UINT Width = 0, Height = 0;
     std::vector<BYTE> Pixels; // 32 bits per pixel, rows from the top, no padding
-    ULONG Epoch = 0;
     bool Unusable = false; // the listing cannot be asked about at all
 };
 
@@ -77,6 +76,18 @@ static HRESULT DecodePreview(std::vector<BYTE>& data, CWpdPreviewPicture& pictur
 
 BOOL CWpdPreviews::Load(CWpdBaseContentItem* item, CSalamanderThumbnailMakerAbstract* thumbMaker)
 {
+    try
+    {
+        return LoadOne(item, thumbMaker);
+    }
+    catch (std::bad_alloc&) // (the thread of the program has no handler)
+    {
+        return FALSE;
+    }
+}
+
+BOOL CWpdPreviews::LoadOne(CWpdBaseContentItem* item, CSalamanderThumbnailMakerAbstract* thumbMaker)
+{
     if (m_off)
         return FALSE;
     if (!WpdLaneUsable(m_lane)) // the first preview, or the lane ended after a while without work
@@ -86,8 +97,7 @@ BOOL CWpdPreviews::Load(CWpdBaseContentItem* item, CSalamanderThumbnailMakerAbst
     auto picture = std::make_shared<CWpdPreviewPicture>();
     std::wstring id = item->GetInfo().Id;
     std::wstring name = item->GetInfo().Name;
-    ULONG checked = m_checkedEpoch;
-    auto job = std::make_shared<CWpdJob>([picture, id, name, checked](CWpdLink& link) -> HRESULT
+    auto job = std::make_shared<CWpdJob>([picture, id, name](CWpdLink& link) -> HRESULT
                                          {
         HRESULT hr = link.Open(GENERIC_READ);
         if (FAILED(hr))
@@ -95,20 +105,16 @@ BOOL CWpdPreviews::Load(CWpdBaseContentItem* item, CSalamanderThumbnailMakerAbst
             picture->Unusable = !link.Stopped();
             return hr;
         }
-        // The ids were read in another connection. Devices give the same ones again, but nothing promises it:
-        // the first file is asked for its name.
-        if (link.Epoch() != checked)
+        // The ids were read in another connection. Devices give the same ones again, but nothing promises it, and a
+        // picture at the wrong file could make the user delete the wrong one: each file is asked for its name.
+        CWpdObjectInfo now;
+        hr = link.GetInfo(id, now);
+        if (FAILED(hr))
+            return hr;
+        if (now.Name != name)
         {
-            CWpdObjectInfo now;
-            hr = link.GetInfo(id, now);
-            if (FAILED(hr))
-                return hr;
-            if (now.Name != name)
-            {
-                picture->Unusable = true;
-                return WPD_E_RECONNECTED;
-            }
-            picture->Epoch = link.Epoch();
+            picture->Unusable = true;
+            return WPD_E_RECONNECTED;
         }
         if (link.Stopped())
             return E_ABORT;
@@ -128,10 +134,16 @@ BOOL CWpdPreviews::Load(CWpdBaseContentItem* item, CSalamanderThumbnailMakerAbst
     }
     if (picture->Unusable)
         m_off = true;
-    if (picture->Epoch != 0)
-        m_checkedEpoch = picture->Epoch;
     if (FAILED(hr) || !thumbMaker->SetParameters((int)picture->Width, (int)picture->Height, 0))
         return FALSE;
-    thumbMaker->ProcessBuffer(picture->Pixels.data(), (int)picture->Height);
+    // in parts: a change of the path waits for this call
+    const int height = (int)picture->Height;
+    const int part = 64;
+    for (int row = 0; row < height; row += part)
+    {
+        if (thumbMaker->GetCancelProcessing())
+            return FALSE;
+        thumbMaker->ProcessBuffer(picture->Pixels.data() + (size_t)row * picture->Width * 4, min(part, height - row));
+    }
     return TRUE;
 }

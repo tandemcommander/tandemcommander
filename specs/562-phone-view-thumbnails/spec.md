@@ -90,7 +90,7 @@ A user enters `Camera` with thousands of photos. The program shows a wait window
 ### Functional Requirements
 
 - **FR-001**: No request to the device MUST be made in the thread of the main window; its windows MUST answer while a request is waited for.
-- **FR-002**: Waiting MUST show a window with a way to cancel after a moment (also by Esc), and a cancel MUST end the waiting within 5 seconds, also when the device never answers.
+- **FR-002**: Waiting MUST show a window with a way to cancel after a moment (also by Esc), and a cancel MUST end the waiting within 5 seconds, also when the device never answers. A request that changes the device (rename, delete, create, and the writing while a replaced file is set aside) is given 15 seconds after Cancel, so that its result is known and the old file gets its name back; when it is left even then, the user MUST be told that the result is not known.
 - **FR-003**: A cancelled or failed listing MUST leave the panel in a usable folder with a complete listing; a part MUST never be shown.
 - **FR-004**: A folder MUST be read in batches, with one by one as the way for devices without batches, and with the same result.
 - **FR-005**: The failed-listing behaviour of feature 434 MUST stay.
