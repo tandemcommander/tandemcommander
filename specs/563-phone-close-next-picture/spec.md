@@ -19,6 +19,8 @@ None in the item.
 - Q: Are the buttons *Next* / *Previous* grey at the end of the folder? → A: not for a phone: they are enabled while the panel shows the folder; at the end the viewer says that there are no more pictures (autonomous run: the phone must not be loaded)
 - Q: What if the program is busy (a dialog is open in the main window) when the next picture is asked for? → A: as on a disk: nothing happens and the user tries again; the viewer waits at most about 2 seconds (autonomous run: existing behaviour)
 - Q: Does the wait window of other operations also disappear at the press? → A: no change there: it stays until the operation ends or asks its question; only the press is never lost. For the phone it goes away at once (autonomous run: item *Expected* 1, conservative elsewhere)
+- Q: Operations that ask "really cancel?" by a message rely on the press being erased when the main window is activated after the message. What keeps them right? → A: a press is erased by the same events as before, but only once the operation has read it; an unread press stays (autonomous run: callers enumerated in research.md, FR-003)
+- Q: Who owns the error message of a failed copy? → A: the viewer that asked, so it is in front of it (autonomous run: conservative)
 
 ## User Scenarios & Testing *(mandatory)*
 
