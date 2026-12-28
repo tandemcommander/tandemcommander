@@ -972,6 +972,10 @@
     }
   },
   "salamand": {
+    "_feature_565": [
+      "Where the Tree view is not supported (a message box and a note in the information line). Written by hand in all languages:",
+      "the views are named as the module's own texts name them (cs/sk 'režim Podrobný', de 'Baumansicht', hu 'Fa nézet', ru 'Режим \"Таблица\"')."
+    ],
     "_feature_548": [
       "IDS_USRMNUTOOLONGCMDORARGS: the English text lost its last sentence ('See help for limits overview.'), the",
       "program ships no manual. Pinned to the translators' own text without that sentence; nothing to translate.",
@@ -1134,7 +1138,9 @@
       "IDS_PACK_MARKING": "Soubory se označují jako soubory z jiného počítače, čekejte prosím...",
       "IDS_PACK_MARKNOTE": "Soubory rozbalené do cílového adresáře budou označeny jako soubory z jiného počítače. Označeny mohou být i soubory, které tam mezitím uloží jiné programy.",
       "IDS_PACK_MARKFAILED": "Některé soubory se nepodařilo označit jako soubory z jiného počítače. Windows je budou otevírat bez varování.\\n\\nPočet souborů: %d\\nPrvní z nich: %s\\nDůvod: %s",
-      "IDS_PACK_MARKSTOPPED": "Zastavili jste označování rozbalených souborů jako souborů z jiného počítače. Soubory bez označení bude Windows otevírat bez varování.\\n\\nPočet dosud označených souborů: %d"
+      "IDS_PACK_MARKSTOPPED": "Zastavili jste označování rozbalených souborů jako souborů z jiného počítače. Soubory bez označení bude Windows otevírat bez varování.\\n\\nPočet dosud označených souborů: %d",
+      "IDS_TREE_NOTSUPPORTED": "Režim Stromový zde není podporován. Je k dispozici pro složky na disku.",
+      "IDS_TREE_NOTSUPPORTED_NOTE": "Režim Stromový zde není podporován, panel je v režimu Podrobný."
     },
     "slovak": {
       "IDS_SHDEL_SETASIDE": "Windows nemôže tieto položky presunúť do Koša (ich cesty sú preň príliš dlhé, sú preň príliš veľké, obsahujú názvy, s ktorými si Kôš neporadí, alebo ich disk nemá Kôš):\\n\\n%s\\n\\nChcete ich natrvalo odstrániť? Nie je možné ich obnoviť.",
@@ -1234,7 +1240,9 @@
       "IDS_PACK_MARKING": "Súbory sa označujú ako súbory z iného počítača, čakajte prosím...",
       "IDS_PACK_MARKNOTE": "Súbory rozbalené do cieľového adresára budú označené ako súbory z iného počítača. Označené môžu byť aj súbory, ktoré tam medzitým uložia iné programy.",
       "IDS_PACK_MARKFAILED": "Niektoré súbory sa nepodarilo označiť ako súbory z iného počítača. Windows ich bude otvárať bez varovania.\\n\\nPočet súborov: %d\\nPrvý z nich: %s\\nDôvod: %s",
-      "IDS_PACK_MARKSTOPPED": "Zastavili ste označovanie rozbalených súborov ako súborov z iného počítača. Súbory bez označenia bude Windows otvárať bez varovania.\\n\\nPočet doteraz označených súborov: %d"
+      "IDS_PACK_MARKSTOPPED": "Zastavili ste označovanie rozbalených súborov ako súborov z iného počítača. Súbory bez označenia bude Windows otvárať bez varovania.\\n\\nPočet doteraz označených súborov: %d",
+      "IDS_TREE_NOTSUPPORTED": "Režim Stromový tu nie je podporovaný. Je k dispozícii pre zložky na disku.",
+      "IDS_TREE_NOTSUPPORTED_NOTE": "Režim Stromový tu nie je podporovaný, panel je v režime Podrobný."
     },
     "german": {
       "IDS_SHDEL_SETASIDE": "Windows kann diese Elemente nicht in den Papierkorb verschieben (ihre Pfade sind dafür zu lang, sie sind dafür zu groß, sie enthalten Namen, mit denen er nicht umgehen kann, oder ihr Laufwerk hat keinen Papierkorb):\\n\\n%s\\n\\nMöchten Sie sie endgültig löschen? Sie können nicht wiederhergestellt werden.",
@@ -1374,7 +1382,9 @@
       "IDS_PACK_MARKING": "Die entpackten Dateien werden als von einem anderen Computer stammend gekennzeichnet, bitte warten...",
       "IDS_PACK_MARKNOTE": "Die in das Zielverzeichnis entpackten Dateien werden als von einem anderen Computer stammend gekennzeichnet. Auch Dateien, die andere Programme inzwischen dort speichern, können gekennzeichnet werden.",
       "IDS_PACK_MARKFAILED": "Einige Dateien konnten nicht als von einem anderen Computer stammend gekennzeichnet werden. Windows öffnet sie ohne Warnung.\\n\\nAnzahl der Dateien: %d\\nDie erste Datei: %s\\nGrund: %s",
-      "IDS_PACK_MARKSTOPPED": "Sie haben die Kennzeichnung der entpackten Dateien als von einem anderen Computer stammend abgebrochen. Windows öffnet die Dateien ohne Kennzeichnung ohne Warnung.\\n\\nAnzahl der bisher gekennzeichneten Dateien: %d"
+      "IDS_PACK_MARKSTOPPED": "Sie haben die Kennzeichnung der entpackten Dateien als von einem anderen Computer stammend abgebrochen. Windows öffnet die Dateien ohne Kennzeichnung ohne Warnung.\\n\\nAnzahl der bisher gekennzeichneten Dateien: %d",
+      "IDS_TREE_NOTSUPPORTED": "Die Baumansicht wird hier nicht unterstützt. Sie ist für Ordner auf einem Datenträger verfügbar.",
+      "IDS_TREE_NOTSUPPORTED_NOTE": "Die Baumansicht wird hier nicht unterstützt, es wird die detaillierte Ansicht angezeigt."
     },
     "french": {
       "IDS_SHDEL_SETASIDE": "Windows ne peut pas placer ces éléments dans la Corbeille (leurs chemins d’accès sont trop longs pour celle-ci, ils sont trop volumineux pour celle-ci, ils contiennent des noms qu’elle ne peut pas traiter, ou leur lecteur n’a pas de Corbeille) :\\n\\n%s\\n\\nSouhaitez-vous les supprimer définitivement ? Ils ne pourront pas être restaurés.",
@@ -1525,7 +1535,9 @@
       "IDS_PACK_MARKING": "Marquage des fichiers décompressés comme provenant d'un autre ordinateur, veuillez patienter...",
       "IDS_PACK_MARKNOTE": "Les fichiers décompressés dans le répertoire de destination seront marqués comme provenant d'un autre ordinateur. Les fichiers que d'autres programmes y enregistrent entre-temps peuvent également être marqués.",
       "IDS_PACK_MARKFAILED": "Certains fichiers n'ont pas pu être marqués comme provenant d'un autre ordinateur. Windows les ouvrira sans avertissement.\\n\\nNombre de fichiers : %d\\nLe premier : %s\\nRaison : %s",
-      "IDS_PACK_MARKSTOPPED": "Vous avez arrêté le marquage des fichiers décompressés comme provenant d'un autre ordinateur. Windows ouvrira les fichiers non marqués sans avertissement.\\n\\nNombre de fichiers déjà marqués : %d"
+      "IDS_PACK_MARKSTOPPED": "Vous avez arrêté le marquage des fichiers décompressés comme provenant d'un autre ordinateur. Windows ouvrira les fichiers non marqués sans avertissement.\\n\\nNombre de fichiers déjà marqués : %d",
+      "IDS_TREE_NOTSUPPORTED": "La vue arborescente n’est pas prise en charge ici. Elle est disponible pour les dossiers d’un disque.",
+      "IDS_TREE_NOTSUPPORTED_NOTE": "La vue arborescente n’est pas prise en charge ici, la vue détaillée est affichée."
     },
     "dutch": {
       "IDS_UPDATE_HINT_NOTIFYONLY": "Tandem Commander werkt zichzelf op deze computer niet bij. Nieuwe versies worden door de beheerder van de computer geïnstalleerd.",
@@ -1623,7 +1635,9 @@
       "IDS_PACK_MARKING": "De uitgepakte bestanden worden gemarkeerd als afkomstig van een andere computer, a.u.b. wachten...",
       "IDS_PACK_MARKNOTE": "De in de doelmap uitgepakte bestanden worden gemarkeerd als afkomstig van een andere computer. Bestanden die andere programma's daar intussen opslaan, kunnen ook worden gemarkeerd.",
       "IDS_PACK_MARKFAILED": "Sommige bestanden konden niet worden gemarkeerd als afkomstig van een andere computer. Windows opent ze zonder waarschuwing.\\n\\nAantal bestanden: %d\\nHet eerste bestand: %s\\nReden: %s",
-      "IDS_PACK_MARKSTOPPED": "U hebt het markeren van de uitgepakte bestanden als afkomstig van een andere computer gestopt. Windows opent de bestanden zonder markering zonder waarschuwing.\\n\\nAantal tot nu toe gemarkeerde bestanden: %d"
+      "IDS_PACK_MARKSTOPPED": "U hebt het markeren van de uitgepakte bestanden als afkomstig van een andere computer gestopt. Windows opent de bestanden zonder markering zonder waarschuwing.\\n\\nAantal tot nu toe gemarkeerde bestanden: %d",
+      "IDS_TREE_NOTSUPPORTED": "De boomstructuurweergave wordt hier niet ondersteund. Deze is beschikbaar voor mappen op een schijf.",
+      "IDS_TREE_NOTSUPPORTED_NOTE": "De boomstructuurweergave wordt hier niet ondersteund, de gedetailleerde weergave wordt getoond."
     },
     "hungarian": {
       "IDS_SHDEL_SETASIDE": "A Windows nem tudja ezeket az elemeket a lomtárba helyezni (az elérési útjuk túl hosszú ahhoz, túl nagyok hozzá, olyan neveket tartalmaznak, amelyeket az nem tud kezelni, vagy a meghajtójukon nincs lomtár):\\n\\n%s\\n\\nVéglegesen törölni szeretné őket? Ezeket nem lehet visszaállítani.",
@@ -1724,7 +1738,9 @@
       "IDS_PACK_MARKING": "A kibontott fájlok megjelölése másik számítógépről származóként, kérem várjon...",
       "IDS_PACK_MARKNOTE": "A célmappába kibontott fájlok másik számítógépről származóként lesznek megjelölve. Azok a fájlok is megjelölést kaphatnak, amelyeket közben más programok mentenek oda.",
       "IDS_PACK_MARKFAILED": "Néhány fájlt nem sikerült másik számítógépről származóként megjelölni. A Windows ezeket figyelmeztetés nélkül nyitja meg.\\n\\nFájlok száma: %d\\nAz első: %s\\nOk: %s",
-      "IDS_PACK_MARKSTOPPED": "Leállította a kibontott fájlok másik számítógépről származóként való megjelölését. A megjelöletlen fájlokat a Windows figyelmeztetés nélkül nyitja meg.\\n\\nAz eddig megjelölt fájlok száma: %d"
+      "IDS_PACK_MARKSTOPPED": "Leállította a kibontott fájlok másik számítógépről származóként való megjelölését. A megjelöletlen fájlokat a Windows figyelmeztetés nélkül nyitja meg.\\n\\nAz eddig megjelölt fájlok száma: %d",
+      "IDS_TREE_NOTSUPPORTED": "A Fa nézet itt nem támogatott. Lemezen lévő mappákhoz érhető el.",
+      "IDS_TREE_NOTSUPPORTED_NOTE": "A Fa nézet itt nem támogatott, a Részletes nézet látható."
     },
     "romanian": {
       "IDS_UPDATE_HINT_NOTIFYONLY": "Tandem Commander nu se actualizează singur pe acest computer. Versiunile noi sunt instalate de administratorul computerului.",
@@ -1823,7 +1839,9 @@
       "IDS_PACK_MARKING": "Fișierele dezarhivate se marchează ca provenind de la alt computer, vă rugăm așteptați...",
       "IDS_PACK_MARKNOTE": "Fișierele dezarhivate în directorul țintă vor fi marcate ca provenind de la alt computer. Pot fi marcate și fișierele pe care alte programe le salvează acolo între timp.",
       "IDS_PACK_MARKFAILED": "Unele fișiere nu au putut fi marcate ca provenind de la alt computer. Windows le va deschide fără avertizare.\\n\\nNumăr de fișiere: %d\\nPrimul: %s\\nMotiv: %s",
-      "IDS_PACK_MARKSTOPPED": "Ați oprit marcarea fișierelor dezarhivate ca provenind de la alt computer. Windows va deschide fișierele nemarcate fără avertizare.\\n\\nNumăr de fișiere marcate până acum: %d"
+      "IDS_PACK_MARKSTOPPED": "Ați oprit marcarea fișierelor dezarhivate ca provenind de la alt computer. Windows va deschide fișierele nemarcate fără avertizare.\\n\\nNumăr de fișiere marcate până acum: %d",
+      "IDS_TREE_NOTSUPPORTED": "Vizualizarea arbore nu este suportată aici. Este disponibilă pentru folderele de pe un disc.",
+      "IDS_TREE_NOTSUPPORTED_NOTE": "Vizualizarea arbore nu este suportată aici, se afișează vizualizarea detaliată."
     },
     "russian": {
       "IDS_UPDATE_HINT_NOTIFYONLY": "Tandem Commander не обновляется самостоятельно на этом компьютере. Новые версии устанавливает администратор компьютера.",
@@ -2398,7 +2416,9 @@
       "IDS_PACK_MARKING": "Распакованные файлы помечаются как полученные с другого компьютера, пожалуйста, подождите...",
       "IDS_PACK_MARKNOTE": "Файлы, распакованные в папку назначения, будут помечены как полученные с другого компьютера. Могут быть помечены и файлы, которые другие программы тем временем сохранят туда же.",
       "IDS_PACK_MARKFAILED": "Некоторые файлы не удалось пометить как полученные с другого компьютера. Windows будет открывать их без предупреждения.\\n\\nКоличество файлов: %d\\nПервый из них: %s\\nПричина: %s",
-      "IDS_PACK_MARKSTOPPED": "Вы остановили пометку распакованных файлов как полученных с другого компьютера. Файлы без пометки Windows будет открывать без предупреждения.\\n\\nКоличество уже помеченных файлов: %d"
+      "IDS_PACK_MARKSTOPPED": "Вы остановили пометку распакованных файлов как полученных с другого компьютера. Файлы без пометки Windows будет открывать без предупреждения.\\n\\nКоличество уже помеченных файлов: %d",
+      "IDS_TREE_NOTSUPPORTED": "Режим \"Дерево\" здесь не поддерживается. Он доступен для папок на диске.",
+      "IDS_TREE_NOTSUPPORTED_NOTE": "Режим \"Дерево\" здесь не поддерживается, используется режим \"Таблица\"."
     },
     "ukrainian": {
       "IDS_UPDATE_HINT_NOTIFYONLY": "Tandem Commander не оновлюється самостійно на цьому комп'ютері. Нові версії встановлює адміністратор комп'ютера.",
@@ -3187,7 +3207,9 @@
       "IDS_PACK_MARKING": "Розпаковані файли позначаються як отримані з іншого комп'ютера, будь ласка, зачекайте...",
       "IDS_PACK_MARKNOTE": "Файли, розпаковані до цільової папки, буде позначено як отримані з іншого комп'ютера. Можуть бути позначені й файли, які інші програми тим часом збережуть туди ж.",
       "IDS_PACK_MARKFAILED": "Деякі файли не вдалося позначити як отримані з іншого комп'ютера. Windows відкриватиме їх без попередження.\\n\\nКількість файлів: %d\\nПерший із них: %s\\nПричина: %s",
-      "IDS_PACK_MARKSTOPPED": "Ви зупинили позначення розпакованих файлів як отриманих з іншого комп'ютера. Файли без позначки Windows відкриватиме без попередження.\\n\\nКількість уже позначених файлів: %d"
+      "IDS_PACK_MARKSTOPPED": "Ви зупинили позначення розпакованих файлів як отриманих з іншого комп'ютера. Файли без позначки Windows відкриватиме без попередження.\\n\\nКількість уже позначених файлів: %d",
+      "IDS_TREE_NOTSUPPORTED": "Деревоподібний вигляд тут не підтримується. Він доступний для папок на диску.",
+      "IDS_TREE_NOTSUPPORTED_NOTE": "Деревоподібний вигляд тут не підтримується, використовується детальний вигляд."
     },
     "chinesesimplified": {
       "IDS_UPDATE_HINT_NOTIFYONLY": "Tandem Commander 不会在此计算机上自行更新。新版本由计算机管理员安装。",
@@ -3560,7 +3582,9 @@
       "IDS_PACK_MARKING": "正在将解压出的文件标记为来自其他计算机，请稍候...",
       "IDS_PACK_MARKNOTE": "解压到目标目录的文件将被标记为来自其他计算机。其他程序在此期间保存到该目录中的文件也可能会被标记。",
       "IDS_PACK_MARKFAILED": "某些文件无法标记为来自其他计算机。Windows 打开这些文件时不会发出警告。\\n\\n文件数: %d\\n第一个文件: %s\\n原因: %s",
-      "IDS_PACK_MARKSTOPPED": "您已停止将解压出的文件标记为来自其他计算机。Windows 打开未标记的文件时不会发出警告。\\n\\n目前已标记的文件数: %d"
+      "IDS_PACK_MARKSTOPPED": "您已停止将解压出的文件标记为来自其他计算机。Windows 打开未标记的文件时不会发出警告。\\n\\n目前已标记的文件数: %d",
+      "IDS_TREE_NOTSUPPORTED": "此处不支持树形视图。树形视图适用于磁盘上的文件夹。",
+      "IDS_TREE_NOTSUPPORTED_NOTE": "此处不支持树形视图，当前显示的是详细视图。"
     },
     "spanish": {
       "IDS_UPDATE_HINT_NOTIFYONLY": "Tandem Commander no se actualiza por sí mismo en este equipo. Las nuevas versiones las instala el administrador del equipo.",
@@ -3645,7 +3669,9 @@
       "IDS_PACK_MARKING": "Marcando los ficheros descomprimidos como procedentes de otro equipo; espere por favor...",
       "IDS_PACK_MARKNOTE": "Los ficheros descomprimidos en el directorio destino se marcarán como procedentes de otro equipo. También pueden quedar marcados los ficheros que otros programas guarden allí mientras tanto.",
       "IDS_PACK_MARKFAILED": "Algunos ficheros no se han podido marcar como procedentes de otro equipo. Windows los abrirá sin advertencia.\\n\\nNúmero de ficheros: %d\\nEl primero: %s\\nMotivo: %s",
-      "IDS_PACK_MARKSTOPPED": "Ha detenido el marcado de los ficheros descomprimidos como procedentes de otro equipo. Windows abrirá los ficheros sin marcar sin advertencia.\\n\\nNúmero de ficheros marcados hasta ahora: %d"
+      "IDS_PACK_MARKSTOPPED": "Ha detenido el marcado de los ficheros descomprimidos como procedentes de otro equipo. Windows abrirá los ficheros sin marcar sin advertencia.\\n\\nNúmero de ficheros marcados hasta ahora: %d",
+      "IDS_TREE_NOTSUPPORTED": "La vista en árbol no se admite aquí. Está disponible para las carpetas de un disco.",
+      "IDS_TREE_NOTSUPPORTED_NOTE": "La vista en árbol no se admite aquí; se muestra la vista detallada."
     },
     "_feature_078": [
       "Panel tabs (feature 078): the term for a tab follows each language's platform",

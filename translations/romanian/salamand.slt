@@ -3337,6 +3337,8 @@ SLGINCOMPLETE,""
 13695,1,"Numele directorului (în %s):"
 
 [STRINGTABLE 133]
+13696,1,"Vizualizarea arbore nu este suportată aici. Este disponibilă pentru folderele de pe un disc."
+13697,1,"Vizualizarea arbore nu este suportată aici, se afișează vizualizarea detaliată."
 13700,1,"Acum asignat lui: %s"
 13701,1,"Această scurtătură aparține Tandem Commander. Vă rugăm, alegeți alta."
 13710,1,"Copie %s"

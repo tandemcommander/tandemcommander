@@ -3337,6 +3337,8 @@ SLGINCOMPLETE,""
 13695,1,"Nom du répertoire (dans %s) :"
 
 [STRINGTABLE 133]
+13696,1,"La vue arborescente n’est pas prise en charge ici. Elle est disponible pour les dossiers d’un disque."
+13697,1,"La vue arborescente n’est pas prise en charge ici, la vue détaillée est affichée."
 13700,1,"Assigné en ce moment à : %s"
 13701,1,"Ce raccourci est déjà utilisé par Tandem Commander. En choisir un autre."
 13710,1,"Copier %s"

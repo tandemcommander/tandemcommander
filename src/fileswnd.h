@@ -1034,6 +1034,13 @@ public:
     // position is a display ROW, every other index of the panel is an ITEM index (dirs first),
     // TreeItemOfRow/TreeRowOfItem convert (identity outside the tree).
     BOOL TreeWanted;                // Tree is chosen while an archive / plug-in FS shows Detailed (D2)
+    // feature 565: a shown tree gave way to Detailed in an archive / plug-in FS, the information line says so
+    enum CTreeGoneNote
+    {
+        tgnNone,
+        tgnNew,  // the change of the path still runs: nothing ends the note
+        tgnShown // the user's first move ends it
+    } TreeGoneNote;
     struct CPanelTreeState* Tree;   // expansion, unreadable folders, remembered roots (fileswnt.cpp)
     int* TreeRowToItem;             // display row -> item index (valid with TreeRowsValid)
     int* TreeItemToRow;             // item index -> display row
@@ -1476,6 +1483,10 @@ public:
     // returns TRUE if int templateIndex points to a template that can be switched to via SelectViewTemplate
     BOOL IsViewTemplateValid(int templateIndex);
 
+    // feature 565: the user's own choice of a view (keys, menus, the Views button); Tree where it is not
+    // supported is answered by a message box - the caller does nothing with the panel after this call
+    void ChooseViewTemplate(int templateIndex);
+
     // sets current template for the panel
     // the first templates are fixed and the others can be edited by the user
     // 'templateIndex' specifies the index of the template that should be selected
@@ -1870,6 +1881,9 @@ public:
     // started in (TreeShiftPressed at its start); TRUE = something changed (review 5)
     BOOL TreeDragSelectRange(BOOL select, int fromItem, int toItem);
     BOOL TreeRowNoteText(int item, char* buf, int bufSize); // why a folder row is not expanded (FR-016)
+    // feature 565: the information line's text after a tree gave way to Detailed, NULL = the usual
+    // content; 'moved' = the user moved the focus (ends the note)
+    const char* TreeGoneNoteText(BOOL moved);
     // re-roots at the folder of 'item' (Ctrl+PgDn, Set as tree root)
     BOOL TreeSetRootAt(int item);
     // Backspace / Ctrl+PgUp: the parent row; on a top-level row the tree re-roots one level up
@@ -1916,7 +1930,7 @@ public:
     void EnsureItemVisibleTree(int item);
     void SnoopTreeWatch();                  // the snooper's recursive watch follows the expansion
     void TreeFocusChanged();                // the focused row's folder changed: the strong guide moves
-    void TreeSyncTemplate();                // D2: Tree on a disk, Detailed elsewhere (ReadDirectory)
+    void TreeSyncTemplate(BOOL isRefresh);  // D2: Tree on a disk, Detailed elsewhere (ReadDirectory)
     void TreeLeave();                       // another view: the nested rows go, the state is remembered
     void TreeEnter(BOOL canRefresh);        // Tree chosen on a disk listing
 

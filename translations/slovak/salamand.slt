@@ -3337,6 +3337,8 @@ SLGINCOMPLETE,""
 13695,1,"Názov adresára (v %s):"
 
 [STRINGTABLE 133]
+13696,1,"Režim Stromový tu nie je podporovaný. Je k dispozícii pre zložky na disku."
+13697,1,"Režim Stromový tu nie je podporovaný, panel je v režime Podrobný."
 13700,1,"Aktuálne priradené: %s"
 13701,1,"Táto klávesová skratka patrí Tandem Commanderu. Zvoľte prosím inú."
 13710,1,"Kopírovať %s"

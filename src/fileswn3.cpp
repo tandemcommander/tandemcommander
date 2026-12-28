@@ -403,7 +403,7 @@ BOOL CFilesWindow::ReadDirectory(HWND parent, BOOL isRefresh)
 
     TemporarilySimpleIcons = FALSE;
 
-    TreeSyncTemplate(); // feature 454 (D2): Tree on a disk, Detailed on an archive / plug-in FS
+    TreeSyncTemplate(isRefresh); // feature 454 (D2): Tree on a disk, Detailed on an archive / plug-in FS
     if (IsTreeActive())
         TreeRestoreState(); // the expansion of this root (kept on a refresh, remembered for another root)
     if (ColumnsTemplateIsForDisk != Is(ptDisk))
@@ -1764,10 +1764,13 @@ BOOL CFilesWindow::ReadDirectory(HWND parent, BOOL isRefresh)
                     char buff[1000];
                     DWORD varPlacements[100];
                     int varPlacementsCount = 100;
-                    if (PluginData.NotEmpty() &&
-                        PluginData.GetInfoLineContent(MainWindow->LeftPanel == this ? PANEL_LEFT : PANEL_RIGHT,
-                                                      NULL, FALSE, 0, 0, TRUE, CQuadWord(0, 0), buff,
-                                                      varPlacements, varPlacementsCount))
+                    const char* goneNote = TreeGoneNoteText(FALSE); // feature 565
+                    if (goneNote != NULL)
+                        StatusLine->SetText(goneNote);
+                    else if (PluginData.NotEmpty() &&
+                             PluginData.GetInfoLineContent(MainWindow->LeftPanel == this ? PANEL_LEFT : PANEL_RIGHT,
+                                                           NULL, FALSE, 0, 0, TRUE, CQuadWord(0, 0), buff,
+                                                           varPlacements, varPlacementsCount))
                     {
                         if (StatusLine->SetText(buff))
                             StatusLine->SetSubTexts(varPlacements, varPlacementsCount);

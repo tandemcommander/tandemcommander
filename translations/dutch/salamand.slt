@@ -3337,6 +3337,8 @@ SLGINCOMPLETE,""
 13695,1,"Mapnaam (in %s):"
 
 [STRINGTABLE 133]
+13696,1,"De boomstructuurweergave wordt hier niet ondersteund. Deze is beschikbaar voor mappen op een schijf."
+13697,1,"De boomstructuurweergave wordt hier niet ondersteund, de gedetailleerde weergave wordt getoond."
 13700,1,"Momenteel toegewezen aan: %s"
 13701,1,"Deze sneltoets behoort tot Tandem Commander. Kies a.u.b. een andere."
 13710,1,"Kopieer %s"

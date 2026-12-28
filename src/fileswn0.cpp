@@ -2145,9 +2145,8 @@ BOOL CFilesWindow::OnSysKeyDown(UINT uMsg, WPARAM wParam, LPARAM lParam, LRESULT
                 index = 9;
             else
                 index--;
-            if (IsViewTemplateValid(index))
-                SelectViewTemplate(index, TRUE, FALSE);
-            SkipSysCharacter = TRUE; // we prevent beeping
+            SkipSysCharacter = TRUE; // we prevent beeping (before the message box, whose loop gets the character)
+            ChooseViewTemplate(index);
             return TRUE;
         }
     }

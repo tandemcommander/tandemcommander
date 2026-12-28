@@ -3337,6 +3337,8 @@ SLGINCOMPLETE,""
 13695,1,"Mappa neve (itt: %s):"
 
 [STRINGTABLE 133]
+13696,1,"A Fa nézet itt nem támogatott. Lemezen lévő mappákhoz érhető el."
+13697,1,"A Fa nézet itt nem támogatott, a Részletes nézet látható."
 13700,1,"Jelenleg hozzárendelve: %s"
 13701,1,"A billentyűparancs a Tandem Commanderhez tartozik. Válasszon egy másikat."
 13710,1,"%s másolása"

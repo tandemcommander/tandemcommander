@@ -3509,24 +3509,21 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
         if (LOWORD(wParam) >= CM_ACTIVEMODE_1 && LOWORD(wParam) <= CM_ACTIVEMODE_10)
         {
             int index = LOWORD(wParam) - CM_ACTIVEMODE_1;
-            if (activePanel->IsViewTemplateValid(index))
-                activePanel->SelectViewTemplate(index, TRUE, FALSE);
+            activePanel->ChooseViewTemplate(index);
             return 0;
         }
 
         if (LOWORD(wParam) >= CM_LEFTMODE_1 && LOWORD(wParam) <= CM_LEFTMODE_10)
         {
             int index = LOWORD(wParam) - CM_LEFTMODE_1;
-            if (LeftPanel->IsViewTemplateValid(index))
-                LeftPanel->SelectViewTemplate(index, TRUE, FALSE);
+            LeftPanel->ChooseViewTemplate(index);
             return 0;
         }
 
         if (LOWORD(wParam) >= CM_RIGHTMODE_1 && LOWORD(wParam) <= CM_RIGHTMODE_10)
         {
             int index = LOWORD(wParam) - CM_RIGHTMODE_1;
-            if (RightPanel->IsViewTemplateValid(index))
-                RightPanel->SelectViewTemplate(index, TRUE, FALSE);
+            RightPanel->ChooseViewTemplate(index);
             return 0;
         }
 

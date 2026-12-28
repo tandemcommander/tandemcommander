@@ -1156,6 +1156,7 @@ CFilesWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         int count = GetSelCount();
         if (count != 0)
         {
+            TreeGoneNote = tgnNone; // feature 565
             CQuadWord selectedSize(0, 0);
             BOOL displaySize = (ValidFileData & (VALID_DATA_SIZE | VALID_DATA_PL_SIZE)) != 0;
             int totalCount = Dirs->Count + Files->Count;
@@ -1234,6 +1235,9 @@ CFilesWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             int index = GetCaretIndex();
             ItemFocused(index); // pri odznaceni
         }
+        // feature 565: posted by the listing, so the change of the path is over; from now on a move ends the note
+        if (TreeGoneNote == tgnNew && TreeListingDepth == 0 && Dirs->Count + Files->Count > 0)
+            TreeGoneNote = tgnShown;
         QFStatusFallback();       // feature 244
         IdleRefreshStates = TRUE; // pri pristim Idle vynutime kontrolu stavovych promennych
         return 0;

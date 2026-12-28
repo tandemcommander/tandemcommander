@@ -3337,6 +3337,8 @@ SLGINCOMPLETE,""
 13695,1,"Verzeichnisname (in %s):"
 
 [STRINGTABLE 133]
+13696,1,"Die Baumansicht wird hier nicht unterstützt. Sie ist für Ordner auf einem Datenträger verfügbar."
+13697,1,"Die Baumansicht wird hier nicht unterstützt, es wird die detaillierte Ansicht angezeigt."
 13700,1,"Aktuell zugewiesen zu: %s"
 13701,1,"Diese Tastenkombination ist von Tandem Commander belegt. Bitte wählen Sie eine andere."
 13710,1,"%s kopieren"

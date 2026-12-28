@@ -963,6 +963,8 @@ STRINGTABLE
  IDS_TREE_NEWFILE_IN, "New file name (in %s):"
  IDS_TREE_MOREFOLDERS, "This command works on the items of one folder. Select items of one folder only."
  IDS_TREE_SETROOT, "Set &as Tree Root\tCtrl+PgDn"
+ IDS_TREE_NOTSUPPORTED, "The Tree view is not supported here. It is available for folders on a disk."
+ IDS_TREE_NOTSUPPORTED_NOTE, "The Tree view is not supported here, the Detailed view is shown."
  IDS_ICONS_VIEW, "&Icons"
  IDS_BRIEF_VIEW, "&Brief"
  IDS_DETAILED_VIEW, "&Detailed"

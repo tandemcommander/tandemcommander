@@ -3337,6 +3337,8 @@ SLGINCOMPLETE,""
 13695,1,"Nombre del directorio (en %s):"
 
 [STRINGTABLE 133]
+13696,1,"La vista en árbol no se admite aquí. Está disponible para las carpetas de un disco."
+13697,1,"La vista en árbol no se admite aquí; se muestra la vista detallada."
 13700,1,"Actualmente asignada a: %s"
 13701,1,"Este atajo es de Tandem Commander. Por favor, elija otro."
 13710,1,"Copiar %s"

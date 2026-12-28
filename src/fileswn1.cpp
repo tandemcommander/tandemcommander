@@ -1777,6 +1777,7 @@ CFilesWindow::CFilesWindow(CMainWindow* parent)
     IconOvrRefreshTimerSet = FALSE;
 
     TreeWanted = FALSE; // feature 454
+    TreeGoneNote = tgnNone; // feature 565
     Tree = NULL;
     TreeRowToItem = NULL;
     TreeItemToRow = NULL;

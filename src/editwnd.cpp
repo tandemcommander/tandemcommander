@@ -852,9 +852,8 @@ CEditLine::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     index = 9;
                 else
                     index--;
-                if (MainWindow->GetActivePanel()->IsViewTemplateValid(index))
-                    MainWindow->GetActivePanel()->SelectViewTemplate(index, TRUE, FALSE);
-                SkipNextSysCharacter = TRUE; // prevent a beep
+                SkipNextSysCharacter = TRUE; // prevent a beep (before the message box, whose loop gets the character)
+                MainWindow->GetActivePanel()->ChooseViewTemplate(index);
                 return TRUE;
             }
         }

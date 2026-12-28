@@ -2316,6 +2316,9 @@
 #define IDS_TREE_NEWFILE_IN             13677
 #define IDS_TREE_MOREFOLDERS            13678
 #define IDS_TREE_SETROOT                13679
+// feature 565: Tree is chosen, or shown and left, where it is not supported
+#define IDS_TREE_NOTSUPPORTED           13696
+#define IDS_TREE_NOTSUPPORTED_NOTE      13697
 
 #define IDS_HOTKEY_PLUGIN_CONFLICT      13700
 #define IDS_HOTKEY_SAL_CONFLICT         13701

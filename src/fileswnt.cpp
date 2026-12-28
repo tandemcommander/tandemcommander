@@ -3879,6 +3879,7 @@ void CFilesWindow::TreeLoadMemory(const char* text)
     st->Retry.clear();
     st->ExplicitLinks.clear();
     st->LeftRoot.clear(); // the root an archive was entered from belongs to the tab that entered it
+    TreeGoneNote = tgnNone; // feature 565: so does the note
 }
 
 void CFilesWindow::TreeClearMemory()
@@ -3908,10 +3909,13 @@ void CFilesWindow::SnoopTreeWatch()
 }
 
 // D2: Tree is a view of a disk - an archive or a plug-in FS shows Detailed while Tree stays chosen
-void CFilesWindow::TreeSyncTemplate()
+void CFilesWindow::TreeSyncTemplate(BOOL isRefresh)
 {
     if (Parent == NULL || ViewTemplate == NULL || ListBox == NULL)
         return;
+    // feature 565: another place (a second listing of the same change - the first one failed - is none)
+    if (Is(ptDisk) || !isRefresh && TreeGoneNote == tgnShown)
+        TreeGoneNote = tgnNone;
     CViewTemplate* treeTemplate = &Parent->ViewTemplates.Items[0];
     CViewTemplate* detailed = &Parent->ViewTemplates.Items[2];
     if (!Is(ptDisk) && ViewTemplate == treeTemplate)
@@ -3920,6 +3924,9 @@ void CFilesWindow::TreeSyncTemplate()
             Tree->LeftRoot = Tree->CurrentRoot; // leaving the archive below it returns there (FR-023)
         TreeLeave();
         TreeWanted = TRUE;
+        // feature 565: told in the information line, but not at the start and on a change of tabs
+        if (MainWindow != NULL && (MainWindow->CanClose || MainWindow->CanCloseButInEndSuspendMode) && !Tabs.SwitchInProgress)
+            TreeGoneNote = tgnNew;
         ViewTemplate = detailed;
         ListBox->SetMode(vmDetailed, HeaderLineVisible);
         BuildColumnsTemplate();
@@ -4047,7 +4054,16 @@ void CFilesWindow::TreeEnter(BOOL canRefresh)
     }
 }
 
-// the focused row's folder changed: the strong guide moves (FR-007)
+const char* CFilesWindow::TreeGoneNoteText(BOOL moved)
+{
+    if (TreeGoneNote == tgnShown && (moved || QuickSearchMode) || !TreeWanted || Is(ptDisk))
+        TreeGoneNote = tgnNone;
+    if (TreeGoneNote == tgnNone)
+        return NULL;
+    // a plug-in may have chosen another view than Detailed for its file system
+    return LoadStrU8(ViewTemplate == &Parent->ViewTemplates.Items[2] ? IDS_TREE_NOTSUPPORTED_NOTE : IDS_TREE_NOTSUPPORTED);
+}
+
 // the information line's text for a folder row that is not expanded for a reason (FR-016: the
 // reason on demand - when the row is focused); FALSE = an ordinary row
 BOOL CFilesWindow::TreeRowNoteText(int item, char* buf, int bufSize)
@@ -4077,6 +4093,7 @@ BOOL CFilesWindow::TreeRowNoteText(int item, char* buf, int bufSize)
     return TRUE;
 }
 
+// the focused row's folder changed: the strong guide moves (FR-007)
 void CFilesWindow::TreeFocusChanged()
 {
     if (!IsTreeActive() || !Configuration.TreeIndentGuides || ListBox == NULL)

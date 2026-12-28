@@ -767,6 +767,7 @@ void CFilesWindow::ChangeSortType(CSortType newType, BOOL reverse, BOOL force)
         EndQuickSearch(); // (only without memory)
     }
     //---  using the acquired data for the final listbox setup
+    LastFocus = INT_MAX;              // feature 565: the same item at another index, not a move of the focus
     SetCaretIndex(focusIndex, FALSE); // focus
     IdleRefreshStates = TRUE;         // force state-variables check on next Idle
     ListBox->PaintHeaderLine();
@@ -1178,6 +1179,16 @@ BOOL CFilesWindow::IsViewTemplateValid(int templateIndex)
     return TRUE;
 }
 
+void CFilesWindow::ChooseViewTemplate(int templateIndex)
+{
+    CALL_STACK_MESSAGE2("CFilesWindow::ChooseViewTemplate(%d)", templateIndex);
+    if (!IsViewTemplateValid(templateIndex))
+        return;
+    SelectViewTemplate(templateIndex, TRUE, FALSE);
+    if (templateIndex == 0 && !Is(ptDisk))
+        SalMessageBox(HWindow, LoadStrU8(IDS_TREE_NOTSUPPORTED), LoadStrU8(IDS_INFOTITLE), MB_OK | MB_ICONINFORMATION);
+}
+
 BOOL CFilesWindow::SelectViewTemplate(int templateIndex, BOOL canRefreshPath,
                                       BOOL calledFromPluginBeforeListing, DWORD columnValidMask,
                                       BOOL preserveTopIndex, BOOL salamanderIsStarting)
@@ -1336,6 +1347,7 @@ void CFilesWindow::ItemFocused(int index)
     if (GetSelCount() == 0 && index != LastFocus && index >= 0 &&
         index < Dirs->Count + Files->Count)
     {
+        BOOL moved = LastFocus != INT_MAX; // feature 565: INT_MAX = a new listing
         LastFocus = index;
         CFileData* f = (index < Dirs->Count) ? &Dirs->At(index) : &Files->At(index - Dirs->Count);
 
@@ -1391,7 +1403,10 @@ void CFilesWindow::ItemFocused(int index)
             }
         }
         char treeNote[1000];
-        if (TreeRowNoteText(index, treeNote, (int)sizeof(treeNote))) // feature 454: why it is not expanded
+        const char* goneNote = TreeGoneNoteText(moved); // feature 565
+        if (goneNote != NULL)
+            StatusLine->SetText(goneNote);
+        else if (TreeRowNoteText(index, treeNote, (int)sizeof(treeNote))) // feature 454: why it is not expanded
             StatusLine->SetText(treeNote);
         else if (done)
         {
