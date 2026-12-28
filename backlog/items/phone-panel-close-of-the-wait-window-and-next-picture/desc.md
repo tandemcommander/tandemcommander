@@ -1,16 +1,16 @@
 ---
 title: Phone panel: Close does not stop a reading, the viewer has no next picture
 type: bug
-status: open
+status: in-progress
 severity: 6
 area: other-plugins
 source: manual
 who: both
 created: 2026-12-28
 updated: 2026-12-28
-verified: -
+verified: 2026-12-28 f095282a2
 effort: L
-feature: -
+feature: 563
 related: []
 depends-on: []
 reason: -
@@ -51,3 +51,5 @@ Measured by the maintainer on a real phone, 2026-12-28, version 0.7.0 (x64) with
 - 2026-12-28 — created (source manual)
 - 2026-12-28 — added to Notes
 - 2026-12-28 — moved to Next position 1
+- 2026-12-28 — verified at f095282a2: both reproduced by a probe at f095282a2 on the simulated device: one press of Close with the activation Windows sends is lost in 4 of 5 rows; Space and Backspace stay on the same picture
+- 2026-12-28 — run started, feature 563

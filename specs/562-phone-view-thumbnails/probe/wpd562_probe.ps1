@@ -28,7 +28,7 @@
     Exit code = number of FAIL rows.
 #>
 [CmdletBinding()]
-param([Parameter(Mandatory = $true)][string]$Exe, [string]$Label, [string[]]$Only, [int]$Files = 3000, [int]$Limit = 600, [string]$Pictures, [switch]$Portable)
+param([Parameter(Mandatory = $true)][string]$Exe, [string]$Label, [string[]]$Only, [int]$Files = 3000, [int]$Limit = 600, [string]$Pictures, [switch]$Portable, [string]$RowsFile)
 $ErrorActionPreference = 'Stop'
 $Exe = (Resolve-Path -LiteralPath $Exe).Path
 if ($Only) { $Only = @($Only | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ }) }
@@ -279,7 +279,7 @@ try {
     Set-Line $sf $ck 'Reload Environment Variables' '"Reload Environment Variables"=dword:00000000' # else a change elsewhere gives the copy the real %TEMP%
 
     $script:Base = [IO.File]::ReadAllBytes($sf)
-    . (Join-Path $PSScriptRoot 'rows562.ps1')
+    if (-not $RowsFile) { $RowsFile = Join-Path $PSScriptRoot 'rows562.ps1' }; . $RowsFile # (563 brings rows of its own)
 }
 catch { Row 'PROBE' 'ERROR' 'FAIL' ($_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }
 finally {
