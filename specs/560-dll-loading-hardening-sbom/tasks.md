@@ -30,7 +30,7 @@
 - [ ] T011 [US2] `fcremote.exe` with the static runtime, `/GS`, CFG: `src/plugins/filecomp/vcxproj/fcremote/`, `src/plugins/filecomp/fcremote/`
 - [ ] T012 [US2] `tools/check_binary_hardening.py` + `tools/test_check_binary_hardening.py`, called by `build.cmd` for Release
 - [ ] T013 [US2] Release build (normal and portable) in a folder of its own; planting probe after; shadow stacks on in the running program; crash report still written
-- [ ] T014 [US1] `probe/helpers560_probe.py`: helper library or program of each plug-in (7-Zip, PictView, File Comparator, Git Client, FTP with a library in `utils`, viewers, Google Drive database); start without an installed runtime, from a folder outside the code page, from a substituted drive
+- [ ] T014 [US1] `probe/helpers560_probe.py`: helper library or program of each plug-in (7-Zip, PictView, File Comparator, Git Client, FTP with a library in `utils`, viewers, Google Drive database); start without an installed runtime, from a folder outside the code page, from a substituted drive; a started program still finds a library in its current folder (FR-005)
 - [ ] T015 [US2] Speed of unpack and checksum before / after
 
 ## Phase 5: US3 - the parts of a release are known (P2)
@@ -52,7 +52,7 @@
 
 ## Phase 7: Polish
 
-- [ ] T023 `architecture/04-dependencies.md`, `13-enterprise-readiness.md`, `06-plugin-system` note for plug-in authors, `CHANGELOG.md`, `specs/FEATURE-HISTORY.md`
+- [ ] T023 `architecture/04-dependencies.md`, `13-enterprise-readiness.md`, `06-plugin-architecture.md` (note for plug-in authors), `CHANGELOG.md`, `specs/FEATURE-HISTORY.md`
 - [ ] T024 All checks of the run (encoding guard, build, saltests, probes), independent review
 
 Parallel: T007 with T005/T006; T018 with T017. MVP: US1.
