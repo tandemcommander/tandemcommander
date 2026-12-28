@@ -1,0 +1,36 @@
+dos561_probe (feature 561) 
+Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
+
+CONV-ufull RUN    PASS        -xf "$(ArchiveFullName)"
+CONV-ufile RUN    PASS        -xf "$(ArchiveFileName)"
+CONV-utarget RUN    PASS        -xf "$(ArchiveFullName)" -C "$(TargetPath)"
+CONV-ulist RUN    PASS        -xf "$(ArchiveFullName)" -T "$(ListFullName)"
+CONV-uquoted RUN    PASS        -xf "$(ArchiveFullName)" -C "$(TargetPath)"
+CONV-ukeep RUN    PASS        -xf "$(ArchiveFullName)"  -C "$(TargetPath)"
+CONV-pseven RUN    PASS        a -tzip -bd -y -x!x.. "$(ArchiveFullName)" @"$(ListFullName)" / a -tzip -sdel "$(ArchiveFullName)" @"$(ListFullName)"
+CONV-pkeep RUN    PASS        a -tzip "$(ArchiveFullName)" @"$(ListFullName)" / a -tzip -sdel "$(ArchiveFullName)" @"$(ListFullName)"
+UNP-full   RUN    PASS        files [doc561.txt,sub\in.txt,two.txt]; windows: no window
+UNP-file   RUN    PASS        files [doc561.txt,sub\in.txt,two.txt]; windows: no window
+UNP-target RUN    PASS        files [doc561.txt,sub\in.txt,two.txt]; windows: no window
+UNP-list   RUN    PASS        files [doc561.txt,sub\in.txt,two.txt]; windows: no window
+UNP-quoted RUN    PASS        files [doc561.txt,sub\in.txt,two.txt]; windows: no window
+UNP-keep   RUN    PASS        files [doc561.txt,sub\in.txt,two.txt]; windows: no window
+WSL-full   RUN    PASS        files [doc561.txt,sub\in.txt,two.txt]; windows: no window
+WSL-target RUN    PASS        files [doc561.txt,sub\in.txt,two.txt]; windows: no window
+PACK-seven RUN    PASS        in the archive [Path = a long file 561.txt]; other files in the target []; windows: no window
+UM         RUN    PASS        [C:\Users\pavel\AppData\Local\Temp\tc561\ALONGF~1\ALONGN~1.CWD][\Users\pavel\AppData\Local\Temp\tc561\ALONGF~1\][ALONGN~1.CWD][ALONGN~1][CWD][C:\Users\pavel\AppData\Local\Temp\tc561\ALONGF~1\][C:\WINDOWS\][C:\WINDOWS\system32\]; windows: no window
+VIEW       RUN    PASS        [C:\Users\pavel\AppData\Local\Temp\tc561\ALONGF~1\ALONGN~1.CWD][\Users\pavel\AppData\Local\Temp\tc561\ALONGF~1\][ALONGN~1.CWD][ALONGN~1][CWD][C:\Users\pavel\AppData\Local\Temp\tc561\ALONGF~1\][C:\WINDOWS\][C:\WINDOWS\system32\]; windows: no window
+MENU-mfl   RUN    PASS        entries 14; DOS []; wrong lines 0
+MFL        RUN    PASS        \Users\pavel\AppData\Local\Temp\tc561\ALONGF~1\|ALONGN~1.CWD; windows: no window
+MENU-1-358 RUN    PASS        entries 28; DOS []; wrong lines 0
+MENU-2-358 RUN    PASS        entries 10; DOS []; wrong lines 0
+MENU-3-358 RUN    PASS        entries 10; DOS []; wrong lines 0
+MENU-4-358 RUN    PASS        entries 10; DOS []; wrong lines 0
+MENU-5-2306 RUN    PASS        entries 5; DOS []; wrong lines 0
+MENU-6-2322 RUN    PASS        entries 5; DOS []; wrong lines 0
+UMKEEP     RUN    PASS        the stored user menu command is not changed
+LIFE       END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+ONCE       RUN    PASS        the same after the 2nd start True, the 2nd end True; changed by the 1st run ["Preffered"=dword:00000003, "Preffered"=dword:00000008, "Preffered"=dword:00000001, "Preffered"=dword:00000000]; DOS variables left 0
+Registry: restored; identical=True; SHA-256 before 27B7AD2CD57F8533BFBADA4C05C0A73248F022B36211F2E23DF78417A44100F0 / after 27B7AD2CD57F8533BFBADA4C05C0A73248F022B36211F2E23DF78417A44100F0
+
+Rows: PASS 30, FAIL 0, NOT DRIVEN 0; 50 s; fixture removed: True; registry restored+identical: True

@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\regedt\regedt.atp"
 TEXTVERSION,"1.14 (x64)"
-VERSION,"1,1,4,200"
+VERSION,"1,1,4,201"
 
 [TRANSLATION]
 LANGID,1051
@@ -254,17 +254,8 @@ COMMENT,"Slovenská verzia"
 1125,1,"Úplná cesta"
 1126,1,"Windows adresár"
 1127,1,"Systémový adresár"
-1128,1,"DOS úplný názov"
-1129,1,"DOS jednotka"
-1130,1,"DOS cesta"
-1131,1,"DOS názov"
-1132,1,"DOS časť názov"
-1133,1,"DOS časť prípona"
-1134,1,"DOS úplná cesta"
-1135,1,"DOS Windows adresár"
 
 [STRINGTABLE 10]
-1136,1,"DOS systémový adresár"
 1137,1,"Premenná prostredia"
 1138,1,"Spustiteľné (*.exe, *.pif, *.com)\t*.exe;*.pif;*.com\tVšetky súbory (*.*)\t*.*\t\t"
 1139,1,"Nie je možné otvoriť dočasný súbor. "

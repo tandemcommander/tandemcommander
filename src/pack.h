@@ -10,9 +10,6 @@
 // Constants
 //
 
-// The system doesn't define the command line length for DOS applications, so
-// we have to do it ourselves
-#define DOS_MAX_PATH 80
 // feature 524: the buffer of an expanded command line - SAL_MAX_PATH_UTF8 bytes hold every command
 // line Windows takes (32,767 UTF-16 units); the line itself is checked by units (PackCmdLineFits).
 // It was MAX_PATH * 4 bytes, which refused an archive in a folder of 300 CJK letters.
@@ -888,6 +885,11 @@ void PackAutoconfig(HWND parent);
 // (removes what refers to the removed archivers; see packers.cpp)
 void PackMigrateArchiversTo106();
 
+// feature 561: converts the variables with short (8.3) names in the loaded commands of external
+// archivers (salarcdosvar.h); TRUE = a command changed, so the settings are to be saved
+BOOL PackConvertDosVariables();
+extern BOOL PackDosVariablesConverted; // TRUE = the settings read at the start held such a command
+
 // runs the external program cmdLine and interprets the return code according to errorTable
 BOOL PackExecute(HWND parent, char* cmdLine, const char* currentDir, TPackErrorTable* const errorTable,
                  class CArchiveMarkRun* mark = NULL);
@@ -899,7 +901,7 @@ const char* WINAPI PackEnumMask(HWND parent, int enumFiles, BOOL* isDir, CQuadWo
 // performs variable substitution in the command line string
 BOOL PackExpandCmdLine(const char* archiveName, const char* tgtDir, const char* lstName,
                        const char* extName, const char* varText, char* buffer,
-                       const int bufferLen, char* DOSTmpName);
+                       const int bufferLen);
 
 // performs variable substitution in the current directory string
 BOOL PackExpandInitDir(const char* archiveName, const char* srcDir, const char* tgtDir,

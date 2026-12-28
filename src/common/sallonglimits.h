@@ -72,9 +72,9 @@ inline int SalExternalArchiverUidOfCommand(const char* command)
     return 0;
 }
 
-// feature 554: TRUE when an unpack command names the folder to unpack into, $(TargetPath) or
-// $(TargetDOSPath) (letters in any case and "$$" = a dollar sign, as ExpandVarString reads them);
-// a command that does not unpacks into its working folder
+// feature 554: TRUE when an unpack command names the folder to unpack into, $(TargetPath)
+// (letters in any case and "$$" = a dollar sign, as ExpandVarString reads them); a command that
+// does not unpacks into its working folder
 inline BOOL SalUnpackCommandNamesTarget(const char* command)
 {
     for (const char* s = command; s != NULL && *s != 0; s++)
@@ -87,8 +87,7 @@ inline BOOL SalUnpackCommandNamesTarget(const char* command)
         if (*s != '(')
             continue;
         size_t len = strcspn(s + 1, "):"); // ':' starts a width
-        if (len == 10 && _strnicmp(s + 1, "TargetPath", len) == 0 ||
-            len == 13 && _strnicmp(s + 1, "TargetDOSPath", len) == 0)
+        if (len == 10 && _strnicmp(s + 1, "TargetPath", len) == 0)
             return TRUE;
     }
     return FALSE;

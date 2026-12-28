@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\regedt\regedt.atp"
 TEXTVERSION,"1.14 (x64)"
-VERSION,"1,1,4,200"
+VERSION,"1,1,4,201"
 
 [TRANSLATION]
 LANGID,1031
@@ -254,17 +254,8 @@ COMMENT,"Deutsche Version"
 1125,1,"Gesamter Pfad"
 1126,1,"Windows-Verzeichnis"
 1127,1,"Systemverzeichnis"
-1128,1,"Gesamter DOS-Name"
-1129,1,"DOS-Laufwerk"
-1130,1,"DOS-Pfad"
-1131,1,"DOS-Name"
-1132,1,"DOS-Namensteil"
-1133,1,"DOS-Erweiterungsteil"
-1134,1,"Gesamter DOS-Pfad"
-1135,1,"DOS-Windows-Verzeichnis"
 
 [STRINGTABLE 10]
-1136,1,"DOS-Systemverzeichnis"
 1137,1,"Umgebungsvariable"
 1138,1,"Ausführbare (*.exe, *.pif, *.com)\t*.exe;*.pif;*.com\tAlle Dateien (*.*)\t*.*\t\t"
 1139,1,"Kann die temporäre Datei nicht öffnen. "

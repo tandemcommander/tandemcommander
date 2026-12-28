@@ -39,10 +39,6 @@ static void TestPackList526()
     CHECK(SalPackListText(cn.c_str(), 936, out, 8) == ERROR_SUCCESS && strlen(out) == 7);
     // text that is not UTF-8 goes to the Windows code page as it is
     CHECK(SalPackListText("\xE9t.txt", CP_ACP, out, sizeof(out)) == ERROR_SUCCESS && strcmp(out, "\xE9t.txt") == 0);
-    // the source folder only gives a length: never refused
-    CHECK(SalPackListFolderLen("C:\\abc", 852) == 6);
-    CHECK(SalPackListFolderLen(cn.c_str(), 852) == 5);
-    CHECK(SalPackListFolderLen(cn.c_str(), 936) == 7);
 }
 
 static void TestStreamNames526()

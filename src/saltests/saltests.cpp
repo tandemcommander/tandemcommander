@@ -3755,7 +3755,7 @@ static void TestArchiverMigration084()
     CHECK(!SalArcMigUsesRemovedVariable("$(Rar32bitExecutable)"));
     CHECK(!SalArcMigUsesRemovedVariable("$(SevenZipExecutable)"));
     CHECK(!SalArcMigUsesRemovedVariable("C:\\Tools\\arj32.exe"));                        // own path: kept
-    CHECK(!SalArcMigUsesRemovedVariable("a $(ArchiveDOSFullName) !$(ListDOSFullName)")); // DOS variables still expand
+    CHECK(!SalArcMigUsesRemovedVariable("a $(ArchiveDOSFullName) !$(ListDOSFullName)")); // feature 561 converts them later
     CHECK(!SalArcMigUsesRemovedVariable("$(Arj32bitExecutableX)"));
     CHECK(!SalArcMigUsesRemovedVariable("$(Arj32bitExecutable"));
     CHECK(!SalArcMigUsesRemovedVariable(""));
@@ -34995,6 +34995,7 @@ static void TestDarkControls512()
 #include "clean559_tests.inc"      // feature 559: what a cancelled unpack leaves goes, what others put there stays
 #include "reopen559_tests.inc"     // feature 559: a file opened again after Retry
 #include "answer559_tests.inc"     // feature 559: calls that can be given up
+#include "dosvar561_tests.inc"     // feature 561: archiver commands without short names
 #include "dll560_tests.inc"        // feature 560: a library only from a known folder
 
 // feature 535: the tests build their folders below the temporary folder and compare paths with the ones
@@ -35319,7 +35320,7 @@ static void TestZoneMark554()
     CHECK(!SalZonePolicyDropsMark(false, 1, false, 1)); // read as "not there"
 
     CHECK(SalUnpackCommandNamesTarget("7z x \"$(ArchiveFullName)\" -o\"$(TargetPath)\""));
-    CHECK(SalUnpackCommandNamesTarget("$(targetpath)") && SalUnpackCommandNamesTarget("x $(TARGETDOSPATH)"));
+    CHECK(SalUnpackCommandNamesTarget("$(targetpath)") && SalUnpackCommandNamesTarget("x $(TargetPath:9)"));
     CHECK(SalUnpackCommandNamesTarget("$$$(TargetPath)") && !SalUnpackCommandNamesTarget("$$(TargetPath)"));
     CHECK(!SalUnpackCommandNamesTarget("tar -xf \"$(ArchiveFullName)\"") && !SalUnpackCommandNamesTarget("$(TargetPat"));
     CHECK(!SalUnpackCommandNamesTarget("$(TargetPathX) $(ArchivePath) $") && !SalUnpackCommandNamesTarget("") && !SalUnpackCommandNamesTarget(NULL));
@@ -35922,6 +35923,7 @@ int main(int argc, char** argv)
     TestReopen559();
     TestAnswer559();
     TestDll560();
+    TestDosVar561();
     TestZoneRemoveRace558();
     TestZoneRemove558();
 

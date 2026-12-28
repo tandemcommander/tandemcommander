@@ -93,7 +93,6 @@
 "DIALOG:177:700": "human",
 "DIALOG:177:701": "human",
 "STRINGTABLE:0:176": "human",
-"STRINGTABLE:10:1136": "human",
 "STRINGTABLE:10:1137": "human",
 "STRINGTABLE:10:1138": "human",
 "STRINGTABLE:10:1139": "human",
@@ -235,13 +234,5 @@
 "STRINGTABLE:9:1124": "human",
 "STRINGTABLE:9:1125": "human",
 "STRINGTABLE:9:1126": "human",
-"STRINGTABLE:9:1127": "human",
-"STRINGTABLE:9:1128": "human",
-"STRINGTABLE:9:1129": "human",
-"STRINGTABLE:9:1130": "human",
-"STRINGTABLE:9:1131": "machine",
-"STRINGTABLE:9:1132": "human",
-"STRINGTABLE:9:1133": "human",
-"STRINGTABLE:9:1134": "human",
-"STRINGTABLE:9:1135": "human"
+"STRINGTABLE:9:1127": "human"
 }

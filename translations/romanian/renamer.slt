@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\renamer\renamer.atp"
 TEXTVERSION,"1.13 (x64)"
-VERSION,"1,1,3,200"
+VERSION,"1,1,3,201"
 
 [TRANSLATION]
 LANGID,1048
@@ -437,17 +437,8 @@ COMMENT,"Versiunea romana"
 1269,1,"Cale Întreagă"
 1270,1,"Director Windows"
 1271,1,"Director Sistem"
-1272,1,"Nume Întreg DOS"
-1273,1,"Drive DOS"
-1274,1,"Cale DOS"
-1275,1,"Nume DOS"
-1276,1,"Parte Nume DOS"
-1277,1,"Parte Extensie DOS"
-1278,1,"Cale Întreagă DOS"
-1279,1,"Directorul Windows în DOS"
 
 [STRINGTABLE 19]
-1280,1,"Directorul Sistem în DOS"
 1281,1,"Variabilă de Mediu"
 1283,1,"Configurația este deja deschisă."
 1284,1,"Răsfoiește..."

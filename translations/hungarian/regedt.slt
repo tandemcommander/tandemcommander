@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\regedt\regedt.atp"
 TEXTVERSION,"1.14 (x64)"
-VERSION,"1,1,4,200"
+VERSION,"1,1,4,201"
 
 [TRANSLATION]
 LANGID,1038
@@ -254,17 +254,8 @@ COMMENT,"Magyar változat"
 1125,1,"Teljes elérési út"
 1126,1,"Windows mappa"
 1127,1,"System mappa"
-1128,1,"DOS teljes név"
-1129,1,"DOS meghajtó"
-1130,1,"DOS elérési út"
-1131,1,"DOS név"
-1132,1,"DOS név része"
-1133,1,"DOS kiterjesztés rész"
-1134,1,"DOS teljes elérési út"
-1135,1,"DOS Windows mappa"
 
 [STRINGTABLE 10]
-1136,1,"DOS rendszer mappa"
 1137,1,"Környezeti változó"
 1138,1,"Programok (*.exe, *.pif, *.com)\t*.exe;*.pif;*.com\tMinden fájl (*.*)\t*.*\t\t"
 1139,1,"Nem lehet az ideiglenes fájlt megnyitni. "

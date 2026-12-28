@@ -330,18 +330,10 @@ BOOL PackList(CFilesWindow* panel, const char* archiveFileName, CSalamanderDirec
     if (cmdLine.Get() == NULL)
         return FALSE;
     if (!PackExpandCmdLine(archiveFileName, NULL, NULL, NULL, browseTable->ListCommand,
-                           cmdLine, cmdLine.Size(), NULL))
+                           cmdLine, cmdLine.Size()))
         return (*PackErrorHandlerPtr)(NULL, IDS_PACKERR_CMDLNERR);
     if (!PackCmdLineFits(NULL, cmdLine))
         return FALSE;
-
-    // check whether the command line is too long
-    if (!browseTable->SupportLongNames && strlen(cmdLine) >= 128)
-    {
-        // feature 186: the whole command line (the handler composes on the heap) - lstrcpyn into
-        // char[1000] could cut it inside a letter
-        return (*PackErrorHandlerPtr)(NULL, IDS_PACKERR_CMDLNLEN, cmdLine.Get());
-    }
 
     CPackOutput output;
     DWORD exitCode;
@@ -440,7 +432,8 @@ BOOL PackUncompress(HWND parent, CFilesWindow* panel, const char* archiveFileNam
 //        errorTable is a pointer to the return codes table or NULL if none exists
 //        initDir is the directory in which the archiver should run
 //        panel is a pointer to the Salamander file panel
-//        supportLongNames indicates whether the archiver supports long names
+//        supportLongNames indicates whether the archiver supports long names (feature 561: no longer used -
+//          it was the limit of 128 characters for the command line of a DOS program)
 //        archiveFileName is the name of the archive we unpack
 //        targetDir is the path where files are extracted
 //        archiveRoot is the path in the archive from which we are extracting, or NULL
@@ -633,7 +626,7 @@ BOOL PackUniversalUncompress(HWND parent, const char* command, TPackErrorTable* 
     CSalMaxPathBuffer cmdLine;
     if (cmdLine.Get() == NULL ||
         !PackExpandCmdLine(archiveFileName, tmpDirNameBuf, tmpListNameBuf, NULL,
-                           command, cmdLine, cmdLine.Size(), NULL))
+                           command, cmdLine, cmdLine.Size()))
     {
         SalDeleteFile(tmpListNameBuf);
         SalRemoveDirectory(tmpDirNameBuf);
@@ -644,16 +637,6 @@ BOOL PackUniversalUncompress(HWND parent, const char* command, TPackErrorTable* 
         SalDeleteFile(tmpListNameBuf);
         SalRemoveDirectory(tmpDirNameBuf);
         return FALSE;
-    }
-
-    // check if the command line is too long
-    if (!supportLongNames && strlen(cmdLine) >= 128)
-    {
-        SalDeleteFile(tmpListNameBuf);
-        SalRemoveDirectory(tmpDirNameBuf);
-        // feature 186: the command line itself - a strcpy of up to PACK_CMDLINE_MAXLEN (1,040) bytes
-        // into char[1000] overran the stack (the handler composes on the heap)
-        return (*PackErrorHandlerPtr)(parent, IDS_PACKERR_CMDLNLEN, cmdLine.Get());
     }
 
     // build the current directory (feature 524: on the heap, then the folder Windows starts a
@@ -1000,7 +983,7 @@ BOOL PackUnpackOneFile(CFilesWindow* panel, const char* archiveFileName,
     CSalMaxPathBuffer cmdLine;
     if (cmdLine.Get() == NULL ||
         !PackExpandCmdLine(archiveFileName, tmpDirNameBuf, NULL, nameInArchive,
-                           browseTable->ExtractCommand, cmdLine, cmdLine.Size(), NULL))
+                           browseTable->ExtractCommand, cmdLine, cmdLine.Size()))
     {
         RemoveTemporaryDir(tmpDirNameBuf);
         return (*PackErrorHandlerPtr)(NULL, IDS_PACKERR_CMDLNERR);
@@ -1009,14 +992,6 @@ BOOL PackUnpackOneFile(CFilesWindow* panel, const char* archiveFileName,
     {
         RemoveTemporaryDir(tmpDirNameBuf);
         return FALSE;
-    }
-
-    // check whether the command line is too long
-    if (!browseTable->SupportLongNames && strlen(cmdLine) >= 128)
-    {
-        RemoveTemporaryDir(tmpDirNameBuf);
-        // feature 186: the command line itself (a strcpy into char[1000] overran the stack)
-        return (*PackErrorHandlerPtr)(NULL, IDS_PACKERR_CMDLNLEN, cmdLine.Get());
     }
 
     // build the current directory (feature 524: on the heap, then the folder Windows starts a

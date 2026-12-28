@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\regedt\regedt.atp"
 TEXTVERSION,"1.14 (x64)"
-VERSION,"1,1,4,200"
+VERSION,"1,1,4,201"
 
 [TRANSLATION]
 LANGID,3082
@@ -254,17 +254,8 @@ COMMENT,"Versión en español"
 1125,1,"Ruta completa"
 1126,1,"Directorio Windows"
 1127,1,"Directorio System"
-1128,1,"Nombre completo DOS"
-1129,1,"Unidad DOS"
-1130,1,"Ruta DOS"
-1131,1,"Nombre DOS"
-1132,1,"Parte de nombre DOS"
-1133,1,"Parte de extensión DOS"
-1134,1,"Ruta completa DOS"
-1135,1,"Directorio Windows DOS"
 
 [STRINGTABLE 10]
-1136,1,"Directorio System DOS"
 1137,1,"Variable de entorno"
 1138,1,"Ejecutables (*.exe, *.pif, *.com)\t*.exe;*.pif;*.com\tTodos los ficheros (*.*)\t*.*\t\t"
 1139,1,"Imposible abrir el fichero temporal. "

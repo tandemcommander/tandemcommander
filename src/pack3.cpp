@@ -33,12 +33,6 @@ struct SPackExpData
     const char* LstName;
     const char* ExtName;
     char* Buffer; // feature 524: SAL_MAX_PATH_UTF8 bytes (was MAX_PATH: the folder of a long archive)
-    // following variables exist because we cannot obtain the DOS name of a non-existent file
-    // we handle it by returning a substitute DOS name which will later (after creating the archive) be renamed to the desired long name
-    // once the archive is created
-    BOOL ArcNameFilePossible; // TRUE until the substitute DOS name is used (we must use one name everywhere)
-    BOOL DOSTmpFilePossible;  // TRUE while ArcName can be replaced with the substitute DOS name
-    char* DOSTmpFile;         // substitute name for ArcName (non-NULL only if DOSTmpFilePossible is TRUE)
 };
 
 class CExecuteWindow : public CWindow
@@ -139,10 +133,6 @@ const char* PACK_SRC_PATH = "SourcePath";
 const char* PACK_TGT_PATH = "TargetPath";
 const char* PACK_LST_NAME = "ListFullName";
 const char* PACK_EXT_NAME = "ExtractFullName";
-const char* PACK_ARC_DOSFILE = "ArchiveDOSFileName";
-const char* PACK_ARC_DOSNAME = "ArchiveDOSFullName";
-const char* PACK_TGT_DOSPATH = "TargetDOSPath";
-const char* PACK_LST_DOSNAME = "ListDOSFullName";
 // feature 084: the list of files written in UTF-16LE with a BOM (research R7a);
 // a command that uses it decides the list-file encoding by itself
 const char* PACK_LST_UNINAME = "ListUnicodeFullName";
@@ -192,8 +182,8 @@ MENU_TEMPLATE_ITEM ArgsCustomPackers[] =
 */
 
 // Arguments
-// Custom packers/unpackers (feature 084: the DOS (8.3) variables are no longer
-// offered here, but they still expand in commands that use them - FR-008)
+// Custom packers/unpackers (feature 561: the variables with DOS (8.3) names are gone, stored
+// commands with them were converted when the settings were read - salarcdosvar.h)
 CExecuteItem ArgsCustomPackers[] =
     {
         {PACK_ARC_NAME, IDS_PACK_ARC_NAME, EIF_VARIABLE},
@@ -909,27 +899,12 @@ const char* WINAPI PackExpArcPath(HWND msgParent, void* param)
 const char* WINAPI PackExpArcName(HWND msgParent, void* param)
 {
     SPackExpData* data = (SPackExpData*)param;
-    if (!data->ArcNameFilePossible)
-    {
-        TRACE_E("It is not possible to combine DOS and long archive file name (ArchiveFileName and ArchiveFullName) in PackExpArcName().");
-        return NULL;
-    }
-    data->DOSTmpFilePossible = FALSE; // from now on only ArcName
-
     return data->ArcName;
 }
 
 const char* WINAPI PackExpArcFile(HWND msgParent, void* param)
 {
     SPackExpData* data = (SPackExpData*)param;
-
-    if (!data->ArcNameFilePossible)
-    {
-        TRACE_E("It is not possible to combine DOS and long archive file name (ArchiveFileName and ArchiveFullName) in PackExpArcFile().");
-        return NULL;
-    }
-    data->DOSTmpFilePossible = FALSE; // from now on only ArcName
-
     const char* s = strrchr(data->ArcName, '\\');
     if (s == NULL)
     {
@@ -937,156 +912,6 @@ const char* WINAPI PackExpArcFile(HWND msgParent, void* param)
         return NULL;
     }
     strcpy(data->Buffer, s + 1);
-    return data->Buffer;
-}
-
-const char* WINAPI PackExpArcDosName(HWND msgParent, void* param)
-{
-    CSalMaxPathBuffer buff2;
-    if (buff2 == NULL)
-    {
-        TRACE_E(LOW_MEMORY);
-        return NULL;
-    }
-    SPackExpData* data = (SPackExpData*)param;
-
-    if (data->ArcNameFilePossible)
-    {
-        if (!SalGetShortPathName(data->ArcName, buff2, buff2.Size()))
-        {
-            if (!data->DOSTmpFilePossible)
-            {
-                TRACE_E("Error (1) in SalGetShortPathName() in PackExpArcDosName().");
-                return NULL;
-            }
-            data->ArcNameFilePossible = FALSE; // from now on only DOSTmpName
-        }
-        else
-            data->DOSTmpFilePossible = FALSE; // from now on only ArcName
-    }
-    else
-    {
-        if (!data->DOSTmpFilePossible)
-        {
-            TRACE_E("Unable to return DOS nor long archive file name.");
-            return NULL;
-        }
-    }
-
-    if (data->DOSTmpFilePossible) // use a substitute name
-    {
-        if (data->DOSTmpFile[0] == 0) // it needs to be generated
-        {
-            // feature 525: any length - the short form of the substitute name is read from the disk
-            // (its folder may be long and have a short form); 50 = the substitute name in the root
-            CSalHeapArray<char, SAL_MAX_PATH_UTF8 + 50> path;
-            if (path == NULL || strlen(data->ArcName) >= SAL_MAX_PATH_UTF8)
-            {
-                TRACE_E("Low memory or a too long archive name in PackExpArcDosName().");
-                return NULL;
-            }
-            strcpy(path, data->ArcName);
-            if (CutDirectory(path))
-            {
-                char* s = path + strlen(path);
-                if (s > path && *(s - 1) != '\\')
-                    *s++ = '\\';
-                strcpy(s, "PACK");
-                s += 4;
-                DWORD randNum = (GetTickCount() & 0xFFF);
-                while (1)
-                {
-                    sprintf(s, "%X.*", randNum);
-                    WIN32_FIND_DATAW findDataW; // feature 069 (F-P1-06)
-                    // feature 069 (F-P1-06): 'path' comes from SalGetTempFileName (UTF-8)
-                    HANDLE find = SalFindFirstFile(path, &findDataW); // registers with HANDLES itself
-                    if (find != INVALID_HANDLE_VALUE)
-                        HANDLES(FindClose(find)); // this name already exists with some extension, searching again
-                    else
-                    {
-                        sprintf(s, "%X", randNum);
-                        s += strlen(s);
-                        const char* ext = data->ArcName + strlen(data->ArcName);
-                        //            while (--ext > data->ArcName && *ext != '\\' && *ext != '.');
-                        while (--ext >= data->ArcName && *ext != '\\' && *ext != '.')
-                            ;
-                        //            if (ext > data->ArcName && *ext == '.' && *(ext - 1) != '\\')  // copy the archive extension (used by multi-volume archivers: ARJ->A01,A02,...); ".cvspass" in Windows is an extension ...
-                        if (ext >= data->ArcName && *ext == '.') // copy the archive extension (used by multi-volume archivers: ARJ->A01,A02,...)
-                        {
-                            int count = 4; // copy '.' plus at most 3 allowed extension characters (of the 8.3 format)
-                            while (count-- && *ext < 128 && *ext != '[' && *ext != ']' &&
-                                   *ext != ';' && *ext != '=' && *ext != ',' && *ext != ' ')
-                            {
-                                *s++ = *ext++;
-                            }
-                            *s = 0;
-                        }
-                        break; // we can use this name (it does not exist with any extension yet)
-                    }
-                    randNum++;
-                }
-
-                // feature 069 (F-P1-06): 'path' comes from SalGetTempFileName
-                // feature 524: the substitute name ("PACKxxx.ext" beside the archive) can be longer
-                // than the archive's own name - DOSTmpFile holds SAL_MAX_PATH_UTF8 bytes (feature 525)
-                if (strlen(path) >= SAL_MAX_PATH_UTF8)
-                {
-                    TRACE_E("The substitute DOS name is too long in PackExpArcDosName().");
-                    return NULL;
-                }
-                HANDLE h = SalCreateFile(path, GENERIC_WRITE, 0, NULL, CREATE_NEW,
-                                         FILE_ATTRIBUTE_NORMAL, NULL);
-                if (h != INVALID_HANDLE_VALUE)
-                {
-                    HANDLES(CloseHandle(h));
-                    strcpy(data->DOSTmpFile, path);
-                    BOOL ok = SalGetShortPathName(data->DOSTmpFile, buff2, buff2.Size());
-                    SalDeleteFile(data->DOSTmpFile); // we no longer need the file (let the archiver create it)
-                    if (!ok)
-                    {
-                        TRACE_E("Error (2) in SalGetShortPathName() in PackExpArcDosName().");
-                        return NULL;
-                    }
-                    strcpy(data->DOSTmpFile, buff2); // we obtained a substitute name
-                }
-                else
-                {
-                    DWORD err = GetLastError();
-                    TRACE_E("Unable to create file with DOS-name in PackExpArcDosName(), error=" << err);
-                    return NULL;
-                }
-            }
-            else
-            {
-                TRACE_E("Unexpected situation in PackExpArcDosName().");
-                return NULL;
-            }
-        }
-        strcpy(buff2, data->DOSTmpFile);
-    }
-
-    strcpy(data->Buffer, buff2);
-    return data->Buffer;
-}
-
-const char* WINAPI PackExpArcDosFile(HWND msgParent, void* param)
-{
-    char* s = (char*)PackExpArcDosName(msgParent, param);
-    if (s == NULL)
-    {
-        TRACE_E("Previous TRACE_E belongs to PackExpArcDosFile().");
-        return NULL;
-    }
-
-    // feature 525: 's' is data->Buffer - the name is moved to its beginning in place
-    SPackExpData* data = (SPackExpData*)param;
-    s = strrchr(data->Buffer, '\\');
-    if (s == NULL)
-    {
-        TRACE_E("Unexpected value in PackExpArcDosFile().");
-        return NULL;
-    }
-    memmove(data->Buffer, s + 1, strlen(s + 1) + 1);
     return data->Buffer;
 }
 
@@ -1110,22 +935,6 @@ const char* WINAPI PackExpTgtPath(HWND msgParent, void* param)
     return ((SPackExpData*)param)->TgtDir;
 }
 
-const char* WINAPI PackExpTgtDosPath(HWND msgParent, void* param)
-{
-    SPackExpData* data = (SPackExpData*)param;
-    if (data->TgtDir == NULL)
-    {
-        TRACE_E("Unexpected call to PackExpTgtDosPath().");
-        return NULL;
-    }
-    if (!SalGetShortPathName(data->TgtDir, data->Buffer, SAL_MAX_PATH_UTF8))
-    {
-        TRACE_E("Error in SalGetShortPathName() in PackExpTgtDosPath().");
-        return NULL;
-    }
-    return data->Buffer;
-}
-
 const char* WINAPI PackExpLstName(HWND msgParent, void* param)
 {
     if (((SPackExpData*)param)->LstName == NULL)
@@ -1134,22 +943,6 @@ const char* WINAPI PackExpLstName(HWND msgParent, void* param)
         return NULL;
     }
     return ((SPackExpData*)param)->LstName;
-}
-
-const char* WINAPI PackExpLstDosName(HWND msgParent, void* param)
-{
-    SPackExpData* data = (SPackExpData*)param;
-    if (data->LstName == NULL)
-    {
-        TRACE_E("Unexpected call to PackExpLstDosName().");
-        return NULL;
-    }
-    if (!SalGetShortPathName(data->LstName, data->Buffer, SAL_MAX_PATH_UTF8))
-    {
-        TRACE_E("Error in SalGetShortPathName() in PackExpLstDosName().");
-        return NULL;
-    }
-    return data->Buffer;
 }
 
 const char* WINAPI PackExpExtName(HWND msgParent, void* param)
@@ -1231,13 +1024,9 @@ CSalamanderVarStrEntry PackCmdLineExpArray[] =
     {
         {PACK_ARC_PATH, PackExpArcPath},
         {PACK_ARC_FILE, PackExpArcFile},
-        {PACK_ARC_DOSFILE, PackExpArcDosFile},
         {PACK_ARC_NAME, PackExpArcName},
-        {PACK_ARC_DOSNAME, PackExpArcDosName},
         {PACK_TGT_PATH, PackExpTgtPath},
-        {PACK_TGT_DOSPATH, PackExpTgtDosPath},
         {PACK_LST_NAME, PackExpLstName},
-        {PACK_LST_DOSNAME, PackExpLstDosName},
         {PACK_LST_UNINAME, PackExpLstName}, // same file, only its encoding differs (feature 084)
         {PACK_EXT_NAME, PackExpExtName},
         {PACK_EXE_7ZIP, PackExp7ZipExeName},
@@ -1251,7 +1040,6 @@ CSalamanderVarStrEntry PackInitDirExpArray[] =
         {PACK_ARC_PATH, PackExpArcPath},
         {PACK_SRC_PATH, PackExpSrcPath},
         {PACK_TGT_PATH, PackExpTgtPath},
-        {PACK_TGT_DOSPATH, PackExpTgtDosPath},
         {NULL, NULL}};
 
 //
@@ -1269,7 +1057,7 @@ CSalamanderVarStrEntry PackInitDirExpArray[] =
 // ****************************************************************************
 // BOOL PackExpandCmdLine(const char *archiveName, const char *tgtDir, const char *lstName,
 //                        const char *extName, const char *exeName, const char *varText,
-//                        char *buffer, const int bufferLen, char *DOSTmpName)
+//                        char *buffer, const int bufferLen)
 //
 //   Expands variables in the command line
 //
@@ -1280,16 +1068,13 @@ CSalamanderVarStrEntry PackInitDirExpArray[] =
 //         extName is the name of the extracted file or NULL
 //         varText is the command line with variables
 //         bufferLen is the size of the buffer parameter
-//         DOSTmpName is NULL if a long name cannot be replaced by a substitute DOS name,
-//           otherwise it points to a buffer at least SAL_MAX_PATH_UTF8 long (feature 525)
 //   OUT:  buffer is the command line with variables expanded
-//         DOSTmpName is the name of the temporary file (or an empty string if no replacement was made)
 
 BOOL PackExpandCmdLine(const char* archiveName, const char* tgtDir, const char* lstName,
                        const char* extName, const char* varText, char* buffer,
-                       const int bufferLen, char* DOSTmpName)
+                       const int bufferLen)
 {
-    CALL_STACK_MESSAGE7("PackExpandCmdLine(%s, %s, %s, %s, %s, , %d,)",
+    CALL_STACK_MESSAGE7("PackExpandCmdLine(%s, %s, %s, %s, %s, , %d)",
                         archiveName, tgtDir, lstName, extName, varText, bufferLen);
     CSalMaxPathBuffer expBuf; // feature 524: the values of the variables (was MAX_PATH bytes)
     if (expBuf.Get() == NULL)
@@ -1301,11 +1086,6 @@ BOOL PackExpandCmdLine(const char* archiveName, const char* tgtDir, const char* 
     data.TgtDir = tgtDir;
     data.LstName = lstName;
     data.ExtName = extName;
-    data.ArcNameFilePossible = TRUE;
-    data.DOSTmpFilePossible = DOSTmpName != NULL;
-    if (DOSTmpName != NULL)
-        DOSTmpName[0] = 0;
-    data.DOSTmpFile = DOSTmpName;
     return ExpandVarString(MainWindow->HWindow, varText, buffer, bufferLen, PackCmdLineExpArray, &data);
 }
 
@@ -1339,9 +1119,6 @@ BOOL PackExpandInitDir(const char* archiveName, const char* srcDir, const char* 
     data.TgtDir = tgtDir;
     data.LstName = NULL;
     data.ExtName = NULL;
-    data.ArcNameFilePossible = TRUE;
-    data.DOSTmpFilePossible = FALSE;
-    data.DOSTmpFile = NULL;
     return ExpandVarString(MainWindow->HWindow, varText, buffer, bufferLen, PackInitDirExpArray, &data);
 }
 

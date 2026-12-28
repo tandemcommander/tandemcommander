@@ -354,7 +354,6 @@ src/olespy.cpp	DumpPidl	szBuf	[MAX_PATH]	1	text	Debug-only memory report, its fu
 src/olespy.cpp	DumpPidl	szTmp	[MAX_PATH]	1	text	Debug-only memory report, its function holds __try
 src/pack1.cpp	PackUniversalUncompress	foundNameU8	[SAL_FIND_NAME_U8]	1	name	one name found on the disk, 3 bytes per unit
 src/pack1.cpp	PackUnpackOneFile	foundNameU8	[SAL_FIND_NAME_U8]	1	name	one name found on the disk, 3 bytes per unit
-src/pack2.cpp	PackUniversalCompress	findNameU8	[SAL_FIND_NAME_U8]	1	name	one name found on the disk, 3 bytes per unit
 src/pack3.cpp	CArchiverConfig::Load	packExe	[PACK_CFG_VALUE_BYTES]	1	path	259 units of an archiver program, limit set by 524
 src/pack3.cpp	CArchiverConfig::Load	title	[MAX_PATH+2]	1	text	extension list or title of an archiver
 src/pack3.cpp	CArchiverConfig::Load	unpackExe	[PACK_CFG_VALUE_BYTES]	1	path	259 units of an archiver program, limit set by 524

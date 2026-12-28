@@ -10,6 +10,7 @@
 #include "pack.h"
 #include "fileswnd.h" // feature 241: the panel's window for the custom packer
 #include "salarcmig.h" // feature 084
+#include "salarcdosvar.h" // feature 561
 #include "common/sallonglimits.h" // feature 554
 #include "arcmark.h"              // feature 555
 
@@ -764,6 +765,92 @@ void PackMigrateArchiversTo106()
                 PackerFormatConfig.SetFormat(index, missing, FALSE, -1, PACK7ZIPINDEX, FALSE);
         }
     }
+}
+
+// feature 561: see pack.h
+BOOL PackDosVariablesConverted = FALSE;
+
+// one command, "<program> <arguments>"; it is converted whole or it stays; TRUE = converted
+static BOOL PackConvertDosCommand(const char* title, BOOL packing, char** exec, char** args)
+{
+    char** fields[] = {exec, args};
+    char* values[] = {NULL, NULL};
+    BOOL changed = FALSE;
+    BOOL refused = FALSE;
+    bool inQuotes = false; // goes on from the program to the arguments
+    int i;
+    for (i = 0; i < _countof(fields); i++)
+    {
+        size_t size = *fields[i] != NULL ? strlen(*fields[i]) + 1 : 0; // the converted text is never longer
+        values[i] = size > 0 ? (char*)malloc(size) : NULL;
+        switch (SalConvertArchiverDosVars(*fields[i], packing != FALSE, &inQuotes, values[i], values[i] != NULL ? size : 0))
+        {
+        case sadvConverted:
+            changed = TRUE;
+            break;
+
+        case sadvRefused:
+            refused = TRUE; // fall through
+
+        default:
+            free(values[i]);
+            values[i] = NULL;
+            break;
+        }
+    }
+    if (refused)
+        TRACE_E("PackConvertDosCommand(): a command with DOS names could not be converted, it stays: " << title);
+    else if (changed)
+        TRACE_I("Archivers: DOS names replaced by long ones in " << title);
+    for (i = 0; i < _countof(fields); i++)
+    {
+        if (values[i] == NULL)
+            continue;
+        if (refused)
+            free(values[i]);
+        else
+        {
+            free(*fields[i]);
+            *fields[i] = values[i];
+        }
+    }
+    return changed && !refused;
+}
+
+BOOL CPackerConfig::ConvertDosVariables()
+{
+    BOOL changed = FALSE;
+    int i;
+    for (i = 0; i < Packers.Count; i++)
+    {
+        CPackerConfigData* data = Packers[i];
+        if (data->Type != CUSTOMPACKER_EXTERNAL)
+            continue;
+        changed |= PackConvertDosCommand(data->Title, TRUE, &data->CmdExecCopy, &data->CmdArgsCopy);
+        changed |= PackConvertDosCommand(data->Title, TRUE, &data->CmdExecMove, &data->CmdArgsMove);
+    }
+    return changed;
+}
+
+BOOL CUnpackerConfig::ConvertDosVariables()
+{
+    BOOL changed = FALSE;
+    int i;
+    for (i = 0; i < Unpackers.Count; i++)
+    {
+        CUnpackerConfigData* data = Unpackers[i];
+        if (data->Type == CUSTOMUNPACKER_EXTERNAL)
+            changed |= PackConvertDosCommand(data->Title, FALSE, &data->CmdExecExtract, &data->CmdArgsExtract);
+    }
+    return changed;
+}
+
+BOOL PackConvertDosVariables()
+{
+    CALL_STACK_MESSAGE1("PackConvertDosVariables()");
+    BOOL packers = PackerConfig.ConvertDosVariables();
+    BOOL unpackers = UnpackerConfig.ConvertDosVariables();
+    return packers || unpackers;
 }
 
 // feature 084 (FR-017): the index of the supported external archiver a command

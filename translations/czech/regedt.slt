@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\regedt\regedt.atp"
 TEXTVERSION,"1.14 (x64)"
-VERSION,"1,1,4,200"
+VERSION,"1,1,4,201"
 
 [TRANSLATION]
 LANGID,1029
@@ -254,17 +254,8 @@ COMMENT,"Česká verze"
 1125,1,"Úplná cesta"
 1126,1,"Windows adresář"
 1127,1,"Systémový adresář"
-1128,1,"DOS Úplný název"
-1129,1,"DOS Jednotka"
-1130,1,"DOS Cesta"
-1131,1,"DOS Název"
-1132,1,"DOS Část název"
-1133,1,"DOS Část přípona"
-1134,1,"DOS Úplná cesta"
-1135,1,"DOS Windows adresář"
 
 [STRINGTABLE 10]
-1136,1,"DOS Systémový adresář"
 1137,1,"Proměnná prostředí"
 1138,1,"Spustitelné (*.exe, *.pif, *.com)\t*.exe;*.pif;*.com\tVšechny soubory (*.*)\t*.*\t\t"
 1139,1,"Nelze otevřít dočasný soubor. "

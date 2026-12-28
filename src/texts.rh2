@@ -560,22 +560,14 @@
 #define IDS_EXECUTE_BROWSE         10344
 #define IDS_EXECUTE_DRIVE          10345
 #define IDS_EXECUTE_PATH           10346
-#define IDS_EXECUTE_DOSPATH        10347
 #define IDS_EXECUTE_NAME           10348
-#define IDS_EXECUTE_DOSNAME        10349
 #define IDS_EXECUTE_ENV            10350
 #define IDS_EXECUTE_FULLNAME       10351
-#define IDS_EXECUTE_DOSFULLNAME    10352
 #define IDS_EXECUTE_FULLPATH       10353
 #define IDS_EXECUTE_WINDIR         10354
 #define IDS_EXECUTE_SYSDIR         10355
-#define IDS_EXECUTE_DOSFULLPATH    10356
-#define IDS_EXECUTE_DOSWINDIR      10357
-#define IDS_EXECUTE_DOSSYSDIR      10358
 #define IDS_EXECUTE_NAMEPART       10359
 #define IDS_EXECUTE_EXTPART        10360
-#define IDS_EXECUTE_DOSNAMEPART    10361
-#define IDS_EXECUTE_DOSEXTPART     10362
 
 // File operation - delete: directory is not empty, do you still want to delete it?
 #define IDS_NONEMPTYDIRDELCONFIRM  10364

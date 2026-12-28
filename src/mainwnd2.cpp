@@ -3674,6 +3674,11 @@ BOOL CMainWindow::LoadConfig(BOOL importingOldConfig, const CCommandLineParams* 
             // section are already the new ones)
             if (!packersResetToDefaults && Configuration.ConfigVersion < 106)
                 PackMigrateArchiversTo106();
+            // feature 561: commands with short (8.3) names get the long ones - by their content, not by a version:
+            // an older version or an imported file can bring them back; after the migration above, which
+            // compares old default commands
+            if (PackConvertDosVariables())
+                PackDosVariablesConverted = TRUE;
             CloseKey(actKey);
         }
 

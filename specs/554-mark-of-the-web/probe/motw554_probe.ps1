@@ -25,6 +25,7 @@
                   empty with an old file there. PASS = every unpacked file is there and marked, two files that were there have no mark, the
                   archive untouched, no other entry; old: replaced without a question, only a command with $(TargetPath) asks.
                   $(ArchiveFileName) or $(ArchiveDOSFileName) into another folder: the error, nothing unpacked (as ever)
+                  dosfull, dosfile: since feature 561 the program converts these stored commands to the long names in quotation marks
       ZONE1-zip   the archive's mark says ZoneId 1 with no addresses: PASS = the same bytes
       NEST-zip    an archive unpacked from a marked archive is unpacked in turn: PASS = marked
       NOADS-zip   only with -NoAds <folder on a volume without named streams: FAT, exFAT, a WSL share>:

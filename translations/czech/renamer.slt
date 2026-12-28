@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\renamer\renamer.atp"
 TEXTVERSION,"1.13 (x64)"
-VERSION,"1,1,3,200"
+VERSION,"1,1,3,201"
 
 [TRANSLATION]
 LANGID,1029
@@ -437,17 +437,8 @@ COMMENT,"Česká verze"
 1269,1,"Úplná cesta"
 1270,1,"Windows adresář"
 1271,1,"Systémový adresář"
-1272,1,"DOS Úplný název"
-1273,1,"DOS Jednotka"
-1274,1,"DOS Cesta"
-1275,1,"DOS Název"
-1276,1,"DOS Část název"
-1277,1,"DOS Část přípona"
-1278,1,"DOS Úplná cesta"
-1279,1,"DOS Windows adresář"
 
 [STRINGTABLE 19]
-1280,1,"DOS Systémový adresář"
 1281,1,"Proměnná prostředí"
 1283,1,"Konfigurace je již otevřena."
 1284,1,"Procházet..."

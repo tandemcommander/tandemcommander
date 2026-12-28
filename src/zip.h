@@ -450,6 +450,7 @@ public:
             free(Packers[index]->CmdExecMove);
         Packers[index]->CmdExecMove = DupStr(cmd);
     }
+    BOOL ConvertDosVariables(); // feature 561: see PackConvertDosVariables (pack.h)
 
     int GetPackerType(int index) { return Packers[index]->Type; }
     BOOL GetPackerOldType(int index) { return Packers[index]->OldType; }
@@ -583,6 +584,7 @@ public:
     BOOL SetUnpackerTitle(int index, const char* title);
     void SetUnpackerType(int index, int type) { Unpackers[index]->Type = type; }
     void SetUnpackerOldType(int index, BOOL oldType) { Unpackers[index]->OldType = oldType; }
+    BOOL ConvertDosVariables(); // feature 561: see PackConvertDosVariables (pack.h)
     int GetUnpackersCount() { return Unpackers.Count; } // returns the number of items in the array
                                                         //    BOOL SwapUnpackers(int index1, int index2);         // swaps two items in the array
     BOOL MoveUnpacker(int srcIndex, int dstIndex);      // moves an item

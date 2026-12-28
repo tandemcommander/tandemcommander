@@ -41,13 +41,3 @@ inline DWORD SalPackListText(const char* name, UINT codePage, char* out, int out
         out[0] = 0;
     return err;
 }
-
-// The length of the source folder as a DOS program counts it: bytes of its code page. The folder is not
-// written to the list, so letters the code page lacks are no reason to refuse: they count as one each.
-inline int SalPackListFolderLen(const char* folder, UINT codePage)
-{
-    WCHAR* w = SalLegacyToWAlloc(folder);
-    int n = w != NULL ? WideCharToMultiByte(codePage, 0, w, -1, NULL, 0, NULL, NULL) : 0;
-    free(w);
-    return n > 0 ? n - 1 : (int)strlen(folder);
-}

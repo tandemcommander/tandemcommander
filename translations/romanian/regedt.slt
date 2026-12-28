@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\regedt\regedt.atp"
 TEXTVERSION,"1.14 (x64)"
-VERSION,"1,1,4,200"
+VERSION,"1,1,4,201"
 
 [TRANSLATION]
 LANGID,1048
@@ -254,17 +254,8 @@ COMMENT,"Versiunea romana"
 1125,1,"Cale Întreagă"
 1126,1,"Director Windows"
 1127,1,"Director Sistem"
-1128,1,"Nume Întreg DOS"
-1129,1,"Drive DOS"
-1130,1,"Cale DOS"
-1131,1,"Nume DOS"
-1132,1,"Parte Nume DOS"
-1133,1,"Parte Extensie DOS"
-1134,1,"Cale Întreagă DOS"
-1135,1,"Directorul Windows în DOS"
 
 [STRINGTABLE 10]
-1136,1,"Directorul Sistem în DOS"
 1137,1,"Variabilă de Mediu"
 1138,1,"Executabile (*.exe, *.pif, *.com)\t*.exe;*.pif;*.com\tToate Fișierele (*.*)\t*.*\t\t"
 1139,1,"Nu pot deschide fișierul temporar. "

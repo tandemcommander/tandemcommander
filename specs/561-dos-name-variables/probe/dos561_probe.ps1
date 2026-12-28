@@ -257,7 +257,10 @@ try {
     $fatal = Fatal-Win $id; End-Row 'LIFE' $id $fatal $before; $id = 0
     if (Want 'ONCE') {
         $a = Export-Packers "$Root\exp.reg"; $id = Start-Tc $StartDir; $b = Export-Packers "$Root\exp.reg"; Stop-Tc $id; $id = 0; $c = Export-Packers "$Root\exp.reg"
-        Row 'ONCE' 'RUN' (V (($a -ceq $b) -and ($b -ceq $c) -and ($a -ceq $after1))) "the same after the 1st end $($a -ceq $after1), the 2nd start $($a -ceq $b), the 2nd end $($b -ceq $c); DOS variables left $([regex]::Matches($c, '(?i)DOSF|DOSPath').Count)"
+        # the 1st run chose packers in the dialogs, so the 'Preffered' numbers may differ, nothing else
+        $d = @(Compare-Object ($after1 -split "`r?`n") ($a -split "`r?`n") | ForEach-Object { $_.InputObject.Trim() })
+        $other = @($d | Where-Object { $_ -notmatch '^"Preffered"' }).Count
+        Row 'ONCE' 'RUN' (V (($a -ceq $b) -and ($b -ceq $c) -and ($other -eq 0))) "the same after the 2nd start $($a -ceq $b), the 2nd end $($b -ceq $c); changed by the 1st run [$($d -join ', ')]; DOS variables left $([regex]::Matches($c, '(?i)DOSF|DOSPath').Count)"
     }
 }
 catch { Row 'PROBE' 'ERROR' 'FAIL' ($_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }

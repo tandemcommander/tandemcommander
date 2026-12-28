@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\renamer\renamer.atp"
 TEXTVERSION,"1.13 (x64)"
-VERSION,"1,1,3,200"
+VERSION,"1,1,3,201"
 
 [TRANSLATION]
 LANGID,1036
@@ -437,17 +437,8 @@ COMMENT,"Version française"
 1269,1,"Chemin complet"
 1270,1,"Répertoire Windows"
 1271,1,"Répertoire système"
-1272,1,"Nom DOS complet"
-1273,1,"Lecteur DOS"
-1274,1,"Chemin DOS"
-1275,1,"Nom DOS"
-1276,1,"Nom DOS sans extension"
-1277,1,"Extension DOS"
-1278,1,"Chemin complet DOS"
-1279,1,"Répertoire Windows DOS"
 
 [STRINGTABLE 19]
-1280,1,"Répertoire système DOS"
 1281,1,"Variable d'environnement"
 1283,1,"La configuration est déjà ouverte."
 1284,1,"Parcourir..."

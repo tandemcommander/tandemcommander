@@ -4938,6 +4938,8 @@ FIND_NEW_SLG_FILE:
                         // instalace plug-inu pred prvnim spustenim Salamandera)
                         if (Plugins.ReadPluginsVer(MainWindow->HWindow, Configuration.ConfigVersion < THIS_CONFIG_VERSION))
                             saveNewConfig = TRUE; // nova konfigurace se musi ulozit (aby se tohle pri pristim spusteni neopakovalo)
+                        if (PackDosVariablesConverted) // feature 561: stored once, also with "save on exit" off
+                            saveNewConfig = TRUE;
                         // load plug-inu, ktere maji nastaveny flag load-on-start
                         Plugins.HandleLoadOnStartFlag(MainWindow->HWindow);
                         // pokud startujeme poprve se zmenenym jazykem, naloadime vsechny pluginy, aby se ukazalo,

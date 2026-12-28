@@ -1,0 +1,33 @@
+motw554_probe (feature 554) 
+Program : D:\Projects\tandemcommander\build\tandemcommander\Debug_x64\tandemcommander.exe
+
+archives: zip 7z tar tgz gz cab iso rar 7zext cwd (0 s)
+X-full-empty RUN    PASS        files 3; marked 3; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-full-same RUN    PASS        files 3; marked 3; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-full-other RUN    PASS        files 3; marked 3; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-full-plain RUN    PASS        files 3; marked 0; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-full-old RUN    PASS        files 3; marked 3; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-file-empty RUN    PASS        files 3; marked 3; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-file-same RUN    PASS        files 3; marked 3; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-file-other RUN    PASS        files 0; marked 0; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error True; windows: ...id=2477] External program "C:\WINDOWS\System32\tar.exe" has returned an error: Exit code 1. | [Button id=1] OK
+X-file-plain RUN    PASS        files 3; marked 0; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-file-old RUN    PASS        files 3; marked 3; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-dosfull-empty RUN    PASS        files 3; marked 3; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-dosfull-same RUN    PASS        files 3; marked 3; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-dosfull-other RUN    PASS        files 3; marked 3; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-dosfull-plain RUN    PASS        files 3; marked 0; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-dosfull-old RUN    PASS        files 3; marked 3; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-dosfile-empty RUN    PASS        files 3; marked 3; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-dosfile-same RUN    PASS        files 3; marked 3; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-dosfile-other RUN    PASS        files 0; marked 0; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error True; windows: ...id=2477] External program "C:\WINDOWS\System32\tar.exe" has returned an error: Exit code 1. | [Button id=1] OK
+X-dosfile-plain RUN    PASS        files 3; marked 0; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-dosfile-old RUN    PASS        files 3; marked 3; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-target-empty RUN    PASS        files 3; marked 3; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-target-same RUN    PASS        files 3; marked 3; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-target-other RUN    PASS        files 0; marked 0; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error True; windows: ...id=2477] External program "C:\WINDOWS\System32\tar.exe" has returned an error: Exit code 1. | [Button id=1] OK
+X-target-plain RUN    PASS        files 3; marked 0; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked False; error False; windows: no window
+X-target-old RUN    PASS        files 3; marked 3; files that were there untouched, no mark True; temporary folders 0; archive kept True; asked True; error False; windows: ...n id=6] &Yes | [Button id=185] &All | [Button id=173] &Skip | [Button id=174] S&kip All | [Button id=2] Cancel
+LIFE       END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+Registry: restored; identical=True; SHA-256 before 27B7AD2CD57F8533BFBADA4C05C0A73248F022B36211F2E23DF78417A44100F0 / after 27B7AD2CD57F8533BFBADA4C05C0A73248F022B36211F2E23DF78417A44100F0
+
+Rows: PASS 26, FAIL 0; 82 s; fixture removed: True; registry restored+identical: True
