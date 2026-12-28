@@ -279,6 +279,23 @@ BOOL ReportPathError(int err, int keyRoot, WCHAR* path)
     return ErrorL(err, IDS_OPENKEY, buffer);
 }
 
+// feature 565: Windows renews the handle the process has for a root (HKEY_CURRENT_USER) whenever the root is
+// opened by an empty name, and that signals the wait of the change monitor on it: the panel showing the root read
+// its listing again, which opened the root again - hundreds of times. So a root is read by its predefined handle.
+static LONG OpenPanelKey(int root, const WCHAR* key, HKEY* hKey)
+{
+    if (*key != L'\0')
+        return RegOpenKeyExW(PredefinedHKeys[root].HKey, key, 0, KEY_READ, hKey);
+    *hKey = PredefinedHKeys[root].HKey;
+    return ERROR_SUCCESS;
+}
+
+static void ClosePanelKey(const WCHAR* key, HKEY hKey)
+{
+    if (*key != L'\0')
+        RegCloseKey(hKey);
+}
+
 BOOL CPluginFSInterface::ChangePathEx(int currentFSNameIndex, char* fsName, int fsNameIndex,
                                       const char* userPart, char* cutFileName, int cutFileNameSize,
                                       BOOL* pathWasCut, BOOL forceRefresh, int mode)
@@ -370,7 +387,7 @@ BOOL CPluginFSInterface::ChangePathEx(int currentFSNameIndex, char* fsName, int 
             err = ERROR_SUCCESS;
         if (keyRoot == -1 ||
             err == ERROR_SUCCESS &&
-                (err = RegOpenKeyExW(PredefinedHKeys[keyRoot].HKey, keyName, 0, KEY_READ, &openHKey)) == ERROR_SUCCESS)
+                (err = OpenPanelKey(keyRoot, keyName, &openHKey)) == ERROR_SUCCESS)
         {
             // success, use the path as the current one
             if (keyRoot != -1)
@@ -382,16 +399,14 @@ BOOL CPluginFSInterface::ChangePathEx(int currentFSNameIndex, char* fsName, int 
                         if (mode == 3)
                         {
                             // report the error and abort
-                            RegCloseKey(openHKey);
+                            ClosePanelKey(keyName, openHKey);
                             KeyPathAppend(keyName, cutFileNameW, _countof(path) - (int)(keyName - path));
                             return ReportPathError(prevErr, keyRoot, keyName);
                         }
                         *cutFileNameW = L'\0';
                     }
                 }
-                if (keyName[0] == L'\0')
-                    ChangeMonitor.IgnoreNextRootChange(keyRoot);
-                RegCloseKey(openHKey);
+                ClosePanelKey(keyName, openHKey);
             }
             else
                 *cutFileNameW = L'\0';
@@ -523,7 +538,7 @@ BOOL CPluginFSInterface::ListCurrentPath(CSalamanderDirectoryAbstract* dir,
     HKEY openHKey;
     LONG err;
     BOOL errorReported = FALSE;
-    if ((err = RegOpenKeyExW(PredefinedHKeys[CurrentKeyRoot].HKey, CurrentKeyName, 0, KEY_READ, &openHKey)) == ERROR_SUCCESS)
+    if ((err = OpenPanelKey(CurrentKeyRoot, CurrentKeyName, &openHKey)) == ERROR_SUCCESS)
     {
         DWORD subKeys;
         DWORD values;
@@ -730,9 +745,7 @@ BOOL CPluginFSInterface::ListCurrentPath(CSalamanderDirectoryAbstract* dir,
                 }
             }
         }
-        if (CurrentKeyName[0] == L'\0')
-            ChangeMonitor.IgnoreNextRootChange(CurrentKeyRoot);
-        RegCloseKey(openHKey);
+        ClosePanelKey(CurrentKeyName, openHKey);
     }
 
     if (PathError)

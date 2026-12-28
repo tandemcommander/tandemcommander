@@ -1236,8 +1236,9 @@ CFilesWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             ItemFocused(index); // pri odznaceni
         }
         // feature 565: posted by the listing, so the change of the path is over; from now on a move ends the note
-        if (TreeGoneNote == tgnNew && TreeListingDepth == 0 && Dirs->Count + Files->Count > 0)
-            TreeGoneNote = tgnShown;
+        // (without items the listing may be the one of a change that is still running: OnEnterIdle ends it)
+        if (Dirs->Count + Files->Count > 0)
+            TreeGoneNoteSettle();
         QFStatusFallback();       // feature 244
         IdleRefreshStates = TRUE; // pri pristim Idle vynutime kontrolu stavovych promennych
         return 0;

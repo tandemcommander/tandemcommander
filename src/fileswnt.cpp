@@ -49,6 +49,7 @@ struct CPanelTreeState
     BOOL Rerooting = FALSE;                               // TreeSetRootAt runs: a path below the root re-roots, never reveals
     std::string ChangeCaptured;                           // the root ChangePathToDisk captured (CTreeChangeCapture); "" = none
     std::string LeftRoot;                                 // the root of the tree an archive / plug-in FS replaced (FR-023)
+    std::string GoneNoteItem;                             // the item focused when TreeGoneNote became tgnShown (feature 565)
     std::string RestoredFocus;                            // the remembered focus of the root just restored (FR-022)
     int SelHint = -1;                                     // an item selected last (a hint only: checked before use)
     BOOL RememberForced = FALSE;                          // TreeGoUp: this one step keeps the old root open (FR-020)
@@ -3925,7 +3926,8 @@ void CFilesWindow::TreeSyncTemplate(BOOL isRefresh)
         TreeLeave();
         TreeWanted = TRUE;
         // feature 565: told in the information line, but not at the start and on a change of tabs
-        if (MainWindow != NULL && (MainWindow->CanClose || MainWindow->CanCloseButInEndSuspendMode) && !Tabs.SwitchInProgress)
+        if (Tree != NULL && MainWindow != NULL && !Tabs.SwitchInProgress &&
+            (MainWindow->CanClose || MainWindow->CanCloseButInEndSuspendMode))
             TreeGoneNote = tgnNew;
         ViewTemplate = detailed;
         ListBox->SetMode(vmDetailed, HeaderLineVisible);
@@ -4054,9 +4056,30 @@ void CFilesWindow::TreeEnter(BOOL canRefresh)
     }
 }
 
-const char* CFilesWindow::TreeGoneNoteText(BOOL moved)
+// feature 565: the item the note began at; by name - a refresh or another order gives it another index
+static std::string TreeGoneNoteKey(CFilesWindow* w, int item)
 {
-    if (TreeGoneNote == tgnShown && (moved || QuickSearchMode) || !TreeWanted || Is(ptDisk))
+    if (item < 0 || item >= w->Dirs->Count + w->Files->Count)
+        return std::string();
+    BOOL dir = item < w->Dirs->Count;
+    CFileData* f = dir ? &w->Dirs->At(item) : &w->Files->At(item - w->Dirs->Count);
+    return (dir ? "d" : "f") + std::string(f->Name, f->NameLen);
+}
+
+void CFilesWindow::TreeGoneNoteSettle()
+{
+    if (TreeGoneNote != tgnNew || TreeListingDepth != 0)
+        return;
+    Tree->GoneNoteItem = TreeGoneNoteKey(this, GetCaretIndex());
+    TreeGoneNote = tgnShown;
+    if (Dirs->Count + Files->Count == 0)
+        ShowEmptyInfoLine(); // a plug-in may have chosen its view after the listing
+}
+
+const char* CFilesWindow::TreeGoneNoteText(int item)
+{
+    if (TreeGoneNote == tgnShown && (QuickSearchMode || item != -1 && TreeGoneNoteKey(this, item) != Tree->GoneNoteItem) ||
+        !TreeWanted || Is(ptDisk))
         TreeGoneNote = tgnNone;
     if (TreeGoneNote == tgnNone)
         return NULL;

@@ -1039,7 +1039,7 @@ public:
     {
         tgnNone,
         tgnNew,  // the change of the path still runs: nothing ends the note
-        tgnShown // the user's first move ends it
+        tgnShown // a focus on another item than Tree->GoneNoteItem ends it
     } TreeGoneNote;
     struct CPanelTreeState* Tree;   // expansion, unreadable folders, remembered roots (fileswnt.cpp)
     int* TreeRowToItem;             // display row -> item index (valid with TreeRowsValid)
@@ -1882,8 +1882,10 @@ public:
     BOOL TreeDragSelectRange(BOOL select, int fromItem, int toItem);
     BOOL TreeRowNoteText(int item, char* buf, int bufSize); // why a folder row is not expanded (FR-016)
     // feature 565: the information line's text after a tree gave way to Detailed, NULL = the usual
-    // content; 'moved' = the user moved the focus (ends the note)
-    const char* TreeGoneNoteText(BOOL moved);
+    // content; 'item' = the focused item (another one than at the start of the note ends it), -1 = none
+    const char* TreeGoneNoteText(int item);
+    void TreeGoneNoteSettle(); // the change of the path is over: from now on a move ends the note
+    void ShowEmptyInfoLine();  // the information line of a listing without items ("No files found")
     // re-roots at the folder of 'item' (Ctrl+PgDn, Set as tree root)
     BOOL TreeSetRootAt(int item);
     // Backspace / Ctrl+PgUp: the parent row; on a top-level row the tree re-roots one level up

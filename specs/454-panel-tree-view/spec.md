@@ -200,7 +200,7 @@ the exclusion masks; the open tree follows each change.
 
 - **Archives and plug-in file systems** (ZIP, FTP, SFTP, Registry, Network): the panel shows them in
   Detailed while it keeps Tree as its chosen view; returning to a disk path restores the tree with its
-  root and expansion. Alt+1 there shows no error. A plug-in cannot switch a panel into Tree.
+  root and expansion. Alt+1 there shows no error (since feature 565 a message says that the view is not supported there). A plug-in cannot switch a panel into Tree.
 - **Junctions, symbolic links, cycles**: a link folder expands only when the user expands it
   explicitly; recursive expansion and the restore at start never follow one. A folder that leads back
   to one of its ancestors is shown but cannot be expanded.

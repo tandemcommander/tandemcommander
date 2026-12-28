@@ -3337,6 +3337,15 @@ void CMainWindow::OnEnterIdle()
     // make sure the bottom toolbar reflects the current state (if it doesn't already)
     UpdateBottomToolBar();
 
+    // feature 565: no command runs, so a change of the path is over also in a place without any item
+    if (!SalamanderBusy)
+    {
+        if (LeftPanel != NULL)
+            LeftPanel->TreeGoneNoteSettle();
+        if (RightPanel != NULL)
+            RightPanel->TreeGoneNoteSettle();
+    }
+
     // if panels scrolled or resized, store the new array of visible items
     if (LeftPanel != NULL)
         LeftPanel->RefreshVisibleItemsArray();

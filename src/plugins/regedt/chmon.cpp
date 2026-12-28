@@ -20,7 +20,6 @@ CChangeMonitorThread::CChangeMonitorThread(CChangeMonitor& monitor)
     Action = aeNoAction;
     ActionEvent = CreateEvent(NULL, FALSE, FALSE, NULL);
     RegistryEvent = CreateEvent(NULL, FALSE, FALSE, NULL);
-    IgnoreChanges = 0;
 }
 
 CChangeMonitorThread::~CChangeMonitorThread()
@@ -48,7 +47,6 @@ CChangeMonitorThread::Body()
         ResetEvent(ActionEvent);
         switch (Action)
         {
-        LSETPATH:
         case aeSetPath:
         {
             TRACE_I("chmon: aeSetPath, hKey = " << hKey);
@@ -114,12 +112,6 @@ CChangeMonitorThread::Body()
                 goto LFINISH; // we're done
             if (res - WAIT_OBJECT_0 == 1)
             {
-                if (IgnoreChanges)
-                {
-                    TRACE_I("chmod: ignoring change " << IgnoreChanges);
-                    IgnoreChanges--;
-                    goto LSETPATH;
-                }
                 TRACE_I("chmod: posting refresh");
                 int i;
                 for (i = 0; i < ConnectedFS.Count; i++)
@@ -198,7 +190,6 @@ void CChangeMonitor::AddPath(int root, LPWSTR key, CPluginFSInterface* fs)
     // if this is the first item, activate the monitoring thread
     if (Threads[i]->ConnectedFS.Count == 1)
     {
-        Threads[i]->IgnoreChanges = 0;
         Threads[i]->Root = root;
         wcscpy(Threads[i]->Key, key);
         Threads[i]->Action = aeSetPath;
@@ -261,20 +252,4 @@ void CChangeMonitor::Stop()
 
         ThreadQueue.WaitForExit(thread, INFINITE);
     }
-}
-
-void CChangeMonitor::IgnoreNextRootChange(int root)
-{
-    CALL_STACK_MESSAGE2("CChangeMonitor::IgnoreNextRootChange(%d)", root);
-    CS.Enter();
-    // check whether this path is already monitored
-    int i;
-    for (i = 0; i < Threads.Count; i++)
-    {
-        if (Threads[i]->State == cmtIdle)
-            continue;
-        if (Threads[i]->Root == root && Threads[i]->Key[0] == L'\0')
-            Threads[i]->IgnoreChanges = 1;
-    }
-    CS.Leave();
 }

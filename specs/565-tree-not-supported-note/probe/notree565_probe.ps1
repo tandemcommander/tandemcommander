@@ -182,6 +182,20 @@ try {
             [P565]::FocusTo((List 0))
         }
         else { Check 'archive, Alt+1 in the command line' $false 'no command line found' }
+        # ---- review 1: a move right behind a refresh, both posted at once
+        Enter-Zip; $s0 = State; [void][Drv098f]::PostMessageW((Get-Main $Id), 0x0111, [IntPtr]724, [IntPtr]::Zero); PostKey 0x28; Start-Sleep -Milliseconds 700; $s = State
+        Check 'a move right behind a refresh ends the note' ((Has-Note $s0) -and -not (Has-Note $s) -and $s.Focus -ne $s0.Focus) (Facts $s)
+        # ---- review 1: a place without any item (Portable Devices, no device connected)
+        To-Disk; & $alt1 0; [void](Do-ChangeDir $Id 'pd:\'); Start-Sleep -Milliseconds 900; $s1 = State
+        if ($s1.Rows.Count -ne 0) { Out 'NOT DRIVEN  a place without any item: a portable device is connected' }
+        else {
+            Cmd 724 900; $s2 = State; [void](Do-ChangeDir $Id 'reg:\HKEY_CURRENT_USER\Environment'); Start-Sleep -Milliseconds 700; $s = State
+            Check 'an empty place: the note, also after a refresh' ((Has-Note $s1) -and (Has-Note $s2)) ("{0}; refreshed: {1}" -f (Facts $s1), (Facts $s2))
+            Check 'an empty place: the next place has no note' (-not (Has-Note $s) -and $s.Rows.Count -gt 0) (Facts $s)
+            To-Disk; & $alt1 0; [void](Do-ChangeDir $Id 'pd:\'); Start-Sleep -Milliseconds 900; $s0 = State; [P565]::AltKey((List 0), 0x32, 500); $s1 = State; Cmd 724 900; $s2 = State; & $alt1 0; $b = Take-Boxes; $s = State
+            Check 'an empty place, Alt+2: the note ends' ((Has-Note $s0) -and -not (Has-Note $s1) -and $s1.Info -ne '' -and -not (Has-Note $s2)) ("{0}; refreshed: {1}" -f (Facts $s1), (Facts $s2))
+            Check 'an empty place, Alt+1: the box, no note' ((One-Box $b) -and -not (Has-Note $s)) (Facts $s)
+        }
         # ---- Alt + wheel: Detailed -> Brief -> Tree -> Brief
         Cmd 2972; $r = New-Object Drv098f+RECT; [void][Drv098f]::GetWindowRect((List 0), [ref]$r); $seen = @()
         foreach ($d in 120, 120, -120) { [P565]::AltWheel((List 0), $d, $r.Left + 40, $r.Top + 60, 400); $n = (Boxes).Count; $s = State; $seen += ("view {0} boxes {1}{2}" -f $s.View, $n, $(if (Has-Note $s) { ' NOTE' })); [void](Take-Boxes 0.3) }
@@ -191,6 +205,15 @@ try {
         [void](Do-ChangeDir $Id 'reg:\HKEY_CURRENT_USER'); Start-Sleep -Milliseconds 800; $b = Take-Boxes; $s = State
         Check 'tree -> Registry' ((Has-Note $s) -and $s.Rows -contains 'Software' -and -not $b.Count) ("{0}; boxes {1}" -f (Facts $s), $b.Count)
         Cmd 724 900; $s = State; Check 'Registry, refresh keeps the note' (Has-Note $s) (Facts $s)
+        $p = Get-Process -Id $Id; Start-Sleep -Milliseconds 1500; $c0 = $p.TotalProcessorTime.TotalSeconds; Cmd 724 4000; $p.Refresh(); $c1 = $p.TotalProcessorTime.TotalSeconds
+        Check 'Registry, one refresh is one refresh' (($c1 - $c0) -lt 0.7) ("{0:N2} s of the processor in 4 s" -f ($c1 - $c0))
+        for ($i = 0; $i -lt 5; $i++) { [void][Drv098f]::PostMessageW((Get-Main $Id), 0x0111, [IntPtr]724, [IntPtr]::Zero) }; Start-Sleep -Milliseconds 1500
+        $s = State; Check 'Registry, more refreshes keep the note' (Has-Note $s) (Facts $s)
+        # the change monitor still sees a real change: a key of the probe's own, made and removed by another program (this one)
+        $own = 'tc565probe'; if (Test-Path "HKCU:\$own") { throw "HKCU\$own exists" }
+        try { [void](New-Item "HKCU:\$own"); Start-Sleep -Milliseconds 2000; $s1 = State } finally { Remove-Item "HKCU:\$own" -ErrorAction SilentlyContinue }
+        Start-Sleep -Milliseconds 2000; $s2 = State
+        Check 'Registry, a change by another program is shown' ($s1.Rows -contains $own -and $s2.Rows.Count -gt 0 -and $s2.Rows -notcontains $own) ("there after it was made: {0}, after it was removed: {1}" -f ($s1.Rows -contains $own), ($s2.Rows -contains $own))
         Focus-Name 'Environment'; $s = State; Check 'Registry, focus moved' (-not (Has-Note $s)) (Facts $s)
         PostKey 0x0D; Start-Sleep -Milliseconds 500; $s = State; Check 'Registry, deeper: no note' (-not (Has-Note $s) -and $s.Rows -notcontains 'Software') (Facts $s)
         & $alt1 0; $b = Take-Boxes; $s = State; Check 'Registry, Alt+1' ((One-Box $b) -and $s.Tree -eq 0) ("boxes {0}; {1}" -f $b.Count, (Facts $s))

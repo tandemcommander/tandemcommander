@@ -767,7 +767,6 @@ void CFilesWindow::ChangeSortType(CSortType newType, BOOL reverse, BOOL force)
         EndQuickSearch(); // (only without memory)
     }
     //---  using the acquired data for the final listbox setup
-    LastFocus = INT_MAX;              // feature 565: the same item at another index, not a move of the focus
     SetCaretIndex(focusIndex, FALSE); // focus
     IdleRefreshStates = TRUE;         // force state-variables check on next Idle
     ListBox->PaintHeaderLine();
@@ -1206,7 +1205,15 @@ BOOL CFilesWindow::SelectViewTemplate(int templateIndex, BOOL canRefreshPath,
         templateIndex = 2;
     }
     else if (!calledFromPluginBeforeListing && templateIndex != GetViewTemplateIndex())
+    {
         TreeWanted = FALSE; // the user chose another view
+        if (TreeGoneNote != tgnNone) // feature 565
+        {
+            TreeGoneNote = tgnNone;
+            if (Dirs->Count + Files->Count == 0)
+                ShowEmptyInfoLine(); // no item whose focus would write the line
+        }
+    }
     CViewTemplate* newTemplate = &Parent->ViewTemplates.Items[templateIndex];
     if (lstrlen(newTemplate->Name) == 0)
     {
@@ -1347,7 +1354,6 @@ void CFilesWindow::ItemFocused(int index)
     if (GetSelCount() == 0 && index != LastFocus && index >= 0 &&
         index < Dirs->Count + Files->Count)
     {
-        BOOL moved = LastFocus != INT_MAX; // feature 565: INT_MAX = a new listing
         LastFocus = index;
         CFileData* f = (index < Dirs->Count) ? &Dirs->At(index) : &Files->At(index - Dirs->Count);
 
@@ -1403,7 +1409,7 @@ void CFilesWindow::ItemFocused(int index)
             }
         }
         char treeNote[1000];
-        const char* goneNote = TreeGoneNoteText(moved); // feature 565
+        const char* goneNote = TreeGoneNoteText(index); // feature 565
         if (goneNote != NULL)
             StatusLine->SetText(goneNote);
         else if (TreeRowNoteText(index, treeNote, (int)sizeof(treeNote))) // feature 454: why it is not expanded

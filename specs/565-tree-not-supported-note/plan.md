@@ -23,11 +23,14 @@ C++20, WinAPI, core only (`src/fileswnt.cpp`, `fileswn0/2/3/b.cpp`, `fileswnd.h`
 |---|---|---|
 | `tgnNone` | a disk in `TreeSyncTemplate`; another place; the user (below); another tab (`TreeLoadMemory`) | the usual content |
 | `tgnNew` | `TreeSyncTemplate`, not at the start (`CanClose` is FALSE) and not in `SwitchToTab` | the change of place still runs; nothing ends the note (the listing and its callers set the focus, a failed listing is followed by another one) |
-| `tgnShown` | `WM_USER_SELCHANGED` with items in the panel (posted by the listing, so handled after the change ended) | the first move ends it |
+| `tgnShown` | `TreeGoneNoteSettle()`: `WM_USER_SELCHANGED` with items in the panel (posted by the listing, so handled after the change ended); in a place without items the idle part of the main loop (`OnEnterIdle`, not busy) | the first move ends it |
 
-It ends when `ItemFocused()` meets another item while `LastFocus` holds the last one (a new listing and a refresh reset `LastFocus` to `INT_MAX`, a move of the user does not),
-when items are selected, in quick search, when Tree is not chosen any more, or when a listing that is no refresh is read. `ChangeSortType` resets `LastFocus`: the focused item is
-the same, only its index is another.
+It ends when `ItemFocused()` meets another item than the one focused when it became `tgnShown` (`Tree->GoneNoteItem`: kind and name, so a refresh and another sort order keep it),
+when items are selected, in quick search, when another view is chosen (`SelectViewTemplate`, which also writes the line of a place without items), or when a listing that is no refresh
+is read.
+
+The first version told a move by `LastFocus` (`INT_MAX` = a new listing); review 1 showed a move right behind a refresh that kept the note. Limit of the name: of two items with the same
+name (a phone may have them) the move from one to the other does not end the note, the next move does.
 
 ## Constitution Check
 
@@ -41,4 +44,4 @@ probe's `.EXAMPLE` says how to run it.
 ## Rejected
 
 - The box in `SelectViewTemplate()`: start, tabs, configuration and plug-ins call it too.
-- The note kept by the focused item's name: needs a stored text and does not tell two items of one name apart (a phone has them).
+- A move told by `LastFocus` or by the index: see above; a refresh gives the item another index.

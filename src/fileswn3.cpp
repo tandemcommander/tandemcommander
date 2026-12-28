@@ -350,6 +350,26 @@ BOOL CReadingServer::End()
     return givenUp;
 }
 
+void CFilesWindow::ShowEmptyInfoLine()
+{
+    char buff[1000];
+    DWORD varPlacements[100];
+    int varPlacementsCount = 100;
+    const char* goneNote = TreeGoneNoteText(-1); // feature 565
+    if (goneNote != NULL)
+        StatusLine->SetText(goneNote);
+    else if (PluginData.NotEmpty() &&
+             PluginData.GetInfoLineContent(MainWindow->LeftPanel == this ? PANEL_LEFT : PANEL_RIGHT,
+                                           NULL, FALSE, 0, 0, TRUE, CQuadWord(0, 0), buff,
+                                           varPlacements, varPlacementsCount))
+    {
+        if (StatusLine->SetText(buff))
+            StatusLine->SetSubTexts(varPlacements, varPlacementsCount);
+    }
+    else
+        StatusLine->SetText(LoadStrU8(IDS_NOFILESFOUND)); // u8: drawn by the information line
+}
+
 BOOL CFilesWindow::ReadDirectory(HWND parent, BOOL isRefresh)
 {
     CALL_STACK_MESSAGE1("CFilesWindow::ReadDirectory()");
@@ -1761,22 +1781,7 @@ BOOL CFilesWindow::ReadDirectory(HWND parent, BOOL isRefresh)
                 // if the panel is empty, we will set infoline to "No files found"
                 if (Files->Count + Dirs->Count == 0)
                 {
-                    char buff[1000];
-                    DWORD varPlacements[100];
-                    int varPlacementsCount = 100;
-                    const char* goneNote = TreeGoneNoteText(FALSE); // feature 565
-                    if (goneNote != NULL)
-                        StatusLine->SetText(goneNote);
-                    else if (PluginData.NotEmpty() &&
-                             PluginData.GetInfoLineContent(MainWindow->LeftPanel == this ? PANEL_LEFT : PANEL_RIGHT,
-                                                           NULL, FALSE, 0, 0, TRUE, CQuadWord(0, 0), buff,
-                                                           varPlacements, varPlacementsCount))
-                    {
-                        if (StatusLine->SetText(buff))
-                            StatusLine->SetSubTexts(varPlacements, varPlacementsCount);
-                    }
-                    else
-                        StatusLine->SetText(LoadStrU8(IDS_NOFILESFOUND)); // u8: drawn by the information line
+                    ShowEmptyInfoLine();
                 }
 
                 // sorting of Files and Dirs according to the current sorting method
