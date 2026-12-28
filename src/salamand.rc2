@@ -9,7 +9,14 @@
 /////////////////////////////////////////////////////////////////////////////
 // Add manually edited resources here...
 
+// feature 560: the Release program takes its four Visual C++ runtime libraries from its own folder by the
+// manifest (<file>), every other import from System32 (/DEPENDENTLOADFLAG, src\Directory.Build.targets).
+// Debug has no runtime in its folder. tools\check_dll_loads.py keeps the two files the same otherwise.
+#ifdef NDEBUG
+CREATEPROCESS_MANIFEST_RESOURCE_ID RT_MANIFEST "manifest_release.xml"
+#else
 CREATEPROCESS_MANIFEST_RESOURCE_ID RT_MANIFEST "manifest.xml"
+#endif
 
 #define INSIDE_SALAMANDER
 #include "versinfo.rh2"

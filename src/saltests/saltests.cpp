@@ -122,6 +122,7 @@
 #include "salzonerun.h"     // feature 555
 #include "salreopen.h"      // feature 559
 #include "salanswer.h"      // feature 559
+#include "saldllpath.h"     // feature 560
 #include "salpackname.h"      // feature 317
 #include "sallistingname.h"   // feature 321
 #include "salhfscatalog.h"    // feature 322
@@ -34994,6 +34995,7 @@ static void TestDarkControls512()
 #include "clean559_tests.inc"      // feature 559: what a cancelled unpack leaves goes, what others put there stays
 #include "reopen559_tests.inc"     // feature 559: a file opened again after Retry
 #include "answer559_tests.inc"     // feature 559: calls that can be given up
+#include "dll560_tests.inc"        // feature 560: a library only from a known folder
 
 // feature 535: the tests build their folders below the temporary folder and compare paths with the ones
 // the system resolves. Where TEMP is an 8.3 path (GitHub's runners: C:\Users\RUNNER~1\...) both differ,
@@ -35919,6 +35921,7 @@ int main(int argc, char** argv)
     TestClean559();
     TestReopen559();
     TestAnswer559();
+    TestDll560();
     TestZoneRemoveRace558();
     TestZoneRemove558();
 

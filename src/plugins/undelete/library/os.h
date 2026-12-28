@@ -146,7 +146,7 @@ template <typename CHAR>
 void OS<CHAR>::OS_LoadImageResModule()
 {
     if (IsWindowsVistaAndLater)
-        ImageResDLL = LoadLibraryExW(L"imageres.dll", NULL, LOAD_LIBRARY_AS_DATAFILE);
+        ImageResDLL = LoadLibraryExW(L"imageres.dll", NULL, LOAD_LIBRARY_AS_DATAFILE | LOAD_LIBRARY_SEARCH_SYSTEM32);
 }
 
 template <typename CHAR>

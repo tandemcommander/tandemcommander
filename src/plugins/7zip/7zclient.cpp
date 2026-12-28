@@ -134,7 +134,7 @@ BOOL C7zClient::CreateObject(const GUID* interfaceID, void** object, int format,
         return FALSE;
     wcscpy(slash + 1, L"7za.dll");
 
-    if (!Load(dllPath))
+    if (!LoadEx(dllPath, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32)) // feature 560
         return Error(IDS_CANT_LOAD_LIBRARY);
 
     TCreateObjectFunc createObjectFunc = (TCreateObjectFunc)(void*)GetProcAddress(Get_HMODULE(), "CreateObject");

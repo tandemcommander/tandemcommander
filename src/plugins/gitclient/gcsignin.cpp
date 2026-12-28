@@ -1912,6 +1912,7 @@ extern "C" __declspec(dllexport) int GcTest458SignIn(const wchar_t* op, const wc
 {
     if (lang != nullptr && *lang != 0 && HLanguage == NULL)
         // plain path: test code, the language file of the test
+        // dll load: read as data by its full path
         HLanguage = LoadLibraryExW(lang, NULL, LOAD_LIBRARY_AS_DATAFILE | LOAD_LIBRARY_AS_IMAGE_RESOURCE);
     GcSetGitExe(gitExe);
     CGcRepoCtx ctx;

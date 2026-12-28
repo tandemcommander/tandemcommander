@@ -668,7 +668,7 @@ BOOL CPluginFSInterface::Delete(const char* fsName, int mode, HWND parent, int p
 
             // open a message box asking for delete confirmation
             HINSTANCE Shell32DLL;
-            Shell32DLL = HANDLES(LoadLibraryExW(L"shell32.dll", NULL, LOAD_LIBRARY_AS_DATAFILE));
+            Shell32DLL = HANDLES(LoadLibraryExW(L"shell32.dll", NULL, LOAD_LIBRARY_AS_DATAFILE | LOAD_LIBRARY_SEARCH_SYSTEM32));
             HICON hIcon = NULL;
             if (Shell32DLL != NULL)
             {

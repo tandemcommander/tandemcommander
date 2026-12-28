@@ -1152,7 +1152,8 @@ static unsigned int nsvg__parseColorRGB(const char* str)
 {
 	int r = -1, g = -1, b = -1;
 	char s1[32]="", s2[32]="";
-	sscanf(str + 4, "%d%[%%, \t]%d%[%%, \t]%d", &r, s1, &g, s2, &b);
+	// feature 560: the lengths (CVE-2019-1010258 - a longer run of spaces wrote over the stack)
+	sscanf(str + 4, "%d%31[%%, \t]%d%31[%%, \t]%d", &r, s1, &g, s2, &b);
 	if (strchr(s1, '%')) {
 		return NSVG_RGB((r*255)/100,(g*255)/100,(b*255)/100);
 	} else {
@@ -1380,7 +1381,7 @@ static NSVGcoordinate nsvg__parseCoordinateRaw(const char* str)
 {
 	NSVGcoordinate coord = {0, NSVG_UNITS_USER};
 	char units[32]="";
-	sscanf(str, "%f%s", &coord.value, units);
+	sscanf(str, "%f%31s", &coord.value, units); // feature 560: the length
 	coord.units = nsvg__parseUnits(units);
 	return coord;
 }

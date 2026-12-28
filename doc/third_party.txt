@@ -80,9 +80,15 @@ restrictions:
    misrepresented as being the original software.
 
 === PNGLite (Daniel Karling) ===
-The program reads PNG images with a library based on PNGLite. Licensed under
-the zlib license (doc\license\license_zlib.txt).
+The program reads PNG images with a library based on PNGLite, version 0.1.17.
+Licensed under the zlib license (doc\license\license_zlib.txt).
 Copyright (c) 2007 Daniel Karling
+
+=== TWAIN Working Group ===
+The PictView plugin talks to scanners through the TWAIN interface, described by
+the header twain.h of the TWAIN specification, version 1.9 (constants and
+structures; no TWAIN library is distributed with Tandem Commander).
+Copyright (C) 1991-2000 TWAIN Working Group. All rights reserved.
 
 === EZB Systems, Inc. ===
 Portion of the UnISO plugin utilizes the ISZ SDK.
@@ -144,12 +150,14 @@ The program uses SQLite, version 3.55.0 (utils\sqlite.dll). SQLite is in the
 Public Domain.
 
 === LibTomCrypt ===
-The Checksum plugin utilizes the LibTomCrypt library.
+The Checksum plugin computes SHA-256 and SHA-512 with code of the LibTomCrypt
+library, version 1.17.
 LibTomCrypt is public domain. As should all quality software be. Tom St Denis
 
 === Nano SVG (Mikko Mononen) ===
-The program and the Git Client plugin draw SVG images with NanoSVG. Licensed
-under the zlib license (doc\license\license_zlib.txt).
+The program and the Git Client plugin draw SVG images with NanoSVG, modified
+for the program (the project makes no releases; the copy is closest to its
+commit 7742da2 of 22 March 2016). Licensed under the zlib license (doc\license\license_zlib.txt).
 Copyright (c) 2013-14 Mikko Mononen
 Its SVG parser is based on the Anti-Grain Geometry 2.4 SVG example:
 Copyright (C) 2002-2004 Maxim Shemanarev (McSeem) (http://www.antigrain.com/)
@@ -168,7 +176,9 @@ doc\license\libssh2_file_notices.txt.
 
 === md4c ===
 The Markdown Viewer (mdview) plugin uses the MD4C Markdown parser
-(https://github.com/mity/md4c), a single-file CommonMark 0.31 + GFM parser.
+(https://github.com/mity/md4c), a single-file CommonMark 0.31 + GFM parser,
+version 0.5.3-81-gc4be862 (its commit c4be862 of 6 August 2026, between the
+releases 0.5.3 and 0.6.0).
 MD4C is distributed under the MIT license (doc\license\md4c_license.txt).
 Copyright (c) 2016-2026 Martin Mitas
 
@@ -198,14 +208,15 @@ Copyright (C) Microsoft Corporation. All rights reserved.
 
 === Code Viewer: Shiki, its regular-expression engine, grammars and themes ===
 The Code Viewer (codeview) plugin highlights source code with Shiki
-(https://shiki.style, MIT license) and the npm packages bundled with it into
+(https://shiki.style, version 4.4.3, MIT license) and the npm packages bundled with it into
 one script (among them @shikijs/vscode-textmate by Microsoft and
 hast-util-to-html, property-information and others by Titus Wormer, all MIT
 license), its WebAssembly regular-expression engine
-(vscode-oniguruma 1.7.0, MIT license, which embeds the Oniguruma library,
+(vscode-oniguruma 1.7.0, MIT license, which embeds the Oniguruma library 6.9.8,
 BSD-2-Clause license, Copyright (c) 2002-2020 K.Kosako), 224 TextMate grammars
-(with the 13 language modules they embed) from the tm-grammars collection and 12 colour themes from the tm-themes
-collection (https://github.com/shikijs/textmate-grammars-themes). Each grammar
+(with the 13 language modules they embed) from the tm-grammars collection,
+version 1.32.8, and 12 colour themes from the tm-themes collection, version
+1.12.9 (https://github.com/shikijs/textmate-grammars-themes). Each grammar
 and theme keeps the license of the project it comes from: most are MIT; others
 are under the Apache License 2.0 (doc\license\license_apache2.txt), the
 Mozilla Public License 2.0 (doc\license\license_mpl2.txt), BSD, ISC and

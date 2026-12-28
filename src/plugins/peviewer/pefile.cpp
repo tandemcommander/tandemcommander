@@ -2526,7 +2526,7 @@ static HMODULE LoadFusionLibrary()
     HMODULE hFusion = NULL;
     HMODULE hMsCorEE;
 
-    hMsCorEE = LoadLibraryW(L"mscoree.dll");
+    hMsCorEE = LoadLibraryExW(L"mscoree.dll", NULL, LOAD_LIBRARY_SEARCH_SYSTEM32);
     if (hMsCorEE != NULL)
     {
         PFN_LoadLibraryShim pfnLoadLibraryShim = (PFN_LoadLibraryShim)GetProcAddress(hMsCorEE, "LoadLibraryShim");

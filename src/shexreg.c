@@ -449,7 +449,7 @@ BOOL CheckVersionOfDLL(const WCHAR* name)
     typedef HRESULT(STDAPICALLTYPE * FDllCheckVersion)(REFCLSID rclsid);
     BOOL ok = FALSE;
     // plain path: the shell extension's own library in the program's folder
-    HMODULE dll = LoadLibraryW(name);
+    HMODULE dll = LoadLibraryExW(name, NULL, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32);
     if (dll != NULL)
     {
         FDllCheckVersion DllCheckVersion = (FDllCheckVersion)GetProcAddress(dll, "DllCheckVersion"); // our export

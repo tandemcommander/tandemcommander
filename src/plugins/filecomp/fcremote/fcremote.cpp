@@ -5,23 +5,6 @@
 
 HINSTANCE DLLInstance = NULL;
 
-void my_memcpy(void* dst, const void* src, int len)
-{
-    char* d = (char*)dst;
-    const char* s = (char*)src;
-    while (len--)
-        *d++ = *s++;
-}
-
-#pragma optimize("", off)
-void my_zeromem(void* dst, int len)
-{
-    char* d = (char*)dst;
-    while (len--)
-        *d++ = 0;
-}
-#pragma optimize("", on)
-
 const char*
 Concatenate(const char* string1, const char* string2)
 {
@@ -37,9 +20,9 @@ Concatenate(const char* string1, const char* string2)
         iterator = 0;
 
     const char* ret = buffer + iterator;
-    my_memcpy(buffer + iterator, string1, len1);
+    memcpy(buffer + iterator, string1, len1);
     iterator += len1;
-    my_memcpy(buffer + iterator, string2, len2);
+    memcpy(buffer + iterator, string2, len2);
     iterator += len2;
 
     buffer[iterator++] = 0;
@@ -75,9 +58,9 @@ TextW(int resID)
 }
 
 // feature 102: fcremote.exe works on the UTF-16 command line and sends UTF-16 full names
-// (channel version 2, see remotmsg.h).  It still has no C runtime: heap memory comes from
-// HeapAlloc, strings are handled by the kernel32 lstr*W functions and own loops, and no
-// stack frame may grow over a page (__chkstk is in the C runtime).
+// (channel version 2, see remotmsg.h).  Heap memory comes from HeapAlloc, strings are handled
+// by the kernel32 lstr*W functions and own loops: it was written without a C runtime; since feature
+// 560 the static one is linked for its start-up (stack check, Control Flow Guard).
 
 static void* FcAlloc(SIZE_T size)
 {
@@ -197,6 +180,7 @@ static void FcChannelNames(HINSTANCE hInstance, char* channel, char* started)
             if (FcPathAppendW(exe, L"tandemcommander.exe", size))
             {
                 // plain path: the program's own executable, two folders above this one
+                // dll load: read as data by its full path
                 HMODULE h = LoadLibraryExW(exe, NULL, LOAD_LIBRARY_AS_DATAFILE | LOAD_LIBRARY_AS_IMAGE_RESOURCE);
                 if (h != NULL)
                 {
@@ -283,7 +267,7 @@ int RemoteCompareFiles(HINSTANCE hInstance, const WCHAR* lpCmdLine)
         FcFree(path2);
         return -1;
     }
-    my_zeromem(msg, (int)RCMESSAGE_HEADER_SIZE);
+    memset(msg, 0, RCMESSAGE_HEADER_SIZE);
     msg->Header.Size = (int)msgSize;
     msg->Magic = RCMESSAGE_MAGIC;
     msg->Path1Len = (DWORD)len1;
@@ -333,7 +317,7 @@ int RemoteCompareFiles(HINSTANCE hInstance, const WCHAR* lpCmdLine)
                         {
                             STARTUPINFOW si;
                             PROCESS_INFORMATION pi;
-                            my_zeromem(&si, sizeof(STARTUPINFOW));
+                            memset(&si, 0, sizeof(STARTUPINFOW));
                             si.cb = sizeof(STARTUPINFOW);
                             si.lpTitle = NULL;
                             si.dwFlags = STARTF_USESHOWWINDOW;
@@ -425,7 +409,7 @@ void EnableExceptionsOn64()
     typedef BOOL(WINAPI * FIsWow64Process)(HANDLE, PBOOL);
 #define PROCESS_CALLBACK_FILTER_ENABLED 0x1
 
-    HINSTANCE hDLL = LoadLibraryW(L"KERNEL32.DLL");
+    HINSTANCE hDLL = LoadLibraryExW(L"KERNEL32.DLL", NULL, LOAD_LIBRARY_SEARCH_SYSTEM32);
     if (hDLL != NULL)
     {
         FIsWow64Process isWow64 = (FIsWow64Process)GetProcAddress(hDLL, "IsWow64Process");                                                      // Min: XP SP2
@@ -445,34 +429,11 @@ void EnableExceptionsOn64()
     }
 }
 
-// requires VC2008
-void* __cdecl operator new(size_t size)
-{
-    return HeapAlloc(GetProcessHeap(), 0, size);
-}
-
-void __cdecl operator delete(void* ptr)
-{
-    HeapFree(GetProcessHeap(), 0, ptr);
-}
-
-// requires VC2015
-void* __cdecl operator new[](size_t size)
-{
-    return HeapAlloc(GetProcessHeap(), 0, size);
-}
-
-void __cdecl operator delete[](void* ptr)
-{
-    HeapFree(GetProcessHeap(), 0, ptr);
-}
-
-void WinMainCRTStartup()
+int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int)
 {
     EnableExceptionsOn64();
     // avoid critical errors such as "no disk in drive A:"
     SetErrorMode(SetErrorMode(0) | SEM_FAILCRITICALERRORS);
 
-    int ret = RemoteCompareFiles(GetModuleHandleW(NULL), GetCommandLineW()); // feature 102: UTF-16
-    ExitProcess(ret);
+    return RemoteCompareFiles(hInstance, GetCommandLineW()); // feature 102: UTF-16
 }

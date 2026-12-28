@@ -1,0 +1,10 @@
+{
+ "id": "GHSA-29mw-wpgm-hmr9",
+ "aliases": [
+  "CVE-2020-28500"
+ ],
+ "summary": "Regular Expression Denial of Service (ReDoS) in lodash",
+ "database_specific": {
+  "severity": "MODERATE"
+ }
+}

@@ -1,0 +1,41 @@
+plugins\7zip\7za.dll: lacks cet, system32
+plugins\7zip\7zip.spl: lacks cet, system32
+plugins\7zip\lang\chinesesimplified.slg: lacks aslr
+plugins\7zip\lang\czech.slg: lacks aslr
+plugins\7zip\lang\dutch.slg: lacks aslr
+plugins\7zip\lang\english.slg: lacks aslr
+plugins\7zip\lang\french.slg: lacks aslr
+plugins\7zip\lang\german.slg: lacks aslr
+plugins\7zip\lang\hungarian.slg: lacks aslr
+plugins\7zip\lang\romanian.slg: lacks aslr
+plugins\7zip\lang\russian.slg: lacks aslr
+plugins\7zip\lang\slovak.slg: lacks aslr
+plugins\7zip\lang\spanish.slg: lacks aslr
+plugins\7zip\lang\ukrainian.slg: lacks aslr
+plugins\checksum\checksum.spl: lacks cet, system32
+plugins\codeview\codeview.spl: lacks cet, system32
+plugins\dbviewer\dbviewer.spl: lacks cet, system32
+plugins\diskmap\diskmap.spl: lacks cet, system32
+plugins\filecomp\fcremote.exe: lacks cfg, cet, cookie, system32
+plugins\filecomp\filecomp.spl: lacks cet, system32
+plugins\folders\folders.spl: lacks cet, system32
+plugins\ftp\ftp.spl: lacks cet, system32
+plugins\gitclient\gitclient.spl: lacks cet, system32
+plugins\gitclient\tcgitaskpass.exe: lacks cet
+plugins\mdview\mdview.spl: lacks cet, system32
+plugins\peviewer\peviewer.spl: lacks cet, system32
+plugins\pictview\exif.dll: lacks cet, system32
+plugins\pictview\pictview.spl: lacks cet, system32
+plugins\portables\portables.spl: lacks cet, system32
+plugins\regedt\regedt.spl: lacks cet, system32
+plugins\renamer\renamer.spl: lacks cet, system32
+plugins\sftp\sftp.spl: lacks cet, system32
+plugins\tar\tar.spl: lacks cet, system32
+plugins\uncab\uncab.spl: lacks cet, system32
+plugins\undelete\undelete.spl: lacks cet, system32
+plugins\uniso\uniso.spl: lacks cet, system32
+plugins\zip\zip.spl: lacks cet, system32
+tandemcommander.exe: lacks cet, system32
+utils\sqlite.dll: lacks cet, system32
+check_binary_hardening: 295 binaries (feature 560)
+check_binary_hardening TOTAL: 39

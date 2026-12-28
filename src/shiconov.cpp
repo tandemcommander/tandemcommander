@@ -1217,7 +1217,7 @@ void CShellIconOverlays::InitCloudSyncPendingOverlay()
     // (icon reader threads call through the resolved pointer)
     if (CfGetSyncRootInfoByPathDyn == NULL)
     {
-        HINSTANCE cldapiDLL = NOHANDLES(LoadLibraryW(L"cldapi.dll"));
+        HINSTANCE cldapiDLL = NOHANDLES(LoadLibraryExW(L"cldapi.dll", NULL, LOAD_LIBRARY_SEARCH_SYSTEM32));
         if (cldapiDLL != NULL)
             CfGetSyncRootInfoByPathDyn = (FT_CfGetSyncRootInfoByPath)GetProcAddress(cldapiDLL, "CfGetSyncRootInfoByPath");
     }

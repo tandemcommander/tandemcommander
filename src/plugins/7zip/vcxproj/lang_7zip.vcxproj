@@ -59,7 +59,7 @@
     </Import>
     <Import Project="..\..\shared\vcxproj\lang_base.props">
     </Import>
-    <Import Project="..\..\shared\vcxproj\lang_release.props">
+    <Import Project="..\..\shared\vcxproj\lang_debug.props">
     </Import>
   </ImportGroup>
   <ImportGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'" Label="PropertySheets">
@@ -71,7 +71,7 @@
     </Import>
     <Import Project="..\..\shared\vcxproj\lang_base.props">
     </Import>
-    <Import Project="..\..\shared\vcxproj\lang_debug.props">
+    <Import Project="..\..\shared\vcxproj\lang_release.props">
     </Import>
   </ImportGroup>
   <ImportGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="PropertySheets">
@@ -83,7 +83,7 @@
     </Import>
     <Import Project="..\..\shared\vcxproj\lang_base.props">
     </Import>
-    <Import Project="..\..\shared\vcxproj\lang_release.props">
+    <Import Project="..\..\shared\vcxproj\lang_debug.props">
     </Import>
   </ImportGroup>
   <ImportGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="PropertySheets">
@@ -95,7 +95,7 @@
     </Import>
     <Import Project="..\..\shared\vcxproj\lang_base.props">
     </Import>
-    <Import Project="..\..\shared\vcxproj\lang_debug.props">
+    <Import Project="..\..\shared\vcxproj\lang_release.props">
     </Import>
   </ImportGroup>
   <PropertyGroup Label="UserMacros">

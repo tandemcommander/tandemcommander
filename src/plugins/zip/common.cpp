@@ -312,6 +312,7 @@ HINSTANCE LoadLibraryExU8(const char* fileName, DWORD flags)
         return NULL;
     }
     // plain path: a name Windows reads as another one was refused above
+    // dll load: read as data, the flag of the caller
     HINSTANCE module = LoadLibraryExW(w, NULL, flags);
     FreeKeepLastError(w);
     return module;

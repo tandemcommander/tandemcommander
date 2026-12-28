@@ -57,7 +57,7 @@ BOOL InitDialogs()
     MinBeepWhenDone = TRUE;
     SG->GetConfigParameter(SALCFG_MINBEEPWHENDONE, &MinBeepWhenDone, sizeof(BOOL), NULL);
 
-    HINSTANCE shell32DLL = LoadLibraryExW(L"shell32.dll", NULL, LOAD_LIBRARY_AS_DATAFILE);
+    HINSTANCE shell32DLL = LoadLibraryExW(L"shell32.dll", NULL, LOAD_LIBRARY_AS_DATAFILE | LOAD_LIBRARY_SEARCH_SYSTEM32);
     if (shell32DLL == NULL) // this really should not happen (core Win 4.0)
     {
         TRACE_E("Cannot open shell32.dll");

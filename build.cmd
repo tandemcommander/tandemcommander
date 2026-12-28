@@ -373,6 +373,16 @@ if errorlevel 1 (
     exit /b 1
 )
 
+:: Feature 560: a library is loaded from a named place (System32, or our own by its full path), never searched
+:: for; src\manifest_release.xml names the runtime files shipped beside the program. Marked places:
+:: "// dll load: <reason>".
+python "%~dp0tools\check_dll_loads.py"
+if errorlevel 1 (
+    echo.
+    echo Library load check FAILED - see the lines above ^(feature 560^).
+    exit /b 1
+)
+
 :: Feature 525: a user's path lives on the heap - the number of fixed path-sized buffers of the core
 :: (tools\path_buffers.tsv) can only fall, and none of the long-path size is on the stack.
 python "%~dp0tools\check_path_buffers.py"
@@ -566,6 +576,17 @@ if %BUILD_EXIT% equ 0 if /i "%BUILD_CONFIG%"=="Release" (
         ) else (
             set "RUNTIME_RESULT=4 file(s) shipped, closure OK"
         )
+    )
+)
+
+:: Release only: every shipped binary has the protections the linker and compiler are asked for (feature 560,
+:: src\Directory.Build.targets) - ASLR, high-entropy ASLR, DEP, CFG, shadow stacks, stack cookies, imports from
+:: System32.
+if %BUILD_EXIT% equ 0 if /i "%BUILD_CONFIG%"=="Release" (
+    python "%~dp0tools\check_binary_hardening.py" "%OUT_DIR%"
+    if errorlevel 1 (
+        echo ERROR: Binary hardening check failed - a shipped binary lacks a protection, see the lines above.
+        set "BUILD_EXIT=1"
     )
 )
 

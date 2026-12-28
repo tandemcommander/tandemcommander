@@ -14,6 +14,10 @@
 | `SetDllDirectoryW(L"")`, then a child process looks into its current folder | finds the library: not inherited |
 
 **Decision**: `0x800` + manifest entries for the runtime; hook for delay-loaded libraries; explicit System32 for loads by name.
+**Added during implementation**: the rules of the process are `SYSTEM32 | USER_DIRS`, not `DEFAULT_DIRS` as the item writes. With `DEFAULT_DIRS`
+the planting probe still found 7 of the 32 libraries taken from the program's folder (bcrypt, cryptbase, cscapi, propsys, secur32, userenv, wtsapi32):
+libraries of Windows load each other with the rules of the process, and `DEFAULT_DIRS` contains the program's folder. Without it: 0. The four runtime
+files are in memory before any plug-in, so a plug-in that imports them still loads.
 **Rejected**: `0xA00` (no protection of the program's folder, the only place measured as exposed); static C++ runtime in all modules (memory
 passed between modules, size); delay-loading all system libraries.
 

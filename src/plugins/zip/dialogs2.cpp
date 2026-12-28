@@ -546,7 +546,7 @@ BOOL CAdvancedSEDialog::OnChangeIcon(WORD wNotifyCode, WORD wID, HWND hwndCtl)
     CALL_STACK_MESSAGE3("CAdvancedSEDialog::OnChangeIcon(0x%X, 0x%X, )",
                         wNotifyCode, wID);
     int errorID = 0;
-    HINSTANCE Shell32DLL = LoadLibraryW(L"shell32.dll");
+    HINSTANCE Shell32DLL = LoadLibraryExW(L"shell32.dll", NULL, LOAD_LIBRARY_SEARCH_SYSTEM32);
     if (Shell32DLL)
     {
         FPickIconDlg PickIconDlg = (FPickIconDlg)GetProcAddress(Shell32DLL, (LPCSTR)62); // Min: XP (shell32.dll version 6.0)

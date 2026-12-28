@@ -1,0 +1,748 @@
+{
+ "_comment": "Every third-party part in the source tree (feature 560). tools/sbom/README.md says what the fields mean and what to do when a part is added, updated or gets a vulnerability; tools/sbom/sbom.py check (run by build.cmd) compares this list with the sources.",
+ "schema": 1,
+ "vendored_roots": [
+  "src/common/dep"
+ ],
+ "notices_without_component": [
+  "Jan Patera",
+  "Microsoft Corporation (UnCAB)",
+  "Not part of these packages"
+ ],
+ "components": [
+  {
+   "id": "7-zip",
+   "name": "7-Zip",
+   "version": "26.06",
+   "licence": "LGPL-2.1-or-later AND LicenseRef-unRAR-restriction",
+   "url": "https://www.7-zip.org",
+   "paths": [
+    "src/plugins/7zip/7za"
+   ],
+   "binaries": [
+    "plugins/7zip/7za.dll",
+    "plugins/7zip/7zip.spl"
+   ],
+   "subset": "The 7z and RAR handlers with the codecs and ciphers they need (src/plugins/7zip/7za/TC-PATCHES.md, Subset).",
+   "local_changes": "The patches listed in src/plugins/7zip/7za/TC-PATCHES.md.",
+   "version_source": {
+    "file": "src/plugins/7zip/7za/C/7zVersion.h",
+    "pattern": "#define MY_VERSION_NUMBERS \"([^\"]+)\""
+   },
+   "notice": "7-Zip (Igor Pavlov)",
+   "cpe": "7-zip:7-zip",
+   "commit": "d3296e39e1f1f92c7b41c0c3848e65640428d42d",
+   "source_sha256": "a4e374c8f864f51df48c2cfd0e1413ec3b2ea030deae852d6a655402ebb61ac4"
+  },
+  {
+   "id": "zlib",
+   "name": "zlib",
+   "version": "1.4",
+   "licence": "Zlib",
+   "url": "https://zlib.net",
+   "paths": [
+    "src/common/dep/zlib"
+   ],
+   "binaries": [
+    "tandemcommander.exe"
+   ],
+   "subset": "The library without its gzip file functions (gz*.c, infback.c, uncompr.c).",
+   "local_changes": "none",
+   "version_source": {
+    "file": "src/common/dep/zlib/zlib.h",
+    "pattern": "#define ZLIB_VERSION \"([^\"]+)\""
+   },
+   "notice": "zlib (Jean-loup Gailly and Mark Adler)",
+   "cpe": "zlib:zlib",
+   "source_sha256": "02dd159783677a749c04adbdd02b55b8a2bcc7e054f51b76b549199a916ad584"
+  },
+  {
+   "id": "bzip2",
+   "name": "bzip2",
+   "version": "1.0.8",
+   "licence": "bzip2-1.0.6",
+   "url": "https://sourceware.org/bzip2/",
+   "paths": [
+    "src/common/dep/bzip2"
+   ],
+   "binaries": [
+    "tandemcommander.exe",
+    "plugins/tar/tar.spl"
+   ],
+   "subset": "The library without the programs.",
+   "local_changes": "One explicit cast in compress.c (src/common/dep/bzip2/readme.txt).",
+   "version_source": {
+    "file": "src/common/dep/bzip2/readme.txt",
+    "pattern": "\\Abzip2/libbzip2 ([0-9.]+) "
+   },
+   "notice": "bzip2 (Julian Seward)",
+   "cpe": "bzip:bzip2",
+   "source_sha256": "ab5a03176ee106d3f0fa90e381da478ddae405918153cca248e682cd0c4a2269"
+  },
+  {
+   "id": "sqlite",
+   "name": "SQLite",
+   "version": "3.55.0",
+   "licence": "blessing",
+   "url": "https://sqlite.org",
+   "paths": [
+    "src/common/dep/sqlite",
+    "src/plugins/shared/sqlite"
+   ],
+   "binaries": [
+    "utils/sqlite.dll"
+   ],
+   "subset": "The amalgamation.",
+   "local_changes": "none",
+   "version_source": {
+    "file": "src/common/dep/sqlite/sqlite3.c",
+    "pattern": "#define SQLITE_VERSION\\s+\"([^\"]+)\""
+   },
+   "notice": "SQLite",
+   "cpe": "sqlite:sqlite"
+  },
+  {
+   "id": "libssh2",
+   "name": "libssh2",
+   "version": "1.11.1",
+   "licence": "BSD-3-Clause",
+   "url": "https://libssh2.org",
+   "paths": [
+    "src/common/dep/libssh2"
+   ],
+   "binaries": [
+    "plugins/sftp/sftp.spl"
+   ],
+   "subset": "The library with the Windows CNG backend; no compression.",
+   "local_changes": "The upstream fixes made after the release and the local patches listed in src/common/dep/libssh2/readme.txt.",
+   "version_source": {
+    "file": "src/common/dep/libssh2/include/libssh2.h",
+    "pattern": "#define LIBSSH2_VERSION\\s+\"([^\"]+)\""
+   },
+   "notice": "libssh2",
+   "cpe": "libssh2:libssh2",
+   "assessments": [
+    {
+     "id": "CVE-2026-55200",
+     "verdict": "fixed-here",
+     "reason": "The upstream correction 97acf3df is in our copy since feature 538 (readme.txt, local patches).",
+     "date": "2026-12-28"
+    },
+    {
+     "id": "CVE-2026-7598",
+     "verdict": "not-affected",
+     "reason": "The sum of the name length and a constant wraps only in a 32-bit size_t; the plug-in is 64-bit only and the name is what the user typed (upstream 256d04b6, readme.txt).",
+     "date": "2026-12-28"
+    },
+    {
+     "id": "CVE-2026-55199",
+     "verdict": "fixed-here",
+     "reason": "The upstream correction 17626857 is in our copy since feature 538.",
+     "date": "2026-12-28"
+    },
+    {
+     "id": "CVE-2025-15661",
+     "verdict": "fixed-here",
+     "reason": "The upstream correction 2dae3024 is in our copy since feature 538.",
+     "date": "2026-12-28"
+    },
+    {
+     "id": "CVE-2026-66032",
+     "verdict": "fixed-here",
+     "reason": "The upstream correction 5e477614 is in our copy (readme.txt, local patches).",
+     "date": "2026-12-28"
+    },
+    {
+     "id": "CVE-2026-66035",
+     "verdict": "fixed-here",
+     "reason": "The upstream correction 42e33d81 is in our copy since feature 538.",
+     "date": "2026-12-28"
+    },
+    {
+     "id": "CVE-2026-66033",
+     "verdict": "not-affected",
+     "reason": "The code is in the OpenSSL backend (a2ed82d4); the plug-in is built with the Windows CNG backend.",
+     "date": "2026-12-28"
+    },
+    {
+     "id": "CVE-2026-66034",
+     "verdict": "not-affected",
+     "reason": "The public key subsystem (a13bb6c7) is never used by the plug-in.",
+     "date": "2026-12-28"
+    },
+    {
+     "id": "CVE-2026-58050",
+     "verdict": "not-affected",
+     "reason": "The public key subsystem is never used by the plug-in, and the product is 64-bit only.",
+     "date": "2026-12-28"
+    },
+    {
+     "id": "CVE-2026-58051",
+     "verdict": "not-affected",
+     "reason": "The public key subsystem is never used by the plug-in.",
+     "date": "2026-12-28"
+    }
+   ],
+   "commit": "a312b43325e3383c865a87bb1d26cb52e3292641",
+   "source_sha256": "d9ec76cbe34db98eec3539fe2c899d26b0c837cb3eb466a56b0f109cabf658f7"
+  },
+  {
+   "id": "libexif",
+   "name": "libexif",
+   "version": "0.6.26",
+   "licence": "LGPL-2.0-or-later",
+   "url": "https://github.com/libexif/libexif",
+   "paths": [
+    "src/plugins/pictview/exif/libexif",
+    "src/plugins/pictview/exif/libjpeg"
+   ],
+   "binaries": [
+    "plugins/pictview/exif.dll"
+   ],
+   "subset": "The library without the Apple maker note; two files of its JPEG helper (libjpeg/).",
+   "local_changes": "The patches listed in src/plugins/pictview/exif/libexif/VENDORED.md.",
+   "version_source": {
+    "file": "src/plugins/pictview/exif/libexif/VENDORED.md",
+    "pattern": "\\| Release \\| \\*\\*libexif ([0-9.]+)\\*\\*"
+   },
+   "notice": "libexif (Lutz Mueller and others)",
+   "cpe": "libexif_project:libexif",
+   "commit": "b2edc5a8adf4d1b79ce9413a9c9d8f3ab871c082"
+  },
+  {
+   "id": "info-zip",
+   "name": "Info-ZIP (UnZip and Zip sources)",
+   "version": null,
+   "licence": "Info-ZIP",
+   "url": "https://infozip.sourceforge.net",
+   "paths": [
+    "src/plugins/zip",
+    "src/salinflt.cpp",
+    "src/salinflt.h",
+    "src/plugins/tar/gzip"
+   ],
+   "binaries": [
+    "plugins/zip/zip.spl",
+    "plugins/tar/tar.spl",
+    "tandemcommander.exe"
+   ],
+   "subset": "Decoders (explode, unshrink 1.21, unreduce, inflate c16b) and the deflate compressor, inside the ZIP plug-in, the TAR plug-in and the core.",
+   "local_changes": "Rewritten for the plug-ins since 1999; not an Info-ZIP release.",
+   "version_note": "Single files of UnZip and Zip of 1994-2000, changed since; no release corresponds to them.",
+   "notice": "Info-ZIP (ZIP plugin)",
+   "cpe": null,
+   "cpe_note": "The entries for info-zip:unzip describe the program UnZip (its lists, names and command line); the decoders here were changed and are tested by the project (features 110, 113, 532)."
+  },
+  {
+   "id": "pnglite",
+   "name": "PNGLite",
+   "version": "0.1.17",
+   "licence": "Zlib",
+   "url": "https://sourceforge.net/projects/pnglite/",
+   "paths": [
+    "src/common/dep/pnglite"
+   ],
+   "binaries": [
+    "tandemcommander.exe"
+   ],
+   "subset": "The whole library (two files).",
+   "local_changes": "Changed for the program: it reads from memory and checks sizes.",
+   "version_source": {
+    "file": "src/common/dep/pnglite/readme.txt",
+    "pattern": "As of ([0-9.]+) pnglite also supports writing"
+   },
+   "notice": "PNGLite (Daniel Karling)",
+   "cpe": null,
+   "cpe_note": "The database has no product of this name (asked 2026-12-28)."
+  },
+  {
+   "id": "nanosvg",
+   "name": "NanoSVG",
+   "version": "7742da2",
+   "licence": "Zlib",
+   "url": "https://github.com/memononen/nanosvg",
+   "paths": [
+    "src/common/dep/nanosvg"
+   ],
+   "binaries": [
+    "tandemcommander.exe",
+    "plugins/gitclient/gitclient.spl"
+   ],
+   "subset": "Both headers.",
+   "local_changes": "A premultiplied blue-green-red-alpha rasterizer and corrections of the parser; the project makes no releases, the version is the nearest upstream commit (2016-03-22).",
+   "notice": "Nano SVG (Mikko Mononen)",
+   "cpe": "nanosvg_project:nanosvg",
+   "assessments": [
+    {
+     "id": "CVE-2019-1010258",
+     "verdict": "fixed-here",
+     "reason": "The lengths of both texts are limited in our copy since feature 560; the program draws only its own pictures.",
+     "date": "2026-12-28"
+    }
+   ],
+   "commit": "7742da24b07b6fc073720cbad651f626b88bf7a5"
+  },
+  {
+   "id": "md4c",
+   "name": "MD4C",
+   "version": "0.5.3-81-gc4be862",
+   "licence": "MIT",
+   "url": "https://github.com/mity/md4c",
+   "paths": [
+    "src/common/dep/md4c"
+   ],
+   "binaries": [
+    "plugins/mdview/mdview.spl"
+   ],
+   "subset": "The parser (md4c.c, md4c.h), not its HTML renderer.",
+   "local_changes": "none",
+   "cpe": "md4c_project:md4c",
+   "cpe_version": "0.5.3",
+   "notice": "md4c",
+   "commit": "c4be8625eb11725d604232b028df10c2ddf9b577"
+  },
+  {
+   "id": "gladman-aes",
+   "name": "AES, HMAC, PBKDF2 (Brian Gladman)",
+   "version": "2002",
+   "licence": "GPL-2.0-or-later",
+   "url": "https://github.com/BrianGladman/aes",
+   "paths": [
+    "src/common/dep/crypt"
+   ],
+   "binaries": [
+    "tandemcommander.exe"
+   ],
+   "subset": "The encryption used by WinZip-compatible archives, with SHA-1 of md5deep.",
+   "local_changes": "Warnings of the compiler.",
+   "version_source": {
+    "file": "src/common/dep/crypt/aes.h",
+    "pattern": "Copyright \\(c\\) ([0-9]{4}), Dr Brian Gladman"
+   },
+   "notice": "Dr Brian Gladman (AES)",
+   "cpe": null,
+   "cpe_note": "The database has no product for these files."
+  },
+  {
+   "id": "spencer-regex",
+   "name": "Regular expressions (Henry Spencer)",
+   "version": "1986",
+   "licence": "Spencer-86",
+   "url": "https://garyhouston.github.io/regex/",
+   "paths": [
+    "src/common/regexp.cpp",
+    "src/common/regexp.h",
+    "src/plugins/renamer/regexp.cpp",
+    "src/plugins/renamer/regexp.h"
+   ],
+   "binaries": [
+    "tandemcommander.exe",
+    "plugins/renamer/renamer.spl"
+   ],
+   "subset": "regcomp and regexec.",
+   "local_changes": "Changed for the program.",
+   "version_source": {
+    "file": "src/common/regexp.cpp",
+    "pattern": "Copyright \\(c\\) ([0-9]{4}) by University of Toronto"
+   },
+   "notice": "Henry Spencer (regular expressions)",
+   "cpe": null,
+   "cpe_note": "The database has no product for the 1986 library."
+  },
+  {
+   "id": "md5-abzug",
+   "name": "MD5 (RSA Data Security, C++ by Mordechai T. Abzug)",
+   "version": null,
+   "licence": "RSA-MD",
+   "url": "https://www.rfc-editor.org/rfc/rfc1321",
+   "paths": [
+    "src/md5.cpp",
+    "src/md5.h"
+   ],
+   "binaries": [
+    "tandemcommander.exe"
+   ],
+   "subset": "The digest.",
+   "local_changes": "Changed for the program.",
+   "version_note": "The file carries no version (the reference code is of 1991).",
+   "notice": "MD5 (RSA Data Security)",
+   "cpe": null,
+   "cpe_note": "The database has no product for this file."
+  },
+  {
+   "id": "allen-diff",
+   "name": "diff (Michael B. Allen)",
+   "version": "2004",
+   "licence": "MIT",
+   "url": "https://www.ioplex.com/~miallen/libmba/",
+   "paths": [
+    "src/plugins/shared/lukas/diff.h"
+   ],
+   "binaries": [
+    "plugins/filecomp/filecomp.spl"
+   ],
+   "subset": "The algorithm (one header).",
+   "local_changes": "Rewritten as C++ templates.",
+   "notice": "M. B. Allen (diff)",
+   "cpe": null,
+   "cpe_note": "The database has no product for this file."
+  },
+  {
+   "id": "libtomcrypt",
+   "name": "LibTomCrypt",
+   "version": "1.17",
+   "licence": "LicenseRef-LibTomCrypt-public-domain",
+   "url": "https://github.com/libtom/libtomcrypt",
+   "paths": [
+    "src/plugins/checksum/tomcrypt"
+   ],
+   "binaries": [
+    "plugins/checksum/checksum.spl"
+   ],
+   "subset": "SHA-256 and SHA-512 only; the headers of the other parts are there, no code of them.",
+   "local_changes": "none known",
+   "version_source": {
+    "file": "src/plugins/checksum/tomcrypt/tomcrypt.h",
+    "pattern": "#define SCRYPT\\s+\"([^\"]+)\""
+   },
+   "notice": "LibTomCrypt",
+   "assessments": [
+    {
+     "id": "CVE-2019-17362",
+     "verdict": "not-affected",
+     "reason": "The DER decoder is not in the product: only SHA-256 and SHA-512 are compiled.",
+     "date": "2026-12-28"
+    },
+    {
+     "id": "CVE-2016-6129",
+     "verdict": "not-affected",
+     "reason": "RSA is not in the product: only SHA-256 and SHA-512 are compiled.",
+     "date": "2026-12-28"
+    },
+    {
+     "id": "CVE-2018-12437",
+     "verdict": "not-affected",
+     "reason": "ECDSA is not in the product: only SHA-256 and SHA-512 are compiled.",
+     "date": "2026-12-28"
+    }
+   ],
+   "cpe": "libtom:libtomcrypt"
+  },
+  {
+   "id": "isz-sdk",
+   "name": "ISZ SDK (EZB Systems)",
+   "version": "2002-2006",
+   "licence": "LicenseRef-EZB-ISZ-SDK",
+   "url": "https://www.ezbsystems.com/isz/",
+   "paths": [
+    "src/plugins/uniso/isz.cpp",
+    "src/plugins/uniso/isz.h"
+   ],
+   "binaries": [
+    "plugins/uniso/uniso.spl"
+   ],
+   "subset": "The structures of the ISZ format and the way it is read.",
+   "local_changes": "Written into the UnISO plug-in.",
+   "notice": "EZB Systems, Inc.",
+   "cpe": null,
+   "cpe_note": "The database has no product of this name."
+  },
+  {
+   "id": "fluent-icons",
+   "name": "Microsoft Fluent UI System Icons",
+   "version": "1.1.344",
+   "licence": "MIT",
+   "url": "https://github.com/microsoft/fluentui-system-icons",
+   "paths": [
+    "src/res/iconsets/fluent",
+    "src/plugins/gitclient/res/icons"
+   ],
+   "binaries": [
+    "iconsets/fluent/*",
+    "plugins/gitclient/gitclient.spl"
+   ],
+   "subset": "Single icons (pictures, no code).",
+   "local_changes": "Recoloured and combined.",
+   "version_source": {
+    "file": "tools/brand/fluent-icons/gen_fluent.py",
+    "pattern": "@fluentui/svg-icons ([0-9.]+) folder"
+   },
+   "notice": "Microsoft Fluent UI System Icons",
+   "cpe": null,
+   "cpe_note": "Pictures; asked as a package.",
+   "purl": "pkg:npm/%40fluentui/svg-icons@1.1.344"
+  },
+  {
+   "id": "wtl",
+   "name": "Windows Template Library",
+   "version": "10.0",
+   "licence": "MS-PL",
+   "url": "https://sourceforge.net/projects/wtl/",
+   "paths": [
+    "src/plugins/portables/wtl"
+   ],
+   "binaries": [
+    "plugins/portables/portables.spl"
+   ],
+   "subset": "Headers.",
+   "local_changes": "none known",
+   "version_source": {
+    "file": "src/plugins/portables/wtl/atlapp.h",
+    "pattern": "#define _WTL_VER\\s+0x\\w+\\s+// version ([0-9.]+)"
+   },
+   "notice": "Windows Template Library (WTL)",
+   "cpe": null,
+   "cpe_note": "The database has no product of this name."
+  },
+  {
+   "id": "webview2-sdk",
+   "name": "Microsoft WebView2 SDK",
+   "version": "1.0.4078.44",
+   "licence": "BSD-3-Clause",
+   "url": "https://www.nuget.org/packages/Microsoft.Web.WebView2",
+   "paths": [
+    "src/common/dep/webview2"
+   ],
+   "binaries": [
+    "plugins/mdview/mdview.spl",
+    "plugins/codeview/codeview.spl"
+   ],
+   "subset": "Headers and the static loader; the WebView2 Runtime is a part of Windows.",
+   "local_changes": "none",
+   "version_source": {
+    "file": "src/common/dep/webview2/VERSION.txt",
+    "pattern": "Version: ([0-9.]+)"
+   },
+   "notice": "Microsoft Edge WebView2",
+   "cpe": null,
+   "cpe_note": "The entries of the browser concern the runtime, which Windows updates; the loader is asked as a package.",
+   "purl": "pkg:nuget/Microsoft.Web.WebView2@1.0.4078.44"
+  },
+  {
+   "id": "codeview-bundle",
+   "name": "Code Viewer bundle (Shiki, grammars, themes)",
+   "version": "4.4.3",
+   "licence": "MIT",
+   "url": "https://shiki.style",
+   "paths": [
+    "src/plugins/codeview/web/shiki",
+    "src/plugins/codeview/web/licence-manifest.json"
+   ],
+   "binaries": [
+    "plugins/codeview/codeview.spl"
+   ],
+   "subset": "One script made of the packages below, 224 grammars and 12 themes; each keeps its own licence (doc/license/codeview_third_party.txt).",
+   "local_changes": "none (built by tools/codeview/build_web.py)",
+   "version_source": {
+    "file": "tools/codeview/pins.json",
+    "pattern": "\"shiki\": \"([^\"]+)\""
+   },
+   "notice": "Code Viewer: Shiki, its regular-expression engine, grammars and themes",
+   "cpe": null,
+   "cpe_note": "Asked as packages.",
+   "purl": "pkg:npm/shiki@4.4.3",
+   "packages": [
+    "@shikijs/core@4.4.3",
+    "@shikijs/engine-oniguruma@4.4.3",
+    "@shikijs/langs@4.4.3",
+    "@shikijs/primitive@4.4.3",
+    "@shikijs/themes@4.4.3",
+    "@shikijs/types@4.4.3",
+    "@shikijs/vscode-textmate@10.1.0",
+    "ccount@2.0.1",
+    "character-entities-html4@2.1.0",
+    "character-entities-legacy@3.0.0",
+    "comma-separated-tokens@2.0.3",
+    "hast-util-to-html@9.0.7",
+    "hast-util-whitespace@3.0.0",
+    "html-void-elements@3.0.0",
+    "property-information@7.2.0",
+    "shiki@4.4.3",
+    "space-separated-tokens@2.0.2",
+    "stringify-entities@4.0.5",
+    "tm-grammars@1.32.8",
+    "tm-themes@1.12.9",
+    "vscode-oniguruma@1.7.0",
+    "zwitch@2.0.4"
+   ],
+   "packages_source": {
+    "file": "doc/license/codeview_third_party.txt",
+    "lines": [
+     "Packages:",
+     "Bundled packages:"
+    ]
+   }
+  },
+  {
+   "id": "oniguruma",
+   "name": "Oniguruma",
+   "version": "6.9.8",
+   "licence": "BSD-2-Clause",
+   "url": "https://github.com/kkos/oniguruma",
+   "paths": [
+    "src/plugins/codeview/web/shiki/engine.js"
+   ],
+   "binaries": [
+    "plugins/codeview/codeview.spl"
+   ],
+   "subset": "As WebAssembly inside vscode-oniguruma 1.7.0 (its submodule, commit 08d36110).",
+   "local_changes": "none",
+   "notice": "Code Viewer: Shiki, its regular-expression engine, grammars and themes",
+   "cpe": "oniguruma_project:oniguruma",
+   "commit": "08d36110c5670c815ad6d6f969e578049d209080"
+  },
+  {
+   "id": "vc-runtime",
+   "name": "Microsoft Visual C++ runtime",
+   "version": null,
+   "licence": "LicenseRef-Microsoft-Visual-Studio-Distributable-Code",
+   "url": "https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist",
+   "paths": [
+    "src/vcxproj/copy_vc_runtime.cmd"
+   ],
+   "binaries": [
+    "concrt140.dll",
+    "msvcp140.dll",
+    "vcruntime140.dll",
+    "vcruntime140_1.dll"
+   ],
+   "subset": "The four libraries the binaries import.",
+   "local_changes": "none (signed by Microsoft)",
+   "version_note": "The newest redistributable of the Visual Studio that builds the release; the files carry their version.",
+   "notice": "Microsoft Visual C++ runtime",
+   "cpe": null,
+   "cpe_note": "Microsoft publishes its corrections with Visual Studio, not per file version."
+  },
+  {
+   "id": "twain-header",
+   "name": "TWAIN header",
+   "version": "1.9",
+   "licence": "LicenseRef-TWAIN",
+   "url": "https://twain.org",
+   "paths": [
+    "src/plugins/pictview/twain"
+   ],
+   "binaries": [
+    "plugins/pictview/pictview.spl"
+   ],
+   "subset": "twain.h: constants and structures of the interface to a scanner; no code.",
+   "local_changes": "none known",
+   "version_source": {
+    "file": "src/plugins/pictview/twain/twain.h",
+    "pattern": "Release v([0-9.]+) MN"
+   },
+   "notice": "TWAIN Working Group",
+   "cpe": null,
+   "cpe_note": "A header of an interface; no code."
+  },
+  {
+   "id": "fmt",
+   "name": "fmt",
+   "version": "10.1.1",
+   "licence": "MIT",
+   "url": "https://fmt.dev",
+   "paths": [
+    "src/common/dep/fmt"
+   ],
+   "binaries": [],
+   "subset": "The whole library.",
+   "local_changes": "none known",
+   "version_source": {
+    "file": "src/common/dep/fmt/core.h",
+    "pattern": "#define FMT_VERSION ([0-9]+)",
+    "value": "100101"
+   },
+   "not_shipped": "No project compiles or includes it.",
+   "shipped": false,
+   "cpe": null
+  },
+  {
+   "id": "wil",
+   "name": "Windows Implementation Library",
+   "version": "1.0.231028.1",
+   "licence": "MIT",
+   "url": "https://github.com/microsoft/wil",
+   "paths": [
+    "src/common/dep/wil"
+   ],
+   "binaries": [],
+   "subset": "Headers.",
+   "local_changes": "One macro guard in result_macros.h (search for FINE_PATCH).",
+   "commit": "b5aea4e2af71dfba66349c4b9fc264d29c37f2a6",
+   "not_shipped": "Only the developers' tool tserver includes it.",
+   "shipped": false,
+   "cpe": null
+  },
+  {
+   "id": "openssl-headers",
+   "name": "OpenSSL headers",
+   "version": "1.0.1c",
+   "licence": "OpenSSL",
+   "url": "https://www.openssl.org",
+   "paths": [
+    "src/plugins/ftp/openssl"
+   ],
+   "binaries": [],
+   "subset": "Headers of the old interface.",
+   "local_changes": "none known",
+   "version_source": {
+    "file": "src/plugins/ftp/openssl/opensslv.h",
+    "pattern": "\"OpenSSL (1\\.[0-9.]+[a-z]*)(?:-fips)? 10 May 2012\""
+   },
+   "not_shipped": "No code of OpenSSL is compiled or shipped. The FTP Client uses the two libraries only when the user puts them into the folder utils (FTPS); their version is the user's.",
+   "shipped": false,
+   "cpe": null
+  },
+  {
+   "id": "unrar",
+   "name": "unRAR library",
+   "version": null,
+   "licence": "LicenseRef-unRAR",
+   "url": "https://www.rarlab.com",
+   "paths": [
+    "src/plugins/unrar"
+   ],
+   "binaries": [],
+   "subset": "The interface; the library itself is not in the tree.",
+   "local_changes": "none",
+   "version_note": "Not in the tree.",
+   "not_shipped": "The plug-in is off in plugins.cfg.",
+   "shipped": false,
+   "cpe": null
+  },
+  {
+   "id": "chmlib",
+   "name": "CHMLIB",
+   "version": null,
+   "licence": "LGPL-2.1-or-later",
+   "url": "https://github.com/jedwing/CHMLib",
+   "paths": [
+    "src/plugins/unchm/chmlib"
+   ],
+   "binaries": [],
+   "subset": "The reader.",
+   "local_changes": "src/plugins/unchm/chmlib/!patch.txt",
+   "version_note": "The files carry no version.",
+   "not_shipped": "The plug-in is off in plugins.cfg.",
+   "shipped": false,
+   "cpe": null
+  },
+  {
+   "id": "sprite-sheet-packer",
+   "name": "Sprite Sheet Packer",
+   "version": null,
+   "licence": "MIT",
+   "url": "https://github.com/nickgravelyn/SpriteSheetPacker",
+   "paths": [
+    "src/plugins/portables/res/SpriteSheetPacker"
+   ],
+   "binaries": [],
+   "subset": "A tool that made pictures of the plug-in.",
+   "local_changes": "none",
+   "version_note": "A tool.",
+   "not_shipped": "A tool of the developers.",
+   "shipped": false,
+   "cpe": null
+  }
+ ]
+}

@@ -1,0 +1,10 @@
+{
+ "id": "GHSA-jf85-cpcp-j695",
+ "aliases": [
+  "CVE-2019-10744"
+ ],
+ "summary": "Prototype Pollution in lodash",
+ "database_specific": {
+  "severity": "CRITICAL"
+ }
+}

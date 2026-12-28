@@ -263,7 +263,9 @@ BOOL CSimpleMAPI::LoadClient()
     if (HLibrary != NULL || !FindMapiClient(App.Exe, &dll))
         return FALSE;
     // the client's own DLL as mapi32.dll loads it, but whichever client is the selected one
-    HLibrary = dll.empty() ? HANDLES_Q(LoadLibraryW(L"mapi32.dll")) : HANDLES_Q(LoadLibraryExW(dll.c_str(), NULL, LOAD_WITH_ALTERED_SEARCH_PATH));
+    // dll load: the mail client's own library by its full path, its imports the way Windows' mapi32.dll finds them
+    HLibrary = !dll.empty() ? HANDLES_Q(LoadLibraryExW(dll.c_str(), NULL, LOAD_WITH_ALTERED_SEARCH_PATH))
+                            : HANDLES_Q(LoadLibraryExW(L"mapi32.dll", NULL, LOAD_LIBRARY_SEARCH_SYSTEM32));
     if (HLibrary == NULL) // e.g. a DLL of a 32-bit mail app
         return FALSE;
     MAPISendMailW = (PFNMAPISENDMAILW)GetProcAddress(HLibrary, "MAPISendMailW");

@@ -1535,7 +1535,7 @@ BOOL InitEXIF(HWND hParent, BOOL bSilent)
     {
         lstrcpyW(slashW + 1, L"exif.dll");
         // plain path: the plug-in's own folder
-        EXIFLibrary = LoadLibraryW(pathW); // load EXIF.DLL
+        EXIFLibrary = LoadLibraryExW(pathW, NULL, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32); // load EXIF.DLL
     }
     else
         pathW[0] = 0;

@@ -251,7 +251,7 @@ CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbs
     InitXUnicode();
     MappedFontFactory.Init();
 
-    hNormalizDll = LoadLibraryW(L"normaliz.dll");
+    hNormalizDll = LoadLibraryExW(L"normaliz.dll", NULL, LOAD_LIBRARY_SEARCH_SYSTEM32);
     if (hNormalizDll)
     {
         PNormalizeString = (TNormalizeString)GetProcAddress(hNormalizDll, "NormalizeString"); // Min: Vista

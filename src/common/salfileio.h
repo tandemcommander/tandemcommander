@@ -78,7 +78,8 @@ BOOL SalShellExecuteEx(SHELLEXECUTEINFOA* seiA);
 // Feature 170: the program's own files (language modules, plug-ins) under an install folder
 // whose name is outside the system code page - GetModuleFileName A gave '?' in their place and
 // LoadLibrary A failed (the program did not start at all).
-// LoadLibraryW of a UTF-8 path, registered with the HANDLES tracker (SalLoadLibraryQ: quietly,
+// Loads a library by its full UTF-8 path (feature 560: a name is refused, ERROR_BAD_PATHNAME),
+// registered with the HANDLES tracker (SalLoadLibraryQ: quietly,
 // as HANDLES_Q - for a library that may be missing).
 HINSTANCE SalLoadLibrary(const char* u8path);
 HINSTANCE SalLoadLibraryQ(const char* u8path);

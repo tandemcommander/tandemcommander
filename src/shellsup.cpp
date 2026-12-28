@@ -1487,7 +1487,7 @@ BOOL GetACLUISecurityPageName(char* pageName, int pageNameMax)
 {
     BOOL ret = FALSE;
 
-    HINSTANCE hModule = LoadLibraryExW(L"aclui.dll", NULL, LOAD_LIBRARY_AS_DATAFILE);
+    HINSTANCE hModule = LoadLibraryExW(L"aclui.dll", NULL, LOAD_LIBRARY_AS_DATAFILE | LOAD_LIBRARY_SEARCH_SYSTEM32);
 
     if (hModule != NULL)
     {

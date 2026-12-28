@@ -46,6 +46,7 @@ static HINSTANCE LoadIconModule(const char* iconFile)
         return NULL;
     }
     // plain path: a name Windows reads as another one was refused above
+    // dll load: the icon file of the user, read as data
     HINSTANCE module = LoadLibraryExW(w, NULL, LOAD_LIBRARY_AS_DATAFILE);
     free(w);
     return module;
@@ -63,7 +64,7 @@ static HANDLE OpenIconFile(const char* iconFile)
 static HINSTANCE LoadIconModule(const char* iconFile)
 {
     // plain path: the code-page tool zip2sfx, not the plug-in
-    return (HINSTANCE)LoadLibraryEx(iconFile, NULL, LOAD_LIBRARY_AS_DATAFILE);
+    return (HINSTANCE)LoadLibraryEx(iconFile, NULL, LOAD_LIBRARY_AS_DATAFILE); // dll load: the tool zip2sfx, read as data
 }
 
 #endif //ZIP_DLL

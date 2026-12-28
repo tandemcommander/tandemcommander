@@ -11,6 +11,7 @@
 #include "salpath.h"
 #include "salpathbuf.h" // feature 525
 #include "salfileio.h"
+#include "saldllpath.h" // feature 560
 #include "salmoveback.h" // feature 281
 #include "salanswer.h"   // feature 559
 #include <map>
@@ -450,7 +451,16 @@ static HINSTANCE SalLoadLibraryImpl(const char* u8path, BOOL quiet)
         SetLastError(ERROR_INVALID_NAME);
         return NULL;
     }
-    HINSTANCE h = quiet ? HANDLES_Q(LoadLibraryW(w)) : HANDLES(LoadLibraryW(w));
+    // feature 560: only a full path (a name would be searched for); the library's own imports come
+    // from its folder, the program's folder and System32
+    SalDllPathNormalize(w);
+    if (!SalDllPathIsFull(w))
+    {
+        free(w);
+        SetLastError(ERROR_BAD_PATHNAME);
+        return NULL;
+    }
+    HINSTANCE h = quiet ? HANDLES_Q(LoadLibraryExW(w, NULL, SAL_DLL_LOAD_OWN)) : HANDLES(LoadLibraryExW(w, NULL, SAL_DLL_LOAD_OWN));
     SalFreeKeepLastError(w);
     return h;
 }

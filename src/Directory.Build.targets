@@ -65,15 +65,38 @@
     and high-entropy VA were on, CFG was not - part of the hardening score vendors publish). The
     compiler instruments indirect calls, the linker marks the image (DLL characteristic
     GUARD_CF). Release only: /guard:cf does not combine with Debug's /ZI (Edit and Continue).
-    A project linked without the CRT has no load configuration for the guard (LNK4266) - the flag
-    would be set without effect; such a project sets TcNoControlFlowGuard (fcremote).
+    (A project linked without the CRT would have no load configuration for the guard, LNK4266;
+    since feature 560 there is none.)
   -->
-  <ItemDefinitionGroup Condition="'$(Configuration)' == 'Release' and '$(TcNoControlFlowGuard)' != 'true'">
+  <ItemDefinitionGroup Condition="'$(Configuration)' == 'Release'">
     <ClCompile>
       <ControlFlowGuard>Guard</ControlFlowGuard>
     </ClCompile>
     <Link>
       <AdditionalOptions>%(AdditionalOptions) /guard:cf</AdditionalOptions>
+    </Link>
+  </ItemDefinitionGroup>
+  <!--
+    Feature 560: the rest of the protections of a shipped x64 binary; tools\check_binary_hardening.py
+    (run by build.cmd) fails a Release build in which a binary lacks one.
+
+    /DEPENDENTLOADFLAG:0x800 (LOAD_LIBRARY_SEARCH_SYSTEM32) - the static imports come from System32
+      only, not from the program's folder. The Visual C++ runtime beside the program is the exception:
+      src\manifest_release.xml names it. A plug-in's import of the runtime finds the one the program
+      has loaded already.
+    /CETCOMPAT - the binary runs with the shadow stack of the processor (return addresses).
+    /Qspectre - fences against Spectre variant 1. The plain option, not the property
+      SpectreMitigation: that one also asks for the Spectre-mitigated libraries of Visual Studio
+      (MSB8040), an optional part neither a contributor nor the build server has to have.
+
+    Language files (.slg) hold resources only: no code, no imports.
+  -->
+  <ItemDefinitionGroup Condition="'$(Configuration)' == 'Release' and '$(Platform)' == 'x64' and '$(TargetExt)' != '.slg'">
+    <ClCompile>
+      <AdditionalOptions>%(AdditionalOptions) /Qspectre</AdditionalOptions>
+    </ClCompile>
+    <Link>
+      <AdditionalOptions>%(AdditionalOptions) /DEPENDENTLOADFLAG:0x800 /CETCOMPAT</AdditionalOptions>
     </Link>
   </ItemDefinitionGroup>
 </Project>

@@ -1,0 +1,16 @@
+PASS   clean: the program starts                    exit 0, dialogs ["[#32770 ''] ", "[SalamanderSaveBits 'Tandem Commander'] ", "[SalamanderSaveBits 'Tandem Commander'] "]
+PASS   clean: planted DLLs loaded                   0: 
+       modules 176, outside Windows and the program: ['drivefsext.dll', 'FileSyncShell64.dll']
+       plug-ins loaded: 21 7zip.spl checksum.spl codeview.spl dbviewer.spl diskmap.spl filecomp.spl folders.spl ftp.spl gitclient.spl mdview.spl peviewer.spl pictview.spl portables.spl regedt.spl renamer.spl sftp.spl uncab.spl undelete.spl uniso.spl zip.spl tar.spl
+PASS   cwd: the program starts                      exit 0, dialogs ["[#32770 ''] ", "[SalamanderSaveBits 'Tandem Commander'] ", "[SalamanderSaveBits 'Tandem Commander'] "]
+PASS   cwd: planted DLLs loaded                     0: 
+       modules 176, outside Windows and the program: ['drivefsext.dll', 'FileSyncShell64.dll']
+       plug-ins loaded: 21 7zip.spl checksum.spl codeview.spl dbviewer.spl diskmap.spl filecomp.spl folders.spl ftp.spl gitclient.spl mdview.spl peviewer.spl pictview.spl portables.spl regedt.spl renamer.spl sftp.spl uncab.spl undelete.spl uniso.spl zip.spl tar.spl
+PASS   app: the program starts                      exit 0, dialogs ["[#32770 ''] ", "[SalamanderSaveBits 'Tandem Commander'] ", "[SalamanderSaveBits 'Tandem Commander'] "]
+PASS   app: planted DLLs loaded                     0: 
+       modules 176, outside Windows and the program: ['drivefsext.dll', 'FileSyncShell64.dll']
+       plug-ins loaded: 21 7zip.spl checksum.spl codeview.spl dbviewer.spl diskmap.spl filecomp.spl folders.spl ftp.spl gitclient.spl mdview.spl peviewer.spl pictview.spl portables.spl regedt.spl renamer.spl sftp.spl uncab.spl undelete.spl uniso.spl zip.spl tar.spl
+PASS   path: the program starts                     exit 0, dialogs ["[#32770 ''] ", "[SalamanderSaveBits 'Tandem Commander'] ", "[SalamanderSaveBits 'Tandem Commander'] "]
+PASS   path: planted DLLs loaded                    0: 
+       modules 176, outside Windows and the program: ['drivefsext.dll', 'FileSyncShell64.dll']
+       plug-ins loaded: 21 7zip.spl checksum.spl codeview.spl dbviewer.spl diskmap.spl filecomp.spl folders.spl ftp.spl gitclient.spl mdview.spl peviewer.spl pictview.spl portables.spl regedt.spl renamer.spl sftp.spl uncab.spl undelete.spl uniso.spl zip.spl tar.spl

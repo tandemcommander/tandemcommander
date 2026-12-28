@@ -33,6 +33,8 @@
 #include "tasklist.h"
 #include "common/sallonglimits.h" // feature 524
 #include <uxtheme.h>
+#include "common/saldllpath.h" // feature 560
+#include <delayimp.h>          // feature 560
 #include "olespy.h"
 #include "plugreq111.h" // feature 449 (interface 111)
 #include "geticon.h"
@@ -108,7 +110,7 @@ static void EnableExceptionsOn64()
     typedef BOOL(WINAPI * FIsWow64Process)(HANDLE, PBOOL);
 #define PROCESS_CALLBACK_FILTER_ENABLED 0x1
 
-    HINSTANCE hDLL = LoadLibraryW(L"KERNEL32.DLL");
+    HINSTANCE hDLL = LoadLibraryExW(L"KERNEL32.DLL", NULL, LOAD_LIBRARY_SEARCH_SYSTEM32);
     if (hDLL != NULL)
     {
         FIsWow64Process isWow64 = (FIsWow64Process)GetProcAddress(hDLL, "IsWow64Process");                                                      // Min: XP SP2
@@ -128,9 +130,44 @@ static void EnableExceptionsOn64()
     }
 }
 
+// feature 560: the first thing the program does - from here on no library comes from the current folder
+// or from a folder of PATH, also not one a plug-in or a component of Windows asks for by its bare name.
+// What is left: System32 and folders added by AddDllDirectory. The program's folder is left out as
+// well (saldllpath.h says why). (The static imports were loaded before this: /DEPENDENTLOADFLAG and
+// src/manifest_release.xml keep them to System32.)
+// The empty SetDllDirectory leaves the current folder out also for a caller that asks for the old
+// search order; a started program does not inherit either of the two.
+static void RestrictDllDirectories()
+{
+    SetDefaultDllDirectories(SAL_DLL_DEFAULT_DIRS);
+    SetDllDirectoryW(L"");
+}
+
+// feature 560: the delay-loaded libraries (sal_base.props) are Windows' own - the helper would ask for
+// them by the bare name; this names System32 itself, whatever the rules of the process are
+static FARPROC WINAPI DelayLoadFromSystem32(unsigned int notify, PDelayLoadInfo info)
+{
+    if (notify != dliNotePreLoadLibrary)
+        return NULL;
+    WCHAR name[64]; // an ASCII name of the import table: "winhttp.dll"
+    int i = 0;
+    for (; info->szDll[i] != 0; i++)
+    {
+        if (i == _countof(name) - 1)
+            return NULL; // never cut
+        name[i] = (unsigned char)info->szDll[i];
+    }
+    name[i] = 0;
+    return (FARPROC)LoadLibraryExW(name, NULL, LOAD_LIBRARY_SEARCH_SYSTEM32); // NULL: the helper tries itself
+}
+
+extern "C" const PfnDliHook __pfnDliNotifyHook2 = DelayLoadFromSystem32;
+
 // nas vlastni vstupni bod, o ktery jsme si pozadali linker pomoci pragmy
 int MyEntryPoint()
 {
+    RestrictDllDirectories();
+
 #ifdef X64_STRESS_TEST
     // alokacema vyzereme spodni 4GB pameti, aby dalsi alokace mely ukazatele vetsi nez DWORD
     X64StressTestAlloc();
@@ -2422,7 +2459,7 @@ BOOL InitializeGraphics(BOOL colorsOnly, BOOL dpiOnly)
     {
         // feature 536: kept loaded over a rebuild (ReleaseGraphics), a Find window may be loading icons
         if (ImageResDLL == NULL)
-            ImageResDLL = HANDLES(LoadLibraryExW(L"imageres.dll", NULL, LOAD_LIBRARY_AS_DATAFILE));
+            ImageResDLL = HANDLES(LoadLibraryExW(L"imageres.dll", NULL, LOAD_LIBRARY_AS_DATAFILE | LOAD_LIBRARY_SEARCH_SYSTEM32));
         if (ImageResDLL == NULL)
         {
             TRACE_E("Unable to load library imageres.dll.");
@@ -2430,7 +2467,7 @@ BOOL InitializeGraphics(BOOL colorsOnly, BOOL dpiOnly)
         }
 
         if (Shell32DLL == NULL)
-            Shell32DLL = HANDLES(LoadLibraryExW(L"shell32.dll", NULL, LOAD_LIBRARY_AS_DATAFILE));
+            Shell32DLL = HANDLES(LoadLibraryExW(L"shell32.dll", NULL, LOAD_LIBRARY_AS_DATAFILE | LOAD_LIBRARY_SEARCH_SYSTEM32));
         if (Shell32DLL == NULL) // to se snad vubec nemuze stat (zaklad win 4.0)
         {
             TRACE_E("Unable to load library shell32.dll.");
@@ -3142,7 +3179,7 @@ HRESULT GetComCtlVersion(LPDWORD pdwMajor, LPDWORD pdwMinor)
 {
     HINSTANCE hComCtl;
     //load the DLL
-    hComCtl = HANDLES(LoadLibraryW(L"comctl32.dll"));
+    hComCtl = HANDLES(LoadLibraryExW(L"comctl32.dll", NULL, LOAD_LIBRARY_SEARCH_SYSTEM32));
     if (hComCtl)
     {
         HRESULT hr = S_OK;
@@ -4167,13 +4204,13 @@ int WinMainBody(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/, LPSTR cmdLine,
     //                                    WPMessageHookProc,
     //                                    NULL, GetCurrentThreadId());
 
-    User32DLL = NOHANDLES(LoadLibraryW(L"user32.dll"));
+    User32DLL = NOHANDLES(LoadLibraryExW(L"user32.dll", NULL, LOAD_LIBRARY_SEARCH_SYSTEM32));
     if (User32DLL == NULL)
         TRACE_E("Unable to load library user32.dll."); // neni fatalni chyba
 
     TurnOFFWindowGhosting();
 
-    NtDLL = HANDLES(LoadLibraryW(L"NTDLL.DLL"));
+    NtDLL = HANDLES(LoadLibraryExW(L"NTDLL.DLL", NULL, LOAD_LIBRARY_SEARCH_SYSTEM32));
     if (NtDLL == NULL)
         TRACE_E("Unable to load library ntdll.dll."); // neni fatalni chyba
 
