@@ -214,20 +214,28 @@ fullpacket(LIBSSH2_SESSION * session, int encrypted /* 1 or 0 */ )
             size_t mac_len = remote_mac->mac_len;
             if(etm) {
                 /* store hash here */
-                remote_mac->hash(session, macbuf,
-                                 session->remote.seqno,
-                                 p->payload, p->total_num - mac_len,
-                                 NULL, 0,
-                                 &session->remote.mac_abstract);
+                rc = remote_mac->hash(session, macbuf,
+                                      session->remote.seqno,
+                                      p->payload, p->total_num - mac_len,
+                                      NULL, 0,
+                                      &session->remote.mac_abstract);
             }
             else {
                 /* store hash here */
-                remote_mac->hash(session, macbuf,
-                                 session->remote.seqno,
-                                 p->init, 5,
-                                 p->payload,
-                                 session->fullpacket_payload_len,
-                                 &session->remote.mac_abstract);
+                rc = remote_mac->hash(session, macbuf,
+                                      session->remote.seqno,
+                                      p->init, 5,
+                                      p->payload,
+                                      session->fullpacket_payload_len,
+                                      &session->remote.mac_abstract);
+            }
+
+            /* Tandem Commander local patch (feature 564): without a hash
+               macbuf holds zeros, which a forged packet can carry */
+            if(rc) {
+                SSH2_SAFEFREE(session, p->payload);
+                return _libssh2_error(session, LIBSSH2_ERROR_MAC_FAILURE,
+                                      "Failed to calculate MAC");
             }
 
             /* Compare the calculated hash with the MAC we just read from

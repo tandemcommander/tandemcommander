@@ -1,0 +1,40 @@
+﻿// SPDX-FileCopyrightText: 2026 Pavel Stupka
+// SPDX-License-Identifier: GPL-2.0-or-later
+
+#pragma once
+
+// ****************************************************************************
+// The SSH algorithms the plug-in offers, for the plug-in and for its test client
+// (test\hostile_packets.c), which must not offer anything else. Plain C (feature 564).
+// ****************************************************************************
+
+#include <libssh2.h>
+
+// CF-4: pin modern algorithms so deprecated ones (arcfour/RC4, 3des-cbc,
+// diffie-hellman-group1-sha1, hmac-md5, hmac-sha1, ssh-rsa/SHA-1, ssh-dss) are
+// never negotiated - even against a server that only offers them. Each list
+// keeps the interoperability floor (ecdh + DH group14/16/18, chacha20/AES-CTR,
+// HMAC-SHA2, ecdsa/rsa-sha2). Non-fatal: libssh2 filters each list against the
+// compiled-in methods and, if a whole list ends up unsupported, that method
+// type simply keeps its library default.
+static void SftpOfferAlgorithms(LIBSSH2_SESSION* ssh)
+{
+    libssh2_session_method_pref(ssh, LIBSSH2_METHOD_KEX,
+                                "ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521,"
+                                "diffie-hellman-group-exchange-sha256,"
+                                "diffie-hellman-group16-sha512,diffie-hellman-group18-sha512,"
+                                "diffie-hellman-group14-sha256");
+    const char* ciphers = "chacha20-poly1305@openssh.com,aes256-ctr,aes192-ctr,aes128-ctr";
+    libssh2_session_method_pref(ssh, LIBSSH2_METHOD_CRYPT_CS, ciphers);
+    libssh2_session_method_pref(ssh, LIBSSH2_METHOD_CRYPT_SC, ciphers);
+    // feature 564 (GitHub issue #46): encrypt-then-MAC comes last, so a server that has one of the
+    // first two agrees on the same as before. chacha20-poly1305 needs a common MAC as well: libssh2
+    // wants one although the cipher does not use it.
+    const char* macs = "hmac-sha2-256,hmac-sha2-512,"
+                       "hmac-sha2-256-etm@openssh.com,hmac-sha2-512-etm@openssh.com";
+    libssh2_session_method_pref(ssh, LIBSSH2_METHOD_MAC_CS, macs);
+    libssh2_session_method_pref(ssh, LIBSSH2_METHOD_MAC_SC, macs);
+    libssh2_session_method_pref(ssh, LIBSSH2_METHOD_HOSTKEY,
+                                "ecdsa-sha2-nistp256,ecdsa-sha2-nistp384,ecdsa-sha2-nistp521,"
+                                "rsa-sha2-256,rsa-sha2-512");
+}

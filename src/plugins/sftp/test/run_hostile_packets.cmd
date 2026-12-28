@@ -6,8 +6,14 @@
 :: driven by hostile_packets_server.py, an SSH server written for this test that can send any
 :: packet. Needs Python with the cryptography package (paramiko brings it).
 ::
-:: Usage: run_hostile_packets.cmd [libssh2 folder [row name part]]
-::        (default: the vendored tree; another folder runs a negative control)
+:: Usage: run_hostile_packets.cmd [libssh2 folder [row name part [MACs of the server]]]
+::        (default: the vendored tree; another folder runs a negative control; "" = the default)
+::        With the third argument every row runs against a server that offers these MACs only
+::        (feature 564). A change of the transport code of libssh2 runs the suite three times:
+::        without arguments, then with "" "" and hmac-sha2-256-etm@openssh.com, the same
+::        with hmac-sha2-512-etm@openssh.com. When libssh2 is replaced one day, the ETM
+::        rows have to pass against the new version BEFORE it is shipped: before feature 538 a
+::        server could crash the program with them.
 :: Exit:  0 = every row passed, 1 = a row failed, 2 = build or setup failed
 setlocal
 
@@ -63,7 +69,9 @@ if defined HOSTILE_EXE_OUT (
     exit /b 0
 )
 
-python "%HERE%hostile_packets_server.py" "%WORK%\hostile_packets.exe" "%~2"
+set "MACS="
+if not "%~3"=="" set MACS=--macs "%~3"
+python "%HERE%hostile_packets_server.py" "%WORK%\hostile_packets.exe" "%~2" %MACS%
 set "RUNEXIT=%errorlevel%"
 
 rmdir /s /q "%WORK%" 2>nul

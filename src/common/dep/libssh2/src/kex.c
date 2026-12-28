@@ -3737,6 +3737,7 @@ static int kex_agree_kex_hostkey(LIBSSH2_SESSION * session, unsigned char *kex,
                                  size_t hostkey_len)
 {
     const LIBSSH2_KEX_METHOD **kexp = libssh2_kex_methods;
+    int result = -1;  /* -2: a key exchange method, but no host key */
     unsigned char *s;
     const unsigned char *strict =
         (unsigned char *)"kex-strict-s-v00@openssh.com";
@@ -3766,6 +3767,8 @@ static int kex_agree_kex_hostkey(LIBSSH2_SESSION * session, unsigned char *kex,
                 /* We've agreed on a key exchange method,
                  * Can we agree on a hostkey that works with this kex?
                  */
+                if(method->exchange_keys)
+                    result = -2;
                 if(method->exchange_keys &&
                    kex_agree_hostkey(session, method->flags, hostkey,
                                      hostkey_len) == 0) {
@@ -3782,7 +3785,7 @@ static int kex_agree_kex_hostkey(LIBSSH2_SESSION * session, unsigned char *kex,
 
             s = p ? p + 1 : NULL;
         }
-        return -1;
+        return result;
     }
 
     while(*kexp && (*kexp)->name) {
@@ -3793,6 +3796,8 @@ static int kex_agree_kex_hostkey(LIBSSH2_SESSION * session, unsigned char *kex,
             /* We've agreed on a key exchange method,
              * Can we agree on a hostkey that works with this kex?
              */
+            if((*kexp)->exchange_keys)
+                result = -2;
             if(kex_agree_hostkey(session, (*kexp)->flags, hostkey,
                                  hostkey_len) == 0) {
                 session->kex = *kexp;
@@ -3807,7 +3812,7 @@ static int kex_agree_kex_hostkey(LIBSSH2_SESSION * session, unsigned char *kex,
         }
         kexp++;
     }
-    return -1;
+    return result;
 }
 
 
@@ -3990,6 +3995,13 @@ static int kex_agree_comp(LIBSSH2_SESSION *session,
  * The Client gets to make the final call on "agreed methods"
  */
 
+/* Tandem Commander local patch (feature 564): the message says which kind of
+   algorithm has nothing in common. Only texts of our own: what the server
+   offers is not shown. */
+#define KEX_REFUSED(session, kind) \
+    _libssh2_error(session, LIBSSH2_ERROR_KEX_FAILURE, \
+                   "The server offers no " kind " this program supports")
+
 /* kex_agree_methods
  * Decide which specific method to use of the methods offered by each party
  */
@@ -4001,6 +4013,7 @@ static int kex_agree_methods(LIBSSH2_SESSION * session, unsigned char *data,
     size_t kex_len, hostkey_len, crypt_cs_len, crypt_sc_len, comp_cs_len;
     size_t comp_sc_len, mac_cs_len, mac_sc_len;
     struct string_buf buf;
+    int rc;
 
     if(data_len < 17)
         return -1;
@@ -4049,25 +4062,27 @@ static int kex_agree_methods(LIBSSH2_SESSION * session, unsigned char *data,
 
     /* Next uint32 in packet is all zeros (reserved) */
 
-    if(kex_agree_kex_hostkey(session, kex, kex_len, hostkey, hostkey_len)) {
-        return -1;
-    }
+    rc = kex_agree_kex_hostkey(session, kex, kex_len, hostkey, hostkey_len);
+    if(rc == -2)
+        return KEX_REFUSED(session, "host key type");
+    if(rc)
+        return KEX_REFUSED(session, "key exchange method");
 
     if(kex_agree_crypt(session, &session->local, crypt_cs, crypt_cs_len)
        || kex_agree_crypt(session, &session->remote, crypt_sc, crypt_sc_len)) {
-        return -1;
+        return KEX_REFUSED(session, "cipher");
     }
 
     /* This must happen after kex_agree_crypt since some MACs depend on the
        negotiated crypto method */
     if(kex_agree_mac(session, &session->local, mac_cs, mac_cs_len)
        || kex_agree_mac(session, &session->remote, mac_sc, mac_sc_len)) {
-        return -1;
+        return KEX_REFUSED(session, "message authentication code (MAC)");
     }
 
     if(kex_agree_comp(session, &session->local, comp_cs, comp_cs_len)
        || kex_agree_comp(session, &session->remote, comp_sc, comp_sc_len)) {
-        return -1;
+        return KEX_REFUSED(session, "compression method");
     }
 
 #if 0
@@ -4204,9 +4219,11 @@ _libssh2_kex_exchange(LIBSSH2_SESSION * session, int reexchange,
             session->remote.kexinit_len = key_state->data_len;
             key_state->data = NULL;
 
-            if(kex_agree_methods(session, session->remote.kexinit,
-                                 session->remote.kexinit_len))
-                rc = LIBSSH2_ERROR_KEX_FAILURE;
+            rc = kex_agree_methods(session, session->remote.kexinit,
+                                   session->remote.kexinit_len);
+            if(rc && rc != LIBSSH2_ERROR_KEX_FAILURE)  /* damaged lists */
+                rc = _libssh2_error(session, LIBSSH2_ERROR_KEX_FAILURE,
+                                    "Unable to exchange encryption keys");
 
             key_state->state = libssh2_NB_state_sent2;
         }
@@ -4230,7 +4247,7 @@ _libssh2_kex_exchange(LIBSSH2_SESSION * session, int reexchange,
             else if(retcode) {
                 rc = _libssh2_error(session,
                                     LIBSSH2_ERROR_KEY_EXCHANGE_FAILURE,
-                                    "Unrecoverable error exchanging keys");
+                                    "Unable to exchange encryption keys");
             }
         }
     }
@@ -4250,6 +4267,14 @@ _libssh2_kex_exchange(LIBSSH2_SESSION * session, int reexchange,
     session->state &= ~LIBSSH2_STATE_EXCHANGING_KEYS;
 
     key_state->state = libssh2_NB_state_idle;
+
+    /* Tandem Commander local patch (feature 564): there is no session without
+       keys. This reason is the one to show, and nothing waits for the server
+       any more. */
+    if(rc) {
+        session->err_flags |= LIBSSH2_ERR_FLAG_FINAL;
+        session->socket_state = LIBSSH2_SOCKET_DISCONNECTED;
+    }
 
     return rc;
 }

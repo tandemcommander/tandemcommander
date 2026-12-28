@@ -13,8 +13,11 @@
  *        options: "ka=<s>" - a keepalive message every s seconds from the SFTP start on, as in the plug-in;
  *                 "rt"     - the library's own limit for one answer (60 s) is 2 s;
  *                 "bye"    - the time-out of the disconnecting is 2 s, as in the plug-in;
- *                 "late"   - one receive that found nothing is followed by 2.2 s in which the client does nothing
- * Prints "STAGE <name> ok" or "STAGE <name> fail <rc> <ms> <message>" and "CPU <name> <ms>" per step,
+ *                 "late"   - one receive that found nothing is followed by 2.2 s in which the client does nothing;
+ *                 "nomac"  - the MAC of the first packet that arrives after the SFTP start cannot be computed,
+ *                 "nomac-send" - of the first one that is sent;
+ *                 "macs=<list>" - offers these MACs instead of the plug-in's (feature 564)
+ * Prints "AGREED ..." with the algorithms agreed on (feature 564), "STAGE <name> ok" or "STAGE <name> fail <rc> <ms> <message>" and "CPU <name> <ms>" per step,
  * then "HEAP ..."
  * Exit:  0 = the heap is sound (the runner judges the stages), 1 = it is not, 2 = setup failed,
  *        3 = crashed, 4 = hung
@@ -23,12 +26,14 @@
 #include <winsock2.h>
 #include <ws2tcpip.h>
 #include <windows.h>
+#include <bcrypt.h>
 #include <crtdbg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <libssh2.h>
 #include <libssh2_sftp.h>
+#include "../sshalgs.h" /* what the plug-in offers */
 
 #ifndef WATCHDOG_MS /* a build for bigger transfers sets both on the command line */
 #define WATCHDOG_MS 12000
@@ -355,6 +360,49 @@ static LIBSSH2_RECV_FUNC(recv_late)
     return -EAGAIN;
 }
 
+/* feature 564: no memory for the MAC of a received packet. The library's Windows backend takes the memory for
+   it from the heap of the C runtime, whose hook refuses the first block of that size after data have arrived. */
+static ULONG g_macObject[2];
+static int g_noMac, g_noMacDone;
+static LIBSSH2_RECV_FUNC(recv_before_no_mac)
+{
+    (void)abstract;
+    int n = recv(socket, (char*)buffer, (int)length, flags);
+    if (n > 0 && !g_noMacDone)
+        g_noMac = 1;
+    return n >= 0 ? n : WSAGetLastError() == WSAEWOULDBLOCK ? -EAGAIN : -EIO;
+}
+
+static int __cdecl refuse_mac(int type, void* data, size_t size, int use, long request, const unsigned char* file,
+                              int line)
+{
+    (void)data, (void)use, (void)request, (void)file, (void)line;
+    if (type != _HOOK_ALLOC || !g_noMac || (size != g_macObject[0] && size != g_macObject[1]))
+        return TRUE;
+    g_noMac = 0;
+    g_noMacDone = 1;
+    return FALSE;
+}
+
+static void prepare_no_mac(LIBSSH2_SESSION* ses, int sending)
+{
+    LPCWSTR names[2] = {BCRYPT_SHA256_ALGORITHM, BCRYPT_SHA512_ALGORITHM};
+    for (int i = 0; i < 2; i++)
+    {
+        BCRYPT_ALG_HANDLE alg;
+        ULONG got;
+        if (BCryptOpenAlgorithmProvider(&alg, names[i], NULL, BCRYPT_ALG_HANDLE_HMAC_FLAG) == 0)
+        {
+            BCryptGetProperty(alg, BCRYPT_OBJECT_LENGTH, (PUCHAR)&g_macObject[i], sizeof(ULONG), &got, 0);
+            BCryptCloseAlgorithmProvider(alg, 0);
+        }
+    }
+    _CrtSetAllocHook(refuse_mac);
+    g_noMac = sending;
+    if (!sending)
+        libssh2_session_callback_set2(ses, LIBSSH2_CALLBACK_RECV, (libssh2_cb_generic*)recv_before_no_mac);
+}
+
 int main(int argc, char** argv)
 {
     setvbuf(stdout, NULL, _IONBF, 0);
@@ -410,25 +458,26 @@ int main(int argc, char** argv)
     libssh2_session_set_timeout(ses, TIMEOUT_MS);
     if (strstr(op, "load-keepalive")) /* the plug-in sets it as well */
         libssh2_keepalive_config(ses, 1, 1);
-    /* what the plug-in offers: ApplyAlgorithmPreferences of session.cpp */
-    libssh2_session_method_pref(ses, LIBSSH2_METHOD_KEX,
-                                "ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521,"
-                                "diffie-hellman-group-exchange-sha256,"
-                                "diffie-hellman-group16-sha512,diffie-hellman-group18-sha512,"
-                                "diffie-hellman-group14-sha256");
-    const char* ciphers = "chacha20-poly1305@openssh.com,aes256-ctr,aes192-ctr,aes128-ctr";
-    libssh2_session_method_pref(ses, LIBSSH2_METHOD_CRYPT_CS, ciphers);
-    libssh2_session_method_pref(ses, LIBSSH2_METHOD_CRYPT_SC, ciphers);
-    const char* macs = "hmac-sha2-256,hmac-sha2-512";
-    libssh2_session_method_pref(ses, LIBSSH2_METHOD_MAC_CS, macs);
-    libssh2_session_method_pref(ses, LIBSSH2_METHOD_MAC_SC, macs);
-    libssh2_session_method_pref(ses, LIBSSH2_METHOD_HOSTKEY,
-                                "ecdsa-sha2-nistp256,ecdsa-sha2-nistp384,ecdsa-sha2-nistp521,"
-                                "rsa-sha2-256,rsa-sha2-512");
+    SftpOfferAlgorithms(ses);
+    if (strstr(options, "macs="))
+    {
+        char macs[300];
+        strcpy_s(macs, sizeof(macs), strstr(options, "macs=") + 5);
+        if (strchr(macs, ':'))
+            *strchr(macs, ':') = 0;
+        libssh2_session_method_pref(ses, LIBSSH2_METHOD_MAC_CS, macs);
+        libssh2_session_method_pref(ses, LIBSSH2_METHOD_MAC_SC, macs);
+    }
 
     begin("handshake");
     int rc = libssh2_session_handshake(ses, s);
     int ok = end(rc == 0, rc);
+    if (ok)
+        printf("AGREED kex=%s hostkey=%s cipher=%s/%s mac=%s/%s\n", libssh2_session_methods(ses, LIBSSH2_METHOD_KEX),
+               libssh2_session_methods(ses, LIBSSH2_METHOD_HOSTKEY),
+               libssh2_session_methods(ses, LIBSSH2_METHOD_CRYPT_CS),
+               libssh2_session_methods(ses, LIBSSH2_METHOD_CRYPT_SC),
+               libssh2_session_methods(ses, LIBSSH2_METHOD_MAC_CS), libssh2_session_methods(ses, LIBSSH2_METHOD_MAC_SC));
     if (ok && strcmp(op, "handshake") != 0)
     {
         begin("login");
@@ -482,7 +531,11 @@ int main(int argc, char** argv)
                     g_lateFrom = GetTickCount64() + 200;
                     libssh2_session_callback_set2(ses, LIBSSH2_CALLBACK_RECV, (libssh2_cb_generic*)recv_late);
                 }
+                if (strstr(options, "nomac"))
+                    prepare_no_mac(ses, strstr(options, "nomac-send") != NULL);
                 sftp_op(sftp, op);
+                if (strstr(options, "nomac"))
+                    printf("NOMAC %d\n", g_noMacDone);
                 begin("shutdown");
                 if (strstr(options, "bye"))
                     libssh2_session_set_timeout(ses, 2000);

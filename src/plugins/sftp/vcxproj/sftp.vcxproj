@@ -315,6 +315,7 @@
     <ClInclude Include="..\sftp.h" />
     <ClInclude Include="..\sftputils.h" />
     <ClInclude Include="..\session.h" />
+    <ClInclude Include="..\sshalgs.h" />
     <ClInclude Include="..\hostkeys.h" />
     <ClInclude Include="..\keyload.h" />
     <ClInclude Include="..\listing.h" />

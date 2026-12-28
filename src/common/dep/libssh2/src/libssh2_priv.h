@@ -1149,6 +1149,9 @@ _libssh2_debug_low(LIBSSH2_SESSION * session, int context, const char *format,
 /* Flags for _libssh2_error_flags */
 /* Error message is allocated on the heap */
 #define LIBSSH2_ERR_FLAG_DUP                     1
+/* Tandem Commander local patch (feature 564): a key exchange failed and with it
+   the session. What the layers above report afterwards is only a consequence. */
+#define LIBSSH2_ERR_FLAG_FINAL                   2
 
 /* SSH Packet Types -- Defined by internet draft */
 /* Transport Layer */

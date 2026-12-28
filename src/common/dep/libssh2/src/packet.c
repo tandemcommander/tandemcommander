@@ -1449,12 +1449,11 @@ libssh2_packet_add_jump_authagent:
 
         memset(&session->startup_key_state, 0, sizeof(key_exchange_state_t));
 
-        /*
-         * If there was a key reexchange failure, let's just hope we didn't
-         * send NEWKEYS yet, otherwise remote will drop us like a rock
-         */
+        /* Tandem Commander local patch (feature 564): every failure is
+           returned, not only EAGAIN; the caller would wait for an answer that
+           cannot come any more */
         rc = _libssh2_kex_exchange(session, 1, &session->startup_key_state);
-        if(rc == LIBSSH2_ERROR_EAGAIN)
+        if(rc)
             return rc;
     }
 

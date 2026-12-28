@@ -9,6 +9,7 @@
 #include "dialogs.h"
 #include "keyload.h"
 #include "session.h"
+#include "sshalgs.h"
 #include "../../common/salsshhostkey.h" // feature 487
 #include "../../common/salsshkbdint.h"  // feature 531
 
@@ -1263,31 +1264,6 @@ BOOL CSFTPSession::AuthenticateSteps(CSFTPConnectResult* result)
     return FALSE;
 }
 
-// CF-4: pin modern algorithms so deprecated ones (arcfour/RC4, 3des-cbc,
-// diffie-hellman-group1-sha1, hmac-md5, hmac-sha1, ssh-rsa/SHA-1, ssh-dss) are
-// never negotiated - even against a server that only offers them. Each list
-// keeps the interoperability floor (ecdh + DH group14/16/18, chacha20/AES-CTR,
-// HMAC-SHA2, ecdsa/rsa-sha2). Non-fatal: libssh2 filters each list against the
-// compiled-in methods and, if a whole list ends up unsupported, that method
-// type simply keeps its library default.
-static void ApplyAlgorithmPreferences(LIBSSH2_SESSION* ssh)
-{
-    libssh2_session_method_pref(ssh, LIBSSH2_METHOD_KEX,
-                                "ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521,"
-                                "diffie-hellman-group-exchange-sha256,"
-                                "diffie-hellman-group16-sha512,diffie-hellman-group18-sha512,"
-                                "diffie-hellman-group14-sha256");
-    const char* ciphers = "chacha20-poly1305@openssh.com,aes256-ctr,aes192-ctr,aes128-ctr";
-    libssh2_session_method_pref(ssh, LIBSSH2_METHOD_CRYPT_CS, ciphers);
-    libssh2_session_method_pref(ssh, LIBSSH2_METHOD_CRYPT_SC, ciphers);
-    const char* macs = "hmac-sha2-256,hmac-sha2-512";
-    libssh2_session_method_pref(ssh, LIBSSH2_METHOD_MAC_CS, macs);
-    libssh2_session_method_pref(ssh, LIBSSH2_METHOD_MAC_SC, macs);
-    libssh2_session_method_pref(ssh, LIBSSH2_METHOD_HOSTKEY,
-                                "ecdsa-sha2-nistp256,ecdsa-sha2-nistp384,ecdsa-sha2-nistp521,"
-                                "rsa-sha2-256,rsa-sha2-512");
-}
-
 // feature 051 (D4): one complete NON-INTERACTIVE connect attempt. Runs on the
 // connect worker thread, so it must never show UI: when the user has to decide
 // something it stops and sets 'Prompt', and the UI thread retries the attempt
@@ -1318,7 +1294,7 @@ BOOL CSFTPSession::ConnectAttempt(CSFTPHostKeyList* trustStore, CSFTPConnectResu
     long timeoutMs = (Params.OperationTimeoutSec > 0 ? Params.OperationTimeoutSec : 30) * 1000L;
     libssh2_session_set_timeout(Ssh, timeoutMs);
 
-    ApplyAlgorithmPreferences(Ssh);
+    SftpOfferAlgorithms(Ssh); // sshalgs.h
 
     // CF-27: honor the user's compression setting (previously a dead option -
     // the flag was never applied). Must be set before the handshake.

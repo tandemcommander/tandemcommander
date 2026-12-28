@@ -2883,6 +2883,11 @@ int _libssh2_channel_free(LIBSSH2_CHANNEL *channel)
         /* ignore all other errors as they otherwise risk blocking the channel
            free from happening */
     }
+    else if(!channel->local.close && channel->close_cb) {
+        /* Tandem Commander local patch (feature 564): the owner of the channel
+           (the SFTP structure) is released on a dead connection too */
+        LIBSSH2_CHANNEL_CLOSE(session, channel);
+    }
 
     channel->free_state = libssh2_NB_state_idle;
 

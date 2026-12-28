@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """A hostile SSH / SFTP server for the libssh2 fixes made after 1.11.1 (feature 538) and its runner.
 
-    python hostile_packets_server.py CLIENT_EXE [row name part]
+    python hostile_packets_server.py CLIENT_EXE [row name part] [--macs NAMES]
 
 An SSH server written for this test (hashes and ciphers from the cryptography package, everything
 else here), because a library server can send only well-formed packets. Every row of ROWS starts
@@ -17,6 +17,12 @@ free, no leak, no block of a size the server made up) and the steps ended as the
     'late STEP'   the same, but the refusal may be the time-out (the server just went silent)
     'timeout STEP [MIN MAX]' STEP ended with the time-out (-9): not before it (in ms) and soon after it
     'sound'       only the heap matters
+
+and what a row asks for besides (feature 564): `agreed` - this text in the client's line about the
+algorithms it agreed on; `says` - the message of the failed step is exactly this one.
+
+--macs: the server offers these MACs in every row that does not name its own ones, so one name runs
+the whole suite with it; the rows that do (ETM_ROWS) are left out then.
 
 No step may take more than MAX_CPU ms of processor time.
 
@@ -97,9 +103,9 @@ class Reader:
 
 
 class ChaCha:
-    block, mac_len = 8, 16
+    block, clear_length = 8, True   # the length is not a part of the data that fill whole blocks
 
-    def __init__(self, key, iv, mac):
+    def __init__(self, key, iv, mac_key=None):
         self.main, self.header = key[:32], key[32:64]
 
     @staticmethod
@@ -119,25 +125,46 @@ class ChaCha:
 
 
 class Ctr:
-    block, mac_len = 16, 32
+    """AES-CTR with one of MACS: of the plain packet, or (ETM) of the encrypted one with its length in the clear"""
+    block = 16
+    forge = None    # f(tag) -> the MAC to send instead
 
-    def __init__(self, key, iv, mac):
-        self.c = Cipher(algorithms.AES(key[:32]), modes.CTR(iv[:16])).encryptor()
-        self.mac = mac[:32]
+    def __init__(self, key, iv, mac_key, bits, mac):
+        self.c = Cipher(algorithms.AES(key[:bits // 8]), modes.CTR(iv[:16])).encryptor()
+        self.hash, self.clear_length = MACS[mac]
+        self.mac_len = hashlib.new(self.hash).digest_size
+        self.mac = mac_key[:self.mac_len]
+
+    def tag(self, seq, data):
+        return hmac.digest(self.mac, u32(seq) + data, self.hash)
 
     def seal(self, seq, length, body):
-        plain = u32(length) + body
-        return self.c.update(plain) + hmac.digest(self.mac, u32(seq) + plain, 'sha256')
+        if self.clear_length:
+            data = u32(length) + self.c.update(body)
+            tag = self.tag(seq, data)
+        else:
+            tag = self.tag(seq, u32(length) + body)
+            data = self.c.update(u32(length) + body)
+        return data + (self.forge(tag) if self.forge else tag)
 
     def open(self, seq, read):
+        if self.clear_length:
+            head = read(4)
+            length = struct.unpack('>I', head)[0]
+            assert length % 16 == 0 and 16 <= length <= 40000, 'the client sent the length %d' % length
+            data = read(length)
+            assert hmac.compare_digest(read(self.mac_len), self.tag(seq, head + data)), 'wrong MAC of the client'
+            return self.c.update(data)
         first = self.c.update(read(16))
         length = struct.unpack('>I', first[:4])[0]
-        body = first[4:] + self.c.update(read(length - 12))
-        read(32)
-        return body
+        plain = first + self.c.update(read(length - 12))
+        assert hmac.compare_digest(read(self.mac_len), self.tag(seq, plain)), 'wrong MAC of the client'
+        return plain[4:]
 
 
-CIPHERS = {CHACHA: ChaCha, CTR: Ctr}
+SHA256, SHA512 = 'hmac-sha2-256', 'hmac-sha2-512'
+E256, E512, UMAC = 'hmac-sha2-256-etm@openssh.com', 'hmac-sha2-512-etm@openssh.com', 'umac-128-etm@openssh.com'
+MACS = {SHA256: ('sha256', False), SHA512: ('sha512', False), E256: ('sha256', True), E512: ('sha512', True)}
 
 
 class Closed(Exception):
@@ -147,7 +174,9 @@ class Closed(Exception):
 class Server:
     """One connection. A row overrides single methods or attributes through its dict."""
 
-    kex, c2s, s2c = 'ecdh-sha2-nistp256', CHACHA, CHACHA
+    kex, c2s, s2c = 'ecdh-sha2-nistp256', CHACHA, CHACHA    # a cipher, or 'cipher|MACs offered with it'
+    macs = SHA256               # what is offered with a cipher that names none; --macs changes it
+    host_keys, compression = 'ecdsa-sha2-nistp256', 'none'
     kex_prefix = ''             # put before the key exchange name in KEXINIT
     after_newkeys = None        # f(self): sent right after the server's first NEWKEYS
     host_key_blob = None        # replaces the host key of the key exchange reply
@@ -158,6 +187,7 @@ class Server:
     service_accept = u32(12) + b'ssh-userauth'
     methods = 'publickey,password,keyboard-interactive'
     slow_reader = False
+    strict = False              # strict key exchange: the numbers of the packets start again after every NEWKEYS
 
     def __init__(self, conn, options):
         self.conn, self.buf = conn, b''
@@ -199,7 +229,7 @@ class Server:
     def pack(self, payload):
         """padding length, payload and padding of a correct packet"""
         block = self.tx.block if self.tx else 8
-        head = 1 if isinstance(self.tx, ChaCha) else 5
+        head = 1 if self.tx and self.tx.clear_length else 5
         pad = block - (head + len(payload)) % block
         pad += block if pad < 4 else 0
         return bytes([pad]) + payload + b'P' * pad
@@ -215,9 +245,31 @@ class Server:
 
     # ---- key exchange
 
+    def offer(self, name):
+        cipher, _, macs = name.partition('|')
+        return cipher, macs or self.macs
+
+    def agree(self, theirs):
+        """the ciphers of both directions, as RFC 4253 7.1 says: the first name of the client the server has too"""
+        r, lists = Reader(theirs, 17), []
+        for _ in range(8):
+            lists.append(r.s().decode().split(','))
+        (c2s, c2s_macs), (s2c, s2c_macs) = self.offer(self.c2s), self.offer(self.s2c)
+        offers = [self.kex, self.host_keys, c2s, s2c, c2s_macs, s2c_macs, self.compression, self.compression]
+        common = [next((n for n in theirs if n in ours.split(',')), None) for theirs, ours in zip(lists, offers)]
+        if None in common:      # the client has to find that out as well, and to say it
+            while self.conn.recv(65536):
+                pass
+            raise Closed()
+
+        def make(cipher, mac):
+            return ChaCha if cipher == CHACHA else lambda key, iv, mac_key: Ctr(key, iv, mac_key, int(cipher[3:6]), mac)
+        return make(common[2], common[4]), make(common[3], common[5])
+
     def kexinit(self):
-        lists = [self.kex_prefix + self.kex, 'ecdsa-sha2-nistp256', self.c2s, self.s2c, 'hmac-sha2-256',
-                 'hmac-sha2-256', 'none', 'none', '', '']
+        (c2s, c2s_macs), (s2c, s2c_macs) = self.offer(self.c2s), self.offer(self.s2c)
+        lists = [self.kex_prefix + self.kex, self.host_keys, c2s, s2c, c2s_macs, s2c_macs, self.compression,
+                 self.compression, '', '']
         return bytes([KEXINIT]) + os.urandom(16) + b''.join(st(x) for x in lists) + b'\0' + u32(0)
 
     def exchange(self, client_kexinit=None):
@@ -228,6 +280,7 @@ class Server:
             assert theirs[0] >= 80, theirs[0]
             self.waiting.append(theirs)
             theirs = self.recv()
+        rx, tx = self.agree(theirs)
         blob = self.host_key_blob
         if blob is None:
             q = HOST_KEY.public_key().public_bytes(serialization.Encoding.X962,
@@ -268,12 +321,14 @@ class Server:
                 out += name(mpint(k) + h + out).digest()
             return out
         self.send(bytes([NEWKEYS]))
-        self.tx = CIPHERS[self.s2c](derive(b'D'), derive(b'B'), derive(b'F'))
+        self.tx = tx(derive(b'D'), derive(b'B'), derive(b'F'))
+        self.tx_seq = 0 if self.strict else self.tx_seq
         if self.after_newkeys:
             self.after_newkeys()
         while self.recv()[0] != NEWKEYS:
             pass
-        self.rx = CIPHERS[self.c2s](derive(b'C'), derive(b'A'), derive(b'E'))
+        self.rx = rx(derive(b'C'), derive(b'A'), derive(b'E'))
+        self.rx_seq = 0 if self.strict else self.rx_seq
 
     # ---- the session
 
@@ -1066,11 +1121,180 @@ ROWS = [
 ] + [(name, name, {}, 'fail login') for name in KEY_FILES]
 
 
+# ---- ETM and the other MACs (feature 564): every row names the MACs of the server
+
+ISSUE = ','.join((E256, E512, UMAC))            # GitHub issue #46: exactly what that server offers
+ALL_MACS = ','.join((E512, E256, SHA512, SHA256))
+CE256, CE512 = CTR + '|' + E256, CTR + '|' + E512
+STRICT = dict(strict=True, kex_prefix='kex-strict-s-v00@openssh.com,')
+NO_KEX = 'The server offers no key exchange method this program supports'
+NO_HOST_KEY = 'The server offers no host key type this program supports'
+NO_CIPHER = 'The server offers no cipher this program supports'
+NO_MAC = 'The server offers no message authentication code (MAC) this program supports'
+NO_COMPRESSION = 'The server offers no compression method this program supports'
+GENERAL = 'Unable to exchange encryption keys'
+
+
+def both(cipher, **more):
+    return dict(c2s=cipher, s2c=cipher, **more)
+
+
+def etm_packet(cipher, length, size, padding=4):
+    """answers the service request with `size` bytes, this length in front of them and a right MAC"""
+    body = (bytes([padding, IGNORE]) + b'z' * size)[:size]
+    return both(cipher, on_service=lambda self: self.send_body(body, length))
+
+
+def forged(forge):
+    """the answer to the service request with another MAC"""
+    def on_service(self):
+        self.tx.forge = forge
+        Server.on_service(self)
+    return on_service
+
+
+def forged_status(self, rid, count):
+    """the answer to a request, signed with zeros"""
+    self.tx.forge = lambda tag: bytes(len(tag))
+    self.status(rid)
+
+
+def cut_off(keep):
+    """the first bytes of a right packet, then the connection ends"""
+    def on_service(self):
+        body = self.pack(bytes([SERVICE_ACCEPT]) + self.service_accept)
+        self.conn.sendall(self.tx.seal(self.tx_seq, len(body), body)[:keep])
+        raise Closed()
+    return on_service
+
+
+def dribble(self, body, length=None):
+    """every byte of a short packet on its own, so the reader starts again at each place of it"""
+    length = len(body) if length is None else length
+    data = self.tx.seal(self.tx_seq, length, body) if self.tx else u32(length) + body
+    step = 1 if self.tx and len(data) < 200 else len(data)
+    for i in range(0, len(data), step):
+        self.conn.sendall(data[i:i + step])
+        time.sleep(0.002 if step == 1 else 0)
+    self.tx_seq = (self.tx_seq + 1) & 0xFFFFFFFF
+
+
+def refused_renewal(**offer):
+    """a renewal of the keys with nothing in common"""
+    def answer(self, rid, count):
+        for name, value in offer.items():
+            setattr(self, name, value)
+        self.exchange()
+    return {FXP_MKDIR: answer}
+
+
+def disconnect(self, rid, count):
+    self.send(bytes([DISCONNECT]) + u32(11) + st('bye') + st(''))
+
+
+def renewal_with_bad_signature(self, rid, count):
+    self.make_signature = lambda r, s: mpint(r) + mpint(s ^ 1)
+    self.exchange()
+
+
+ETM_ROWS = [
+    # the issue; with the list of 0.7.0 it is refused, whatever the cipher
+    ('issue-ctr', 'readdir', both(CTR + '|' + ISSUE, agreed='cipher=%s/%s mac=%s/%s' % (CTR, CTR, E256, E256)), OK),
+    ('issue-chacha', 'readdir', both(CHACHA + '|' + ISSUE, agreed='cipher=%s/%s' % (CHACHA, CHACHA)), OK),
+    ('issue-ctr-list-of-0.7.0', 'handshake:macs=%s,%s' % (SHA256, SHA512), both(CTR + '|' + ISSUE, says=NO_MAC),
+     'fail handshake -5'),
+    ('issue-chacha-list-of-0.7.0', 'handshake:macs=%s,%s' % (SHA256, SHA512), both(CHACHA + '|' + ISSUE, says=NO_MAC),
+     'fail handshake -5'),
+    # a server that worked before agrees on the same as before
+    ('order-all-macs', 'readdir', both(CTR + '|' + ALL_MACS, agreed='mac=%s/%s' % (SHA256, SHA256)), OK),
+    ('order-sha512-and-etm', 'readdir', both(CTR + '|' + ','.join((E256, E512, SHA512)),
+                                             agreed='mac=%s/%s' % (SHA512, SHA512)), OK),
+    ('order-both-etm', 'readdir', both(CTR + '|' + ','.join((E512, E256)), agreed='mac=%s/%s' % (E256, E256)), OK),
+    ('order-each-direction', 'readdir', dict(c2s=CTR + '|' + ALL_MACS, s2c=CE512,
+                                             agreed='mac=%s/%s' % (SHA256, E512)), OK),
+    # nothing in common: the message names the first kind, in words of its own
+    ('none-kex', 'handshake', dict(kex='curve25519-sha256', says=NO_KEX), 'fail handshake -5'),
+    ('none-host-key', 'handshake', dict(host_keys='ssh-ed25519,ssh-rsa', says=NO_HOST_KEY), 'fail handshake -5'),
+    ('none-cipher', 'handshake', both('aes256-gcm@openssh.com', says=NO_CIPHER), 'fail handshake -5'),
+    ('none-cipher-to-client', 'handshake', dict(s2c='aes256-cbc', says=NO_CIPHER), 'fail handshake -5'),
+    ('none-mac', 'handshake', both(CTR + '|' + UMAC, says=NO_MAC), 'fail handshake -5'),
+    ('none-mac-to-client', 'handshake', dict(c2s=CTR, s2c=CTR + '|' + UMAC, says=NO_MAC), 'fail handshake -5'),
+    ('none-compression', 'handshake', dict(compression='zlib', says=NO_COMPRESSION), 'fail handshake -5'),
+    ('none-kex-and-host-key', 'handshake', dict(kex='curve25519-sha256', host_keys='ssh-ed25519', says=NO_KEX),
+     'fail handshake -5'),
+    ('none-of-all', 'handshake', dict(both('x|y'), kex='a', host_keys='b', compression='c', says=NO_KEX),
+     'fail handshake -5'),
+    ('none-kex-but-our-marker', 'handshake', dict(kex='curve25519-sha256,kex-strict-c-v00@openssh.com,ext-info-c',
+                                                  says=NO_KEX), 'fail handshake -5'),
+    ('none-text-of-the-server', 'handshake', both(CTR + '|%s%n%s\x1b[31mCall 555-hostile\r\n', says=NO_MAC),
+     'fail handshake -5'),
+    ('lists-cut', 'handshake', dict(kexinit=lambda self: Server.kexinit(self)[:70], says=GENERAL), 'fail handshake -5'),
+    ('lists-without-end', 'handshake', dict(kexinit=lambda self: Server.kexinit(self)[:-5], says=GENERAL),
+     'fail handshake -5'),
+    # a renewal that fails ends the operation with its reason, not with the time-out
+    ('renewal-no-mac', 'mkdir', both(CE256, answers=refused_renewal(c2s=CTR + '|' + UMAC, s2c=CTR + '|' + UMAC),
+                                     says=NO_MAC), 'fail mkdir -5'),
+    ('renewal-no-mac-chacha', 'mkdir', dict(answers=refused_renewal(macs=UMAC), says=NO_MAC), 'fail mkdir -5'),
+    ('renewal-no-host-key', 'mkdir', both(CTR + '|' + SHA256, answers=refused_renewal(host_keys='ssh-ed25519'),
+                                          says=NO_HOST_KEY), 'fail mkdir -5'),
+    ('renewal-no-kex', 'mkdir', both(CE256, answers=refused_renewal(kex='curve25519-sha256'), says=NO_KEX),
+     'fail mkdir -5'),
+    ('renewal-no-mac-upload', 'upload', transfer((9,), CE256, CTR + '|' + UMAC, says=NO_MAC), 'fail upload'),
+    ('renewal-no-mac-download', 'download', transfer((9,), CE512, CTR + '|' + UMAC, says=NO_MAC), 'fail download'),
+    ('disconnect-in-operation', 'mkdir', dict(answers={FXP_MKDIR: disconnect}), 'fail mkdir'),
+    ('renewal-lists-cut', 'mkdir', dict(answers=refused_renewal(kexinit=lambda: bytes([KEXINIT]) + bytes(90))),
+     'fail mkdir -5'),
+    ('renewal-bad-signature', 'mkdir', both(CE256, answers={FXP_MKDIR: renewal_with_bad_signature}), 'fail mkdir'),
+]
+for bits in (128, 192, 256):
+    for mac in (E256, E512, SHA512):
+        cipher, short = 'aes%d-ctr|%s' % (bits, mac), 'aes%d-%s' % (bits, mac[5:].split('@')[0])
+        ETM_ROWS += [('up-%s' % short, 'upload', transfer((), cipher), OK),
+                     ('down-%s' % short, 'download', transfer((), cipher), OK),
+                     ('up-rekey-%s' % short, 'upload', transfer((1, 9), cipher), OK),
+                     ('down-rekey-%s' % short, 'download', transfer((1, 9), cipher), OK)]
+CHANGES = {'etm256': CE256, 'etm512': CE512, 'mac256': CTR + '|' + SHA256, 'mac512': CTR + '|' + SHA512,
+           'chacha': CHACHA + '|' + E256}
+for a, before in CHANGES.items():
+    for b, after in CHANGES.items():
+        if a != b and 'etm' in a + b:
+            ETM_ROWS += [('up-%s-to-%s' % (a, b), 'upload', transfer((2, 9), before, after), OK),
+                         ('down-%s-to-%s' % (a, b), 'download', transfer((2, 9), before, after), OK),
+                         ('slow-%s-to-%s' % (a, b), 'mkdir', slow_rekey(before, after, 40), OK),
+                         ('mixed-%s-%s' % (a, b), 'readdir', dict(c2s=before, s2c=after), OK)]
+for name, cipher, size in (('etm256', CE256, 32), ('etm512', CE512, 64)):
+    ETM_ROWS += [('strict-%s' % name, 'readdir', both(cipher, **STRICT), OK),
+                 ('strict-up-rekey-%s' % name, 'upload', dict(transfer((1, 9), cipher), **STRICT), OK),
+                 ('strict-down-rekey-%s' % name, 'download', dict(transfer((1, 9), cipher), **STRICT), OK),
+                 ('dribble-%s' % name, 'readdir', both(cipher, send_body=dribble), OK),
+                 ('half-packet-%s' % name, 'mkdir', both(cipher, answers={FXP_MKDIR: rekey_with_half_packet}), OK),
+                 ('bad-mac-%s' % name, 'login', both(cipher, on_service=forged(lambda tag: bytes([tag[0] ^ 1]) + tag[1:])),
+                  'fail handshake'),
+                 ('bad-mac-end-%s' % name, 'login', both(cipher, on_service=forged(lambda tag: tag[:-1] + bytes([tag[-1] ^ 1]))),
+                  'fail handshake'),
+                 ('empty-payload-%s' % name, 'login', etm_packet(cipher, 16, 16, 15), 'fail handshake')]
+    ETM_ROWS += [('length-%s-%x' % (name, n), 'login', etm_packet(cipher, n, k), 'fail handshake') for n, k in
+                 [(n, n) for n in (0, 1, 2, 12, 15, 17, 24, 31, 35, 40000)] +
+                 [(n, 64) for n in (0x7fffffff, 0x80000000, BIG, 0xffffffff)]]
+    ETM_ROWS += [('length-%s-%d' % (name, n), 'login', etm_packet(cipher, n, n), SOUND) for n in (34992, 35008, 39984)]
+    ETM_ROWS += [('padding-%s-%d' % (name, n), 'login', etm_packet(cipher, 16, 16, n), 'fail handshake') for n in (16, 17, 255)]
+    ETM_ROWS += [('cut-%s-%d' % (name, n), 'login', both(cipher, on_service=cut_off(n)), 'fail handshake')
+                 for n in (1, 3, 4, 5, 15, 16, 20, 35, 36, 36 + size - 1)]
+for mac in MACS:
+    # no memory for the MAC of the answer, or of the request; a MAC of zeros is never right
+    answer = both(CTR + '|' + mac, answers={FXP_MKDIR: forged_status})
+    ETM_ROWS += [('no-memory-for-mac-%s' % mac.split('@')[0], 'mkdir:nomac', answer, 'fail mkdir'),
+                 ('no-memory-for-own-mac-%s' % mac.split('@')[0], 'mkdir:nomac-send', both(CTR + '|' + mac), 'fail mkdir'),
+                 ('zeros-as-mac-%s' % mac.split('@')[0], 'mkdir', answer, 'fail mkdir')]
+
+
 MAX_CPU = 1000  # ms for one step: a wait must not be a busy loop
 
 
 def run_row(exe, key_files, row):
     name, operation, options, expected = row
+    options = dict(options)
+    agreed, says = options.pop('agreed', ''), options.pop('says', None)
     listener = socket.create_server(('127.0.0.1', 0))
     listener.settimeout(20)
     if options.get('slow_reader'):
@@ -1114,6 +1338,12 @@ def run_row(exe, key_files, row):
     for step, ms in re.findall(r'^CPU (\S+) (\d+)', out, re.M):
         if int(ms) > MAX_CPU:
             problems.append('%s took %s ms of processor time' % (step, ms))
+    if agreed and not re.search('^AGREED .*' + re.escape(agreed), out, re.M):
+        problems.append('agreed on something else: %s' % ''.join(re.findall('^AGREED (.*)', out, re.M)))
+    if says and (not failed or not failed[4].startswith(says + ' (last ')):
+        problems.append('another message')
+    if 'nomac' in operation and 'NOMAC 1' not in out:
+        problems.append('no MAC computation was refused')
     if expected == 'ok' and failed:
         problems.append('%s failed' % failed[1])
     elif expected.startswith('timeout '):
@@ -1137,11 +1367,17 @@ def run_row(exe, key_files, row):
 
 
 def main():
-    if len(sys.argv) < 2:
+    args = sys.argv[1:]
+    macs = None
+    if '--macs' in args:
+        at = args.index('--macs')
+        macs = Server.macs = args[at + 1]
+        del args[at:at + 2]
+    if not args:
         print(__doc__)
         return 2
-    part = sys.argv[2] if len(sys.argv) > 2 else ''
-    rows = [r for r in ROWS if part in r[0]]
+    part = args[1] if len(args) > 1 else ''
+    rows = [r for r in ROWS + ([] if macs else ETM_ROWS) if part in r[0]]
     passed = 0
     with tempfile.TemporaryDirectory(prefix='tc_hostile_') as folder:
         key_files = {}
@@ -1157,11 +1393,11 @@ def main():
                 f.write(data)
         with concurrent.futures.ThreadPoolExecutor(8) as pool:
             for ok, name, expected, problems, detail in pool.map(
-                    lambda row: run_row(sys.argv[1], key_files, row), rows):
+                    lambda row: run_row(args[0], key_files, row), rows):
                 passed += ok
                 print('%-4s %-34s [%s] %s%s' % ('PASS' if ok else 'FAIL', name, expected, ', '.join(problems),
                                                 '\n       ' + detail if detail else ''))
-    print('TOTAL: %d of %d rows passed' % (passed, len(rows)))
+    print('TOTAL: %d of %d rows passed%s' % (passed, len(rows), ', MACs of the server: ' + macs if macs else ''))
     return 2 if not rows else 0 if passed == len(rows) else 1
 
 
