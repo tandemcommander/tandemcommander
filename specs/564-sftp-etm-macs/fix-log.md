@@ -40,8 +40,6 @@ So ETM itself needed only the two names: feature 538 had corrected the code. The
 | `check_encoding.py --strict`, `build.cmd` | TOTAL: 0, BUILD SUCCEEDED |
 | `sftp.vcxproj` Release x64 and `translator.vcxproj` Release Win32, from scratch, own folder | built |
 
-`TIMEOUT` rows wait on purpose; nothing else in the suites depends on the clock.
-
 ## Consultations (design, 2026-12-28)
 
 Both read the plan. Held and taken over: the reason would be overwritten by the upper layers ("transport read"), so it is kept by a flag (both); a failed renewal is
