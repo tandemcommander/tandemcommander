@@ -44,6 +44,7 @@ static S Expand(S s, const S& name)
         s = Put(s, v, "C:\\Out\\" + name);
     for (S v : {"$(SevenZipExecutable)", "$(Rar32bitExecutable)"})
         s = Put(s, v, "\"" + Root + "\\w\\c d\\pr.exe\"");
+    s = Put(Put(s, "$(ArchivePath)un.cmd", Root + "\\w\\un2.cmd"), "$[E]", Root + "\\w"); // the script lies beside the archive
     return Put(s, "$(ArchivePath)", "C:\\Arc\\");
 }
 
@@ -140,7 +141,8 @@ int main(int argc, char** argv)
     {
         S t = withArgs(pick({"pr.exe", "pr.exe", "\"pr.exe\"", "pr", W + "\\pr.exe", "\"" + W + "\\pr.exe\"", "\"" + W + "\\c d\\un.cmd\"",
                              "\"" + W + "\\c d\\un.cmd\"", "\"" + W + "\\c d\\un\"", "un2.cmd", "call \"" + W + "\\c d\\un.cmd\"", "\"c d\\un.cmd\"",
-                             "$(SevenZipExecutable)", "$(SevenZipExecutable)", "$(Rar32bitExecutable)"}));
+                             "$(SevenZipExecutable)", "\"$(SevenZipExecutable)\"", "$(Rar32bitExecutable)", "\"$(Rar32bitExecutable)\"",
+                             "$[E]\\pr.exe", "\"$[E]\\pr.exe\"", "\"$[E]\\c d\\pr\"", "$(ArchivePath)un.cmd"}));
         switch (rnd() % 8)
         {
         case 0:

@@ -199,6 +199,9 @@ static void TestDosVar561Cmd()
     CHECK(conv("cmd.exe /c", "$(rar32bitexecutable) x $(ArchiveDOSFullName)") == "cmd.exe /c|\"$(rar32bitexecutable) x \"$(ArchiveFullName)\"\"");
     CHECK(conv("cmd.exe /c $(SevenZipExecutable)", "x $(ArchiveDOSFullName)") == "cmd.exe /c \"$(SevenZipExecutable)|x \"$(ArchiveFullName)\"\"");
     CHECK(conv("cmd.exe", "/c \"$(SevenZipExecutable) x $(ArchiveDOSFullName)\"") == "cmd.exe|/c \"$(SevenZipExecutable) x \"$(ArchiveFullName)\"\"");
+    // review 5: the same variable in marks, four of them for cmd.exe
+    CHECK(conv("cmd.exe", "/c \"$(SevenZipExecutable)\" x $(ArchiveDOSFullName) -y") == "cmd.exe|/c \"$(SevenZipExecutable) x \"$(ArchiveFullName)\" -y\"");
+    CHECK(conv("cmd.exe /c \"$(Rar32bitExecutable)\"", "x $(ArchiveDOSFullName)") == "cmd.exe /c \"$(Rar32bitExecutable)|x \"$(ArchiveFullName)\"\"");
     CHECK(conv("$(SevenZipExecutable)", "x $(ArchiveDOSFullName)") == "$(SevenZipExecutable)|x \"$(ArchiveFullName)\"");
     CHECK(conv("tar.exe", "/c \"x\" $(ArchiveDOSFullName)") == "tar.exe|/c \"x\" \"$(ArchiveFullName)\""); // not cmd.exe
     CHECK(conv("$(ArchiveDOSFullName)", "-y") == "\"$(ArchiveFullName)\"|-y" && conv("\"a.exe", "$(ListDOSFullName)\"") == "\"a.exe|$(ListFullName)\"");

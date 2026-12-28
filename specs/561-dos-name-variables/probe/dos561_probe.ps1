@@ -76,6 +76,7 @@ $Unp = @(
     @('cmdnul', $Cmd, '/c "tar.exe -xf $(ArchiveDOSFullName) -C $(TargetDOSPath)" >nul', '/c "tar.exe -xf "$(ArchiveFullName)" -C "$(TargetPath)" >nul"'),
     @('cmdprog', ($Cmd + ' /c "' + $Root + '\un 561.cmd"'), '$(ArchiveDOSFullName) $(TargetDOSPath)', '"$(ArchiveFullName)" "$(TargetPath)""', ($Cmd + ' /c ""' + $Root + '\un 561.cmd"')),
     @('cmd7z', $Cmd, '/c $(SevenZipExecutable) x $(ArchiveDOSFullName) -o$(TargetDOSPath) -y >nul', '/c "$(SevenZipExecutable) x "$(ArchiveFullName)" -o"$(TargetPath)" -y >nul"'),
+    @('cmd7zq', $Cmd, '/c "$(SevenZipExecutable)" x $(ArchiveDOSFullName) -o$(TargetDOSPath) -y >nul', '/c "$(SevenZipExecutable) x "$(ArchiveFullName)" -o"$(TargetPath)" -y >nul"'),
     @('keep', $Tar, '-xf "$(ArchiveFullName)"  -C "$(TargetPath)"', '-xf "$(ArchiveFullName)"  -C "$(TargetPath)"')
 )
 # title, program, copy arguments, move arguments, the same after the start

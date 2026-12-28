@@ -35,6 +35,7 @@
 //
 //*****************************************************************************
 
+#include <initializer_list>
 #include <stdlib.h>
 #include <string.h>
 
@@ -270,6 +271,15 @@ inline const char* SalArcCmdText(const char* cmd, const char* behind, bool* stri
     return s;
 }
 
+// TRUE: 'text' begins with a variable whose value is always in quotation marks (PackExpExeName)
+inline bool SalArcQuotedValue(const char* text)
+{
+    for (const char* v : {"$(SevenZipExecutable)", "$(Rar32bitExecutable)"})
+        if (_strnicmp(text, v, strlen(v)) == 0)
+            return true;
+    return false;
+}
+
 // TRUE: cmd.exe takes the first and the last mark of 'text', which begins with a mark, away. It keeps them
 // when there are just two and the text between them has a space and is the name of a program; whether it is
 // one is judged by its look here
@@ -280,6 +290,8 @@ inline bool SalArcCmdStrips(const char* text)
         return true;
     const char* s = text + 1;
     size_t len = end - s;
+    if (SalArcQuotedValue(s)) // with the marks of the value there are four
+        return true;
     bool space = false, option = false, var = false, dos = false, path = false;
     for (size_t i = 0; i < len; i++)
     {
@@ -365,10 +377,7 @@ inline ESalArcDosVar SalConvertArchiverDosCommand(const char* program, const cha
         if (open)
         {
             opened = true;
-            pair |= out[head + 1] == '"';
-            // the values of these two are always in quotation marks (PackExpExeName)
-            for (const char* v : {"$(SevenZipExecutable)", "$(Rar32bitExecutable)"})
-                pair |= _strnicmp(out + head + 1, v, strlen(v)) == 0;
+            pair |= out[head + 1] == '"' || SalArcQuotedValue(out + head + 1);
             if (pair)
                 out[head] = '"';
             else

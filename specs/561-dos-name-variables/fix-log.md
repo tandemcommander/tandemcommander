@@ -21,7 +21,7 @@
 
 ## After
 
-- `probe/dos561_probe.ps1`: **PASS 42, FAIL 0**, 65 s (`probe/result_after.txt`). An earlier run had `ONCE` FAIL by a mistake of the probe: the first run chooses packers in the
+- `probe/dos561_probe.ps1`: **PASS 44, FAIL 0**, 68 s (`probe/result_after.txt`). An earlier run had `ONCE` FAIL by a mistake of the probe: the first run chooses packers in the
   dialogs, which changes the stored number of the last chosen one; the row now names what changed and allows only that.
 - Probe of feature 554, its rows `X-dos*` (now converted commands), `X-full`, `X-file`, `X-target`: PASS 26, FAIL 0 (`probe/result_554_xdos.txt`).
 - `build.cmd full`: BUILD SUCCEEDED, all guards 0 findings; `saltests`: 794,487 checks, 0 failed; `translator.vcxproj` Release|Win32 from scratch: built.
@@ -98,3 +98,15 @@ Found on the way: the probe removed `%TEMP%\tc561` also when it had refused to s
 | N3 (1): `$(TargetDOSPath)\"` with a second command behind it | the comparison leaves out commands that handed `&&` to the first program, they did not work before |
 
 `cmd561_compare.cpp`, seed 561, with the two variables: 8,000 cases, 3,698 worked before, **0 differ after**.
+
+**Review 5** (independent, refute-first, half of it on the rest of the change): one MUST, one SHOULD, three NOTE. Packing, the moment of the conversion, the menus, the removed texts and the 11 languages: no finding.
+
+| Finding | Done |
+|---|---|
+| M1 (5): `cmd /c "$(SevenZipExecutable)" x $(ArchiveDOSFullName)`, the variable in marks: with the marks of its value there are four | `SalArcQuotedValue` is asked in both places; 2 checks, probe row `cmd7zq`, the forms in `cmd561_compare.cpp` (the reviewer: 67 of 1,255 wrong with them before the repair) |
+| S1 (2): the help page of the unpackers describes the removed limit of 127 characters | corrected |
+| N1 (1): the header needs `<initializer_list>` | added |
+| N2 (2): a DOS variable typed now fails until the next start | accepted, in the spec |
+| N3 (2): `cmd /c start $(ArchiveDOSFullName)` takes the name as a title | accepted: contrived (it opens the archive, it does not unpack it) |
+
+`cmd561_compare.cpp`, seed 5561, with the marked variables, programs by `$[E]` and a script beside the archive: 12,000 cases, 5,794 worked before, **0 differ after**.
