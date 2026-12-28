@@ -140,6 +140,8 @@ int WINAPI CWpdDeviceItem::GetSimpleDeviceIconByDeviceType(ULONG deviceType)
         return CWpdDeviceIcons::Pim;
     case WPD_DEVICE_TYPE_AUDIO_RECORDER:
         return CWpdDeviceIcons::AudioRecorder;
+    case static_cast<ULONG>(-1): // the device has not said it (it does not answer, 562)
+        return CWpdDeviceIcons::Generic;
     default:
         // Unknown device type, assert and fall through
         // to the generic.

@@ -277,12 +277,12 @@ would corrupt memory; the migration path is a rebuild against the 104
 SDK - see `doc/plugin-vnext-migration.md` and
 `specs/004-long-paths-unicode/contracts/plugin-interface-vnext.md`.
 
-## Plugin Interfaces 105-113 (additions only)
+## Plugin Interfaces 105-114 (additions only)
 
 Every version after 104 is a pure append at the end of a core-implemented
 class (`CSalamanderGeneralAbstract`; 108: `CSalamanderPluginEntryAbstract`;
 112: also `CGUIProgressBarAbstract` and `CSalamanderREGEXPSearchData`;
-113: the three interfaces a plug-in implements, each new method with a default body)
+113, 114: interfaces a plug-in implements, each new method with a default body)
 plus new classes, constants and comments, so a plugin built
 for 104 or later loads into any later core unchanged. In-tree plugins are
 built against the current version and require a core that has it. The
@@ -300,6 +300,7 @@ version history is the comment block above `LAST_VERSION_OF_SALAMANDER` in
 | 111 | 449 | services for plug-in windows: `ViewFileW`, `EditFileW`, `OpenCommandShellW`, `CompareFilesW` (any thread; queued, run on the main thread when idle; a path is whole or refused), `GetIconSet` + `SAL_ICONSET_*` | `specs/449-git-client-plugin/contracts/plugin-api-111.md` |
 | 112 | 527 | UTF-8 (`…U8`) and UTF-16 (`…W`) variants of the services that take or return code-page text: folder and file dialogs, sizes, times and counts, conversion tables, commands, menu keys, module list, `GetFullName` errors, regular-expression errors, the text of a progress bar | `specs/527-plugin-utf8-services/contracts/plugin-api-112.md` |
 | 113 | 528 | paths longer than 259 bytes in plug-in file systems and archives: `GetPathBufferSize`, `ConvertPathToInternalEx` / `ExternalEx`; `GetCurrentPathEx`, `GetRootPathEx`, `ChangePathEx`, `QuickRenameEx`, `CreateDirEx`, `CopyOrMoveFromFSEx`, `CopyOrMoveFromDiskToFSEx`; `GetArchivePathBufferSize`; `SAL_LISTING_MAX_DEPTH` | `specs/528-plugin-long-paths/contracts/plugin-api-113.md` |
+| 114 | 562 | thumbnails of the files of a plug-in's file system in the view *Thumbnails*: `CanHaveThumbnail`, `LoadThumbnail` at the end of `CPluginDataInterfaceAbstract` | `specs/562-phone-view-thumbnails/contracts/plugin-api-114.md` |
 
 **Viewer find state (110).** The core keeps one find state for its viewers
 (the term, Case sensitive, Whole words, Hex, Regular expression): the Find
@@ -362,6 +363,12 @@ in 112. Every call is judged by the plug-in that **receives** it (`src/common/sa
 32,767 UTF-16 units, a folder of an archive 255, nested at most `SAL_LISTING_MAX_DEPTH` deep (walk a listing in a
 loop, not by recursion). Declared: ZIP, 7-Zip, TAR, CAB, disc images; SFTP, FTP, Registry Editor (its own limit of
 512 units), Portables, Undelete. The switched-off plug-ins, the samples and Folders keep the old limit.
+
+**Thumbnails of a file system (114).** Only for a listing with icons of the type `pitFromRegistry`. `CanHaveThumbnail` is asked in
+the main thread once per file of a new listing and decides by the name alone; `LoadThumbnail` runs in the thread that reads icons and must
+return within about 100 ms after `GetCancelProcessing` says so, because a change of the path waits for it. A file without a thumbnail shows
+the icon of its type; the other views never ask. A thumbnail is kept over a refresh while name, size and time are the same, so the listing
+gives them (`VALID_DATA_SIZE`, `_DATE`, `_TIME`); a changed file is asked for again and never shows the old picture. Used by Portables.
 
 **Portable edition (109).** The portable edition (feature 428) keeps the
 whole configuration in a private registry hive the core maps in place of

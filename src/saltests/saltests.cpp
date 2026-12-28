@@ -35646,6 +35646,15 @@ int main(int argc, char** argv)
         return g_failures == 0 ? 0 : 1;
     }
 
+    if (argc == 2 && strcmp(argv[1], "--wpd562") == 0) // feature 562, the same
+    {
+        TestWpdRules433();
+        TestWpdRules562();
+        TestWpdFailedListing434();
+        printf("saltests: %d checks, %d failed\n", g_checks, g_failures);
+        return g_failures == 0 ? 0 : 1;
+    }
+
     UseLongTempPath535();
 
     TestConversions();

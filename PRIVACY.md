@@ -295,8 +295,8 @@ you set a new picture; it is not deleted by the program.
 
 ### Temporary files
 
-When you open a file from an archive or from an FTP or SFTP server, or run
-some operations, working copies are placed in your temporary folder
+When you open a file from an archive, from an FTP or SFTP server or from a
+phone or camera, or run some operations, working copies are placed in your temporary folder
 (`%TEMP%`). They are removed when they are no longer needed or when the
 program closes. If the program crashes, leftovers can remain; for its working
 folders, the program offers to delete them the next time it starts.
@@ -627,7 +627,11 @@ you do:
 
 When you open a phone or camera in the program, the Portables plugin
 identifies itself to the device as "Windows Portable Devices for Tandem
-Commander" with the plugin's version number.
+Commander" with the plugin's version number. A file you view or open there is
+copied to your temporary folder first (see *Temporary files*); a copy you open in
+another program stays until Tandem Commander closes. In the *Thumbnails* view the
+plugin asks the device for the small previews it has ready; they are kept in
+memory only.
 
 ## Components governed by others
 
@@ -781,7 +785,7 @@ entry. It leaves in place:
    - delete any configuration files you exported and any crash reports you
      copied elsewhere;
    - in your temporary folder (`%TEMP%`), delete leftover files and folders
-     whose names start with `SAL`, `PACK` or `MFL` and end with `.tmp`, if
+     whose names start with `SAL`, `PACK`, `MFL` or `WPD` and end with `.tmp`, if
      there are any, and the folders `TandemGitClient` and
      `TandemCommanderMail`;
    - in a Git repository you used with the Git Client, its safety snapshots can be removed

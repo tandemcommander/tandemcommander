@@ -220,8 +220,21 @@ namespace Fx
 
     BOOL WINAPI CFxPluginFSInterface::IsCurrentPath(int currentFSNameIndex, int fsNameIndex, const char* userPart)
     {
-        return (currentFSNameIndex == fsNameIndex) &&
-               SalamanderGeneral->IsTheSamePath(m_currentPath != nullptr ? m_currentPath->GetString() : TEXT(""), userPart);
+        if (currentFSNameIndex != fsNameIndex)
+        {
+            return FALSE;
+        }
+        // feature 562: IsTheSamePath of the program folds letters by the code page, so the folders "Ê" and "Ú"
+        // were the same one and the panel stayed where it was. A backslash at either end does not matter, as there.
+        std::string paths[2] = {m_currentPath != nullptr ? m_currentPath->GetString() : "", userPart};
+        for (std::string& path : paths)
+        {
+            if (!path.empty() && path.front() == '\\')
+                path.erase(0, 1);
+            if (!path.empty() && path.back() == '\\')
+                path.pop_back();
+        }
+        return SalNameOrderEqualCI(paths[0].c_str(), (int)paths[0].size(), paths[1].c_str(), (int)paths[1].size());
     }
 
     BOOL WINAPI CFxPluginFSInterface::IsOurPath(int currentFSNameIndex, int fsNameIndex, const char* userPart)

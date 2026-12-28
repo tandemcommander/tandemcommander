@@ -1,31 +1,190 @@
-# the rows of wpd562_probe.ps1 (dot-sourced by it)
+﻿# the rows of wpd562_probe.ps1 (dot-sourced by it)
 $Slow = 'delay.enum=20;delay.props=20;delay.bulk=20'
 
 # ---- listing
-function List-Row([string]$c, [int]$n, [string]$control, [int]$limit) {
-    Run562 $c { param($d) Many "$d\F" $n } {
-        param($id) Down $id 1; Control $control; [W562]::Start((Get-Main $id)); PostKey $id 0x0D
-        $s = Settle $id $limit; $g = [W562]::Stop(); $i = Items $id
-        @{ Ok = ($s.Ms -ge 0 -and $g -le 1000 -and [W562]::Hung() -eq 0 -and $i.Count -eq $n + 1 -and -not $s.Boxes.Count)
-            Facts = "$n files: shown after $($s.Ms) ms, gap $g ms, hung $([W562]::Hung()); items $($i.Count); wait window after $($s.FirstWait) ms '$(Txt $s)'; requests enum $((Requests 'enum').Count), props $((Requests 'props').Count), bulk $((Requests 'bulk').Count); boxes: $(Bx $s)" }
+function List-Row([string]$c, [int]$n, [string]$control, [int]$limit, [scriptblock]$More = { }, [scriptblock]$Check = { $true }) {
+    Run562 $c { param($d) Many "$d\F" $n; & $More "$d\F" } {
+        param($id) $all = @(Get-ChildItem -LiteralPath "$Dev\F" -Force | ForEach-Object { $_.Name }); Down $id 1; Control $control; [W562]::Start((Get-Main $id)); PostKey $id 0x0D
+        $s = Settle $id $limit; $g = [W562]::Stop(); $i = Items $id; $missing = @($all | Where-Object { $i -cnotcontains $_ }).Count
+        @{ Ok = ($s.Ms -ge 0 -and $g -le 1000 -and [W562]::Hung() -eq 0 -and $i.Count -eq $all.Count + 1 -and -not $missing -and -not $s.Boxes.Count -and (& $Check))
+            Facts = "$($all.Count) files: shown after $($s.Ms) ms, gap $g ms, hung $([W562]::Hung()); items $($i.Count), missing $missing; wait window after $($s.FirstWait) ms '$(Txt $s)'; requests enum $((Requests 'enum').Count), props $((Requests 'props').Count), bulk $((Requests 'bulk').Count); boxes: $(Bx $s)" }
     }
 }
 List-Row 'LIST-SLOW' $Files $Slow $Limit
+List-Row 'LIST-NOBULK' 300 "bulk=0;$Slow" 60 { } { (Requests 'props').Count -ge 300 }
+List-Row 'LIST-GAP' 120 '' 30 { param($f) foreach ($k in 1..7) { PutText "$f\~bulkgap$k.txt" 'x' } } { (Requests 'props').Count -ge 7 }
+List-Row 'LIST-BULKHANG' 120 'hang=bulk' 60
+Run562 'LIST-NAMES' { param($d) foreach ($n in 0x00CA, 0x00DA, 0x00EA) { NewDir "$d\$([char]$n)"; PutText "$d\$([char]$n)\in-$('{0:X}' -f $n).txt" 'x' } } {
+    param($id) $bad = @(); foreach ($n in 0x00CA, 0x00DA) {
+        [void](Do-ChangeDir $id "$Storage\$([char]$n)"); $s = Settle $id 20; $i = Items $id; if ($i -notcontains ('in-{0:X}.txt' -f $n)) { $bad += ('{0:X}: {1}; boxes {2}' -f $n, ($i -join ','), (Bx $s)) }
+    }
+    @{ Ok = (-not $bad.Count); Facts = "folders that differ only by an accented letter are told apart: $(-not $bad.Count) $($bad -join ' | ')" }
+}
 
-# ---- F3, Enter, thumbnails
-function Copies([string]$name) { return @(Get-ChildItem -LiteralPath $Tmp -Recurse -File -Force -ErrorAction SilentlyContinue | Where-Object { $_.Name -eq $name }) }
+# ---- a listing that is cancelled
+function Cancel-Row([string]$c, [string]$control, [int]$press = 1500) {
+    Run562 $c { param($d) Many "$d\F" 400; NewDir "$d\G"; PutText "$d\G\a.txt" 'a'; PutText "$d\root.txt" 'r' } {
+        param($id) $before = (Items $id) -join '|'; Down $id 1; Control $control; [W562]::Start((Get-Main $id)); PostKey $id 0x0D
+        $s = Settle $id 40 $press; $g = [W562]::Stop(); $after = (Items $id) -join '|'
+        Down $id 2; PostKey $id 0x0D; $sg = Settle $id 25 4000; $inG = (Items $id) -join '|' # (another folder while the device is still slow or dead: opens or is cancelled)
+        Control ''; [void](Do-ChangeDir $id "$Storage\F"); $s2 = Settle $id 40; $f = (Items $id).Count
+        [void](Do-ChangeDir $id $Disk); $s3 = Settle $id 20; $loc = Get-Loc $id
+        @{ Ok = ($s.Pressed -ge 1 -and $s.Ms -ge 0 -and $s.Ms -le 5000 -and $after -eq $before -and $g -le 1000 -and [W562]::Hung() -eq 0 -and -not $s.Boxes.Count -and ($inG -eq '..|a.txt' -or $inG -eq $before) -and $f -eq 401 -and $loc -like "$Disk*")
+            Facts = "free $($s.Ms) ms after Cancel (pressed $($s.Pressed) times), gap $g ms, hung $([W562]::Hung()); the panel as before $($after -eq $before); wait window '$(Txt $s)'; then G: $inG ($($sg.Ms) ms, boxes $(Bx $sg)); answering again: F $f items; disk '$(Tail $loc 20)'; boxes: $(Bx $s), $(Bx $s2), $(Bx $s3)" }
+    }
+}
+Cancel-Row 'CANCEL-SLOW' 'delay.enum=400;delay.props=400;delay.bulk=400'
+Cancel-Row 'CANCEL-ENUM' 'hang=enum'
+Cancel-Row 'CANCEL-ENUM-C' 'hang=enum;cancel=1'
+Cancel-Row 'CANCEL-PROPS' 'hang=props;bulk=0'
+Cancel-Row 'CANCEL-BULK' 'hang=bulk'
+Cancel-Row 'CANCEL-BULK-C' 'hang=bulk;cancel=1'
+Run562 'CANCEL-OPEN' { param($d) PutText "$d\root.txt" 'r' } {
+    param($id) $before = (Items $id) -join '|'; Start-Sleep -Seconds 13; Control 'hang=open'; Down $id 1; [W562]::Start((Get-Main $id)); PostKey $id 0x0D
+    $s = Settle $id 40 1500; $g = [W562]::Stop(); $after = (Items $id) -join '|'; Control ''; Down $id 1; PostKey $id 0x0D; $s2 = Settle $id 30; $in = (Items $id) -join '|'
+    @{ Ok = ($s.Pressed -ge 1 -and $s.Ms -ge 0 -and $s.Ms -le 5000 -and $after -eq $before -and $g -le 1000 -and $in -like '*Internal storage*' -and -not $s.Boxes.Count)
+        Facts = "free $($s.Ms) ms after Cancel, gap $g ms; the panel as before $($after -eq $before) ($after); answering again: '$in'; boxes: $(Bx $s), $(Bx $s2)" }
+} 'pd:\'
+Run562 'REFRESH-CANCEL' { param($d) Many "$d\F" 300 } {
+    param($id) $n0 = (Items $id).Count; Control 'hang=enum'; [W562]::Start((Get-Main $id)); Post-Cmd (Get-Main $id) 724; $s = Settle $id 40 1500; $g = [W562]::Stop(); $n1 = (Items $id).Count
+    Control ''; PutText "$Dev\F\new.txt" 'n'; Post-Cmd (Get-Main $id) 724; $s2 = Settle $id 30; $n2 = (Items $id).Count
+    @{ Ok = ($n0 -eq 301 -and $n1 -eq 301 -and $n2 -eq 302 -and $s.Pressed -ge 1 -and $s.Ms -ge 0 -and $s.Ms -le 5000 -and $g -le 1000 -and -not $s.Boxes.Count); Facts = "items before $n0, after the cancelled refresh $n1, after the next one $n2; free $($s.Ms) ms after Cancel, gap $g ms; boxes: $(Bx $s), $(Bx $s2)" }
+} "$Storage\F"
+Run562 'PATH-CANCEL' { param($d) Many "$d\F" 50; NewDir "$d\A\B\C"; PutText "$d\A\B\C\deep.txt" 'd' } {
+    param($id) $before = (Items $id) -join '|'; $dlg = Open-ByCmd $id 862; [void][Drv098f]::SetText((Find-Ctl $dlg 210), "$Storage\A\B\C", 5000); Control 'hang=enum'; Click-Ok $dlg
+    $s = Settle $id 40 1500; $after = (Items $id) -join '|'; Control ''; [void](Do-ChangeDir $id "$Storage\A\B\C"); $s2 = Settle $id 20; $in = (Items $id) -join '|'
+    @{ Ok = ($s.Pressed -ge 1 -and $s.Ms -ge 0 -and $s.Ms -le 5000 -and $after -eq $before -and $in -eq '..|deep.txt' -and -not $s.Boxes.Count); Facts = "free $($s.Ms) ms after Cancel; the panel as before $($after -eq $before); then the path opens: $in; boxes: $(Bx $s), $(Bx $s2)" }
+}
+Run562 'GONE-LIST' { param($d) Many "$d\F" 400 } {
+    param($id) Down $id 1; Control 'delay.bulk=300;delay.enum=300'; [W562]::Start((Get-Main $id)); PostKey $id 0x0D; Start-Sleep -Milliseconds 1500; Control 'gone=1'
+    $s = Settle $id 60; $g = [W562]::Stop(); $i = Items $id; $loc = Get-Loc $id; Control ''; [void](Do-ChangeDir $id "$Storage\F"); $s2 = Settle $id 30; $n = (Items $id).Count
+    @{ Ok = ($s.Ms -ge 0 -and $s.Boxes.Count -ge 1 -and $g -le 1000 -and ($i.Count -le 3) -and $n -eq 401); Facts = "gap $g ms; settled after $($s.Ms) ms at '$(Tail $loc 40)' with $($i.Count) items; connected again: $n items; boxes: $(Bx $s); $(Bx $s2)" }
+}
+Run562 'ROOT-HANG' { param($d) PutText "$d\root.txt" 'r' } {
+    param($id) Control 'hang=open'; $dlg = Open-ByCmd $id 862; [void][Drv098f]::SetText((Find-Ctl $dlg 210), 'pd:\', 5000); [W562]::Start((Get-Main $id)); Click-Ok $dlg
+    $s = Settle $id 40; $g = [W562]::Stop(); $i = (Items $id) -join '|'; Control ''; Post-Cmd (Get-Main $id) 724; $s2 = Settle $id 30; $i2 = (Items $id) -join '|'
+    @{ Ok = ($s.Ms -ge 0 -and $g -le 1000 -and -not $s.Boxes.Count -and $i2 -like '*TC Fake Device*'); Facts = "the list of devices after $($s.Ms) ms, gap $g ms: '$i'; wait window '$(Txt $s)'; answering again: '$i2'; boxes: $(Bx $s), $(Bx $s2)" }
+} "$Root\first"
+
+# ---- F3
+function Copies([string]$name = '*') { return @(Get-ChildItem -LiteralPath $Tmp -Recurse -File -Force -ErrorAction SilentlyContinue | Where-Object { $_.Directory.Name -like 'SAL*' -and $_.Name -like $name }) }
+# F3 on the focused file: the viewer's title once it names the file, the copy, then the viewer is closed
+function View([int]$id, [string]$name, [double]$sec = 10) {
+    $r = @{ Title = '<no viewer>'; Hash = '<none>'; ReadOnly = $false }; $known = Get-Tops $id; Post-Cmd (Get-Main $id) 742; $sw = [Diagnostics.Stopwatch]::StartNew(); $w = [IntPtr]::Zero
+    while ($sw.Elapsed.TotalSeconds -lt $sec) {
+        foreach ($h in (Get-Tops $id)) { if ($known -notcontains $h -and [Drv098f]::Cls($h) -ne $WaitClass -and [Drv098f]::Txt($h).Contains($name)) { $w = $h } }
+        if ($w -ne [IntPtr]::Zero) { break }; Start-Sleep -Milliseconds 100
+    }
+    if ($w -eq [IntPtr]::Zero) { $o = @(Get-Tops $id | Where-Object { $known -notcontains $_ } | ForEach-Object { WinDesc $_ }); if ($o.Count) { $r.Title = '<no viewer> ' + ($o -join ' || ') }; return $r }
+    Start-Sleep -Milliseconds 500; $r.Title = [Drv098f]::Txt($w); $f = @(Copies | Sort-Object LastAccessTime, CreationTime | Where-Object { $_.Name -eq $name }); $r.Count = $f.Count; $r.Hashes = @($f | ForEach-Object { Hash $_.FullName })
+    [void][Drv098f]::PostMessageW($w, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero); for ($k = 0; $k -lt 50 -and [Drv098f]::IsWindow($w); $k++) { Start-Sleep -Milliseconds 100 }; Start-Sleep -Milliseconds 500
+    return $r
+}
 Run562 'VIEW-TEXT' { param($d) PutText "$d\note.txt" ("text of the phone`r`n" * 5000) } {
-    param($id) $h = Tree-Hash $Dev; Down $id 1; $known = Get-Tops $id; Post-Cmd (Get-Main $id) 742; $w = Wait-NewWin $id $known 8
-    $t = if ($w -ne [IntPtr]::Zero) { [Drv098f]::Txt($w) } else { '<no viewer>' }; $f = @(Copies 'note.txt')
-    $same = $f.Count -eq 1 -and (Hash $f[0].FullName) -eq (Hash "$Dev\note.txt")
-    if ($w -ne [IntPtr]::Zero) { [void][Drv098f]::PostMessageW($w, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero); Start-Sleep -Milliseconds 700 }
-    @{ Ok = ($t -like '*note.txt*' -and $same -and (Tree-Hash $Dev) -eq $h); Facts = "viewer '$t'; the temporary copy is the same $same; the device unchanged $((Tree-Hash $Dev) -eq $h)" }
+    param($id) $h = Tree-Hash $Dev; Down $id 1; $r = View $id 'note.txt'; $same = $r.Count -eq 1 -and $r.Hashes[0] -eq (Hash "$Dev\note.txt"); $n = (Requests 'stream').Count
+    Start-Sleep -Milliseconds 300; $r2 = View $id 'note.txt'
+    @{ Ok = ($r.Title -like '*note.txt*' -and $same -and $r2.Title -like '*note.txt*' -and (Tree-Hash $Dev) -eq $h); Facts = "viewer '$($r.Title)'; the temporary copy is the same $same; again '$($r2.Title)'; read from the device $((Requests 'stream').Count) times; the device unchanged $((Tree-Hash $Dev) -eq $h)" }
 }
+Run562 'VIEW-PICTURE' { param($d) Picture "$d\photo.png" 'OrangeRed' 1600 1200 } {
+    param($id) Down $id 1; $r = View $id 'photo.png' 15; @{ Ok = ($r.Title -like '*photo.png*' -and $r.Hashes -contains (Hash "$Dev\photo.png")); Facts = "viewer '$($r.Title)'; the temporary copy is the same $($r.Hashes -contains (Hash "$Dev\photo.png"))" }
+}
+Run562 'VIEW-NAMES' { param($d) PutText "$d\aux.txt" 'reserved name'; PutText ("$d\" + [char]0x65E5 + [char]0x672C + ' ' + [char]0x17E + 'lu' + [char]0x165 + '.txt') 'unicode' } {
+    param($id) $names = @(Items $id | Where-Object { $_ -like '*.txt' }); $bad = @(); $k = 1
+    foreach ($n in $names) { Down $id $k; $k++; $want = if ($n -eq 'aux.txt') { 'aux' } else { $n }; $r = View $id $want; $src = Hash "$Dev\$n"; $c = @(Copies | Where-Object { (Hash $_.FullName) -eq $src }); if ($r.Title -notlike "*$want*" -or -not $c.Count) { $bad += "$n -> $($r.Title), copies $($c.Count)" } }
+    @{ Ok = ($names.Count -eq 2 -and -not $bad.Count); Facts = "viewed $($names.Count) odd names; wrong: $($bad.Count) $(Esc ($bad -join ' | '))" }
+}
+Run562 'VIEW-CHANGED' { param($d) PutText "$d\note.txt" 'the first text' } {
+    param($id) Down $id 1; $r = View $id 'note.txt'; Start-Sleep -Milliseconds 1100; PutText "$Dev\note.txt" 'the second text, longer'; Post-Cmd (Get-Main $id) 724; [void](Settle $id 20); Down $id 1; $r2 = View $id 'note.txt'
+    @{ Ok = ($r.Hashes.Count -eq 1 -and $r2.Hashes -contains (Hash "$Dev\note.txt")); Facts = "first '$($r.Title)'; after the change of the file its new content is copied $($r2.Hashes -contains (Hash "$Dev\note.txt"))" }
+}
+function ViewStop-Row([string]$c, [string]$name, [string]$control, [int]$press, [string]$box) {
+    Run562 $c { param($d) PutBytes "$d\$name" (RandBytes 3000000) } {
+        param($id) $h = Tree-Hash $Dev; Down $id 1; Control $control; $known = Get-Tops $id; [W562]::Start((Get-Main $id)); Post-Cmd (Get-Main $id) 742; $s = Settle $id 60 $press; $g = [W562]::Stop()
+        $v = @(Get-Tops $id | Where-Object { $known -notcontains $_ } | ForEach-Object { WinDesc $_ }); $left = @(Copies); Control ''; Post-Cmd (Get-Main $id) 724; $s2 = Settle $id 20; $n = (Items $id).Count
+        @{ Ok = ($s.Ms -ge 0 -and $s.Ms -le 5000 -and $g -le 1000 -and -not $v.Count -and -not $left.Count -and $n -eq 2 -and $(if ($box) { $s.Boxes.Count -eq 1 -and $s.Boxes[0] -like $box } else { -not $s.Boxes.Count -and $s.Pressed -ge 1 }) -and (Tree-Hash $Dev) -eq $h)
+            Facts = "free after $($s.Ms) ms, gap $g ms; viewers $($v.Count), parts left in the temporary folder $($left.Count); wait window '$(Txt $s)'; the panel $n items; boxes: $(Bx $s), $(Bx $s2)" }
+    }
+}
+ViewStop-Row 'VIEW-CANCEL' 'big.txt' 'delay.read=700' 2500 ''
+ViewStop-Row 'VIEW-HANG' 'big.txt' 'hang=read' 1500 ''
+ViewStop-Row 'VIEW-HANG-C' 'big.txt' 'hang=stream;cancel=1' 1500 ''
+ViewStop-Row 'VIEW-FAIL' '~failread.txt' '' -1 '*cannot be read from the device*'
+ViewStop-Row 'VIEW-SHORT' '~shortread.txt' '' -1 '*not transferred whole*'
+ViewStop-Row 'VIEW-GONE' 'big.txt' 'gone=1' -1 '*cannot be read from the device*'
+
+# ---- Enter, double-click
 Run562 'OPEN-ENTER' { param($d) PutBytes "$d\file.tc562" (RandBytes 300000); Reg-Type } {
-    param($id) $h = Tree-Hash $Dev; Down $id 1; PostKey $id 0x0D; $o = Opened 12; $s = Settle $id 20
-    @{ Ok = ($o.Name -eq 'file.tc562' -and $o.Hash -eq (Hash "$Dev\file.tc562") -and $o.ReadOnly -eq 'True' -and (Tree-Hash $Dev) -eq $h); Facts = "started with '$($o.Name)', same content $($o.Hash -eq (Hash "$Dev\file.tc562")), read-only $($o.ReadOnly); the device unchanged $((Tree-Hash $Dev) -eq $h); boxes: $(Bx $s)" }
+    param($id) $h = Tree-Hash $Dev; Down $id 1; PostKey $id 0x0D; $o = Opened 12; $s = Settle $id 20; Start-Sleep -Seconds 2; $stays = [IO.File]::Exists($o.Path)
+    # the program ends: its copy goes with it
+    [void][Drv098f]::PostMessageW((Get-Main $id), 0x0010, [IntPtr]::Zero, [IntPtr]::Zero); $w = [Diagnostics.Stopwatch]::StartNew(); while ($w.Elapsed.TotalSeconds -lt 30 -and (Test-Alive $id)) { Start-Sleep -Milliseconds 200 }
+    $ended = -not (Test-Alive $id); if (-not $ended) { Kill-Mine $id }; $gone = -not [IO.File]::Exists($o.Path)
+    @{ Id0 = $true; Ok = ($o.Name -eq 'file.tc562' -and $o.Hash -eq (Hash "$Dev\file.tc562") -and $o.ReadOnly -eq 'True' -and $stays -and $ended -and $gone -and (Tree-Hash $Dev) -eq $h); Facts = "started with '$($o.Name)', same content $($o.Hash -eq (Hash "$Dev\file.tc562")), read-only $($o.ReadOnly); the copy stays while the program runs $stays, the program ended $ended, the copy removed then $gone; the device unchanged $((Tree-Hash $Dev) -eq $h); boxes: $(Bx $s)" }
 }
-Run562 'THUMB' { param($d) NewDir "$d\.~fakethumb"; foreach ($k in 1..4) { PutBytes "$d\p$k.jpg" ([byte[]](1..200)); if ($k -le 3) { Picture "$d\.~fakethumb\p$k.jpg" 'Magenta' } } } {
-    param($id) Post-Cmd (Get-Main $id) 2974; $s = Settle $id 20; Start-Sleep -Milliseconds 1500; $n = Colored $id 'Magenta'
-    @{ Ok = ($n -eq 3 -and (Requests 'stream').Count -eq 0); Facts = "previews drawn $n of 3; asked for previews $((Requests 'thumb').Count), for content $((Requests 'stream').Count); boxes: $(Bx $s)" }
+Run562 'OPEN-DOUBLE' { param($d) PutBytes "$d\file.tc562" (RandBytes 3000); Reg-Type } {
+    param($id) $h = Tree-Hash $Dev; $l = Get-LeftList $id; $o = @{ Name = '' } # the second row of the list: below the header and ".."
+    foreach ($y in 52, 60, 44, 68) {
+        $at = [IntPtr](($y -shl 16) -bor 40); Post-Click $l 40 $y; [void][Drv098f]::PostMessageW($l, 0x0203, [IntPtr]1, $at); [void][Drv098f]::PostMessageW($l, 0x0202, [IntPtr]::Zero, $at)
+        $o = Opened 6; if ($o.Hash) { break }; if ((Items $id) -notcontains 'file.tc562') { [void](Do-ChangeDir $id $Storage); [void](Settle $id 20) }
+    }
+    $s = Settle $id 20; @{ Ok = ($o.Name -eq 'file.tc562' -and $o.Hash -eq (Hash "$Dev\file.tc562") -and $o.ReadOnly -eq 'True' -and (Tree-Hash $Dev) -eq $h); Facts = "started with '$($o.Name)', read-only $($o.ReadOnly); the device unchanged $((Tree-Hash $Dev) -eq $h); boxes: $(Bx $s)" }
+}
+Run562 'OPEN-HANG' { param($d) PutBytes "$d\file.tc562" (RandBytes 3000000); Reg-Type } {
+    param($id) Down $id 1; Control 'hang=read'; [W562]::Start((Get-Main $id)); PostKey $id 0x0D; $s = Settle $id 40 1500; $g = [W562]::Stop(); $o = Opened 3; $left = @(Copies).Count; Control ''
+    @{ Ok = ($s.Ms -ge 0 -and $s.Ms -le 5000 -and $g -le 1000 -and -not $o.Hash -and -not $left -and -not $s.Boxes.Count); Facts = "free $($s.Ms) ms after Cancel, gap $g ms; '$($o.Name)'; parts left $left; boxes: $(Bx $s)" }
+}
+
+# ---- thumbnails
+function Thumbs([string]$d, [int]$n, [string]$color = 'OrangeRed') { NewDir "$d\.~fakethumb"; foreach ($k in 1..$n) { PutBytes "$d\p$k.jpg" ([byte[]](1..200)); Picture "$d\.~fakethumb\p$k.jpg" $color } }
+function Wait-Colored([int]$id, [string]$color, [int]$n, [double]$sec = 10) { $w = [Diagnostics.Stopwatch]::StartNew(); do { Start-Sleep -Milliseconds 400; $c = Colored $id $color } while ($c -ne $n -and $w.Elapsed.TotalSeconds -lt $sec); return $c }
+Run562 'THUMB' { param($d) Thumbs $d 3; PutBytes "$d\p4.jpg" ([byte[]](1..200)); PutText "$d\t.txt" 't' } {
+    param($id) Post-Cmd (Get-Main $id) 2974; $s = Settle $id 20; Start-Sleep -Milliseconds 1200; $n = Colored $id 'OrangeRed' 'THUMB'; $asked = (Requests 'thumb').Count
+    Post-Cmd (Get-Main $id) 724; [void](Settle $id 20); Start-Sleep -Milliseconds 800; $n2 = Colored $id 'OrangeRed'; $again = (Requests 'thumb').Count - $asked
+    Picture "$Dev\.~fakethumb\p1.jpg" 'DodgerBlue'; PutBytes "$Dev\p1.jpg" ([byte[]](1..250)); [IO.File]::Delete("$Dev\.~fakethumb\p2.jpg"); PutBytes "$Dev\p2.jpg" ([byte[]](1..240)); Post-Cmd (Get-Main $id) 724; [void](Settle $id 20)
+    $b = Wait-Colored $id 'DodgerBlue' 1; $n3 = Colored $id 'OrangeRed' 'THUMB-CHANGED'
+    @{ Ok = ($n -eq 3 -and $n2 -eq 3 -and $again -le 1 -and $b -eq 1 -and $n3 -eq 1 -and (Requests 'stream').Count -eq 0); Facts = "previews drawn $n of 3; asked for previews $asked (the text file is not asked), after a refresh $n2 drawn, asked again $again; two files changed on the device: the new preview $b, the file that has none any more shows its icon $($n3 -eq 1); requests for content $((Requests 'stream').Count); boxes: $(Bx $s)" }
+}
+Run562 'THUMB-SLOW' { param($d) Thumbs "$d\P" 40; NewDir "$d\G"; PutText "$d\G\a.txt" 'a' } {
+    param($id) Control 'delay.thumb=400'; Post-Cmd (Get-Main $id) 2974; [W562]::Start((Get-Main $id)); Start-Sleep -Milliseconds 2500; [void](Do-ChangeDir $id "$Storage\G"); $s = Settle $id 20; $g = [W562]::Stop(); $i = (Items $id) -join '|'; $a = (Requests 'thumb').Count; Start-Sleep -Seconds 2; $b = (Requests 'thumb').Count
+    @{ Ok = ($s.Ms -ge 0 -and $s.Ms -le 1500 -and $g -le 1000 -and $i -eq '..|a.txt' -and $b -eq $a -and $a -gt 1 -and $a -lt 40); Facts = "another folder after $($s.Ms) ms while previews were read, gap $g ms; requests for previews $a, two seconds later $b" }
+} "$Storage\P"
+Run562 'THUMB-HANG' { param($d) Thumbs "$d\P" 5; NewDir "$d\G"; PutText "$d\G\note.txt" 'text of a note' } {
+    param($id) Control 'hang=thumb'; Post-Cmd (Get-Main $id) 2974; Start-Sleep -Milliseconds 1500; [W562]::Start((Get-Main $id)); [void](Do-ChangeDir $id "$Storage\G"); $s = Settle $id 20; $i = (Items $id) -join '|'; Down $id 1; $r = View $id 'note.txt'
+    [void](Do-ChangeDir $id "$Storage\P"); [void](Settle $id 20); Start-Sleep -Seconds 12; $s2 = Settle $id 5; $g = [W562]::Stop(); $a = (Requests 'thumb').Count; Control ''; [void](Do-ChangeDir $id "$Storage\G"); [void](Settle $id 20); [void](Do-ChangeDir $id "$Storage\P"); [void](Settle $id 20); $n = Wait-Colored $id 'OrangeRed' 5
+    @{ Ok = ($s.Ms -ge 0 -and $s.Ms -le 1500 -and $g -le 1000 -and $i -eq '..|note.txt' -and $r.Title -like '*note.txt*' -and $s2.Ms -ge 0 -and $a -le 3 -and $n -eq 5); Facts = "another folder after $($s.Ms) ms, F3 there '$($r.Title)'; gap $g ms; requests for previews while they hang $a; answering again: $n of 5 drawn" }
+} "$Storage\P"
+Run562 'THUMB-BROKEN' { param($d) Thumbs $d 2; foreach ($k in 3..9) { PutBytes "$d\b$k.jpg" ([byte[]](1..200)) }
+    PutBytes "$d\.~fakethumb\b3.jpg" (RandBytes 5000); PutBytes "$d\.~fakethumb\b4.jpg" (New-Object byte[] 0); $g = [IO.File]::ReadAllBytes("$d\.~fakethumb\p1.jpg"); PutBytes "$d\.~fakethumb\b5.jpg" ([byte[]]($g[0..([int]($g.Length / 2))]))
+    $x = [byte[]]$g.Clone(); $x[16] = 0x7F; $x[20] = 0x7F; PutBytes "$d\.~fakethumb\b6.jpg" $x; PutBytes "$d\.~fakethumb\b7.jpg" (RandBytes 5000000); PutText "$d\.~fakethumb\b8.jpg" '<svg xmlns="http://www.w3.org/2000/svg"/>'; Picture "$d\.~fakethumb\b9.jpg" 'OrangeRed' 3000 1 } {
+    param($id) Post-Cmd (Get-Main $id) 2974; $s = Settle $id 30; Start-Sleep -Milliseconds 2500; $n = Colored $id 'OrangeRed' 'THUMB-BROKEN'
+    @{ Ok = ($n -ge 2 -and $n -le 3 -and -not $s.Boxes.Count -and (Requests 'thumb').Count -ge 9); Facts = "2 good previews drawn beside 7 broken or odd ones (areas $n); asked $((Requests 'thumb').Count); boxes: $(Bx $s)" }
+}
+Run562 'TILES' { param($d) Thumbs $d 3 } { param($id) $bad = @(); foreach ($m in 2975, 2973, 2972) { Post-Cmd (Get-Main $id) $m; [void](Settle $id 20); Start-Sleep -Milliseconds 700; if ((Requests 'thumb').Count) { $bad += $m } }; @{ Ok = (-not $bad.Count); Facts = "requests for previews in Tiles and two other views: $((Requests 'thumb').Count)" } }
+Run562 'THUMB-DISK' { param($d) NewDir "$Root\pics"; foreach ($k in 1..3) { Picture "$Root\pics\d$k.png" 'OrangeRed' 900 700 } } {
+    param($id) [void](Do-ChangeDir $id "$Root\pics"); Post-Cmd (Get-Main $id) 2974; $s = Settle $id 20; $n = Wait-Colored $id 'OrangeRed' 3 20; @{ Ok = ($n -eq 3); Facts = "thumbnails of a disk folder as before: $n of 3; boxes: $(Bx $s)" }
+}
+
+# ---- together, copying, the end
+Run562 'BOTH' { param($d) Thumbs "$d\P" 30; Many "$d\F" 300 } {
+    param($id) Control 'delay.thumb=300;delay.enum=20;delay.bulk=20;delay.props=20'; Post-Cmd (Get-Main $id) 2974; Start-Sleep -Milliseconds 1000; Key $id 0x09; Start-Sleep -Milliseconds 300
+    [W562]::Start((Get-Main $id)); $a = (Requests 'thumb').Count; [void](Do-ChangeDir $id "$Storage\F"); $s = Settle $id 40; $g = [W562]::Stop(); $r = (Items $id 1).Count; $l = (Items $id 0).Count; $b = (Requests 'thumb').Count
+    Control ''; Start-Sleep -Milliseconds 2500; $c = (Requests 'thumb').Count
+    @{ Ok = ($s.Ms -ge 0 -and $g -le 1000 -and $r -eq 301 -and $l -eq 31 -and $c -ge 30 -and -not $s.Boxes.Count); Facts = "the right panel lists 300 files in $($s.Ms) ms while the left one reads previews ($a, then $b, at last $c requests), gap $g ms; items left $l, right $r; boxes: $(Bx $s)" }
+} "$Storage\P"
+function CopyHang-Row([string]$c, [bool]$down, [string]$control) {
+    Run562 $c { param($d) PutBytes "$d\file.bin" (RandBytes 3000000); PutBytes "$Root\first\up.bin" (RandBytes 3000000); PutBytes "$Disk\up.bin" (RandBytes 3000000) } {
+        param($id) $h = Tree-Hash $Dev; if (-not $down) { Key $id 0x09; $l = @([Drv098f]::Kids((Get-Main $id)) | Where-Object { [Drv098f]::Cls($_) -eq 'SalamanderItemsBox' -and [Drv098f]::IsWindowVisible($_) })[1]; foreach ($k in 0x24, 0x28) { [void][Drv098f]::Send($l, 0x0100, $k, 1, 30000) } } else { Down $id 1 }
+        $dlg = Open-ByCmd $id 727; Control $control; [W562]::Start((Get-Main $id)); Click-Ok $dlg; $s = Settle $id 60 2500; $g = [W562]::Stop(); Control ''
+        $part = if ($down) { @(Get-ChildItem -LiteralPath $Disk -File | Where-Object { $_.Name -ne 'up.bin' }).Count } else { @(Get-ChildItem -LiteralPath $Dev -File | Where-Object { $_.Name -ne 'file.bin' }).Count }
+        Post-Cmd (Get-Main $id) 724; $s2 = Settle $id 30; $n = (Items $id).Count
+        @{ Ok = ($s.Pressed -ge 1 -and $s.Ms -ge 0 -and $s.Ms -le 17000 -and $g -le 1000 -and ($part -eq 0 -or -not $down)); Facts = "free $($s.Ms) ms after Cancel (pressed $($s.Pressed) times), gap $g ms; unfinished files left $part; the panel $n items; boxes: $(Bx $s), $(Bx $s2)" }
+    }
+}
+CopyHang-Row 'COPY-HANG-DOWN' $true 'hang=read'
+CopyHang-Row 'COPY-HANG-UP' $false 'hang=write'
+Run562 'EXIT-HUNG' { param($d) Many "$d\F" 50; Thumbs "$d\P" 3 } {
+    param($id) Control 'hang=enum,thumb'; Post-Cmd (Get-Main $id) 2974; [void](Settle $id 10); Down $id 1; PostKey $id 0x0D; $s = Settle $id 30 1500; $known = Get-Tops $id
+    [void][Drv098f]::PostMessageW((Get-Main $id), 0x0010, [IntPtr]::Zero, [IntPtr]::Zero); $w = [Diagnostics.Stopwatch]::StartNew(); $box = @()
+    while ($w.Elapsed.TotalSeconds -lt 40 -and (Test-Alive $id)) { foreach ($h in @(Get-Tops $id | Where-Object { [Drv098f]::Cls($_) -eq '#32770' })) { $box += (WinDesc $h); $b = @(Buttons $h)[0]; if ($b) { Click $b } }; Start-Sleep -Milliseconds 200 }
+    $ms = $w.ElapsedMilliseconds; $ended = -not (Test-Alive $id); $ec = if ($ended) { ExitCodeOf $id } else { 'still runs' }; if (-not $ended) { Kill-Mine $id }; $bad = @($box | Where-Object { $_ -notmatch 'monitored handles remained opened|Detected memory leaks' })
+    @{ Id0 = $true; Ok = ($ended -and $ec -eq '0x00000000' -and $ms -lt 15000 -and -not $bad.Count); Facts = "the program ended $ms ms after it was closed while a request did not return, exit $ec; boxes: $(if ($bad.Count) { $bad -join ' || ' } else { 'none' }); Debug note about handles $($box.Count - $bad.Count)" }
 }

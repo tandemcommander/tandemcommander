@@ -182,6 +182,7 @@ function Run562([string]$Case, [scriptblock]$Setup, [scriptblock]$Act, [string]$
     try {
         Control ''; & $Setup $Dev
         $env:TC_WPD_FAKE_DEVICE = $Dev; $env:TC_WPD_FAKE_CONTROL = $Ctl; $env:TC_WPD_FAKE_LOG = $LogF; $env:TC_PROBE_TREE_DUMP = $DumpF; $env:TEMP = $tmp; $env:TMP = $tmp
+        [IO.File]::WriteAllBytes("$Root\TC\settings\tandemcommander.reg", $script:Base) # each row starts from the same settings (the view of the panels is saved)
         $id = Start-562 $DevPath $Disk
         $env:TEMP = $oldTemp; $env:TMP = $oldTmp
         $r = & $Act $id
@@ -255,6 +256,7 @@ try {
     Set-Line $sf $ck 'Language' '"Language"="english.slg"'; Set-Line $sf "$ck\Confirmation" 'Close Salamander' '"Close Salamander"=dword:00000000'
     Set-Line $sf $ck 'Reload Environment Variables' '"Reload Environment Variables"=dword:00000000' # else a change elsewhere gives the copy the real %TEMP%
 
+    $script:Base = [IO.File]::ReadAllBytes($sf)
     . (Join-Path $PSScriptRoot 'rows562.ps1')
 }
 catch { Row 'PROBE' 'ERROR' 'FAIL' ($_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }

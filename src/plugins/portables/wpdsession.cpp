@@ -306,7 +306,7 @@ bool WpdLaneUsable(const CWpdLanePtr& lane)
     return lane != nullptr && lane->Touch();
 }
 
-void WpdStopLanes()
+bool WpdStopLanes()
 {
     std::vector<CWpdLanePtr> lanes;
     {
@@ -321,6 +321,12 @@ void WpdStopLanes()
         ULONGLONG spent = GetTickCount64() - start;
         WaitForSingleObject(lane->Thread, spent < 2000 ? (DWORD)(2000 - spent) : 0);
     }
+    if (s_leftLanes != 0)
+        return false;
+    for (const CWpdLanePtr& lane : lanes)
+        if (WaitForSingleObject(lane->Thread, 0) != WAIT_OBJECT_0)
+            return false;
+    return true;
 }
 
 CWpdHold::CWpdHold(const CWpdLanePtr& lane)
@@ -350,10 +356,13 @@ CWpdJob::~CWpdJob()
 // ---------------------------------------------------------------------------- waiting
 
 // The windows of the waiting thread are drawn: the panel shows its old listing, which is still valid. No input
-// is taken, so nothing else can start. (A thread that asks for messages is not "not responding" either.)
+// is taken, so nothing else can start.
 static void PaintWhileWaiting()
 {
     MSG msg;
+    // Windows calls a window "not responding" when its thread asked for nothing in 5 seconds; asking for one kind
+    // of messages does not count (measured). Nothing is removed here.
+    PeekMessageW(&msg, nullptr, 0, 0, PM_NOREMOVE);
     for (int i = 0; i < 30 && PeekMessageW(&msg, nullptr, WM_PAINT, WM_PAINT, PM_REMOVE); i++)
     {
         if (msg.message == WM_QUIT) // (comes through every filter)

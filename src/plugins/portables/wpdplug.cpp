@@ -55,13 +55,16 @@ BOOL WINAPI CWpdPluginInterface::Release(HWND parent, BOOL force)
     {
         // feature 562: no more work for the threads that talk to the devices; one that waits for its
         // driver keeps this module loaded and touches nothing of the program
-        WpdStopLanes();
+        bool ended = WpdStopLanes();
         WpdReleaseCopies(CWpdFS::GetAssignedName());
 
         delete g_pNotifier;
         g_pNotifier = nullptr;
 
         g_oDeviceIcons.Destroy();
+
+        if (!ended) // the destructors of this module then run when the program's own objects are gone (measured: 0xC0000005)
+            SalamanderDebug = nullptr;
     }
 
     return res;
