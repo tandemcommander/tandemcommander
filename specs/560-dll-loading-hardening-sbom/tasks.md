@@ -52,7 +52,7 @@
 
 ## Phase 7: Polish
 
-- [ ] T023 `architecture/04-dependencies.md`, `13-enterprise-readiness.md`, `06-plugin-architecture.md` (note for plug-in authors), `CHANGELOG.md`, `specs/FEATURE-HISTORY.md`
-- [ ] T024 All checks of the run (encoding guard, build, saltests, probes), independent review
+- [X] T023 `architecture/04-dependencies.md`, `13-enterprise-readiness.md`, `06-plugin-architecture.md` (note for plug-in authors), `CHANGELOG.md`, `specs/FEATURE-HISTORY.md`
+- [X] T024 All checks of the run (encoding guard, build, saltests, probes), independent review
 
 Parallel: T007 with T005/T006; T018 with T017. MVP: US1.

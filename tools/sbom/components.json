@@ -30,7 +30,10 @@
     "pattern": "#define MY_VERSION_NUMBERS \"([^\"]+)\""
    },
    "notice": "7-Zip (Igor Pavlov)",
-   "cpe": "7-zip:7-zip",
+   "cpe": [
+    "7-zip:7-zip",
+    "igor_pavlov:7-zip"
+   ],
    "commit": "d3296e39e1f1f92c7b41c0c3848e65640428d42d",
    "source_sha256": "a4e374c8f864f51df48c2cfd0e1413ec3b2ea030deae852d6a655402ebb61ac4"
   },
@@ -76,7 +79,10 @@
     "pattern": "\\Abzip2/libbzip2 ([0-9.]+) "
    },
    "notice": "bzip2 (Julian Seward)",
-   "cpe": "bzip:bzip2",
+   "cpe": [
+    "bzip:bzip2",
+    "bzip2_project:bzip2"
+   ],
    "source_sha256": "ab5a03176ee106d3f0fa90e381da478ddae405918153cca248e682cd0c4a2269"
   },
   {
@@ -206,7 +212,10 @@
     "pattern": "\\| Release \\| \\*\\*libexif ([0-9.]+)\\*\\*"
    },
    "notice": "libexif (Lutz Mueller and others)",
-   "cpe": "libexif_project:libexif",
+   "cpe": [
+    "libexif_project:libexif",
+    "libexif:libexif"
+   ],
    "commit": "b2edc5a8adf4d1b79ce9413a9c9d8f3ab871c082"
   },
   {

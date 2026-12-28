@@ -7,7 +7,7 @@ area: build-release
 source: manual
 who: person
 created: 2026-11-06
-updated: 2026-12-26
+updated: 2026-12-28
 verified: -
 effort: M
 feature: -
@@ -342,6 +342,8 @@ still shows a few "too long path name" boxes (Inbox `registry-editor-shows-up-to
 - [ ] Dark title bars of small windows (feature 552), Dark theme, your own desktop: (1) copy (F5) a folder with thousands of files from a slow disk or the network - expected: the window "Reading directory tree..." has a dark title bar from the first moment, no light flash. (2) With a scanner: scan a picture in PictView - expected: the progress window is dark, title bar and content, and *Cancel* works. (3) Leave a viewer and a settings window open and switch the Windows contrast theme on and off - expected: every open window stays readable and returns to its look.
 - [ ] Download a ZIP with a Word document in it by a browser, open the ZIP in the panel and drag the document to the desktop with the mouse: its *Properties* show *Unblock* and Word opens it in Protected View; the same after *Unpack* (feature 554)
 - [ ] Esc on a server that does not answer (feature 559): open a folder of another computer in a panel, disconnect that computer from the network (pull its cable), and press Ctrl+R; when the window "Reading directory" is shown, press Esc - expected: the reading ends within a few seconds and the program can be used. The same in the Tree view (expand a folder of that computer).
+- [ ] Libraries only from known folders, with real programs (feature 560): *Files > Email* opens a message with the file attached in the default mail program (Outlook or Thunderbird); when you use OpenSSL libraries in `utils` for FTPS, an FTPS connection still opens. The probes proved the plug-ins and helpers of the product, not these programs.
+- [ ] First run of the workflow *Known vulnerabilities* (feature 560): after the push open GitHub > Actions > Known vulnerabilities > Run workflow - it ends green and its summary lists the entries with their assessments; red says what to do (`tools/sbom/README.md`).
 
 ## Log
 
@@ -476,3 +478,5 @@ still shows a few "too long path name" boxes (Inbox `registry-editor-shows-up-to
 - 2026-12-26 — feature 552: 1 check of dark title bars of small windows appended
 - 2026-12-26 — edited Steps
 - 2026-12-28 — feature 559: 1 check of Esc on a server that does not answer appended
+- 2026-12-28 — edited Steps
+- 2026-12-28 — feature 560: 2 checks appended (Email and FTPS with real programs, first run of the vulnerability workflow)

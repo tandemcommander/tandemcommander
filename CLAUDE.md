@@ -201,6 +201,8 @@ Each is one line of a longer story; the number is the feature whose entry in
   must stay is marked `// help way: <reason>`. The help services of the interface stay for plug-ins that bring their own file (548).
 - In Dark a winliblt dialog or page gets `WM_NOTIFY` from its themed controls before its own
   `WM_INITDIALOG` (theming runs first): its handlers never touch state that init creates unchecked (513).
+- A library is loaded from System32 (`LOAD_LIBRARY_SEARCH_SYSTEM32`) or by full path (`SAL_DLL_LOAD_OWN`, `saldllpath.h`), never by a bare name or with `DEFAULT_DIRS` (it contains the program's folder);
+  `tools/check_dll_loads.py` fails the build, one that must stay is marked `// dll load: <reason>`. A new or updated third-party part changes `tools/sbom/components.json` too (560).
 
 **Public claims, installer, translations**
 - `PRIVACY.md` (*Privacy statement*) is a public claim referenced by winget.

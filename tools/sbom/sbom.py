@@ -23,6 +23,7 @@ import os
 import re
 import sys
 import time
+import http.client
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -298,7 +299,7 @@ class Net:
                                            headers={"User-Agent": AGENT, "Content-Type": "application/json", **(headers or {})})
                 with urllib.request.urlopen(r, timeout=60) as f:
                     return json.loads(f.read().decode("utf-8"))
-            except (OSError, ValueError) as e:
+            except (OSError, ValueError, http.client.HTTPException) as e:  # the last one: the answer was cut off
                 error = e
                 if i + 1 < self.tries:
                     self.sleep(10 * (i + 1))

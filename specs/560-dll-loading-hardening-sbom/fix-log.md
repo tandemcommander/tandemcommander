@@ -44,8 +44,9 @@ First run: two corrections (commit `7232ab8a0`), no CRITICAL or HIGH left.
 
 ## Known vulnerabilities (live, 2026-12-28)
 
-`sbom.py cve`: 23 shipped parts; 14 entries found, 3 of them critical (libssh2 CVE-2026-55200 and CVE-2026-7598, LibTomCrypt CVE-2019-17362). Each
-was read against the vendored code and assessed in `components.json`: corrected here (upstream corrections taken over by feature 538) or in a part we do
+`sbom.py cve`, the final list: 23 shipped parts; 42 entries, 8 of them critical (libssh2 CVE-2026-55200 and CVE-2026-7598, LibTomCrypt CVE-2019-17362, Info-ZIP CVE-2008-0888,
+CVE-2018-1000033, CVE-2018-1000034, CVE-2004-1010, CVE-2020-36561). The critical ones and 11 others were read against the vendored code and assessed in `components.json`; 23 lower ones of
+Info-ZIP (the program UnZip) are only listed. The assessed ones are corrected here (upstream corrections taken over by feature 538) or in a part we do
 not have. After it: exit 0, nothing critical without an assessment, no database without an answer. Negative control: zlib 1.2.11 -> 2 critical, exit 1.
 
 ## After (final sources, Release x64, a build folder of the run)
@@ -69,7 +70,7 @@ A thread that writes to address 0 is a crash the program handles.
 |---|---|
 | `build.cmd` Debug x64 | BUILD SUCCEEDED |
 | `build.cmd full release` and `full release portable`, own build folder | BUILD SUCCEEDED, every guard `TOTAL: 0` |
-| `saltests` | 794363 checks, 0 failed before the last two source changes; the run on the final sources is recorded with the review |
+| `saltests` | 794365 checks, 0 failed (final sources) |
 | `translator.vcxproj` Release Win32 from scratch | builds |
 | `check_encoding.py --strict` | `TOTAL: 0 finding(s)` |
 | Python tests: sbom 16 (Windows and Ubuntu), release 57, dist_summary 11, check_dll_loads 2, check_binary_hardening 5 | OK |
@@ -100,3 +101,19 @@ Loading, CET, plug-ins, viewers with WebView2, the crash report and the SBOM (sc
 
 Not changed: when a delay-loaded library is missing in System32, the helper of the C++ runtime tries itself with the rules of the process (System32, `AddDllDirectory` folders);
 all of ours are part of Windows (severity 2).
+
+### Review 2 (another independent agent): no MUST, 3 SHOULD (severity 2 to 3), 4 NOTE (severity 1 to 2)
+
+Repeated the measurements on the final tree, loaded the two mail libraries registered here with the old and the new flags (both load), read the callers of the TAR decoder and the assessments.
+All findings corrected; the round had no MUST, so no further review:
+
+| Finding | Correction |
+|---|---|
+| `SetDllDirectoryW(L"C:\\x")` passed the guard: a literal looks empty there | emptiness is read from the source text; two rows in the test |
+| an answer that is cut off (`IncompleteRead`) ended the check with a traceback and the exit code of a finding | tried again, then "not answered" (3); test |
+| the numbers of entries and of `saltests` in this log were older than review 1 | corrected |
+| three parts have entries under a second name in NVD | both names are asked: 7-Zip, bzip2, libexif |
+| `switched_off`: `;` before the switch, `-GS-`, an element with a condition | found, test |
+| a comment in `salfileio.cpp` named the program's folder | corrected |
+
+Left: a search flag hidden in a nested call among the arguments passes `check_dll_loads.py` (contrived, severity 1).

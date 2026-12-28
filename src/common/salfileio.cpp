@@ -452,7 +452,7 @@ static HINSTANCE SalLoadLibraryImpl(const char* u8path, BOOL quiet)
         return NULL;
     }
     // feature 560: only a full path (a name would be searched for); the library's own imports come
-    // from its folder, the program's folder and System32
+    // from its folder and System32 (the runtime beside the program is loaded already)
     SalDllPathNormalize(w);
     if (!SalDllPathIsFull(w))
     {

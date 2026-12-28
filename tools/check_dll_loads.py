@@ -40,7 +40,8 @@ SKIP = ("common/dep/", "translator/", "tserver/", "salopen/", "setup/", "sfx7zip
         # the HANDLES wrappers: they pass on what the caller asked for
         "common/handles.", "plugins/shared/mhandles.")
 CALL = re.compile(r"\b(?:Afx)?LoadLibrary(?:(?:Ex)?[AW]?|ExU8)\s*\(|\bLoadPackagedLibrary\s*\("
-                  r"|\bSet(?:Default)?DllDirector(?:y[AW]?|ies)\s*\((?!\s*L?\s*\))")  # an empty literal is only spaces here
+                  r"|\bSet(?:Default)?DllDirector(?:y[AW]?|ies)\s*\(")
+EMPTY = re.compile(r"\bSetDllDirectory[AW]?\s*\(\s*(?:L|TEXT\(\s*|_T\(\s*)?\"\"\s*\)")  # it only takes a folder away
 METHOD = re.compile(r"(?:\.|->)\s*$")
 DECLARATION = re.compile(r"\b(?:HINSTANCE|HMODULE)\s+(?:WINAPI\s+)?(?:\w+::)?$")
 FLAG = re.compile(r"\bLOAD_LIBRARY_SEARCH_(?:SYSTEM32|DLL_LOAD_DIR)\b|\bSAL_DLL_(?:LOAD_OWN|DEFAULT_DIRS)\b")
@@ -98,7 +99,7 @@ def scan(text):
         if METHOD.search(before) or DECLARATION.search(before):
             continue
         end = call_end(code, m.end() - 1)
-        if restricted(code[m.start():end], text[m.start():end]):
+        if EMPTY.match(text, m.start()) or restricted(code[m.start():end], text[m.start():end]):
             continue
         n = code.count("\n", 0, m.start())
         k = n

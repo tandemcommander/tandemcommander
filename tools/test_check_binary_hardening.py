@@ -70,6 +70,9 @@ class Test(unittest.TestCase):
             (root / "src/a.props").write_text("<!-- /GS- --><b>true</b>")
             (root / "src/plugins/x/x.vcxproj").write_text("<AdditionalOptions>/GS- %(AdditionalOptions)</AdditionalOptions>")
             self.assertEqual(len(c.switched_off(root)), 1)
+            for text in ("<a>/O2;/GS-</a>", "<a>-GS- x</a>", "<CETCompat Condition=\"'$(P)'=='x'\">false</CETCompat>"):
+                (root / "src/plugins/x/x.vcxproj").write_text(text)
+                self.assertEqual(len(c.switched_off(root)), 1, text)
         self.assertEqual(c.switched_off(Path(c.__file__).resolve().parent.parent), [])
 
     def test_not_a_binary(self):

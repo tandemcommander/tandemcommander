@@ -24,7 +24,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 
 | Area | Features |
 |------|----------|
-| Build, signing, installer, winget, CI | 002, 050, 072, 077, 080, 091, 428, 441, 443, 447, 456, 496, 535 |
+| Build, signing, installer, winget, CI | 002, 050, 072, 077, 080, 091, 428, 441, 443, 447, 456, 496, 535, 560 |
 | Backlog and project tooling | 242, 243, 247, 265, 342, 344, 371, 411, 412, 414, 415, 419, 426, 429, 435, 437, 438, 439, 470 |
 | Releases and pre-release reviews | 056, 068, 243, 343, 533 |
 | Translations (pipeline, policy, pins) | 038, 039, 055, 409, 462 (Git terminology, access-key clashes), 517 (popup and string identity, menu check), 549 (Chinese, Russian, Ukrainian; layout measured with the real fonts, plural rule, Chinese access keys); string additions in 084, 101, 106, 123, 420, 421, 551 (names in the language list) |
@@ -38,7 +38,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | Plug-in interface 107/108/109/110/111/112/113, closing for an update (Restart Manager) | 080, 088, 118, 121, 245, 428, 432, 449, 527, 528, 548 |
 | Git Client plug-in (window, Git engine, operations, Undo, LFS, progress window, New Tab page, sidebar, repository lock, tab order and drag) | 449, 451, 452, 455, 457, 458, 459, 460, 461, 462, 463, 466, 483, 503, 504, 507, 508, 510, 545 |
 | WebView2 viewers (Markdown, Code) | 081, 085, 262, 314, 408, 424, 430, 450, 497 |
-| Privacy and security | 083, 085, 086, 090, 123, 420, 421, 422, 467, 473, 495, 533, 534, 543, 554, 555, 557, 558 |
+| Privacy and security | 083, 085, 086, 090, 123, 420, 421, 422, 467, 473, 495, 533, 534, 543, 554, 555, 557, 558, 560 |
 | FTP / SFTP | 051, 056, 085, 090, 094, 099, 116, 121, 258, 269, 277, 279, 288, 303, 323, 341, 345, 347, 348, 384, 385, 410, 476, 477, 487, 529, 531, 532, 538, 541, 550 (dark wait windows) |
 | PictView | 105, 111, 120, 267, 427, 440, 485, 511, 537, 545 |
 | Undelete | 114, 115, 148, 324, 489, 491, 506, 559 |
@@ -10393,3 +10393,17 @@ a few early ones are out of sequence).
   reads a folder of a silent server the main window does not answer, but Esc or *Close* ends it; the window of a copy that already runs stays until the server or Windows ends the call; plug-ins, packing to a server and
   *Delete* there wait as before. From backlog item `unpack-repeated-after-cancel-leaves-or-deletes-an-empty` (three items merged). Probes `clean559_probe.ps1`, `undelete559_probe.ps1`,
   `freeze559_probe.ps1` (a relay that goes silent): the main window without an answer 272 s -> 0.26 s, 42, 21 and 3 rows without a FAIL; eight independent reviews (12 MUST in the first seven, all repaired; the last one without a MUST or SHOULD).
+- 560-dll-loading-hardening-sbom: Windows looked for some of its own libraries in the folder of the program first: of 32 harmless copies put there 8 ran inside Tandem Commander, some
+  before its own code. The binaries had no shadow stack (CET), no Spectre fences and no restricted imports, `fcremote.exe` neither CFG nor `/GS`, `sqlite.dll` no `/GS`; there was no list of the
+  third-party parts - now a library of Windows comes only from System32 and ours by full path (`src/common/saldllpath.h`, `RestrictDllDirectories` first in `MyEntryPoint`, the delay-load hook,
+  `/DEPENDENTLOADFLAG:0x800`, `tools/check_dll_loads.py`), Release has `/CETCOMPAT` and `/Qspectre`, checked by `tools/check_binary_hardening.py` on every Release tree, and
+  `tools/sbom/components.json` gives the CycloneDX SBOM attached to a release (`build.cmd dist`, checked by `release.py artifacts`) and the weekly question to NVD and OSV
+  (`.github/workflows/vulnerabilities.yml`). Traps: `LOAD_LIBRARY_SEARCH_DEFAULT_DIRS` contains the program's folder - libraries of Windows load each other by bare name with the rules of the
+  process, so 7 of the 32 still came from there; the process has `SYSTEM32 | USER_DIRS`. `/DEPENDENTLOADFLAG` alone stops the program on a computer without an installed runtime: the four
+  runtime files are `<file>` entries of `src/manifest_release.xml` (Release only), compared with `copy_vc_runtime.cmd`. `/Qspectre-` does nothing with `/GL`, `__declspec(spectre(nomitigation))` does
+  (`inflate_codes`: 15 % slower with the fences, 0 % without; bzip2 is 11 to 15 % slower, accepted). The header of a file does not show `/GS-`: the C runtime brings a cookie, so the project files are
+  searched too. NVD files one program under several names (`info-zip:unzip`, `unzip_project:unzip`), gives an empty answer for a wrong name and entries without a score: each of them must be told, never
+  read as "nothing found". A crash injected with a thread that starts in `RaiseException` proves nothing (0xC0000409 on any build): write to address 0. argparse before Python 3.13 refuses a file after an
+  option: run the tools of a server job in WSL. Found on the way: a crafted `.tar.gz` with 32 distance codes ended the program (`gunzip.cpp`), two unbounded `sscanf` in NanoSVG. Limits: a library a foreign
+  plug-in asks for by bare name is no longer found in the program's folder; `/Qspectre` leaves no trace to check. From backlog item `dll-search-order-hardening` (three items merged). Probes
+  `plant560_probe.py` 8 -> 0 loaded, `helpers560_probe.py` 21 rows, `sbx560.ps1` (Windows Sandbox without the runtime) 5, `crash560_probe.py`, `targz560_probe.py`; two independent reviews (one MUST, repaired; the second without one).

@@ -45,6 +45,8 @@ BAD = [
     "h = LoadLibraryExU8(name, 0);",
     "SetDllDirectoryW(folder);",
     "SetDllDirectoryW(NULL);",
+    'SetDllDirectoryW(L"C:\\\\x");',
+    'SetDllDirectoryA("plugins");',
     "SetDefaultDllDirectories(LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);",
     'h = LoadLibraryExW(L"a.dll", NULL, LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);',
     "h = LoadLibraryExW(w, NULL, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);",

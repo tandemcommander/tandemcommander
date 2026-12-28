@@ -3,6 +3,7 @@
 
 fixtures/ holds answers of NVD (zlib) and OSV (lodash, a package we do not ship) of 2026-12-28, shortened."""
 import copy
+import http.client
 import json
 import sys
 import tempfile
@@ -112,6 +113,10 @@ class Cve(unittest.TestCase):
             lines, bad, failures = self.ask(ZLIB, PACK, net=s.Net(sleep=slept.append))
         self.assertEqual((lines, bad, len(failures)), ([], 0, 2))
         self.assertEqual(slept, [10, 20, 10, 20])
+        cut = mock.MagicMock()
+        cut.__enter__.return_value.read.side_effect = http.client.IncompleteRead(b"{")
+        with mock.patch("urllib.request.urlopen", return_value=cut):
+            self.assertEqual(len(self.ask(ZLIB, net=s.Net(sleep=slept.append))[2]), 1)
 
     def test_unknown_severity_is_critical(self):
         self.assertTrue(s.osv_finding({"id": "X"})[1])

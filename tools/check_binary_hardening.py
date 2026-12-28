@@ -33,7 +33,7 @@ AMD64 = 0x8664
 NOT_SHIPPED = tuple("src/" + p for p in ("vcxproj/sfx7zip/", "vcxproj/shellext/", "vcxproj/salopen/", "vcxproj/tserver/", "vcxproj/translator/",
                                          "vcxproj/saltests/", "vcxproj/setup/", "setup/", "plugins/zip/vcxproj/selfextr/",
                                          "plugins/pictview/vcxproj/salpvenv"))
-OFF = re.compile(r"<(?:BufferSecurityCheck|CETCompat|ControlFlowGuard)>\s*false\s*<|(?<![^\s>])/(?:GS-|guard:cf-|Qspectre-|CETCOMPAT:NO|NXCOMPAT:NO|DYNAMICBASE:NO)", re.I)
+OFF = re.compile(r"<(?:BufferSecurityCheck|CETCompat|ControlFlowGuard)\b[^>]*>\s*false\s*<|(?<![^\s>;])[/-](?:GS-|guard:cf-|Qspectre-|CETCOMPAT:NO|NXCOMPAT:NO|DYNAMICBASE:NO)", re.I)
 
 
 class NotPE(Exception):
