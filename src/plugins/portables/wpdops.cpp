@@ -179,8 +179,7 @@ public:
     bool OverAll = false, OverSkipAll = false, ErrSkipAll = false;
     bool NonEmptyAll = false, NonEmptySkipAll = false;
     BOOL ConfirmOverwrite = TRUE, ConfirmNonEmpty = TRUE;
-    std::vector<BYTE> Buf;
-    bool WaitShown = false;
+    std::unique_ptr<CWpdWait> WaitWnd;
 
     explicit CWpdOp(HWND parent) : Parent(parent)
     {
@@ -190,26 +189,17 @@ public:
         if (SalamanderGeneral->GetConfigParameter(SALCFG_CNFRMNEDIRDEL, &b, sizeof(b), nullptr))
             ConfirmNonEmpty = b;
     }
-    ~CWpdOp()
+    void WaitText(const std::string& text)
     {
-        if (WaitShown)
-            SalamanderGeneral->DestroySafeWaitWindow();
-    }
-    void Wait(int fmtId, const std::string& name)
-    {
-        std::string text = WpdFormat(fmtId, name);
-        if (!WaitShown)
-        {
-            SalamanderGeneral->CreateSafeWaitWindow(text.c_str(), WpdText(IDS_ERRTITLE), 500, TRUE,
-                                                    SalamanderGeneral->GetMainWindowHWND());
-            WaitShown = true;
-        }
+        if (WaitWnd == nullptr)
+            WaitWnd.reset(new CWpdWait(text));
         else
-            SalamanderGeneral->SetSafeWaitWindowText(text.c_str());
+            WaitWnd->SetText(text);
     }
+    void Wait(int fmtId, const std::string& name) { WaitText(WpdFormat(fmtId, name)); }
     bool CheckCancel()
     {
-        if (!Cancelled && WaitShown && SalamanderGeneral->GetSafeWaitWindowClosePressed())
+        if (!Cancelled && WaitWnd != nullptr && WaitWnd->Pressed())
             Cancelled = true;
         return Cancelled;
     }
@@ -217,23 +207,22 @@ public:
     void Error(const std::string& name, const std::string& text)
     {
         Failed = true;
-        if (ErrSkipAll || Cancelled)
-            return;
+        if (!ErrSkipAll && !CheckCancel())
+            ShowError(name, text);
+    }
+    // the user must learn this one even after Cancel or "Skip all" (where a file of theirs now is)
+    void ErrorAlways(const std::string& name, const std::string& text)
+    {
+        Failed = true;
+        ShowError(name, text);
+    }
+    void ShowError(const std::string& name, const std::string& text)
+    {
         int r = SalamanderGeneral->DialogError(Parent, BUTTONS_SKIPCANCEL, name.c_str(), text.c_str(), WpdText(IDS_ERRTITLE));
         if (r == DIALOG_SKIPALL)
             ErrSkipAll = true;
         else if (r != DIALOG_SKIP)
             Cancelled = true;
-    }
-    // the user must learn this one even after Cancel or "Skip all" (where a file of theirs now is)
-    void ErrorAlways(const std::string& name, const std::string& text)
-    {
-        bool wasCancelled = Cancelled, wasSkipAll = ErrSkipAll;
-        Cancelled = false;
-        ErrSkipAll = false;
-        Error(name, text);
-        Cancelled = Cancelled || wasCancelled;
-        ErrSkipAll = ErrSkipAll || wasSkipAll;
     }
     // TRUE = replace the existing 'target'
     bool AskOverwrite(const std::string& target, const std::string& targetData, const std::string& source,
@@ -261,17 +250,6 @@ public:
             Cancelled = true;
             return false;
         }
-    }
-    BYTE* Buffer(DWORD optimal, DWORD& size)
-    {
-        size = optimal;
-        if (size < 64 * 1024)
-            size = 64 * 1024;
-        if (size > 1024 * 1024)
-            size = 1024 * 1024;
-        if (Buf.size() < size)
-            Buf.resize(size);
-        return Buf.data();
     }
     bool Ok() const { return !Failed && !Cancelled; }
     // review 4/5: the local files this operation has written - by the file system's identity (an 8.3
@@ -377,7 +355,8 @@ bool WpdCollectPanelItems(HWND parent, int panel, int selectedFiles, int selecte
         auto* c = static_cast<CWpdBaseContentItem*>(static_cast<CWpdItem*>(item));
         CWpdSelItem s;
         s.Device = c->GetDeviceNoAddRef();
-        s.Id = c->GetObjectId();
+        s.Info = c->GetInfo();
+        s.Epoch = c->GetEpoch();
         s.NameU8 = f->Name;
         if (!items.empty() && s.Device != items[0].Device) // (one panel shows one device)
         {
@@ -396,12 +375,25 @@ static bool NameMatchesU8(const std::wstring& w, const std::string& u8)
     return W(u8.c_str(), w2) && SalWpdNameEqual(w.c_str(), w2.c_str());
 }
 
-HRESULT WpdResolveFolder(const std::vector<std::string>& comps, CWpdDevice** device, std::wstring& folderId)
+HRESULT WpdGetPanelItem(CWpdObjects& obj, const CWpdSelItem& item, bool changes, CWpdObjectInfo& now)
+{
+    HRESULT hr = obj.GetInfo(item.Info.Id, now);
+    if (FAILED(hr))
+        return hr;
+    const CWpdObjectInfo& was = item.Info;
+    bool same = !was.IsFolder && !now.IsFolder && was.Name == now.Name && was.HasSize && now.HasSize && was.Size == now.Size &&
+                was.HasTime && now.HasTime && CompareFileTime(&was.LastWrite, &now.LastWrite) == 0;
+    return SalWpdIdMayBeUsed(obj.Epoch() == item.Epoch, changes, same) ? S_OK : WPD_E_RECONNECTED;
+}
+
+HRESULT WpdResolveFolder(const std::vector<std::string>& comps, CWpdDevice** device, std::wstring& folderId, ULONG& epoch)
 {
     *device = nullptr;
     folderId.clear();
+    epoch = 0;
     if (comps.size() < 2)
         return S_FALSE; // the root or a device: no folder for files
+    CWpdWait wait(WpdText(IDS_WAITDEVICE));
     HRESULT hr = g_oDeviceList.Update();
     if (FAILED(hr))
         return hr;
@@ -429,28 +421,23 @@ HRESULT WpdResolveFolder(const std::vector<std::string>& comps, CWpdDevice** dev
     std::wstring parent = WPD_DEVICE_OBJECT_ID;
     for (size_t level = 1; level < comps.size(); level++)
     {
+        std::wstring name;
+        if (!W(comps[level].c_str(), name))
+            return S_FALSE;
+        auto isIt = [name, level](const CWpdObjectInfo& k)
+        { return (level == 1 ? k.IsStorage : k.IsFolder) && SalWpdNameEqual(k.Name.c_str(), name.c_str()); };
         std::vector<CWpdObjectInfo> kids;
-        hr = obj.List(parent, kids);
+        hr = obj.List(parent, kids, isIt); // ends with the folder
         if (FAILED(hr))
             return hr;
-        const CWpdObjectInfo* match = nullptr;
-        for (const CWpdObjectInfo& k : kids)
-        {
-            if (level == 1 ? !k.IsStorage : !k.IsFolder)
-                continue;
-            if (NameMatchesU8(k.Name, comps[level]))
-            {
-                match = &k;
-                break;
-            }
-        }
-        if (match == nullptr)
+        if (kids.empty() || !isIt(kids.back()))
             return S_FALSE;
-        parent = match->Id;
+        parent = kids.back().Id;
     }
     found->AddRef();
     *device = found;
     folderId = parent;
+    epoch = obj.Epoch();
     return S_OK;
 }
 
@@ -495,9 +482,7 @@ static CXfer DownloadFile(CWpdOp& op, CWpdObjects& obj, const CWpdObjectInfo& in
         existed = true;
     }
 
-    CComPtr<IStream> in;
-    DWORD optimal = 0;
-    HRESULT hr = obj.OpenRead(info.Id, &in, &optimal);
+    HRESULT hr = obj.OpenRead(info.Id);
     if (FAILED(hr))
     {
         op.Error(srcDisp, WpdFormat(IDS_ERRREAD, WpdErrorTextU8(hr)));
@@ -529,8 +514,6 @@ static CXfer DownloadFile(CWpdOp& op, CWpdObjects& obj, const CWpdObjectInfo& in
     bool ok = true;
     bool reported = false;
     ULONGLONG copied = 0;
-    DWORD chunk;
-    BYTE* buf = op.Buffer(optimal, chunk);
     for (;;)
     {
         if (op.CheckCancel())
@@ -539,7 +522,7 @@ static CXfer DownloadFile(CWpdOp& op, CWpdObjects& obj, const CWpdObjectInfo& in
             break;
         }
         ULONG got = 0;
-        hr = in->Read(buf, chunk, &got);
+        hr = obj.Read(got);
         if (FAILED(hr))
         {
             ok = false;
@@ -550,7 +533,7 @@ static CXfer DownloadFile(CWpdOp& op, CWpdObjects& obj, const CWpdObjectInfo& in
         if (got == 0) // (a short read with S_FALSE is not the end - only no data is)
             break;
         DWORD written = 0;
-        if (!WriteFile(h, buf, got, &written, nullptr) || written != got)
+        if (!WriteFile(h, obj.Data(), got, &written, nullptr) || written != got)
         {
             DWORD e = GetLastError();
             ok = false;
@@ -560,7 +543,7 @@ static CXfer DownloadFile(CWpdOp& op, CWpdObjects& obj, const CWpdObjectInfo& in
         }
         copied += got;
     }
-    in.Release();
+    obj.CloseStream();
     if (ok && info.HasSize && copied != info.Size) // the device stopped early without an error
     {
         ok = false;
@@ -613,6 +596,7 @@ static CXfer DownloadFile(CWpdOp& op, CWpdObjects& obj, const CWpdObjectInfo& in
     if (move)
     {
         // the source goes only when the device confirms the size that arrived (asked again now)
+        CWpdObjects::CFinish finish(obj);
         CWpdObjectInfo now;
         if (FAILED(obj.GetInfo(info.Id, now)) || !SalWpdMoveMayRemoveSource(now.HasSize, now.Size, copied))
         {
@@ -672,7 +656,8 @@ static void SnapDevTree(CWpdOp& op, CWpdObjects& obj, CDevNode& n, int depth)
 static HRESULT DeleteEmptyDeviceFolder(CWpdObjects& obj, const std::wstring& id)
 {
     std::vector<CWpdObjectInfo> now;
-    HRESULT hr = obj.List(id, now);
+    HRESULT hr = obj.List(id, now, [](const CWpdObjectInfo&)
+                          { return true; }); // one is enough to know
     if (FAILED(hr))
         return hr;
     if (!now.empty())
@@ -770,10 +755,12 @@ bool WpdDownload(HWND parent, const std::vector<CWpdSelItem>& items, const std::
         return false;
     }
     std::string dstDispDir = targetDirU8;
-    CWpdObjects obj(items[0].Device);
+    op.Wait(IDS_WAITCOPYFROM, JoinU8(srcDisplayDir, items[0].NameU8));
+    CWpdObjects obj(items[0].Device, move ? items[0].Epoch : 0);
     if (FAILED(obj.OpenResult()))
     {
-        WpdMessage(parent, WpdFormat(IDS_ERRDEVICEOPEN, WpdErrorTextU8(obj.OpenResult())));
+        if (!op.CheckCancel())
+            WpdMessage(parent, WpdFormat(IDS_ERRDEVICEOPEN, WpdErrorTextU8(obj.OpenResult())));
         return false;
     }
     // every selected tree is listed first (review 4), then copied
@@ -783,7 +770,7 @@ bool WpdDownload(HWND parent, const std::vector<CWpdSelItem>& items, const std::
         if (op.CheckCancel())
             break;
         CDevNode n;
-        HRESULT hr = obj.GetInfo(it.Id, n.Info);
+        HRESULT hr = WpdGetPanelItem(obj, it, move, n.Info);
         if (FAILED(hr))
         {
             op.Error(JoinU8(srcDisplayDir, it.NameU8), WpdFormat(IDS_ERRREAD, WpdErrorTextU8(hr)));
@@ -886,17 +873,13 @@ static CXfer UploadFile(CWpdOp& op, CWpdObjects& obj, const std::wstring& localP
         }
     }
 
-    CComPtr<IStream> out;
-    DWORD optimal = 0;
-    HRESULT hr = obj.CreateObjectFile(parentId, name, size, &out, &optimal);
+    HRESULT hr = obj.CreateObjectFile(parentId, name, size);
     HRESULT failHr = hr;
     bool ok = SUCCEEDED(hr);
     DWORD localErr = ERROR_SUCCESS;
     ULONGLONG sent = 0;
     if (ok)
     {
-        DWORD chunk;
-        BYTE* buf = op.Buffer(optimal, chunk);
         for (;;)
         {
             if (op.CheckCancel())
@@ -906,7 +889,7 @@ static CXfer UploadFile(CWpdOp& op, CWpdObjects& obj, const std::wstring& localP
                 break;
             }
             DWORD got = 0;
-            if (!ReadFile(lf, buf, chunk, &got, nullptr))
+            if (!ReadFile(lf, obj.Data(), obj.ChunkSize(), &got, nullptr))
             {
                 localErr = GetLastError();
                 ok = false;
@@ -914,11 +897,10 @@ static CXfer UploadFile(CWpdOp& op, CWpdObjects& obj, const std::wstring& localP
             }
             if (got == 0)
                 break;
-            ULONG written = 0;
-            hr = out->Write(buf, got, &written);
-            if (FAILED(hr) || written != got)
+            hr = obj.Write(got);
+            if (FAILED(hr))
             {
-                failHr = FAILED(hr) ? hr : E_FAIL;
+                failHr = hr;
                 ok = false;
                 break;
             }
@@ -930,10 +912,12 @@ static CXfer UploadFile(CWpdOp& op, CWpdObjects& obj, const std::wstring& localP
             localErr = ERROR_INVALID_DATA;
         }
     }
+    // from here on the file is brought into its final state: Cancel stops the next one
+    CWpdObjects::CFinish finish(obj);
     std::wstring newId;
     if (ok)
     {
-        hr = obj.Commit(out, newId);
+        hr = obj.Commit(newId);
         if (FAILED(hr))
         {
             ok = false;
@@ -942,7 +926,7 @@ static CXfer UploadFile(CWpdOp& op, CWpdObjects& obj, const std::wstring& localP
         else
             op.CreatedIds.insert(newId); // review 5: never replaced by this operation
     }
-    out.Release(); // without a commit the device discards the data
+    obj.CloseStream(); // without a commit the device discards the data
     CloseHandle(lf);
 
     if (!ok)
@@ -1212,7 +1196,7 @@ static CXfer UploadItem(CWpdOp& op, CWpdObjects& obj, const CLocNode& node, cons
     return UploadFile(op, obj, localPath, node.Name, parentId, kids, srcDisp, dstDisp, move);
 }
 
-bool WpdUpload(HWND parent, CWpdDevice* device, const std::wstring& folderId, const std::string& targetDisplayDir,
+bool WpdUpload(HWND parent, CWpdDevice* device, const std::wstring& folderId, ULONG epoch, const std::string& targetDisplayDir,
                const char* sourcePathU8, SalEnumSelection2 next, void* nextParam, bool move)
 {
     CWpdOp op(parent);
@@ -1222,17 +1206,20 @@ bool WpdUpload(HWND parent, CWpdDevice* device, const std::wstring& folderId, co
         WpdMessage(parent, WpdText(IDS_ERRTOOLONG));
         return false;
     }
-    CWpdObjects obj(device);
+    op.Wait(IDS_WAITCOPYTO, targetDisplayDir);
+    CWpdObjects obj(device, epoch);
     if (FAILED(obj.OpenResult()))
     {
-        WpdMessage(parent, WpdFormat(IDS_ERRDEVICEOPEN, WpdErrorTextU8(obj.OpenResult())));
+        if (!op.CheckCancel())
+            WpdMessage(parent, WpdFormat(IDS_ERRDEVICEOPEN, WpdErrorTextU8(obj.OpenResult())));
         return false;
     }
     std::vector<CWpdObjectInfo> kids;
     HRESULT hr = obj.List(folderId, kids);
     if (FAILED(hr))
     {
-        WpdMessage(parent, WpdFormat(IDS_ERRLIST, WpdErrorTextU8(hr)));
+        if (!op.CheckCancel())
+            WpdMessage(parent, WpdFormat(IDS_ERRLIST, WpdErrorTextU8(hr)));
         return false;
     }
     // every selected tree is listed first (review 4), then copied
@@ -1358,10 +1345,12 @@ bool WpdDelete(HWND parent, const std::vector<CWpdSelItem>& items, const std::st
     if (items.empty())
         return false;
     CWpdOp op(parent);
-    CWpdObjects obj(items[0].Device);
+    op.WaitText(WpdText(IDS_WAITDEVICE));
+    CWpdObjects obj(items[0].Device, items[0].Epoch);
     if (FAILED(obj.OpenResult()))
     {
-        WpdMessage(parent, WpdFormat(IDS_ERRDEVICEOPEN, WpdErrorTextU8(obj.OpenResult())));
+        if (!op.CheckCancel())
+            WpdMessage(parent, WpdFormat(IDS_ERRDEVICEOPEN, WpdErrorTextU8(obj.OpenResult())));
         return false;
     }
     for (const CWpdSelItem& it : items)
@@ -1370,7 +1359,7 @@ bool WpdDelete(HWND parent, const std::vector<CWpdSelItem>& items, const std::st
             break;
         std::string disp = JoinU8(displayDir, it.NameU8);
         CWpdObjectInfo info;
-        HRESULT hr = obj.GetInfo(it.Id, info);
+        HRESULT hr = WpdGetPanelItem(obj, it, true, info);
         if (FAILED(hr))
         {
             op.Error(disp, WpdFormat(IDS_ERRDELETE, WpdErrorTextU8(hr)));
@@ -1383,12 +1372,13 @@ bool WpdDelete(HWND parent, const std::vector<CWpdSelItem>& items, const std::st
 
 // ---------------------------------------------------------------------------- create folder, rename
 
-static void SingleError(HWND parent, const std::string& name, const std::string& text)
+static void SingleError(HWND parent, const std::string& name, const std::string& text, HRESULT hr = E_FAIL)
 {
-    SalamanderGeneral->DialogError(parent, BUTTONS_OK, name.c_str(), text.c_str(), WpdText(IDS_ERRTITLE));
+    if (hr != FX_E_CANCELLED) // the user knows
+        SalamanderGeneral->DialogError(parent, BUTTONS_OK, name.c_str(), text.c_str(), WpdText(IDS_ERRTITLE));
 }
 
-bool WpdCreateFolder(HWND parent, CWpdDevice* device, const std::wstring& parentId, const char* nameU8,
+bool WpdCreateFolder(HWND parent, CWpdDevice* device, const std::wstring& parentId, ULONG epoch, const char* nameU8,
                      const std::string& displayDir)
 {
     std::string disp = JoinU8(displayDir, nameU8 != nullptr ? nameU8 : "");
@@ -1398,10 +1388,11 @@ bool WpdCreateFolder(HWND parent, CWpdDevice* device, const std::wstring& parent
         SingleError(parent, disp, WpdText(IDS_ERRBADNEWNAME));
         return false;
     }
-    CWpdObjects obj(device);
+    CWpdWait wait(WpdText(IDS_WAITDEVICE));
+    CWpdObjects obj(device, epoch);
     if (FAILED(obj.OpenResult()))
     {
-        SingleError(parent, disp, WpdFormat(IDS_ERRDEVICEOPEN, WpdErrorTextU8(obj.OpenResult())));
+        SingleError(parent, disp, WpdFormat(IDS_ERRDEVICEOPEN, WpdErrorTextU8(obj.OpenResult())), obj.OpenResult());
         return false;
     }
     CWpdObjectInfo ex;
@@ -1413,21 +1404,21 @@ bool WpdCreateFolder(HWND parent, CWpdDevice* device, const std::wstring& parent
     }
     if (FAILED(hr))
     {
-        SingleError(parent, disp, WpdFormat(IDS_ERRLIST, WpdErrorTextU8(hr)));
+        SingleError(parent, disp, WpdFormat(IDS_ERRLIST, WpdErrorTextU8(hr)), hr);
         return false;
     }
     std::wstring newId;
     hr = obj.CreateFolder(parentId, nameW, newId);
     if (FAILED(hr))
     {
-        SingleError(parent, disp, WpdFormat(IDS_ERRMKDIR, WpdErrorTextU8(hr)));
+        SingleError(parent, disp, WpdFormat(IDS_ERRMKDIR, WpdErrorTextU8(hr)), hr);
         return false;
     }
     return true;
 }
 
-bool WpdRename(HWND parent, CWpdDevice* device, const std::wstring& parentId, const std::wstring& id,
-               const char* newNameU8, const std::string& displayDir)
+bool WpdRename(HWND parent, const std::wstring& parentId, ULONG epoch, const CWpdSelItem& item, const char* newNameU8,
+               const std::string& displayDir)
 {
     std::string disp = JoinU8(displayDir, newNameU8 != nullptr ? newNameU8 : "");
     std::wstring nameW;
@@ -1436,37 +1427,38 @@ bool WpdRename(HWND parent, CWpdDevice* device, const std::wstring& parentId, co
         SingleError(parent, disp, WpdText(IDS_ERRBADNEWNAME));
         return false;
     }
-    CWpdObjects obj(device);
+    CWpdWait wait(WpdText(IDS_WAITDEVICE));
+    CWpdObjects obj(item.Device, epoch);
     if (FAILED(obj.OpenResult()))
     {
-        SingleError(parent, disp, WpdFormat(IDS_ERRDEVICEOPEN, WpdErrorTextU8(obj.OpenResult())));
+        SingleError(parent, disp, WpdFormat(IDS_ERRDEVICEOPEN, WpdErrorTextU8(obj.OpenResult())), obj.OpenResult());
         return false;
     }
     CWpdObjectInfo self;
-    HRESULT hr = obj.GetInfo(id, self);
+    HRESULT hr = WpdGetPanelItem(obj, item, true, self);
     if (FAILED(hr))
     {
-        SingleError(parent, disp, WpdFormat(IDS_ERRRENAME, WpdErrorTextU8(hr)));
+        SingleError(parent, disp, WpdFormat(IDS_ERRRENAME, WpdErrorTextU8(hr)), hr);
         return false;
     }
     if (self.Name == nameW)
         return true; // nothing to do
     CWpdObjectInfo ex;
     hr = obj.Find(parentId, nameW, ex);
-    if (hr == S_OK && ex.Id != id) // another item has the name: a rename never overwrites
+    if (hr == S_OK && ex.Id != self.Id) // another item has the name: a rename never overwrites
     {
         SingleError(parent, disp, WpdText(IDS_ERREXISTS));
         return false;
     }
     if (FAILED(hr))
     {
-        SingleError(parent, disp, WpdFormat(IDS_ERRLIST, WpdErrorTextU8(hr)));
+        SingleError(parent, disp, WpdFormat(IDS_ERRLIST, WpdErrorTextU8(hr)), hr);
         return false;
     }
-    hr = obj.Rename(id, nameW);
+    hr = obj.Rename(self.Id, nameW);
     if (FAILED(hr))
     {
-        SingleError(parent, disp, WpdFormat(IDS_ERRRENAME, WpdErrorTextU8(hr)));
+        SingleError(parent, disp, WpdFormat(IDS_ERRRENAME, WpdErrorTextU8(hr)), hr);
         return false;
     }
     return true;

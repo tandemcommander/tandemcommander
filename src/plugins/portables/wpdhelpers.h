@@ -13,36 +13,20 @@
 
 #pragma once
 
-static inline HRESULT WINAPI WpdGetStringValue(
-    _In_ IPortableDeviceValues* values,
-    _In_ REFPROPERTYKEY key,
-    _Out_ CFxString& s)
+#include "fx.h"
+
+/// Names and texts of a device are Unicode; the narrow CFxString carries them as
+/// UTF-8 (WTF-8, nothing lost), the way they reach Salamander.
+static inline CFxString WpdTextU8(const std::wstring& text)
 {
-    PWSTR pwz;
-    HRESULT hr;
-
-    _ASSERTE(values != nullptr);
-
-    hr = values->GetStringValue(key, &pwz);
-    if (SUCCEEDED(hr))
+    CFxString s;
+    char* u8 = SplWToU8Alloc(text.c_str());
+    if (u8 != nullptr)
     {
-        // WPD names are Unicode; the narrow CFxString carries them as UTF-8 so
-        // they reach Salamander as UTF-8 (plugin interface 104). A plain
-        // "s = pwz" would convert through the ANSI code page and lose characters.
-        int cch = ::WideCharToMultiByte(CP_UTF8, 0, pwz, -1, nullptr, 0, nullptr, nullptr);
-        if (cch > 0)
-        {
-            ::WideCharToMultiByte(CP_UTF8, 0, pwz, -1, s.GetBuffer(cch), cch, nullptr, nullptr);
-            s.ReleaseBuffer();
-        }
-        else
-        {
-            s.Empty();
-        }
-        ::CoTaskMemFree(pwz);
+        s = u8;
+        free(u8);
     }
-
-    return hr;
+    return s;
 }
 
 static inline HRESULT WINAPI WpdGetDateTimeValue(
@@ -99,33 +83,4 @@ static inline HRESULT WINAPI WpdGetDateTimeValue(
     }
 
     return hr;
-}
-
-static inline void WINAPI WpdAddKeys(
-    IPortableDeviceKeyCollection* collection,
-    const PROPERTYKEY* const* const keys,
-    unsigned count)
-{
-    _ASSERTE(collection != nullptr);
-
-    for (unsigned i = 0; i < count; i++)
-    {
-        HRESULT hr = collection->Add(*keys[i]);
-        _ASSERTE(SUCCEEDED(hr));
-    }
-}
-
-static inline IPortableDeviceKeyCollection* WINAPI WpdInitKeys(
-    const PROPERTYKEY* const* const keys,
-    unsigned count)
-{
-    HRESULT hr;
-    ATL::CComPtr<IPortableDeviceKeyCollection> coll;
-
-    hr = coll.CoCreateInstance(CLSID_PortableDeviceKeyCollection);
-    _ASSERTE(SUCCEEDED(hr));
-
-    WpdAddKeys(coll, keys, count);
-
-    return coll.Detach();
 }

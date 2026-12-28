@@ -61,6 +61,9 @@ class CWpdDeviceEnumerator final : public CWpdEnumerator
 private:
     int m_index;
 
+    /// The devices as they were when the panel was read: the list itself is replaced while a panel shows them.
+    std::vector<CWpdDevice*> m_devices;
+
     bool WINAPI ShouldSkip(CWpdDevice* device);
 
 public:

@@ -19,6 +19,7 @@
 #include "device.h"
 #include "config.h"
 #include "wpdops.h" // feature 433
+#include "wpdview.h" // feature 562
 #include "lang/lang.rh"
 #include "../../common/salwpdrules.h" // feature 433
 
@@ -38,17 +39,18 @@ HRESULT WINAPI CWpdFS::GetChildEnumerator(
     _Out_ CFxItemEnumerator*& enumerator,
     CFxItem* parentItem,
     int level,
+    PCTSTR wantedChild,
     bool forceRefresh)
 {
     HRESULT hr;
 
-    if (forceRefresh)
-    {
-        g_oDeviceList.SetForceUpdate();
-    }
-
     if (level == 0)
     {
+        if (forceRefresh)
+        {
+            g_oDeviceList.SetForceUpdate();
+        }
+
         auto* deviceEnumerator = new CWpdDeviceEnumerator();
         hr = deviceEnumerator->Initialize();
         if (SUCCEEDED(hr))
@@ -63,19 +65,16 @@ HRESULT WINAPI CWpdFS::GetChildEnumerator(
     else
     {
         CWpdDevice* device;
-        PCWSTR parentObjectId;
+        CWpdBaseContentItem* parentContent = nullptr;
 
         if (static_cast<CWpdItem*>(parentItem)->IsDevice())
         {
-            auto* deviceItem = static_cast<CWpdDeviceItem*>(parentItem);
-            device = deviceItem->GetDeviceNoAddRef();
-            parentObjectId = WPD_DEVICE_OBJECT_ID;
+            device = static_cast<CWpdDeviceItem*>(parentItem)->GetDeviceNoAddRef();
         }
         else
         {
-            auto* contentItem = static_cast<CWpdBaseContentItem*>(parentItem);
-            device = contentItem->GetDeviceNoAddRef();
-            parentObjectId = contentItem->GetObjectId();
+            parentContent = static_cast<CWpdBaseContentItem*>(parentItem);
+            device = parentContent->GetDeviceNoAddRef();
         }
 
         CWpdBaseContentEnumerator* contentEnumerator;
@@ -88,7 +87,7 @@ HRESULT WINAPI CWpdFS::GetChildEnumerator(
             contentEnumerator = new CWpdContentEnumerator();
         }
 
-        hr = contentEnumerator->Initialize(device, parentObjectId);
+        hr = contentEnumerator->Initialize(device, parentContent, wantedChild);
         if (SUCCEEDED(hr))
         {
             enumerator = contentEnumerator;
@@ -100,6 +99,29 @@ HRESULT WINAPI CWpdFS::GetChildEnumerator(
     }
 
     return hr;
+}
+
+HRESULT WINAPI CWpdFS::GetEnumeratorForPath(
+    _Out_ CFxItemEnumerator*& enumerator,
+    _Inout_ CFxPath& path,
+    _Out_ int& pathCutIndex,
+    _Out_ FILETIME& parentItemTime,
+    bool forceRefresh)
+{
+    CWpdWait wait(WpdFormat(IDS_WAITREADING, FxPathForMessage(std::string(GetAssignedName()).append(":").append(path.GetString()).c_str()).GetString()));
+    return __super::GetEnumeratorForPath(enumerator, path, pathCutIndex, parentItemTime, forceRefresh);
+}
+
+void WINAPI CWpdFS::GetErrorText(HRESULT hr, CFxString& text) const
+{
+    if (hr == WPD_E_NOANSWER || hr == WPD_E_RECONNECTED)
+    {
+        text = WpdErrorTextU8(hr).c_str();
+    }
+    else
+    {
+        __super::GetErrorText(hr, text);
+    }
 }
 
 CFxPluginDataInterface* WINAPI CWpdFS::CreatePluginData(CFxItemEnumerator* enumerator)
@@ -126,18 +148,32 @@ std::string WINAPI CWpdFS::DisplayDir() const
     return d;
 }
 
-bool WINAPI CWpdFS::ResolveCurrentFolder(HWND parent, CWpdDevice** device, std::wstring& folderId)
+bool WINAPI CWpdFS::IsFolderForFiles(HWND parent, std::vector<std::string>& comps)
 {
-    *device = nullptr;
-    std::vector<std::string> comps;
-    if (!HasCurrentPath() ||
-        SalWpdParseTarget(DisplayDir().c_str(), GetAssignedName(), comps) != swtpOk ||
-        WpdResolveFolder(comps, device, folderId) != S_OK)
+    if (!HasCurrentPath() || SalWpdParseTarget(DisplayDir().c_str(), GetAssignedName(), comps) != swtpOk || comps.size() < 2)
     {
         WpdMessage(parent, WpdText(IDS_ERRNOTCONTENT));
         return false;
     }
     return true;
+}
+
+// S_FALSE = there is no such folder: 'notFoundText'
+static bool FolderResolved(HWND parent, HRESULT hr, const std::string& notFoundText)
+{
+    if (hr == S_FALSE)
+        WpdMessage(parent, notFoundText);
+    else if (FAILED(hr) && hr != FX_E_CANCELLED)
+        WpdMessage(parent, WpdFormat(IDS_ERRDEVICEOPEN, WpdErrorTextU8(hr)));
+    return hr == S_OK;
+}
+
+bool WINAPI CWpdFS::ResolveCurrentFolder(HWND parent, CWpdDevice** device, std::wstring& folderId, ULONG& epoch)
+{
+    *device = nullptr;
+    std::vector<std::string> comps;
+    return IsFolderForFiles(parent, comps) &&
+           FolderResolved(parent, WpdResolveFolder(comps, device, folderId, epoch), WpdText(IDS_ERRNOTCONTENT));
 }
 
 BOOL WINAPI CWpdFS::CopyOrMoveFromFS(BOOL copy, int mode, const char* fsName, HWND parent, int panel,
@@ -250,9 +286,10 @@ BOOL WINAPI CWpdFS::CopyOrMoveFromDiskToFSEx(BOOL copy, int mode, const char* fs
     }
     CWpdDevice* device = nullptr;
     std::wstring folderId;
-    if (WpdResolveFolder(comps, &device, folderId) != S_OK)
+    ULONG epoch;
+    if (!FolderResolved(parent, WpdResolveFolder(comps, &device, folderId, epoch),
+                        WpdFormat(IDS_ERRTARGET, FxPathForMessage(targetPath).GetString())))
     {
-        WpdMessage(parent, WpdFormat(IDS_ERRTARGET, FxPathForMessage(targetPath).GetString()));
         if (invalidPathOrCancel != nullptr)
             *invalidPathOrCancel = TRUE;
         return FALSE;
@@ -260,7 +297,7 @@ BOOL WINAPI CWpdFS::CopyOrMoveFromDiskToFSEx(BOOL copy, int mode, const char* fs
     std::string disp = std::string(GetAssignedName()) + ":";
     for (const std::string& c : comps)
         disp += "\\" + c;
-    bool ok = WpdUpload(parent, device, folderId, disp, sourcePath, next, nextParam, !copy);
+    bool ok = WpdUpload(parent, device, folderId, epoch, disp, sourcePath, next, nextParam, !copy);
     device->Release();
     SalamanderGeneral->PostRefreshPanelFS(this, FALSE);
     if (!copy)
@@ -301,17 +338,19 @@ BOOL WINAPI CWpdFS::CreateDirEx(const char* fsName, int mode, HWND parent, char*
     cancel = FALSE;
     CWpdDevice* device = nullptr;
     std::wstring folderId;
-    if (!ResolveCurrentFolder(parent, &device, folderId)) // the device list or a device: refused before the dialog
+    ULONG epoch;
+    if (mode == 1)
+    {
+        std::vector<std::string> comps;
+        cancel = !IsFolderForFiles(parent, comps); // the device list or a device: refused before the dialog
+        return FALSE;                              // the standard dialog
+    }
+    if (!ResolveCurrentFolder(parent, &device, folderId, epoch))
     {
         cancel = TRUE;
         return FALSE;
     }
-    if (mode == 1)
-    {
-        device->Release();
-        return FALSE; // the standard dialog
-    }
-    bool ok = WpdCreateFolder(parent, device, folderId, newName, DisplayDir());
+    bool ok = WpdCreateFolder(parent, device, folderId, epoch, newName, DisplayDir());
     device->Release();
     if (!ok)
         return FALSE; // the dialog again with the name
@@ -344,15 +383,62 @@ BOOL WINAPI CWpdFS::QuickRenameEx(const char* fsName, int mode, HWND parent, CFi
     auto* c = static_cast<CWpdBaseContentItem*>(static_cast<CWpdItem*>(item));
     CWpdDevice* device = nullptr;
     std::wstring folderId;
-    if (!ResolveCurrentFolder(parent, &device, folderId))
+    ULONG epoch;
+    if (!ResolveCurrentFolder(parent, &device, folderId, epoch))
     {
         cancel = TRUE;
         return FALSE;
     }
-    bool ok = WpdRename(parent, device, folderId, c->GetObjectId(), newName, DisplayDir());
+    CWpdSelItem sel;
+    sel.Device = c->GetDeviceNoAddRef();
+    sel.Info = c->GetInfo();
+    sel.Epoch = c->GetEpoch();
+    sel.NameU8 = file.Name;
+    bool ok = WpdRename(parent, folderId, epoch, sel, newName, DisplayDir());
     device->Release();
     if (!ok)
         return FALSE;
     SalamanderGeneral->PostRefreshPanelFS(this, FALSE);
     return TRUE;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// feature 562: F3 and Enter on a file (wpdview.cpp does the work)
+
+static bool GetFileItem(CFxItem* item, CWpdSelItem& sel)
+{
+    if (item == nullptr || !static_cast<CWpdItem*>(item)->IsContent() || (item->GetAttributes() & FILE_ATTRIBUTE_DIRECTORY) != 0)
+        return false;
+    auto* c = static_cast<CWpdBaseContentItem*>(static_cast<CWpdItem*>(item));
+    CFxString name;
+    c->GetName(name);
+    sel.Device = c->GetDeviceNoAddRef();
+    sel.Info = c->GetInfo();
+    sel.Epoch = c->GetEpoch();
+    sel.NameU8 = name.GetString();
+    return true;
+}
+
+void WINAPI CWpdFS::ViewFile(const char* fsName, HWND parent, CSalamanderForViewFileOnFSAbstract* salamander, CFileData& file)
+{
+    UNREFERENCED_PARAMETER(fsName);
+    CWpdSelItem sel;
+    if (GetFileItem(reinterpret_cast<CFxItem*>(file.PluginData), sel))
+        WpdViewFile(parent, salamander, sel, DisplayDir());
+}
+
+void WINAPI CWpdFS::ExecuteItem(CFxItem& item)
+{
+    CWpdSelItem sel;
+    if (!GetFileItem(&item, sel))
+    {
+        __super::ExecuteItem(item);
+        return;
+    }
+    int panel;
+    if (SalamanderGeneral->GetPanelWithPluginFS(this, panel))
+        SalamanderGeneral->SetUserWorkedOnPanelPath(panel);
+    item.AddRef(); // (a message shown on the way may refresh the panel)
+    WpdOpenFile(SalamanderGeneral->GetMainWindowHWND(), sel, DisplayDir());
+    item.Release();
 }

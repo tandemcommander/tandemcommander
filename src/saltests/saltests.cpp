@@ -31912,6 +31912,57 @@ static void TestWpdRules433()
     CHECK(SalWpdAsideName(1, NULL) == L"~tcold-00000001");
 }
 
+// feature 562: waiting for a device, ids of another connection, names and keys of temporary copies, previews
+static void TestWpdRules562()
+{
+    // nothing pressed: wait, however long
+    CHECK(SalWpdWaitStep(FALSE, 100000, FALSE, FALSE) == swwsWait);
+    CHECK(SalWpdWaitStep(FALSE, 100000, TRUE, FALSE) == swwsWait);
+    // reading: a moment, the driver once, then left
+    CHECK(SalWpdWaitStep(TRUE, 0, FALSE, FALSE) == swwsWait);
+    CHECK(SalWpdWaitStep(TRUE, 299, FALSE, FALSE) == swwsWait);
+    CHECK(SalWpdWaitStep(TRUE, 300, FALSE, FALSE) == swwsAskDriver);
+    CHECK(SalWpdWaitStep(TRUE, 1999, FALSE, TRUE) == swwsWait);
+    CHECK(SalWpdWaitStep(TRUE, 2000, FALSE, FALSE) == swwsLeave);
+    CHECK(SalWpdWaitStep(TRUE, 2000, FALSE, TRUE) == swwsLeave);
+    // changing: the driver is never asked to cancel
+    CHECK(SalWpdWaitStep(TRUE, 300, TRUE, FALSE) == swwsWait);
+    CHECK(SalWpdWaitStep(TRUE, 14999, TRUE, FALSE) == swwsWait);
+    CHECK(SalWpdWaitStep(TRUE, 15000, TRUE, FALSE) == swwsLeave);
+    // an id of another connection: only for reading the same file
+    CHECK(SalWpdIdMayBeUsed(TRUE, TRUE, FALSE) && SalWpdIdMayBeUsed(TRUE, FALSE, FALSE));
+    CHECK(SalWpdIdMayBeUsed(FALSE, FALSE, TRUE) && !SalWpdIdMayBeUsed(FALSE, FALSE, FALSE));
+    CHECK(!SalWpdIdMayBeUsed(FALSE, TRUE, TRUE) && !SalWpdIdMayBeUsed(FALSE, TRUE, FALSE));
+    // the local name
+    CHECK(SalWpdLocalName("IMG_0001.jpg", 100) == "IMG_0001.jpg");
+    CHECK(SalWpdLocalName("12:30 a?.jpg", 100) == "12_30 a_.jpg");
+    CHECK(SalWpdLocalName("..\\x/y.txt", 100) == ".._x_y.txt");
+    CHECK(SalWpdLocalName("..", 100) == "._");
+    CHECK(SalWpdLocalName("a.exe.", 100) == "a.exe_" && SalWpdLocalName("a.exe ", 100) == "a.exe_"); // no .exe comes up
+    CHECK(SalWpdLocalName("", 100) == "_" && SalWpdLocalName(NULL, 100) == "_");
+    CHECK(SalWpdLocalName("aux.txt", 100) == "_aux.txt" && SalWpdLocalName("Con", 100) == "_Con" && SalWpdLocalName("nul .txt", 100) == "_nul .txt");
+    CHECK(SalWpdLocalName("com1.jpg", 100) == "_com1.jpg" && SalWpdLocalName("LPT\xC2\xB2", 100) == "_LPT\xC2\xB2");
+    CHECK(SalWpdLocalName("com.jpg", 100) == "com.jpg" && SalWpdLocalName("com12.jpg", 100) == "com12.jpg" && SalWpdLocalName("auxx.jpg", 100) == "auxx.jpg");
+    CHECK(SalWpdLocalName("a\tb.txt", 100) == "a_b.txt");
+    // shortened at a whole character, the extension stays
+    CHECK(SalWpdLocalName("abcdefghij.jpg", 10) == "abcdef.jpg");
+    CHECK(SalWpdLocalName("abcde\xC5\x99hij.jpg", 10) == "abcde.jpg"); // r-caron would be split
+    CHECK(SalWpdLocalName("abcdefghijkl", 5) == "abcde" && SalWpdLocalName("abcd.fghijklmnopqrstuvwxyz", 5) == "abcd_");
+    CHECK(SalWpdLocalName((std::string(300, 'x') + ".jpeg").c_str(), 100).size() == 100);
+    for (int n = 1; n < 40; n++)
+        CHECK(SalWpdLocalName("\xE6\x97\xA5\xE6\x9C\xAC\xE6\x97\xA5\xE6\x9C\xAC\xE6\x97\xA5\xE6\x9C\xAC.heic", n).size() <= (size_t)n);
+    // the key: another size, time or object is another copy; nothing known = no key
+    FILETIME t1 = {1, 2}, t2 = {2, 2};
+    CHECK(SalWpdCacheKey("pd:\\a", "o1", TRUE, 5, TRUE, t1) == "pd:\\a|o1|5|0000000200000001");
+    CHECK(SalWpdCacheKey("pd:\\a", "o1", TRUE, 5, TRUE, t1) != SalWpdCacheKey("pd:\\a", "o1", TRUE, 5, TRUE, t2));
+    CHECK(SalWpdCacheKey("pd:\\a", "o1", TRUE, 5, TRUE, t1) != SalWpdCacheKey("pd:\\a", "o1", TRUE, 6, TRUE, t1));
+    CHECK(SalWpdCacheKey("pd:\\a", "o1", TRUE, 5, TRUE, t1) != SalWpdCacheKey("pd:\\a", "o2", TRUE, 5, TRUE, t1));
+    CHECK(SalWpdCacheKey("pd:\\a", "o1", FALSE, 5, TRUE, t1).empty() && SalWpdCacheKey("pd:\\a", "o1", TRUE, 5, FALSE, t1).empty());
+    // previews
+    CHECK(SalWpdMayHavePreview("a.JPG") && SalWpdMayHavePreview("b.b.heic") && SalWpdMayHavePreview("c.mp4"));
+    CHECK(!SalWpdMayHavePreview("a.txt") && !SalWpdMayHavePreview("jpg") && !SalWpdMayHavePreview("a.jpg.pdf") && !SalWpdMayHavePreview(NULL));
+}
+
 // feature 446: the bytes the viewer's Find searches for (salviewfind.h)
 
 static int Find446(const std::string& u8, int enc, UINT cp, std::string* out = NULL, int outCap = 201,
@@ -35849,6 +35900,7 @@ int main(int argc, char** argv)
     TestBottomBarLabel431();
     TestViewerFind432();
     TestWpdRules433();
+    TestWpdRules562();
     TestWpdFailedListing434();
     TestViewerFindBytes446();
     TestGitClient449();

@@ -422,66 +422,99 @@ namespace Fx
         }
         else
         {
-            // Path is syntactically correct, now check if the path
-            // physically exists on the file system.
+            // Path is syntactically correct, now check if the path physically exists on the file
+            // system. Feature 562: the folder is read whole here, so what is accepted can be listed;
+            // each round takes a shorter path, the first error is shown.
             CFxItemEnumerator* enumerator = nullptr;
-            int cutIndex = -1;
-            hr = GetEnumeratorForPath(enumerator, *newPath, cutIndex, !!forceRefresh);
-            HRESULT hrShowError = hr;
-            CFxPath* showErrorPath = nullptr;
-
-            if (hr == FX_E_PATH_IS_FILE && enumerator != nullptr && cutIndex >= newPath->GetLength() && mode == 3)
+            FILETIME parentItemTime = FILETIME_Nul;
+            bool errorShown = false;
+            bool errorPathCut = false;
+            for (;;)
             {
-                // The last path component is a file and we are in Shift+F7
-                // mode. Trim the file specification.
-                if (newPath->CutLastComponent(cutFileName, cutFileNameSize))
+                int cutIndex = 0;
+                hr = GetEnumeratorForPath(enumerator, *newPath, cutIndex, parentItemTime, !!forceRefresh);
+                if (SUCCEEDED(hr) || hr == FX_E_CANCELLED)
+                {
+                    break;
+                }
+                _ASSERTE(enumerator == nullptr);
+
+                bool wholePath = cutIndex >= newPath->GetLength();
+                if (hr == FX_E_PATH_IS_FILE && wholePath && mode == 3 && !errorShown)
+                {
+                    // The last path component is a file and we are in Shift+F7
+                    // mode. Trim the file specification.
+                    if (!newPath->CutLastComponent(cutFileName, cutFileNameSize))
+                    {
+                        break;
+                    }
+                    if (pathWasCut != nullptr)
+                    {
+                        *pathWasCut = TRUE;
+                    }
+                    continue;
+                }
+
+                // During refresh (mode == 1) do not display non-existent paths, just change
+                // to the accessible path silently.
+                if (!errorShown && !(hr == FX_E_PATH_NOT_FOUND && mode == 1))
+                {
+                    if (mode == 3)
+                    {
+                        CFxString wrongPart = newPath->Left(cutIndex);
+                        ShowChangePathError(wrongPart, hr);
+                    }
+                    else
+                    {
+                        ShowChangePathError(newPath->GetString(), hr);
+                    }
+                    errorShown = true;
+                }
+
+                // In mode 3 only a folder that exists but cannot be listed is replaced by its parent.
+                bool notListable = hr != FX_E_PATH_NOT_FOUND && hr != FX_E_PATH_IS_FILE;
+                if (mode == 3 && !(notListable && (wholePath || errorPathCut)))
+                {
+                    break;
+                }
+                newPath->Truncate(cutIndex);
+                if (!newPath->CutLastComponent())
+                {
+                    break; // not even the top level is accessible
+                }
+                errorPathCut = true;
+                if (cutFileName != nullptr)
+                {
+                    *cutFileName = TEXT('\0');
+                }
+                if (pathWasCut != nullptr)
                 {
                     *pathWasCut = TRUE;
-                    hr = hrShowError = S_OK;
                 }
             }
-            else if (FAILED(hr) && (mode == 1 || mode == 2) && enumerator != nullptr)
+
+            if (hr == FX_E_CANCELLED)
             {
-                // Use accessible path.
-                showErrorPath = CreatePath(*newPath);
-                newPath->Truncate(cutIndex);
-                if (newPath->CutLastComponent())
+                // Feature 562: the user does not want to wait. The panel stays where it is, with the
+                // listing it has; a part of the new folder is never shown.
+                if (cutFileName != nullptr)
                 {
-                    // Some path is accessible, change current path to the accessible one.
+                    *cutFileName = TEXT('\0');
+                }
+                if (pathWasCut != nullptr)
+                {
+                    *pathWasCut = FALSE;
+                }
+                if (m_currentPath != nullptr && m_currentPathEnumerator != nullptr)
+                {
                     hr = S_OK;
-
-                    if (hrShowError == FX_E_PATH_NOT_FOUND && mode == 1)
-                    {
-                        // During refresh (mode == 1) do not display
-                        // non-existent paths, just change to the accessible
-                        // path silently.
-                        hrShowError = S_OK;
-                    }
                 }
             }
-
-            if (FAILED(hrShowError))
-            {
-                if (showErrorPath == nullptr)
-                {
-                    showErrorPath = CreatePath(newPath->Left(cutIndex));
-                }
-                ShowChangePathError(showErrorPath->GetString(), hrShowError);
-            }
-
-            delete showErrorPath;
-
-            if (SUCCEEDED(hr))
+            else if (SUCCEEDED(hr))
             {
                 SetCurrentPathEnumerator(newPath, enumerator);
+                m_lastParentItemTime = parentItemTime;
                 newPath = nullptr; // Prevent double delete.
-            }
-            else
-            {
-                if (enumerator != nullptr)
-                {
-                    enumerator->Release();
-                }
             }
         }
 
@@ -591,8 +624,6 @@ namespace Fx
                 dir->AddDir(nullptr, upDirFileData, nullptr);
             }
         }
-
-        m_lastParentItemTime = FILETIME_Nul;
 
         if (FAILED(hr))
         {
@@ -930,8 +961,13 @@ namespace Fx
     void WINAPI CFxPluginFSInterface::ShowChangePathError(PCTSTR path, HRESULT hr)
     {
         CFxString s;
-        FxGetErrorDescription(hr, s);
+        GetErrorText(hr, s);
         ShowChangePathError(path, s);
+    }
+
+    void WINAPI CFxPluginFSInterface::GetErrorText(HRESULT hr, CFxString& text) const
+    {
+        FxGetErrorDescription(hr, text);
     }
 
     void WINAPI CFxPluginFSInterface::ShowChangePathError(PCTSTR path, PCTSTR error)
@@ -984,126 +1020,87 @@ namespace Fx
         _Out_ CFxItemEnumerator*& enumerator,
         _Inout_ CFxPath& path,
         _Out_ int& pathCutIndex,
+        _Out_ FILETIME& parentItemTime,
         bool forceRefresh)
     {
-        HRESULT hr;
-        CFxItemEnumerator* parentEnumerator = nullptr;
-        CFxItemEnumerator* childEnumerator;
-        int level = 0;
+        CFxItem* parentItem = nullptr;
         CFxPathComponentToken pathComponentToken;
+        HRESULT hr;
 
         enumerator = nullptr;
+        pathCutIndex = 0;
+        parentItemTime = FILETIME_Nul;
 
-        for (;;)
+        for (int level = 0;; ++level)
         {
-            childEnumerator = nullptr;
-            m_lastParentItemTime = FILETIME_Nul;
-
             bool gotPathComponent = path.GetNextPathComponent(pathComponentToken);
-
-            CFxItem* parentItem = nullptr;
-            if (parentEnumerator != nullptr)
+            CFxString component;
+            if (gotPathComponent)
             {
-                parentItem = parentEnumerator->GetCurrent();
-                _ASSERTE(parentItem != nullptr);
+                component = pathComponentToken.GetComponent();
             }
 
-            hr = GetChildEnumerator(childEnumerator, parentItem, level, forceRefresh);
-            _ASSERTE(SUCCEEDED(hr) || level > 0);
-
-            if (parentEnumerator != nullptr &&
-                (parentEnumerator->GetValidData() & (VALID_DATA_DATE | VALID_DATA_TIME | VALID_DATA_PL_DATE | VALID_DATA_PL_TIME)))
-            {
-                // Parent enumerator can provide date/time info. Remember
-                // last write time of the parent item so we have data
-                // for the up-dir item.
-                FILETIME parentItemTime;
-                if (SUCCEEDED(parentItem->GetLastWriteTime(parentItemTime)))
-                {
-                    m_lastParentItemTime = parentItemTime;
-                }
-            }
-
+            CFxItemEnumerator* children = nullptr;
+            hr = GetChildEnumerator(children, parentItem, level, gotPathComponent ? component.GetString() : nullptr, forceRefresh);
             if (parentItem != nullptr)
             {
                 parentItem->Release();
+                parentItem = nullptr;
             }
-
-            bool exitLoop = !gotPathComponent || FAILED(hr);
-
-            if (parentEnumerator != nullptr)
+            if (FAILED(hr))
             {
-                if (childEnumerator == nullptr && exitLoop)
-                {
-                    // We are exitting, return the last enumerator we have.
-                    childEnumerator = parentEnumerator;
-                }
-                else
-                {
-                    parentEnumerator->Release();
-                }
+                return hr; // 'pathCutIndex' = the end of the folder that cannot be listed
             }
-
-            if (exitLoop)
+            if (!gotPathComponent)
             {
-                break;
+                enumerator = children;
+                return S_OK;
             }
 
             pathCutIndex = pathComponentToken.GetTokenEnd();
-
-            if (SUCCEEDED(hr))
+            while ((hr = children->MoveNext()) == S_OK)
             {
-                bool componentFound = false;
+                CFxItem* item = children->GetCurrent();
+                _ASSERTE(item != nullptr);
 
-                while (!componentFound && (hr = childEnumerator->MoveNext()) == S_OK)
+                CFxString name;
+                item->GetName(name);
+                if (pathComponentToken.ComponentEquals(name))
                 {
-                    CFxItem* item = childEnumerator->GetCurrent();
-                    _ASSERTE(item != nullptr);
-                    CFxString name;
-                    item->GetName(name);
-                    _ASSERTE(!name.IsEmpty());
-                    componentFound = pathComponentToken.ComponentEquals(name);
-                    if (componentFound)
-                    {
-                        // Update the path components because
-                        // it may differ in letter cases.
-                        pathComponentToken.ReplaceComponent(name);
+                    parentItem = item;
 
-                        // Path components need to be directories.
-                        DWORD attrs = item->GetAttributes();
-                        if (!(attrs & FILE_ATTRIBUTE_DIRECTORY))
-                        {
-                            hr = FX_E_PATH_IS_FILE;
-                        }
-                    }
-
-                    item->Release();
-                }
-
-                if (hr == S_FALSE)
-                {
-                    hr = FX_E_PATH_NOT_FOUND;
+                    // Update the path components because
+                    // it may differ in letter cases.
+                    pathComponentToken.ReplaceComponent(name);
+                    pathCutIndex = pathComponentToken.GetTokenEnd();
                     break;
                 }
-                else if (FAILED(hr))
-                {
-                    break;
-                }
-
-                parentEnumerator = childEnumerator;
+                item->Release();
             }
-            else
+            DWORD validData = children->GetValidData();
+            children->Release();
+            if (parentItem == nullptr)
             {
-                break;
+                return hr == S_FALSE ? FX_E_PATH_NOT_FOUND : hr;
             }
 
-            ++level;
+            // Path components need to be directories.
+            if (!(parentItem->GetAttributes() & FILE_ATTRIBUTE_DIRECTORY))
+            {
+                parentItem->Release();
+                return FX_E_PATH_IS_FILE;
+            }
+
+            // Remember last write time of the parent item so we have data
+            // for the up-dir item.
+            FILETIME time;
+            parentItemTime = FILETIME_Nul;
+            if ((validData & (VALID_DATA_DATE | VALID_DATA_TIME | VALID_DATA_PL_DATE | VALID_DATA_PL_TIME)) &&
+                SUCCEEDED(parentItem->GetLastWriteTime(time)))
+            {
+                parentItemTime = time;
+            }
         }
-
-        _ASSERTE(childEnumerator != nullptr || FAILED(hr));
-        enumerator = childEnumerator;
-
-        return hr;
     }
 
     HRESULT WINAPI CFxPluginFSInterface::GetEnumeratorForCurrentPath(_Out_ CFxItemEnumerator*& enumerator, bool forceRefresh)

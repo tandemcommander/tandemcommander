@@ -253,6 +253,7 @@ try {
     $sw.Restart(); while ($sw.Elapsed.TotalSeconds -lt 30 -and (Test-Alive $p.Id)) { [void](Serve $p.Id 2 @(1, 6)) }; Stop-Tc $p.Id
     $sf = "$Root\TC\settings\tandemcommander.reg"; $ck = 'HKEY_CURRENT_USER\Software\Tandem Commander\Settings\Configuration'
     Set-Line $sf $ck 'Language' '"Language"="english.slg"'; Set-Line $sf "$ck\Confirmation" 'Close Salamander' '"Close Salamander"=dword:00000000'
+    Set-Line $sf $ck 'Reload Environment Variables' '"Reload Environment Variables"=dword:00000000' # else a change elsewhere gives the copy the real %TEMP%
 
     . (Join-Path $PSScriptRoot 'rows562.ps1')
 }

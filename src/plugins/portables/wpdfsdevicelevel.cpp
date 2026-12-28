@@ -166,24 +166,35 @@ CWpdDeviceEnumerator::CWpdDeviceEnumerator()
 
 CWpdDeviceEnumerator::~CWpdDeviceEnumerator()
 {
+    for (CWpdDevice* device : m_devices)
+    {
+        device->Release();
+    }
 }
 
 HRESULT WINAPI CWpdDeviceEnumerator::Initialize()
 {
     HRESULT hr = g_oDeviceList.Update();
-    _ASSERTE(SUCCEEDED(hr));
+    if (SUCCEEDED(hr))
+    {
+        for (unsigned i = 0; i < g_oDeviceList.GetCount(); i++)
+        {
+            m_devices.push_back(g_oDeviceList.GetDevice(i));
+        }
+        hr = S_OK;
+    }
     return hr;
 }
 
 HRESULT WINAPI CWpdDeviceEnumerator::MoveNext()
 {
-    unsigned count = g_oDeviceList.GetCount();
+    unsigned count = static_cast<unsigned>(m_devices.size());
 
     ++m_index;
     _ASSERTE(m_index >= 0);
 
     while (static_cast<unsigned>(m_index) < count &&
-           ShouldSkip(g_oDeviceList.GetDeviceNoAddRef(m_index)))
+           ShouldSkip(m_devices[m_index]))
     {
         ++m_index;
     }
@@ -194,7 +205,8 @@ HRESULT WINAPI CWpdDeviceEnumerator::MoveNext()
 CFxItem* WINAPI CWpdDeviceEnumerator::GetCurrent() const
 {
     _ASSERTE(m_index >= 0);
-    return new CWpdDeviceItem(g_oDeviceList.GetDevice(m_index));
+    m_devices[m_index]->AddRef(); // the item releases it
+    return new CWpdDeviceItem(m_devices[m_index]);
 }
 
 void WINAPI CWpdDeviceEnumerator::Reset()

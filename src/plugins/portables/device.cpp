@@ -13,212 +13,30 @@
 
 #include "precomp.h"
 #include "device.h"
-#include "versinfo.rh2"
 #include "wpdhelpers.h"
-#include "wpdfake.h" // feature 433: the simulated device of the Debug build
 
 using namespace ATL;
-
-#define _WIDETEXT(s) L##s
-#define WIDETEXT(s) _WIDETEXT(s)
 
 ////////////////////////////////////////////////////////////////////////////////
 // CWpdDevice
 
-bool CWpdDevice::s_bFTMFailed;
 CCriticalSection CWpdDevice::s_iconReaderLock;
 
-CWpdDevice::CWpdDevice(PCWSTR pnpId)
+CWpdDevice::CWpdDevice(const CWpdDeviceInfo& info)
+    : m_pnpId(info.PnpId),
+      m_strName(WpdTextU8(info.Name)),
+      // the device's own friendly name only when the device manager has none
+      m_strFriendlyName(WpdTextU8(info.FriendlyName.empty() ? info.OwnFriendlyName : info.FriendlyName)),
+      m_strManufacturer(WpdTextU8(info.Manufacturer)),
+      m_strModel(WpdTextU8(info.Model)),
+      m_uDeviceType(info.Type),
+      m_bHasIconResource(-1),
+      m_bIsHidden(info.Hidden)
 {
-    _ASSERTE(pnpId != nullptr);
-    m_pwzPnpId = pnpId;
-
-    m_uFlags = 0U;
-    m_uDeviceType = static_cast<ULONG>(-1);
-    m_bHasIconResource = -1;
-    m_bIsHidden = false;
-
-    m_cOpen = 0;
-    m_pDevice = nullptr;
-    m_pContent = nullptr;
-    m_pProperties = nullptr;
 }
 
 CWpdDevice::~CWpdDevice()
 {
-    ::CoTaskMemFree(const_cast<PWSTR>(m_pwzPnpId));
-}
-
-void WINAPI CWpdDevice::FinalRelease()
-{
-    // Device must be closed whend releasing the object.
-    _ASSERTE(m_cOpen == 0);
-}
-
-void WINAPI CWpdDevice::Update(IPortableDeviceManager* devMgr)
-{
-    HRESULT hr;
-    DWORD len;
-    WCHAR wz[500];
-
-    len = _countof(wz) - 1;
-    hr = devMgr != nullptr ? devMgr->GetDeviceFriendlyName(m_pwzPnpId, wz, &len) : E_NOTIMPL; // (NULL: the simulated device, Debug)
-    if (SUCCEEDED(hr))
-    {
-        // encoding-check: allow lossy-lenient-at-intake - a device's friendly name from the WPD manager, converted the same way wherever it is used, so a look-up by it still matches; not a file name (255)
-        // the device name is Unicode; the narrow CFxString carries it as UTF-8
-        // so it reaches Salamander as UTF-8 (plugin interface 104)
-        int cch = ::WideCharToMultiByte(CP_UTF8, 0, wz, -1, nullptr, 0, nullptr, nullptr);
-        if (cch > 0)
-        {
-            // encoding-check: allow lossy-lenient-at-intake - a device's friendly name from the WPD manager, converted the same way wherever it is used, so a look-up by it still matches; not a file name (255)
-            ::WideCharToMultiByte(CP_UTF8, 0, wz, -1, m_strFriendlyName.GetBuffer(cch), cch, nullptr, nullptr);
-            m_strFriendlyName.ReleaseBuffer();
-        }
-        else
-        {
-            m_strFriendlyName.Empty();
-        }
-    }
-    else
-    {
-        m_strFriendlyName.Empty();
-    }
-
-    hr = Open(GENERIC_READ);
-    if (!SUCCEEDED(hr))
-    {
-        return;
-    }
-
-    CComPtr<IPortableDeviceKeyCollection> keys;
-    hr = keys.CoCreateInstance(CLSID_PortableDeviceKeyCollection);
-    _ASSERTE(SUCCEEDED(hr));
-    if (SUCCEEDED(hr))
-    {
-        hr = keys->Add(WPD_OBJECT_NAME);
-        _ASSERTE(SUCCEEDED(hr));
-
-        hr = keys->Add(WPD_DEVICE_TYPE);
-        _ASSERTE(SUCCEEDED(hr));
-
-        hr = keys->Add(WPD_DEVICE_FRIENDLY_NAME);
-        _ASSERTE(SUCCEEDED(hr));
-
-        hr = keys->Add(WPD_DEVICE_MANUFACTURER);
-        _ASSERTE(SUCCEEDED(hr));
-
-        hr = keys->Add(WPD_DEVICE_MODEL);
-        _ASSERTE(SUCCEEDED(hr));
-
-        hr = keys->Add(WPD_OBJECT_ISHIDDEN);
-        _ASSERTE(SUCCEEDED(hr));
-
-        CComPtr<IPortableDeviceValues> values;
-        hr = GetPropertiesNoAddRef()->GetValues(WPD_DEVICE_OBJECT_ID, keys, &values);
-        _ASSERTE(SUCCEEDED(hr));
-        if (SUCCEEDED(hr))
-        {
-            // Only use WPD_DEVICE_FRIENDLY_NAME if IPortableDeviceManager::GetDeviceFriendlyName
-            // failed.
-            if (m_strFriendlyName.IsEmpty())
-            {
-                WpdGetStringValue(values, WPD_DEVICE_FRIENDLY_NAME, m_strFriendlyName);
-            }
-        }
-
-        WpdGetStringValue(values, WPD_DEVICE_MANUFACTURER, m_strManufacturer);
-        WpdGetStringValue(values, WPD_DEVICE_MODEL, m_strModel);
-        WpdGetStringValue(values, WPD_OBJECT_NAME, m_strName);
-
-        ULONG ui4;
-        hr = values->GetUnsignedIntegerValue(WPD_DEVICE_TYPE, &ui4);
-        if (SUCCEEDED(hr))
-        {
-            m_uDeviceType = ui4;
-        }
-
-        BOOL b;
-        hr = values->GetBoolValue(WPD_OBJECT_ISHIDDEN, &b);
-        if (SUCCEEDED(hr))
-        {
-            m_bIsHidden = !!b;
-        }
-    }
-
-    Close();
-}
-
-HRESULT WINAPI CWpdDevice::Open(_Out_ IPortableDevice** device_, _In_opt_ DWORD access)
-{
-    HRESULT hr, hr2;
-    CComPtr<IPortableDeviceValues> clientInfo;
-    CComPtr<IPortableDevice> device;
-
-#ifdef _DEBUG
-    if (WpdFakeIsFakeId(m_pwzPnpId)) // feature 433
-    {
-        UNREFERENCED_PARAMETER(access);
-        return WpdFakeOpenDevice(device_);
-    }
-#endif
-
-    if (!s_bFTMFailed)
-    {
-        hr = device.CoCreateInstance(CLSID_PortableDeviceFTM);
-        if (FAILED(hr))
-        {
-            s_bFTMFailed = true;
-        }
-    }
-
-    if (device == nullptr)
-    {
-        hr = device.CoCreateInstance(CLSID_PortableDevice);
-        if (FAILED(hr))
-        {
-            return hr;
-        }
-    }
-
-    hr = clientInfo.CoCreateInstance(CLSID_PortableDeviceValues);
-    _ASSERTE(SUCCEEDED(hr));
-    if (FAILED(hr))
-    {
-        return hr;
-    }
-
-    // If we fail to set any of the properties below it is OK. Failing to
-    // set a property in the client information isn't a fatal error.
-    hr2 = clientInfo->SetStringValue(WPD_CLIENT_NAME, WIDETEXT(VERSINFO_DESCRIPTION));
-    _ASSERTE(SUCCEEDED(hr2));
-    hr2 = clientInfo->SetUnsignedIntegerValue(WPD_CLIENT_MAJOR_VERSION, VERSINFO_MAJOR);
-    _ASSERTE(SUCCEEDED(hr2));
-    hr2 = clientInfo->SetUnsignedIntegerValue(WPD_CLIENT_MINOR_VERSION, VERSINFO_MINORA * 10 + VERSINFO_MINORB);
-    _ASSERTE(SUCCEEDED(hr2));
-    hr2 = clientInfo->SetUnsignedIntegerValue(WPD_CLIENT_REVISION, 0U);
-    _ASSERTE(SUCCEEDED(hr2));
-
-    hr = clientInfo->SetUnsignedIntegerValue(WPD_CLIENT_DESIRED_ACCESS, access);
-    _ASSERTE(SUCCEEDED(hr));
-    if (FAILED(hr))
-    {
-        return hr;
-    }
-
-    // Some device drivers need to impersonate the caller in order to function
-    // correctly. Since our application does not need to restrict its identity,
-    // specify SECURITY_IMPERSONATION so that we work with all devices.
-    hr2 = clientInfo->SetUnsignedIntegerValue(WPD_CLIENT_SECURITY_QUALITY_OF_SERVICE, SECURITY_IMPERSONATION);
-    _ASSERTE(SUCCEEDED(hr2));
-
-    hr = device->Open(m_pwzPnpId, clientInfo);
-    if (SUCCEEDED(hr))
-    {
-        *device_ = device.Detach();
-    }
-
-    return hr;
 }
 
 HRESULT WINAPI CWpdDevice::LoadIconResource()
@@ -243,36 +61,27 @@ HRESULT WINAPI CWpdDevice::LoadIconResourceLocked()
     }
 
     HRESULT hr;
-    CComPtr<IPortableDevice> device;
-
-    hr = Open(&device, GENERIC_READ);
-    if (FAILED(hr))
-    {
-        return hr;
-    }
-
-    CComPtr<IPortableDeviceContent> content;
-    hr = device->Content(&content);
-    _ASSERTE(SUCCEEDED(hr));
-    if (FAILED(hr))
-    {
-        return hr;
-    }
-
-    CComPtr<IPortableDeviceResources> resources;
-    hr = content->Transfer(&resources);
-    _ASSERTE(SUCCEEDED(hr));
+    auto data = std::make_shared<std::vector<BYTE>>();
+    // (the panel waits for this thread when it is left: a device that does not answer soon has no icon)
+    hr = WpdRunJobPolled(WpdGetLane(m_pnpId, wlPreview),
+                         std::make_shared<CWpdJob>([data](CWpdLink& link)
+                                                   {
+                                                       HRESULT hr2 = link.Open(GENERIC_READ);
+                                                       return SUCCEEDED(hr2) ? link.DeviceIcon(*data) : hr2;
+                                                   }),
+                         []()
+                         { return false; },
+                         2000);
     if (FAILED(hr))
     {
         return hr;
     }
 
     CComPtr<IStream> stream;
-    DWORD optimalBufferSize = 4000;
-    hr = resources->GetStream(WPD_DEVICE_OBJECT_ID, WPD_RESOURCE_ICON, STGM_READ, &optimalBufferSize, &stream);
-    if (FAILED(hr))
+    stream.Attach(SHCreateMemStream(data->data(), static_cast<UINT>(data->size())));
+    if (stream == nullptr)
     {
-        return hr;
+        return E_OUTOFMEMORY;
     }
 
     for (int i = 0; i < _countof(m_icons); i++)
@@ -336,92 +145,11 @@ HICON WINAPI CWpdDevice::GetIcon(int size)
     return reinterpret_cast<HICON>(static_cast<UINT_PTR>(hico));
 }
 
-HRESULT WINAPI CWpdDevice::Open(DWORD access)
-{
-    UNREFERENCED_PARAMETER(access); // Unused, for now.
-
-    HRESULT hr = S_OK;
-
-    if (m_cOpen == 0)
-    {
-        hr = Open(&m_pDevice, GENERIC_READ | GENERIC_WRITE);
-    }
-
-    if (SUCCEEDED(hr))
-    {
-        ++m_cOpen;
-    }
-
-    return hr;
-}
-
-void WINAPI CWpdDevice::Close()
-{
-    _ASSERTE(m_cOpen > 0);
-
-    --m_cOpen;
-    if (m_cOpen == 0)
-    {
-        if (m_pContent != nullptr)
-        {
-            m_pContent->Release();
-            m_pContent = nullptr;
-        }
-
-        if (m_pProperties != nullptr)
-        {
-            m_pProperties->Release();
-            m_pProperties = nullptr;
-        }
-
-        m_pDevice->Release();
-        m_pDevice = nullptr;
-    }
-}
-
-IPortableDevice* WINAPI CWpdDevice::GetDeviceNoAddRef()
-{
-    _ASSERTE(m_cOpen > 0);
-    _ASSERTE(m_pDevice != nullptr);
-    return m_pDevice;
-}
-
-IPortableDeviceContent* WINAPI CWpdDevice::GetContentNoAddRef()
-{
-    _ASSERTE(m_cOpen > 0);
-    _ASSERTE(m_pDevice != nullptr);
-
-    if (m_pContent == nullptr)
-    {
-        HRESULT hr = m_pDevice->Content(&m_pContent);
-        _ASSERTE(SUCCEEDED(hr) && m_pContent != nullptr);
-    }
-
-    return m_pContent;
-}
-
-IPortableDeviceProperties* WINAPI CWpdDevice::GetPropertiesNoAddRef()
-{
-    _ASSERTE(m_cOpen > 0);
-    _ASSERTE(m_pDevice != nullptr);
-
-    if (m_pProperties == nullptr)
-    {
-        auto content = GetContentNoAddRef();
-        HRESULT hr = content->Properties(&m_pProperties);
-        _ASSERTE(SUCCEEDED(hr) && m_pProperties != nullptr);
-    }
-
-    return m_pProperties;
-}
-
 ////////////////////////////////////////////////////////////////////////////////
 // CWpdDeviceList
 
 CWpdDeviceList::CWpdDeviceList()
-    : m_bForceUpdate(true),
-      m_apDevices(nullptr),
-      m_cDevices(0U)
+    : m_bForceUpdate(true)
 {
 }
 
@@ -432,78 +160,32 @@ CWpdDeviceList::~CWpdDeviceList()
 
 HRESULT WINAPI CWpdDeviceList::Update()
 {
-    HRESULT hr;
-    DWORD count;
-
     if (!m_bForceUpdate)
     {
-        _ASSERTE(m_apDevices != nullptr);
         return S_FALSE;
     }
 
-#ifdef _DEBUG
-    if (WpdFakeWanted()) // feature 562: the simulated device alone - no real device is listed or opened
-    {
-        PWSTR fakeId = WpdFakeAllocPnpId();
-        UpdateList(&fakeId, fakeId != nullptr ? 1 : 0, nullptr);
-        m_bForceUpdate = false;
-        return S_OK;
-    }
-#endif
-
-    CComPtr<IPortableDeviceManager> devMgr;
-
-    hr = devMgr.CoCreateInstance(CLSID_PortableDeviceManager);
-    _ASSERTE(SUCCEEDED(hr));
+    std::vector<CWpdDeviceInfo> infos;
+    HRESULT hr = WpdReadDevices(infos);
     if (FAILED(hr))
     {
         return hr;
     }
 
-    hr = devMgr->GetDevices(nullptr, &count);
-    _ASSERTE(SUCCEEDED(hr));
-    if (FAILED(hr))
+    DeleteList(); // (a listing that shows one of them keeps it)
+    for (const CWpdDeviceInfo& info : infos)
     {
-        return hr;
+        m_devices.push_back(new CWpdDevice(info));
     }
-
-    PWSTR* devicePnpIds = new PWSTR[count + 1];
-    hr = devMgr->GetDevices(devicePnpIds, &count);
-    _ASSERTE(SUCCEEDED(hr));
-    if (SUCCEEDED(hr))
-    {
-        UpdateList(devicePnpIds, count, devMgr);
-        m_bForceUpdate = false;
-    }
-
-    delete[] devicePnpIds;
-
-    return hr;
-}
-
-void WINAPI CWpdDeviceList::UpdateList(PWSTR* pnpIds, unsigned count, IPortableDeviceManager* devMgr)
-{
-    DeleteList();
-
-    CWpdDevice** devices = new CWpdDevice*[count];
-
-    for (unsigned i = 0; i < count; i++)
-    {
-        devices[i] = new CWpdDevice(pnpIds[i]);
-        devices[i]->Update(devMgr);
-    }
-
-    m_apDevices = devices;
-    m_cDevices = count;
+    m_bForceUpdate = false;
+    return S_OK;
 }
 
 void WINAPI CWpdDeviceList::DeleteList()
 {
-    for (unsigned i = 0; i < m_cDevices; i++)
+    for (CWpdDevice* device : m_devices)
     {
-        m_apDevices[i]->Release();
+        device->Release();
     }
-
-    delete[] m_apDevices;
-    m_apDevices = nullptr;
+    m_devices.clear();
 }

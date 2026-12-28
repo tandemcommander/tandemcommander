@@ -54,6 +54,12 @@
     <ClCompile Include="..\wpdops.cpp">
       <Filter>cpp</Filter>
     </ClCompile>
+    <ClCompile Include="..\wpdsession.cpp">
+      <Filter>cpp</Filter>
+    </ClCompile>
+    <ClCompile Include="..\wpdview.cpp">
+      <Filter>cpp</Filter>
+    </ClCompile>
     <ClCompile Include="..\wpdfake.cpp">
       <Filter>cpp</Filter>
     </ClCompile>
@@ -135,6 +141,12 @@
       <Filter>h</Filter>
     </ClInclude>
     <ClInclude Include="..\wpdops.h">
+      <Filter>h</Filter>
+    </ClInclude>
+    <ClInclude Include="..\wpdsession.h">
+      <Filter>h</Filter>
+    </ClInclude>
+    <ClInclude Include="..\wpdview.h">
       <Filter>h</Filter>
     </ClInclude>
     <ClInclude Include="..\wpdfake.h">

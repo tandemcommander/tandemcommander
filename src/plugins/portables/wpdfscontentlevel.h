@@ -15,23 +15,20 @@
 
 #include "device.h"
 
+/// An object of a device as the panel shows it (feature 562: plain data, read by the device's lane).
 class CWpdBaseContentItem : public CWpdItem
 {
 private:
-    PCWSTR m_objectId;
-
     CWpdDevice* m_device;
+
+    CWpdObjectInfo m_info;
+
+    ULONG m_epoch;
 
     CFxString m_strName;
 
 protected:
-    DWORD m_attributes;
-
-    UINT m_flags;
-
-    static bool WINAPI IsFolder(const GUID& contentType);
-
-    CWpdBaseContentItem(WPDFS_LEVEL level, CWpdDevice* device, PCWSTR objectId, IPortableDeviceValues* values);
+    CWpdBaseContentItem(WPDFS_LEVEL level, CWpdDevice* device, const CWpdObjectInfo& info, ULONG epoch);
 
 public:
     virtual ~CWpdBaseContentItem();
@@ -41,9 +38,15 @@ public:
         return m_device;
     }
 
-    PCWSTR GetObjectId() const
+    const CWpdObjectInfo& GetInfo() const
     {
-        return m_objectId;
+        return m_info;
+    }
+
+    /// The connection the object id is valid in.
+    ULONG GetEpoch() const
+    {
+        return m_epoch;
     }
 
     /* CFxItem Overrides */
@@ -55,13 +58,8 @@ public:
 
 class CWpdStorageItem final : public CWpdBaseContentItem
 {
-private:
-    static const PROPERTYKEY* const s_requiredKeys[];
-
 public:
-    CWpdStorageItem(CWpdDevice* device, PCWSTR objectId, IPortableDeviceValues* values);
-
-    static IPortableDeviceKeyCollection* WINAPI GetRequiredKeys();
+    CWpdStorageItem(CWpdDevice* device, const CWpdObjectInfo& info, ULONG epoch);
 
     /* CFxItem Overrides */
 
@@ -71,22 +69,10 @@ public:
 class CWpdContentItem final : public CWpdBaseContentItem
 {
 private:
-    ULONGLONG m_size;
-
     FILETIME m_lastWrite;
 
-    enum FLAGS
-    {
-        FLAGS_HaveSize = 1,
-        FLAGS_HaveLastWrite = 2,
-    };
-
-    static const PROPERTYKEY* const s_requiredKeys[];
-
 public:
-    CWpdContentItem(CWpdDevice* device, PCWSTR objectId, IPortableDeviceValues* values, FILETIME now);
-
-    static IPortableDeviceKeyCollection* WINAPI GetRequiredKeys();
+    CWpdContentItem(CWpdDevice* device, const CWpdObjectInfo& info, ULONG epoch, FILETIME now);
 
     /* CFxItem Overrides */
 
@@ -95,16 +81,24 @@ public:
     virtual HRESULT WINAPI GetLastWriteTime(FILETIME& time) override;
 };
 
+/// Holds the whole listing of one folder: Initialize reads it (and waits for the device), nothing
+/// afterwards asks the device.
 class CWpdBaseContentEnumerator : public CWpdEnumerator
 {
 private:
     CWpdDevice* m_device;
 
-    ATL::CComPtr<IEnumPortableDeviceObjectIDs> m_enum;
+    /// While the panel shows the objects, their connection stays open.
+    std::unique_ptr<CWpdHold> m_hold;
+
+    ULONG m_epoch;
+
+    std::vector<CWpdObjectInfo> m_objects;
+
+    /// 0 = before the first one.
+    size_t m_next;
 
     CWpdBaseContentItem* m_current;
-
-    ATL::CComPtr<IPortableDeviceKeyCollection> m_keys;
 
     void WINAPI ReleaseCurrent(void)
     {
@@ -118,19 +112,17 @@ private:
 protected:
     CWpdBaseContentEnumerator(WPDFS_LEVEL level);
 
-    virtual bool WINAPI ShouldSkip(IPortableDeviceValues* values) = 0;
+    virtual bool WINAPI ShouldSkip(const CWpdObjectInfo& info) const = 0;
 
-    virtual CWpdBaseContentItem* WINAPI CreateItem(
-        CWpdDevice* device,
-        PCWSTR objectId,
-        IPortableDeviceValues* values) = 0;
-
-    virtual IPortableDeviceKeyCollection* WINAPI GetRequiredKeys() = 0;
+    virtual CWpdBaseContentItem* WINAPI CreateItem(CWpdDevice* device, const CWpdObjectInfo& info, ULONG epoch) = 0;
 
     virtual void WINAPI FinalRelease() override;
 
 public:
-    virtual HRESULT WINAPI Initialize(CWpdDevice* device, PCWSTR parentObjectId);
+    /// \param parent NULL = the device itself; else the item of the folder.
+    /// \param wantedChild Name of the only child asked for: the listing may end with it and then must
+    ///        not be shown. NULL = the whole folder.
+    HRESULT WINAPI Initialize(CWpdDevice* device, CWpdBaseContentItem* parent, PCTSTR wantedChild);
 
     /* CFxEnumerator Overrides */
 
@@ -144,14 +136,9 @@ public:
 class CWpdStorageEnumerator final : public CWpdBaseContentEnumerator
 {
 protected:
-    virtual bool WINAPI ShouldSkip(IPortableDeviceValues* values) override;
+    virtual bool WINAPI ShouldSkip(const CWpdObjectInfo& info) const override;
 
-    virtual CWpdBaseContentItem* WINAPI CreateItem(
-        CWpdDevice* device,
-        PCWSTR objectId,
-        IPortableDeviceValues* values) override;
-
-    virtual IPortableDeviceKeyCollection* WINAPI GetRequiredKeys() override;
+    virtual CWpdBaseContentItem* WINAPI CreateItem(CWpdDevice* device, const CWpdObjectInfo& info, ULONG epoch) override;
 
 public:
     CWpdStorageEnumerator();
@@ -171,14 +158,9 @@ private:
     FILETIME m_now;
 
 protected:
-    virtual bool WINAPI ShouldSkip(IPortableDeviceValues* values) override;
+    virtual bool WINAPI ShouldSkip(const CWpdObjectInfo& info) const override;
 
-    virtual CWpdBaseContentItem* WINAPI CreateItem(
-        CWpdDevice* device,
-        PCWSTR objectId,
-        IPortableDeviceValues* values) override;
-
-    virtual IPortableDeviceKeyCollection* WINAPI GetRequiredKeys() override;
+    virtual CWpdBaseContentItem* WINAPI CreateItem(CWpdDevice* device, const CWpdObjectInfo& info, ULONG epoch) override;
 
 public:
     CWpdContentEnumerator();

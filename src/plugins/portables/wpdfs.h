@@ -29,14 +29,30 @@ protected:
         _Out_ CFxItemEnumerator*& enumerator,
         CFxItem* parentItem,
         int level,
+        PCTSTR wantedChild,
         bool forceRefresh) override;
+
+    // feature 562: one wait window for all the folders on the way
+    virtual HRESULT WINAPI GetEnumeratorForPath(
+        _Out_ CFxItemEnumerator*& enumerator,
+        _Inout_ CFxPath& path,
+        _Out_ int& pathCutIndex,
+        _Out_ FILETIME& parentItemTime,
+        bool forceRefresh) override;
+
+    virtual void WINAPI GetErrorText(HRESULT hr, CFxString& text) const override;
+
+    virtual void WINAPI ExecuteItem(CFxItem& item) override; // feature 562: a file is opened
 
     // feature 433: "pd:<current path>" for messages (UTF-8)
     std::string WINAPI DisplayDir() const;
 
-    // feature 433: the device folder the panel shows; false (and a message) when it is not a
-    // folder on a storage
-    bool WINAPI ResolveCurrentFolder(HWND parent, CWpdDevice** device, std::wstring& folderId);
+    // feature 433: the names of the panel's path; false (and a message) when it is not a folder on
+    // a storage (the device is not asked)
+    bool WINAPI IsFolderForFiles(HWND parent, std::vector<std::string>& comps);
+
+    // feature 433: the device folder the panel shows; false after a message (none after Cancel)
+    bool WINAPI ResolveCurrentFolder(HWND parent, CWpdDevice** device, std::wstring& folderId, ULONG& epoch);
 
 public:
     CWpdFS(CFxPluginInterfaceForFS& owner);
@@ -46,7 +62,8 @@ public:
     {
         SUPPORTED_SERVICES = FS_SERVICE_COPYFROMFS | FS_SERVICE_MOVEFROMFS |
                              FS_SERVICE_COPYFROMDISKTOFS | FS_SERVICE_MOVEFROMDISKTOFS |
-                             FS_SERVICE_DELETE | FS_SERVICE_CREATEDIR | FS_SERVICE_QUICKRENAME
+                             FS_SERVICE_DELETE | FS_SERVICE_CREATEDIR | FS_SERVICE_QUICKRENAME |
+                             FS_SERVICE_VIEWFILE // feature 562
     };
 
     virtual BOOL WINAPI CopyOrMoveFromFS(BOOL copy, int mode, const char* fsName, HWND parent, int panel,
@@ -81,6 +98,9 @@ public:
 
     virtual BOOL WINAPI QuickRenameEx(const char* fsName, int mode, HWND parent, CFileData& file, BOOL isDir,
                                       char* newName, int newNameSize, BOOL& cancel) override;
+
+    virtual void WINAPI ViewFile(const char* fsName, HWND parent, CSalamanderForViewFileOnFSAbstract* salamander,
+                                 CFileData& file) override;
 
     static PCTSTR SUGGESTED_NAME;
 };

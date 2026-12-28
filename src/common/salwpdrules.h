@@ -16,6 +16,8 @@
 //   SalWpdParseTarget          - a typed "pd:" target path -> its folder names
 //   SalWpdAsideName            - the temporary name of a device file being replaced
 //   SalWpdAfterFailedListing   - feature 434: a path whose listing failed is shortened
+//   feature 562: SalWpdWaitStep - when a request of the device is left; SalWpdIdMayBeUsed - ids of another
+//   connection; SalWpdLocalName, SalWpdCacheKey - temporary copies; SalWpdMayHavePreview - thumbnails
 //
 //*****************************************************************************
 
@@ -149,4 +151,117 @@ inline CSalWpdAfterFailedListing SalWpdAfterFailedListing(BOOL haveRecord, BOOL 
     if (!haveRecord || !samePath)
         return swflChangeAsAsked;
     return canCut ? swflShorten : swflNoneAccessible;
+}
+
+// ---------------------------------------------------------------------------- feature 562
+
+// How the main thread waits for one request to the device that a worker makes. The user pressed Cancel (or
+// Esc) 'sincePress' ms ago:
+//   a request that only reads: 0.3 s to end by itself (a slow device: the connection stays good), then the
+//   driver is asked to cancel it, and 2 s after the press it is left to its thread;
+//   a request that changes the device: never cancelled (what the device made of it would not be known), left
+//   15 s after the press - only a driver that no longer answers takes so long.
+enum CSalWpdWaitStep
+{
+    swwsWait,
+    swwsAskDriver, // IPortableDevice::Cancel, once
+    swwsLeave,
+};
+
+inline CSalWpdWaitStep SalWpdWaitStep(BOOL pressed, DWORD sincePress, BOOL changesDevice, BOOL driverAsked)
+{
+    if (!pressed)
+        return swwsWait;
+    if (changesDevice)
+        return sincePress >= 15000 ? swwsLeave : swwsWait;
+    if (sincePress >= 2000)
+        return swwsLeave;
+    return sincePress >= 300 && !driverAsked ? swwsAskDriver : swwsWait;
+}
+
+// May the panel's item be asked for by its object id? An id is only good for the connection it was read
+// from: a phone connected again numbers its objects anew, so the same id can be another file.
+//   sameConnection - the connection is the one the panel was read from
+//   changes        - the request deletes, moves or renames: only the same connection will do
+//   sameFile       - what the id stands for now has the name, size and time the panel shows
+inline BOOL SalWpdIdMayBeUsed(BOOL sameConnection, BOOL changes, BOOL sameFile)
+{
+    return sameConnection || (!changes && sameFile);
+}
+
+// The local name of a temporary copy of a device file: a name Windows can hold, at most 'maxBytes' bytes of
+// UTF-8 without the terminating zero. The extension stays (the viewer and the associated program are chosen
+// by it) and no other one comes up: a character Windows does not allow, and a dot or space at the end, become
+// '_' ("a.exe." is not an .exe and must not turn into one). Only the copy is named so; the device's file
+// keeps its name.
+inline std::string SalWpdLocalName(const char* name, size_t maxBytes)
+{
+    std::string s = name != NULL ? name : "";
+    for (size_t i = 0; i < s.size(); i++)
+    {
+        unsigned char c = (unsigned char)s[i];
+        if (c < 32 || strchr("\\/:*?\"<>|", c) != NULL)
+            s[i] = '_';
+    }
+    if (!s.empty() && (s.back() == '.' || s.back() == ' '))
+        s.back() = '_';
+    if (s.empty())
+        s = "_";
+    // a reserved device name (CON, AUX, COM1, ... - also with an extension or spaces before it)
+    size_t stem = s.find('.');
+    if (stem == std::string::npos)
+        stem = s.size();
+    while (stem > 0 && s[stem - 1] == ' ')
+        stem--;
+    static const char* const reserved[] = {"CON", "PRN", "AUX", "NUL", "CONIN$", "CONOUT$"};
+    BOOL bad = FALSE;
+    for (int i = 0; i < (int)(sizeof(reserved) / sizeof(reserved[0])); i++)
+        bad |= stem == strlen(reserved[i]) && _strnicmp(s.c_str(), reserved[i], stem) == 0;
+    if (stem >= 4 && (_strnicmp(s.c_str(), "COM", 3) == 0 || _strnicmp(s.c_str(), "LPT", 3) == 0))
+    {
+        std::string no = s.substr(3, stem - 3); // 0-9 and the superscripts 1, 2, 3
+        bad |= no.size() == 1 && no[0] >= '0' && no[0] <= '9' || no == "\xC2\xB9" || no == "\xC2\xB2" || no == "\xC2\xB3";
+    }
+    if (bad)
+        s.insert(0, "_");
+    if (s.size() > maxBytes)
+    {
+        size_t dot = s.rfind('.');
+        std::string ext = dot != std::string::npos && dot > 0 && s.size() - dot <= 17 && s.size() - dot < maxBytes ? s.substr(dot) : std::string();
+        size_t keep = maxBytes - ext.size();
+        while (keep > 0 && ((unsigned char)s[keep] & 0xC0) == 0x80) // a whole character
+            keep--;
+        s.resize(keep);
+        s += ext;
+        if (ext.empty() && !s.empty() && (s.back() == '.' || s.back() == ' '))
+            s.back() = '_';
+    }
+    return s;
+}
+
+// The key of a temporary copy in the disk cache. An empty key = the copy may not be used again: without the
+// size and the time nobody can tell whether the file on the device is still the same.
+inline std::string SalWpdCacheKey(const std::string& path, const std::string& id, BOOL hasSize, ULONGLONG size, BOOL hasTime, FILETIME time)
+{
+    if (!hasSize || !hasTime)
+        return std::string();
+    char buf[64];
+    _snprintf_s(buf, _TRUNCATE, "|%I64u|%08lx%08lx", size, time.dwHighDateTime, time.dwLowDateTime);
+    return path + "|" + id + buf;
+}
+
+// Is it worth asking the device for a preview of the file? Pictures and videos by their extension (a phone
+// has none for others, and each question costs a request).
+inline BOOL SalWpdMayHavePreview(const char* name)
+{
+    static const char* const exts[] = {"jpg", "jpeg", "jpe", "jfif", "png", "gif", "bmp", "tif", "tiff", "webp", "heic", "heif", "hif", "avif", "jxl",
+                                       "dng", "arw", "cr2", "cr3", "crw", "nef", "nrw", "orf", "pef", "raf", "raw", "rw2", "srw", "x3f",
+                                       "mp4", "m4v", "mov", "3gp", "3g2", "avi", "mkv", "webm", "wmv", "mpg", "mpeg", "mts", "m2ts", "asf"};
+    const char* dot = name != NULL ? strrchr(name, '.') : NULL;
+    if (dot == NULL)
+        return FALSE;
+    for (int i = 0; i < (int)(sizeof(exts) / sizeof(exts[0])); i++)
+        if (_stricmp(dot + 1, exts[i]) == 0)
+            return TRUE;
+    return FALSE;
 }

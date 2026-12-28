@@ -16,6 +16,8 @@
 #include "wpdfs.h"
 #include "wpdfscontentlevel.h"
 #include "wpdhelpers.h"
+#include "wpdobjects.h"
+#include "../../common/salwpdrules.h"
 #include "wpddeviceicons.h"
 
 extern CWpdDeviceIcons g_oDeviceIcons;
@@ -28,38 +30,20 @@ using namespace ATL;
 CWpdBaseContentItem::CWpdBaseContentItem(
     WPDFS_LEVEL level,
     CWpdDevice* device,
-    PCWSTR objectId,
-    IPortableDeviceValues* values) : CWpdItem(level), // feature 433: a storage was "content" (the level was ignored)
-                                     m_device(device),
-                                     m_objectId(objectId),
-                                     m_flags(0U),
-                                     m_attributes(0U)
+    const CWpdObjectInfo& info,
+    ULONG epoch) : CWpdItem(level), // feature 433: a storage was "content" (the level was ignored)
+                   m_device(device),
+                   m_info(info),
+                   m_epoch(epoch),
+                   // an object without any name gets its id: an item must have a name, and nothing is left out silently
+                   m_strName(WpdTextU8(info.Name.empty() ? info.Id : info.Name))
 {
-    HRESULT hr;
-    GUID guid;
-
-    hr = WpdGetStringValue(values, WPD_OBJECT_ORIGINAL_FILE_NAME, m_strName);
-    if (FAILED(hr) || m_strName.IsEmpty())
-    {
-        hr = WpdGetStringValue(values, WPD_OBJECT_NAME, m_strName);
-        _ASSERTE(SUCCEEDED(hr));
-        if (FAILED(hr))
-        {
-            TRACE_E("Failed to get WPD object name");
-        }
-    }
-
-    hr = values->GetGuidValue(WPD_OBJECT_CONTENT_TYPE, &guid);
-    _ASSERTE(SUCCEEDED(hr));
-    if (SUCCEEDED(hr) && IsFolder(guid))
-    {
-        m_attributes |= FILE_ATTRIBUTE_DIRECTORY;
-    }
+    m_device->AddRef();
 }
 
 CWpdBaseContentItem::~CWpdBaseContentItem()
 {
-    ::CoTaskMemFree(const_cast<PWSTR>(m_objectId));
+    m_device->Release();
 }
 
 void WINAPI CWpdBaseContentItem::GetName(CFxString& name)
@@ -69,36 +53,16 @@ void WINAPI CWpdBaseContentItem::GetName(CFxString& name)
 
 DWORD WINAPI CWpdBaseContentItem::GetAttributes()
 {
-    return m_attributes;
-}
-
-bool WINAPI CWpdBaseContentItem::IsFolder(const GUID& contentType)
-{
-    return IsEqualGUID(contentType, WPD_CONTENT_TYPE_FOLDER) ||
-           IsEqualGUID(contentType, WPD_CONTENT_TYPE_FUNCTIONAL_OBJECT);
+    // (a storage's own hidden / system state has never been shown)
+    return IsStorage() ? m_info.Attributes & FILE_ATTRIBUTE_DIRECTORY : m_info.Attributes;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 // CWpdStorageItem
 
-const PROPERTYKEY* const CWpdStorageItem::s_requiredKeys[] =
-    {
-        &WPD_OBJECT_ORIGINAL_FILE_NAME,
-        &WPD_OBJECT_NAME,
-        &WPD_OBJECT_CONTENT_TYPE,
-        &WPD_FUNCTIONAL_OBJECT_CATEGORY,
-};
-
-CWpdStorageItem::CWpdStorageItem(
-    CWpdDevice* device,
-    PCWSTR objectId,
-    IPortableDeviceValues* values) : CWpdBaseContentItem(WPDFS_LEVEL_STORAGE, device, objectId, values)
+CWpdStorageItem::CWpdStorageItem(CWpdDevice* device, const CWpdObjectInfo& info, ULONG epoch)
+    : CWpdBaseContentItem(WPDFS_LEVEL_STORAGE, device, info, epoch)
 {
-}
-
-IPortableDeviceKeyCollection* WINAPI CWpdStorageItem::GetRequiredKeys()
-{
-    return WpdInitKeys(s_requiredKeys, _countof(s_requiredKeys));
 }
 
 int WINAPI CWpdStorageItem::GetSimpleIconIndex()
@@ -109,94 +73,31 @@ int WINAPI CWpdStorageItem::GetSimpleIconIndex()
 ////////////////////////////////////////////////////////////////////////////////
 // CWpdContentItem
 
-const PROPERTYKEY* const CWpdContentItem::s_requiredKeys[] =
-    {
-        &WPD_OBJECT_ORIGINAL_FILE_NAME,
-        &WPD_OBJECT_NAME,
-        &WPD_OBJECT_CONTENT_TYPE,
-        &WPD_OBJECT_SIZE,
-        &WPD_OBJECT_DATE_MODIFIED,
-        &WPD_OBJECT_DATE_CREATED,
-        &WPD_OBJECT_ISHIDDEN,
-        &WPD_OBJECT_ISSYSTEM,
-};
-
 CWpdContentItem::CWpdContentItem(
     CWpdDevice* device,
-    PCWSTR objectId,
-    IPortableDeviceValues* values,
-    FILETIME now) : CWpdBaseContentItem(WPDFS_LEVEL_CONTENT, device, objectId, values),
-                    m_size(0ULL),
-                    m_lastWrite(FILETIME_Nul)
+    const CWpdObjectInfo& info,
+    ULONG epoch,
+    FILETIME now) : CWpdBaseContentItem(WPDFS_LEVEL_CONTENT, device, info, epoch),
+                    // If we could not obtain object's date, use the current time instead.
+                    m_lastWrite(info.HasTime ? info.LastWrite : info.HasCreated ? info.Created
+                                                                               : now)
 {
-    HRESULT hr;
-    ULONGLONG ui8;
-    BOOL b;
-
-    hr = values->GetBoolValue(WPD_OBJECT_ISHIDDEN, &b);
-    if (SUCCEEDED(hr) && b)
-    {
-        m_attributes |= FILE_ATTRIBUTE_HIDDEN;
-    }
-
-    hr = values->GetBoolValue(WPD_OBJECT_ISSYSTEM, &b);
-    if (SUCCEEDED(hr) && b)
-    {
-        m_attributes |= FILE_ATTRIBUTE_SYSTEM;
-    }
-
-    hr = values->GetUnsignedLargeIntegerValue(WPD_OBJECT_SIZE, &ui8);
-    if (SUCCEEDED(hr))
-    {
-        m_flags |= FLAGS_HaveSize;
-        m_size = ui8;
-    }
-
-    hr = WpdGetDateTimeValue(values, WPD_OBJECT_DATE_MODIFIED, m_lastWrite);
-    if (FAILED(hr))
-    {
-        hr = WpdGetDateTimeValue(values, WPD_OBJECT_DATE_CREATED, m_lastWrite);
-        if (FAILED(hr))
-        {
-            // If we could not obtain object's date, use the
-            // current time instead.
-            m_lastWrite = now;
-        }
-    }
-
-    if (SUCCEEDED(hr))
-    {
-        m_flags |= FLAGS_HaveLastWrite;
-    }
 }
 
 HRESULT WINAPI CWpdContentItem::GetSize(ULONGLONG& size)
 {
-    size = m_size;
-
-    // Only consider FLAGS_HaveSize if CWpdContentEnumerator::GetValidData
-    // includes VALID_DATA_PL_SIZE. Otherwise this method is not supposed
-    // to fail.
-    ////return (m_flags & FLAGS_HaveSize) ? S_OK : FX_E_NO_DATA;
-
+    // Only consider HasSize if CWpdContentEnumerator::GetValidData includes
+    // VALID_DATA_PL_SIZE. Otherwise this method is not supposed to fail.
+    size = GetInfo().Size;
     return S_OK;
 }
 
 HRESULT WINAPI CWpdContentItem::GetLastWriteTime(FILETIME& time)
 {
+    // Only consider HasTime if CWpdContentEnumerator::GetValidData includes
+    // VALID_DATA_PL_DATE/TIME. Otherwise this method is not supposed to fail.
     time = m_lastWrite;
-
-    // Only consider FLAGS_HaveLastWrite if CWpdContentEnumerator::GetValidData
-    // includes VALID_DATA_PL_DATE/TIME. Otherwise this method is not supposed
-    // to fail.
-    ////return (m_flags & FLAGS_HaveLastWrite) ? S_OK : FX_E_NO_DATA;
-
     return S_OK;
-}
-
-IPortableDeviceKeyCollection* WINAPI CWpdContentItem::GetRequiredKeys()
-{
-    return WpdInitKeys(s_requiredKeys, _countof(s_requiredKeys));
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -205,6 +106,8 @@ IPortableDeviceKeyCollection* WINAPI CWpdContentItem::GetRequiredKeys()
 CWpdBaseContentEnumerator::CWpdBaseContentEnumerator(WPDFS_LEVEL level)
     : CWpdEnumerator(level),
       m_device(nullptr),
+      m_epoch(0),
+      m_next(0),
       m_current(nullptr)
 {
 }
@@ -215,82 +118,68 @@ void CWpdBaseContentEnumerator::FinalRelease()
 
     if (m_device != nullptr)
     {
-        m_device->Close();
         m_device->Release();
+        m_device = nullptr;
     }
-
-    m_keys.Release();
-    m_enum.Release();
 }
 
-HRESULT WINAPI CWpdBaseContentEnumerator::Initialize(CWpdDevice* device, PCWSTR parentObjectId)
+HRESULT WINAPI CWpdBaseContentEnumerator::Initialize(CWpdDevice* device, CWpdBaseContentItem* parent, PCTSTR wantedChild)
 {
     _ASSERTE(m_device == nullptr);
     _ASSERTE(device != nullptr);
-    _ASSERTE(parentObjectId != nullptr && parentObjectId[0] != L'\0');
 
-    HRESULT hr;
+    m_device = device;
+    device->AddRef();
 
-    hr = device->Open(GENERIC_READ);
-    if (SUCCEEDED(hr))
+    // the ids of the levels above were read a moment ago; read from another connection they mean nothing
+    CWpdObjects objects(device, parent != nullptr ? parent->GetEpoch() : 0);
+    if (FAILED(objects.OpenResult()))
     {
-        auto* content = device->GetContentNoAddRef();
-        hr = content->EnumObjects(0U, parentObjectId, nullptr, &m_enum);
-        _ASSERTE(SUCCEEDED(hr));
-        if (SUCCEEDED(hr))
-        {
-            m_keys.Attach(GetRequiredKeys());
-
-            m_device = device;
-            device->AddRef();
-        }
-
-        if (FAILED(hr))
-        {
-            device->Close();
-        }
+        return objects.OpenResult();
     }
 
+    std::function<bool(const CWpdObjectInfo&)> enough;
+    if (wantedChild != nullptr)
+    {
+        WCHAR* wide = SplU8ToWAlloc(wantedChild);
+        if (wide == nullptr)
+        {
+            return E_OUTOFMEMORY;
+        }
+        std::wstring name = wide;
+        free(wide);
+        bool storages = CWpdType::IsStorage();
+        enough = [name, storages](const CWpdObjectInfo& info)
+        {
+            return (!storages || info.IsStorage) &&
+                   SalWpdNameEqual((info.Name.empty() ? info.Id : info.Name).c_str(), name.c_str());
+        };
+    }
+
+    HRESULT hr = objects.List(parent != nullptr ? parent->GetInfo().Id : std::wstring(WPD_DEVICE_OBJECT_ID), m_objects, enough);
+    if (SUCCEEDED(hr))
+    {
+        m_epoch = objects.Epoch();
+        m_hold.reset(new CWpdHold(objects.Lane()));
+    }
     return hr;
 }
 
 HRESULT WINAPI CWpdBaseContentEnumerator::MoveNext()
 {
-    HRESULT hr;
-    ULONG fetched;
-    PWSTR objectId;
+    ReleaseCurrent();
 
-    do
+    while (m_next < m_objects.size())
     {
-        ReleaseCurrent();
-
-        hr = m_enum->Next(1UL, &objectId, &fetched);
-        _ASSERTE(fetched == 1UL || hr != S_OK);
-        if (hr == S_OK)
+        const CWpdObjectInfo& info = m_objects[m_next++];
+        if (!ShouldSkip(info))
         {
-            CComPtr<IPortableDeviceValues> values;
-            hr = m_device->GetPropertiesNoAddRef()->GetValues(objectId, m_keys, &values);
-            if (SUCCEEDED(hr))
-            {
-                if (!ShouldSkip(values))
-                {
-                    // Reset hr to S_OK, since IPortableDeviceProperties::GetValues
-                    // might have returned S_FALSE if one or more values could
-                    // not be retrieved (this is ok). But S_FALSE ends enumeration.
-                    hr = S_OK;
-
-                    // ObjectId ownership is transferred to the CWpdContentItem,
-                    // do not free.
-                    m_current = CreateItem(m_device, objectId, values);
-                    break;
-                }
-            }
-
-            ::CoTaskMemFree(objectId);
+            m_current = CreateItem(m_device, info, m_epoch);
+            return S_OK;
         }
-    } while (hr == S_OK);
+    }
 
-    return hr;
+    return S_FALSE;
 }
 
 CFxItem* WINAPI CWpdBaseContentEnumerator::GetCurrent() const
@@ -303,7 +192,7 @@ CFxItem* WINAPI CWpdBaseContentEnumerator::GetCurrent() const
 void WINAPI CWpdBaseContentEnumerator::Reset()
 {
     ReleaseCurrent();
-    m_enum->Reset();
+    m_next = 0;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -319,25 +208,14 @@ CWpdPluginDataInterface* WINAPI CWpdStorageEnumerator::CreatePluginData(CFxPlugi
     return new CWpdStoragePluginDataInterface(owner);
 }
 
-IPortableDeviceKeyCollection* WINAPI CWpdStorageEnumerator::GetRequiredKeys()
+bool WINAPI CWpdStorageEnumerator::ShouldSkip(const CWpdObjectInfo& info) const
 {
-    return CWpdStorageItem::GetRequiredKeys();
+    return !info.IsStorage;
 }
 
-bool WINAPI CWpdStorageEnumerator::ShouldSkip(IPortableDeviceValues* values)
+CWpdBaseContentItem* WINAPI CWpdStorageEnumerator::CreateItem(CWpdDevice* device, const CWpdObjectInfo& info, ULONG epoch)
 {
-    HRESULT hr;
-    GUID guid;
-
-    hr = values->GetGuidValue(WPD_FUNCTIONAL_OBJECT_CATEGORY, &guid);
-    bool isStorage = SUCCEEDED(hr) && IsEqualGUID(guid, WPD_FUNCTIONAL_CATEGORY_STORAGE);
-
-    return !isStorage;
-}
-
-CWpdBaseContentItem* WINAPI CWpdStorageEnumerator::CreateItem(CWpdDevice* device, PCWSTR objectId, IPortableDeviceValues* values)
-{
-    return new CWpdStorageItem(device, objectId, values);
+    return new CWpdStorageItem(device, info, epoch);
 }
 
 DWORD WINAPI CWpdStorageEnumerator::GetValidData() const
@@ -360,19 +238,14 @@ CWpdPluginDataInterface* WINAPI CWpdContentEnumerator::CreatePluginData(CFxPlugi
     return new CWpdContentPluginDataInterface(owner);
 }
 
-IPortableDeviceKeyCollection* WINAPI CWpdContentEnumerator::GetRequiredKeys()
-{
-    return CWpdContentItem::GetRequiredKeys();
-}
-
-bool WINAPI CWpdContentEnumerator::ShouldSkip(IPortableDeviceValues* values)
+bool WINAPI CWpdContentEnumerator::ShouldSkip(const CWpdObjectInfo& info) const
 {
     return false;
 }
 
-CWpdBaseContentItem* WINAPI CWpdContentEnumerator::CreateItem(CWpdDevice* device, PCWSTR objectId, IPortableDeviceValues* values)
+CWpdBaseContentItem* WINAPI CWpdContentEnumerator::CreateItem(CWpdDevice* device, const CWpdObjectInfo& info, ULONG epoch)
 {
-    return new CWpdContentItem(device, objectId, values, m_now);
+    return new CWpdContentItem(device, info, epoch, m_now);
 }
 
 DWORD WINAPI CWpdContentEnumerator::GetValidData() const

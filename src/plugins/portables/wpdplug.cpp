@@ -14,6 +14,7 @@
 #include "precomp.h"
 #include "wpdplug.h"
 #include "wpdplugfs.h"
+#include "wpdview.h"
 #include "globals.h"
 #include "notifier.h"
 #include "wpddeviceicons.h"
@@ -52,6 +53,11 @@ BOOL WINAPI CWpdPluginInterface::Release(HWND parent, BOOL force)
 
     if (res)
     {
+        // feature 562: no more work for the threads that talk to the devices; one that waits for its
+        // driver keeps this module loaded and touches nothing of the program
+        WpdStopLanes();
+        WpdReleaseCopies(CWpdFS::GetAssignedName());
+
         delete g_pNotifier;
         g_pNotifier = nullptr;
 

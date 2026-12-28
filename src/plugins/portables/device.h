@@ -9,20 +9,21 @@
 	
 	device.h
 	Represents WPD device.
+	Feature 562: what the program knows about a device (plain data); the device
+	itself is asked only in its lane (wpdsession.h).
 */
 
 #pragma once
 
 #include "fx.h"
+#include "wpdsession.h"
 
 class CWpdDevice : public CFxRefCounted
 {
 private:
-    static bool s_bFTMFailed;
-
     static ATL::CCriticalSection s_iconReaderLock;
 
-    PCWSTR m_pwzPnpId;
+    std::wstring m_pnpId;
 
     CFxString m_strName;
     CFxString m_strFriendlyName;
@@ -34,47 +35,21 @@ private:
 
     ATL::CComPtr<IPicture> m_icons[3];
 
-    enum FLAGS
-    {
-        FLAGS_OpenFailed = 1,
-    };
-
-    UINT m_uFlags;
-
     volatile LONG m_bHasIconResource;
 
     bool m_bIsHidden;
 
-    unsigned m_cOpen;
-
-    IPortableDevice* m_pDevice;
-
-    IPortableDeviceContent* m_pContent;
-
-    IPortableDeviceProperties* m_pProperties;
-
 private:
-    HRESULT WINAPI Open(_Out_ IPortableDevice** device, _In_opt_ DWORD access = GENERIC_READ | GENERIC_WRITE);
-
     HRESULT WINAPI LoadIconResourceLocked();
 
-protected:
-    virtual void WINAPI FinalRelease() override;
-
-    friend class CWpdDeviceList;
-
-    void WINAPI Update(IPortableDeviceManager* devMgr);
-
 public:
-    /// \param pnpId PnP identifier of the device. The string is allocated
-    ///        on the COM heap and must be released when no longer needed.
-    CWpdDevice(PCWSTR pnpId);
+    explicit CWpdDevice(const CWpdDeviceInfo& info);
 
     virtual ~CWpdDevice();
 
     PCWSTR WINAPI GetPnpId() const
     {
-        return m_pwzPnpId;
+        return m_pnpId.c_str();
     }
 
     void WINAPI GetName(CFxString& name) const
@@ -113,6 +88,7 @@ public:
         return (m_icons[0] != nullptr) ? S_OK : S_FALSE;
     }
 
+    /// Called in the thread that reads icons.
     HRESULT WINAPI LoadIconResource();
 
     HICON WINAPI GetIcon(int size);
@@ -121,28 +97,15 @@ public:
     {
         return m_bIsHidden;
     }
-
-    HRESULT WINAPI Open(_In_opt_ DWORD access = GENERIC_READ | GENERIC_WRITE);
-
-    void WINAPI Close();
-
-    IPortableDevice* WINAPI GetDeviceNoAddRef();
-
-    IPortableDeviceContent* WINAPI GetContentNoAddRef();
-
-    IPortableDeviceProperties* WINAPI GetPropertiesNoAddRef();
 };
 
+/// Used in the main thread only.
 class CWpdDeviceList
 {
 private:
     bool m_bForceUpdate;
 
-    CWpdDevice** m_apDevices;
-
-    unsigned m_cDevices;
-
-    void WINAPI UpdateList(PWSTR* pnpIds, unsigned count, IPortableDeviceManager* devMgr);
+    std::vector<CWpdDevice*> m_devices;
 
     void WINAPI DeleteList();
 
@@ -151,6 +114,7 @@ public:
 
     ~CWpdDeviceList();
 
+    /// Reads the devices when asked to (SetForceUpdate); waits for them with the wait window.
     HRESULT WINAPI Update();
 
     void WINAPI SetForceUpdate()
@@ -160,18 +124,13 @@ public:
 
     unsigned WINAPI GetCount() const
     {
-        // Update must be called first.
-        _ASSERTE(m_apDevices != nullptr);
-        return m_cDevices;
+        return static_cast<unsigned>(m_devices.size());
     }
 
     CWpdDevice* WINAPI GetDeviceNoAddRef(unsigned index)
     {
-        // Update must be called first.
-        _ASSERTE(m_apDevices != nullptr);
-        _ASSERTE(index < m_cDevices);
-        auto device = m_apDevices[index];
-        return device;
+        _ASSERTE(index < m_devices.size());
+        return m_devices[index];
     }
 
     CWpdDevice* WINAPI GetDevice(unsigned index)

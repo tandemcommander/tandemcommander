@@ -15,6 +15,7 @@
 
 #include "globals.h"
 #include "fx.h"
+#include "../../common/salnameorder.h" // feature 562: names are compared as Windows compares them
 
 extern "C" CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(_In_::CSalamanderPluginEntryAbstract* salamander);
 
@@ -108,54 +109,23 @@ namespace Fx
             return m_path->Mid(m_tokenStart, m_tokenLength);
         }
 
-        bool WINAPI ComponentEquals(const CFxPath::XCHAR* component) const
-        {
-            _ASSERTE(m_path != nullptr);
-            _ASSERTE(m_tokenStart >= 0);
-            _ASSERTE(m_tokenLength > 0);
-
-            if (m_path->EqualsLen(component, m_path->GetString() + m_tokenStart, m_tokenLength))
-            {
-                return component[m_tokenLength] == TEXT('\0');
-            }
-
-            return false;
-        }
-
+        /// Feature 562: the same name as Windows sees it (feature 092). A code-page comparison of the
+        /// UTF-8 bytes took "\xC3\x8A" and "\xC3\x9A" (two accented letters) for one.
         bool WINAPI ComponentEquals(const CFxString& component) const
         {
-            _ASSERTE(m_path != nullptr);
-            _ASSERTE(m_tokenStart >= 0);
-            _ASSERTE(m_tokenLength > 0);
-
-            if (component.GetLength() == m_tokenLength)
-            {
-                return m_path->EqualsLen(component, m_path->GetString() + m_tokenStart, m_tokenLength);
-            }
-
-            return false;
+            CFxString own = GetComponent();
+            return !!SalNameOrderEqualCI(component.GetString(), component.GetLength(), own.GetString(), own.GetLength());
         }
 
-        void WINAPI ReplaceComponent(const CFxPath::XCHAR* component, int len)
-        {
-            _ASSERTE(component != nullptr);
-
-            if (len < 0)
-            {
-                len = CFxPath::StrTraits::SafeStringLen(component);
-            }
-
-            _ASSERTE(len > 0);
-            _ASSERTE(len == m_tokenLength);
-            _ASSERTE(m_path != nullptr);
-            _ASSERTE(m_tokenStart >= 0);
-            memcpy(m_path->GetBuffer() + m_tokenStart, component, len * sizeof(CFxPath::XCHAR));
-            m_path->ReleaseBufferSetLength(m_path->GetLength());
-        }
-
+        /// The name in the form the file system has it; its length in bytes may differ.
         void WINAPI ReplaceComponent(const CFxString& component)
         {
-            ReplaceComponent(component.GetString(), component.GetLength());
+            _ASSERTE(!component.IsEmpty());
+            _ASSERTE(m_path != nullptr);
+            _ASSERTE(m_tokenStart >= 0);
+            CFxString path = m_path->Left(m_tokenStart) + component + m_path->Mid(m_tokenStart + m_tokenLength);
+            m_path->SetString(path);
+            m_tokenLength = component.GetLength();
         }
 
         int WINAPI GetTokenEnd() const
@@ -367,7 +337,7 @@ namespace Fx
             }
             else
             {
-                res = StrTraits::StringCompareIgnore(path1, path2);
+                return !!SalNameOrderEqualCI(path1, (int)_tcslen(path1), path2, (int)_tcslen(path2)); // feature 562
             }
 
             return res == 0;
@@ -385,7 +355,7 @@ namespace Fx
             }
             else
             {
-                res = StrCmpNI(path1, path2, len);
+                return !!SalNameOrderEqualCI(path1, (int)strnlen(path1, len), path2, (int)strnlen(path2, len)); // feature 562
             }
 
             return res == 0;
@@ -598,6 +568,9 @@ namespace Fx
         void WINAPI ShowChangePathError(PCTSTR path, HRESULT hr);
         void WINAPI ShowChangePathError(PCTSTR path, PCTSTR error);
 
+        /// Feature 562: the text of an error of this file system (UTF-8 or of the language module).
+        virtual void WINAPI GetErrorText(HRESULT hr, CFxString& text) const;
+
         void WINAPI SetCurrentPath(CFxPath* path);
         void WINAPI SetCurrentPathEnumerator(CFxItemEnumerator* enumerator);
 
@@ -629,17 +602,25 @@ namespace Fx
         /// Returns enumerator for the current path.
         virtual HRESULT WINAPI GetEnumeratorForCurrentPath(_Out_ CFxItemEnumerator*& enumerator, bool forceRefresh);
 
+        /// \param wantedChild Feature 562: the only child the caller needs (a folder on the way to
+        ///        another one); the enumerator may end with it. NULL = the whole folder.
         virtual HRESULT WINAPI GetChildEnumerator(
             _Out_ CFxItemEnumerator*& enumerator,
             CFxItem* parentItem,
             int level,
+            PCTSTR wantedChild,
             bool forceRefresh) = 0;
 
+        /// \param enumerator The whole folder 'path' names, or NULL when the method fails.
+        /// \param pathCutIndex When the method fails: the end of the part of the path that is wrong
+        ///        (not found, a file, a folder that cannot be listed); 0 = the top level itself.
+        /// \param parentItemTime The time of the folder (for the up-dir item), or zero.
         /// \remarks The method may update the path - e.g. letter casing.
         virtual HRESULT WINAPI GetEnumeratorForPath(
             _Out_ CFxItemEnumerator*& enumerator,
             _Inout_ CFxPath& path,
             _Out_ int& pathCutIndex,
+            _Out_ FILETIME& parentItemTime,
             bool forceRefresh);
 
         virtual IFxItemConverter* WINAPI GetConverter() const;

@@ -5,360 +5,249 @@
 	Windows Portable Devices Plugin
 
 	wpdobjects.cpp
-	Feature 433: WPD primitives (see wpdobjects.h). The calls follow Microsoft's
-	WpdApiSample (ContentTransfer.cpp, ContentEnumeration.cpp).
+	Feature 433: WPD primitives (see wpdobjects.h); since feature 562 they run in
+	the lane of the device (wpdsession.cpp).
 */
 
 #include "precomp.h"
 #include "wpdobjects.h"
-#include "wpdhelpers.h"
+#include "wpdops.h" // WpdText
+#include "lang/lang.rh"
 #include "../../common/salwpdrules.h"
 #include <splunicode.h>
 
-using namespace ATL;
-
-static HRESULT WpdGetWideString(IPortableDeviceValues* values, REFPROPERTYKEY key, std::wstring& s)
-{
-    PWSTR pwz = nullptr;
-    HRESULT hr = values->GetStringValue(key, &pwz);
-    if (SUCCEEDED(hr))
-    {
-        s = pwz != nullptr ? pwz : L"";
-        ::CoTaskMemFree(pwz);
-    }
-    return hr;
-}
-
-CWpdObjects::CWpdObjects(CWpdDevice* device)
-    : m_device(device)
+CWpdObjects::CWpdObjects(CWpdDevice* device, ULONG epoch)
+    : m_device(device), m_lane(WpdGetLane(device->GetPnpId(), wlMain)), m_openHr(S_OK), m_epoch(0)
 {
     m_device->AddRef();
-    m_openHr = m_device->Open();
+    m_hold.reset(new CWpdHold(m_lane));
+    auto opened = std::make_shared<ULONG>(0);
+    m_openHr = WpdRunJob(m_lane, std::make_shared<CWpdJob>([opened](CWpdLink& link)
+                                                           {
+                                                               HRESULT hr = link.Open();
+                                                               *opened = link.Epoch();
+                                                               return hr;
+                                                           }),
+                         false);
     if (SUCCEEDED(m_openHr))
     {
-        HRESULT hr = m_keys.CoCreateInstance(CLSID_PortableDeviceKeyCollection);
-        if (SUCCEEDED(hr))
-        {
-            m_keys->Add(WPD_OBJECT_ORIGINAL_FILE_NAME);
-            m_keys->Add(WPD_OBJECT_NAME);
-            m_keys->Add(WPD_OBJECT_CONTENT_TYPE);
-            m_keys->Add(WPD_OBJECT_SIZE);
-            m_keys->Add(WPD_OBJECT_ISHIDDEN);
-            m_keys->Add(WPD_OBJECT_ISSYSTEM);
-            m_keys->Add(WPD_OBJECT_DATE_MODIFIED);
-            m_keys->Add(WPD_FUNCTIONAL_OBJECT_CATEGORY);
-        }
-        else
-        {
-            m_device->Close();
-            m_openHr = hr;
-        }
+        m_epoch = *opened;
+        if (epoch != 0 && epoch != m_epoch)
+            m_openHr = WPD_E_RECONNECTED;
     }
+}
+
+CWpdObjects::~CWpdObjects()
+{
+    CloseStream();
+    m_hold.reset();
+    m_device->Release();
+}
+
+// Everything 'work' touches is its own or shared with the job: it may go on after this returned.
+HRESULT CWpdObjects::Call(std::function<HRESULT(CWpdLink&)> work, bool changes)
+{
+    if (FAILED(m_openHr))
+        return m_openHr;
+    if (m_left)
+        return WPD_E_NOANSWER;
+    ULONG epoch = m_epoch;
+    HRESULT hr = WpdRunJob(m_lane, std::make_shared<CWpdJob>([epoch, work](CWpdLink& link)
+                                                             { return link.Epoch() == epoch ? work(link) : WPD_E_RECONNECTED; }),
+                           changes || m_finishing);
+    if (!WpdLaneUsable(m_lane))
+        m_left = true;
+    return hr;
 }
 
 bool CWpdObjects::IsMassStorage()
 {
     if (m_massStorage < 0)
     {
-        m_massStorage = 1;
-        CComPtr<IPortableDeviceKeyCollection> keys;
-        CComPtr<IPortableDeviceValues> values;
-        std::wstring protocol;
-        if (SUCCEEDED(m_openHr) && SUCCEEDED(keys.CoCreateInstance(CLSID_PortableDeviceKeyCollection)) &&
-            SUCCEEDED(keys->Add(WPD_DEVICE_PROTOCOL)) &&
-            SUCCEEDED(m_device->GetPropertiesNoAddRef()->GetValues(WPD_DEVICE_OBJECT_ID, keys, &values)) &&
-            SUCCEEDED(WpdGetWideString(values, WPD_DEVICE_PROTOCOL, protocol)))
-        {
-            m_massStorage = _wcsnicmp(protocol.c_str(), L"MSC", 3) == 0 ? 1 : 0;
-        }
+        auto protocol = std::make_shared<std::wstring>();
+        HRESULT hr = Call([protocol](CWpdLink& link)
+                          { return link.DeviceProtocol(*protocol); },
+                          false);
+        m_massStorage = FAILED(hr) || _wcsnicmp(protocol->c_str(), L"MSC", 3) == 0 ? 1 : 0;
     }
     return m_massStorage == 1;
 }
 
-CWpdObjects::~CWpdObjects()
-{
-    m_resources.Release();
-    m_keys.Release();
-    if (SUCCEEDED(m_openHr))
-        m_device->Close();
-    m_device->Release();
-}
-
-HRESULT CWpdObjects::InfoFromValues(const WCHAR* id, IPortableDeviceValues* values, CWpdObjectInfo& info)
-{
-    info = CWpdObjectInfo();
-    info.Id = id;
-    if (FAILED(WpdGetWideString(values, WPD_OBJECT_ORIGINAL_FILE_NAME, info.Name)) || info.Name.empty())
-    {
-        info.Name.clear();
-        WpdGetWideString(values, WPD_OBJECT_NAME, info.Name);
-    }
-    GUID type;
-    if (SUCCEEDED(values->GetGuidValue(WPD_OBJECT_CONTENT_TYPE, &type)) &&
-        (IsEqualGUID(type, WPD_CONTENT_TYPE_FOLDER) || IsEqualGUID(type, WPD_CONTENT_TYPE_FUNCTIONAL_OBJECT)))
-    {
-        info.IsFolder = true;
-        info.Attributes |= FILE_ATTRIBUTE_DIRECTORY;
-    }
-    if (info.IsFolder && SUCCEEDED(values->GetGuidValue(WPD_FUNCTIONAL_OBJECT_CATEGORY, &type)) &&
-        IsEqualGUID(type, WPD_FUNCTIONAL_CATEGORY_STORAGE))
-    {
-        info.IsStorage = true;
-    }
-    ULONGLONG size;
-    if (SUCCEEDED(values->GetUnsignedLargeIntegerValue(WPD_OBJECT_SIZE, &size)))
-    {
-        info.HasSize = true;
-        info.Size = size;
-    }
-    FILETIME ft;
-    if (SUCCEEDED(WpdGetDateTimeValue(values, WPD_OBJECT_DATE_MODIFIED, ft)))
-    {
-        info.HasTime = true;
-        info.LastWrite = ft;
-    }
-    BOOL b;
-    if (SUCCEEDED(values->GetBoolValue(WPD_OBJECT_ISHIDDEN, &b)) && b)
-        info.Attributes |= FILE_ATTRIBUTE_HIDDEN;
-    if (SUCCEEDED(values->GetBoolValue(WPD_OBJECT_ISSYSTEM, &b)) && b)
-        info.Attributes |= FILE_ATTRIBUTE_SYSTEM;
-    return S_OK;
-}
-
 HRESULT CWpdObjects::GetInfo(const std::wstring& id, CWpdObjectInfo& info)
 {
-    if (FAILED(m_openHr))
-        return m_openHr;
-    CComPtr<IPortableDeviceValues> values;
-    HRESULT hr = m_device->GetPropertiesNoAddRef()->GetValues(id.c_str(), m_keys, &values);
-    if (FAILED(hr))
-        return hr;
-    return InfoFromValues(id.c_str(), values, info);
+    auto result = std::make_shared<CWpdObjectInfo>();
+    HRESULT hr = Call([id, result](CWpdLink& link)
+                      { return link.GetInfo(id, *result); },
+                      false);
+    if (SUCCEEDED(hr))
+        info = *result;
+    return hr;
 }
 
-HRESULT CWpdObjects::List(const std::wstring& parentId, std::vector<CWpdObjectInfo>& out)
+HRESULT CWpdObjects::List(const std::wstring& parentId, std::vector<CWpdObjectInfo>& out,
+                          const std::function<bool(const CWpdObjectInfo&)>& enough)
 {
     out.clear();
-    if (FAILED(m_openHr))
-        return m_openHr;
-    CComPtr<IEnumPortableDeviceObjectIDs> en;
-    HRESULT hr = m_device->GetContentNoAddRef()->EnumObjects(0, parentId.c_str(), nullptr, &en);
-    if (FAILED(hr))
-        return hr;
-    for (;;)
-    {
-        PWSTR ids[32];
-        ULONG fetched = 0;
-        hr = en->Next(_countof(ids), ids, &fetched);
-        if (FAILED(hr))
-            break;
-        HRESULT itemHr = S_OK;
-        for (ULONG i = 0; i < fetched; i++)
-        {
-            if (SUCCEEDED(itemHr))
-            {
-                CWpdObjectInfo info;
-                itemHr = GetInfo(ids[i], info);
-                if (SUCCEEDED(itemHr))
-                    out.push_back(info);
-            }
-            ::CoTaskMemFree(ids[i]);
-        }
-        if (FAILED(itemHr))
-        {
-            hr = itemHr; // a child that cannot be read: the listing is not whole
-            break;
-        }
-        if (hr == S_FALSE || fetched == 0)
-        {
-            hr = S_OK;
-            break;
-        }
-    }
-    if (FAILED(hr))
-        out.clear();
+    auto result = std::make_shared<std::vector<CWpdObjectInfo>>();
+    HRESULT hr = Call([parentId, result, enough](CWpdLink& link)
+                      { return link.List(parentId, *result, enough); },
+                      false);
+    if (SUCCEEDED(hr))
+        out.swap(*result);
     return hr;
 }
 
 HRESULT CWpdObjects::Find(const std::wstring& parentId, const std::wstring& name, CWpdObjectInfo& found)
 {
+    auto isIt = [name](const CWpdObjectInfo& c)
+    { return SalWpdNameEqual(c.Name.c_str(), name.c_str()) != FALSE; };
     std::vector<CWpdObjectInfo> children;
-    HRESULT hr = List(parentId, children);
+    HRESULT hr = List(parentId, children, isIt);
     if (FAILED(hr))
         return hr;
-    for (const CWpdObjectInfo& c : children)
-    {
-        if (SalWpdNameEqual(c.Name.c_str(), name.c_str()))
-        {
-            found = c;
-            return S_OK;
-        }
-    }
-    return S_FALSE;
+    if (children.empty() || !isIt(children.back())) // the listing ended with the child, or it is whole
+        return S_FALSE;
+    found = children.back();
+    return S_OK;
 }
 
 HRESULT CWpdObjects::CreateFolder(const std::wstring& parentId, const std::wstring& name, std::wstring& newId)
 {
     newId.clear();
-    if (FAILED(m_openHr))
-        return m_openHr;
-    CComPtr<IPortableDeviceValues> values;
-    HRESULT hr = values.CoCreateInstance(CLSID_PortableDeviceValues);
+    auto id = std::make_shared<std::wstring>();
+    HRESULT hr = Call([parentId, name, id](CWpdLink& link)
+                      { return link.CreateFolder(parentId, name, *id); },
+                      true);
     if (SUCCEEDED(hr))
-        hr = values->SetStringValue(WPD_OBJECT_PARENT_ID, parentId.c_str());
-    if (SUCCEEDED(hr))
-        hr = values->SetStringValue(WPD_OBJECT_NAME, name.c_str());
-    if (SUCCEEDED(hr))
-        hr = values->SetStringValue(WPD_OBJECT_ORIGINAL_FILE_NAME, name.c_str());
-    if (SUCCEEDED(hr))
-        hr = values->SetGuidValue(WPD_OBJECT_CONTENT_TYPE, WPD_CONTENT_TYPE_FOLDER);
-    if (SUCCEEDED(hr))
-        hr = values->SetGuidValue(WPD_OBJECT_FORMAT, WPD_OBJECT_FORMAT_PROPERTIES_ONLY);
-    if (FAILED(hr))
-        return hr;
-    PWSTR id = nullptr;
-    hr = m_device->GetContentNoAddRef()->CreateObjectWithPropertiesOnly(values, &id);
-    if (SUCCEEDED(hr))
-    {
-        if (id != nullptr)
-            newId = id;
-        else
-            hr = E_UNEXPECTED;
-    }
-    ::CoTaskMemFree(id);
-    return hr;
-}
-
-HRESULT CWpdObjects::OpenRead(const std::wstring& id, IStream** stream, DWORD* optimalChunk)
-{
-    *stream = nullptr;
-    if (FAILED(m_openHr))
-        return m_openHr;
-    HRESULT hr = S_OK;
-    if (m_resources == nullptr)
-        hr = m_device->GetContentNoAddRef()->Transfer(&m_resources);
-    if (FAILED(hr))
-        return hr;
-    DWORD optimal = 0;
-    hr = m_resources->GetStream(id.c_str(), WPD_RESOURCE_DEFAULT, STGM_READ, &optimal, stream);
-    if (optimalChunk != nullptr)
-        *optimalChunk = optimal;
-    return hr;
-}
-
-HRESULT CWpdObjects::CreateObjectFile(const std::wstring& parentId, const std::wstring& name, ULONGLONG size,
-                                      IStream** stream, DWORD* optimalChunk)
-{
-    *stream = nullptr;
-    if (FAILED(m_openHr))
-        return m_openHr;
-    // name and exact size only (research R2): the device decides how to catalogue the file; a
-    // wrong media type is refused by some devices
-    CComPtr<IPortableDeviceValues> values;
-    HRESULT hr = values.CoCreateInstance(CLSID_PortableDeviceValues);
-    if (SUCCEEDED(hr))
-        hr = values->SetStringValue(WPD_OBJECT_PARENT_ID, parentId.c_str());
-    if (SUCCEEDED(hr))
-        hr = values->SetUnsignedLargeIntegerValue(WPD_OBJECT_SIZE, size);
-    if (SUCCEEDED(hr))
-        hr = values->SetStringValue(WPD_OBJECT_ORIGINAL_FILE_NAME, name.c_str());
-    if (SUCCEEDED(hr))
-        hr = values->SetStringValue(WPD_OBJECT_NAME, name.c_str());
-    if (FAILED(hr))
-        return hr;
-    DWORD optimal = 0;
-    hr = m_device->GetContentNoAddRef()->CreateObjectWithPropertiesAndData(values, stream, &optimal, nullptr);
-    if (optimalChunk != nullptr)
-        *optimalChunk = optimal;
-    return hr;
-}
-
-HRESULT CWpdObjects::Commit(IStream* stream, std::wstring& newId)
-{
-    newId.clear();
-    CComPtr<IPortableDeviceDataStream> data;
-    HRESULT hr = stream->QueryInterface(IID_PPV_ARGS(&data));
-    if (FAILED(hr))
-        return hr;
-    hr = data->Commit(STGC_DEFAULT);
-    if (FAILED(hr))
-        return hr;
-    PWSTR id = nullptr;
-    hr = data->GetObjectID(&id);
-    if (SUCCEEDED(hr))
-    {
-        if (id != nullptr && id[0] != 0)
-            newId = id;
-        else
-            hr = E_UNEXPECTED; // committed, but which object it is cannot be told
-    }
-    ::CoTaskMemFree(id);
+        newId = *id;
     return hr;
 }
 
 HRESULT CWpdObjects::DeleteOne(const std::wstring& id)
 {
-    if (FAILED(m_openHr))
-        return m_openHr;
-    CComPtr<IPortableDevicePropVariantCollection> objects;
-    HRESULT hr = objects.CoCreateInstance(CLSID_PortableDevicePropVariantCollection);
-    if (FAILED(hr))
-        return hr;
-    PROPVARIANT pv;
-    PropVariantInit(&pv);
-    pv.vt = VT_LPWSTR;
-    size_t bytes = (id.size() + 1) * sizeof(WCHAR);
-    pv.pwszVal = (LPWSTR)::CoTaskMemAlloc(bytes);
-    if (pv.pwszVal == nullptr)
-        return E_OUTOFMEMORY;
-    memcpy(pv.pwszVal, id.c_str(), bytes);
-    hr = objects->Add(&pv);
-    PropVariantClear(&pv);
-    if (FAILED(hr))
-        return hr;
-    CComPtr<IPortableDevicePropVariantCollection> results;
-    hr = m_device->GetContentNoAddRef()->Delete(PORTABLE_DEVICE_DELETE_NO_RECURSION, objects, &results);
-    if (hr == S_FALSE) // the object's own result says why
-    {
-        hr = E_FAIL;
-        DWORD count = 0;
-        if (results != nullptr && SUCCEEDED(results->GetCount(&count)) && count > 0)
-        {
-            PROPVARIANT r;
-            PropVariantInit(&r);
-            if (SUCCEEDED(results->GetAt(0, &r)) && r.vt == VT_ERROR)
-                hr = FAILED(r.scode) ? r.scode : S_OK;
-            PropVariantClear(&r);
-        }
-    }
-    return hr;
+    return Call([id](CWpdLink& link)
+                { return link.DeleteOne(id); },
+                true);
 }
 
 HRESULT CWpdObjects::Rename(const std::wstring& id, const std::wstring& newName)
 {
-    if (FAILED(m_openHr))
-        return m_openHr;
-    CComPtr<IPortableDeviceValues> values;
-    HRESULT hr = values.CoCreateInstance(CLSID_PortableDeviceValues);
+    return Call([id, newName](CWpdLink& link)
+                { return link.Rename(id, newName); },
+                true);
+}
+
+// ---- data
+
+struct CWpdStreamInfo
+{
+    ULONG Stream = 0;
+    DWORD Optimal = 0;
+};
+
+static std::shared_ptr<std::vector<BYTE>> NewBuffer(DWORD optimal)
+{
+    DWORD size = optimal;
+    if (size < 64 * 1024)
+        size = 64 * 1024;
+    if (size > 1024 * 1024)
+        size = 1024 * 1024;
+    return std::make_shared<std::vector<BYTE>>(size);
+}
+
+HRESULT CWpdObjects::OpenRead(const std::wstring& id)
+{
+    CloseStream();
+    auto info = std::make_shared<CWpdStreamInfo>();
+    HRESULT hr = Call([id, info](CWpdLink& link)
+                      { return link.OpenRead(id, info->Stream, info->Optimal); },
+                      false);
     if (SUCCEEDED(hr))
-        hr = values->SetStringValue(WPD_OBJECT_ORIGINAL_FILE_NAME, newName.c_str());
+    {
+        m_stream = info->Stream;
+        m_buf = NewBuffer(info->Optimal);
+    }
+    return hr;
+}
+
+HRESULT CWpdObjects::Read(ULONG& got)
+{
+    got = 0;
+    auto buf = m_buf;
+    auto n = std::make_shared<ULONG>(0);
+    ULONG stream = m_stream;
+    HRESULT hr = Call([stream, buf, n](CWpdLink& link)
+                      { return link.Read(stream, buf->data(), (ULONG)buf->size(), *n); },
+                      false);
     if (FAILED(hr))
         return hr;
-    CComPtr<IPortableDeviceValues> results;
-    hr = m_device->GetPropertiesNoAddRef()->SetValues(id.c_str(), values, &results);
-    if (SUCCEEDED(hr) && results != nullptr)
+    if (*n > buf->size())
+        return E_UNEXPECTED;
+    got = *n;
+    return S_OK;
+}
+
+HRESULT CWpdObjects::CreateObjectFile(const std::wstring& parentId, const std::wstring& name, ULONGLONG size)
+{
+    CloseStream();
+    auto info = std::make_shared<CWpdStreamInfo>();
+    // (nothing is on the device before Commit: it may be cancelled)
+    HRESULT hr = Call([parentId, name, size, info](CWpdLink& link)
+                      { return link.CreateObjectFile(parentId, name, size, info->Stream, info->Optimal); },
+                      false);
+    if (SUCCEEDED(hr))
     {
-        HRESULT keyHr = S_OK;
-        if (SUCCEEDED(results->GetErrorValue(WPD_OBJECT_ORIGINAL_FILE_NAME, &keyHr)) && FAILED(keyHr))
-            hr = keyHr;
+        m_stream = info->Stream;
+        m_buf = NewBuffer(info->Optimal);
     }
-    if (hr == S_FALSE)
-        hr = E_FAIL; // some value was not set, and its own error could not be read
     return hr;
+}
+
+HRESULT CWpdObjects::Write(ULONG size)
+{
+    auto buf = m_buf;
+    auto n = std::make_shared<ULONG>(0);
+    ULONG stream = m_stream;
+    HRESULT hr = Call([stream, buf, size, n](CWpdLink& link)
+                      { return link.Write(stream, buf->data(), size, *n); },
+                      false);
+    return SUCCEEDED(hr) && *n != size ? E_FAIL : hr;
+}
+
+HRESULT CWpdObjects::Commit(std::wstring& newId)
+{
+    newId.clear();
+    auto id = std::make_shared<std::wstring>();
+    ULONG stream = m_stream;
+    HRESULT hr = Call([stream, id](CWpdLink& link)
+                      { return link.Commit(stream, *id); },
+                      true);
+    if (SUCCEEDED(hr))
+        newId = *id;
+    return hr;
+}
+
+void CWpdObjects::CloseStream()
+{
+    if (m_stream == 0)
+        return;
+    ULONG stream = m_stream;
+    m_stream = 0;
+    // (as a changing request: after Cancel the device still has to discard what was written before the next step)
+    Call([stream](CWpdLink& link)
+         {
+             link.CloseStream(stream);
+             return S_OK;
+         },
+         true);
 }
 
 std::string WpdErrorTextU8(HRESULT hr)
 {
+    if (hr == WPD_E_NOANSWER) // feature 562
+        return WpdText(IDS_ERRNOANSWER);
+    if (hr == WPD_E_RECONNECTED)
+        return WpdText(IDS_ERRRECONNECTED);
     std::string text;
     WCHAR* msg = nullptr;
     DWORD n = FormatMessageW(FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS,

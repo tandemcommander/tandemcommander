@@ -118,6 +118,12 @@ BEGIN
     IDS_ERRLINKSKIPPED      "A linked folder (a junction or a symbolic link) is not copied; the item was skipped."
     IDS_ERRBADNEWNAME       "This name cannot be used for a file or folder."
     IDS_ERRMOVEMSC          "This device is a storage drive that Windows also shows as a disk, so the item at the target may be this very item; it is not replaced or removed here (use the drive letter instead). The original was kept."
+    IDS_WAITDEVICE          "Waiting for the device..."
+    IDS_WAITREADING         "Reading the folder:\n%s"
+    IDS_WAITCOUNT           "Items read: %s"
+    IDS_WAITDEVICELIST      "Reading the list of devices..."
+    IDS_ERRNOANSWER         "The device does not answer. Unlock it, or disconnect it and connect it again."
+    IDS_ERRRECONNECTED      "The device was connected again after this folder was read. Refresh the panel (Ctrl+R) and try it again."
 END
 
 #endif    // Czech (Czech Republic) resources

@@ -39,6 +39,12 @@
 #define IDS_ERRLINKSKIPPED              19504
 #define IDS_ERRBADNEWNAME               19505
 #define IDS_ERRMOVEMSC                  19506
+#define IDS_WAITDEVICE                  19507
+#define IDS_WAITREADING                 19508
+#define IDS_WAITCOUNT                   19509
+#define IDS_WAITDEVICELIST              19510
+#define IDS_ERRNOANSWER                 19511
+#define IDS_ERRRECONNECTED              19512
 
 // Next default values for new objects
 // 
