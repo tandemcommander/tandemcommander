@@ -253,7 +253,7 @@ function Run-Dup($Exp) {
         $map = Folder-Map $out
         $tooLong = @($r.Boxes | Where-Object { $_ -match 'too long' }).Count
         $facts = ("{0}-byte name twice: fatal {1}; boxes {2} ('too long' {3}): {4}; files restored {5}" -f $Exp.name_bytes, $(if ($r.Fatal) { Esc $r.Fatal } else { 'none' }), $r.Boxes.Count, $tooLong, $(if ($r.Boxes.Count) { (($r.Boxes | ForEach-Object { Tail $_ 90 }) -join ' || ') } else { '-' }), $map.Count)
-        if ($Fixed) { $v = V ((-not $r.Fatal) -and $tooLong -eq 2 -and $map.Count -eq 0) } else { $v = V ([bool]$r.Fatal) }
+        if ($Fixed) { $v = V ((-not $r.Fatal) -and $tooLong -eq 0 -and $map.Count -eq 2) } <# until 528 the name was refused as too long #> else { $v = V ([bool]$r.Fatal) }
         Row $Case 'NUMBER' $v $facts
     }
     catch { Row $Case 'ERROR' 'FAIL' ($_.Exception.Message + ' @ ' + $_.ScriptStackTrace) }

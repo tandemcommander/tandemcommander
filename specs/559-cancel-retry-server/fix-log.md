@@ -1,4 +1,4 @@
-﻿# Fix log: 559-cancel-retry-server
+# Fix log: 559-cancel-retry-server
 
 Made from backlog item `unpack-repeated-after-cancel-leaves-or-deletes-an-empty` (three parts, one feature). State of each part at its end; what is missing is
 said in *Open*.
@@ -266,6 +266,21 @@ local disk and 5 on a share: the files of 7-Zip were gone in all 10 (it ended up
 | N1 the end of the unpacker noticed late (a long marking of the target): an edit of the half-written file in that time was taken for the unpacker's | 2 | when nobody has looked for ten seconds the file stays (`SAL_ZONE_END_SEEN`) |
 | N2 no test that a file open also in an editor, or replaced by one, stays | 2 | `TestCleanHeld559`, with N1 |
 | N3 an edit in the second after the end | 1 | the second of doubt of the table |
+
+## The whole set, once, on the final code (`5dfb8ad19`, Release x64)
+
+| Check | Result |
+|---|---|
+| `freeze559_probe.ps1 -Rounds 2` (a server that stops answering) | PASS 42, FAIL 0 |
+| `clean559_probe.ps1` | PASS 21, FAIL 0 |
+| `undelete559_probe.ps1` | PASS 3, FAIL 0 |
+| `mark558_probe.ps1` / `mark557_probe.ps1` / `motw554_probe.ps1` | PASS 63 / 34 / 163, FAIL 0 |
+| `undelnames_probe.ps1` (114) | PASS 32, NOT DRIVEN 4, FAIL 1: the row `dup` still expected that a name of 334 bytes is refused; since 528 both files are restored. Expectation corrected, the row PASS |
+| `saltests` | 794,315 checks, 0 failed |
+| guards `tools/check_*.py` and tests | 29 ok |
+| Release x64 full from scratch on `855376aef`, then brought up to date; Debug `build.cmd full`; `translator.vcxproj` Release Win32 from scratch (`855376aef`) | succeeded |
+
+The maintainer's registry key was identical after every probe.
 
 ## Notes
 

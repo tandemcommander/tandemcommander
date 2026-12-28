@@ -341,6 +341,7 @@ still shows a few "too long path name" boxes (Inbox `registry-editor-shows-up-to
 - [ ] The calmer Dark theme (feature 550), on your own monitor: open both panels in Dark, Detailed and icons - expected: names stand out, the other columns, the header and the information line step back, icons are a little calmer, the cursor and selected items are easy to find, also during quick search (a selected name has a contrast of 4.35 : 1 there). Move the mouse over buttons of a dialog, press and hold one, at 100 % and at 125, 150 or 200 % - expected: no corner is brighter than its outline. In Dark open ZIP's *Create Self-Extracting Archive* and its preview, Disk Map with its log window and tooltip, PictView's print preview and a tooltip over its image, File Comparator's tooltip - expected: dark, the paper of the print preview white. Switch High Contrast on - expected: the panel looks as in 0.6.1.
 - [ ] Dark title bars of small windows (feature 552), Dark theme, your own desktop: (1) copy (F5) a folder with thousands of files from a slow disk or the network - expected: the window "Reading directory tree..." has a dark title bar from the first moment, no light flash. (2) With a scanner: scan a picture in PictView - expected: the progress window is dark, title bar and content, and *Cancel* works. (3) Leave a viewer and a settings window open and switch the Windows contrast theme on and off - expected: every open window stays readable and returns to its look.
 - [ ] Download a ZIP with a Word document in it by a browser, open the ZIP in the panel and drag the document to the desktop with the mouse: its *Properties* show *Unblock* and Word opens it in Protected View; the same after *Unpack* (feature 554)
+- [ ] Esc on a server that does not answer (feature 559): open a folder of another computer in a panel, disconnect that computer from the network (pull its cable), and press Ctrl+R; when the window "Reading directory" is shown, press Esc - expected: the reading ends within a few seconds and the program can be used. The same in the Tree view (expand a folder of that computer).
 
 ## Log
 
@@ -474,3 +475,4 @@ still shows a few "too long path name" boxes (Inbox `registry-editor-shows-up-to
 - 2026-12-24 — edited Steps
 - 2026-12-26 — feature 552: 1 check of dark title bars of small windows appended
 - 2026-12-26 — edited Steps
+- 2026-12-28 — feature 559: 1 check of Esc on a server that does not answer appended

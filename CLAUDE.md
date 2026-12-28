@@ -162,6 +162,8 @@ Each is one line of a longer story; the number is the feature whose entry in
 - Replacing a user's file: temporary file + `SalReplaceWithTempW`
   (`salsafereplace.h`, 105). A replaced archive member is deleted only once
   its replacement is stored (110, 113).
+- The main thread asks a disk or server only through `CSalAnswering` / `CReadingServer` (`salanswer.h`): a server that stops answering would block it for minutes. What an ended unpacker has left is told by
+  one rule over the table of cases in `specs/559-cancel-retry-server/fix-log.md`: change the table and its test first; in doubt a file stays (559).
 - Security-relevant random bytes: `SalGenRandom` (`salrandom.h`, 086).
 - The backlog app never touches the primary working tree while a run holds the run lock: a
   change then runs in its side worktree of `main` and lands with a compare-and-swap; the

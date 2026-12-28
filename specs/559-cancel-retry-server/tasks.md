@@ -29,11 +29,11 @@
 
 ## Phase 5: Verification
 
-- [ ] T014 `CHANGELOG.md`; `PRIVACY.md` and `README.md` checked for facts that change
-- [ ] T015 Encoding guard, `build.cmd full`, `saltests`, all `tools/check_*.py`, `translator` Release|Win32 from scratch, Release build in a folder of its own
-- [ ] T016 The whole set of probes once on the final code (559, 558, 557, 554, Undelete)
-- [ ] T017 Independent review until no MUST is left
-- [ ] T018 History, closing report, backlog, test data removed
+- [X] T014 `CHANGELOG.md`; `PRIVACY.md` and `README.md` checked for facts that change
+- [X] T015 Encoding guard, `build.cmd full`, `saltests`, all `tools/check_*.py`, `translator` Release|Win32 from scratch, Release build in a folder of its own
+- [X] T016 The whole set of probes once on the final code (559, 558, 557, 554, Undelete)
+- [X] T017 Independent review until no MUST is left
+- [X] T018 History, closing report, backlog, test data removed
 
 ## Dependencies
 
