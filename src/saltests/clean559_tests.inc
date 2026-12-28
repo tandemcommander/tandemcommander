@@ -42,6 +42,7 @@ static void TestCleanUsers559(bool net, bool thrown, bool marked, bool late = fa
     {
         run.TempEnded();
         run.ListTemp();
+        Sleep(50); // the clock of a disk goes in steps (about 15 ms on the build server): a change in the step of the listing leaves all times as they were
     }
     else if (late)
     {
