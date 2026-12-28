@@ -14,6 +14,11 @@ param([Parameter(Mandatory = $true)][string]$Exe, [Parameter(Mandatory = $true)]
       [string]$NoteRx = '^The Tree view is not supported here, the Detailed view is shown\.$')
 . (Join-Path $PSScriptRoot '..\..\550-dark-calmer-panel\probe\lib550.ps1')
 $Data = [IO.Path]::GetFullPath($Data); $StartDir = "$Data\other"
+if ($Lang -ne 'english') { # the texts as the language module was built from
+    $slt = [IO.File]::ReadAllText((Join-Path $PSScriptRoot "..\..\..\translations\$Lang\salamand.slt"))
+    $BoxRx = '^' + [regex]::Escape([regex]::Match($slt, '(?m)^13696,1,"(.*)"\r').Groups[1].Value) + '$'
+    $NoteRx = '^' + [regex]::Escape([regex]::Match($slt, '(?m)^13697,1,"(.*)"\r').Groups[1].Value) + '$'
+}
 if (Test-Path -LiteralPath $Data) { Write-Output 'NOT RUN: -Data must be a new folder'; exit 3 }
 if (-not ('P565' -as [type])) {
     Add-Type -TypeDefinition @'
@@ -161,7 +166,7 @@ try {
         # Alt+Space is handled as ever: the character of Alt+1 was taken in the box's loop, the next one is not swallowed
         $known = Get-Tops $Id; [void][Drv098f]::PostMessageW((List 0), 0x0106, [IntPtr]0x20, [IntPtr]0x20390001); Start-Sleep -Milliseconds 600
         $menu = @(Get-Tops $Id | Where-Object { $known -notcontains $_ }); Check 'the next Alt character is not swallowed' ($menu.Count -eq 1) ("new windows: {0}" -f (($menu | ForEach-Object { [Drv098f]::Cls($_) }) -join ', '))
-        foreach ($m in $menu) { [void][Drv098f]::PostMessageW($m, 0x0100, [IntPtr]0x1B, [IntPtr]1) }; Start-Sleep -Milliseconds 300
+        [void][Drv098f]::PostMessageW((Get-Main $Id), 0x001F, [IntPtr]::Zero, [IntPtr]::Zero); Start-Sleep -Milliseconds 400 # WM_CANCELMODE closes it
         & $alt1 0; $b = Take-Boxes; Check 'Alt+1 once more' (One-Box $b) ("boxes {0}" -f $b.Count)
         [P565]::AltKey((List 0), 0x33, 400); $b = Take-Boxes; $s = State; Check 'archive, Alt+3' (-not $b.Count -and $s.Wanted -eq 0 -and $s.View -eq 2) ("boxes {0}; {1}" -f $b.Count, (Facts $s))
         foreach ($c in @(@(2970, 'active'), @(2980, 'left'))) { Cmd 2972; Cmd $c[0]; $b = Take-Boxes; $s = State; Check ("archive, command of the {0} panel" -f $c[1]) ((One-Box $b) -and $s.Wanted -eq 1) ("boxes {0}; {1}" -f $b.Count, (Facts $s)) }
@@ -169,9 +174,11 @@ try {
         Check 'right menu, right panel on a disk' (-not $b.Count -and $s.Tree -eq 1) ("boxes {0}; right {1}" -f $b.Count, (Facts $s)); Cmd 2992
         $edit = @([Drv098f]::Kids((Get-Main $Id)) | Where-Object { [Drv098f]::Cls($_) -eq 'Edit' -and [Drv098f]::IsWindowVisible($_) })
         if ($edit.Count) {
-            Cmd 2972; Cmd 745; [P565]::AltKey($edit[0], 0x31, 500); $b = Take-Boxes; $s = State
-            Check 'archive, Alt+1 in the command line' ((One-Box $b) -and $s.Wanted -eq 1) ("boxes {0}; {1}; text in the line '{2}'" -f $b.Count, (Facts $s), [Drv098f]::GetText($edit[0], 3000))
-            Check 'focus stays in the command line' ([P565]::Focus($edit[0]) -eq $edit[0]) ("focus {0}, line {1}" -f [P565]::Focus($edit[0]), $edit[0])
+            # the program disables the command line in an archive and in the Registry (its focus goes to the panel first), so a person can be
+            # in it only on a plug-in with a command line (FTP, SFTP, portable devices); the key is posted to it here to run its handler
+            Cmd 2972; Cmd 745; $e0 = [P565]::Focus($edit[0]); [P565]::AltKey($edit[0], 0x31, 500); $b = Take-Boxes; $s = State
+            Check 'archive, Alt+1 given to the command line' ((One-Box $b) -and $s.Wanted -eq 1) ("boxes {0}; {1}; text in the line '{2}'" -f $b.Count, (Facts $s), [Drv098f]::GetText($edit[0], 3000))
+            Check 'archive: the command line cannot have the focus' ($e0 -eq (List 0) -and [P565]::Focus($edit[0]) -eq (List 0)) ("focus {0}, list {1}, line {2}" -f $e0, (List 0), $edit[0])
             [P565]::FocusTo((List 0))
         }
         else { Check 'archive, Alt+1 in the command line' $false 'no command line found' }
