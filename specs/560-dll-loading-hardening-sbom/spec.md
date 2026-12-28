@@ -16,7 +16,7 @@
 - Q: What about a critical entry that does not concern the shipped code? → A: it is recorded in the component list with the reason and the date; without a reason the check fails (autonomous run: conservative)
 - Q: Does the text of the GitHub release change? → A: only so far that the SBOM is listed with the hashes of the other attached files (autonomous run: item - "attached to every release")
 
-- Q: The FTP Client can use an OpenSSL library the user supplies; the notices name the `utils` folder of the installation, the code also asks for it by bare name. Is it still taken from PATH? → A: no; from `utils`, the plug-in's folder and the system folder only - a library that sees the password and comes from any folder of PATH is the very thing to prevent (autonomous run: item *Expected*; stated in the changelog)
+- Q: The FTP Client can use an OpenSSL library the user puts into the `utils` folder. Does that stay? → A: yes; the code loads both files by full path from there, and what they need is now also found in that folder (autonomous run: conservative)
 
 ## User Scenarios & Testing *(mandatory)*
 
