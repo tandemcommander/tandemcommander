@@ -21,6 +21,8 @@
 - Q: Does Make File List lose both *DOS Name (8.3)* and *DOS Path*? → A: yes, the decision names Make File List without an exception. The Information Line keeps its *DOS Name (8.3)*: it shows a fact about a file and is not a command (autonomous run: maintainer decision 2)
 - Q: What if a converted command would not fit its field? → A: the stored command stays as it is and the trace says so; the text never gets longer than before by the conversion, so this is a guard, not a case (autonomous run: rule of features 097 / 098)
 - Q: What does a DOS variable typed into an archiver's command after this change do? → A: it is an unknown variable, refused by the page as any other unknown name (autonomous run: item *Expected* - "the four variables are gone")
+- Q: Batch Rename and Registry Editor have a menu of variables of their own for the editor they start, with nine DOS variables. Do they belong here? → A: yes, they are settings of an editor: no longer offered, stored commands keep working (autonomous run: maintainer decision 2; finding of severity 2 fixed on the way)
+- Q: With *long file names* switched off, the list of files to pack holds short names. Does that stay? → A: yes, it is what the option means, only relative to the source folder as it was before feature 069; the length of a path is checked as for every other archiver (autonomous run: conservative)
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -50,7 +52,7 @@ A user who sets up a command sees only variables that work everywhere.
 
 **Acceptance Scenarios**:
 
-1. **Given** any of these menus, **When** it is opened, **Then** no entry offers a DOS name or a DOS path and no two separators stand together.
+1. **Given** any of these menus or the ones of the editor in Batch Rename and Registry Editor, **When** it is opened, **Then** no entry offers a DOS name or a DOS path and no two separators stand together.
 2. **Given** any of the 11 languages, **When** its texts are searched, **Then** the names of the removed entries are not there.
 
 ### User Story 3 - A command the user wrote for the user menu keeps working (Priority: P1)
@@ -82,7 +84,7 @@ A user who sets up a command sees only variables that work everywhere.
 - **FR-004**: Converted settings MUST be stored so that the next start finds nothing to convert; settings without the variables MUST NOT be written because of this change.
 - **FR-005**: A command that cannot be converted MUST stay as stored and be reported in the trace; it MUST NOT be cut.
 - **FR-006**: A converted command MUST work with *long file names* off with ordinary long names and folders, and the names in the list file MUST be relative to the source folder.
-- **FR-007**: The variable menus of the user menu, the viewers, the editors and Make File List MUST NOT offer DOS variables.
+- **FR-007**: The variable menus of the user menu, the viewers, the editors (also those of Batch Rename and Registry Editor) and Make File List MUST NOT offer DOS variables.
 - **FR-008**: Stored commands of FR-007's places MUST keep their results and MUST NOT be converted.
 - **FR-009**: Texts nothing uses any more MUST be removed in all 11 languages.
 - **FR-010**: The program's own use of a short name for a very long path MUST stay.
