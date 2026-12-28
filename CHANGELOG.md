@@ -12,6 +12,11 @@ application and every plugin. Versions up to 0.1.10 raised only the third number
 
 ## [Unreleased]
 
+- **SFTP could not connect to a server that allows only encrypt-then-MAC algorithms** (feature 564, GitHub issue #46): hardened servers often offer only
+  `hmac-sha2-256-etm@openssh.com`, `hmac-sha2-512-etm@openssh.com` and `umac-128-etm@openssh.com`, and the connection ended with *Unable to exchange encryption keys*. The first two are
+  supported now. A server that worked before uses the same algorithms as before. When a server and the program have nothing in common, the message says what is missing: the key exchange method, the
+  host key type, the cipher or the message authentication code (MAC). Still not supported are `umac` MACs, AES-GCM, and Ed25519 / Curve25519.
+- **An SFTP transfer waited for its time-out when the server refused to renew the encryption keys** (feature 564): it ends at once with the reason.
 - **The close button of the small "please wait" window did not always stop the work** (feature 563): a click on it could be lost - the window went away, came back, and
   a folder of a phone was read to its end. One click is enough now, wherever the program shows this window with a close button; while a folder of a phone is read the window goes away at once.
 - **Next and previous picture for files on a phone** (feature 563): in a viewer opened by *F3* in the panel of a phone, Space and Backspace (also first, last and the selected

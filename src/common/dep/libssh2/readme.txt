@@ -335,6 +335,23 @@ Local patches (re-apply when updating; marked "Tandem Commander local patch"):
     Verified by the rows ka-* and no-ka-* of run_hostile_packets.cmd and by
     specs\541-sftp-keepalive-timeout\probe\random541.py.
 
+  - feature 564, src\kex.c, misc.c, packet.c, transport.c, channel.c,
+    libssh2_priv.h: the plugin offers the encrypt-then-MAC (ETM) algorithms
+    (GitHub issue #46), whose code nothing ran before. Not upstream.
+      * kex_agree_methods() records which kind of algorithm has nothing in
+        common, in fixed texts only; a failed key exchange keeps its reason
+        (LIBSSH2_ERR_FLAG_FINAL) and ends the session.
+      * _libssh2_packet_add() returns every error of a renewal of the keys, not
+        only EAGAIN: the caller waited for its time-out.
+      * fullpacket() refuses a packet whose MAC could not be computed; it was
+        compared with zeros.
+      * _libssh2_channel_free() calls close_cb on a dead connection too: the
+        SFTP structure was never freed.
+    Verified by the rows of ETM_ROWS in run_hostile_packets.cmd (the tree of
+    1.11.1 without the fixes of feature 538 crashes in 38 rows) and by
+    specs\564-sftp-etm-macs\probe\openssh564.py. A new version of libssh2 has
+    to pass them before it is shipped.
+
 How to update:
   1. Download the release archive libssh2-<ver>.tar.gz from https://libssh2.org
      (not a git tag: its version text ends in _DEV and matches no release).
@@ -345,6 +362,7 @@ How to update:
      (tools\check_vendored_versions.py, run by build.cmd, compares them),
      and check for new/removed .c files
      against the ClCompile list in sftp.vcxproj.
-  4. Run src\plugins\sftp\test\run_hostile_packets.cmd, run_hostile_open.cmd
+  4. Run src\plugins\sftp\test\run_hostile_packets.cmd (without arguments and
+     with each ETM MAC as the third one, see its head), run_hostile_open.cmd
      and run_keyauth.cmd.
   5. Rebuild and run the sftp plugin verification (specs\008-sftp-plugin\quickstart.md).
