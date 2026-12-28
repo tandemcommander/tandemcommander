@@ -1,0 +1,11 @@
+== after
+      zlib about good: ok
+      zlib about bad: Error -3 while decompressing data: too many length or distance symbols
+PASS   good: 30 distance codes, opened and unpacked 600 bytes unpacked, said ['[#32770 \'Kopírování\'] Kopírovat soubor "inside.txt" z archivu do | OK | Storno']
+PASS   bad: 32 distance codes, refused with a message -1 bytes unpacked, said ["[SalamanderSaveBits 'Tandem Commander'] ", "[#32770 'Chyba TAR pluginu'] Neočekávaná data v komprimovaném streamu, poškozený archiv. | OK"]
+
+== before (2dcd435ed)
+      zlib about good: ok
+      zlib about bad: Error -3 while decompressing data: too many length or distance symbols
+PASS   good: 30 distance codes, opened and unpacked 600 bytes unpacked, said ['[#32770 \'Kopírování\'] Kopírovat soubor "inside.txt" z archivu do | OK | Storno']
+FAIL   bad: the program goes on                     it ended by itself, exit 0xC0000409

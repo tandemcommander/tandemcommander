@@ -131,7 +131,7 @@
     {
      "id": "CVE-2026-7598",
      "verdict": "not-affected",
-     "reason": "The sum of the name length and a constant wraps only in a 32-bit size_t; the plug-in is 64-bit only and the name is what the user typed (upstream 256d04b6, readme.txt).",
+     "reason": "The sum of the lengths in userauth_password (256d04b6) needs a name of 4 GB to wrap; the plug-in passes the name and the password the user typed from fixed buffers (Params.User is char[256], sftp/session.h).",
      "date": "2026-12-28"
     },
     {
@@ -230,8 +230,43 @@
    "local_changes": "Rewritten for the plug-ins since 1999; not an Info-ZIP release.",
    "version_note": "Single files of UnZip and Zip of 1994-2000, changed since; no release corresponds to them.",
    "notice": "Info-ZIP (ZIP plugin)",
-   "cpe": null,
-   "cpe_note": "The entries for info-zip:unzip describe the program UnZip (its lists, names and command line); the decoders here were changed and are tested by the project (features 110, 113, 532)."
+   "cpe": [
+    "info-zip:unzip",
+    "unzip_project:unzip",
+    "info-zip:zip"
+   ],
+   "assessments": [
+    {
+     "id": "CVE-2008-0888",
+     "verdict": "not-affected",
+     "reason": "NEEDBITS in our three copies of inflate_dynamic (plugins/zip/inflate.cpp, salinflt.cpp, plugins/tar/gzip/gunzip.cpp) returns at the end of the input without freeing a table; HufTableBuild and huft_build set the table pointer before it is used.",
+     "date": "2026-12-28"
+    },
+    {
+     "id": "CVE-2018-1000033",
+     "verdict": "not-affected",
+     "reason": "The function ef_scan_for_stream (extract.c of the beta 6.1c22) is not in our copy.",
+     "date": "2026-12-28"
+    },
+    {
+     "id": "CVE-2018-1000034",
+     "verdict": "not-affected",
+     "reason": "The LZMA decoder of the beta 6.1c22 (szip/LzmaDec.c) is not in our copy; the ZIP plug-in has no LZMA.",
+     "date": "2026-12-28"
+    },
+    {
+     "id": "CVE-2004-1010",
+     "verdict": "not-affected",
+     "reason": "The path names of the program Zip while it walks folders; of Zip we have only the compressor (deflate.c, trees.c, bits.c), folders are walked by our own code.",
+     "date": "2026-12-28"
+    },
+    {
+     "id": "CVE-2020-36561",
+     "verdict": "not-affected",
+     "reason": "Another product filed under the same name: the Go package github.com/yi-ge/unzip.",
+     "date": "2026-12-28"
+    }
+   ]
   },
   {
    "id": "pnglite",

@@ -175,6 +175,14 @@ class VersionsAndIO(unittest.TestCase):
 class Artifacts(unittest.TestCase):
     """Feature 428: the installer and the portable ZIP a release attaches."""
 
+    def setUp(self):  # the small tree of these tests has the list, not the sources the list is compared with
+        from unittest import mock
+        sys.path.insert(0, str(Path(release.__file__).resolve().parent.parent / "sbom"))
+        import sbom
+        self.list_check = mock.patch.object(sbom, "check", return_value=[])
+        self.list_check.start()
+        self.addCleanup(mock.patch.stopall)
+
     def make(self, root, setup=True, zip_names=None, part=False, sbom="0.4.0"):
         import zipfile
         out = Path(root) / "setup" / "output"
@@ -230,6 +238,10 @@ class Artifacts(unittest.TestCase):
         self.assertEqual(self.findings(zip_names=good), [])
         self.assertTrue(any("artifact-missing" in f and "sbom" in f for f in self.findings(zip_names=good, sbom=None)))
         self.assertTrue(any("artifact-sbom" in f for f in self.findings(zip_names=good, sbom="0.3.0")))
+        import sbom
+        sbom.check.return_value = ["zlib: the list says version 1.3"]
+        self.assertTrue(any("not in order: zlib" in f for f in self.findings(zip_names=good)))
+        sbom.check.return_value = []
         with tempfile.TemporaryDirectory() as t:  # the list changed after the build
             self.make(t, zip_names=good)
             p = Path(t) / "tools" / "sbom" / "components.json"

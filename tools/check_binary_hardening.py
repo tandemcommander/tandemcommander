@@ -8,12 +8,13 @@ Reads the PE headers of every *.exe, *.dll, *.spl and *.slg of a Release tree an
   dep       data is not executed (NX_COMPAT)
   cfg       Control Flow Guard: the flag, and a load configuration with a function table
   cet       may run with the processor's shadow stack (/CETCOMPAT)
-  cookie    stack cookies (/GS): a security cookie in the load configuration
+  cookie    a security cookie in the load configuration. The C runtime brings one even when the code was compiled
+            without /GS, so the project files of shipped binaries are searched for a switched-off protection too
   system32  the static imports come from System32 (/DEPENDENTLOADFLAG:0x800)
 
 The runtime libraries of Microsoft beside the program are taken as Microsoft built them: all but the last two.
 A language file (.slg) holds resources only: the first three. The switches are in src\Directory.Build.targets.
-/Qspectre leaves no trace in the headers, so this check cannot see it.
+/Qspectre leaves no trace in the headers: only a project that switches it off is found.
 
 Usage: python tools/check_binary_hardening.py <Release tree> [--list]
 Exit:  0 = nothing found, 1 = a binary lacks a protection, 2 = no tree or no binary
@@ -29,6 +30,10 @@ from check_runtime_deps import DEFAULT_PATTERN, PE_EXTENSIONS  # noqa: E402
 
 ALL = ("aslr", "high-va", "dep", "cfg", "cet", "cookie", "system32")
 AMD64 = 0x8664
+NOT_SHIPPED = tuple("src/" + p for p in ("vcxproj/sfx7zip/", "vcxproj/shellext/", "vcxproj/salopen/", "vcxproj/tserver/", "vcxproj/translator/",
+                                         "vcxproj/saltests/", "vcxproj/setup/", "setup/", "plugins/zip/vcxproj/selfextr/",
+                                         "plugins/pictview/vcxproj/salpvenv"))
+OFF = re.compile(r"<(?:BufferSecurityCheck|CETCompat|ControlFlowGuard)>\s*false\s*<|(?<![^\s>])/(?:GS-|guard:cf-|Qspectre-|CETCOMPAT:NO|NXCOMPAT:NO|DYNAMICBASE:NO)", re.I)
 
 
 class NotPE(Exception):
@@ -55,7 +60,7 @@ def protections(data):
 
         def offset(rva):
             for vsize, va, rsize, raw in table:
-                if va <= rva < va + max(vsize, rsize):
+                if va <= rva < va + min(vsize or rsize, rsize):
                     return raw + rva - va
             raise NotPE("address 0x%X outside the sections" % rva)
 
@@ -78,7 +83,7 @@ def protections(data):
         for i in range(size // 28 if rva else 0):
             entry = offset(rva) + i * 28
             kind, length, _, raw = struct.unpack_from("<IIII", data, entry + 12)
-            if kind == 20 and length >= 4 and struct.unpack_from("<I", data, raw)[0] & 1:
+            if kind == 20 and length >= 4 and raw and struct.unpack_from("<I", data, raw)[0] & 1:
                 found.add("cet")
         return found
     except struct.error:
@@ -114,6 +119,22 @@ def check(tree, show=False):
     return count, bad
 
 
+def switched_off(root):
+    """projects of shipped files that switch a protection off - with /GS- the runtime still brings its cookie into the file, so
+    the file alone does not show it"""
+    cfg = root / "plugins.cfg"
+    off = tuple("src/plugins/%s/" % l.split("=")[0].strip().lower() for l in
+                (cfg.read_text(encoding="utf-8-sig").splitlines() if cfg.exists() else ()) if re.search(r"=\s*off\b", l.split("#")[0], re.I))
+    out = []
+    for path in sorted(p for p in (root / "src").rglob("*") if p.suffix.lower() in (".vcxproj", ".props", ".targets")):
+        rel = path.relative_to(root).as_posix()
+        if rel.lower().startswith(NOT_SHIPPED + off):
+            continue
+        text = re.sub(r"<!--.*?-->", lambda m: re.sub(r"[^\n]", " ", m.group()), path.read_bytes().decode("utf-8-sig", "replace"), flags=re.S)
+        out += ["%s(%d): a protection is switched off: %s" % (rel, text.count("\n", 0, m.start()) + 1, m.group()) for m in OFF.finditer(text)]
+    return out
+
+
 def main():
     args = [a for a in sys.argv[1:] if a != "--list"]
     if "--help" in args or "-h" in args:
@@ -127,6 +148,9 @@ def main():
         print("no such folder: %s" % tree)
         return 2
     count, bad = check(tree, "--list" in sys.argv[1:])
+    for what in switched_off(Path(__file__).resolve().parent.parent):
+        print(what)
+        bad += 1
     if not count:
         print("no binary below %s" % tree)
         return 2

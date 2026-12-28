@@ -54,6 +54,24 @@ class Test(unittest.TestCase):
         self.assertEqual(self.lacks(load=0), ["system32"])
         self.assertEqual(self.lacks(config=False), ["cfg", "cookie", "system32"])
 
+    def test_debug_entry_without_a_place(self):
+        d = bytearray(image(cet=0))
+        struct.pack_into("<I", d, 0x500 + 28 + 24, 0)  # then "MZ" at 0 would be read as the flags
+        self.assertNotIn("cet", c.protections(bytes(d)))
+
+    def test_switched_off(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root / "plugins.cfg").write_text("x=on # = off\ny=off\n")
+            for name in ("src/a.props", "src/plugins/x/x.vcxproj", "src/plugins/y/y.vcxproj", "src/vcxproj/sfx7zip/s.vcxproj"):
+                (root / name).parent.mkdir(parents=True, exist_ok=True)
+                (root / name).write_text("<a>\n<BufferSecurityCheck>false</BufferSecurityCheck></a>")
+            self.assertEqual([f.split(":")[0] for f in c.switched_off(root)], ["src/a.props(2)", "src/plugins/x/x.vcxproj(2)"])
+            (root / "src/a.props").write_text("<!-- /GS- --><b>true</b>")
+            (root / "src/plugins/x/x.vcxproj").write_text("<AdditionalOptions>/GS- %(AdditionalOptions)</AdditionalOptions>")
+            self.assertEqual(len(c.switched_off(root)), 1)
+        self.assertEqual(c.switched_off(Path(c.__file__).resolve().parent.parent), [])
+
     def test_not_a_binary(self):
         for data in (b"", b"MZ", b"text", image()[:0x90], image(machine=0x14C)):
             with self.assertRaises(c.NotPE):

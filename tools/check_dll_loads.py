@@ -13,6 +13,9 @@ and in the shipped plug-ins therefore names the place:
                          // dll load: <reason of at least three words>
 
 LOAD_LIBRARY_SEARCH_DEFAULT_DIRS and _APPLICATION_DIR do not count: they search the program's folder.
+A condition among the flags does not count either (one of its branches can name nothing), nor a bare name with DLL_LOAD_DIR only.
+SetDllDirectory and SetDefaultDllDirectories change the rules of the whole process: the same holds for them (SetDllDirectoryW(L"") only takes a
+folder away). Not seen: a call through a pointer or a macro of another name, and CLibrary::Load of the 7-Zip code (7zclient.cpp uses LoadEx).
 A mark that guards nothing is a finding. The check also compares src\manifest_release.xml with
 src\manifest.xml (the same but for the <file> entries) and those entries with the runtime files of
 src\vcxproj\copy_vc_runtime.cmd: a runtime library beside the program that the manifest does not name is not
@@ -36,11 +39,13 @@ SKIP = ("common/dep/", "translator/", "tserver/", "salopen/", "setup/", "sfx7zip
         "plugins/zip/sfxmake/", "plugins/zip/selfextr/", "plugins/portables/wtl/",
         # the HANDLES wrappers: they pass on what the caller asked for
         "common/handles.", "plugins/shared/mhandles.")
-CALL = re.compile(r"\b(?:Afx)?LoadLibrary(?:Ex)?[AW]?\s*\(|\bLoadPackagedLibrary\s*\(")
+CALL = re.compile(r"\b(?:Afx)?LoadLibrary(?:(?:Ex)?[AW]?|ExU8)\s*\(|\bLoadPackagedLibrary\s*\("
+                  r"|\bSet(?:Default)?DllDirector(?:y[AW]?|ies)\s*\((?!\s*L?\s*\))")  # an empty literal is only spaces here
 METHOD = re.compile(r"(?:\.|->)\s*$")
 DECLARATION = re.compile(r"\b(?:HINSTANCE|HMODULE)\s+(?:WINAPI\s+)?(?:\w+::)?$")
-FLAG = re.compile(r"\bLOAD_LIBRARY_SEARCH_(?:SYSTEM32|DLL_LOAD_DIR)\b|\bSAL_DLL_LOAD_OWN\b")
+FLAG = re.compile(r"\bLOAD_LIBRARY_SEARCH_(?:SYSTEM32|DLL_LOAD_DIR)\b|\bSAL_DLL_(?:LOAD_OWN|DEFAULT_DIRS)\b")
 OPEN = re.compile(r"\bLOAD_LIBRARY_SEARCH_(?:DEFAULT_DIRS|APPLICATION_DIR)\b")  # they include the program's folder
+DOUBT = re.compile(r"\?|\bLOAD_WITH_ALTERED_SEARCH_PATH\b")  # a condition can choose no flag; the old order searches PATH
 MARK = re.compile(r"//.*?\bdll load:\s*(.*)")
 
 
@@ -48,7 +53,7 @@ def disabled(root):
     cfg = root / "plugins.cfg"
     lines = cfg.read_text(encoding="utf-8-sig").splitlines() if cfg.exists() else []
     return tuple("plugins/%s/" % l.split("=")[0].strip().lower() for l in lines
-                 if not l.lstrip().startswith("#") and re.search(r"=\s*off\b", l, re.I))
+                 if re.search(r"=\s*off\b", l.split("#")[0], re.I))
 
 
 def read(path):
@@ -67,10 +72,22 @@ def call_end(code, start):
     return len(code)
 
 
+def restricted(call, original):
+    """does the call name its search rule? 'call' without comments and literals, 'original' with them"""
+    if OPEN.search(call) or not FLAG.search(call):
+        return False
+    flags = call[FLAG.search(call).start() - len(call):]
+    flags = call[max(call.rfind(",", 0, len(call) - len(flags)), 0):]
+    if DOUBT.search(flags):
+        return False
+    literal = re.search(r"\(\s*(?:_T\(\s*|TEXT\(\s*|L)?\"([^\"]*)\"", original)  # a bare name needs System32
+    return not (literal and not re.search(r"[\\/]", literal.group(1)) and "LOAD_LIBRARY_SEARCH_SYSTEM32" not in call)
+
+
 def scan(text):
     """[(line from 1, the call, reason or None)] of the calls without a search flag, [(line, what)] of bad marks"""
     text = text.replace("\r\n", "\n")
-    if "LoadLibrary" not in text and "LoadPackagedLibrary" not in text and "dll load:" not in text:
+    if "LoadLibrary" not in text and "LoadPackagedLibrary" not in text and "DllDirector" not in text and "dll load:" not in text:
         return [], []
     code, lines = strip(text), text.split("\n")
     stripped = code.split("\n")
@@ -81,7 +98,7 @@ def scan(text):
         if METHOD.search(before) or DECLARATION.search(before):
             continue
         end = call_end(code, m.end() - 1)
-        if FLAG.search(code[m.start():end]) and not OPEN.search(code[m.start():end]):
+        if restricted(code[m.start():end], text[m.start():end]):
             continue
         n = code.count("\n", 0, m.start())
         k = n
@@ -115,6 +132,8 @@ def manifest_findings(root):
     if files != copied:
         out.append("src/manifest_release.xml names %s, copy_vc_runtime.cmd ships %s - the program does not start without "
                    "a runtime library it imports" % (sorted(files), sorted(copied)))
+    if entry.search(no_comments(plain)):
+        out.append("src/manifest.xml has <file> entries - a Debug build has no runtime beside it, they belong to manifest_release.xml")
     squeeze = lambda t: "".join(entry.sub("", no_comments(t)).split())  # noqa: E731
     if squeeze(plain) != squeeze(release):
         out.append("src/manifest_release.xml differs from src/manifest.xml in more than the <file> entries")

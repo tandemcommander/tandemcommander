@@ -59,6 +59,11 @@ def shipped(c):
     return c.get("shipped", True)
 
 
+def cpes(c):
+    """the product names of a part in NVD: one, or several (NVD files the entries of UnZip under two)"""
+    return [c["cpe"]] if isinstance(c.get("cpe"), str) else c.get("cpe") or []
+
+
 def packages(c):
     """(name, version) of the packages a part is made of"""
     return [tuple(p.rsplit("@", 1)) for p in c.get("packages", [])]
@@ -110,13 +115,15 @@ def check_component(root, c, notices):
             out.append("shipped, but no binary holds it")
         if c.get("notice") not in notices:
             out.append("%s has no section '%s'" % (NOTICES, c.get("notice")))
-        elif version and src and not re.search(r"(?<![\w.])%s(?![\w]|\.\d)" % re.escape(version), notices[c["notice"]]):
+        elif version and not re.search(r"(?<![\w.])%s(?![\w]|\.\d)" % re.escape(version), notices[c["notice"]]):
             out.append("the section '%s' of %s does not name the version %s" % (c["notice"], NOTICES, version))
         if not c.get("cpe") and not c.get("cpe_note"):
             out.append("no cpe and no cpe_note that says why")
     elif not c.get("not_shipped"):
         out.append("not shipped, but not_shipped does not say why")
-    if c.get("cpe") and not re.fullmatch(r"[\w.\-]+:[\w.\-+]+", c["cpe"]):
+    if c.get("purl") and not re.fullmatch(r"pkg:(?:npm|nuget)/\S+@\S+", c["purl"]):
+        out.append("purl is not pkg:npm/... or pkg:nuget/... with a version (cve asks for no other kind)")
+    if not all(re.fullmatch(r"[\w.\-]+:[\w.\-+]+", p) for p in cpes(c)):
         out.append("cpe is not vendor:product")
     for a in c.get("assessments", []):
         if a.get("verdict") not in VERDICTS or len((a.get("reason") or "").split()) < 5 or not a.get("id") or \
@@ -171,7 +178,7 @@ def bom_component(c):
     b["scope"] = "required" if shipped(c) else "excluded"
     b["licenses"] = licence_entry(c["licence"])
     if c.get("cpe") and c.get("version"):
-        b["cpe"] = "cpe:2.3:a:%s:%s:*:*:*:*:*:*:*" % (c["cpe"], c.get("cpe_version") or c["version"])
+        b["cpe"] = "cpe:2.3:a:%s:%s:*:*:*:*:*:*:*" % (cpes(c)[0], c.get("cpe_version") or c["version"])
     if c.get("purl"):
         b["purl"] = c["purl"]
     b["externalReferences"] = [{"type": "website", "url": c["url"]}]
@@ -218,12 +225,14 @@ def generate(root, version):
 # --- cve ------------------------------------------------------------------------------------------------------
 
 def version_key(v):
-    """1.10 > 1.9, 1.0.1c > 1.0.1b, 1.0 == 1.0.0, 1.11.1 > 1.11.1-rc1"""
-    v = re.split(r"[-_ ]?(?:rc|alpha|beta|dev|pre)", v.lower(), maxsplit=1)
+    """1.10 > 1.9, 1.0.1c > 1.0.1b, 1.0 == 1.0.0, 1.11.1 > 1.11.1-rc2 > 1.11.1-rc1 > 1.11.1-beta3"""
+    v = re.split(r"[-_ ]?(rc|alpha|beta|dev|pre)", v.lower(), maxsplit=1)
     key = [(1, int(x), "") if x.isdigit() else (2, 0, x) for x in re.findall(r"\d+|[a-z]+", re.sub(r"-\d+-g[0-9a-f]+$", "", v[0]))]
     while key and key[-1] == (1, 0, ""):
         key.pop()
-    return key + ([(0, 0, "")] if len(v) > 1 else [(1, 0, "")])
+    if len(v) == 1:
+        return key + [(1, 0, "")]
+    return key + [(0, ("dev", "alpha", "beta", "pre", "rc").index(v[1]), "")] + [(1, int(x), "") for x in re.findall(r"\d+", v[2])]
 
 
 def match_applies(m, cpe, version):
@@ -232,6 +241,8 @@ def match_applies(m, cpe, version):
     if not m.get("vulnerable") or len(f) < 7 or (f[2], ":".join(f[3:5]).replace("\\", "")) != ("a", cpe):
         return False
     limits = {k: m[k] for k in ("versionStartIncluding", "versionStartExcluding", "versionEndIncluding", "versionEndExcluding") if k in m}
+    if not version or re.fullmatch(r"(?=.*[a-f])[0-9a-f]{7,40}", version):
+        return True  # no version, or a commit, has no place in an order of versions: somebody has to look at every entry
     ours = version_key(version)
     if not limits:
         exact = f[5].replace("\\", "") + ("" if f[6] in ("*", "-") else "-" + f[6].replace("\\", ""))
@@ -244,13 +255,16 @@ def match_applies(m, cpe, version):
 
 def nvd_score(cve):
     return max([float(x["cvssData"]["baseScore"]) for group in cve.get("metrics", {}).values() for x in group
-                if "baseScore" in x.get("cvssData", {})] or [0.0])
+                if "baseScore" in x.get("cvssData", {})] or [None], key=lambda s: s or 0.0)
 
 
 def nvd_findings(answer, cpe, version):
     """[(id, critical, text)] of an answer of NVD for a product"""
-    if not isinstance(answer.get("vulnerabilities"), list) or answer.get("totalResults", 0) > len(answer["vulnerabilities"]):
+    if not isinstance(answer.get("vulnerabilities"), list) or \
+            answer.get("totalResults") != len(answer["vulnerabilities"]):
         raise NoAnswer("NVD: the answer for %s is not complete" % cpe)
+    if not answer["vulnerabilities"]:  # a wrong name gives the same answer as a part without a fault
+        raise NoAnswer("NVD knows nothing about %s - is the name right? A part without entries has a cpe_note instead" % cpe)
     out = []
     for v in answer["vulnerabilities"]:
         cve = v["cve"]
@@ -258,7 +272,8 @@ def nvd_findings(answer, cpe, version):
         if cve.get("vulnStatus") != "Rejected" and any(match_applies(m, cpe, version) for m in matches):
             score = nvd_score(cve)
             what = next((d["value"] for d in cve.get("descriptions", []) if d.get("lang") == "en"), "")
-            out.append((cve["id"], score >= 9.0, "%s %s" % (score or "no score", " ".join(what.split())[:140])))
+            # no score yet: treated as critical, so that somebody looks
+            out.append((cve["id"], score is None or score >= 9.0, "%s %s" % ("no score" if score is None else score, " ".join(what.split())[:140])))
     return out
 
 
@@ -345,12 +360,12 @@ def cve(parts, net):
     for c in parts:
         if not shipped(c):
             continue
-        if c.get("cpe"):
+        for cpe in cpes(c):
             try:
-                for ident, critical, what in nvd_findings(net.nvd(c["cpe"]), c["cpe"], c.get("cpe_version") or c["version"]):
+                for ident, critical, what in nvd_findings(net.nvd(cpe), cpe, c.get("cpe_version") or c["version"]):
                     add(c, [ident], critical, what)
             except (NoAnswer, KeyError, TypeError, AttributeError) as e:
-                failures.append("%s: NVD gave no answer that can be used: %s" % (c["name"], e))
+                failures.append("%s: NVD gave no answer that can be used about %s: %s" % (c["name"], cpe, e))
         queries += [(c, purl_query(p)) for p in sorted({npm_purl(*x) for x in packages(c)} | ({c["purl"]} if c.get("purl") else set()))]
     if queries:
         try:
@@ -408,7 +423,7 @@ def main(argv=None):
     lines, bad, failures = cve(parts, Stored(a.answers) if a.answers else Net())
     asked = [c for c in parts if shipped(c)]
     lines = ["Known vulnerabilities of the shipped third-party parts (tools/sbom, feature 560)", ""] + (lines or ["none"]) + [""]
-    lines += ["Not asked: %s - %s" % (c["name"], c["cpe_note"]) for c in asked if not c.get("cpe") and not c.get("purl")]
+    lines += ["Not asked: %s - %s" % (c["name"], c["cpe_note"]) for c in asked if not c.get("cpe") and not c.get("purl") and not packages(c)]
     lines += failures
     lines += ["%d parts, %d critical without an assessment, %d not answered" % (len(asked), bad, len(failures))]
     text = "\n".join(lines) + "\n"

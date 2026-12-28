@@ -1324,6 +1324,7 @@ BOOL CAdvancedSEDialog::OnPreview()
         return TRUE;
     }
 
+    // dll load: the self-extractor just written, read as data by its full path
     HINSTANCE sfxHInstance = LoadLibraryExU8(tmpName, LOAD_LIBRARY_AS_DATAFILE);
     if (sfxHInstance)
     {

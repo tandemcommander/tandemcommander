@@ -1464,6 +1464,9 @@ def sbom_findings(root: Path, ver: Version) -> list[str]:
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "sbom"))
     import sbom
     try:
+        wrong = sbom.check(root)
+        if wrong:
+            return [f"artifact-sbom: tools/sbom/components.json is not in order: {w}" for w in wrong]
         same = (root / "setup" / "output" / ver.sbom).read_bytes() == sbom.generate(root, ver.text)
     except (OSError, ValueError, KeyError) as e:
         return [f"artifact-sbom: {ver.sbom} cannot be compared with tools/sbom/components.json ({e})"]

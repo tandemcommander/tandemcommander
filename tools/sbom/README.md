@@ -23,13 +23,19 @@ Add an entry; the neighbours show the fields. It needs either `cpe` (`vendor:pro
 and / or `purl` (npm, NuGet), or a `cpe_note` that says why no database can be asked. `version_source` names the file and pattern the version is read
 from. Without a version, `version_note` says why. Not shipped: `"shipped": false` and `not_shipped` with the reason.
 
+`cpe` can be a list: NVD files the entries of one program under several names (UnZip: `info-zip:unzip` and `unzip_project:unzip`). Search for all of
+them. What the check cannot see: an entry NVD has not analysed yet names no product, it appears here only after that.
+
 ## The workflow is red
 
 - *CRITICAL, NOT ASSESSED*: read the entry, then the code. Is the function in our subset, can a user's file or server reach it, have we the
   correction already? Concerned: correct it (update or patch). Not concerned, or corrected here: an assessment in the entry of the part -
   `{"id": "CVE-...", "verdict": "not-affected" | "fixed-here", "reason": "...", "date": "YYYY-MM-DD"}`. The reason names the function or file, so
   that the next reader can check it. It is published in the SBOM.
-- *not answered*: the database did not answer after several tries. Run it again; it is never "nothing found".
+- An entry without a score counts as critical, and so does every entry of a part without a version or with a commit for a version: somebody looks once
+  and writes the assessment.
+- *not answered*: the database did not answer after several tries. Run it again; it is never "nothing found". The same is said when NVD has no entry
+  at all under a name: a wrong name looks the same. Correct the name, or write a `cpe_note` when the part really has no entries.
 - Lower entries are listed, they do not make it red.
 
 `cve` sends product and package names only. An `NVD_API_KEY` in the environment makes it faster; it is not needed.

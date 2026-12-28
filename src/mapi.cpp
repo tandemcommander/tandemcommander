@@ -19,6 +19,7 @@
 #include "salmaildraft.h"
 #include "salrandom.h"
 #include "salsamefile.h"
+#include "saldllpath.h"
 
 // shlwapi.h has them only with a newer _WIN32_WINNT than the project's
 #ifndef ASSOCF_IS_PROTOCOL
@@ -144,10 +145,14 @@ static BOOL FindMapiClient(const std::wstring& exe, std::wstring* dll)
                 dll->clear();
                 found = TRUE;
             }
-            else if (!PathIsRelativeW(path.c_str()))
+            else
             {
-                *dll = path;
-                found = TRUE;
+                SalDllPathNormalize(&path[0]);
+                if (SalDllPathIsFull(path.c_str()))
+                {
+                    *dll = path;
+                    found = TRUE;
+                }
             }
         }
         RegCloseKey(key);
@@ -263,8 +268,8 @@ BOOL CSimpleMAPI::LoadClient()
     if (HLibrary != NULL || !FindMapiClient(App.Exe, &dll))
         return FALSE;
     // the client's own DLL as mapi32.dll loads it, but whichever client is the selected one
-    // dll load: the mail client's own library by its full path, its imports the way Windows' mapi32.dll finds them
-    HLibrary = !dll.empty() ? HANDLES_Q(LoadLibraryExW(dll.c_str(), NULL, LOAD_WITH_ALTERED_SEARCH_PATH))
+    // (feature 560: by its full path, its imports from its own folder and System32, never from PATH)
+    HLibrary = !dll.empty() ? HANDLES_Q(LoadLibraryExW(dll.c_str(), NULL, SAL_DLL_LOAD_OWN))
                             : HANDLES_Q(LoadLibraryExW(L"mapi32.dll", NULL, LOAD_LIBRARY_SEARCH_SYSTEM32));
     if (HLibrary == NULL) // e.g. a DLL of a 32-bit mail app
         return FALSE;

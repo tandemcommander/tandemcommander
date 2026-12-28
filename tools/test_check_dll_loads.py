@@ -22,6 +22,10 @@ GOOD = [
     "HINSTANCE\nC__Handles::LoadLibrary(LPCTSTR name)\n{\n}",
     "h = Handles.LoadLibraryW(w);",
     "h = SalLoadLibrary(path);",
+    'SetDllDirectoryW(L"");',
+    "SetDefaultDllDirectories(SAL_DLL_DEFAULT_DIRS);",
+    "h = LoadLibraryU8(name);",
+    'h = x ? LoadLibraryExW(p, NULL, SAL_DLL_LOAD_OWN) : LoadLibraryExW(L"a.dll", NULL, LOAD_LIBRARY_SEARCH_SYSTEM32);',
 ]
 BAD = [
     'h = LoadLibraryW(L"a.dll");',
@@ -35,6 +39,13 @@ BAD = [
     "// dll load: read as data by its path\nx();\nh = LoadLibraryW(w);",
     "// dll load: read as data by its path\nh = LoadLibraryW(w);\nh2 = LoadLibraryW(w);",
     "h = LoadPackagedLibrary(w, 0);",
+    "h = LoadLibraryExW(w, NULL, ok ? LOAD_LIBRARY_SEARCH_SYSTEM32 : 0);",
+    "h = LoadLibraryExW(w, NULL, LOAD_WITH_ALTERED_SEARCH_PATH | LOAD_LIBRARY_SEARCH_SYSTEM32);",
+    'h = LoadLibraryExW(L"a.dll", NULL, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR);',
+    "h = LoadLibraryExU8(name, 0);",
+    "SetDllDirectoryW(folder);",
+    "SetDllDirectoryW(NULL);",
+    "SetDefaultDllDirectories(LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);",
     'h = LoadLibraryExW(L"a.dll", NULL, LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);',
     "h = LoadLibraryExW(w, NULL, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);",
 ]
@@ -68,6 +79,8 @@ class Test(unittest.TestCase):
         self.assertEqual(self.tree(), 0)
         self.assertEqual(self.tree(code="LoadLibraryW(a);"), 1)
         self.assertEqual(self.tree(cfg="x=on\n"), 1)  # a plug-in that is on is checked
+        self.assertEqual(self.tree(cfg="x=on # was = off\n"), 1)
+        self.assertEqual(self.tree(plain=RELEASE), 1)  # Debug has no runtime beside the program
         self.assertEqual(self.tree(copy=COPY.replace("a.dll", "a.dll c.dll")), 1)  # shipped, not named
         self.assertEqual(self.tree(release=RELEASE.replace('<file name="a.dll"/>', '<!-- <file name="a.dll"/> -->')), 1)
         self.assertEqual(self.tree(plain=PLAIN.replace("x<", "y<")), 1)

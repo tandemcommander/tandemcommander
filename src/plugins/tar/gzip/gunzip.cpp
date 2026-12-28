@@ -487,7 +487,8 @@ BOOL CGZip::InflateDynamicInit()
     NEEDBITS(4);
     nb = 4 + ((unsigned)b & 0xf); // number of bit length codes
     DUMPBITS(4);
-    if (nl > 286 || nd > 32)
+    // 560: 30 distance codes exist (cpdist), and 'll' has room for them; 31 and 32 wrote past its end
+    if (nl > 286 || nd > 30)
     {
         Ok = FALSE;
         ErrorCode = IDS_ERR_CORRUPT;

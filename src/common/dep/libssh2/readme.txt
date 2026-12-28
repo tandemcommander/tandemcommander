@@ -303,8 +303,10 @@ Local patches (re-apply when updating; marked "Tandem Commander local patch"):
       * a custom banner (3bf32257), a password-change callback (7b1fdaa1,
         af1b5019), a public key blob from the caller (209522cb), open_ex_r
         (21840ddf), the none MAC (91b0d464);
-      * wraps of a 32-bit size_t (ff50682c, c097c681, 256d04b6, 66d73ffe,
-        2fedc0b3, 338f4e50): the plugin is x64 only.
+      * wraps of a 32-bit size_t (ff50682c, c097c681, 66d73ffe, 2fedc0b3,
+        338f4e50): the plugin is x64 only;
+      * 256d04b6: the sum of the name and password lengths is an unsigned int,
+        it wraps on x64 too, but the plugin passes both from small fixed buffers.
     Not wanted: 343e55fe (the plugin tells LIBSSH2_ERROR_BUFFER_TOO_SMALL
     apart: the listing ends with the message that a name is too long and the
     session stays; never read on after it, the rest of the batch is gone); 826fdb28, 6019f6f0, 49d44ac8 (the plugin's

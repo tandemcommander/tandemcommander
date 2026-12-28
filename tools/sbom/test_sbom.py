@@ -65,6 +65,25 @@ class Cve(unittest.TestCase):
         self.assertEqual(self.ask(PACK)[1], 1)
         self.assertEqual(self.ask(dict(PACK, assessments=by_alias))[1], 0)
 
+    def test_versions(self):
+        k = s.version_key
+        self.assertTrue(k("1.0-dev") < k("1.0-beta2") < k("1.0-rc1") < k("1.0-rc2") < k("1.0") == k("1.0.0") < k("1.0.1b") < k("1.0.1c") < k("1.10"))
+
+    def test_nothing_is_hidden(self):
+        def answer(**limits):
+            m = dict({"vulnerable": True, "criteria": "cpe:2.3:a:v:p:*:*:*:*:*:*:*:*"}, **limits)
+            return {"totalResults": 1, "vulnerabilities": [{"cve": {"id": "X", "metrics": {}, "configurations": [{"nodes": [{"cpeMatch": [m]}]}]}}]}
+        self.assertEqual(s.nvd_findings(answer(), "v:p", "1")[0][:2], ("X", True))  # no score yet
+        dated = answer(versionEndIncluding="2023-12-29")
+        for version in ("7742da2", None):  # a commit or no version: every entry
+            self.assertEqual(len(s.nvd_findings(dated, "v:p", version)), 1)
+        self.assertEqual(s.nvd_findings(dated, "v:p", "2024-01-01"), [])
+        for wrong in ({"vulnerabilities": []}, {"totalResults": 0, "vulnerabilities": []}):  # not complete; a wrong name
+            with self.assertRaises(s.NoAnswer):
+                s.nvd_findings(wrong, "v:p", "1")
+        two = self.ask(dict(ZLIB, cpe=["zlib:zlib", "no:answer"]))
+        self.assertEqual((two[1], len(two[2])), (self.ask(ZLIB)[1], 1))
+
     def test_not_shipped(self):
         self.assertEqual(self.ask(dict(ZLIB, shipped=False)), ([], 0, []))
 
@@ -107,6 +126,7 @@ class Cve(unittest.TestCase):
                 return s.main(["cve", "--root", d, "--answers", str(answers)])
             fine = dict(ZLIB, version="1.4")
             self.assertEqual(run(fine), 0)
+            self.assertEqual(run(PACK), 1)
             self.assertEqual(run(ZLIB), 1)
             self.assertEqual(run(fine, answers=root), 3)
             self.assertEqual(run(ZLIB, dict(fine, cpe="no:answer")), 1)  # a finding is told first
@@ -141,6 +161,9 @@ class List(unittest.TestCase):
                 "no binary": lambda d, c: c["zlib"].update(binaries=[]),
                 "an empty assessment": lambda d, c: c["libssh2"]["assessments"][0].update(reason=""),
                 "an unknown field": lambda d, c: c["zlib"].update(licence_text="x"),
+                "a version the notices do not name": lambda d, c: c["md4c"].update(version="0.6"),
+                "a purl nobody can ask for": lambda d, c: c["webview2-sdk"].update(purl="pkg:github/x/y@1"),
+                "a wrong name in the list of cpe": lambda d, c: c["info-zip"]["cpe"].append("unzip"),
                 "http": lambda d, c: c["zlib"].update(url="http://zlib.net")}.items():
             self.assertTrue(self.findings(change), name)
 

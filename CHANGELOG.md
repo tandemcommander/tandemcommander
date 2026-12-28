@@ -19,8 +19,10 @@ application and every plugin. Versions up to 0.1.10 raised only the third number
   the plugin's own folder; one it asks for by its name alone is no longer found in the folder of the program, in the current folder or in PATH. The old OpenSSL libraries you
   may have added for FTPS stay in `utils`; a runtime library they need belongs there too, or into Windows.
 - **Stronger protection of every program file** (feature 560): all shipped programs and libraries now use the shadow stack of newer processors (CET) and
-  the compiler's protection against Spectre, and the helper of the File Comparator and `utils\sqlite.dll` got the protections they lacked. Damaged SVG icons can no
-  longer write past two small buffers. The build refuses a file without these protections.
+  the compiler's protection against Spectre (one function of the ZIP decoder does without it, for its speed), and the helper of the File Comparator and `utils\sqlite.dll` got the protections they lacked. Damaged SVG icons can no
+  longer write past two small buffers. The build refuses a file whose header lacks a protection, and a project that switches one off.
+- **A damaged `.tar.gz` could close the program** (feature 560): a compressed file (`.tar.gz`, `.tgz`, `.gz`) made for the purpose, or damaged in one place, ended Tandem Commander
+  at once when it was opened. It is now refused with the message that the archive is corrupted, as other programs do.
 - **The list of third-party parts is part of every release** (feature 560): `tandemcommander-<version>-sbom.cdx.json` (CycloneDX) names every part, its version, licence and
   our changes. A weekly check compares them with the public databases of known vulnerabilities.
 - **The program hung when a server stopped answering** (feature 559): unpacking to a network folder, copying there or reading a panel again

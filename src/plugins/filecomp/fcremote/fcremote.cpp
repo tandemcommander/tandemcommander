@@ -431,6 +431,9 @@ void EnableExceptionsOn64()
 
 int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int)
 {
+    // feature 560: no library from the current folder, PATH or the folder of the plug-in, also not one
+    // that a library of Windows asks for later (a message box brings several)
+    SetDefaultDllDirectories(LOAD_LIBRARY_SEARCH_SYSTEM32);
     EnableExceptionsOn64();
     // avoid critical errors such as "no disk in drive A:"
     SetErrorMode(SetErrorMode(0) | SEM_FAILCRITICALERRORS);
