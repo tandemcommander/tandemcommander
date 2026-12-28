@@ -220,7 +220,14 @@ public:
         else
             Error(name, text);
     }
-    // the user must learn this one even after Cancel or "Skip all" (where a file of theirs now is)
+    // the user must learn this one also after Cancel: something is on the device that is not right
+    void ErrorAlsoCancelled(const std::string& name, const std::string& text)
+    {
+        Failed = true;
+        if (!ErrSkipAll)
+            ShowError(name, text);
+    }
+    // ... and this one even after "Skip all" (where a file of theirs now is)
     void ErrorAlways(const std::string& name, const std::string& text)
     {
         Failed = true;
@@ -951,8 +958,19 @@ static CXfer UploadFile(CWpdOp& op, CWpdObjects& obj, const std::wstring& localP
     {
         if (localErr != ERROR_SUCCESS)
             op.Error(srcDisp, WpdFormat(IDS_ERRLOCALREAD, SysText(localErr)));
-        else if (!replacing && obj.Left() && op.CheckCancel()) // nobody could make the device discard what it has
+        if (replacing && failHr == WPD_E_MAYBEDONE)
+        {
+            // the new file may be there under the name: the old one does not get it back, it stays aside
+            op.ErrorAlways(dstDisp, WpdFormat(IDS_ERRMAYBENEW, U8(aside)));
+            for (CWpdObjectInfo& k : kids)
+                if (k.Id == old.Id)
+                    k.Name = aside;
+            return xFailed;
+        }
+        if (!replacing && obj.Left() && op.CheckCancel()) // nobody could make the device discard what it has
             op.ErrorAlways(dstDisp, WpdFormat(IDS_ERRWRITE, WpdErrorTextU8(WPD_E_MAYBEDONE)));
+        else if (localErr != ERROR_SUCCESS)
+            ; // told above
         else if (failHr != S_OK)
             op.DeviceError(dstDisp, IDS_ERRWRITE, failHr);
         else
@@ -972,8 +990,7 @@ static CXfer UploadFile(CWpdOp& op, CWpdObjects& obj, const std::wstring& localP
     }
 
     CWpdObjectInfo ni;
-    HRESULT infoHr = obj.GetInfo(newId, ni);
-    bool haveNew = SUCCEEDED(infoHr);
+    bool haveNew = SUCCEEDED(obj.GetInfo(newId, ni));
     bool verified = haveNew && SalWpdMoveMayRemoveSource(ni.HasSize, ni.Size, size);
     if (!haveNew)
     {
@@ -992,13 +1009,11 @@ static CXfer UploadFile(CWpdOp& op, CWpdObjects& obj, const std::wstring& localP
     CXfer r = xOk;
     if (haveNew && ni.HasSize && ni.Size != size)
     {
-        op.ErrorAlways(dstDisp, WpdText(IDS_ERRINCOMPLETE)); // it is on the device, whatever was pressed meanwhile
+        op.ErrorAlsoCancelled(dstDisp, WpdText(IDS_ERRINCOMPLETE)); // it is on the device
         r = xFailed;
     }
-    // what the user reads when the old file keeps the aside name
+    // what the user reads when the old file keeps the aside name; one that cannot be asked about was committed
     int oldKept = haveNew && !verified ? IDS_ERRASIDE : IDS_ERRDELETEOLD;
-    if (replacing && !haveNew)
-        op.ErrorAlways(dstDisp, WpdFormat(IDS_ERRWRITE, WpdErrorTextU8(infoHr)));
     // review 3: the old file is deleted (or a wrong replacement taken back) only when the device keeps
     // the two apart - the new object has an id of its own and the old one is still the aside name.
     // A driver whose ids follow names would otherwise make "delete the old one" delete the new one.
@@ -1029,7 +1044,7 @@ static CXfer UploadFile(CWpdOp& op, CWpdObjects& obj, const std::wstring& localP
                 if (k.Id == newId)
                     k = old;
             if (r == xOk)
-                op.ErrorAlways(dstDisp, WpdText(IDS_ERRINCOMPLETE));
+                op.ErrorAlsoCancelled(dstDisp, WpdText(IDS_ERRINCOMPLETE));
             if (!back) // the old file stays under the aside name - nothing is lost, the user is told
                 op.ErrorAlways(dstDisp, WpdFormat(backHr == WPD_E_MAYBEDONE ? IDS_ERRMAYBEASIDE : IDS_ERRASIDE, U8(aside)));
             return xFailed;

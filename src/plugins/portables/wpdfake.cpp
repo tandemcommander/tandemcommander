@@ -303,7 +303,8 @@ namespace
         volatile LONG Cancels = 0;
 
         // one request to the device: logged, slow or endless as the control file says; called without the store's lock
-        HRESULT Request(const char* request, const std::wstring& detail)
+        // 'kind' = which change of the device it is ("change" = all of them)
+        HRESULT Request(const char* request, const std::wstring& detail, const char* kind = "")
         {
             LONG before = Cancels;
             Control().Log(request, detail);
@@ -314,7 +315,7 @@ namespace
             {
                 if (Cancels != before)
                     return HRESULT_FROM_WIN32(ERROR_CANCELLED);
-                bool hang = Control().Hangs(request);
+                bool hang = Control().Hangs(request) || kind[0] != 0 && Control().Hangs(kind);
                 ULONGLONG now = GetTickCount64();
                 if (!hang && now >= end)
                     break;
@@ -524,7 +525,7 @@ namespace
         STDMETHODIMP CopyTo(IStream*, ULARGE_INTEGER, ULARGE_INTEGER*, ULARGE_INTEGER*) override { return E_NOTIMPL; }
         STDMETHODIMP Commit(DWORD) override
         {
-            HRESULT rq = m_link->Request("change", L"commit " + m_name);
+            HRESULT rq = m_link->Request("change", L"commit " + m_name, "commit");
             if (FAILED(rq))
                 return rq;
             CComCritSecLock<CComAutoCriticalSection> lock(Store().Lock);
@@ -761,7 +762,7 @@ namespace
         }
         STDMETHODIMP SetValues(LPCWSTR id, IPortableDeviceValues* pValues, IPortableDeviceValues** ppResults) override
         {
-            HRESULT rq = m_link->Request("change", L"rename " + NameOfId(id));
+            HRESULT rq = m_link->Request("change", L"rename " + NameOfId(id), StartsWithCI(NameOfId(id), L"~tcold-") ? "back" : "rename");
             if (FAILED(rq))
                 return rq;
             CComCritSecLock<CComAutoCriticalSection> lock(Store().Lock);
@@ -982,7 +983,7 @@ namespace
         }
         STDMETHODIMP Delete(const DWORD options, IPortableDevicePropVariantCollection* objects, IPortableDevicePropVariantCollection** ppResults) override
         {
-            HRESULT rq = m_link->Request("change", L"delete");
+            HRESULT rq = m_link->Request("change", L"delete", "delete");
             if (FAILED(rq))
                 return rq;
             CComCritSecLock<CComAutoCriticalSection> lock(Store().Lock);

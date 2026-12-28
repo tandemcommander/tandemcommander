@@ -75,4 +75,5 @@ COMMENT,"Nederlandse versie"
 19512,1,"Het apparaat is opnieuw aangesloten nadat deze map werd gelezen. Vernieuw het paneel (Ctrl+R) en probeer het opnieuw."
 19513,1,"Het apparaat reageert niet, dus is het onbekend of dit is uitgevoerd. Controleer dit op het apparaat."
 19514,1,"Het nieuwe bestand is niet geschreven. Het apparaat reageert niet, dus is het onbekend hoe het oorspronkelijke bestand daar nu heet: ofwel zoals voorheen, ofwel: %s"
+19515,1,"Het is onbekend of het nieuwe bestand is opgeslagen; controleer dit op het apparaat. Het oorspronkelijke bestand wordt daar bewaard als: %s"
 

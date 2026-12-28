@@ -75,4 +75,5 @@ COMMENT,"Deutsche Version"
 19512,1,"Das Gerät wurde nach dem Lesen dieses Ordners erneut verbunden. Aktualisieren Sie das Dateifenster (Strg+R) und versuchen Sie es erneut."
 19513,1,"Das Gerät antwortet nicht, daher ist nicht bekannt, ob dies ausgeführt wurde. Überprüfen Sie dies bitte am Gerät."
 19514,1,"Die neue Datei wurde nicht geschrieben. Das Gerät antwortet nicht, daher ist nicht bekannt, wie die Originaldatei dort nun heißt: entweder wie zuvor oder: %s"
+19515,1,"Es ist nicht bekannt, ob die neue Datei geschrieben wurde; überprüfen Sie dies auf dem Gerät. Die ursprüngliche Datei bleibt dort erhalten unter dem Namen: %s"
 

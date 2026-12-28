@@ -75,4 +75,5 @@ COMMENT,"Versión en español"
 19512,1,"El dispositivo se ha vuelto a conectar tras la lectura de esta carpeta. Actualice el panel (Ctrl+R) e inténtelo de nuevo."
 19513,1,"El dispositivo no responde, por lo que se desconoce si se ha llevado a cabo. Compruébelo en el dispositivo."
 19514,1,"No se ha escrito el nuevo archivo. El dispositivo no responde, por lo que se desconoce cómo se llama ahora el archivo original allí: o bien como antes, o bien: %s"
+19515,1,"Se desconoce si se ha escrito el nuevo archivo; compruébelo en el dispositivo. El archivo original se conserva allí como: %s"
 

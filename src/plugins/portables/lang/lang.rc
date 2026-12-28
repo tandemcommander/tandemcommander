@@ -126,6 +126,7 @@ BEGIN
     IDS_ERRRECONNECTED      "The device was connected again after this folder was read. Refresh the panel (Ctrl+R) and try it again."
     IDS_ERRMAYBEDONE        "The device does not answer, so it is not known whether this was done. Check it on the device."
     IDS_ERRMAYBEASIDE       "The new file was not written. The device does not answer, so it is not known how the original file is named there now: either as before, or: %s"
+    IDS_ERRMAYBENEW         "It is not known whether the new file was written; check it on the device. The original file is kept there as: %s"
 END
 
 #endif    // Czech (Czech Republic) resources

@@ -221,7 +221,7 @@ HRESULT WpdRunJobs(std::vector<std::pair<CWpdLanePtr, CWpdJobPtr>>& jobs, DWORD 
 HRESULT WpdRunJobPolled(const CWpdLanePtr& lane, const CWpdJobPtr& job, const std::function<bool()>& stop, DWORD limit);
 
 // The plug-in is being unloaded: idle lanes end. A thread that waits for a driver keeps the module loaded.
-// false = a thread still waits for its driver: this module stays loaded until it returns or the process ends.
+// false = a thread still waits for its driver: this module stays loaded until the process ends.
 bool WpdStopLanes();
 
 // The devices the manager knows, 'info' filled as far as each of them answered; main thread, wait window.

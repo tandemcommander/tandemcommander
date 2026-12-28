@@ -75,4 +75,5 @@ COMMENT,"Versiunea romana"
 19512,1,"Dispozitivul a fost reconectat după ce acest folder a fost citit. Reîmprospătați panoul (Ctrl+R) și încercați din nou."
 19513,1,"Dispozitivul nu răspunde, așa că nu se știe dacă operațiunea a fost efectuată. Verificați pe dispozitiv."
 19514,1,"Noul fișier nu a fost scris. Dispozitivul nu răspunde, așa că nu se știe cum se numește acum fișierul original acolo: fie la fel ca înainte, fie: %s"
+19515,1,"Nu se știe dacă noul fișier a fost scris; verificați pe dispozitiv. Fișierul original este păstrat acolo ca: %s"
 

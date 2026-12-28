@@ -1183,10 +1183,10 @@ HRESULT CWpdLink::CreateFolder(const std::wstring& parentId, const std::wstring&
     hr = m_content->CreateObjectWithPropertiesOnly(values, &id);
     if (SUCCEEDED(hr))
     {
-        if (id != nullptr)
+        if (id != nullptr && id[0] != 0)
             newId = id;
         else
-            hr = E_UNEXPECTED;
+            hr = WPD_E_MAYBEDONE; // the device says it is done, but not what it made
     }
     ::CoTaskMemFree(id);
     return hr;

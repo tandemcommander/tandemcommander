@@ -87,6 +87,29 @@ The repairs of round 1 were checked with negative controls (the row fails when t
 | Not changed: after a driver that never returns from Cancel the next action ends with "The device does not answer" (nothing is done) - the connection cannot be trusted, the next one is new | - |
 | Not measurable here: the limit of hanging requests by device (one simulated device) | read by the reviewer |
 
+### Round 3 (a fresh reviewer, by reading, on `efa486726`: the last repairs first, then the whole) - no MUST
+
+| Finding | What was done |
+|---|---|
+| SHOULD (4), from round 2's repairs: *Skip all* did not silence "The file was not transferred whole" | `ErrorAlsoCancelled`: told after *Cancel*, not after *Skip all*. Row SIZE-SKIP-ALL |
+| SHOULD (3): two messages that contradict each other when only the check after a finished transfer fails | one: the new file is in place, the original is kept as ... Row LATE-HANG-ASK |
+| SHOULD (3): "The new file could not be written" said when that is not known (the last request of a transfer never returned) | a text of its own (19515, 11 languages; pins for French, German, Hungarian); the old file is not given its name back over a new one that may be there. Row LATE-HANG-COMMIT |
+| SHOULD (2-3): no rows for these ends | LATE-HANG-COMMIT, -ASK, -DELETE, -BACK; the simulated device can hang one kind of change (`commit`, `rename`, `back`, `delete`) |
+| NOTE: a read error of the disk hid "not known" of a connection that was left | both are told |
+| NOTE: a folder made without an id was told as not made | told as not known, and the panel is read again |
+| NOTE: a comment, this file's missing section | corrected |
+| NOTE: EXIT-VIEW-* pass when the program ends at the second request only | kept: the number is in the row; no close was refused in any run |
+
+### Hang at exit (seen by reviewer 1 once, in my runs twice) - found, not in the shipped program
+
+The program did not end within 30 s after WM_CLOSE. It was caught with the stacks of all threads in the 34th run of a third series of VIEW-TEXT (6 + 40 + 60 runs before it, 1 failure among them):
+
+- the main thread unloads the Code Viewer plug-in (`CPlugins::UnloadAll` -> `FreeLibrary` -> `DllMain`), whose Debug build shows the note "monitored handles remained opened" there (`C__Handles::~C__Handles`);
+- the box activates the main window, whose `CFilesWindow::Activate` asks for the path of the panel in a thread of its own and waits for it ("press the ESC key to cancel");
+- that thread cannot start: Windows starts no thread while a library is being unloaded (`LdrInitializeThunk` waits).
+
+The note exists only with `MHANDLES_ENABLE`, set in `plugin_debug.props` alone: a Release build has no such box, so the user cannot meet this. It has nothing to do with the phone's files; the row only shows a text in the Code Viewer. Nothing was changed for it in the program. The probe library now writes what is open after 30 s and, with `TC562_HANGSTACKS`, the stacks. The first explanation (a close refused while the program is busy) was wrong, and so was a "reproduction" at 11:30: the new rows EXIT-VIEW-* did not press OK in that note.
+
 ## Outside helpers (`agy`, `codex`; input only, not review rounds)
 
 First try, one question about the whole diff with about ten subjects: no usable answer from either.

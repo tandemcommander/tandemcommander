@@ -47,6 +47,7 @@
 #define IDS_ERRRECONNECTED              19512
 #define IDS_ERRMAYBEDONE                19513
 #define IDS_ERRMAYBEASIDE               19514
+#define IDS_ERRMAYBENEW                 19515
 
 // Next default values for new objects
 // 

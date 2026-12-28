@@ -197,6 +197,30 @@ function Copy-Up([int]$id, [int]$cmd) { Key $id 0x09; $l = @([Drv098f]::Kids((Ge
 ChangeHang-Row 'CHANGE-HANG-ASIDE' { param($id) Copy-Up $id 727 } 'hang=change' '*not known how the original file is named*'
 ChangeHang-Row 'CHANGE-HANG-WRITE' { param($id) Copy-Up $id 727 } 'hang=write' '*it is kept on the device as*'
 ChangeHang-Row 'CHANGE-HANG-DELETE' { param($id) Down $id 1; Post-Cmd (Get-Main $id) 729 } 'hang=change' '*not known whether this was done*' $true # (the simulated device does it when it answers again)
+# review 3: a request after the last block never returns: one true message, the old content stays under one of its names,
+# the file of the disk stays
+# ('$later' = what the device does once the first block is being written)
+function LateHang-Row([string]$c, [string]$control, [string]$box, [string]$later = '') {
+    Run562 $c { param($d) PutText "$d\up.bin" 'the old content'; PutBytes "$Disk\up.bin" (RandBytes 1500000) } {
+        param($id) $h = Hash "$Dev\up.bin"; Control $control; Copy-Up $id 727
+        if ($later) { $k = [Diagnostics.Stopwatch]::StartNew(); while ($k.Elapsed.TotalSeconds -lt 10 -and -not (Requests 'write').Count) { Start-Sleep -Milliseconds 30 }; Control $later }
+        $s = Settle $id 70 4000; $files = @(Get-ChildItem -LiteralPath $Dev -File -Force | Where-Object { $_.Name -notlike '.~fake*' }); $olds = @($files | Where-Object { (Hash $_.FullName) -eq $h }).Count; Control ''
+        $errs = @($s.Boxes | Where-Object { $_ -like '*Error:*' }); $told = @($errs | Where-Object { $_ -like $box }).Count
+        @{ Ok = ($s.Pressed -ge 1 -and $s.Ms -ge 0 -and $s.Ms -le 25000 -and $told -eq 1 -and $errs.Count -eq 1 -and $olds -eq 1 -and [IO.File]::Exists("$Disk\up.bin")); Facts = "free $($s.Ms) ms after Cancel; told $told of $($errs.Count) messages; the old content on the device $olds; files: $(@($files | ForEach-Object { $_.Name -replace '~tcold-[0-9a-fA-F]+', '~tcold-N' }) -join '|'); boxes: $(Bx $s)" }
+    }
+}
+LateHang-Row 'LATE-HANG-COMMIT' 'hang=commit' '*not known whether the new file was written*'
+LateHang-Row 'LATE-HANG-ASK' 'delay.write=900' '*The new file is in place, but*' 'hang=props'
+LateHang-Row 'LATE-HANG-DELETE' 'hang=delete' '*not known whether this was done*'
+LateHang-Row 'LATE-HANG-BACK' 'delay.write=2500;hang=back' '*not known how the original file is named*'
+# "Skip all" is kept for files that the device has with another size
+Run562 'SIZE-SKIP-ALL' { param($d) PutText "$d\a.txt" 'a'; foreach ($k in 1..3) { PutBytes "$Disk\~badsize$k.bin" (RandBytes 2000) } } {
+    param($id) Key $id 0x09; $l = @([Drv098f]::Kids((Get-Main $id)) | Where-Object { [Drv098f]::Cls($_) -eq 'SalamanderItemsBox' -and [Drv098f]::IsWindowVisible($_) })[1]; Post-Cmd (Get-Main $id) 842; Start-Sleep -Milliseconds 500
+    $known = Get-Tops $id; Click-Ok (Open-Again $id 727); $n = 0; $k = [Diagnostics.Stopwatch]::StartNew()
+    while ($k.Elapsed.TotalSeconds -lt 12) { foreach ($h in @(Get-Tops $id | Where-Object { [Drv098f]::Cls($_) -eq '#32770' })) { $b = Buttons $h | Where-Object { [Drv098f]::GetDlgCtrlID($_) -eq 174 } | Select-Object -First 1; if ($b) { $n++; Click $b; Start-Sleep -Milliseconds 500 } }; Start-Sleep -Milliseconds 100 }
+    $up = @(Get-ChildItem -LiteralPath $Dev -File | Where-Object { $_.Name -like '~badsize*' }).Count
+    @{ Ok = ($n -eq 1 -and $up -eq 3); Facts = "asked $n times, $up of 3 files on the device" }
+}
 # review 1: Cancel while the device creates the new file, and the request then succeeds: nothing unfinished stays
 Run562 'CANCEL-LATE-CREATE' { param($d) PutText "$d\a.txt" 'a'; PutBytes "$Disk\up.bin" (RandBytes 3000000) } {
     param($id) Control 'delay.change=3300'; Copy-Up $id 727; $s = Settle $id 40 1800; Control ''; Start-Sleep -Seconds 2; $left = @(Get-ChildItem -LiteralPath $Dev -File -Force | ForEach-Object { $_.Name }) -join '|'

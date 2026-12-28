@@ -4489,7 +4489,8 @@
     "german": {
       "IDS_SELECTEDDEVICEFMT": "{!}%d ausgewählte{ Geräte|0|s Gerät|1| Geräte}",
       "IDS_ERRTARGETMASK": "Der Zielpfad darf keine Platzhalter enthalten:\\n%s",
-      "IDS_ERRRECONNECTED": "Das Gerät wurde nach dem Lesen dieses Ordners erneut verbunden. Aktualisieren Sie das Dateifenster (Strg+R) und versuchen Sie es erneut."
+      "IDS_ERRRECONNECTED": "Das Gerät wurde nach dem Lesen dieses Ordners erneut verbunden. Aktualisieren Sie das Dateifenster (Strg+R) und versuchen Sie es erneut.",
+      "IDS_ERRMAYBENEW": "Es ist nicht bekannt, ob die neue Datei geschrieben wurde; überprüfen Sie dies auf dem Gerät. Die ursprüngliche Datei bleibt dort erhalten unter dem Namen: %s"
     },
     "french": {
       "IDS_SELECTEDDEVICEFMT": "{!}%d appareil{s|0||1|s} sélectionné{1:s|0||1|s}",
@@ -4515,7 +4516,8 @@
       "IDS_ERRNOANSWER": "L’appareil ne répond pas. Déverrouillez-le, ou déconnectez-le puis reconnectez-le.",
       "IDS_ERRRECONNECTED": "L’appareil a été reconnecté après la lecture de ce dossier. Actualisez le panneau (Ctrl+R) et réessayez.",
       "IDS_ERRMAYBEASIDE": "Le nouveau fichier n’a pas été écrit. L’appareil ne répond pas ; on ignore donc comment le fichier d’origine s’y appelle désormais : soit comme auparavant, soit : %s",
-      "IDS_ERRMAYBEDONE": "L’appareil ne répond pas ; il est donc impossible de savoir si l’opération a été effectuée. Vérifiez-le sur l’appareil."
+      "IDS_ERRMAYBEDONE": "L’appareil ne répond pas ; il est donc impossible de savoir si l’opération a été effectuée. Vérifiez-le sur l’appareil.",
+      "IDS_ERRMAYBENEW": "On ignore si le nouveau fichier a été écrit ; vérifiez-le sur l’appareil. Le fichier d’origine y est conservé sous le nom : %s"
     },
     "dutch": {
       "IDS_SELECTEDDEVICEFMT": "{!}%d geselecteerd{e apparaten|0| apparaat|1|e apparaten}",
@@ -4527,7 +4529,8 @@
       "IDS_ERRRENAME": "Az elem nem nevezhető át az eszközön: %s",
       "IDS_ERRMOVEMSC": "Ez az eszköz egy tárolóegység, amelyet a Windows lemezként is megjelenít, így a célhelyen lévő elem lehet éppen ez az elem; itt nem cserélődik le és nem törlődik (használja inkább a meghajtóbetűjelet). Az eredeti megmaradt.",
       "IDS_WAITCOUNT": "Beolvasott elemek: %s",
-      "IDS_ERRMAYBEASIDE": "Az új fájl nem lett kiírva. Az eszköz nem válaszol, ezért nem tudható, mi most az eredeti fájl neve az eszközön: ugyanaz, mint korábban, vagy: %s"
+      "IDS_ERRMAYBEASIDE": "Az új fájl nem lett kiírva. Az eszköz nem válaszol, ezért nem tudható, mi most az eredeti fájl neve az eszközön: ugyanaz, mint korábban, vagy: %s",
+      "IDS_ERRMAYBENEW": "Nem tudható, hogy az új fájl ki lett-e írva; ellenőrizze az eszközön. Az eredeti fájl ott a következő néven maradt meg: %s"
     },
     "romanian": {
       "IDS_SELECTEDDEVICEFMT": "{!}%d {1:dispozitive selectate|0|dispozitiv selectat|1|dispozitive selectate|19|de dispozitive selectate}",

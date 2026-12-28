@@ -75,4 +75,5 @@ COMMENT,"Česká verze"
 19512,1,"Po načtení této složky bylo zařízení znovu připojeno. Obnovte panel (Ctrl+R) a zkuste to znovu."
 19513,1,"Zařízení neodpovídá, takže není známo, zda se to provedlo. Zkontrolujte to na zařízení."
 19514,1,"Nový soubor nebyl zapsán. Zařízení neodpovídá, takže není známo, jak se tam nyní jmenuje původní soubor: buď stejně jako předtím, nebo: %s"
+19515,1,"Není známo, zda byl nový soubor zapsán; zkontrolujte to na zařízení. Původní soubor je tam uložen jako: %s"
 

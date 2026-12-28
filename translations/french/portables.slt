@@ -75,4 +75,5 @@ COMMENT,"Version française"
 19512,1,"L’appareil a été reconnecté après la lecture de ce dossier. Actualisez le panneau (Ctrl+R) et réessayez."
 19513,1,"L’appareil ne répond pas ; il est donc impossible de savoir si l’opération a été effectuée. Vérifiez-le sur l’appareil."
 19514,1,"Le nouveau fichier n’a pas été écrit. L’appareil ne répond pas ; on ignore donc comment le fichier d’origine s’y appelle désormais : soit comme auparavant, soit : %s"
+19515,1,"On ignore si le nouveau fichier a été écrit ; vérifiez-le sur l’appareil. Le fichier d’origine y est conservé sous le nom : %s"
 

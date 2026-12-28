@@ -361,6 +361,7 @@ function End-Row([string]$Case, [int]$Id, [string]$Fatal, $Before) {
             Start-Sleep -Milliseconds 200
         }
         if (Test-Alive $Id) {
+            $m = Get-Main $Id; $extra += ('30 s after the close: main window {0}, answers {1}; windows: {2}' -f ($m -ne [IntPtr]::Zero), $(if ($m -ne [IntPtr]::Zero) { [Drv098f]::Send($m, 0, 0, 0, 3000) } else { '-' }), (@(Get-Tops $Id | ForEach-Object { WinDesc $_ }) -join ' || '))
             Stacks $Id
             # hanging, or was the close only refused (the main window does so while the program is busy)? asked once more
             [void][Drv098f]::PostMessageW((Get-Main $Id), 0x0010, [IntPtr]::Zero, [IntPtr]::Zero)
