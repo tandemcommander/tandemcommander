@@ -12,7 +12,7 @@
 ## Phase 2: Foundational - no request in the main thread
 
 - [ ] T005 Pure rules (batch size, waits, safe local name, cache key, preview types) in src/common/salwpdrules.h with checks in src/saltests/
-- [ ] T006 Lanes, tasks, waiting, cancel, leaving a request behind, unloading in src/plugins/portables/wpdsession.h and wpdsession.cpp; project files (FR-001, FR-002)
+- [ ] T006 Lanes, tasks, waiting, cancel, leaving a request behind, unloading in src/plugins/portables/wpdsession.h and wpdsession.cpp; project files; a lost device is an error of the request, never a wait (FR-001, FR-002, FR-013)
 - [ ] T007 `CWpdObjects` and its streams on a lane in src/plugins/portables/wpdobjects.cpp, callers in wpdops.cpp (433 operations: same behaviour, a cancelled change still restores)
 - [ ] T008 Device list, device properties and the device icon on lanes in src/plugins/portables/device.cpp and wpdfsdevicelevel.cpp (items keep their device alive)
 
