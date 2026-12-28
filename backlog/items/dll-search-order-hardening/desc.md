@@ -1,16 +1,16 @@
 ---
 title: Binary hardening: safe DLL loading, compiler mitigations, SBOM and CVE check
 type: improvement
-status: open
+status: in-progress
 severity: 5
 area: enterprise
 source: manual
 who: agent
 created: 2026-12-13
-updated: 2026-12-26
-verified: -
+updated: 2026-12-28
+verified: 2026-12-28 2dcd435ed
 effort: L
-feature: -
+feature: 560
 related: [binary-hardening-flags-cetcompat-qspectre, sbom-and-vendored-cve-check-per-release]
 depends-on: []
 reason: -
@@ -126,3 +126,5 @@ Order of the parts: DLL loading, then the compiler and linker flags, then one bu
 - 2026-12-25 — Approach extended by the merge of binary-hardening-flags-cetcompat-qspectre, sbom-and-vendored-cve-check-per-release
 - 2026-12-25 — merged with binary-hardening-flags-cetcompat-qspectre, sbom-and-vendored-cve-check-per-release to save runs; maintainer 2026-12-25
 - 2026-12-26 — related item update-the-7-zip-engine-from-26-03-to-26-06 done in feature 553
+- 2026-12-28 — verified at 2dcd435ed: planting probe at 2dcd435ed: 8 DLLs planted in the program folder were loaded at start, none from the browsed folder or PATH; 0 of 27 own binaries CET, fcremote without CFG and GS
+- 2026-12-28 — run started, feature 560
