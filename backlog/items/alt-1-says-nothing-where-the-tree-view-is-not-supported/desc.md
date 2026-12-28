@@ -1,16 +1,16 @@
 ---
 title: Alt+1 says nothing where the Tree view is not supported
 type: improvement
-status: open
+status: in-progress
 severity: 4
 area: panels-ui
 source: manual
 who: agent
 created: 2026-12-28
 updated: 2026-12-28
-verified: -
+verified: 2026-12-28 9d00d893e
 effort: S
-feature: -
+feature: 565
 related: []
 depends-on: []
 reason: -
@@ -69,3 +69,5 @@ Related in the history: 454 (the tree), 562 and 563 (the phone panel).
 - 2026-12-28 — edited Expected
 - 2026-12-28 — added to Decisions
 - 2026-12-28 — edited Approach
+- 2026-12-28 — verified at 9d00d893e: reproduced with a probe on the Debug build: no box and no note in a ZIP archive and in the Registry, 17 of 42 rows fail
+- 2026-12-28 — run started, feature 565
