@@ -1,0 +1,65 @@
+---
+title: Alt+1 says nothing where the Tree view is not supported
+type: improvement
+status: open
+severity: 4
+area: panels-ui
+source: manual
+who: agent
+created: 2026-12-28
+updated: 2026-12-28
+verified: -
+effort: S
+feature: -
+related: []
+depends-on: []
+reason: -
+---
+
+# Alt+1 says nothing where the Tree view is not supported
+
+## Problem
+
+In a phone (Portable Devices), on FTP / SFTP, in the Registry and other plug-in panels, and in an archive, the user chooses the Tree view (Alt+1, the list of views in the *Left* / *Right* menu, the *Views* button) and no tree appears: the panel shows *Detailed*, or does not change at all when it was *Detailed* already. Nothing says why, so it looks like a broken function.
+
+## Evidence
+
+Reported by the maintainer on 2026-12-28 from a real phone after features 562 / 563.
+
+By design of feature 454 (`specs/454-panel-tree-view/spec.md`, FR-003 and the edge case *Archives and plug-in file systems*: "Alt+1 there shows no error"): the tree is a view of a disk. At 90e935ac9 `CFilesWindow::SelectViewTemplate()` (`src/fileswn2.cpp`) turns view 0 into *Detailed* when `!Is(ptDisk)`, sets `TreeWanted` and tells nobody; `IsTreeActive()` (`src/fileswnt.cpp`) needs `Is(ptDisk)`.
+
+The user's own choice comes from three places: Alt+digit in the panel (`src/fileswn0.cpp`), Alt+digit in the command line (`src/editwnd.cpp`), the commands `CM_ACTIVEMODE_*`, `CM_LEFTMODE_*`, `CM_RIGHTMODE_*` (`src/mainwnd3.cpp`: menus, *Views* button). Alt + mouse wheel (`src/filesbx1.cpp`) goes through all the views. The other callers (start, tabs, configuration, plug-ins) are not a choice of the user. Read in the code, not run.
+
+## Expected
+
+- When the user chooses Tree in a panel that does not show a disk folder - any plug-in file system and any archive - one short message says that the Tree view is not supported there and is available for folders on a disk.
+- It comes once for each such choice, from the keyboard (panel and command line), the menus and the *Views* button, for the panel the choice was made for.
+- It never comes by itself: not when the panel enters an archive or a plug-in while Tree is chosen, not at the start, on a change of tabs or of the configuration, and not on a disk (local, removable, network).
+- What the choice does stays as it is: the panel shows *Detailed* and the tree comes back on a disk.
+- The text is in all 11 languages and fits.
+
+## Decisions
+
+- The Tree view is not extended to plug-in file systems - it is all right that they do not support it, only the user has to be told (2026-12-28)
+- The message is shown everywhere the tree is not supported: not only on a phone, also in the other plug-ins without it (2026-12-28)
+- It stays a simple message (2026-12-28)
+
+## Approach
+
+One helper of the panel, called by the three places of the user's choice after the view was set (Tree chosen and the panel not on a disk): `SalMessageBox` with the information icon and a new string next to the other `IDS_TREE_*` ones. Not in `SelectViewTemplate()` itself: the start, the tabs, the configuration and plug-ins call it too. Alt + mouse wheel stays silent: it passes through the tree on the way to other views, and a message would stop the turning. New string: the two-stage `.slt` refresh by the run itself (stop-rules 2.13).
+
+## Notes
+
+Severity 4: a function seems not to work and nothing says why; the other views work.
+
+This replaces the sentence "Alt+1 there shows no error" of the spec of 454; the rest of its FR-003 stays.
+
+Related in the history: 454 (the tree), 562 and 563 (the phone panel).
+
+## Log
+
+- 2026-12-28 — created (source manual)
+- 2026-12-28 — moved to Next position 1
+- 2026-12-28 — edited Decisions
+- 2026-12-28 — edited Approach
+- 2026-12-28 — edited Notes
