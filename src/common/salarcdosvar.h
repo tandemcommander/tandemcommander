@@ -21,8 +21,8 @@
 //   - they read "" in a quoted text as an ordinary character too, so two quoted texts beside each other
 //     become one: "a b"$(ArchiveDOSFileName) -> "a b$(ArchiveFileName)".
 //   - cmd.exe takes the first and the last mark of the text behind /c away, unless there are just two in it.
-//     Text that begins with a mark is converted as cmd.exe reads it and gets a pair of marks around:
-//     /c "C:\a b\x.cmd" $(ListDOSFullName) -> /c ""C:\a b\x.cmd" "$(ListFullName)""
+//     Text that begins with a mark, before or now, is converted as cmd.exe reads it and gets a pair of marks
+//     around: /c "C:\a b\x.cmd" $(ListDOSFullName) -> /c ""C:\a b\x.cmd" "$(ListFullName)""
 // Not solved: text that another interpreter reads (PowerShell -Command, bash -c) follows its own rules.
 // In a packing command $(TargetPath) is the folder in the archive, "\" or nothing: it gets no quotation
 // marks of its own. The variables are read as DoExpandVarString reads them (salamdr2.cpp): letters in any
@@ -52,8 +52,8 @@ enum ESalArcProgram
     sapCmd,         // cmd.exe: the same, and see above
 };
 
-// the program of a command (its first value, which can hold arguments too)
-inline ESalArcProgram SalArchiverProgram(const char* program)
+// the program of a command (its first value, which can hold arguments too); '*behind' = behind its name
+inline ESalArcProgram SalArchiverProgram(const char* program, const char** behind = NULL)
 {
     static const struct
     {
@@ -68,13 +68,21 @@ inline ESalArcProgram SalArchiverProgram(const char* program)
         program++;
     for (const char* s = program; *s != 0 && *s != '"'; s++)
     {
-        if (s > program && s[-1] != '\\' && s[-1] != '/')
-            continue; // not the beginning of a name
+        if (s > program && s[-1] != '\\' && (s[-1] != '/' || s - program < 2 || s[-2] == ' '))
+            continue; // not the beginning of a name (" /x" is a switch)
         for (const auto& n : names)
         {
             size_t len = strlen(n.Name);
-            if (_strnicmp(s, n.Name, len) == 0 && (s[len] == 0 || strchr(". \t\"", s[len]) != NULL))
+            if (_strnicmp(s, n.Name, len) != 0)
+                continue;
+            if (_strnicmp(s + len, ".exe", 4) == 0)
+                len += 4;
+            if (s[len] == 0 || strchr(" \t\"", s[len]) != NULL)
+            {
+                if (behind != NULL)
+                    *behind = s + len;
                 return n.Program;
+            }
         }
     }
     return sapOther;
@@ -231,6 +239,68 @@ inline ESalArcDosVar SalConvertArchiverDosVars(const char* value, bool packing, 
     return sadvConverted;
 }
 
+// the text cmd.exe runs, behind /c or /k: its beginning in 'cmd' (the whole command), NULL = none.
+// 'behind' = behind the name of cmd.exe, '*strip' = /s is there
+inline const char* SalArcCmdText(const char* cmd, const char* behind, bool* strip)
+{
+    *strip = false;
+    if (*behind == '"')
+        behind++;
+    bool q = false;
+    for (const char* s = cmd; s < behind; s++)
+        q ^= *s == '"';
+    if (q)
+        return NULL;
+    const char* s = behind;
+    while (true)
+    {
+        while (*s == ' ' || *s == '\t')
+            s++;
+        if (*s != '/' || s[1] == 0)
+            return NULL;
+        if (strchr("cCkK", s[1]) != NULL)
+            break;
+        *strip |= s[1] == 's' || s[1] == 'S';
+        for (s += 2; *s != 0 && *s != ' ' && *s != '\t' && *s != '/'; s++)
+            ;
+    }
+    s += 2;
+    while (*s == ' ' || *s == '\t')
+        s++;
+    return s;
+}
+
+// TRUE: cmd.exe takes the first and the last mark of 'text', which begins with a mark, away. It keeps them
+// when there are just two and the text between them has a space and is the name of a program; whether it is
+// one is judged by its look here
+inline bool SalArcCmdStrips(const char* text)
+{
+    const char* end = strchr(text + 1, '"');
+    if (end == NULL || strchr(end + 1, '"') != NULL)
+        return true;
+    const char* s = text + 1;
+    size_t len = end - s;
+    bool space = false, option = false, var = false, dos = false, path = false;
+    for (size_t i = 0; i < len; i++)
+    {
+        if (strchr("&<>^|@", s[i]) != NULL)
+            return true;
+        bool first = !space; // the first word
+        space |= s[i] == ' ' || s[i] == '\t';
+        option |= i > 0 && (s[i - 1] == ' ' || s[i - 1] == '\t') && (s[i] == '/' || s[i] == '-');
+        var |= s[i] == '$';
+        path |= first && strchr("\\/:$", s[i]) != NULL;
+        dos |= s[i] == '$' && i + 1 < len && s[i + 1] == '(' &&
+               (_strnicmp(s + i + 2, "ArchiveDOS", 10) == 0 || _strnicmp(s + i + 2, "ListDOS", 7) == 0 || _strnicmp(s + i + 2, "TargetDOS", 9) == 0);
+    }
+    if (dos || !space && !var) // a command with its arguments; no space: the marks do not matter
+        return true;
+    for (const char* ext : {".exe", ".cmd", ".bat", ".com"})
+        if (len > 4 && _strnicmp(end - 4, ext, 4) == 0)
+            return false;
+    return option || !path; // "tar -xf", "cd C:\x y", but not "C:\a b\x"
+}
+
 // a whole command; sadvConverted: both values are in the buffers, also one that did not change. A
 // buffer of strlen + 3 bytes is always large enough
 inline ESalArcDosVar SalConvertArchiverDosCommand(const char* program, const char* args, bool packing, char* outProgram,
@@ -238,92 +308,91 @@ inline ESalArcDosVar SalConvertArchiverDosCommand(const char* program, const cha
 {
     program = program != NULL ? program : "";
     args = args != NULL ? args : "";
-    ESalArcProgram kind = SalArchiverProgram(program);
-    bool inQuotes = false;
-    ESalArcDosVar p = SalConvertArchiverDosVars(program, packing, kind == sapOther, &inQuotes, outProgram, outProgramSize);
+    if (outProgram == NULL || outProgramSize == 0 || outArgs == NULL || outArgsSize == 0)
+        return sadvRefused;
+    outProgram[0] = outArgs[0] = 0;
+    const char* behind = NULL;
+    ESalArcProgram kind = SalArchiverProgram(program, &behind);
+    size_t split = strlen(program); // in 'cmd': the space between the two values
+    size_t size = split + strlen(args) + 2;
+    char* cmd = (char*)malloc(size);
+    if (cmd == NULL)
+        return sadvRefused;
+    strcpy_s(cmd, size, program);
+    cmd[split] = ' ';
+    strcpy_s(cmd + split + 1, size - split - 1, args);
 
-    // the text cmd.exe runs: behind /c or /k in the arguments, or the arguments when the program ends with it
-    const char* text = NULL;
-    bool strip = false; // /s: the first and the last mark always go
-    if (kind == sapCmd && !inQuotes)
-    {
-        size_t len = strlen(program);
-        while (len > 0 && program[len - 1] == ' ')
-            len--;
-        if (len > 3 && program[len - 3] == ' ' && program[len - 2] == '/' && strchr("cCkK", program[len - 1]) != NULL)
-            text = args;
-        const char* s = args;
-        while (text == NULL)
-        {
-            while (*s == ' ')
-                s++;
-            if (*s != '/' || s[1] == 0)
-                break;
-            if (strchr("cCkK", s[1]) != NULL)
-                text = s + 2;
-            else
-            {
-                strip |= s[1] == 's' || s[1] == 'S';
-                for (s += 2; *s != 0 && *s != ' ' && *s != '/'; s++)
-                    ;
-            }
-        }
-        while (text != NULL && *text == ' ')
-            text++;
-    }
-
-    ESalArcDosVar a;
+    // The text of cmd.exe is converted without the marks cmd.exe takes away and then gets a pair of them,
+    // when it had one or begins with a mark now
+    bool strip = false, pair = false;
+    const char* text = kind == sapCmd ? SalArcCmdText(cmd, cmd + (behind - program), &strip) : NULL;
+    size_t start = text != NULL ? text - cmd : 0; // what is in front of it stays
     if (text != NULL && *text == '"')
     {
-        const char* last = strrchr(text, '"');
-        const char* second = strchr(text + 1, '"');
-        // '"x" y' stays as it is for cmd.exe, of '"x y"' and '"x" "y"' the outer marks go. (A program alone,
-        // '"C:\a b\x.exe"', keeps them too, but then no variable is there)
-        if (second != NULL && (second != last || last[1] == 0))
-            strip = true;
-        size_t len = strlen(text);
-        size_t head = text - args;
-        char* run = (char*)malloc(len + 1);
-        if (run == NULL || outArgs == NULL || outArgsSize < head + 3)
-            a = sadvRefused;
-        else
+        pair = true;
+        if (strip || SalArcCmdStrips(text))
         {
-            strcpy_s(run, len + 1, text);
-            if (strip && last > text)
+            size_t last = strrchr(text, '"') - cmd;
+            if (last > start)
             {
-                memmove(run + (last - text), run + (last - text) + 1, len - (last - text));
-                memmove(run, run + 1, len - 1);
+                memmove(cmd + last, cmd + last + 1, strlen(cmd + last));
+                split -= last < split;
             }
-            bool q = false;
-            a = SalConvertArchiverDosVars(run, packing, false, &q, outArgs + head + 1, outArgsSize - head - 2);
-            if (a == sadvConverted)
-            {
-                memcpy(outArgs, args, head);
-                outArgs[head] = '"';
-                strcat_s(outArgs, outArgsSize, "\"");
-            }
-            else
-                outArgs[0] = 0;
+            memmove(cmd + start, cmd + start + 1, strlen(cmd + start));
+            split -= start < split;
         }
-        free(run);
     }
-    else
-        a = SalConvertArchiverDosVars(args, packing, kind == sapOther, &inQuotes, outArgs, outArgsSize);
+    cmd[split] = 0;
 
-    bool fits = p != sadvRefused && a != sadvRefused;
-    if (fits && p == sadvNone && a == sadvNone)
-        return sadvNone;
-    if (fits && p == sadvNone)
-        fits = outProgram != NULL && strlen(program) < outProgramSize && strcpy_s(outProgram, outProgramSize, program) == 0;
-    if (fits && a == sadvNone)
-        fits = outArgs != NULL && strlen(args) < outArgsSize && strcpy_s(outArgs, outArgsSize, args) == 0;
-    if (!fits)
+    bool converted = false, fits = true, inQuotes = false, opened = false;
+    auto field = [&](size_t from, char* out, size_t outSize, bool withText) // one value, 'from' = where it is in 'cmd'
     {
-        if (outProgram != NULL && outProgramSize > 0)
-            outProgram[0] = 0;
-        if (outArgs != NULL && outArgsSize > 0)
-            outArgs[0] = 0;
-        return sadvRefused;
+        size_t len = strlen(cmd + from);
+        size_t head = !withText ? 0 : start > from ? start - from : 0; // stays as it is
+        bool open = withText && !opened;                               // the text begins in this value
+        size_t room = open ? 1 : 0;                                    // for the opening mark
+        if (outSize < len + room + 1)
+        {
+            fits = false;
+            return;
+        }
+        memcpy(out, cmd + from, head);
+        ESalArcDosVar res = SalConvertArchiverDosVars(cmd + from + head, packing, kind == sapOther, &inQuotes, out + head + room, outSize - head - room);
+        fits &= res != sadvRefused;
+        converted |= res == sadvConverted;
+        if (res == sadvNone)
+            strcpy_s(out + head + room, outSize - head - room, cmd + from + head);
+        if (open)
+        {
+            opened = true;
+            pair |= out[head + 1] == '"';
+            if (pair)
+                out[head] = '"';
+            else
+                memmove(out + head, out + head + 1, strlen(out + head + 1) + 1);
+        }
+    };
+    bool inProgram = text != NULL && start < split;
+    if (text != NULL && !inProgram) // only switches are in it
+    {
+        fits = strlen(program) < outProgramSize;
+        if (fits)
+            strcpy_s(outProgram, outProgramSize, program);
     }
-    return sadvConverted;
+    if (text == NULL || inProgram)
+        field(0, outProgram, outProgramSize, inProgram);
+    if (fits)
+        field(split + 1, outArgs, outArgsSize, text != NULL);
+    if (fits && converted && pair)
+    {
+        char* out = args[0] != 0 ? outArgs : outProgram;
+        fits = strlen(out) + 1 < (args[0] != 0 ? outArgsSize : outProgramSize);
+        if (fits)
+            strcat_s(out, args[0] != 0 ? outArgsSize : outProgramSize, "\"");
+    }
+    free(cmd);
+    if (fits && converted)
+        return sadvConverted;
+    outProgram[0] = outArgs[0] = 0;
+    return fits ? sadvNone : sadvRefused;
 }

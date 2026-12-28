@@ -21,7 +21,7 @@
 
 ## After
 
-- `probe/dos561_probe.ps1`: **PASS 36, FAIL 0**, 59 s (`probe/result_after.txt`). An earlier run had `ONCE` FAIL by a mistake of the probe: the first run chooses packers in the
+- `probe/dos561_probe.ps1`: **PASS 40, FAIL 0**, 63 s (`probe/result_after.txt`). An earlier run had `ONCE` FAIL by a mistake of the probe: the first run chooses packers in the
   dialogs, which changes the stored number of the last chosen one; the row now names what changed and allows only that.
 - Probe of feature 554, its rows `X-dos*` (now converted commands), `X-full`, `X-file`, `X-target`: PASS 26, FAIL 0 (`probe/result_554_xdos.txt`).
 - `build.cmd full`: BUILD SUCCEEDED, all guards 0 findings; `saltests`: 794,410 checks, 0 failed; `translator.vcxproj` Release|Win32 from scratch: built.
@@ -67,3 +67,21 @@ HIGH finding. MEDIUM: the spec left open what the option *Support long names* me
 | N2 (2): `"$(ArchivePath)\"$(ArchiveDOSFileName)` | the backslash of the value counts; the random test no longer leaves it out |
 | N3 (2): a batch file with marks of its own around `%1` | named in the changelog |
 | N4, N5 (1) | the note on the length and this table corrected |
+
+**Review 3** (independent, refute-first, about 45 commands run before and after by the real programs): two MUST, one SHOULD, four NOTE. Reviews 1 and 2 confirmed as repaired;
+6 million conversions with exact buffers under the address sanitizer: no memory error; both decisions followed.
+
+| Finding | Done |
+|---|---|
+| M1 (5): `cmd /c "tar -xf $(...DOS...)"` with something behind the closing mark (a space, `>nul`, `& exit`) fails after the conversion | the reading of `cmd.exe` is followed exactly (`SalArcCmdStrips`): two marks stay only around the name of a program, else the outer ones go; the result gets a pair of marks around the whole text |
+| M2 (4): `/c "script"` in the program field | the command is read as a whole, the two fields joined as they are when it runs; the pair of marks goes over both |
+| S1 (3): the tests cannot see it | 12 more checks; probe rows `cmdnul`, `cmdprog`; `probe/cmd561_compare.cpp` runs random commands by the real `cmd.exe` before and after the conversion (below) |
+| N1, N2 (2): a mark opened in the program field; the archive itself run by `/c` | work now, tested |
+| N3 (1): `7z.24` as a folder name | `.exe` or the end must follow the name; a switch ` /cmd` is no name |
+| N4 (1): two statements of the spec | corrected |
+
+**`probe/cmd561_compare.cpp`** (8,000 random commands for `cmd.exe`, each run with short names before and long names after; seed 2028, with the address sanitizer): 3,305 worked before,
+**3 differ after**, 0 with names without spaces. The three have `$(TargetDOSPath)\"`, a backslash in front of a mark: they already handed `&&` and the next command to the first
+program as arguments. The version of review 2 under the same comparison: 123 of 830 wrong, 24 of them also without spaces.
+
+Found on the way: the probe removed `%TEMP%\tc561` also when it had refused to start because that folder was there (severity 3) - it removes only what it made now.

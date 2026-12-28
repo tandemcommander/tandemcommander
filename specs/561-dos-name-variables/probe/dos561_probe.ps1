@@ -63,7 +63,7 @@ $RKey = 'HKCU:\Software\Tandem Commander\Settings'
 $Tar = "$env:SystemRoot\System32\tar.exe"; $Cmd = "$env:SystemRoot\System32\cmd.exe"
 $SevenZip = 'C:\Program Files\7-Zip\7z.exe'
 $Distro = 'Ubuntu'; $Wsl = "\\wsl.localhost\$Distro\var\tmp\tc561"
-# title, program, arguments as stored, arguments after the start
+# title, program, arguments as stored, arguments after the start, the program after the start when it changes
 $Unp = @(
     @('full', $Tar, '-xf $(ArchiveDOSFullName)', '-xf "$(ArchiveFullName)"'),
     @('file', $Tar, '-xf $(archivedosfilename)', '-xf "$(ArchiveFileName)"'),
@@ -73,6 +73,8 @@ $Unp = @(
     @('path', $Tar, '-xf $(ArchivePath)$(ArchiveDOSFileName) -C $(TargetDOSPath)', '-xf "$(ArchivePath)$(ArchiveFileName)" -C "$(TargetPath)"'),
     @('cmdq', $Cmd, ('/c "' + $Root + '\un 561.cmd" $(ArchiveDOSFullName) $(TargetDOSPath)'), ('/c ""' + $Root + '\un 561.cmd" "$(ArchiveFullName)" "$(TargetPath)""')),
     @('cmdall', $Cmd, '/c "tar.exe -xf $(ArchiveDOSFullName) -C $(TargetDOSPath)"', '/c "tar.exe -xf "$(ArchiveFullName)" -C "$(TargetPath)""'),
+    @('cmdnul', $Cmd, '/c "tar.exe -xf $(ArchiveDOSFullName) -C $(TargetDOSPath)" >nul', '/c "tar.exe -xf "$(ArchiveFullName)" -C "$(TargetPath)" >nul"'),
+    @('cmdprog', ($Cmd + ' /c "' + $Root + '\un 561.cmd"'), '$(ArchiveDOSFullName) $(TargetDOSPath)', '"$(ArchiveFullName)" "$(TargetPath)""', ($Cmd + ' /c ""' + $Root + '\un 561.cmd"')),
     @('keep', $Tar, '-xf "$(ArchiveFullName)"  -C "$(TargetPath)"', '-xf "$(ArchiveFullName)"  -C "$(TargetPath)"')
 )
 # title, program, copy arguments, move arguments, the same after the start
@@ -157,11 +159,11 @@ function ReadOut([string]$f) {
 
 $backup = Join-Path $env:TEMP 'tc561_backup.reg'
 $existed = Backup-Reg $backup
-$nf = 0; $id = 0; $fatal = $null; $before = Reports; $wslMade = $false
+$nf = 0; $id = 0; $fatal = $null; $before = Reports; $wslMade = $false; $rootMade = $false
 $t = [Diagnostics.Stopwatch]::StartNew()
 try {
     if ([IO.Directory]::Exists($Root)) { throw "it exists: $Root" }
-    NewDir $StartDir; NewDir "$Root\out"; NewDir "$Root\src\sub"; NewDir "$Root\arc"; NewDir "$Root\p"; NewDir "$Root\a long folder"
+    $rootMade = $true; NewDir $StartDir; NewDir "$Root\out"; NewDir "$Root\src\sub"; NewDir "$Root\arc"; NewDir "$Root\p"; NewDir "$Root\a long folder"
     Set-Config
     Out ('dos561_probe (feature 561) {0}' -f $Label); Out ('Program : {0}' -f $Exe); Out ''
     WriteFile "$Root\src\doc561.txt" 'DOC'; WriteFile "$Root\src\two.txt" 'TWO'; WriteFile "$Root\src\sub\in.txt" 'IN'
@@ -190,7 +192,7 @@ try {
     foreach ($u in $Unp) {
         if (-not (Want "CONV-u$($u[0])")) { continue }
         $v = Get-ItemProperty -LiteralPath "$ku\$($at['u' + $u[0]])"
-        Row "CONV-u$($u[0])" 'RUN' (V (($v.'Extract Arguments' -ceq $u[3]) -and ($v.'Extract Command' -ceq $u[1]) -and ($v.Title -ceq "U561 $($u[0]).") -and ($v.'Support Long Names' -eq 1))) $v.'Extract Arguments'
+        Row "CONV-u$($u[0])" 'RUN' (V (($v.'Extract Arguments' -ceq $u[3]) -and ($v.'Extract Command' -ceq $(if ($u.Count -gt 4) { $u[4] } else { $u[1] })) -and ($v.Title -ceq "U561 $($u[0]).") -and ($v.'Support Long Names' -eq 1))) $v.'Extract Arguments'
     }
     foreach ($p in $Pck) {
         if (-not (Want "CONV-p$($p[0])")) { continue }
@@ -275,7 +277,7 @@ finally {
     $restored = Restore-Reg $backup $existed
     if ($restored -and (Test-Path -LiteralPath $backup)) { Remove-Item -LiteralPath $backup -Force }
     if ($wslMade) { & wsl.exe -d $Distro -- rm -r /var/tmp/tc561 | Out-Null }
-    if ([IO.Directory]::Exists($Root)) { & cmd.exe /c "rd /s /q `"$Root`"" | Out-Null }
+    if ($rootMade -and [IO.Directory]::Exists($Root)) { & cmd.exe /c "rd /s /q `"$Root`"" | Out-Null }
     $np = @($script:Rows | Where-Object { $_.Verdict -eq 'PASS' }).Count; $nf = @($script:Rows | Where-Object { $_.Verdict -eq 'FAIL' }).Count
     Out ''
     Out ('Rows: PASS {0}, FAIL {1}, NOT DRIVEN {2}; {3:N0} s; fixture removed: {4}; registry restored+identical: {5}' -f $np, $nf, @($script:Rows | Where-Object { $_.Verdict -eq 'NOT DRIVEN' }).Count, $t.Elapsed.TotalSeconds, (-not [IO.Directory]::Exists($Root)), $restored)

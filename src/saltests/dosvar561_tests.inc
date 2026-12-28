@@ -180,9 +180,22 @@ static void TestDosVar561Cmd()
     CHECK(conv("cmd.exe", "/c \"\"C:\\a b\\un.cmd\" $(ArchiveDOSFullName)\"") == "cmd.exe|/c \"\"C:\\a b\\un.cmd\" \"$(ArchiveFullName)\"\"");
     CHECK(conv("cmd.exe", "/c tar.exe -xf $(ArchiveDOSFullName)") == "cmd.exe|/c tar.exe -xf \"$(ArchiveFullName)\"");
     CHECK(conv("cmd.exe", "/c \"C:\\a b\\un.cmd\" \"$(ArchiveFullName)\"") == "none");
+    // review 3: something behind the text in marks; the text begins in the program field; the archive itself is run
+    for (const char* rest : {" ", ">nul", " 2>&1", " & exit"})
+        CHECK(conv("cmd.exe", (std::string("/c \"tar.exe -xf $(ArchiveDOSFullName)\"") + rest).c_str()) ==
+              std::string("cmd.exe|/c \"tar.exe -xf \"$(ArchiveFullName)\"") + rest + "\"");
+    CHECK(conv("cmd.exe", "/c \"cd /d C:\\x\" && tar.exe -xf $(ArchiveDOSFullName)") ==
+          "cmd.exe|/c \"cd /d C:\\x && tar.exe -xf \"$(ArchiveFullName)\"\"");
+    CHECK(conv("cmd.exe /c \"C:\\a b\\un.cmd\"", "$(ArchiveDOSFullName) $(TargetDOSPath)") ==
+          "cmd.exe /c \"\"C:\\a b\\un.cmd\"|\"$(ArchiveFullName)\" \"$(TargetPath)\"\"");
+    CHECK(conv("cmd.exe /c \"tar.exe", "-xf $(ArchiveDOSFullName) -C $(TargetDOSPath)\"") ==
+          "cmd.exe /c \"tar.exe|-xf \"$(ArchiveFullName)\" -C \"$(TargetPath)\"\"");
+    CHECK(conv("cmd.exe /c \"C:\\a b\\un.cmd\" $(ArchiveDOSFullName)", "") == "cmd.exe /c \"\"C:\\a b\\un.cmd\" \"$(ArchiveFullName)\"\"|");
+    CHECK(conv("cmd.exe", "/c $(ArchiveDOSFullName) $(TargetDOSPath)") == "cmd.exe|/c \"\"$(ArchiveFullName)\" \"$(TargetPath)\"\"");
+    CHECK(conv("cmd.exe", "/c \"C:\\a b\\un\" $(ArchiveDOSFullName)") == "cmd.exe|/c \"\"C:\\a b\\un\" \"$(ArchiveFullName)\"\"");
     CHECK(conv("tar.exe", "/c \"x\" $(ArchiveDOSFullName)") == "tar.exe|/c \"x\" \"$(ArchiveFullName)\""); // not cmd.exe
     CHECK(conv("$(ArchiveDOSFullName)", "-y") == "\"$(ArchiveFullName)\"|-y" && conv("\"a.exe", "$(ListDOSFullName)\"") == "\"a.exe|$(ListFullName)\"");
-    CHECK(conv("cmd.exe", "/c \"") == "none" && conv("cmd.exe", "/c \"$(ListDOSFullName)") == "cmd.exe|/c \"\"$(ListFullName)\"");
+    CHECK(conv("cmd.exe", "/c \"") == "none" && conv("cmd.exe", "/c \"$(ListDOSFullName)") == "cmd.exe|/c \"\"$(ListFullName)\"\"");
     char small[10];
     CHECK(SalConvertArchiverDosCommand("cmd.exe", "/c \"x\" $(ListDOSFullName)", false, small, sizeof(small), small, sizeof(small)) == sadvRefused && small[0] == 0);
 
@@ -224,7 +237,7 @@ static void TestDosVar561()
     // a text in quotation marks inside another one; 7-Zip, RAR and cmd.exe take every quotation mark as one
     CHECK(DosVar561("-c \"tar -xf \\\"$(ArchiveDOSFileName)\\\"\"", "-c \"tar -xf \\\"$(ArchiveFileName)\\\"\""));
     CHECK(DosVar561("-o\"C:\\d\\\" $(ArchiveDOSFullName)", "-o\"C:\\d\\\" \"$(ArchiveFullName)\"", false, false, false));
-    for (const char* v : {"", "C:\\Windows\\System32\\tar.exe", "C:\\7z\\my.exe", "rarx.exe", "\"C:\\a b\\arj32.exe\" cmd"})
+    for (const char* v : {"", "C:\\Windows\\System32\\tar.exe", "C:\\7z\\my.exe", "rarx.exe", "C:\\Tools\\7z.24\\tar.exe", "tool.exe /cmd", "\"C:\\a b\\arj32.exe\" cmd"})
         CHECK(SalArchiverProgram(v) == sapOther);
     for (const char* v : {"$(sevenzipexecutable)", " \"$(Rar32bitExecutable)\"", "C:\\Program Files\\7-Zip\\7z.exe", "\"C:\\Program Files\\WinRAR\\Rar.exe\" a",
                           "7za.exe x -oC:\\d", "C:/Tools/7z/7z.exe"})

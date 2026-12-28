@@ -21,7 +21,7 @@
 - Q: The program refuses a command longer than 128 characters for an archiver whose *Support long names* are switched off, a limit of DOS programs. A converted command has long names and would hit it. → A: this limit goes; the limit of Windows and the check of the user's own programs stay (autonomous run: item *Expected* - "nothing the user set up is lost")
 - Q: Does Make File List lose both *DOS Name (8.3)* and *DOS Path*? → A: yes, the decision names Make File List without an exception. The Information Line keeps its *DOS Name (8.3)*: it shows a fact about a file and is not a command (autonomous run: maintainer decision 2)
 - Q: What if a converted command would not fit its field? → A: the stored command stays as it is and the trace says so; the text never gets longer than before by the conversion, so this is a guard, not a case (autonomous run: rule of features 097 / 098)
-- Q: What does a DOS variable typed into an archiver's command after this change do? → A: it is an unknown variable, refused by the page as any other unknown name (autonomous run: item *Expected* - "the four variables are gone")
+- Q: What does a DOS variable typed into an archiver's command after this change do? → A: it is an unknown variable as any other unknown name: the page takes it, as it takes every text, and the next start converts it; until then the command fails with the message about its variables (autonomous run: item *Expected* - "the four variables are gone")
 - Q: Batch Rename and Registry Editor have a menu of variables of their own for the editor they start, with nine DOS variables. Do they belong here? → A: yes, they are settings of an editor: no longer offered, stored commands keep working (autonomous run: maintainer decision 2; finding of severity 2 fixed on the way)
 - Q: With *Support long names* switched off, the list of files to pack holds short names. Does that stay? → A: yes, it is what the option means, only relative to the source folder as it was before feature 069; the length of a path is checked as for every other archiver (autonomous run: conservative)
 
@@ -44,7 +44,7 @@ A user has had an archiver set up for years with a command that hands over short
 2. **Given** the variable stands in quotation marks, **When** the program starts, **Then** only the variable is replaced.
 3. **Given** a command without the variables, **When** the program starts, **Then** it is not touched.
 4. **Given** settings that were converted, **When** the program starts again, **Then** nothing is converted or stored again.
-5. **Given** settings imported from a file, Open Salamander or Altap Salamander, **When** they are taken over, **Then** their commands are converted likewise.
+5. **Given** settings imported from a file (the import from Open Salamander or Altap Salamander does not bring archivers), **When** the program loads them, **Then** their commands are converted likewise.
 6. **Given** an archive in a folder without short names, **When** it is unpacked by a command that used a DOS variable, **Then** the files are unpacked.
 7. **Given** a packing command with *Support long names* switched off, **When** a file with a long name in an ordinary folder is packed, **Then** the archive is made.
 
