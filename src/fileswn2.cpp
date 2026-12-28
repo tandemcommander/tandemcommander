@@ -3583,6 +3583,8 @@ BOOL CFilesWindow::ChangePathToPluginFS(const char* fsName, const char* fsUserPa
                     HiddenNames.Clear();  // release hidden names
                     OldSelection.Clear(); // and old selection
                 }
+                if (!samePath || shorterPath) // feature 563: viewers of the files of the former folder have no next file here
+                    EnumFileNamesChangeSourceUID(HWindow, &EnumFileNamesSourceUID);
 
                 if (shorterPath) // subpath?
                 {
@@ -3718,6 +3720,8 @@ BOOL CFilesWindow::ChangePathToPluginFS(const char* fsName, const char* fsUserPa
                     HiddenNames.Clear();  // release hidden names
                     OldSelection.Clear(); // and old selection
                 }
+                if (shorterPath) // feature 563: as above
+                    EnumFileNamesChangeSourceUID(HWindow, &EnumFileNamesSourceUID);
 
                 // we just received a new listing; if there are any reported panel changes, we cancel them
                 InvalidateChangesInPanelWeHaveNewListing();

@@ -45,6 +45,7 @@ extern "C"
 #include "worker.h"
 #include "find.h"
 #include "viewer.h"
+#include "viewnext.h" // feature 563
 
 // critical shutdown: the maximum time we can spend in WM_QUERYENDSESSION (after that,
 // KILL comes from Windows). It is 5s (5s with an open message box, 10s without pumping
@@ -6662,7 +6663,8 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
             SuppressToolTipOnCurrentMousePos(); // suppress an unwanted tooltip when switching to the window
 
         // ensure hiding/showing the Wait window if it exists
-        ShowSafeWaitWindow(active != WA_INACTIVE);
+        if (ViewNextViewer() == NULL) // feature 563: that one belongs to a viewer in front of this window
+            ShowSafeWaitWindow(active != WA_INACTIVE);
 
         if (active != WA_INACTIVE)
             BringLockedUIToolWnd();

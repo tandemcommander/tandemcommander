@@ -1,4 +1,4 @@
-# the rows of feature 563, run by ..\..\562-phone-view-thumbnails\probe\wpd562_probe.ps1 -RowsFile (dot-sourced by it)
+﻿# the rows of feature 563, run by ..\..\562-phone-view-thumbnails\probe\wpd562_probe.ps1 -RowsFile (dot-sourced by it)
 # ---- one press of Close
 # where the Close button of the wait window is: a window of the same styles and size is asked (the wait window itself answers
 # "client" everywhere), so that the one press of these rows surely hits it
@@ -74,4 +74,76 @@ Run562 'NEXT-PICTURE' { param($d) Pics "$d\P" 5; PutText "$d\P\t.txt" 't' } {
     $t = Titles $v @('20=p03.png', '20=p04.png', '08=p03.png', '08=p02.png', '08=p01.png', '20=p02.png'); $n = (Requests 'stream').Count
     [void][Drv098f]::PostMessageW($v, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero); $s = Settle $id 15
     @{ Ok = ($v -ne [IntPtr]::Zero -and -not @($t | Where-Object { $_ -like 'WRONG*' }).Count -and $at0 -eq 1 -and $n -eq 4); Facts = "Space, Space, Backspace x3, Space from p02: $($t -join ', '); read from the device after F3 $at0, at the end $n; boxes: $(Bx $s)" }
+} "$Storage\P"
+function Cmd([IntPtr]$h, [int]$c) { [void][Drv098f]::PostMessageW($h, 0x0111, [IntPtr]$c, [IntPtr]::Zero) }
+function Title-Is([IntPtr]$h, [string]$want, [double]$Sec = 6) { $sw = [Diagnostics.Stopwatch]::StartNew(); while ($sw.Elapsed.TotalSeconds -lt $Sec) { if ([Drv098f]::Txt($h).Contains($want)) { return $true }; Start-Sleep -Milliseconds 60 }; return $false }
+function Open-P([int]$id, [string]$name, [int]$down) { Down $id $down; Post-Cmd (Get-Main $id) 742; $v = Viewer-Win $id $name; if ($v -eq [IntPtr]::Zero) { throw "no viewer of $name" }; Start-Sleep -Milliseconds 1200; return $v }
+function Shut([int]$id, [IntPtr]$v) { [void][Drv098f]::PostMessageW($v, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero); return (Settle $id 15) }
+# as Settle, with the viewer open
+function Settle-But([int]$id, [IntPtr]$v, [double]$Sec) { $sw = [Diagnostics.Stopwatch]::StartNew(); $q = 0; while ($sw.Elapsed.TotalSeconds -lt $Sec) { if (-not @(Others $id | Where-Object { $_ -ne $v }).Count -and [Drv098f]::IsWindowEnabled((Get-Main $id)) -and [Drv098f]::Send((Get-Main $id), 0, 0, 0, 100)) { $q++; if ($q -ge 15) { return $true } } else { $q = 0 }; Start-Sleep -Milliseconds 60 }; return $false }
+function Streams { return (Requests 'stream').Count }
+# the copy of the next picture never comes; Esc goes to the viewer while it waits, then one press of Close
+foreach ($who in 'main', 'viewer') {
+    Run562 "NEXT-CANCEL-$who" { param($d) Pics "$d\P" 4 } {
+        param($id) $v = Open-P $id 'p02.png' 2; Control 'hang=read'; $m = Get-Main $id; [W562]::Start($(if ($who -eq 'main') { $m } else { $v })); Cmd $v 147
+        Start-Sleep -Milliseconds 6000; [void][Drv098f]::PostMessageW($v, 0x0100, [IntPtr]0x1B, [IntPtr]1); [void][Drv098f]::PostMessageW($v, 0x0101, [IntPtr]0x1B, [IntPtr]0xC0000001)
+        $did = Press-Once $id 200 'plain-5'; $sw = [Diagnostics.Stopwatch]::StartNew(); while ($sw.ElapsedMilliseconds -lt 8000 -and (@(WaitWins $id).Count -or -not [Drv098f]::Send($m, 0, 0, 0, 100))) { Start-Sleep -Milliseconds 40 }; $free = $sw.ElapsedMilliseconds
+        Start-Sleep -Milliseconds 1500; $g = [W562]::Stop(); $kept = [Drv098f]::IsWindow($v) -and [Drv098f]::Txt($v).Contains('p02.png'); Control ''; Cmd $v 147; $next = Title-Is $v 'p03.png' 12; $s = Shut $id $v
+        @{ Ok = ($did -and $free -le 5000 -and $kept -and $next -and $g -le 1000 -and [W562]::Hung() -eq 0 -and -not $s.Boxes.Count); Facts = "pressed once $did; free after $free ms; the viewer keeps p02 $kept, afterwards goes to p03 $next; the $who window: gap $g ms, hung $([W562]::Hung()); boxes: $(Bx $s)" }
+    } "$Storage\P"
+}
+Run562 'NEXT-FAIL' { param($d) Pics "$d\P" 3; Picture "$d\P\~failread.png" 'Gold' } {
+    param($id) $i = @(Items $id); $k = [Array]::IndexOf($i, '~failread.png'); $first = $k -eq 1; $n = $(if ($first) { 'p01.png' } else { 'p03.png' }); $v = Open-P $id $n ([Array]::IndexOf($i, $n)); $c = $(if ($first) { 146, 147 } else { 147, 146 })
+    Cmd $v $c[0]; $box = $null; $sw = [Diagnostics.Stopwatch]::StartNew(); while ($sw.ElapsedMilliseconds -lt 8000 -and -not $box) { Start-Sleep -Milliseconds 80; $box = @(Others $id | Where-Object { $_ -ne $v -and [Drv098f]::Cls($_) -ne $WaitClass -and (Buttons $_).Count })[0] }
+    $text = $(if ($box) { WinDesc $box } else { '<none>' }); if ($box) { Click (Buttons $box)[0] }; Start-Sleep -Milliseconds 700; $kept = [Drv098f]::Txt($v).Contains($n); Cmd $v $c[1]; $ok = Title-Is $v 'p02.png'; $s = Shut $id $v
+    @{ Ok = ($text -like '*cannot be read from the device*' -and $kept -and $ok -and -not $s.Boxes.Count); Facts = "box '$text'; the viewer keeps $n $kept; the other way p02 $ok; boxes after: $(Bx $s)" }
+} "$Storage\P"
+Run562 'NEXT-ENDS' { param($d) Pics "$d\P" 6; PutText "$d\P\a.txt" 'a'; PutBytes "$d\P\con.png" ([IO.File]::ReadAllBytes("$LP$d\P\p01.png")) } {
+    param($id) $i = @(Items $id | Where-Object { $_ -like '*.png' }); $v = Open-P $id 'p02.png' 4; $r = @(); Cmd $v 183; $r += Title-Is $v 'p06.png'; Start-Sleep -Milliseconds 300; $n = Streams; Cmd $v 147; Start-Sleep -Milliseconds 700; $r += [Drv098f]::Txt($v).Contains('p06.png'); $r += ((Streams) -eq $n)
+    Cmd $v 182; $r += Title-Is $v 'con'; Start-Sleep -Milliseconds 300; Cmd $v 146; Start-Sleep -Milliseconds 700; $r += [Drv098f]::Txt($v).Contains('con'); Cmd $v 147; $r += Title-Is $v 'p01.png'; $n = Streams; Cmd $v 147; $r += Title-Is $v 'p02.png'; $r += ((Streams) -eq $n); $s = Shut $id $v
+    @{ Ok = ($i.Count -eq 7 -and $i[0] -eq 'con.png' -and -not @($r | Where-Object { -not $_ }).Count -and -not $s.Boxes.Count); Facts = "last, stays at the end, nothing read there, first (con.png), stays, next p01, next p02, not read twice: $($r -join ' '); boxes: $(Bx $s)" }
+} "$Storage\P"
+Run562 'NEXT-SELECTED' { param($d) Pics "$d\P" 6 } {
+    param($id) Down $id 1; Key $id 0x2D; Down $id 5; Key $id 0x2D; Start-Sleep -Milliseconds 300; $v = Open-P $id 'p03.png' 3; $r = @(); $n0 = Streams
+    Cmd $v 192; $r += Title-Is $v 'p05.png'; Start-Sleep -Milliseconds 400; Cmd $v 192; Start-Sleep -Milliseconds 700; $r += [Drv098f]::Txt($v).Contains('p05.png'); Cmd $v 191; $r += Title-Is $v 'p01.png'; Start-Sleep -Milliseconds 400; Cmd $v 190; Start-Sleep -Milliseconds 700; Cmd $v 147; $r += Title-Is $v 'p02.png'
+    Start-Sleep -Milliseconds 400; Cmd $v 191; Start-Sleep -Milliseconds 700; $r += [Drv098f]::Txt($v).Contains('p02.png'); $n = (Streams) - $n0; $s = Shut $id $v # (p01 is not selected any more)
+    @{ Ok = (-not @($r | Where-Object { -not $_ }).Count -and $n -eq 3 -and -not $s.Boxes.Count); Facts = "next selected p05, no other, previous selected p01, unselected from the viewer, next p02, no selected before it: $($r -join ' '); read $n files (3 = only the shown ones); boxes: $(Bx $s)" }
+} "$Storage\P"
+Run562 'NEXT-LEFT' { param($d) Pics "$d\P" 4; Pics "$d\Q" 4 } {
+    param($id) $v = Open-P $id 'p02.png' 2; [void](Do-ChangeDir $id "$Storage\Q"); [void](Settle-But $id $v 15); $n = Streams; Cmd $v 147; Start-Sleep -Milliseconds 1500; $kept = [Drv098f]::Txt($v).Contains('p02.png'); $same = (Streams) -eq $n
+    [void](Do-ChangeDir $id $Disk); [void](Settle-But $id $v 15); Cmd $v 147; Start-Sleep -Milliseconds 1500; $kept2 = [Drv098f]::Txt($v).Contains('p02.png'); $s = Shut $id $v
+    @{ Ok = ($kept -and $same -and $kept2 -and -not $s.Boxes.Count); Facts = "another folder with files of the same names: stays at p02 $kept, nothing read $same; a disk: stays $kept2; boxes: $(Bx $s)" }
+} "$Storage\P"
+Run562 'NEXT-REFRESH' { param($d) Pics "$d\P" 4 } {
+    param($id) $v = Open-P $id 'p02.png' 2; Picture "$Dev\P\p01a.png" 'Gold'; Post-Cmd (Get-Main $id) 724; [void](Settle-But $id $v 15); Start-Sleep -Milliseconds 500; Cmd $v 147; $a = Title-Is $v 'p03.png'; Start-Sleep -Milliseconds 400; Cmd $v 146; $b = Title-Is $v 'p02.png'; Start-Sleep -Milliseconds 400; Cmd $v 146; $c = Title-Is $v 'p01a.png'; $s = Shut $id $v
+    @{ Ok = ($a -and $b -and $c -and -not $s.Boxes.Count); Facts = "a file added before the shown one, the panel refreshed: next p03 $a, previous p02 $b, p01a $c; boxes: $(Bx $s)" }
+} "$Storage\P"
+Run562 'NEXT-BUSY' { param($d) Pics "$d\P" 4 } {
+    param($id) $v = Open-P $id 'p02.png' 2; $dlg = Open-ByCmd $id 862; $n = Streams; [W562]::Start($v); Cmd $v 147; Start-Sleep -Milliseconds 3500; $g = [W562]::Stop(); $kept = [Drv098f]::Txt($v).Contains('p02.png') -and (Streams) -eq $n
+    [void][Drv098f]::PostMessageW($dlg, 0x0111, [IntPtr]2, [IntPtr]::Zero); Start-Sleep -Milliseconds 1500; $late = -not [Drv098f]::Txt($v).Contains('p02.png'); Cmd $v 147; $a = Title-Is $v 'p03.png'; $s = Shut $id $v
+    @{ Ok = ($kept -and -not $late -and $a -and $g -le 1200 -and -not $s.Boxes.Count); Facts = "a dialog of the main window is open: stays $kept, does not jump later $(-not $late); the viewer's gap $g ms; closed: next p03 $a; boxes: $(Bx $s)" }
+} "$Storage\P"
+Run562 'NEXT-TEXT' { param($d) NewDir "$d\P"; foreach ($k in 1..4) { PutText "$d\P\n$k.zz1" ("text $k`r`n" * 50) } } {
+    param($id) $i = @(Items $id); $r = @(); $v = Open-P $id 'n2.zz1' ([Array]::IndexOf($i, 'n2.zz1')); $cls = [Drv098f]::Cls($v); $n0 = Streams; [void][Drv098f]::PostMessageW($v, 0x0116, [IntPtr]::Zero, [IntPtr]::Zero); Start-Sleep -Milliseconds 500; $r += ((Streams) -eq $n0)
+    Cmd $v 6086; $r += Title-Is $v 'n3.zz1'; Start-Sleep -Milliseconds 300; Cmd $v 6090; $r += Title-Is $v 'n4.zz1'; Start-Sleep -Milliseconds 300; Cmd $v 6085; $r += Title-Is $v 'n3.zz1'; $n = (Streams) - $n0; $s = Shut $id $v
+    @{ Ok = (-not @($r | Where-Object { -not $_ }).Count -and $n -eq 2 -and -not $s.Boxes.Count); Facts = "built-in viewer ($cls): its menu reads nothing, next n3, last n4, previous n3: $($r -join ' '); read $n files; boxes: $(Bx $s)" }
+} "$Storage\P"
+Run562 'NEXT-CODE' { param($d) NewDir "$d\P"; foreach ($k in 1..4) { PutText "$d\P\n$k.txt" ("text $k`r`n" * 50) } } {
+    param($id) $i = @(Items $id); $r = @(); $v = Open-P $id 'n2.txt' ([Array]::IndexOf($i, 'n2.txt')); $cls = [Drv098f]::Cls($v); $n0 = Streams; [void][Drv098f]::PostMessageW($v, 0x0116, [IntPtr]::Zero, [IntPtr]::Zero); Start-Sleep -Milliseconds 500; $r += ((Streams) -eq $n0)
+    Cmd $v 117; $r += Title-Is $v 'n3.txt'; Start-Sleep -Milliseconds 300; Cmd $v 117; $r += Title-Is $v 'n4.txt'; Start-Sleep -Milliseconds 300; Cmd $v 118; $r += Title-Is $v 'n3.txt'; $n = (Streams) - $n0; $s = Shut $id $v
+    @{ Ok = (-not @($r | Where-Object { -not $_ }).Count -and $n -eq 2 -and -not $s.Boxes.Count); Facts = "Code Viewer ($cls): nothing read before, next n3, next n4, previous n3: $($r -join ' '); read $n files; boxes: $(Bx $s)" }
+} "$Storage\P"
+Run562 'NEXT-TWO' { param($d) Pics "$d\P" 6 } {
+    param($id) $a = Open-P $id 'p01.png' 1; $b = Open-P $id 'p04.png' 4; $n = Streams; Cmd $a 147; Cmd $b 147; $x = Title-Is $a 'p02.png'; $y = Title-Is $b 'p05.png'; $k = (Streams) - $n; [void][Drv098f]::PostMessageW($a, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero); Start-Sleep -Milliseconds 800; Cmd $b 147; $z = Title-Is $b 'p06.png'; $s = Shut $id $b
+    @{ Ok = ($x -and $y -and $z -and $k -eq 2 -and -not $s.Boxes.Count); Facts = "two viewers at once: p02 $x, p05 $y (read $k), one closed, the other p06 $z; boxes: $(Bx $s)" }
+} "$Storage\P"
+Run562 'NEXT-DISK' { param($d) PutText "$d\r.txt" 'r'; Pics $script:Disk 4 } {
+    param($id) [void](Do-ChangeDir $id $Disk); [void](Settle $id 10); $v = Open-P $id 'p02.png' 2; Cmd $v 147; $a = Title-Is $v 'p03.png'; Start-Sleep -Milliseconds 300; Cmd $v 146; $b = Title-Is $v 'p02.png'; $s = Shut $id $v
+    @{ Ok = ($a -and $b -and -not $s.Boxes.Count); Facts = "on a disk as before: next p03 $a, previous p02 $b; boxes: $(Bx $s)" }
+}
+Run562 'NEXT-EXIT' { param($d) Pics "$d\P" 4 } { # the program is closed while a viewer stands on a copy it was given by "next"
+    param($id) $v = Open-P $id 'p02.png' 2; Cmd $v 147; $a = Title-Is $v 'p03.png'; Start-Sleep -Milliseconds 300; [void][Drv098f]::PostMessageW((Get-Main $id), 0x0010, [IntPtr]::Zero, [IntPtr]::Zero); $sw = [Diagnostics.Stopwatch]::StartNew(); $box = ''
+    while ($sw.Elapsed.TotalSeconds -lt 25 -and (Test-Alive $id)) { foreach ($h in (Others $id)) { $b = @(Buttons $h); if ($b.Count -and $h -ne $v) { $box += (WinDesc $h); Click $b[0]; Start-Sleep -Milliseconds 400 } }; Start-Sleep -Milliseconds 100 }
+    $gone = -not (Test-Alive $id); $code = $(if ($gone) { $script:Procs[$id].ExitCode } else { 'runs' }); $left = @(Get-ChildItem -LiteralPath $script:Tmp -Recurse -File -Filter '*.png' -ErrorAction SilentlyContinue).Count; if (-not $gone) { Kill-Mine $id }
+    @{ Id0 = $true; Ok = ($a -and $gone -and $code -eq 0 -and -not $left); Facts = "closed with the viewer open: ended $gone, code $code, after $([int]$sw.ElapsedMilliseconds) ms; copies left $left; boxes: '$box'" }
 } "$Storage\P"

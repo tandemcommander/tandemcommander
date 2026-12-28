@@ -157,6 +157,8 @@
 #include "salviewerfind.h"     // feature 432
 #include "salfspathfits.h"     // feature 528
 #include "salwpdrules.h"       // feature 433
+#include "salwaitpress.h"      // feature 563
+#include "salviewnext.h"       // feature 563
 #define NANOSVG_IMPLEMENTATION    // feature 416: the program's rasterizer, offline
 #include "dep/nanosvg/nanosvg.h"
 #define NANOSVGRAST_IMPLEMENTATION
@@ -35582,6 +35584,57 @@ static void TestZoneMark554()
     CHECK(RemoveDirectoryW(dir.c_str()));
 }
 
+// feature 563: the press of the Close button of the wait window
+static void TestWaitPress563()
+{
+    CSalWaitPress p;
+    CHECK(!p.Read());
+    CHECK(p.ShowOrHide()); // nothing pressed: shown and hidden as before
+    p.Press();
+    CHECK(!p.ShowOrHide()); // the activation the click caused: neither shown again nor forgotten
+    CHECK(!p.ShowOrHide());
+    CHECK(p.Read());
+    CHECK(p.Read()); // some ask more than once
+    CHECK(p.ShowOrHide()); // "really cancel?" - No: the window comes back and the old press does not count
+    CHECK(!p.Read());
+    p.Press();
+    CHECK(p.Read());
+    p.Press(); // a second click before the operation ended
+    CHECK(p.Read());
+    CHECK(p.ShowOrHide());
+    CHECK(!p.Read());
+    p.Press();
+    p.Reset(); // a new window
+    CHECK(!p.Read());
+}
+
+// feature 563: next / previous in a viewer opened from the phone panel
+static void TestViewNext563()
+{
+    CSalViewNextCopies c(3);
+    CHECK(c.Find(1, "C:\\T\\a.jpg") == NULL);
+    c.Add(1, "C:\\T\\a.jpg", "a.jpg");
+    c.Add(1, "C:\\T\\b_.jpg", "b?.jpg"); // the copy has another name than the file
+    CHECK(strcmp(c.Find(1, "C:\\T\\b_.jpg"), "b?.jpg") == 0);
+    CHECK(strcmp(c.Find(1, "c:\\t\\A.JPG"), "a.jpg") == 0);
+    CHECK(c.Find(2, "C:\\T\\a.jpg") == NULL); // another folder
+    CHECK(c.Find(1, "C:\\T\\a.jp") == NULL && c.Find(1, "") == NULL);
+    c.Add(1, "C:\\T\\a.jpg", "A.jpg"); // the same copy again: one entry, the newest name
+    CHECK(c.Count() == 2 && strcmp(c.Find(1, "C:\\T\\a.jpg"), "A.jpg") == 0);
+    c.Add(2, "C:\\T\\c.jpg", "c.jpg");
+    c.Add(2, "C:\\T\\d.jpg", "d.jpg"); // over the limit: the oldest is forgotten
+    CHECK(c.Count() == 3 && c.Find(1, "C:\\T\\b_.jpg") == NULL);
+    CHECK(c.Find(1, "C:\\T\\a.jpg") != NULL && c.Find(2, "C:\\T\\d.jpg") != NULL);
+
+    CHECK(SalViewNextViewer("pictview") && SalViewNextViewer("codeview") && SalViewNextViewer("dbviewer"));
+    CHECK(!SalViewNextViewer(NULL) && !SalViewNextViewer("mmviewer") && !SalViewNextViewer(""));
+    CHECK(SalViewNextFS("portables") && !SalViewNextFS("ftp") && !SalViewNextFS("sftp") && !SalViewNextFS(NULL));
+
+    CSalViewNextTicket t1, t2;
+    CHECK(t1.Take() && !t1.Withdraw() && !t1.Take()); // begun: the viewer waits for the end
+    CHECK(t2.Withdraw() && !t2.Take());               // given up: never begun
+}
+
 int main(int argc, char** argv)
 {
     // feature 126: "saltests --package-path <family>" prints what the program's real package
@@ -35996,6 +36049,8 @@ int main(int argc, char** argv)
     TestDosVar561();
     TestZoneRemoveRace558();
     TestZoneRemove558();
+    TestWaitPress563();
+    TestViewNext563();
 
     printf("saltests: %d checks, %d failed\n", g_checks, g_failures);
     return g_failures;

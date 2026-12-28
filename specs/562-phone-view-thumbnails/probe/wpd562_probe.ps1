@@ -28,13 +28,13 @@
     Exit code = number of FAIL rows.
 #>
 [CmdletBinding()]
-param([Parameter(Mandatory = $true)][string]$Exe, [string]$Label, [string[]]$Only, [int]$Files = 3000, [int]$Limit = 600, [string]$Pictures, [switch]$Portable, [string]$RowsFile)
+param([Parameter(Mandatory = $true)][string]$Exe, [string]$Label, [string[]]$Only, [int]$Files = 3000, [int]$Limit = 600, [string]$Pictures, [switch]$Portable, [string]$RowsFile, [string]$Part)
 $ErrorActionPreference = 'Stop'
 $Exe = (Resolve-Path -LiteralPath $Exe).Path
 if ($Only) { $Only = @($Only | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ }) }
 function Want([string]$n) { return (-not $Only) -or (@($Only | Where-Object { $n -like $_ }).Count -gt 0) }
 if ((Split-Path -Leaf (Split-Path -Parent $Exe)) -notlike '*_portable') { Write-Output 'REFUSED: needs the portable edition (a *_portable build folder)'; exit 97 }
-if (@(Get-Process tandemcommander -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path -like ($env:TEMP + '\tc562\probe\*') }).Count) { Write-Output 'REFUSED: a copy of this probe already runs'; exit 99 }
+if (@(Get-Process tandemcommander -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path -like ($env:TEMP + '\tc562\probe' + $Part + '\*') }).Count) { Write-Output 'REFUSED: a copy of this probe already runs'; exit 99 }
 . (Join-Path $PSScriptRoot '..\..\098-long-path-overruns\probe\fix_probe_lib.ps1')
 . (Join-Path $PSScriptRoot '..\..\..\tools\probe_capture.ps1')
 Add-Type -TypeDefinition @'
@@ -100,7 +100,7 @@ public static class W562
     }
 }
 '@
-$Root = $TempRoot + '\tc562\probe'
+$Root = $TempRoot + '\tc562\probe' + $Part # -Part: rows that share nothing can run at the same time, each part in a folder of its own
 $WaitClass = 'SalamanderSaveBits'
 $Storage = 'pd:\TC Fake Device\Internal storage'
 $Cls = 'HKCU:\Software\Classes'

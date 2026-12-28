@@ -43,6 +43,7 @@ extern "C"
 #include "sallistingname.h" // feature 321: SalListingAcceptsFileU8 / SalListingAcceptsDirU8
 #define SAL_VIEWERFIND_CONVERTERS
 #include "salviewerfind.h" // feature 432: the viewer find state of plugin viewers
+#include "viewnext.h" // feature 563
 static_assert(SAL_LISTING_NAME_MAX_BYTES == SAL_FIND_NAME_U8, "the listing bound is the panel's name buffers");
 
 CPackerConfig PackerConfig;
@@ -3279,6 +3280,9 @@ void CSalamanderGeneral::CreateSafeWaitWindow(const char* message, const char* c
                                               int delay, BOOL showCloseButton, HWND hForegroundWnd)
 {
     CALL_STACK_MESSAGE5("CSalamanderGeneral::CreateSafeWaitWindow(%s, , %d, %d, 0x%p)", message, delay, showCloseButton, hForegroundWnd);
+    // feature 563: a file is being copied for a viewer: its window is in front, not the main one
+    if (hForegroundWnd != NULL && GetCurrentThreadId() == MainThreadID && ViewNextViewer() != NULL)
+        hForegroundWnd = ViewNextViewer();
     ::CreateSafeWaitWindow(message, caption, delay, showCloseButton, hForegroundWnd);
 }
 
@@ -5960,9 +5964,11 @@ BOOL CSalamanderForViewFileOnFS::OpenViewer(HWND parent, const char* fileName, H
     HANDLE lock = NULL;
     BOOL lockOwner = FALSE;
 
+    if (SrcUID != -1) // feature 563: the viewer will ask for the files beside this one
+        ViewNextAddCopy(SrcUID, fileName, Item.c_str());
     BOOL ret = ViewFileInt(parent, fileName, AltView, HandlerID,
                            (fileLock != NULL && fileLockOwner != NULL),
-                           lock, lockOwner, FALSE, -1, -1);
+                           lock, lockOwner, FALSE, SrcUID, Index, TRUE);
 
     if (fileLock != NULL)
         *fileLock = lock;

@@ -55,6 +55,7 @@ extern "C"
 #include "usermenu.h"
 #include "execute.h"
 #include "drivelst.h"
+#include "viewnext.h" // feature 563
 
 #pragma comment(linker, "/ENTRY:MyEntryPoint") // chceme vlastni vstupni bod do aplikace
 
@@ -5353,6 +5354,17 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                                         SalamanderBusy = FALSE;
                                     CannotCloseSalMainWnd = FALSE;
                                     goto TEST_IDLE; // the next request, or the next message
+                                }
+                                // feature 563: a viewer waits for the next file of a phone
+                                if (!SalamanderBusy && ViewNextPending())
+                                {
+                                    SalamanderBusy = TRUE;
+                                    LastSalamanderIdleTime = GetTickCount();
+                                    ViewNextRunOne();
+                                    if (MainWindow != NULL && MainWindow->CanClose)
+                                        SalamanderBusy = FALSE;
+                                    CannotCloseSalMainWnd = FALSE;
+                                    goto TEST_IDLE;
                                 }
                                 if (!SalamanderBusy && OpenReadmeInNotepad[0] != 0)
                                 { // spustime notepad se souborem 'OpenReadmeInNotepad' pro instalak pod Vista+

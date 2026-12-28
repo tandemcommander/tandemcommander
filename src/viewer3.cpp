@@ -3664,6 +3664,7 @@ CViewerWindow::WindowProcBody(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     BOOL prevSelFile = FALSE;
                     BOOL nextSelFile = FALSE;
                     BOOL firstLastFile = FALSE;
+                    // feature 563: "only ask": no file of a phone is copied to enable a command
 
                     BOOL ok = FALSE;
                     BOOL srcBusy = FALSE;
@@ -3677,7 +3678,7 @@ CViewerWindow::WindowProcBody(UINT uMsg, WPARAM wParam, LPARAM lParam)
                                                           &enumFileNamesLastFileIndex,
                                                           FileName, FALSE, TRUE,
                                                           fileName, &noMoreFiles,
-                                                          &srcBusy, NULL);
+                                                          &srcBusy, NULL, TRUE);
 
                     prevFile = ok || srcBusy;                     // only if a previous file exists (or Salamander is busy, then the user must try again later)
                     firstLastFile = ok || srcBusy || noMoreFiles; // jumping to the first or last file works only if the source link is intact (or Salamander is busy, then the user must try again later)
@@ -3688,7 +3689,7 @@ CViewerWindow::WindowProcBody(UINT uMsg, WPARAM wParam, LPARAM lParam)
                                                           &enumFileNamesLastFileIndex,
                                                           FileName, TRUE /* prefer selected */, TRUE,
                                                           fileName, &noMoreFiles,
-                                                          &srcBusy, NULL);
+                                                          &srcBusy, NULL, TRUE);
                         BOOL isSrcFileSel = FALSE;
                         if (ok)
                         {
@@ -3702,7 +3703,7 @@ CViewerWindow::WindowProcBody(UINT uMsg, WPARAM wParam, LPARAM lParam)
                                                       &enumFileNamesLastFileIndex,
                                                       FileName, FALSE, TRUE,
                                                       fileName, &noMoreFiles,
-                                                      &srcBusy, NULL);
+                                                      &srcBusy, NULL, TRUE);
                         nextFile = ok || srcBusy; // only if another file exists (or Salamander is busy, then the user must try again later)
 
                         enumFileNamesLastFileIndex = EnumFileNamesLastFileIndex;
@@ -3710,7 +3711,7 @@ CViewerWindow::WindowProcBody(UINT uMsg, WPARAM wParam, LPARAM lParam)
                                                       &enumFileNamesLastFileIndex,
                                                       FileName, TRUE /* prefer selected */, TRUE,
                                                       fileName, &noMoreFiles,
-                                                      &srcBusy, NULL);
+                                                      &srcBusy, NULL, TRUE);
                         isSrcFileSel = FALSE;
                         if (ok)
                         {

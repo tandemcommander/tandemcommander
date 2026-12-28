@@ -14,6 +14,8 @@
 #include "salloadstr.h"     // feature 464
 #include "sallangname.h"    // feature 551
 #include "salanswer.h"      // feature 559
+#include "salwaitpress.h"   // feature 563
+#include "viewnext.h"       // feature 563
 
 #include "cfgdlg.h"
 #include "mainwnd.h"
@@ -339,7 +341,7 @@ char* SafeWaitMessageCaption = NULL;
 CRITICAL_SECTION SafeWaitMessageTextSection; // for synchronizing access to SafeWaitMessageText
 BOOL SafeWaitMessageCallerSet = FALSE;
 unsigned SafeWaitMessageCallerID = 0;
-BOOL SafeWaitWindowClosePressed = FALSE;
+CSalWaitPress SafeWaitWindowPress; // feature 563: of the Close button
 static volatile BOOL SafeWaitWindowShown = FALSE; // feature 559
 BOOL SafeWaitShowCloseButton = TRUE; // of the window to be shown, guarded by SafeWaitMessageTextSection
 
@@ -423,6 +425,8 @@ void ThreadSafeWaitWindowFBody(BOOL showCloseButton)
                     // SalamanderActive() (feature 559: the only way to cancel would stay hidden)
                     const HWND foreground = GetForegroundWindow();
                     showWindow = foreground == hForegroundWnd || foreground == NULL;
+                    if (!showWindow && ViewNextViewer() != NULL) // feature 563: the user can go between the viewer and the main window
+                        showWindow = SalamanderActive();
                 }
                 else
                 {
@@ -580,7 +584,7 @@ void CreateSafeWaitWindow(const char* message, const char* caption,
     {
         SafeWaitMessageCallerSet = TRUE;
         HANDLES(LeaveCriticalSection(&SafeWaitMessageCallerSetSection.cs));
-        SafeWaitWindowClosePressed = FALSE;
+        SafeWaitWindowPress.Reset();
         SafeWaitWindowShown = FALSE;
         SafeWaitMessageCallerID = GetCurrentThreadId();
         if (!SafeWaitMessageThreadStarted) // the thread is not running
@@ -668,7 +672,7 @@ BOOL GetSafeWaitWindowClosePressed()
         HANDLES(LeaveCriticalSection(&SafeWaitMessageCallerSetSection.cs));
         if (SafeWaitMessageThreadStarted) // the thread is running
         {
-            return SafeWaitWindowClosePressed;
+            return SafeWaitWindowPress.Read();
         }
     }
     else
@@ -694,10 +698,11 @@ void ShowSafeWaitWindow(BOOL show)
         HANDLES(LeaveCriticalSection(&SafeWaitMessageCallerSetSection.cs));
         if (SafeWaitMessageThreadStarted) // the thread is running; send a command to show or hide
         {
-            PostThreadMessage(SafeWaitMessageThreadID, WM_USER_SHOWWAITWND, show, 0);
-            // we must reset the pressed button and this is a good opportunity,
-            // because the user clearly noticed it was pressed (otherwise they would not call us now)
-            SafeWaitWindowClosePressed = FALSE;
+            // the pressed button must be reset and this is a good opportunity (the operation asked whether to
+            // end and goes on) - but not a press nobody has read yet: this is called by every activation of the
+            // main window, and it took away the press that caused it (feature 563)
+            if (SafeWaitWindowPress.ShowOrHide() || !show)
+                PostThreadMessage(SafeWaitMessageThreadID, WM_USER_SHOWWAITWND, show, 0);
         }
     }
     else

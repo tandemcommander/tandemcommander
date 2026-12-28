@@ -187,10 +187,12 @@ private:
     CWpdWait* m_outer;
     std::string m_text; // UTF-8
     bool m_pressed = false;
+    bool m_closed = false; // the window is gone already
     bool m_escHeld;
     bool m_active;
 
     void Poll();
+    void Close();
     void ShowText(const std::string& text);
 
     friend HRESULT WpdWaitForJobs(std::vector<std::pair<CWpdLanePtr, CWpdJobPtr>>& jobs, bool changes, DWORD limit);

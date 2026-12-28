@@ -904,8 +904,14 @@ protected:
 
     int CallsCounter;
 
+    // feature 563: the viewed file in the panel, for next / previous in the viewer (viewnext.h); -1 = without it
+    int SrcUID;
+    int Index;
+    std::string Item;
+
 public:
-    CSalamanderForViewFileOnFS(BOOL altView, DWORD handlerID)
+    CSalamanderForViewFileOnFS(BOOL altView, DWORD handlerID, int srcUID = -1, int index = -1, const char* item = "")
+        : SrcUID(srcUID), Index(index), Item(item)
     {
         AltView = altView;
         HandlerID = handlerID;

@@ -12,6 +12,12 @@ application and every plugin. Versions up to 0.1.10 raised only the third number
 
 ## [Unreleased]
 
+- **The close button of the small "please wait" window did not always stop the work** (feature 563): a click on it could be lost - the window went away, came back, and
+  a folder of a phone was read to its end. One click is enough now, wherever the program shows this window with a close button; while a folder of a phone is read the window goes away at once.
+- **Next and previous picture for files on a phone** (feature 563): in a viewer opened by *F3* in the panel of a phone, Space and Backspace (also first, last and the selected
+  files) go through the files of the folder. Each file is copied from the phone when you ask for it, with a window that can cancel it; then the viewer keeps the picture it shows. It works
+  in the built-in viewer, PictView, Code Viewer and Database Viewer. Limits: the commands are not greyed at the first and the last file, and when the panel shows another folder
+  the viewer stays with its file, as on a disk.
 - **A folder with many photos on a phone froze the program** (feature 562): in the panel of *Portable Devices* the program asked the phone about every file one by one and did nothing else
   meanwhile - 3,000 files of a slow device took minutes, and a phone that stopped answering held the program for good. The whole folder is now asked for at once where the device can do it, the window
   keeps answering and, after a moment, a small window shows how many items were read and has a *Cancel* button. After *Cancel* the panel

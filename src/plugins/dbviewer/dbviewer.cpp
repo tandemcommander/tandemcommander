@@ -772,6 +772,7 @@ CViewerWindow::CViewerWindow(int enumFilesSourceUID, int enumFilesCurrentIndex) 
 {
     Renderer.Viewer = this;
     Lock = NULL;
+    TemporaryCopy = FALSE;
     CfgCSV = CfgDefaultCSV;
     HRebar = NULL;
     MainMenu = NULL;
@@ -1166,6 +1167,7 @@ void CViewerWindow::LayoutWindows()
 HANDLE
 CViewerWindow::GetLock()
 {
+    TemporaryCopy = TRUE;
     if (Lock == NULL)
         Lock = CreateEvent(NULL, FALSE, FALSE, NULL);
     return Lock;
@@ -1185,6 +1187,22 @@ void CViewerWindow::UpdateEnablers()
         BOOL srcBusy, noMoreFiles;
         CSalMaxPathBuffer fileName; // feature 088: a full name can be as long as SAL_MAX_PATH_UTF8 - never a MAX_PATH stack array
         LPCTSTR openedFileName = FileName;
+        if (TemporaryCopy)
+        {
+            // feature 563: every neighbour asked for would be copied from the phone; only the link to the panel is checked
+            IsSrcFileSelected = FALSE;
+            srcBusy = FALSE;
+            const BOOL linked = SalGeneral->IsFileNameForViewerSelected(Renderer.EnumFilesSourceUID,
+                                                                        Renderer.EnumFilesCurrentIndex,
+                                                                        openedFileName, &IsSrcFileSelected,
+                                                                        &srcBusy) ||
+                                srcBusy;
+            Enablers[vwePrevFile] = Enablers[vweNextFile] = Enablers[vweFirstFile] = linked;
+            Enablers[vwePrevSelFile] = Enablers[vweNextSelFile] = linked;
+            if (ToolBar != NULL)
+                ToolBar->UpdateItemsState();
+            return;
+        }
         int enumFilesCurrentIndex = Renderer.EnumFilesCurrentIndex;
 
         BOOL ok = SalGeneral->GetPreviousFileNameForViewer(Renderer.EnumFilesSourceUID,

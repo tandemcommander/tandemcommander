@@ -570,7 +570,7 @@ CWpdWait::~CWpdWait()
     if (m_outer != nullptr)
         return;
     s_top = nullptr;
-    SalamanderGeneral->DestroySafeWaitWindow();
+    Close();
     if (m_pressed) // the keys pressed while nothing seemed to happen do not start something now
     {
         MSG msg;
@@ -585,8 +585,22 @@ CWpdWait::~CWpdWait()
     }
 }
 
+// feature 563: a press that ends a reading takes the window away at once, the driver may need two more seconds
+void CWpdWait::Close()
+{
+    if (m_outer != nullptr)
+        m_outer->Close();
+    else if (!m_closed)
+    {
+        m_closed = true;
+        SalamanderGeneral->DestroySafeWaitWindow();
+    }
+}
+
 void CWpdWait::ShowText(const std::string& text)
 {
+    if (m_closed)
+        return;
     SalamanderGeneral->SetSafeWaitWindowText(text.c_str());
 }
 
@@ -611,9 +625,9 @@ void CWpdWait::Poll()
         m_outer->Poll();
         return;
     }
+    bool active = ProgramIsActive();
     if (SalamanderGeneral->GetSafeWaitWindowClosePressed())
         m_pressed = true;
-    bool active = ProgramIsActive();
     bool esc = (GetAsyncKeyState(VK_ESCAPE) & 0x8000) != 0;
     if (m_escHeld)
         m_escHeld = esc;
@@ -667,6 +681,8 @@ HRESULT WpdWaitForJobs(std::vector<std::pair<CWpdLanePtr, CWpdJobPtr>>& jobs, bo
         if (pressed && pressedAt == 0)
         {
             pressedAt = now;
+            if (!changes) // (a change is waited for to its end, the window says so)
+                wait.Close();
             if (!changes)
                 for (size_t k = i; k < jobs.size(); k++)
                     if (jobs[k].second != nullptr)

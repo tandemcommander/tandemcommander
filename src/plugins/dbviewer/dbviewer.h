@@ -110,6 +110,7 @@ class CViewerWindow : public CWindow
 {
 public:
     HANDLE Lock; // 'lock' object or NULL (becomes signaled only after the file is closed)
+    BOOL TemporaryCopy; // feature 563: opened on a copy the core keeps for us (GetLock): the next file may have to be copied first
     CRendererWindow Renderer;
     int ConversionsCount; // number of conversions retrieved including "Don't convert"; without separators
     CCSVConfig CfgCSV;

@@ -2162,6 +2162,7 @@ CViewerWindow::CViewerWindow(int enumFilesSourceUID, int enumFilesCurrentIndex, 
     AlwaysOnTop = alwaysOnTop;
     HHistogramWindow = NULL;
     Lock = NULL;
+    TemporaryCopy = FALSE;
     Renderer.Viewer = this;
     HRebar = NULL;
     MainMenu = NULL;
@@ -2192,6 +2193,7 @@ BOOL CViewerWindow::IsMenuBarMessage(CONST MSG* lpMsg)
 HANDLE
 CViewerWindow::GetLock()
 {
+    TemporaryCopy = TRUE;
     if (Lock == NULL)
         Lock = CreateEvent(NULL, FALSE, FALSE, NULL);
     return Lock;
@@ -2488,6 +2490,23 @@ void CViewerWindow::UpdateEnablers()
 
         if (Renderer.FileName != NULL && _tcscmp(Renderer.FileName, pDeletedTitle) == 0)
             openedFileName = NULL;
+        if (TemporaryCopy)
+        {
+            // feature 563: every neighbour asked for would be copied from the phone; only the link to the panel is checked
+            IsSrcFileSelected = FALSE;
+            srcBusy = FALSE;
+            const BOOL linked = SalamanderGeneral->IsFileNameForViewerSelected(Renderer.EnumFilesSourceUID,
+                                                                               Renderer.EnumFilesCurrentIndex,
+                                                                               openedFileName, &IsSrcFileSelected,
+                                                                               &srcBusy) ||
+                                srcBusy;
+            Enablers[vwePrevFile] = Enablers[vweNextFile] = Enablers[vweFirstFile] = linked;
+            Enablers[vwePrevSelFile] = Enablers[vweNextSelFile] = linked;
+            Enablers[vweSelSrcFile] = linked && openedFileName != NULL;
+            if (ToolBar != NULL)
+                ToolBar->UpdateItemsState();
+            return;
+        }
         int enumFilesCurrentIndex = Renderer.EnumFilesCurrentIndex;
         BOOL ok = SalamanderGeneral->GetPreviousFileNameForViewer(Renderer.EnumFilesSourceUID,
                                                                   &enumFilesCurrentIndex,

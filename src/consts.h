@@ -701,6 +701,7 @@ BOOL SafeWaitWindowOwnedByThisThread();
 void ShowSafeWaitWindow(BOOL show);
 // po zavolani CreateSafeWaitWindow nebo ShowSafeWaitWindow vraci funkce FALSE az do doby,
 // kdy user kliknul mysi na Close tlacitko (pokud je zobrazeno); pak vraci TRUE
+// feature 563: ShowSafeWaitWindow clears only a press this function has returned (salwaitpress.h)
 BOOL GetSafeWaitWindowClosePressed();
 BOOL IsSafeWaitWindowShown(); // feature 559: the window of this thread is on the screen
 // vraci TRUE pokud uzivatel macka ESC nebo kliknul mysi na Close tlacitko
@@ -764,7 +765,8 @@ void RemoveEmptyDirs(const char* dir);
 // popsany parametry a navratove hodnoty
 BOOL ViewFileInt(HWND parent, const char* name, BOOL altView, DWORD handlerID, BOOL returnLock,
                  HANDLE& lock, BOOL& lockOwner, BOOL addToHistory, int enumFileNamesSourceUID,
-                 int enumFileNamesLastFileIndex);
+                 int enumFileNamesLastFileIndex,
+                 BOOL enumOnFS = FALSE); // feature 563: the number is of a panel with a plug-in's file system
 
 // prevede string ('str' o delce 'len') na unsigned __int64 (muze predchazet
 // znamenko '+'; ignoruje white-spaces na zacatku a konci retezce);
@@ -2472,6 +2474,7 @@ enum CFileNamesEnumRequestType
     fnertFindPrevious, // hledame predchozi soubor ve zdroji
     fnertIsSelected,   // zjistujeme oznaceni souboru ve zdroji
     fnertSetSelection, // nastavujeme oznaceni souboru ve zdroji
+    fnertNone,         // feature 563: nothing is looked for (only inside the panel's answer)
 };
 
 struct CFileNamesEnumData
@@ -2486,6 +2489,7 @@ struct CFileNamesEnumData
     BOOL OnlyAssociatedExtensions;
     CPluginInterfaceAbstract* Plugin; // pouziva se pri 'OnlyAssociatedExtensions'==TRUE, oznacuje pro jaky plugin filtrovat jmena souboru ('Plugin'==NULL = interni viewer)
     char FileName[SAL_MAX_PATH_UTF8]; // long-path capable (feature 012)
+    BOOL OnPluginFS;                  // feature 563: result: 'FileName' is a name in a panel with a plug-in's file system, not a path
     BOOL Select;
     BOOL TimedOut; // TRUE pokud uz na vysledek nikdo neceka (zbytecne provadet hledani jmena)
 
@@ -2528,7 +2532,9 @@ BOOL IsFileEnumSourcePanel(int srcUID, int* panel);
 BOOL GetNextFileNameForViewer(int srcUID, int* lastFileIndex, const char* lastFileName,
                               BOOL preferSelected, BOOL onlyAssociatedExtensions,
                               char* fileName, BOOL* noMoreFiles, BOOL* srcBusy,
-                              CPluginInterfaceAbstract* plugin);
+                              CPluginInterfaceAbstract* plugin, BOOL onlyAsk = FALSE);
+// feature 563: 'onlyAsk' TRUE = the file will not be opened (a menu asks whether there is one): a file of a plug-in's file
+// system is not copied and 'fileName' is only its name in the panel, good for IsFileNameForViewerSelected
 
 // vraci predchozi jmeno souboru pro viewer ze zdroje (levy/pravy panel nebo Findy);
 // 'srcUID' je unikatni identifikator zdroje (predava se jako parametr pri otevirani
@@ -2549,7 +2555,7 @@ BOOL GetNextFileNameForViewer(int srcUID, int* lastFileIndex, const char* lastFi
 BOOL GetPreviousFileNameForViewer(int srcUID, int* lastFileIndex, const char* lastFileName,
                                   BOOL preferSelected, BOOL onlyAssociatedExtensions,
                                   char* fileName, BOOL* noMoreFiles, BOOL* srcBusy,
-                                  CPluginInterfaceAbstract* plugin);
+                                  CPluginInterfaceAbstract* plugin, BOOL onlyAsk = FALSE);
 
 // zjisti, jestli je aktualni soubor z vieweru oznaceny (selected) ve zdroji (levy/pravy
 // panel nebo Findy); 'srcUID' je unikatni identifikator zdroje (predava se jako parametr

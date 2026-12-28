@@ -25,6 +25,7 @@ extern "C"
 #include "zip.h"
 #include "saluncserver.h" // feature 125
 #include "salbkgndcheck.h" // feature 372
+#include "viewnext.h" // feature 563
 
 // feature 454 (review 21): a delayed inactive refresh done at once before the viewer enumerates the
 // panel's names - the tree's pause must not delay it again (the viewer took the old listing); the
@@ -1378,8 +1379,10 @@ CFilesWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             EnumFileNamesSourceUID == FileNamesEnumData.SrcUID &&       // nedoslo ke zmene zdroje
             !FileNamesEnumData.TimedOut)                                // na vysledek jeste nekdo ceka
         {
-            if (Files != NULL && Is(ptDisk))
+            const BOOL onPluginFS = ViewNextFromPanel(this); // feature 563
+            if (Files != NULL && (Is(ptDisk) || onPluginFS))
             {
+                FileNamesEnumData.OnPluginFS = onPluginFS;
                 BOOL selExists = FALSE;
                 if (FileNamesEnumData.PreferSelected) // je-li to treba, zjistime jestli existuje selectiona
                 {
@@ -1412,10 +1415,14 @@ CFilesWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                         // feature 092: the panel path is the PREFIX of the file's full name; the name starts
                         // at the byte count measured on the full name, not at pathLen
                         int pathBytes = 0;
-                        if (SalPathHasPrefixOrdinalCI(FileNamesEnumData.LastFileName, GetPath(), pathLen, &pathBytes))
+                        // feature 563: a plug-in's file system: the viewer knows the copy; a name without a path is the panel's
+                        const char* fsItem = NULL;
+                        if (onPluginFS)
+                            fsItem = strchr(FileNamesEnumData.LastFileName, '\\') != NULL ? ViewNextItemOfCopy(FileNamesEnumData.SrcUID, FileNamesEnumData.LastFileName) : FileNamesEnumData.LastFileName;
+                        if (onPluginFS ? fsItem != NULL : SalPathHasPrefixOrdinalCI(FileNamesEnumData.LastFileName, GetPath(), pathLen, &pathBytes))
                         { // cesta k souboru se musi shodovat s cestou v panelu ("always true")
-                            const char* name = FileNamesEnumData.LastFileName + pathBytes;
-                            if (*name == '\\' || *name == '/')
+                            const char* name = onPluginFS ? fsItem : FileNamesEnumData.LastFileName + pathBytes;
+                            if (!onPluginFS && (*name == '\\' || *name == '/'))
                                 name++;
                             lastRel = name;
 
@@ -1543,7 +1550,10 @@ CFilesWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 }
 
                 BOOL preferSelected = selExists && FileNamesEnumData.PreferSelected;
-                switch (FileNamesEnumData.RequestType)
+                // feature 563: without a selected file any file is offered and the viewer then asks whether it is selected -
+                // here it would be copied for nothing
+                const BOOL noneSelected = onPluginFS && FileNamesEnumData.PreferSelected && !selExists;
+                switch (noneSelected ? fnertNone : FileNamesEnumData.RequestType)
                 {
                 case fnertFindNext: // dalsi
                 {
@@ -1636,8 +1646,13 @@ CFilesWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     free(treeFiles);
                 if (FileNamesEnumData.Found)
                 {
-                    lstrcpyn(FileNamesEnumData.FileName, GetPath(), SAL_MAX_PATH_UTF8);
-                    SalPathAppend(FileNamesEnumData.FileName, Files->At(index).Name, SAL_MAX_PATH_UTF8);
+                    if (onPluginFS)
+                        lstrcpyn(FileNamesEnumData.FileName, Files->At(index).Name, SAL_MAX_PATH_UTF8);
+                    else
+                    {
+                        lstrcpyn(FileNamesEnumData.FileName, GetPath(), SAL_MAX_PATH_UTF8);
+                        SalPathAppend(FileNamesEnumData.FileName, Files->At(index).Name, SAL_MAX_PATH_UTF8);
+                    }
                     FileNamesEnumData.LastFileIndex = index;
                 }
                 else

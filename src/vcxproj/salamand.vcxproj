@@ -640,6 +640,7 @@
     <ClCompile Include="..\worker.cpp">
     </ClCompile>
     <ClCompile Include="..\plugreq111.cpp" />
+    <ClCompile Include="..\viewnext.cpp" />
     <ClCompile Include="..\zip.cpp">
     </ClCompile>
     <ClCompile Include="..\common\dep\zlib\adler32.c">

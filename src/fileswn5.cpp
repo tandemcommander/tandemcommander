@@ -26,6 +26,9 @@
 #include "common/salpathfits.h" // feature 525
 #include "shellib.h"            // feature 542
 #include "salexactpath.h"       // feature 542
+#include "saliconset.h"         // feature 563: SalIconSetPluginId
+#include "common/salviewnext.h" // feature 563
+#include "viewnext.h" // feature 563
 
 //
 // ****************************************************************************
@@ -988,7 +991,10 @@ void CFilesWindow::ViewFile(char* name, BOOL altView, DWORD handlerID, int enumF
                             // lower the thread priority to "normal" (so the operations don't overload the machine)
                             SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_NORMAL);
 
-                            CSalamanderForViewFileOnFS sal(altView, handlerID);
+                            // feature 563: the viewer can go to the other files of the panel
+                            const BOOL next = ViewNextFromPanel(this);
+                            CSalamanderForViewFileOnFS sal(altView, handlerID, next ? EnumFileNamesSourceUID : -1,
+                                                           next ? i - Dirs->Count : -1, next ? f->Name : "");
                             GetPluginFS()->ViewFile(GetPluginFS()->GetPluginFSName(), HWindow, &sal, *f);
 
                             // raise the thread priority again, the operation has finished
@@ -1049,7 +1055,7 @@ static BOOL FitProgramInitDir(char* initDir, const char* name, const char* argum
 
 BOOL ViewFileInt(HWND parent, const char* name, BOOL altView, DWORD handlerID, BOOL returnLock,
                  HANDLE& lock, BOOL& lockOwner, BOOL addToHistory, int enumFileNamesSourceUID,
-                 int enumFileNamesLastFileIndex)
+                 int enumFileNamesLastFileIndex, BOOL enumOnFS)
 {
     BOOL success = FALSE;
     lock = NULL;
@@ -1307,6 +1313,9 @@ BOOL ViewFileInt(HWND parent, const char* name, BOOL altView, DWORD handlerID, B
             if (plugin != NULL && plugin->SupportViewer)
             {
                 RECT r = SalDpiRectToSystem(place.rcNormalPosition); // feature 536: plug-in threads are system aware
+                // feature 563: each answer would be a copy from the device, not every viewer asks only for what it shows
+                if (enumOnFS && !SalViewNextViewer(SalIconSetPluginId(plugin->DLLName)))
+                    enumFileNamesSourceUID = enumFileNamesLastFileIndex = -1;
                 if (plugin->ViewFile(name, r.left, r.top, r.right - r.left, r.bottom - r.top,
                                      place.showCmd, Configuration.AlwaysOnTop,
                                      returnLock, &lockAux, &lockOwnerAux,

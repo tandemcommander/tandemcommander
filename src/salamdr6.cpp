@@ -16,6 +16,7 @@
 #include "salwintext.h"
 #include "salcfglock.h" // feature 473
 #include "salipcobj.h"  // feature 495
+#include "viewnext.h" // feature 563
 #include <aclapi.h>
 
 CProgressDlgArray ProgressDlgArray; // array of disk operation dialogs (only dialogs running in their own threads)
@@ -150,7 +151,7 @@ BOOL IsFileEnumSourcePanel(int srcUID, int* panel)
 BOOL GetFileNameForViewer(CFileNamesEnumRequestType requestType, int srcUID, int* lastFileIndex, const char* lastFileName,
                           BOOL preferSelected, BOOL onlyAssociatedExtensions, char* fileName,
                           BOOL* noMoreFiles, BOOL* srcBusy, CPluginInterfaceAbstract* plugin,
-                          BOOL* isFileSelected, BOOL select)
+                          BOOL* isFileSelected, BOOL select, BOOL onlyAsk = FALSE)
 {
     CALL_STACK_MESSAGE9("GetFileNameForViewer(%d, %d, %d, %s, %d, %d, %s, , , %d)",
                         requestType, srcUID, *lastFileIndex, lastFileName, preferSelected,
@@ -165,6 +166,8 @@ BOOL GetFileNameForViewer(CFileNamesEnumRequestType requestType, int srcUID, int
         return FALSE; // this will probably never happen, but we still handle it (error: "source does not exist")
 
     BOOL ret = FALSE;
+    BOOL onPluginFS = FALSE; // feature 563
+    const int origLastFileIndex = *lastFileIndex;
     HANDLES(EnterCriticalSection(&FileNamesEnumSect));
 
     HANDLES(EnterCriticalSection(&FileNamesEnumDataSect));
@@ -177,6 +180,7 @@ BOOL GetFileNameForViewer(CFileNamesEnumRequestType requestType, int srcUID, int
     FileNamesEnumData.OnlyAssociatedExtensions = onlyAssociatedExtensions;
     FileNamesEnumData.Plugin = plugin;
     FileNamesEnumData.FileName[0] = 0;
+    FileNamesEnumData.OnPluginFS = FALSE;
     FileNamesEnumData.TimedOut = FALSE;
     FileNamesEnumData.Found = FALSE;
     FileNamesEnumData.NoMoreFiles = FALSE;
@@ -215,6 +219,7 @@ BOOL GetFileNameForViewer(CFileNamesEnumRequestType requestType, int srcUID, int
             if (isFileSelected != NULL)
                 *isFileSelected = FileNamesEnumData.IsFileSelected;
             ret = FileNamesEnumData.Found;
+            onPluginFS = FileNamesEnumData.OnPluginFS;
             HANDLES(LeaveCriticalSection(&FileNamesEnumDataSect));
         }
         else // maybe a timeout
@@ -233,6 +238,7 @@ BOOL GetFileNameForViewer(CFileNamesEnumRequestType requestType, int srcUID, int
                 if (isFileSelected != NULL)
                     *isFileSelected = FileNamesEnumData.IsFileSelected;
                 ret = FileNamesEnumData.Found;
+                onPluginFS = FileNamesEnumData.OnPluginFS;
             }
             else // a real timeout (timed out while delivering the message to the source)
             {
@@ -245,29 +251,43 @@ BOOL GetFileNameForViewer(CFileNamesEnumRequestType requestType, int srcUID, int
     }
 
     HANDLES(LeaveCriticalSection(&FileNamesEnumSect));
+
+    // feature 563: 'fileName' is the name in the panel; the file is copied here, where nobody else waits for the answer
+    if (ret && onPluginFS && !onlyAsk && fileName != NULL)
+    {
+        CSalHeapString item;
+        if (!item.Copy(fileName) || !ViewNextGetCopy(srcUID, *lastFileIndex, item.Get(), fileName))
+        {
+            *lastFileIndex = origLastFileIndex; // the viewer keeps its file
+            fileName[0] = 0;
+            if (srcBusy != NULL)
+                *srcBusy = TRUE; // "try it again": there is another file, it only did not come
+            ret = FALSE;
+        }
+    }
     return ret;
 }
 
 BOOL GetNextFileNameForViewer(int srcUID, int* lastFileIndex, const char* lastFileName,
                               BOOL preferSelected, BOOL onlyAssociatedExtensions, char* fileName,
                               BOOL* noMoreFiles, BOOL* srcBusy,
-                              CPluginInterfaceAbstract* plugin)
+                              CPluginInterfaceAbstract* plugin, BOOL onlyAsk)
 {
     CALL_STACK_MESSAGE_NONE
     return GetFileNameForViewer(fnertFindNext, srcUID, lastFileIndex, lastFileName, preferSelected,
                                 onlyAssociatedExtensions, fileName, noMoreFiles,
-                                srcBusy, plugin, NULL, FALSE);
+                                srcBusy, plugin, NULL, FALSE, onlyAsk);
 }
 
 BOOL GetPreviousFileNameForViewer(int srcUID, int* lastFileIndex, const char* lastFileName,
                                   BOOL preferSelected, BOOL onlyAssociatedExtensions,
                                   char* fileName, BOOL* noMoreFiles, BOOL* srcBusy,
-                                  CPluginInterfaceAbstract* plugin)
+                                  CPluginInterfaceAbstract* plugin, BOOL onlyAsk)
 {
     CALL_STACK_MESSAGE_NONE
     return GetFileNameForViewer(fnertFindPrevious, srcUID, lastFileIndex, lastFileName, preferSelected,
                                 onlyAssociatedExtensions, fileName, noMoreFiles,
-                                srcBusy, plugin, NULL, FALSE);
+                                srcBusy, plugin, NULL, FALSE, onlyAsk);
 }
 
 BOOL IsFileNameForViewerSelected(int srcUID, int lastFileIndex, const char* lastFileName,

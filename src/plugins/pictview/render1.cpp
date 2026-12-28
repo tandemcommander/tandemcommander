@@ -4240,7 +4240,7 @@ LRESULT CRendererWindow::OnCommand(WPARAM wParam, LPARAM lParam, BOOL* closingVi
                     }
                     else
                     {
-                        if (deletedFile && enumFilesCurrentIndex >= 0)
+                        if (deletedFile && enumFilesCurrentIndex >= 0 && !Viewer->TemporaryCopy) // (a deleted copy: its file stays in the panel)
                             enumFilesCurrentIndex--; // ensure that after deleting a file with Space (next-file) we do not skip the next file due to panel shifts
                     }
                     ok = SalamanderGeneral->GetNextFileNameForViewer(EnumFilesSourceUID,
@@ -4308,7 +4308,7 @@ LRESULT CRendererWindow::OnCommand(WPARAM wParam, LPARAM lParam, BOOL* closingVi
                     EnumFilesCurrentIndex = enumFilesCurrentIndex;
                 }
             }
-            else
+            else if (!srcBusy) // feature 563: a cancelled or failed copy, a busy panel: there can be another image
             {
                 Viewer->SetStatusBarTexts(IDS_NO_MORE_IMAGES);
                 bEatSBTextOnce = TRUE;

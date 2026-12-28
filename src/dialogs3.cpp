@@ -21,6 +21,7 @@
 #include "salurlpwd.h" // feature 085: no password from a typed address in history
 #include "salsubst.h"  // feature 301
 #include "salwintext.h"
+#include "salwaitpress.h" // feature 563
 
 //
 // ****************************************************************************
@@ -2958,7 +2959,7 @@ void CWaitWindow::SetProgressPos(DWORD pos)
         TRACE_E("CWaitWindow::SetProgressPos() The progress bar must be enabled in the CWaitWindow constructor");
 }
 
-extern BOOL SafeWaitWindowClosePressed;
+extern CSalWaitPress SafeWaitWindowPress;
 
 void CWaitWindow::PaintProgressBar(HDC dc)
 {
@@ -3080,6 +3081,9 @@ CWaitWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         return HTCLIENT;
     }
 
+    case WM_MOUSEACTIVATE: // feature 563: a click changes no activation: the main window would hide this window and show it again
+        return MA_NOACTIVATE;
+
     case WM_NCLBUTTONDBLCLK:
     case WM_NCLBUTTONDOWN:
     case WM_NCLBUTTONUP:
@@ -3099,6 +3103,15 @@ CWaitWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     case WM_RBUTTONDOWN:
     case WM_RBUTTONUP:
     {
+        // JR: we originally caught only WM_LBUTTONDOWN, but Manison reported Automation couldn't detect close-button clicks
+        // I found that WM_NCLBUTTONDOWN is sent when the user clicks
+        if (uMsg == WM_LBUTTONDOWN || uMsg == WM_NCLBUTTONDOWN)
+        {
+            // if the user clicked the Close button, store the press; feature 563: before the activation below
+            if (CWindow::WindowProc(WM_NCHITTEST, NULL, GetMessagePos()) == HTCLOSE)
+                SafeWaitWindowPress.Press();
+        }
+
         HWND hActivate;
         if (HForegroundWnd != NULL)
             hActivate = HForegroundWnd;
@@ -3109,15 +3122,6 @@ CWaitWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         // just to be safe, let's do one more round...
         SetForegroundWindow(hActivate);
         SetActiveWindow(hActivate);
-
-        // JR: we originally caught only WM_LBUTTONDOWN, but Manison reported Automation couldn't detect close-button clicks
-        // I found that WM_NCLBUTTONDOWN is sent when the user clicks
-        if (uMsg == WM_LBUTTONDOWN || uMsg == WM_NCLBUTTONDOWN)
-        {
-            // if the user clicked the Close button, set the global variable
-            if (CWindow::WindowProc(WM_NCHITTEST, NULL, GetMessagePos()) == HTCLOSE)
-                SafeWaitWindowClosePressed = TRUE;
-        }
         return 0;
     }
     }

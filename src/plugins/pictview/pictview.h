@@ -331,6 +331,7 @@ class CViewerWindow : public CWindow
 {
 public:
     HANDLE Lock;              // 'lock' object or NULL (set to signaled state when the file closes)
+    BOOL TemporaryCopy;       // feature 563: opened on a copy the core keeps for us (GetLock): the next file may have to be copied first
     CRendererWindow Renderer; // inner window
 
     HWND HRebar; // holds the MenuBar and ToolBar
