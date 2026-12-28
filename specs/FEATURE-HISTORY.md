@@ -47,7 +47,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | Crash reporting, antivirus findings | 077, 079 |
 | Cloud status icons | 058, 059 |
 | Panel Tree view (Alt+1: tree rows, root, empty-folder look, refresh pause, twins) | 454 |
-| User-facing features (Command Shell, panel tabs, new version check, quick search filter, settings import, network drive names, UNC share lists) | 071, 078, 123, 244, 245, 246, 284, 285, 312, 313, 346, 372, 373, 374, 375, 376, 404, 405, 407, 413, 416, 417, 418, 420, 421, 422, 423, 425, 431, 442, 444, 448, 454, 512, 534, 544, 547, 548, 562 (phone panel: listing, F3, Enter, thumbnails) |
+| User-facing features (Command Shell, panel tabs, new version check, quick search filter, settings import, network drive names, UNC share lists) | 071, 078, 123, 244, 245, 246, 284, 285, 312, 313, 346, 372, 373, 374, 375, 376, 404, 405, 407, 413, 416, 417, 418, 420, 421, 422, 423, 425, 431, 442, 444, 448, 454, 512, 534, 544, 547, 548, 562 (phone panel: listing, F3, Enter, thumbnails), 563 |
 
 ## Feature notes
 
@@ -10429,3 +10429,11 @@ a few early ones are out of sequence).
   Code Viewer is unloaded, and the main window then waits for a thread that cannot start. One probe row (ICON-BESIDE) once saw the window silent for 7 s, never again in 22 repeats; the cause is not known. Limits: at most 8 requests of a device are left behind, then it has to be connected again; not tried on a real
   phone (release checklist). From backlog item `portables-open-view-and-thumbnails-of-phone-files`. Probe `wpd562_probe` before: 190.2 s without an answer for 3,000 files, nothing opened, 0 of 3
   previews -> 113 PASS / 0 FAIL (105 lines of the whole run, the eight of four listing rows from a run of their own); `wpd433_probe` 93 PASS / 0 FAIL; four rounds of independent review (three MUST in the first, none later).
+- 563-phone-close-next-picture: **a click on Close of the wait window did not stop the reading of a phone folder (the window came back), and Space / Backspace in a viewer did not go to the next picture of a
+  phone** (found by the maintainer on a real phone) - one click is enough: `CSalWaitPress` (`salwaitpress.h`) never clears a press nobody has read; the activation the click itself caused used to clear it when it came in the
+  0.3-0.5 ms between storing and reading. Next / previous: the panel only names the file, `viewnext.cpp` has it copied by the file system's own `ViewFile` in the idle part of the main loop, the viewer's thread waits
+  and draws. Traps: a row with one simulated activation failed 4 of 5 once and then passed 60 of 60 on the old build - **repeat the negative control before calling a race proven**; while a file system works for a viewer the
+  main window must be disabled (its plug-in could be unloaded under its own code); PictView takes messages from the queue while it loads a picture it draws, also inside such a wait (`AskingForFile`); an object with a
+  container as `thread_local` is made in every thread and shows as a leak at the end; buttons of a viewer must not ask for neighbours of a temporary copy (`TemporaryCopy`), each would be copied. Only `portables` is switched
+  on (`SalViewNextFS`); FTP and SFTP need the active panel. Limits: commands not greyed at the ends of the folder; not tried on a real phone (release checklist). From backlog item
+  `phone-panel-close-of-the-wait-window-and-next-picture`. Probe rows of 563 before: 5 of 5 clicks lost, next / previous dead -> 52 PASS / 0 FAIL, rows of 562 128 PASS / 0 FAIL; two rounds of independent review (three MUST in the first, none in the second).

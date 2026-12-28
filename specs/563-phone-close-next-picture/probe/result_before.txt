@@ -1,0 +1,24 @@
+== old563.1.txt
+CLOSE-ONCE-plain RUN    PASS        pressed once True (Close is 9-29 px from the right, 8-29 px from the top); free after 522 ms (-1 = still reading after 6 s); the panel as before True; boxes: none, none
+CLOSE-ONCE-plain END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+CLOSE-ONCE-click-2-40 RUN    FAIL        pressed once True (Close is 9-29 px from the right, 8-29 px from the top); free after -1 ms (-1 = still reading after 6 s); the panel as before False; boxes: none, none
+CLOSE-ONCE-click-2-40 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+CLOSE-ONCE-click-9-40 RUN    FAIL        pressed once True (Close is 9-29 px from the right, 8-29 px from the top); free after -1 ms (-1 = still reading after 6 s); the panel as before False; boxes: none, none
+CLOSE-ONCE-click-9-40 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+CLOSE-ONCE-click-16-40 RUN    FAIL        pressed once True (Close is 9-29 px from the right, 8-29 px from the top); free after -1 ms (-1 = still reading after 6 s); the panel as before False; boxes: none, none
+CLOSE-ONCE-click-16-40 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+CLOSE-ONCE-click-23-40 RUN    FAIL        pressed once True (Close is 9-29 px from the right, 8-29 px from the top); free after -1 ms (-1 = still reading after 6 s); the panel as before False; boxes: none, none
+CLOSE-ONCE-click-23-40 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+CLOSE-ONCE-click-30-40 RUN    FAIL        pressed once True (Close is 9-29 px from the right, 8-29 px from the top); free after -1 ms (-1 = still reading after 6 s); the panel as before False; boxes: none, none
+CLOSE-ONCE-click-30-40 END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+REGISTRY   CHECK  PASS        the installed edition's key is as before True; test type removed True
+Rows: PASS 8, FAIL 5. Left running 0; fixture removed True
+== old563.2.txt
+NEXT-PICTURE RUN    FAIL        Space, Space, Backspace x3, Space from p02: WRONG(p03.png): %TEMP%\tc562\probe2\NEXT-PICTURE\temp\SAL28E.tmp\p02.png (302 x 200 x 16777216 colors - 100%) - PictView, WRONG(p04.png): %TEMP%\tc562\probe2\NEXT-PICTURE\temp\SAL28E.tmp\p02.png (302 x 200 x 16777216 colors - 100%) - PictView, WRONG(p03.png): %TEMP%\tc562\probe2\NEXT-PICTURE\temp\SAL28E.tmp\p02.png (302 x 200 x 16777216 colors - 100%) - PictView, p02.png, WRONG(p01.png): %TEMP%\tc562\probe2\NEXT-PICTURE\temp\SAL28E.tmp\p02.png (302 x 200 x 16777216 colors - 100%) - PictView, p02.png; read from the device after F3 1, at the end 1; boxes: none
+NEXT-PICTURE END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+NEXT-SELECTED RUN    FAIL        next selected p05, no other, previous selected p01, unselected from the viewer, next p02, no selected before it: False False False False False; read 0 files (3 = only the shown ones); boxes: none
+NEXT-SELECTED END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+NEXT-TEXT  RUN    FAIL        built-in viewer (Salamander's Viewer Window): its menu reads nothing, next n3, last n4, previous n3: True False False False; read 0 files; boxes: none
+NEXT-TEXT  END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+REGISTRY   CHECK  PASS        the installed edition's key is as before True; test type removed True
+Rows: PASS 4, FAIL 3. Left running 0; fixture removed True

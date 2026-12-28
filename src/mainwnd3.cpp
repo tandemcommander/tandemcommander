@@ -6646,6 +6646,9 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
                 if (activePanel != NULL && !EditMode)
                 {
                     hPanelListbox = activePanel->GetListBoxHWND();
+                    // feature 563: disabled only while a file was copied for a viewer: the focus stays in the viewer
+                    if (ViewNextViewer() != NULL && GetForegroundWindow() != HWindow)
+                        break;
                     if (hFocused == NULL || hFocused != hPanelListbox)
                         FocusPanel(activePanel);
                 }

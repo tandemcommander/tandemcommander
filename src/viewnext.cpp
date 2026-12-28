@@ -240,8 +240,11 @@ static BOOL CALLBACK ViewNextFindWindow(HWND wnd, LPARAM lParam)
 // takes no request, and several commands typed ahead would each wait for the time limit
 BOOL ViewNextClosing()
 {
-    MSG msg; // only the posted messages: no window procedure is called from here (also WM_QUIT is seen)
-    return GetCurrentThreadId() != MainThreadID &&
+    MSG msg; // (also WM_QUIT is seen)
+    if (GetCurrentThreadId() == MainThreadID)
+        return FALSE;
+    // twice: when a sent message waits too, the first call handles that one and can say that there is nothing (review 2)
+    return PeekMessageW(&msg, NULL, WM_CLOSE, WM_CLOSE, PM_NOREMOVE | PM_QS_POSTMESSAGE) ||
            PeekMessageW(&msg, NULL, WM_CLOSE, WM_CLOSE, PM_NOREMOVE | PM_QS_POSTMESSAGE);
 }
 

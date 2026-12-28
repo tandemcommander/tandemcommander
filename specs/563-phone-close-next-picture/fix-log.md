@@ -52,3 +52,17 @@ hit it: other delays, 10 ms between the two messages, up to 400 messages before 
 | N4 fix-log about Database Viewer (1) | corrected |
 
 On the way: the list of held copies was a container in every thread of the program and showed "Detected memory leaks" in the Debug build at the end; now a fixed array.
+
+**Review 2** (independent, 1fc73e585): no MUST, 1 SHOULD, 4 NOTE. The repairs of round 1 hold (unloading, closing and commands typed ahead tried again).
+
+| Finding | Done |
+|---|---|
+| S1 when the main window is enabled again, its `WM_ENABLE` takes the focus although a viewer is in front (4; shown in a model, not in the program) | not for a viewer's copy (`src/mainwnd3.cpp`); a real desktop: release checklist |
+| N1 `ViewNextClosing` can miss the close when a sent message waits too (2) | looked for twice |
+| N2 after 8 files stepped over the copy on the screen loses its lock (2) | accepted: the picture stays shown, only loading it again would fail |
+| N3 no row for the window shown again during a clean-up, and for next after Delete in PictView (2) | by reading only |
+| N4 `REGISTRY CHECK` of the probe failed once with parts at the same time (1) | not seen in the run's own parts; cause not known |
+
+These two small changes were not reviewed again; all rows of 563 were repeated after them (52 PASS), those of 562 ran on the code of review 2.
+
+Results: `probe/result_after.txt` (563: 52 PASS; 562: 128 PASS; 0 FAIL), `probe/result_before.txt` (build of ada70f5b4: 5 of 5 clicks and three `NEXT-*` rows FAIL).
