@@ -29,26 +29,26 @@
 - [X] T010 [US2] `/CETCOMPAT`, `/Qspectre` in `src/Directory.Build.targets`; `/GS` of `src/vcxproj/sqlite/sqlite_base.props`; ASLR of the 7-Zip language files
 - [X] T011 [US2] `fcremote.exe` with the static runtime, `/GS`, CFG: `src/plugins/filecomp/vcxproj/fcremote/`, `src/plugins/filecomp/fcremote/`
 - [X] T012 [US2] `tools/check_binary_hardening.py` + `tools/test_check_binary_hardening.py`, called by `build.cmd` for Release
-- [ ] T013 [US2] Release build (normal and portable) in a folder of its own; planting probe after; shadow stacks on in the running program; crash report still written
-- [ ] T014 [US1] `probe/helpers560_probe.py`: helper library or program of each plug-in (7-Zip, PictView, File Comparator, Git Client, FTP with a library in `utils`, viewers, Google Drive database); start without an installed runtime, from a folder outside the code page, from a substituted drive; a started program still finds a library in its current folder (FR-005)
-- [ ] T015 [US2] Speed of unpack and checksum before / after
+- [X] T013 [US2] Release build (normal and portable) in a folder of its own; planting probe after; shadow stacks on in the running program; crash report still written
+- [X] T014 [US1] `probe/helpers560_probe.py`: helper library or program of each plug-in (7-Zip, PictView, File Comparator, Git Client, FTP with a library in `utils`, viewers, Google Drive database); start without an installed runtime, from a folder outside the code page, from a substituted drive; a started program still finds a library in its current folder (FR-005)
+- [X] T015 [US2] Speed of unpack and checksum before / after
 
 ## Phase 5: US3 - the parts of a release are known (P2)
 
 **Independent test**: SBOM valid against the published schema; a changed version makes the build check fail
 
 - [X] T016 [US3] Find the missing versions (md4c, NanoSVG, WIL, PNGLite, ISZ SDK, ...) and write `tools/sbom/components.json`
-- [ ] T017 [US3] `tools/sbom/sbom.py` `check`, `generate`, `verify` + `tools/sbom/test_sbom.py`, `tools/sbom/README.md`; `check` called by `build.cmd`
+- [X] T017 [US3] `tools/sbom/sbom.py` `check`, `generate`, `verify` + `tools/sbom/test_sbom.py`, `tools/sbom/README.md`; `check` called by `build.cmd`
 - [X] T018 [P] [US3] `doc/third_party.txt`: versions of md4c, PNGLite, NanoSVG, the Code Viewer's packages
-- [ ] T019 [US3] `tools/portable/dist_summary.py` / `build.cmd dist` make the SBOM; `tools/release/release.py` `artifacts` and `body` check and list it; tests; `backlog/RELEASE.md`, `.claude/skills/tandem-release/`
+- [X] T019 [US3] `tools/portable/dist_summary.py` / `build.cmd dist` make the SBOM; `tools/release/release.py` `artifacts` and `body` check and list it; tests; `backlog/RELEASE.md`, `.claude/skills/tandem-release/`
 
 ## Phase 6: US4 - a known vulnerability is noticed (P3)
 
 **Independent test**: passes for the present versions, fails for zlib 1.2.11, fails without an answer
 
 - [X] T020 [US4] `sbom.py cve` (NVD ranges, OSV) with stored answers in `tools/sbom/fixtures/`
-- [ ] T021 [US4] `.github/workflows/vulnerabilities.yml` (weekly, on a change of the list, by hand), actions pinned
-- [ ] T022 [US4] Run it for the present versions, assess every critical entry in `tools/sbom/components.json`
+- [X] T021 [US4] `.github/workflows/vulnerabilities.yml` (weekly, on a change of the list, by hand), actions pinned
+- [X] T022 [US4] Run it for the present versions, assess every critical entry in `tools/sbom/components.json`
 
 ## Phase 7: Polish
 

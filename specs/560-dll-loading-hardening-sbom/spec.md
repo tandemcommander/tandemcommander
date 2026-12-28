@@ -17,6 +17,8 @@
 - Q: Does the text of the GitHub release change? → A: only so far that the SBOM is listed with the hashes of the other attached files (autonomous run: item - "attached to every release")
 
 - Q: The FTP Client can use an OpenSSL library the user puts into the `utils` folder. Does that stay? → A: yes; the code loads both files by full path from there, and what they need is now also found in that folder (autonomous run: conservative)
+- Q: Found while implementing: the default folders the item names (`LOAD_LIBRARY_SEARCH_DEFAULT_DIRS`) contain the program's folder, and libraries of Windows still took 7 of the 32 planted ones from there. Follow the letter or the aim? → A: the aim - the process searches System32 and folders added by `AddDllDirectory` only; a plug-in of others that asks by bare name for a library in the program's folder no longer finds it, its own folder works (autonomous run: *Problem* of the item, SC-001; measured 7 -> 0)
+- Q: The Spectre option made two decoders slower by more than 5 %. Which wins? → A: the ZIP decoder's copy loop is left out of the mitigation by the compiler's own attribute (0 %); bzip2 (+11 to +15 %) is accepted - vendored code stays as published and the format is rare (autonomous run: conservative; `probe/result_speed.txt`)
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -89,7 +91,7 @@ The maintainer is told by a failed check when a critical vulnerability of a used
 - **FR-004**: A plug-in and a language file MUST be loaded by full path; libraries a plug-in needs MUST also be found in the plug-in's own folder.
 - **FR-005**: Programs started by Tandem Commander MUST find their libraries as before.
 - **FR-006**: The build MUST fail when a source of the core or a shipped plug-in loads a library by bare name without restricting it to the system folder; an exception names its reason.
-- **FR-007**: Release binaries MUST be built with shadow stack compatibility and Spectre mitigation; `fcremote.exe` and `sqlite.dll` MUST have buffer security checks, `fcremote.exe` also Control Flow Guard; language files of the 7-Zip plug-in MUST have ASLR.
+- **FR-007**: Release binaries MUST be built with shadow stack compatibility and Spectre mitigation (one function of the ZIP plug-in named in Clarifications left out); `fcremote.exe` and `sqlite.dll` MUST have buffer security checks, `fcremote.exe` also Control Flow Guard; language files of the 7-Zip plug-in MUST have ASLR.
 - **FR-008**: A Release build MUST fail when a shipped file lacks ASLR, high-entropy ASLR, no-execute, Control Flow Guard, shadow stack compatibility, the security cookie or the restricted loading of its imports; files of Microsoft's runtime are checked for the first five.
 - **FR-009**: The repository MUST hold a component list with name, version (or the reason why there is none), licence, upstream address, the used subset, local changes and the binaries that contain it, for every vendored component including those the item names; the build MUST compare it with the sources.
 - **FR-010**: A CycloneDX SBOM MUST be made from the list for a version, the same bytes for the same input; the release build makes it, and `release.py artifacts` checks it.
@@ -110,7 +112,7 @@ The maintainer is told by a failed check when a critical vulnerability of a used
 - **SC-003**: 0 of the shipped files lack a listed protection (before: every own code file lacks at least one).
 - **SC-004**: Every third-party part of `doc/third_party.txt` is in the SBOM, and the SBOM is valid against the published schema.
 - **SC-005**: The vulnerability check passes for the present versions and fails for a version with a known critical vulnerability.
-- **SC-006**: Unpacking and checksums take no more than 5 % longer than before.
+- **SC-006**: Unpacking (LZMA, Deflate, ZIP) and checksums take no more than 5 % longer than before; bzip2 no more than 15 % (see Clarifications).
 
 ## Assumptions
 

@@ -1,0 +1,49 @@
+name: Known vulnerabilities
+
+# Compares the versions of the third-party parts we ship (tools/sbom/components.json) with the public
+# vulnerability databases NVD and OSV (feature 560). Red = a critical vulnerability that nobody has assessed in
+# the list, or a database that did not answer (never "nothing found"). What to do then: tools/sbom/README.md.
+# On its own, not part of Build: a new entry in a database must not turn an unrelated change red.
+
+on:
+  schedule:
+    - cron: "17 5 * * 1"
+  push:
+    branches: [main]
+    paths: ["tools/sbom/**", ".github/workflows/vulnerabilities.yml"]
+  pull_request:
+    paths: ["tools/sbom/**", ".github/workflows/vulnerabilities.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vulnerabilities-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Third-party parts
+    if: github.repository == 'tandemcommander/tandemcommander' || github.event_name != 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      PYTHONIOENCODING: utf-8
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Tests of the check
+        run: python3 tools/sbom/test_sbom.py
+
+      - name: Ask the vulnerability databases
+        run: |
+          code=0
+          python3 tools/sbom/sbom.py cve --report report.txt || code=$?
+          if [ -f report.txt ]; then
+            { echo '```text'; cat report.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          fi
+          exit "$code"

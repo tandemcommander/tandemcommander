@@ -350,6 +350,9 @@ static const int dbits = 6; /* bits in base distance lookup table */
 
 /* inflate (decompress) the codes in a deflated (compressed) block.
    Return an error code or zero if it all goes ok. */
+// feature 560: without the fence of /Qspectre - the compiler put one before the copy of every match, unpacking was 15 %
+// slower (specs/560-dll-loading-hardening-sbom/probe/result_speed.txt). The loop only moves the bytes of the unpacked file.
+__declspec(spectre(nomitigation))
 int inflate_codes(CDecompressionObject* decompress,
                   struct huft* tl, //literal/length
                   struct huft* td, //distance decoder tables

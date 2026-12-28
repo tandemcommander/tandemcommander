@@ -381,7 +381,7 @@ def main(argv=None):
     for o in ("--version", "--out", "--tree", "--report", "--answers"):
         ap.add_argument(o)
     ap.add_argument("--root", type=Path, default=ROOT)
-    a = ap.parse_args(argv)
+    a = ap.parse_intermixed_args(argv)  # before Python 3.13 parse_args refuses the file after an option
     if a.command in ("generate", "verify"):
         target = a.out if a.command == "generate" else a.file
         if not re.fullmatch(r"\d+\.\d+\.\d+", a.version or "") or not target:

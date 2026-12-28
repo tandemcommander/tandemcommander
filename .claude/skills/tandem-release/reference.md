@@ -263,17 +263,17 @@ registry values, temporary files or the installer.
 1. Releasing on another day than `<D>`? First run `/tandem-release <ver>`
    again that day (it moves every date) — before building and tagging.
 2. `build.cmd dist` (feature 428): the signed installer (it packs
-   `build\tandemcommander\Release_x64`) and the portable ZIP of signed binaries,
-   ending with `DIST OK` and both files with SHA-256; it refuses a version whose
+   `build\tandemcommander\Release_x64`) , the portable ZIP of signed binaries
+   and the SBOM (560), ending with `DIST OK` and the files with SHA-256; it refuses a version whose
    tag exists. Then `python tools/release/release.py artifacts <ver>` and
    `… body <ver>` (writes `setup\output\release_body_v<ver>.md`: the notes with the
-   SHA-256 of both files; feature 535).
+   SHA-256 of the files; feature 535).
 3. Merge / push the branch; tag `v<ver>` on the prepared commit; push the tag.
 4. The **Publish to winget** workflow stays **on** (`backlog/RELEASE.md`,
    *Releasing* step 4).
 5. GitHub release `v<ver>`: body = `setup\output\release_body_v<ver>.md` of step 2;
-   assets `tandemcommander-<ver>-x64-setup.exe` and
-   `tandemcommander-<ver>-x64-portable.zip` (exact names, uploaded - without the
+   assets `tandemcommander-<ver>-x64-setup.exe`,
+   `tandemcommander-<ver>-x64-portable.zip` and `tandemcommander-<ver>-sbom.cdx.json` (exact names, uploaded - without the
    ZIP no portable copy hears of the release); not a draft, not a pre-release.
 6. *After publishing* in `backlog/RELEASE.md` (the "newer version" check
    from the previous build, an antivirus scan, winget when unblocked).

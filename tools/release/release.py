@@ -35,10 +35,11 @@ Commands (specs/243-tandem-release-skill/contracts/cli.md):
   stamp <ver>    the mechanical edits of all records (idempotent; --dry-run)
   check <ver>    consistency of all records for version, build and date
   summary <ver>  the winget release summary exactly as tools/winget/publish.ps1 makes it
-  artifacts <ver> the two files a release attaches - the installer and the portable ZIP - present
-                 in setup/output, the ZIP one folder with the program (feature 428; after
-                 build.cmd dist, before publishing)
-  body <ver>     the text of the GitHub release: the release notes with the SHA-256 of both files,
+  artifacts <ver> the files a release attaches - the installer, the portable ZIP and the SBOM -
+                 present in setup/output, the ZIP one folder with the program (feature 428), the
+                 SBOM what tools/sbom makes for the version (560); after build.cmd dist,
+                 before publishing
+  body <ver>     the text of the GitHub release: the release notes with the SHA-256 of these files,
                  written to setup/output/release_body_v<ver>.md; refused while 'artifacts' has a
                  finding (feature 535)
 
@@ -183,6 +184,16 @@ class Version:
     def portable_zip(self) -> str:
         """The portable edition's package, attached to every release next to the installer (428)."""
         return f"tandemcommander-{self.text}-x64-portable.zip"
+
+    @property
+    def sbom(self) -> str:
+        """The list of the third-party parts, CycloneDX, attached to every release (560)."""
+        return f"tandemcommander-{self.text}-sbom.cdx.json"
+
+    @property
+    def attached(self) -> "tuple[str, str, str]":
+        """Every file a release attaches."""
+        return self.installer, self.portable_zip, self.sbom
 
     def next_versions(self) -> "tuple[Version, Version, Version]":
         """The SemVer steps from this release: PATCH, MINOR, MAJOR (feature 343)."""
@@ -1277,7 +1288,7 @@ def status_dict(ctx: Context) -> dict:
     fs = sorted(ctx.features)
     return {
         "version": ctx.target.text, "tag": ctx.target.tag, "installer": ctx.target.installer,
-        "portable_zip": ctx.target.portable_zip,
+        "portable_zip": ctx.target.portable_zip, "sbom": ctx.target.sbom,
         "date": ctx.date.isoformat(), "date_long": long_date(ctx.date),
         "previous": ctx.prev.text if ctx.prev else None, "previous_build": ctx.prev_build, "build": ctx.build,
         "branch": ctx.branch, "head": ctx.head, "clean": ctx.clean, "lock": ctx.lock,
@@ -1294,7 +1305,7 @@ def status_dict(ctx: Context) -> dict:
 def print_status(ctx: Context) -> None:
     d = status_dict(ctx)
     p = print
-    p(f"version: {d['version']}   tag: {d['tag']}   installer: {d['installer']}   portable: {d['portable_zip']}")
+    p(f"version: {d['version']}   tag: {d['tag']}   installer: {d['installer']}   portable: {d['portable_zip']}   SBOM: {d['sbom']}")
     p(f"date: {d['date']} ({d['date_long']})")
     p(f"previous: {d['previous']} (tag v{d['previous']}, build {d['previous_build']})   build: {d['build']}")
     p(f"branch: {d['branch'] or '(detached)'}   head: {d['head']}   clean: {'yes' if d['clean'] else 'no'}   "
@@ -1448,19 +1459,33 @@ def portable_marker(path: Path) -> bool:
     return found
 
 
+def sbom_findings(root: Path, ver: Version) -> list[str]:
+    """Feature 560: the SBOM is what the component list of this tree gives for this version."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "sbom"))
+    import sbom
+    try:
+        same = (root / "setup" / "output" / ver.sbom).read_bytes() == sbom.generate(root, ver.text)
+    except (OSError, ValueError, KeyError) as e:
+        return [f"artifact-sbom: {ver.sbom} cannot be compared with tools/sbom/components.json ({e})"]
+    return [] if same else [f"artifact-sbom: {ver.sbom} is not what tools/sbom makes for {ver.text} - an older list or "
+                            "another version (python tools/portable/dist_summary.py --sbom)"]
+
+
 def artifact_findings(root: Path, ver: Version, deep: bool = True) -> list[str]:
-    """Feature 428: the two files a release attaches, as build.cmd dist leaves them in setup/output.
-    Reads only; [] when both are there and the ZIP has the layout the portable update check needs.
+    """Feature 428: the files a release attaches, as build.cmd dist leaves them in setup/output.
+    Reads only; [] when all are there and the ZIP has the layout the portable update check needs.
     'deep': also the installer's and the packed program's signatures and the packed program's edition
     (an unsigned or normal-edition ZIP of an earlier build must not pass)."""
     out = root / "setup" / "output"
     found = []
-    for name in (ver.installer, ver.portable_zip):
+    for name in ver.attached:
         f = out / name
         if not f.is_file() or f.stat().st_size == 0:
             found.append(f"artifact-missing: setup/output/{name} (build it with build.cmd dist)")
         elif (out / (name + ".part")).exists():
             found.append(f"artifact-partial: setup/output/{name}.part is there - a build did not finish")
+    if (out / ver.sbom).is_file():
+        found += sbom_findings(root, ver)
     z = out / ver.portable_zip
     if z.is_file() and z.stat().st_size:
         import zipfile
@@ -1506,7 +1531,7 @@ def cmd_artifacts(args) -> int:
         raise UsageError(f"version-form: '{args.version}' is not MAJOR.MINOR.PATCH without leading zeros")
     import hashlib
     findings = artifact_findings(args.root, ver)
-    for name in (ver.installer, ver.portable_zip):
+    for name in ver.attached:
         f = args.root / "setup" / "output" / name
         if f.is_file():
             print(f"{name}  {f.stat().st_size} bytes  SHA-256 {hashlib.sha256(f.read_bytes()).hexdigest()}")
@@ -1548,7 +1573,7 @@ def cmd_body(args) -> int:
         print(f"body {ver.text}: refused, {len(findings)} finding(s)")
         return 1
     hashes = [(n, hashlib.sha256((args.root / "setup" / "output" / n).read_bytes()).hexdigest())
-              for n in (ver.installer, ver.portable_zip)]
+              for n in ver.attached]
     out.write_text(release_body(notes.read_text(encoding="utf-8-sig"), hashes), encoding="utf-8", newline="\n")
     for n, digest in hashes:
         print(f"{digest}  {n}")
@@ -1584,10 +1609,10 @@ def build_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("summary", parents=[common], help="the winget release summary as publish.ps1 makes it")
     s.set_defaults(func=cmd_summary)
     s = sub.add_parser("artifacts", parents=[common],
-                       help="the installer and the portable ZIP of the version in setup/output (428)")
+                       help="the installer, the portable ZIP and the SBOM of the version in setup/output (428, 560)")
     s.set_defaults(func=cmd_artifacts)
     s = sub.add_parser("body", parents=[common],
-                       help="the GitHub release text: the notes with the SHA-256 of both files (535)")
+                       help="the GitHub release text: the notes with the SHA-256 of its files (535)")
     s.set_defaults(func=cmd_body)
     return ap
 

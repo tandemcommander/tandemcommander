@@ -49,6 +49,12 @@ The versions of zlib, SQLite and libssh2 above, that of the 7-Zip engine
 (`src/plugins/7zip/7za`), in `doc/third_party.txt` and in the sources are
 compared by `tools/check_vendored_versions.py` on every build (features 532, 553).
 
+**The list of all third-party parts** (feature 560) is `tools/sbom/components.json`:
+version, licence, origin, subset, local changes, binaries. Every build compares it
+with the sources and `doc/third_party.txt`, `build.cmd dist` makes the SBOM of the
+release from it, a weekly workflow asks the vulnerability databases. A new or
+updated dependency changes it: `tools/sbom/README.md`.
+
 **WIL (Windows Implementation Library)** — Microsoft's lightweight
 C++ helpers for Windows programming. Header-only library providing
 RAII wrappers, error handling, and COM helpers.

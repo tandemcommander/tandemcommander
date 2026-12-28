@@ -6,7 +6,7 @@ Run from the repository root:  python -m unittest tools/portable/test_dist_summa
 
 dist_summary runs on a temporary setup\\output and build folder: a published installer of the same
 name that this run did not write is never removed, a file this run wrote is, and "DIST OK" needs
-both files written by this run.
+all files written by this run.
 """
 
 import contextlib
@@ -105,7 +105,7 @@ class DistSummary(unittest.TestCase):
         self.assertFalse(os.path.exists(self.files["portable"] + ".part"))
         self.assertIn("removed", text)
 
-    def test_ok_only_with_both_files_of_this_run(self):
+    def test_ok_only_with_all_files_of_this_run(self):
         self.run_main("--start")
         self.write("setup")
         code, text = self.run_main()
@@ -113,7 +113,12 @@ class DistSummary(unittest.TestCase):
         self.assertIn("missing", text)
         self.write("portable")
         code, text = self.run_main()
+        self.assertEqual(code, 1)  # the SBOM too (feature 560)
+        self.assertIn("sbom.cdx.json", text)
+        self.assertEqual(self.run_main("--sbom")[0], 0)
+        code, text = self.run_main()
         self.assertEqual(code, 0)
+        self.assertIn("sbom.cdx.json", text)
         self.assertIn("DIST OK", text)
         self.assertIn("SHA-256", text)
 
@@ -121,6 +126,7 @@ class DistSummary(unittest.TestCase):
         self.run_main("--start")
         self.write("setup", age=3600)  # a file of another time (copied in by hand during the run)
         self.write("portable")
+        self.write("sbom")
         code, text = self.run_main()
         self.assertEqual(code, 1)
         self.assertIn("not written by this run", text)

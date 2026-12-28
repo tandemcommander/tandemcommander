@@ -1,0 +1,16 @@
+Best of several runs, 2026-12-28, AMD Zen 3; "new" = /Qspectre (and /CETCOMPAT), "old" = without. 60 repeated blocks of made-up words.
+
+7za.dll of the shipped trees (speed560.py, driver of feature 087, 71 MB):
+  LZMA2    old 0.234 s  new 0.226 s   -3 %
+  Deflate  old 0.393 s  new 0.391 s    0 %
+  PPMd     old 8.293 s  new 8.441 s   +2 %
+  BZip2    old 0.983 s  new 1.090 s  +11 %      accepted, see fix-log.md
+Checksum plug-in's sources (100 MB data): SHA-256 0.2227 / 0.2322 s, SHA-512 0.1423 / 0.1412 s: within the noise. CRC-32 and MD5 of the core: no
+  fence in the machine code.
+bzip2 1.0.8 of the core and TAR (30 MB): old 0.875 s  new 1.009 s  +15 %      accepted
+zlib's inflate (FTP, UnISO, 30 MB): old 0.0870 s  new 0.0896 s  +3 %
+zlib's crc32: 0.0064 -> 0.0141 s for 30 MB; used only for PNG icons.
+ZIP plug-in's decoder (zipbench560.cpp, 60 MB): old 0.2410 s  new 0.2785 s  +15 %
+  with inflate_codes left out of the mitigation: new 0.2400 s    0 %     <- as shipped
+
+Fences (dumpbin /disasm) in decoding loops of the other formats: none in the core's inflate, UpdateCrc32, MD5, SHA, AES; a few per block in RAR.

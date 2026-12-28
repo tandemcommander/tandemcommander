@@ -47,7 +47,7 @@ Policy, Intune, Configuration Manager).
 |---|---|---|
 | Silent install | `/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /ALLUSERS` or `/CURRENTUSER`, `/LOG`, `/DIR` (fresh installs), `/TASKS=desktopicon`; no blocking page | `specs/447-installer-silent-simple/contracts/installer-command-line.md`, `README.md` *Unattended installation* |
 | Signing | every exe/spl/slg (225 files) and the installer signed; Microsoft runtime DLLs keep Microsoft's signature; SHA-256 + RFC 3161 timestamp | `tools/codesign/sign_release.ps1:53,122`, `setup/tandemcommander.iss:55-58` |
-| Mitigations | ASLR, high-entropy ASLR, DEP, CFG on all code binaries except `fcremote.exe` | `src/Directory.Build.targets:64-78` |
+| Mitigations | ASLR, high-entropy ASLR, DEP, CFG, shadow stacks (CET), `/GS`, imports from System32 on every code binary (since feature 560; before it no CET and `fcremote.exe` without CFG and `/GS`) | `src/Directory.Build.targets`, checked by `tools/check_binary_hardening.py` |
 | Privileges | `asInvoker`; no runtime writes into Program Files found | `src/manifest.xml:25` |
 | Telemetry | none; no AI/LLM integration; crash reports stay local | `PRIVACY.md` |
 | Explorer policies | partly honoured (`CSystemPolicies`) | `src/salamand.h:654-793`, `src/salamdr5.cpp:1354-1542` |
@@ -564,7 +564,9 @@ Ordered by how likely a corporate security review flags it.
    advisory channel done by feature 533; the maintainer switches private
    reporting on in the repository settings*); `doc/third_party.txt`
    lacks versions for md4c and the Code Viewer bundle (SQLite's was added by
-   feature 532); nothing tracks CVEs of vendored code.
+   feature 532); nothing tracks CVEs of vendored code. *Done by feature 560:
+   the list `tools/sbom/components.json`, a CycloneDX SBOM attached to every
+   release, a weekly check against NVD and OSV (`.github/workflows/vulnerabilities.yml`).*
 3. **Mark of the Web is not propagated** (*done by feature 554 for everything
    unpacked or opened from an archive, always, without a policy of ours;
    Windows' own SaveZoneInformation setting is honoured; FTP/SFTP downloads
@@ -583,13 +585,18 @@ Ordered by how likely a corporate security review flags it.
    the current directory follows the panel (`fileswn3.cpp:157`); bare-name
    loads of `mapi32.dll`/`msoemapi.dll` (`mapi.cpp:28-34`), `cldapi.dll`
    (`shiconov.cpp:1204`), `mscoree.dll` (`peviewer/pefile.cpp:2526`);
-   plug-ins through plain `LoadLibraryW` (`common/salfileio.cpp:266`).
+   plug-ins through plain `LoadLibraryW` (`common/salfileio.cpp:266`). *Done
+   by feature 560: libraries of Windows come from System32 only, ours by full
+   path; the program's folder, the current folder and PATH are not searched
+   (`src/common/saldllpath.h`, `tools/check_dll_loads.py`).*
 5. **Signing identity**: individual Certum certificate (`O=Open Source Developer`
    — rules and renewal: §9.1; SmartScreen reputation is per
    certificate). *Feature 535*: the text of every GitHub release from the one
    after 0.6.1 carries the SHA-256 of both files (`release.py body`).
 6. **Hardening flags**: no `/CETCOMPAT` on any of 27 binaries; no `/Qspectre`,
    `/sdl`; `fcremote.exe` without CFG and `/GS` (`fcremote_base.props:13,21`).
+   *Done by feature 560 except `/sdl`; `/Qspectre` is the compiler option, without
+   Visual Studio's Spectre-mitigated libraries.*
 7. **Saved passwords**: see §6.2.
 8. **App control and Defender**: child processes `fcremote.exe`,
    `tcgitaskpass.exe`, `git.exe`, external archivers; the ASR rule "block

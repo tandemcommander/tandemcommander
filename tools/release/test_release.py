@@ -175,12 +175,19 @@ class VersionsAndIO(unittest.TestCase):
 class Artifacts(unittest.TestCase):
     """Feature 428: the installer and the portable ZIP a release attaches."""
 
-    def make(self, root, setup=True, zip_names=None, part=False):
+    def make(self, root, setup=True, zip_names=None, part=False, sbom="0.4.0"):
         import zipfile
         out = Path(root) / "setup" / "output"
         out.mkdir(parents=True)
         if setup:
             (out / "tandemcommander-0.4.0-x64-setup.exe").write_bytes(b"MZ setup")
+        rel = "tools/sbom/components.json"  # the SBOM is compared with the list (feature 560)
+        (Path(root) / rel).parent.mkdir(parents=True)
+        (Path(root) / rel).write_bytes((Path(release.__file__).resolve().parents[2] / rel).read_bytes())
+        if sbom:
+            sys.path.insert(0, str(Path(release.__file__).resolve().parent.parent / "sbom"))
+            import sbom as maker
+            (out / "tandemcommander-0.4.0-sbom.cdx.json").write_bytes(maker.generate(Path(root), sbom))
         if zip_names is not None:
             with zipfile.ZipFile(out / "tandemcommander-0.4.0-x64-portable.zip", "w") as z:
                 for n in zip_names:
@@ -217,6 +224,18 @@ class Artifacts(unittest.TestCase):
     def test_both_present(self):
         good = ["TandemCommander-0.4.0-portable/tandemcommander.exe", "TandemCommander-0.4.0-portable/lang/czech.slg"]
         self.assertEqual(self.findings(zip_names=good), [])
+
+    def test_sbom(self):
+        good = ["TandemCommander-0.4.0-portable/tandemcommander.exe"]
+        self.assertEqual(self.findings(zip_names=good), [])
+        self.assertTrue(any("artifact-missing" in f and "sbom" in f for f in self.findings(zip_names=good, sbom=None)))
+        self.assertTrue(any("artifact-sbom" in f for f in self.findings(zip_names=good, sbom="0.3.0")))
+        with tempfile.TemporaryDirectory() as t:  # the list changed after the build
+            self.make(t, zip_names=good)
+            p = Path(t) / "tools" / "sbom" / "components.json"
+            p.write_text(p.read_text(encoding="utf-8").replace('"zlib', '"zlib-other', 1), encoding="utf-8")
+            found = release.artifact_findings(Path(t), release.Version.parse("0.4.0"), deep=False)
+            self.assertTrue(any("artifact-sbom" in f for f in found), found)
 
     def test_missing_and_bad(self):
         self.assertTrue(any("artifact-missing" in f and "portable.zip" in f for f in self.findings()))
@@ -258,7 +277,8 @@ class Body(unittest.TestCase):
             self.assertEqual(code, 0)
             out = root / "setup" / "output"
             text = (out / "release_body_v0.4.0.md").read_text(encoding="utf-8")
-            for name in ("tandemcommander-0.4.0-x64-setup.exe", "tandemcommander-0.4.0-x64-portable.zip"):
+            for name in ("tandemcommander-0.4.0-x64-setup.exe", "tandemcommander-0.4.0-x64-portable.zip",
+                         "tandemcommander-0.4.0-sbom.cdx.json"):
                 self.assertIn(f"\n{hashlib.sha256((out / name).read_bytes()).hexdigest()}  {name}\n", text)
             self.assertLess(text.index("- a fix"), text.index("## SHA-256"))
             self.assertTrue(text.endswith("```\n\n---\n\n" + release.NOTES_FOOTER + "\n"))

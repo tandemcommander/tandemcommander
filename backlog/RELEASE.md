@@ -113,18 +113,19 @@ the one list; `CLAUDE.md` and the constitution point here, and
 2. `build.cmd dist` (feature 428): one command builds and signs both editions —
    the normal tree and the signed installer (`full release rebuild sign setup`),
    then the portable tree and its ZIP of signed binaries (`full release rebuild
-   sign portable`) — and ends with `DIST OK` and both files of the version in
+   sign portable`), then the SBOM (the list of the third-party parts, feature
+   560) — and ends with `DIST OK` and the three files of the version in
    `setup\output\` with size and SHA-256. On a failure it prints
    `DIST FAILED at step <n>` and removes what the failing step wrote. It
    refuses before any work when the version's tag exists, the certificate is
    not in the store, or `OPENSAL_BUILD_DIR` is not the default `build\` (the
    installer packs that tree); an earlier build of the same version is set
    aside as `*.before-dist-<time>`. Then
-   `python tools/release/release.py artifacts <x.y.z>`: both files there, the
+   `python tools/release/release.py artifacts <x.y.z>`: all files there, the
    ZIP's program the portable edition, every executable file of both validly
-   signed. After the last change of the files, `python tools/release/release.py
+   signed, the SBOM made from the present list for this version. After the last change of the files, `python tools/release/release.py
    body <x.y.z>` writes `setup\output\release_body_v<x.y.z>.md`: the release notes
-   with the SHA-256 of both files (feature 535); it refuses while `artifacts` has a
+   with the SHA-256 of the files (feature 535); it refuses while `artifacts` has a
    finding.
 3. Tag `v<x.y.z>`. A rebuild after tagging (a fix found late) needs the tag
    removed first (it is not pushed yet) - `dist` refuses a tagged version.
@@ -132,9 +133,10 @@ the one list; `CLAUDE.md` and the constitution point here, and
    release (step 5) opens the winget pull request by itself (so it did for
    0.1.10 and 0.2.0). `microsoft/winget-pkgs#426090` (0.1.7) was merged on
    2026-10-08; the old rule to switch the workflow off no longer applies.
-5. Publish the GitHub release **with both files attached** under their
-   exact names `tandemcommander-<x.y.z>-x64-setup.exe` and
-   `tandemcommander-<x.y.z>-x64-portable.zip` (the program's new-version
+5. Publish the GitHub release **with the three files attached** under
+   their exact names `tandemcommander-<x.y.z>-x64-setup.exe`,
+   `tandemcommander-<x.y.z>-x64-portable.zip` and
+   `tandemcommander-<x.y.z>-sbom.cdx.json` (560) (the program's new-version
    check offers a release to the installed program only with the installer,
    feature 123, and to the portable edition only with the ZIP, feature 428;
    the ZIP is part of every release from the one after 0.3.0; not a draft,

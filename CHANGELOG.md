@@ -12,6 +12,17 @@ application and every plugin. Versions up to 0.1.10 raised only the third number
 
 ## [Unreleased]
 
+- **A foreign library lying beside the program could be started with it** (feature 560): Windows looks for some of its own libraries in the folder of the
+  program first, so a file such as `version.dll` left there - for example by a download, when the portable edition is unpacked into a folder with other
+  files - ran inside Tandem Commander. Libraries of Windows are now taken from the Windows folder only, plugins and their helpers by their full path; the folder
+  of the program, the folder shown in the panel and PATH are not searched any more. For plugins of other authors: a library the plugin needs is found in
+  the plugin's own folder; one it asks for by its name alone is no longer found in the folder of the program, in the current folder or in PATH. The old OpenSSL libraries you
+  may have added for FTPS stay in `utils`; a runtime library they need belongs there too, or into Windows.
+- **Stronger protection of every program file** (feature 560): all shipped programs and libraries now use the shadow stack of newer processors (CET) and
+  the compiler's protection against Spectre, and the helper of the File Comparator and `utils\sqlite.dll` got the protections they lacked. Damaged SVG icons can no
+  longer write past two small buffers. The build refuses a file without these protections.
+- **The list of third-party parts is part of every release** (feature 560): `tandemcommander-<version>-sbom.cdx.json` (CycloneDX) names every part, its version, licence and
+  our changes. A weekly check compares them with the public databases of known vulnerabilities.
 - **The program hung when a server stopped answering** (feature 559): unpacking to a network folder, copying there or reading a panel again
   (in the Tree view too) could block the whole window for minutes. The window now answers, says which path it waits for and has a *Cancel* button; after *Cancel* the program can be used
   within a few seconds, and can be closed. What was begun is cleaned up when the server is back: the temporary folder goes (a file the unpacker was just writing can stay), no file is lost. When the

@@ -5,9 +5,11 @@ Usage:
       record the start of a dist run (build\dist-start.txt, UTC seconds); exit 1 when the version
       is already released (its tag exists) - dist must not overwrite the published files
   python tools/portable/dist_summary.py
-      print "DIST OK" with the installer and the portable ZIP of the version in setup\output\
-      (size and SHA-256); exit 1 when one of them is missing
-  python tools/portable/dist_summary.py --remove-partial setup|portable
+      print "DIST OK" with the installer, the portable ZIP and the SBOM of the version in
+      setup\output\ (size and SHA-256); exit 1 when one of them is missing
+  python tools/portable/dist_summary.py --sbom
+      make the SBOM of the version (tools\sbom\sbom.py generate, feature 560); its exit code
+  python tools/portable/dist_summary.py --remove-partial setup|portable|sbom
       after a failed step: delete that step's release file of this version (and a .part) - but
       ONLY when it was written during this dist run (setup\output\ also keeps the published
       installers; an older file of the same name is never touched)
@@ -66,6 +68,7 @@ def release_files(ver):
     return {
         "setup": os.path.join(OUTPUT, "tandemcommander-%s-x64-setup.exe" % ver),
         "portable": os.path.join(OUTPUT, "tandemcommander-%s-x64-portable.zip" % ver),
+        "sbom": os.path.join(OUTPUT, "tandemcommander-%s-sbom.cdx.json" % ver),
     }
 
 
@@ -177,6 +180,10 @@ def main(argv):
         return 0
     ver, build = read_version()
     files = release_files(ver)
+    if len(argv) > 1 and argv[1] == "--sbom":
+        import subprocess
+        return subprocess.run([sys.executable, os.path.join(ROOT, "tools", "sbom", "sbom.py"), "generate",
+                               "--version", ver, "--out", files["sbom"]]).returncode
     start = run_start()
     if len(argv) > 2 and argv[1] == "--remove-partial":
         step = argv[2]
@@ -189,7 +196,7 @@ def main(argv):
                 print("  removed the unfinished %s" % rel(p))
         return 0
     if len(argv) > 1 and argv[1] == "--built-before-failure":
-        for step in ("setup", "portable"):
+        for step in files:
             p = files[step]
             if written_this_run(p, start):
                 print("  built before the failure: %s  %d bytes  SHA-256 %s"
@@ -206,7 +213,7 @@ def main(argv):
     print("")
     print("============================================================")
     print("DIST OK  Tandem Commander %s (build %d)" % (ver, build))
-    for step in ("setup", "portable"):
+    for step in files:
         p = files[step]
         print("  %-40s %10d bytes  SHA-256 %s" % (os.path.basename(p), os.path.getsize(p), sha256(p)))
     print("============================================================")

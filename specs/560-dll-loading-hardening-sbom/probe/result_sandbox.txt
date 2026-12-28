@@ -1,0 +1,5 @@
+PASS   no runtime is installed in this Windows                      
+PASS   the program starts                                           title 'docs - Tandem Commander 0.7.0 (x64) [portable] (Správce)' exit -
+PASS   the runtime comes from the program folder                    C:\tc\CONCRT140.dll C:\tc\VCRUNTIME140_1.dll C:\tc\MSVCP140.dll C:\tc\VCRUNTIME140.dll
+PASS   plug-ins loaded                                              21
+PASS   fcremote.exe starts and ends                                 exit 0

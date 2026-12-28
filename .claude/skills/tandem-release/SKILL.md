@@ -206,9 +206,10 @@ Only when step 7 passed and something changed:
 
    Verified: release.py check 0 findings, check_encoding.py --strict
    TOTAL 0. Not done here - the maintainer's steps: build.cmd dist (the
-   signed installer and the signed portable ZIP, feature 428), the tag
-   v<VER>, the GitHub release with tandemcommander-<VER>-x64-setup.exe and
-   tandemcommander-<VER>-x64-portable.zip attached, winget.
+   signed installer, the signed portable ZIP and the SBOM, features 428,
+   560), the tag v<VER>, the GitHub release with
+   tandemcommander-<VER>-x64-setup.exe, tandemcommander-<VER>-x64-portable.zip
+   and tandemcommander-<VER>-sbom.cdx.json attached, winget.
 
    <the attribution lines the session's instructions give for commits>
    ```

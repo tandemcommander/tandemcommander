@@ -124,7 +124,9 @@ The Release tree ships `vcruntime140.dll`, `vcruntime140_1.dll`,
 built the product; see `03-build-pipeline.md`). Because the loader searches
 the application directory first and a DLL name already loaded is reused
 process-wide, **every plugin runs on the shipped runtime, never on a
-system-wide copy, even a newer one**. Consequences for plugin authors:
+system-wide copy, even a newer one**. (Since feature 560 the four files are
+found through `src\manifest_release.xml`; the program's folder is not searched
+for anything else.) Consequences for plugin authors:
 
 - build plugins with a toolset **no newer than the shipped runtime**
   (14.40 for 0.1.x; the exact version is the file version of the tree's
@@ -137,7 +139,8 @@ system-wide copy, even a newer one**. Consequences for plugin authors:
 - `tools\check_runtime_deps.py` fails the build if a shipped plugin imports
   a runtime DLL that is not in the tree root (for example
   `msvcp140_atomic_wait.dll`); add the file to the list in
-  `src\vcxproj\copy_vc_runtime.cmd` in that case.
+  `src\vcxproj\copy_vc_runtime.cmd` and to `src\manifest_release.xml` in that
+  case (`tools\check_dll_loads.py` compares the two).
 
 ### Module Definition (.def) Files
 
@@ -445,7 +448,9 @@ The loading sequence in `CPluginData::InitDLL()` proceeds as follows:
 
 1. **Path resolution** -- If `DLLName` is a relative path, it is resolved relative to `<exe_dir>\plugins\`. UNC and absolute paths are used as-is.
 
-2. **LoadLibrary** -- The DLL is loaded via `LoadLibrary(path)`. On failure, an error message displays the Windows error code.
+2. **LoadLibrary** -- The DLL is loaded by its full path with `LoadLibraryExW` and `SAL_DLL_LOAD_OWN` (`src/common/saldllpath.h`, feature 560). On failure, an error message displays the Windows error code.
+
+   Where a plugin's own libraries are looked for: those it imports, in the **plugin's folder** and in System32; those it loads by a bare name (`LoadLibrary("x.dll")`), in System32 and in folders added by `AddDllDirectory` only. The program's folder, the current folder and PATH are not searched. Load your own library by its full path with `LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32`, one of Windows with `LOAD_LIBRARY_SEARCH_SYSTEM32`; `tools/check_dll_loads.py` fails the build for anything else in a shipped plugin.
 
 3. **Entry point resolution** -- `GetProcAddress(DLL, "SalamanderPluginEntry")` retrieves the plugin's entry point. This is the `FSalamanderPluginEntry` function pointer.
 
@@ -466,7 +471,7 @@ The loading sequence in `CPluginData::InitDLL()` proceeds as follows:
 When a plugin calls `LoadLanguageModule()`, Salamander:
 1. Searches for an `.slg` file matching the current UI language
 2. If not found, presents the user with a selection dialog for available alternatives
-3. Loads the chosen `.slg` via `LoadLibrary()` as a resource-only DLL
+3. Loads the chosen `.slg` by its full path (as step 2 above) as a resource-only DLL
 4. Returns the `HINSTANCE` handle for use with `LoadString()`, `DialogBox()`, etc.
 5. Automatically frees the language module when the plugin is unloaded
 

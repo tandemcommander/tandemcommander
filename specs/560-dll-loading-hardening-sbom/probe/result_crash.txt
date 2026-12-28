@@ -1,0 +1,25 @@
+== after (Release x64 portable)
+PASS   shadow stack on in the running program       user shadow stack 0x105, CFG 0x1, DEP 0x-1
+PASS   common controls 6 from WinSxS                ['C:\\WINDOWS\\WinSxS\\amd64_microsoft.windows.common-controls_6595b64144ccf1df_6.0.26100.10248_none_ea67dd6de0a52d58\\COMCTL32.dll']
+       ['Information About Exception:', 'Exception: access violation: write on 0x0000000000000000', 'Exception origin: thread ID = 0x3270, execution address = 0x0000022CB9DB0002']
+PASS   the crash report is written                  ['TC\\settings\\BugReports\\TC0.7.0X64-20261228-021556.TXT'], 38516 bytes, exception named: True
+PASS   the closing message names it                 [#32770 'Tandem Commander 0.7.0 (x64)'] OK | Došlo k problému, který donutil Tandem Commander se zavřít.
+
+Hlášení o chybě bylo uloženo do:
+<copy>\TC\settings\BugReports\TC0.7.0X64-20261228-021556.TXT
+
+Nic se nikam neodesílá. Pokud chcete pomoci vylepšit Tandem
+PASS   the program ends after it                    exit 1
+
+== before (2dcd435ed)
+FAIL   shadow stack on in the running program       user shadow stack 0x100, CFG 0x1, DEP 0x-1
+PASS   common controls 6 from WinSxS                ['C:\\WINDOWS\\WinSxS\\amd64_microsoft.windows.common-controls_6595b64144ccf1df_6.0.26100.10248_none_ea67dd6de0a52d58\\COMCTL32.dll']
+       ['Information About Exception:', 'Exception: access violation: write on 0x0000000000000000', 'Exception origin: thread ID = 0x7BAC, execution address = 0x0000029D1E260002']
+PASS   the crash report is written                  ['TC\\settings\\BugReports\\TC0.7.0X64-20261228-021607.TXT'], 38478 bytes, exception named: True
+PASS   the closing message names it                 [#32770 'Tandem Commander 0.7.0 (x64)'] OK | Došlo k problému, který donutil Tandem Commander se zavřít.
+
+Hlášení o chybě bylo uloženo do:
+<copy>\TC\settings\BugReports\TC0.7.0X64-20261228-021607.TXT
+
+Nic se nikam neodesílá. Pokud chcete pomoci vylepšit Tandem
+PASS   the program ends after it                    exit 1

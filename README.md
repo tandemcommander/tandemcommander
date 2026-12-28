@@ -120,7 +120,7 @@ None of this would exist without the people who built Servant Salamander, Altap 
 - Windows 11 or newer
 - [Visual Studio 2022](https://visualstudio.microsoft.com/downloads/) (17.x) Community, Professional or Enterprise with the **Desktop development with C++** workload (MSVC v143); the build finds it through `vswhere`
 - Windows 10/11 SDK (the projects use the latest SDK installed with the workload)
-- [Python 3](https://www.python.org/downloads/) on `PATH` — required: every build runs the source guards in `tools/` (`check_encoding.py --strict`, `check_cp_calls.py`, `check_cp_texts.py`, `check_plugin_services.py`, `check_plain_paths.py`, `check_path_buffers.py`, `check_help_ways.py`, `check_probe_captures.py`, `check_update_pin.py`, `check_outdir_suffix.py`, `check_portable_regsites.py`, `check_licence_files.py`, `check_third_party_notices.py`, `check_vendored_versions.py`, `check_webview_settings.py`, `check_workflow_pins.py`), a Release build also `check_runtime_deps.py`, and the portable ZIP and `dist` use `tools/portable/*.py`; any failure stops the build. Machine translation (`tools/translate/`) and release preparation (`tools/release/`) are developer-side only.
+- [Python 3](https://www.python.org/downloads/) on `PATH` — required: every build runs the source guards in `tools/` (`check_encoding.py --strict`, `check_cp_calls.py`, `check_cp_texts.py`, `check_plugin_services.py`, `check_plain_paths.py`, `check_path_buffers.py`, `check_help_ways.py`, `check_probe_captures.py`, `check_update_pin.py`, `check_outdir_suffix.py`, `check_portable_regsites.py`, `check_licence_files.py`, `check_third_party_notices.py`, `check_vendored_versions.py`, `check_webview_settings.py`, `check_workflow_pins.py`, `check_dll_loads.py`, `sbom/sbom.py check`), a Release build also `check_runtime_deps.py` and `check_binary_hardening.py`, and the portable ZIP and `dist` use `tools/portable/*.py`; any failure stops the build. Machine translation (`tools/translate/`) and release preparation (`tools/release/`) are developer-side only.
 - Optional: the `OPENSAL_BUILD_DIR` environment variable to choose the build output directory — the value must end with a backslash (e.g. `D:\Build\TandemCommander\`). When unset, the build defaults to `.\build\` under the repository root. The installer and `build.cmd dist` work only with the default.
 - [Git](https://git-scm.com/downloads) — optional for building; `build.cmd dist` refuses without it, and without it the portable ZIP is written into the build folder instead of `setup\output\` (both read the release tags)
 - Optional: [PowerShell 7.4+](https://learn.microsoft.com/en-us/powershell/scripting/install/installing-powershell-on-windows) and `clang-format` to run the `normalize.ps1` source formatter
@@ -177,12 +177,15 @@ setup\build_setup.cmd sign           :: sign the Release tree if needed, then
 `build.cmd dist` refuses before any work when the version is already tagged,
 the certificate is not available or `OPENSAL_BUILD_DIR` is not the default; it
 sets an earlier build of the same version aside, ends with `DIST OK` and lists
-both files in `setup\output\` with size and SHA-256.
-`python tools/release/release.py artifacts <x.y.z>` then checks that both
-files are there, that the ZIP holds the portable program, and that the
+the files in `setup\output\` with size and SHA-256: the installer, the ZIP and
+the SBOM (`tandemcommander-<x.y.z>-sbom.cdx.json`, CycloneDX: the third-party
+parts with their versions, made from
+[`tools/sbom/components.json`](tools/sbom/README.md)).
+`python tools/release/release.py artifacts <x.y.z>` then checks that all
+files are there, that the SBOM belongs to the version, that the ZIP holds the portable program, and that the
 installer and every executable file in the ZIP are validly signed, and
 `release.py body <x.y.z>` writes the text of the GitHub release: the release
-notes with the SHA-256 of both files.
+notes with the SHA-256 of the files.
 
 ### Release procedure
 
@@ -198,7 +201,7 @@ statement's validity lines, this README (its version line and a review of the
 whole text against the release), the project notes and the GitHub release
 notes in [`release_notes/`](release_notes/); `release.py check` verifies them.
 Building the signed release (`build.cmd dist`), tagging and publishing the
-GitHub release with **both** the installer and the portable ZIP attached are
+GitHub release with the installer, the portable ZIP and the SBOM attached are
 the maintainer's steps; publishing the release starts the winget submission.
 
 ### Additional prerequisites for releases

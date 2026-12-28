@@ -383,6 +383,15 @@ if errorlevel 1 (
     exit /b 1
 )
 
+:: Feature 560: the list of the third-party parts (tools\sbom\components.json) agrees with the sources and
+:: doc\third_party.txt; the SBOM of a release is made from it.
+python "%~dp0tools\sbom\sbom.py" check
+if errorlevel 1 (
+    echo.
+    echo Third-party list check FAILED - see the lines above and tools\sbom\README.md ^(feature 560^).
+    exit /b 1
+)
+
 :: Feature 525: a user's path lives on the heap - the number of fixed path-sized buffers of the core
 :: (tools\path_buffers.tsv) can only fall, and none of the long-path size is on the stack.
 python "%~dp0tools\check_path_buffers.py"
@@ -586,6 +595,15 @@ if %BUILD_EXIT% equ 0 if /i "%BUILD_CONFIG%"=="Release" (
     python "%~dp0tools\check_binary_hardening.py" "%OUT_DIR%"
     if errorlevel 1 (
         echo ERROR: Binary hardening check failed - a shipped binary lacks a protection, see the lines above.
+        set "BUILD_EXIT=1"
+    )
+)
+
+:: Full Release only: the files the third-party list names are in the tree (feature 560)
+if %BUILD_EXIT% equ 0 if "%BUILD_FULL%"=="1" if /i "%BUILD_CONFIG%"=="Release" (
+    python "%~dp0tools\sbom\sbom.py" check --tree "%OUT_DIR%\."
+    if errorlevel 1 (
+        echo ERROR: Third-party list check failed for the output tree, see the lines above.
         set "BUILD_EXIT=1"
     )
 )
@@ -866,8 +884,9 @@ exit /b 0
 ::    (= build.cmd full release rebuild sign setup);
 :: 3. the portable edition, signed, with the signed ZIP
 ::    (= build.cmd full release rebuild sign portable);
+:: 4. the SBOM, the list of the third-party parts (feature 560, tools\sbom);
 :: stops at the first failure, removes a release file the failing step left behind, and at the
-:: end lists both release files with size and SHA-256 (tools\portable\dist_summary.py).
+:: end lists the release files with size and SHA-256 (tools\portable\dist_summary.py).
 :: See specs\428-portable-build\contracts\build-cli.md.
 
 :dist
@@ -886,7 +905,7 @@ python "%~dp0tools\portable\dist_summary.py" --start
 if errorlevel 1 exit /b 1
 echo.
 echo ============================================================
-echo  DIST step 1 of 2: normal edition + installer ^(full release rebuild sign setup^)
+echo  DIST step 1 of 3: normal edition + installer ^(full release rebuild sign setup^)
 echo ============================================================
 call "%~f0" full release rebuild sign setup
 set "DIST_EXIT=%errorlevel%"
@@ -898,7 +917,7 @@ if not "%DIST_EXIT%"=="0" (
 )
 echo.
 echo ============================================================
-echo  DIST step 2 of 2: portable edition + ZIP ^(full release rebuild sign portable^)
+echo  DIST step 2 of 3: portable edition + ZIP ^(full release rebuild sign portable^)
 echo ============================================================
 call "%~f0" full release rebuild sign portable
 set "DIST_EXIT=%errorlevel%"
@@ -908,6 +927,16 @@ if not "%DIST_EXIT%"=="0" (
     echo DIST FAILED at step 2: portable edition + ZIP ^(exit code %DIST_EXIT%^)
     python "%~dp0tools\portable\dist_summary.py" --built-before-failure
     exit /b %DIST_EXIT%
+)
+echo.
+echo DIST step 3 of 3: SBOM ^(tools\sbom\sbom.py generate^)
+python "%~dp0tools\portable\dist_summary.py" --sbom
+if errorlevel 1 (
+    python "%~dp0tools\portable\dist_summary.py" --remove-partial sbom
+    echo.
+    echo DIST FAILED at step 3: SBOM
+    python "%~dp0tools\portable\dist_summary.py" --built-before-failure
+    exit /b 1
 )
 python "%~dp0tools\portable\dist_summary.py"
 exit /b %errorlevel%

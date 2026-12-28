@@ -1,0 +1,21 @@
+PASS   plain: the runtime comes from the program folder 4 files
+PASS   plain: fcremote opens File Comparator        exit 0, ['inside.txt : two.txt - Porovnání souborů - 1 Rozdíl']
+PASS   plain: Google Drive database (sqlite.dll)    ['utils']; close []
+PASS   plain: 7-Zip unpacks (7za.dll)               True, ['[#32770 \'Kopírování\'] Kopírovat soubor "inside.txt" z archivu do | OK | Storno']
+PASS   plain: PictView shows EXIF (exif.dll)        ['%USERPROFILE%\\AppData\\Local\\Temp\\tc560\\help\\plain\\docs\\img\\a.jpg (64 x 48 x 16777216 barev - 100 %) - Prohlížeč PictView'], [#32770 'EXIF'] &Nejprve zvýrazněné řádky | &Zvýraznit | &Kopírovat | OK | Storno
+PASS   plain: a started program finds a library in its folder of work loaded
+PASS   plain: closed                                0
+PASS   cjk: the runtime comes from the program folder 4 files
+PASS   cjk: fcremote opens File Comparator          exit 0, ['inside.txt : two.txt - Porovnání souborů - 1 Rozdíl']
+PASS   cjk: Google Drive database (sqlite.dll)      ['utils']; close []
+PASS   cjk: 7-Zip unpacks (7za.dll)                 True, ['[#32770 \'Kopírování\'] Kopírovat soubor "inside.txt" z archivu do | OK | Storno']
+PASS   cjk: PictView shows EXIF (exif.dll)          ['%USERPROFILE%\\AppData\\Local\\Temp\\tc560\\help\\cjk\\docs\\img\\a.jpg (64 x 48 x 16777216 barev - 100 %) - Prohlížeč PictView'], [#32770 'EXIF'] &Nejprve zvýrazněné řádky | &Zvýraznit | &Kopírovat | OK | Storno
+PASS   cjk: a started program finds a library in its folder of work loaded
+PASS   cjk: closed                                  0
+PASS   subst: the runtime comes from the program folder 4 files
+PASS   subst: fcremote opens File Comparator        exit 0, ['inside.txt : two.txt - Porovnání souborů - 1 Rozdíl']
+PASS   subst: Google Drive database (sqlite.dll)    ['utils']; close []
+PASS   subst: 7-Zip unpacks (7za.dll)               True, ['[#32770 \'Kopírování\'] Kopírovat soubor "inside.txt" z archivu do | OK | Storno']
+PASS   subst: PictView shows EXIF (exif.dll)        ['%USERPROFILE%\\AppData\\Local\\Temp\\tc560\\help\\subst\\docs\\img\\a.jpg (64 x 48 x 16777216 barev - 100 %) - Prohlížeč PictView'], [#32770 'EXIF'] &Nejprve zvýrazněné řádky | &Zvýraznit | &Kopírovat | OK | Storno
+PASS   subst: a started program finds a library in its folder of work loaded
+PASS   subst: closed                                0
