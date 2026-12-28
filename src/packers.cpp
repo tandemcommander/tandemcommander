@@ -773,50 +773,31 @@ BOOL PackDosVariablesConverted = FALSE;
 // one command, "<program> <arguments>"; it is converted whole or it stays; TRUE = converted
 static BOOL PackConvertDosCommand(const char* title, BOOL packing, char** exec, char** args)
 {
-    char** fields[] = {exec, args};
-    char* values[] = {NULL, NULL};
-    BOOL changed = FALSE;
-    BOOL refused = FALSE;
-    bool inQuotes = false; // goes on from the program to the arguments
-    bool escapes = SalArchiverEscapesQuotes(*exec);
-    int i;
-    for (i = 0; i < _countof(fields); i++)
+    if (*exec == NULL || *args == NULL)
+        return FALSE; // an entry without this command
+    size_t execSize = strlen(*exec) + 3;
+    size_t argsSize = strlen(*args) + 3;
+    char* newExec = (char*)malloc(execSize);
+    char* newArgs = (char*)malloc(argsSize);
+    ESalArcDosVar res = SalConvertArchiverDosCommand(*exec, *args, packing != FALSE, newExec, newExec != NULL ? execSize : 0,
+                                                     newArgs, newArgs != NULL ? argsSize : 0);
+    // what the settings can hold (PACK_CFG_VALUE_BYTES)
+    if (res == sadvConverted && (SalUtf16UnitsU8(newExec) >= MAX_PATH + 2 || SalUtf16UnitsU8(newArgs) >= MAX_PATH + 2))
+        res = sadvRefused;
+    if (res == sadvConverted)
     {
-        size_t size = *fields[i] != NULL ? strlen(*fields[i]) + 1 : 0; // the converted text is never longer
-        values[i] = size > 0 ? (char*)malloc(size) : NULL;
-        switch (SalConvertArchiverDosVars(*fields[i], packing != FALSE, escapes, &inQuotes, values[i],
-                                          values[i] != NULL ? size : 0))
-        {
-        case sadvConverted:
-            changed = TRUE;
-            break;
-
-        case sadvRefused:
-            refused = TRUE; // fall through
-
-        default:
-            free(values[i]);
-            values[i] = NULL;
-            break;
-        }
-    }
-    if (refused)
-        TRACE_E("PackConvertDosCommand(): a command with DOS names could not be converted, it stays: " << title);
-    else if (changed)
         TRACE_I("Archivers: DOS names replaced by long ones in " << title);
-    for (i = 0; i < _countof(fields); i++)
-    {
-        if (values[i] == NULL)
-            continue;
-        if (refused)
-            free(values[i]);
-        else
-        {
-            free(*fields[i]);
-            *fields[i] = values[i];
-        }
+        free(*exec);
+        *exec = newExec;
+        free(*args);
+        *args = newArgs;
+        return TRUE;
     }
-    return changed && !refused;
+    if (res == sadvRefused)
+        TRACE_E("PackConvertDosCommand(): a command with DOS names could not be converted, it stays: " << title);
+    free(newExec);
+    free(newArgs);
+    return FALSE;
 }
 
 BOOL CPackerConfig::ConvertDosVariables()

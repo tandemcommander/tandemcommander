@@ -25,6 +25,9 @@
 - Q: Batch Rename and Registry Editor have a menu of variables of their own for the editor they start, with nine DOS variables. Do they belong here? → A: yes, they are settings of an editor: no longer offered, stored commands keep working (autonomous run: maintainer decision 2; finding of severity 2 fixed on the way)
 - Q: With *Support long names* switched off, the list of files to pack holds short names. Does that stay? → A: yes, it is what the option means, only relative to the source folder as it was before feature 069; the length of a path is checked as for every other archiver (autonomous run: conservative)
 
+- Q: `cmd.exe` takes the first and the last quotation mark behind `/c` away when there are more than two. → A: such a command is converted as `cmd.exe` reads it and gets a pair of marks around it (`/c "C:\a b\x.cmd" $(ListDOSFullName)` -> `/c ""C:\a b\x.cmd" "$(ListFullName)""`) (review 2, M1; autonomous run: item *Expected*)
+- Q: Commands for PowerShell or `bash -c`, where the text is a program of another language? → A: converted by the item's rule and named in the changelog; names with spaces need that language's own marks, which cannot be told from outside (autonomous run: maintainer decision 1)
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - A stored archiver command works on every disk (Priority: P1)
@@ -82,7 +85,7 @@ A user who sets up a command sees only variables that work everywhere.
 
 - **FR-001**: `ArchiveDOSFileName`, `ArchiveDOSFullName`, `TargetDOSPath` and `ListDOSFullName` MUST NOT be known to the commands of external archivers any more.
 - **FR-002**: Every stored command of an external packer or unpacker (packing, moving, unpacking; program and arguments) with one of them MUST be converted when settings are read, from whatever source, to `ArchiveFileName`, `ArchiveFullName`, `TargetPath`, `ListFullName`, in quotation marks unless it stands in them already.
-- **FR-003**: The rest of a command MUST stay the same byte for byte, except a quotation mark beside the variable that is moved so that the program gets the same arguments; an entry, its name, order and options MUST NOT change.
+- **FR-003**: The rest of a command MUST stay the same byte for byte, except quotation marks (and the backslashes doubled for them) that are moved or added so that the program gets the same arguments; an entry, its name, order and options MUST NOT change.
 - **FR-004**: Converted settings MUST be stored so that the next start finds nothing to convert; settings without the variables MUST NOT be written because of this change.
 - **FR-005**: A command that cannot be converted MUST stay as stored and be reported in the trace; it MUST NOT be cut.
 - **FR-006**: A converted command MUST work with *Support long names* off with ordinary long names and folders, and the names in the list file MUST be relative to the source folder.

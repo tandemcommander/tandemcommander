@@ -71,6 +71,8 @@ $Unp = @(
     @('list', $Tar, '-xf $(ArchiveDOSFullName) -T $(ListDOSFullName)', '-xf "$(ArchiveFullName)" -T "$(ListFullName)"'),
     @('quoted', $Tar, '-xf "$(ArchiveDOSFullName)" -C "$(TargetDOSPath)"', '-xf "$(ArchiveFullName)" -C "$(TargetPath)"'),
     @('path', $Tar, '-xf $(ArchivePath)$(ArchiveDOSFileName) -C $(TargetDOSPath)', '-xf "$(ArchivePath)$(ArchiveFileName)" -C "$(TargetPath)"'),
+    @('cmdq', $Cmd, ('/c "' + $Root + '\un 561.cmd" $(ArchiveDOSFullName) $(TargetDOSPath)'), ('/c ""' + $Root + '\un 561.cmd" "$(ArchiveFullName)" "$(TargetPath)""')),
+    @('cmdall', $Cmd, '/c "tar.exe -xf $(ArchiveDOSFullName) -C $(TargetDOSPath)"', '/c "tar.exe -xf "$(ArchiveFullName)" -C "$(TargetPath)""'),
     @('keep', $Tar, '-xf "$(ArchiveFullName)"  -C "$(TargetPath)"', '-xf "$(ArchiveFullName)"  -C "$(TargetPath)"')
 )
 # title, program, copy arguments, move arguments, the same after the start
@@ -163,6 +165,7 @@ try {
     Set-Config
     Out ('dos561_probe (feature 561) {0}' -f $Label); Out ('Program : {0}' -f $Exe); Out ''
     WriteFile "$Root\src\doc561.txt" 'DOC'; WriteFile "$Root\src\two.txt" 'TWO'; WriteFile "$Root\src\sub\in.txt" 'IN'
+    WriteFile "$Root\un 561.cmd" "@tar.exe -xf %1 -C %2`r`n"
     WriteFile "$Root\p\a long file 561.txt" 'PACKED'
     $long = "$Root\a long folder\a long name 561.cwdx"; WriteFile $long 'VIEWED'
     & $Tar -C "$Root\src" -cf "$Root\arc\a long name 561.cwd" doc561.txt two.txt sub/in.txt

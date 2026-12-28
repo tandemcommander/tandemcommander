@@ -21,7 +21,7 @@
 
 ## After
 
-- `probe/dos561_probe.ps1`: **PASS 32, FAIL 0**, 52 s (`probe/result_after.txt`). An earlier run had `ONCE` FAIL by a mistake of the probe: the first run chooses packers in the
+- `probe/dos561_probe.ps1`: **PASS 36, FAIL 0**, 59 s (`probe/result_after.txt`). An earlier run had `ONCE` FAIL by a mistake of the probe: the first run chooses packers in the
   dialogs, which changes the stored number of the last chosen one; the row now names what changed and allows only that.
 - Probe of feature 554, its rows `X-dos*` (now converted commands), `X-full`, `X-file`, `X-target`: PASS 26, FAIL 0 (`probe/result_554_xdos.txt`).
 - `build.cmd full`: BUILD SUCCEEDED, all guards 0 findings; `saltests`: 794,410 checks, 0 failed; `translator.vcxproj` Release|Win32 from scratch: built.
@@ -55,3 +55,15 @@ HIGH finding. MEDIUM: the spec left open what the option *Support long names* me
 | N1 (2): the menus of Batch Rename and Registry Editor are not driven | the ids of the removed texts no longer exist, so the menus cannot hold them (the compiler refuses); read by both |
 | N2 (2): the check box of an unpacker without an effect is not in the changelog | added |
 | N3 (1): settings older than version 6 are converted at the second start | accepted: sections older than version 105 are reset to the defaults, there is no command left to convert |
+
+**Review 2** (independent, refute-first): one MUST, two SHOULD, five NOTE. Review 1 confirmed as repaired; 23.5 million conversions with exact buffers under the address sanitizer: no memory error.
+
+| Finding | Done |
+|---|---|
+| M1 (5): `cmd /c "C:\a b\x.cmd" $(...DOS...)` fails after the conversion, `cmd.exe` takes the outer marks away | `SalConvertArchiverDosCommand` reads the text behind `/c` as `cmd.exe` does and puts a pair of marks around the result; tests with that reading, probe rows `UNP-cmdq`, `UNP-cmdall` (before: fails, measured by the reviewer; now PASS) |
+| S1 (4): text in marks for an interpreter breaks with a space in a name | `cmd /c "..."` works now (`UNP-cmdall`); PowerShell and `bash -c` follow the item's rule and are named in the changelog |
+| S2 (3): the changelog promises too much | corrected |
+| N1 (2): the program is not recognised with arguments behind it or with `/` in the path | `SalArchiverProgram` looks at every name in the field |
+| N2 (2): `"$(ArchivePath)\"$(ArchiveDOSFileName)` | the backslash of the value counts; the random test no longer leaves it out |
+| N3 (2): a batch file with marks of its own around `%1` | named in the changelog |
+| N4, N5 (1) | the note on the length and this table corrected |

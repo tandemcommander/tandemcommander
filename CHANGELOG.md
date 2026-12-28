@@ -15,7 +15,9 @@ application and every plugin. Versions up to 0.1.10 raised only the third number
 - **Commands of external programs no longer offer short DOS names** (feature 561): the variables with short (8.3) names were unreliable - Windows does not make such
   names on every disk, and there a file with a space in its name made the started program fail. *External archivers* (Options > Configuration > Archivers): the four variables
   `ArchiveDOSFullName`, `ArchiveDOSFileName`, `ListDOSFullName` and `TargetDOSPath` are gone; a command of yours that uses one is changed at the first start to the variable
-  with the long name, in quotation marks (`$(ArchiveDOSFullName)` -> `"$(ArchiveFullName)"`), nothing else in it changes, and it now works on every disk. *User menu, viewers,
+  with the long name, in quotation marks (`$(ArchiveDOSFullName)` -> `"$(ArchiveFullName)"`); the rest stays, only quotation marks beside the variable are placed so that the program gets the
+  same arguments as before. It now works also on a disk without short names. Look at your command once if another interpreter reads it (`powershell -Command`, `bash -c`) or if a batch
+  file puts its own quotation marks around `%1`: names with spaces need the marks of that language there. *User menu, viewers,
   editors, Make File List*, and the editor of Batch Rename and Registry Editor: the DOS variables are no longer in the menus, your commands with them stay as they are and keep working.
 - **Packing with *Support long names* switched off was refused in nearly every folder** (feature 561): for an external packer with this option off the
   program counted the folder twice and allowed 80 characters for a file and 128 for the command, the limits of DOS programs. These limits are gone, the list of files gives

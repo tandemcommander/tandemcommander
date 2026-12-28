@@ -9,13 +9,13 @@ command written later by 0.7.0 on the same settings would stay. *Decision*: by c
 the settings are saved right after the start, by the same `saveNewConfig` path a new version uses.
 
 **R3. Quotation marks.** 7-Zip, RAR, `cmd` and `SalBatchInsideQuotes` toggle at every `"`. `\"` is an escape only for programs with the C runtime's rules. *Decision* (after review 1):
-the reading of the program (`SalArchiverEscapesQuotes`); a mark is never put behind a backslash or beside another mark; the state goes on from the program field to the arguments (the command is `<program> <arguments>`).
+the reading of the program (`SalArchiverProgram`); a mark is never put behind a backslash or beside another mark; the state goes on from the program field to the arguments (the command is `<program> <arguments>`).
 
 **R4. `$(TargetDOSPath)` when packing** is the path in the archive; custom packers pack into its root, so the value is `\` (*long file names* off) or empty.
 `"\"` is an open quotation mark for the C runtime. *Decision*: `$(TargetPath)` without quotation marks.
 
-**R5. Length.** `$(ArchiveDOSFullName)` (21) -> `"$(ArchiveFullName)"` (20): each replacement is one character shorter, so the 259 units of a field are never
-exceeded. The function still refuses a buffer that is too small.
+**R5. Length.** `$(ArchiveDOSFullName)` (21) -> `"$(ArchiveFullName)"` (20): each replacement is one character shorter; the pair of marks for `cmd.exe` adds two. A result over the 261 units
+the settings hold is refused. The function still refuses a buffer that is too small.
 
 **R6. *Long file names* off.** Three limits of DOS programs hang on it: 128 bytes of the command line, 80 bytes of `folder\name`, and short names in the
 list. A converted command has long names, so the first refuses ordinary folders. DOS programs do not run on 64-bit Windows. *Decision*: both limits go

@@ -20,18 +20,22 @@
 //     $(ArchivePath)$(ArchiveDOSFileName) -> "$(ArchivePath)$(ArchiveFileName)";
 //   - they read "" in a quoted text as an ordinary character too, so two quoted texts beside each other
 //     become one: "a b"$(ArchiveDOSFileName) -> "a b$(ArchiveFileName)".
+//   - cmd.exe takes the first and the last mark of the text behind /c away, unless there are just two in it.
+//     Text that begins with a mark is converted as cmd.exe reads it and gets a pair of marks around:
+//     /c "C:\a b\x.cmd" $(ListDOSFullName) -> /c ""C:\a b\x.cmd" "$(ListFullName)""
+// Not solved: text that another interpreter reads (PowerShell -Command, bash -c) follows its own rules.
 // In a packing command $(TargetPath) is the folder in the archive, "\" or nothing: it gets no quotation
 // marks of its own. The variables are read as DoExpandVarString reads them (salamdr2.cpp): letters in any
 // case, "$$" is a dollar sign, ":" starts a width, which is kept. Everything else stays byte for byte.
 //
-// A command is "<program> <arguments>", two values of the settings: '*inQuotes' goes from the
-// first to the second. The new value is always shorter, so it never outgrows its field; a buffer
-// that is too small is refused all the same, never cut.
+// A command is "<program> <arguments>", two values of the settings. The new value is shorter, with
+// cmd.exe at most two characters longer; a buffer that is too small is refused, never cut.
 //
 // Header-only; saltests checks it (dosvar561_tests.inc).
 //
 //*****************************************************************************
 
+#include <stdlib.h>
 #include <string.h>
 
 enum ESalArcDosVar
@@ -41,32 +45,42 @@ enum ESalArcDosVar
     sadvRefused,   // 'out' is too small: it is empty, keep the value
 };
 
-// TRUE when the program of a command (its first value) reads \" as an ordinary character, as programs with
-// the C runtime do; 7-Zip, RAR and cmd.exe take every quotation mark as one
-inline bool SalArchiverEscapesQuotes(const char* program)
+enum ESalArcProgram
 {
+    sapOther,       // reads \" as an ordinary character, as programs with the C runtime do
+    sapSwitchMarks, // 7-Zip, RAR: every quotation mark counts
+    sapCmd,         // cmd.exe: the same, and see above
+};
+
+// the program of a command (its first value, which can hold arguments too)
+inline ESalArcProgram SalArchiverProgram(const char* program)
+{
+    static const struct
+    {
+        const char* Name;
+        ESalArcProgram Program;
+    } names[] = {{"$(SevenZipExecutable)", sapSwitchMarks}, {"$(Rar32bitExecutable)", sapSwitchMarks}, {"7z", sapSwitchMarks},
+                 {"7za", sapSwitchMarks}, {"7zr", sapSwitchMarks}, {"7zz", sapSwitchMarks}, {"7zg", sapSwitchMarks},
+                 {"rar", sapSwitchMarks}, {"unrar", sapSwitchMarks}, {"winrar", sapSwitchMarks}, {"cmd", sapCmd}, {"$[ComSpec]", sapCmd}};
     if (program == NULL)
-        return true;
+        return sapOther;
     while (*program == ' ' || *program == '\t' || *program == '"')
         program++;
-    const char* end = program + strcspn(program, "\"");
-    const char* name = program;
-    for (const char* s = program; s < end; s++)
-        if (*s == '\\')
-            name = s + 1;
-    static const char* const others[] = {"$(SevenZipExecutable)", "$(Rar32bitExecutable)", "7z", "7za", "7zr", "7zz", "7zg",
-                                         "rar", "unrar", "winrar", "cmd"};
-    for (const char* other : others)
+    for (const char* s = program; *s != 0 && *s != '"'; s++)
     {
-        size_t len = strlen(other);
-        if ((size_t)(end - name) >= len && _strnicmp(name, other, len) == 0 &&
-            (name + len == end || name[len] == '.' || name[len] == ' '))
-            return false;
+        if (s > program && s[-1] != '\\' && s[-1] != '/')
+            continue; // not the beginning of a name
+        for (const auto& n : names)
+        {
+            size_t len = strlen(n.Name);
+            if (_strnicmp(s, n.Name, len) == 0 && (s[len] == 0 || strchr(". \t\"", s[len]) != NULL))
+                return n.Program;
+        }
     }
-    return true;
+    return sapOther;
 }
 
-// 'escapes' = SalArchiverEscapesQuotes of the program
+// one value; 'escapes' = the program is sapOther; '*inQuotes' goes from the program to the arguments
 inline ESalArcDosVar SalConvertArchiverDosVars(const char* value, bool packing, bool escapes, bool* inQuotes, char* out, size_t outSize)
 {
     static const struct
@@ -91,6 +105,7 @@ inline ESalArcDosVar SalConvertArchiverDosVars(const char* value, bool packing, 
     size_t openAt = 0;
     bool afterClose = false; // a closing mark stands directly in front of 'openAt' ...
     bool ownClose = false;   // ... and it was added here
+    size_t doubled = 0;      // the backslashes in front of it that only double others
     auto add = [&](const char* text, size_t len)
     {
         if (fits && len < outSize - used)
@@ -130,7 +145,10 @@ inline ESalArcDosVar SalConvertArchiverDosVars(const char* value, bool packing, 
             if (mark)
                 *inQuotes = !*inQuotes;
             if (mark && !*inQuotes)
+            {
                 joins(true, false);
+                doubled = escapes ? backslashes / 2 : 0;
+            }
             else if (*s != '\\')
                 joins(false, false);
             backslashes = *s == '\\' ? backslashes + 1 : 0;
@@ -161,7 +179,10 @@ inline ESalArcDosVar SalConvertArchiverDosVars(const char* value, bool packing, 
         if (i == _countof(vars))
         {
             add(s, end + 1 - s);
-            if (s[1] == '(' && !(nameLen == 11 && _strnicmp(name, "ArchivePath", nameLen) == 0) &&
+            bool path = s[1] == '(' && nameLen == 11 && _strnicmp(name, "ArchivePath", nameLen) == 0;
+            if (path && end[1] == '\\') // its value ends with a backslash too
+                backslashes = 1;
+            if (s[1] == '(' && !path &&
                 !(nameLen == 10 && _strnicmp(name, "TargetPath", nameLen) == 0))
                 joins(false, false);
         }
@@ -174,10 +195,8 @@ inline ESalArcDosVar SalConvertArchiverDosVars(const char* value, bool packing, 
                 if (afterClose)
                 {
                     drop(--openAt); // the text in quotation marks goes on
-                    size_t n = 0;   // "C:\x\\" is C:\x\: without the mark behind them they are not doubled
-                    while (escapes && n < openAt && out[openAt - 1 - n] == '\\')
-                        n++;
-                    for (n /= 2; n > 0; n--)
+                    // "C:\x\\" is C:\x\: without the mark behind them they are not doubled
+                    for (; !ownClose && doubled > 0 && openAt > 0 && out[openAt - 1] == '\\'; doubled--)
                         drop(--openAt);
                 }
                 else
@@ -209,5 +228,102 @@ inline ESalArcDosVar SalConvertArchiverDosVars(const char* value, bool packing, 
         return found ? sadvRefused : sadvNone;
     }
     out[used] = 0;
+    return sadvConverted;
+}
+
+// a whole command; sadvConverted: both values are in the buffers, also one that did not change. A
+// buffer of strlen + 3 bytes is always large enough
+inline ESalArcDosVar SalConvertArchiverDosCommand(const char* program, const char* args, bool packing, char* outProgram,
+                                                  size_t outProgramSize, char* outArgs, size_t outArgsSize)
+{
+    program = program != NULL ? program : "";
+    args = args != NULL ? args : "";
+    ESalArcProgram kind = SalArchiverProgram(program);
+    bool inQuotes = false;
+    ESalArcDosVar p = SalConvertArchiverDosVars(program, packing, kind == sapOther, &inQuotes, outProgram, outProgramSize);
+
+    // the text cmd.exe runs: behind /c or /k in the arguments, or the arguments when the program ends with it
+    const char* text = NULL;
+    bool strip = false; // /s: the first and the last mark always go
+    if (kind == sapCmd && !inQuotes)
+    {
+        size_t len = strlen(program);
+        while (len > 0 && program[len - 1] == ' ')
+            len--;
+        if (len > 3 && program[len - 3] == ' ' && program[len - 2] == '/' && strchr("cCkK", program[len - 1]) != NULL)
+            text = args;
+        const char* s = args;
+        while (text == NULL)
+        {
+            while (*s == ' ')
+                s++;
+            if (*s != '/' || s[1] == 0)
+                break;
+            if (strchr("cCkK", s[1]) != NULL)
+                text = s + 2;
+            else
+            {
+                strip |= s[1] == 's' || s[1] == 'S';
+                for (s += 2; *s != 0 && *s != ' ' && *s != '/'; s++)
+                    ;
+            }
+        }
+        while (text != NULL && *text == ' ')
+            text++;
+    }
+
+    ESalArcDosVar a;
+    if (text != NULL && *text == '"')
+    {
+        const char* last = strrchr(text, '"');
+        const char* second = strchr(text + 1, '"');
+        // '"x" y' stays as it is for cmd.exe, of '"x y"' and '"x" "y"' the outer marks go. (A program alone,
+        // '"C:\a b\x.exe"', keeps them too, but then no variable is there)
+        if (second != NULL && (second != last || last[1] == 0))
+            strip = true;
+        size_t len = strlen(text);
+        size_t head = text - args;
+        char* run = (char*)malloc(len + 1);
+        if (run == NULL || outArgs == NULL || outArgsSize < head + 3)
+            a = sadvRefused;
+        else
+        {
+            strcpy_s(run, len + 1, text);
+            if (strip && last > text)
+            {
+                memmove(run + (last - text), run + (last - text) + 1, len - (last - text));
+                memmove(run, run + 1, len - 1);
+            }
+            bool q = false;
+            a = SalConvertArchiverDosVars(run, packing, false, &q, outArgs + head + 1, outArgsSize - head - 2);
+            if (a == sadvConverted)
+            {
+                memcpy(outArgs, args, head);
+                outArgs[head] = '"';
+                strcat_s(outArgs, outArgsSize, "\"");
+            }
+            else
+                outArgs[0] = 0;
+        }
+        free(run);
+    }
+    else
+        a = SalConvertArchiverDosVars(args, packing, kind == sapOther, &inQuotes, outArgs, outArgsSize);
+
+    bool fits = p != sadvRefused && a != sadvRefused;
+    if (fits && p == sadvNone && a == sadvNone)
+        return sadvNone;
+    if (fits && p == sadvNone)
+        fits = outProgram != NULL && strlen(program) < outProgramSize && strcpy_s(outProgram, outProgramSize, program) == 0;
+    if (fits && a == sadvNone)
+        fits = outArgs != NULL && strlen(args) < outArgsSize && strcpy_s(outArgs, outArgsSize, args) == 0;
+    if (!fits)
+    {
+        if (outProgram != NULL && outProgramSize > 0)
+            outProgram[0] = 0;
+        if (outArgs != NULL && outArgsSize > 0)
+            outArgs[0] = 0;
+        return sadvRefused;
+    }
     return sadvConverted;
 }

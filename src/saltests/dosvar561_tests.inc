@@ -120,7 +120,7 @@ static void TestDosVar561Random()
             size_t b = at;
             while (v[b - 1] == '\\') // 'v' begins with x
                 b--;
-            if (v[at - 1] == '"' || v[b - 1] == ']' || b >= 14 && v.compare(b - 14, 14, "$(ArchivePath)") == 0)
+            if (v[at - 1] == '"' || v[b - 1] == ']' || b == at && b >= 14 && v.compare(b - 14, 14, "$(ArchivePath)") == 0)
                 return true;
         }
         return false;
@@ -143,6 +143,73 @@ static void TestDosVar561Random()
     CHECK(tried > 15000 && bad == 0);
 }
 
+// the arguments of the program that cmd.exe starts for 'args' ("/c ...")
+static std::vector<std::string> DosVar561CmdArgs(const std::string& args)
+{
+    std::string t = args.substr(args.find('/') + 2);
+    t.erase(0, t.find_first_not_of(' '));
+    size_t first = t.find('"'), last = t.rfind('"');
+    if (first == 0 && last > 0)
+    {
+        std::string in = t.substr(1, last - 1);
+        bool two = in.find('"') == std::string::npos && in.find(' ') != std::string::npos &&
+                   (in.size() > 4 && in.compare(in.size() - 4, 4, ".cmd") == 0);
+        if (!two)
+        {
+            t.erase(last, 1);
+            t.erase(0, 1);
+        }
+    }
+    return DosVar561Args(t, true);
+}
+
+// review 2: cmd.exe takes marks away
+static void TestDosVar561Cmd()
+{
+    auto conv = [](const char* program, const char* args)
+    {
+        char p[500], a[500];
+        size_t ps = strlen(program) + 3, as = strlen(args) + 3; // as the program allocates them
+        ESalArcDosVar res = SalConvertArchiverDosCommand(program, args, false, p, ps, a, as);
+        return res == sadvNone ? std::string("none") : res == sadvRefused ? std::string("refused") : std::string(p) + "|" + a;
+    };
+    CHECK(conv("cmd.exe", "/c \"C:\\a b\\un.cmd\" $(ArchiveDOSFullName) $(TargetDOSPath)") ==
+          "cmd.exe|/c \"\"C:\\a b\\un.cmd\" \"$(ArchiveFullName)\" \"$(TargetPath)\"\"");
+    CHECK(conv("cmd /c", "\"C:\\a b\\un.cmd\" $(ArchiveDOSFullName)") == "cmd /c|\"\"C:\\a b\\un.cmd\" \"$(ArchiveFullName)\"\"");
+    CHECK(conv("$[ComSpec]", "/d /s /c \"tar.exe -xf $(ArchiveDOSFullName)\"") == "$[ComSpec]|/d /s /c \"tar.exe -xf \"$(ArchiveFullName)\"\"");
+    CHECK(conv("cmd.exe", "/c \"\"C:\\a b\\un.cmd\" $(ArchiveDOSFullName)\"") == "cmd.exe|/c \"\"C:\\a b\\un.cmd\" \"$(ArchiveFullName)\"\"");
+    CHECK(conv("cmd.exe", "/c tar.exe -xf $(ArchiveDOSFullName)") == "cmd.exe|/c tar.exe -xf \"$(ArchiveFullName)\"");
+    CHECK(conv("cmd.exe", "/c \"C:\\a b\\un.cmd\" \"$(ArchiveFullName)\"") == "none");
+    CHECK(conv("tar.exe", "/c \"x\" $(ArchiveDOSFullName)") == "tar.exe|/c \"x\" \"$(ArchiveFullName)\""); // not cmd.exe
+    CHECK(conv("$(ArchiveDOSFullName)", "-y") == "\"$(ArchiveFullName)\"|-y" && conv("\"a.exe", "$(ListDOSFullName)\"") == "\"a.exe|$(ListFullName)\"");
+    CHECK(conv("cmd.exe", "/c \"") == "none" && conv("cmd.exe", "/c \"$(ListDOSFullName)") == "cmd.exe|/c \"\"$(ListFullName)\"");
+    char small[10];
+    CHECK(SalConvertArchiverDosCommand("cmd.exe", "/c \"x\" $(ListDOSFullName)", false, small, sizeof(small), small, sizeof(small)) == sadvRefused && small[0] == 0);
+
+    // the program started gets the same arguments, only with the long names
+    for (std::string program : {"tar.exe", "\"tar.exe\"", "\"C:\\c d\\un.cmd\""})
+        for (std::string rest : {" $(ArchiveDOSFullName)", " -xf $(ArchiveDOSFullName) -C $(TargetDOSPath)", " \"$(ArchiveDOSFullName)\" y",
+                                 " $(ArchivePath)$(ArchiveDOSFileName) @$(ListDOSFullName) z", " C:\\d\\$(ArchiveDOSFileName)"})
+            for (int form = 0; form < 3; form++)
+            {
+                std::string t = program + rest;
+                std::string args = form == 0 ? "/c " + t : form == 1 ? "/c \"" + t + "\"" : "/s /c \"" + t + "\"";
+                if (form == 2)
+                    args.erase(0, 3); // the reading above strips it anyway
+                if (form == 0 && program[0] == '"' && rest.find('"') != std::string::npos)
+                    continue; // more than two marks: that command never worked
+                char p[500], a[500];
+                bool same = SalConvertArchiverDosCommand("cmd.exe", args.c_str(), false, p, sizeof(p), a, sizeof(a)) == sadvConverted;
+                std::vector<std::string> before = DosVar561CmdArgs(DosVar561Expand(args, "AB~1"));
+                for (std::string& x : before)
+                    x = DosVar561Put(x, "AB~1", "A b c");
+                same = same && before.size() > 1 && before == DosVar561CmdArgs(DosVar561Expand(a, "A b c"));
+                if (!same)
+                    printf("cmd.exe: [%s] -> [%s]\n", args.c_str(), a);
+                CHECK(same);
+            }
+}
+
 static void TestDosVar561()
 {
     // review 1: \" and "" are ordinary characters for most programs
@@ -157,11 +224,17 @@ static void TestDosVar561()
     // a text in quotation marks inside another one; 7-Zip, RAR and cmd.exe take every quotation mark as one
     CHECK(DosVar561("-c \"tar -xf \\\"$(ArchiveDOSFileName)\\\"\"", "-c \"tar -xf \\\"$(ArchiveFileName)\\\"\""));
     CHECK(DosVar561("-o\"C:\\d\\\" $(ArchiveDOSFullName)", "-o\"C:\\d\\\" \"$(ArchiveFullName)\"", false, false, false));
-    CHECK(SalArchiverEscapesQuotes(NULL) && SalArchiverEscapesQuotes("") && SalArchiverEscapesQuotes("C:\\Windows\\System32\\tar.exe"));
-    CHECK(SalArchiverEscapesQuotes("C:\\7z\\my.exe") && SalArchiverEscapesQuotes("rarx.exe") && SalArchiverEscapesQuotes("\"C:\\a b\\arj32.exe\""));
-    CHECK(!SalArchiverEscapesQuotes("$(sevenzipexecutable)") && !SalArchiverEscapesQuotes(" \"$(Rar32bitExecutable)\""));
-    CHECK(!SalArchiverEscapesQuotes("C:\\Program Files\\7-Zip\\7z.exe") && !SalArchiverEscapesQuotes("\"C:\\Program Files\\WinRAR\\Rar.exe\" a"));
-    CHECK(!SalArchiverEscapesQuotes("CMD") && !SalArchiverEscapesQuotes("cmd /c x"));
+    for (const char* v : {"", "C:\\Windows\\System32\\tar.exe", "C:\\7z\\my.exe", "rarx.exe", "\"C:\\a b\\arj32.exe\" cmd"})
+        CHECK(SalArchiverProgram(v) == sapOther);
+    for (const char* v : {"$(sevenzipexecutable)", " \"$(Rar32bitExecutable)\"", "C:\\Program Files\\7-Zip\\7z.exe", "\"C:\\Program Files\\WinRAR\\Rar.exe\" a",
+                          "7za.exe x -oC:\\d", "C:/Tools/7z/7z.exe"})
+        CHECK(SalArchiverProgram(v) == sapSwitchMarks);
+    for (const char* v : {"CMD", "cmd /c x", "C:\\Windows\\System32\\cmd.exe", "$[COMSPEC]"})
+        CHECK(SalArchiverProgram(v) == sapCmd);
+    CHECK(SalArchiverProgram(NULL) == sapOther);
+    // review 2: the value of $(ArchivePath) ends with a backslash, so these marks are real ones
+    CHECK(DosVar561("\"$(ArchivePath)\\\"$(ArchiveDOSFileName) x", "\"$(ArchivePath)$(ArchiveFileName)\" x"));
+    TestDosVar561Cmd();
     for (const char* v : {"-xf $(ArchivePath)$(ArchiveDOSFileName) -C $(TargetDOSPath)", "C:\\B\\$(ArchiveDOSFileName) x", "-xf \"$(ArchiveDOSFullName)\" y",
                           "$(TargetDOSPath)$(ArchiveDOSFileName) x", "x -o$(TargetDOSPath)\\ $(ArchiveDOSFullName) @$(ListDOSFullName)"})
         CHECK(DosVar561Same(v, true) && DosVar561Same(v, false));
