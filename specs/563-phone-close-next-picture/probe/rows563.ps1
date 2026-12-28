@@ -17,13 +17,13 @@ public static class W563
     [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr a, int x, int y, int w, int v, uint f);
     [DllImport("user32.dll")] static extern bool PostMessageW(IntPtr h, uint m, IntPtr w, IntPtr l);
     [DllImport("user32.dll")] static extern IntPtr SetThreadDpiAwarenessContext(IntPtr c);
-    public static string Info = "";
+    public static string Info = ""; public static bool Moved; // the mouse of the person at the computer moved: the press can have missed the button
     [DllImport("user32.dll")] static extern bool SendNotifyMessageW(IntPtr h, uint m, IntPtr w, IntPtr l);
     public static bool Close(IntPtr h, IntPtr main, int ms)
     {
         SetThreadDpiAwarenessContext((IntPtr)(-4));
         M m; PeekMessageW(out m, IntPtr.Zero, 0x8000, 0x8000, 1); PostThreadMessageW(GetCurrentThreadId(), 0x8000, IntPtr.Zero, IntPtr.Zero);
-        R r; if (!PeekMessageW(out m, IntPtr.Zero, 0x8000, 0x8000, 1) || !GetWindowRect(h, out r)) return false;
+        R r; if (!PeekMessageW(out m, IntPtr.Zero, 0x8000, 0x8000, 1) || !GetWindowRect(h, out r)) return false; P aim = m.p;
         var cp = new CreateParams(); cp.Caption = "x"; cp.ExStyle = 0x81; cp.Style = 0x880000; cp.X = 200; cp.Y = 200; cp.Width = r.r - r.l; cp.Height = r.b - r.t;
         var n = new NativeWindow(); n.CreateHandle(cp); R q; GetWindowRect(n.Handle, out q);
         int x1 = -1, x2 = -1, y1 = -1, y2 = -1;
@@ -38,6 +38,8 @@ public static class W563
         if (main != IntPtr.Zero) { SendNotifyMessageW(main, 0x86, IntPtr.Zero, IntPtr.Zero); SendNotifyMessageW(main, 6, IntPtr.Zero, IntPtr.Zero); }
         bool ok = PostMessageW(h, 0xA1, (IntPtr)20, (IntPtr)((m.p.y << 16) | (m.p.x & 0xFFFF)));
         if (main != IntPtr.Zero) { SendNotifyMessageW(main, 0x86, (IntPtr)1, IntPtr.Zero); SendNotifyMessageW(main, 6, (IntPtr)1, IntPtr.Zero); }
+        PostThreadMessageW(GetCurrentThreadId(), 0x8000, IntPtr.Zero, IntPtr.Zero); PeekMessageW(out m, IntPtr.Zero, 0x8000, 0x8000, 1);
+        Moved = m.p.x != aim.x || m.p.y != aim.y; if (Moved) Info += "; THE MOUSE MOVED by " + (m.p.x - aim.x) + "," + (m.p.y - aim.y);
         return ok;
     }
 }
@@ -48,7 +50,13 @@ public static class W563
 function Press-Once([int]$Id, [int]$AfterMs, [string]$Order) {
     $sw = [Diagnostics.Stopwatch]::StartNew(); $w = @(); while ($sw.ElapsedMilliseconds -lt 15000 -and -not $w.Count) { Start-Sleep -Milliseconds 50; $w = @(WaitWins $Id | Where-Object { [Drv098f]::IsWindowVisible($_) }) }
     if (-not $w.Count) { return $false }
-    Start-Sleep -Milliseconds $AfterMs; return [W563]::Close($w[0], $(if ($Order -like 'click*') { Get-Main $Id } else { [IntPtr]::Zero }), [int](($Order -split '-')[1]))
+    Start-Sleep -Milliseconds $AfterMs
+    # one press - unless the mouse of the person at the computer moved meanwhile and the press did not hit the button
+    for ($k = 0; $k -lt 8; $k++) {
+        $ok = [W563]::Close($w[0], $(if ($Order -like 'click*') { Get-Main $Id } else { [IntPtr]::Zero }), [int](($Order -split '-')[1])); if (-not $ok -or -not [W563]::Moved) { return $ok }
+        Start-Sleep -Milliseconds 500; if (-not [Drv098f]::IsWindow($w[0]) -or -not [Drv098f]::IsWindowVisible($w[0])) { return $ok }
+    }
+    return $false
 }
 foreach ($order in 'plain', 'click-2', 'click-8', 'click-15', 'click-25', 'click-40') {
     Run562 "CLOSE-ONCE-$order" { param($d) Many "$d\F" 1500; PutText "$d\root.txt" 'r' } {
@@ -87,7 +95,7 @@ foreach ($who in 'main', 'viewer') {
     Run562 "NEXT-CANCEL-$who" { param($d) Pics "$d\P" 4 } {
         param($id) $v = Open-P $id 'p02.png' 2; Control 'hang=read'; $m = Get-Main $id; [W562]::Start($(if ($who -eq 'main') { $m } else { $v })); Cmd $v 147
         Start-Sleep -Milliseconds 6000; [void][Drv098f]::PostMessageW($v, 0x0100, [IntPtr]0x1B, [IntPtr]1); [void][Drv098f]::PostMessageW($v, 0x0101, [IntPtr]0x1B, [IntPtr]0xC0000001)
-        $did = Press-Once $id 200 'plain-5'; $sw = [Diagnostics.Stopwatch]::StartNew(); while ($sw.ElapsedMilliseconds -lt 8000 -and (@(WaitWins $id).Count -or -not [Drv098f]::Send($m, 0, 0, 0, 100))) { Start-Sleep -Milliseconds 40 }; $free = $sw.ElapsedMilliseconds
+        $did = Press-Once $id 200 'plain-5'; $sw = [Diagnostics.Stopwatch]::StartNew(); while ($sw.ElapsedMilliseconds -lt 8000 -and @(WaitWins $id).Count) { Start-Sleep -Milliseconds 40 }; Free-Ask $id; while ($sw.ElapsedMilliseconds -lt 8000 -and -not (Free-Answered)) { Start-Sleep -Milliseconds 40 }; $free = $sw.ElapsedMilliseconds
         Start-Sleep -Milliseconds 1500; $g = [W562]::Stop(); $kept = [Drv098f]::IsWindow($v) -and [Drv098f]::Txt($v).Contains('p02.png'); Control ''; Cmd $v 147; $next = Title-Is $v 'p03.png' 12; $s = Shut $id $v
         @{ Ok = ($did -and $free -le 5000 -and $kept -and $next -and $g -le 1000 -and [W562]::Hung() -eq 0 -and -not $s.Boxes.Count); Facts = "pressed once $did; free after $free ms; the viewer keeps p02 $kept, afterwards goes to p03 $next; the $who window: gap $g ms, hung $([W562]::Hung()); boxes: $(Bx $s)" }
     } "$Storage\P"
@@ -132,6 +140,11 @@ Run562 'NEXT-CODE' { param($d) NewDir "$d\P"; foreach ($k in 1..4) { PutText "$d
     param($id) $i = @(Items $id); $r = @(); $v = Open-P $id 'n2.txt' ([Array]::IndexOf($i, 'n2.txt')); $cls = [Drv098f]::Cls($v); $n0 = Streams; [void][Drv098f]::PostMessageW($v, 0x0116, [IntPtr]::Zero, [IntPtr]::Zero); Start-Sleep -Milliseconds 500; $r += ((Streams) -eq $n0)
     Cmd $v 117; $r += Title-Is $v 'n3.txt'; Start-Sleep -Milliseconds 300; Cmd $v 117; $r += Title-Is $v 'n4.txt'; Start-Sleep -Milliseconds 300; Cmd $v 118; $r += Title-Is $v 'n3.txt'; $n = (Streams) - $n0; $s = Shut $id $v
     @{ Ok = (-not @($r | Where-Object { -not $_ }).Count -and $n -eq 2 -and -not $s.Boxes.Count); Facts = "Code Viewer ($cls): nothing read before, next n3, next n4, previous n3: $($r -join ' '); read $n files; boxes: $(Bx $s)" }
+} "$Storage\P"
+Run562 'NEXT-DB' { param($d) NewDir "$d\P"; foreach ($k in 1..4) { PutText "$d\P\n$k.csv" ("a;b$k`r`n1;2`r`n") } } {
+    param($id) $i = @(Items $id); $r = @(); $v = Open-P $id 'n2.csv' ([Array]::IndexOf($i, 'n2.csv')); $cls = [Drv098f]::Cls($v); $n0 = Streams; [void][Drv098f]::PostMessageW($v, 0x0116, [IntPtr]::Zero, [IntPtr]::Zero); Start-Sleep -Milliseconds 500; $r += ((Streams) -eq $n0)
+    Cmd $v 10037; $r += Title-Is $v 'n3.csv'; Start-Sleep -Milliseconds 300; Cmd $v 10037; $r += Title-Is $v 'n4.csv'; Start-Sleep -Milliseconds 300; Cmd $v 10036; $r += Title-Is $v 'n3.csv'; $n = (Streams) - $n0; $s = Shut $id $v
+    @{ Ok = (-not @($r | Where-Object { -not $_ }).Count -and $n -eq 2 -and -not $s.Boxes.Count); Facts = "Database Viewer ($cls): nothing read before, next n3, next n4, previous n3: $($r -join ' '); read $n files; boxes: $(Bx $s)" }
 } "$Storage\P"
 Run562 'NEXT-TWO' { param($d) Pics "$d\P" 6 } {
     param($id) $a = Open-P $id 'p01.png' 1; $b = Open-P $id 'p04.png' 4; $n = Streams; Cmd $a 147; Cmd $b 147; $x = Title-Is $a 'p02.png'; $y = Title-Is $b 'p05.png'; $k = (Streams) - $n; [void][Drv098f]::PostMessageW($a, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero); Start-Sleep -Milliseconds 800; Cmd $b 147; $z = Title-Is $b 'p06.png'; $s = Shut $id $b

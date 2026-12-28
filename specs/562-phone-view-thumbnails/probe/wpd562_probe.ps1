@@ -142,19 +142,29 @@ function PostKey([int]$Id, [int]$Vk, [int]$Side = 0) {
     [void][Drv098f]::PostMessageW($l, 0x0100, [IntPtr]$Vk, [IntPtr]1); [void][Drv098f]::PostMessageW($l, 0x0101, [IntPtr]$Vk, [IntPtr]0xC0000001)
 }
 function Down([int]$Id, [int]$n) { Key $Id 0x24; for ($i = 0; $i -lt $n; $i++) { Key $Id 0x28 } }
+# TRUE = the main thread takes posted messages again (sent ones it answers also while it waits for the device). 563: the wait
+# window goes away at the press, so that it is gone does not mean that the program is free
+function Free-Ask([int]$Id) {
+    if ([IO.File]::Exists($DumpF)) { [IO.File]::Delete($DumpF) }
+    $lists = @([Drv098f]::Kids((Get-Main $Id)) | Where-Object { [Drv098f]::Cls($_) -eq 'SalamanderItemsBox' -and [Drv098f]::IsWindowVisible($_) })
+    if ($lists.Count) { [void][Drv098f]::PostMessageW([Drv098f]::GetParent($lists[0]), [W562]::RegisterWindowMessageW('TandemCommander.TreeProbe454'), [IntPtr]10, [IntPtr]::Zero) }
+}
+function Free-Answered { if (-not [IO.File]::Exists($DumpF)) { return $false }; try { return [IO.File]::ReadAllText($DumpF) -match "END\r\n$" } catch { return $false } }
 # waits until the program has no wait window, no box and answers for 1.2 s; -Cancel presses Close of the wait window
 # after so many ms; boxes are answered by OK and recorded. Returns Ms (from the start or from the first press), Waits, Boxes
 function Settle([int]$Id, [double]$Seconds, [int]$Cancel = -1, [string]$Until = '') {
-    $r = @{ Ms = -1; FirstWait = -1; Shown = @{}; Boxes = @(); Pressed = 0 }; $sw = [Diagnostics.Stopwatch]::StartNew(); $quiet = $null; $zero = 0
+    $r = @{ Ms = -1; FirstWait = -1; Shown = @{}; Boxes = @(); Pressed = 0 }; $sw = [Diagnostics.Stopwatch]::StartNew(); $quiet = $null; $zero = 0; $asked = $false; $free = $false
     while ($sw.Elapsed.TotalSeconds -lt $Seconds) {
         if (-not (Test-Alive $Id)) { $r.Boxes += 'THE PROGRAM ENDED'; return $r }
         $w = Others $Id; $main = Get-Main $Id
         if (-not $w.Count -and [Drv098f]::IsWindowEnabled($main) -and [Drv098f]::Send($main, 0, 0, 0, 100)) {
+            if (-not $asked) { Free-Ask $Id; $asked = $true }
+            if (-not $free) { $free = Free-Answered; if (-not $free) { Start-Sleep -Milliseconds 40; continue } }
             if ($null -eq $quiet) { $quiet = $sw.ElapsedMilliseconds }
             if ($sw.ElapsedMilliseconds - $quiet -ge 1200) { $r.Ms = $quiet - $zero; return $r }
         }
         else {
-            $quiet = $null
+            $quiet = $null; if ($free) { $asked = $free = $false }
             foreach ($h in $w) {
                 if ([Drv098f]::Cls($h) -eq $WaitClass) {
                     if ($r.FirstWait -lt 0) { $r.FirstWait = $sw.ElapsedMilliseconds }
