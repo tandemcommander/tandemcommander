@@ -14,15 +14,16 @@
 
 ### Session 2026-12-28 (autonomous run)
 
-- Q: When does a variable "stand in quotation marks already"? → A: when an odd number of quotation marks precedes it in the command, the program name included; then nothing is added (autonomous run: item *Expected*). A quotation mark a program reads as an ordinary character (`\"`) counts too, as in every archiver's own reading of a list; such a command is changed in a way the user can see and correct
+- Q: When does a variable "stand in quotation marks already"? → A: when an odd number of quotation marks precedes it in the command, the program name included; then nothing is added (autonomous run: item *Expected*). `\"` does not count for a program that reads it as an ordinary character - every one except 7-Zip, RAR and `cmd.exe`
+- Q: Where does the opening quotation mark go when a backslash or a quoted text stands directly in front of the variable? → A: where the program still gets the same arguments: in front of the backslashes and of `$(ArchivePath)` (`$(ArchivePath)$(ArchiveDOSFileName)` -> `"$(ArchivePath)$(ArchiveFileName)"`); a quoted text beside it is continued instead of a second one begun (review 1, M1; autonomous run: item *Expected* - "nothing the user set up is lost")
 - Q: `$(TargetDOSPath)` in a **packing** command has no folder: its value there is `\` or nothing. Quoted, `"\"` would be read by a program as an open quotation mark. → A: in a packing command it becomes `$(TargetPath)` without quotation marks; the value has no space to protect (autonomous run: item *Expected* - "nothing the user set up is lost")
 - Q: How is "converted only once" kept, by a new version number of the settings or by the content? → A: by the content: a command without the variables is never touched, and the converted settings are stored at once. A new version number would also bring back plug-ins the user removed, and it would miss a command written later by an older version (autonomous run: conservative)
-- Q: The program refuses a command longer than 128 characters for an archiver whose *long file names* are switched off, a limit of DOS programs. A converted command has long names and would hit it. → A: this limit goes; the limit of Windows and the check of the user's own programs stay (autonomous run: item *Expected* - "nothing the user set up is lost")
+- Q: The program refuses a command longer than 128 characters for an archiver whose *Support long names* are switched off, a limit of DOS programs. A converted command has long names and would hit it. → A: this limit goes; the limit of Windows and the check of the user's own programs stay (autonomous run: item *Expected* - "nothing the user set up is lost")
 - Q: Does Make File List lose both *DOS Name (8.3)* and *DOS Path*? → A: yes, the decision names Make File List without an exception. The Information Line keeps its *DOS Name (8.3)*: it shows a fact about a file and is not a command (autonomous run: maintainer decision 2)
 - Q: What if a converted command would not fit its field? → A: the stored command stays as it is and the trace says so; the text never gets longer than before by the conversion, so this is a guard, not a case (autonomous run: rule of features 097 / 098)
 - Q: What does a DOS variable typed into an archiver's command after this change do? → A: it is an unknown variable, refused by the page as any other unknown name (autonomous run: item *Expected* - "the four variables are gone")
 - Q: Batch Rename and Registry Editor have a menu of variables of their own for the editor they start, with nine DOS variables. Do they belong here? → A: yes, they are settings of an editor: no longer offered, stored commands keep working (autonomous run: maintainer decision 2; finding of severity 2 fixed on the way)
-- Q: With *long file names* switched off, the list of files to pack holds short names. Does that stay? → A: yes, it is what the option means, only relative to the source folder as it was before feature 069; the length of a path is checked as for every other archiver (autonomous run: conservative)
+- Q: With *Support long names* switched off, the list of files to pack holds short names. Does that stay? → A: yes, it is what the option means, only relative to the source folder as it was before feature 069; the length of a path is checked as for every other archiver (autonomous run: conservative)
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -42,7 +43,7 @@ A user has had an archiver set up for years with a command that hands over short
 4. **Given** settings that were converted, **When** the program starts again, **Then** nothing is converted or stored again.
 5. **Given** settings imported from a file, Open Salamander or Altap Salamander, **When** they are taken over, **Then** their commands are converted likewise.
 6. **Given** an archive in a folder without short names, **When** it is unpacked by a command that used a DOS variable, **Then** the files are unpacked.
-7. **Given** a packing command with *long file names* switched off, **When** a file with a long name in an ordinary folder is packed, **Then** the archive is made.
+7. **Given** a packing command with *Support long names* switched off, **When** a file with a long name in an ordinary folder is packed, **Then** the archive is made.
 
 ### User Story 2 - The old variables are no longer offered (Priority: P2)
 
@@ -67,6 +68,7 @@ A user who sets up a command sees only variables that work everywhere.
 ### Edge Cases
 
 - several variables in one command, letter case (`$(archivedosfullname)`), a variable directly after `@` or `=`, a variable with a width (`$(ArchiveDOSFullName:20)`), a doubled dollar (`$$(ArchiveDOSFullName)` is text), a variable without its closing bracket;
+- a variable directly behind a backslash, behind `$(ArchivePath)`, beside a quoted text or another DOS variable;
 - a quotation mark opened in the program field and closed in the arguments;
 - the list file: `$(ListDOSFullName)` becomes `$(ListFullName)`, and the encoding of the list stays;
 - the archiver is a plug-in: its entry has no command and nothing happens;
@@ -80,10 +82,10 @@ A user who sets up a command sees only variables that work everywhere.
 
 - **FR-001**: `ArchiveDOSFileName`, `ArchiveDOSFullName`, `TargetDOSPath` and `ListDOSFullName` MUST NOT be known to the commands of external archivers any more.
 - **FR-002**: Every stored command of an external packer or unpacker (packing, moving, unpacking; program and arguments) with one of them MUST be converted when settings are read, from whatever source, to `ArchiveFileName`, `ArchiveFullName`, `TargetPath`, `ListFullName`, in quotation marks unless it stands in them already.
-- **FR-003**: The rest of a command MUST stay the same byte for byte; an entry, its name, order and options MUST NOT change.
+- **FR-003**: The rest of a command MUST stay the same byte for byte, except a quotation mark beside the variable that is moved so that the program gets the same arguments; an entry, its name, order and options MUST NOT change.
 - **FR-004**: Converted settings MUST be stored so that the next start finds nothing to convert; settings without the variables MUST NOT be written because of this change.
 - **FR-005**: A command that cannot be converted MUST stay as stored and be reported in the trace; it MUST NOT be cut.
-- **FR-006**: A converted command MUST work with *long file names* off with ordinary long names and folders, and the names in the list file MUST be relative to the source folder.
+- **FR-006**: A converted command MUST work with *Support long names* off with ordinary long names and folders, and the names in the list file MUST be relative to the source folder.
 - **FR-007**: The variable menus of the user menu, the viewers, the editors (also those of Batch Rename and Registry Editor) and Make File List MUST NOT offer DOS variables.
 - **FR-008**: Stored commands of FR-007's places MUST keep their results and MUST NOT be converted.
 - **FR-009**: Texts nothing uses any more MUST be removed in all 11 languages.
@@ -104,5 +106,5 @@ A user who sets up a command sees only variables that work everywhere.
 
 ## Assumptions
 
-- The names of the full-name variables exist in every released version, so settings shared with an older version work there; 0.7.0 itself still has the limit of 128 characters for an archiver with *long file names* off.
+- The names of the full-name variables exist in every released version, so settings shared with an older version work there; 0.7.0 itself still has the limit of 128 characters for an archiver with *Support long names* off.
 - The product ships no manual; the sources of the old one are corrected where they list the removed variables.

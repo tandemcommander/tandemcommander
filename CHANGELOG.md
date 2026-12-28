@@ -17,9 +17,9 @@ application and every plugin. Versions up to 0.1.10 raised only the third number
   `ArchiveDOSFullName`, `ArchiveDOSFileName`, `ListDOSFullName` and `TargetDOSPath` are gone; a command of yours that uses one is changed at the first start to the variable
   with the long name, in quotation marks (`$(ArchiveDOSFullName)` -> `"$(ArchiveFullName)"`), nothing else in it changes, and it now works on every disk. *User menu, viewers,
   editors, Make File List*, and the editor of Batch Rename and Registry Editor: the DOS variables are no longer in the menus, your commands with them stay as they are and keep working.
-- **Packing with *long file names* switched off was refused in nearly every folder** (feature 561): for an external packer with this option off the
+- **Packing with *Support long names* switched off was refused in nearly every folder** (feature 561): for an external packer with this option off the
   program counted the folder twice and allowed 80 characters for a file and 128 for the command, the limits of DOS programs. These limits are gone, the list of files gives
-  names relative to the folder again.
+  names relative to the folder again. For an unpacker the option decided only about that limit, so it changes nothing any more.
 - **A foreign library lying beside the program could be started with it** (feature 560): Windows looks for some of its own libraries in the folder of the
   program first, so a file such as `version.dll` left there - for example by a download, when the portable edition is unpacked into a folder with other
   files - ran inside Tandem Commander. Libraries of Windows are now taken from the Windows folder only, plugins and their helpers by their full path; the folder

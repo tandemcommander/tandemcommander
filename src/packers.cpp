@@ -778,12 +778,14 @@ static BOOL PackConvertDosCommand(const char* title, BOOL packing, char** exec, 
     BOOL changed = FALSE;
     BOOL refused = FALSE;
     bool inQuotes = false; // goes on from the program to the arguments
+    bool escapes = SalArchiverEscapesQuotes(*exec);
     int i;
     for (i = 0; i < _countof(fields); i++)
     {
         size_t size = *fields[i] != NULL ? strlen(*fields[i]) + 1 : 0; // the converted text is never longer
         values[i] = size > 0 ? (char*)malloc(size) : NULL;
-        switch (SalConvertArchiverDosVars(*fields[i], packing != FALSE, &inQuotes, values[i], values[i] != NULL ? size : 0))
+        switch (SalConvertArchiverDosVars(*fields[i], packing != FALSE, escapes, &inQuotes, values[i],
+                                          values[i] != NULL ? size : 0))
         {
         case sadvConverted:
             changed = TRUE;

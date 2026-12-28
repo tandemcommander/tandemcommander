@@ -6,6 +6,7 @@ CONV-ufile RUN    PASS        -xf "$(ArchiveFileName)"
 CONV-utarget RUN    PASS        -xf "$(ArchiveFullName)" -C "$(TargetPath)"
 CONV-ulist RUN    PASS        -xf "$(ArchiveFullName)" -T "$(ListFullName)"
 CONV-uquoted RUN    PASS        -xf "$(ArchiveFullName)" -C "$(TargetPath)"
+CONV-upath RUN    PASS        -xf "$(ArchivePath)$(ArchiveFileName)" -C "$(TargetPath)"
 CONV-ukeep RUN    PASS        -xf "$(ArchiveFullName)"  -C "$(TargetPath)"
 CONV-pseven RUN    PASS        a -tzip -bd -y -x!x.. "$(ArchiveFullName)" @"$(ListFullName)" / a -tzip -sdel "$(ArchiveFullName)" @"$(ListFullName)"
 CONV-pkeep RUN    PASS        a -tzip "$(ArchiveFullName)" @"$(ListFullName)" / a -tzip -sdel "$(ArchiveFullName)" @"$(ListFullName)"
@@ -14,6 +15,7 @@ UNP-file   RUN    PASS        files [doc561.txt,sub\in.txt,two.txt]; windows: no
 UNP-target RUN    PASS        files [doc561.txt,sub\in.txt,two.txt]; windows: no window
 UNP-list   RUN    PASS        files [doc561.txt,sub\in.txt,two.txt]; windows: no window
 UNP-quoted RUN    PASS        files [doc561.txt,sub\in.txt,two.txt]; windows: no window
+UNP-path   RUN    PASS        files [doc561.txt,sub\in.txt,two.txt]; windows: no window
 UNP-keep   RUN    PASS        files [doc561.txt,sub\in.txt,two.txt]; windows: no window
 WSL-full   RUN    PASS        files [doc561.txt,sub\in.txt,two.txt]; windows: no window
 WSL-target RUN    PASS        files [doc561.txt,sub\in.txt,two.txt]; windows: no window
@@ -33,4 +35,4 @@ LIFE       END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0
 ONCE       RUN    PASS        the same after the 2nd start True, the 2nd end True; changed by the 1st run ["Preffered"=dword:00000003, "Preffered"=dword:00000008, "Preffered"=dword:00000001, "Preffered"=dword:00000000]; DOS variables left 0
 Registry: restored; identical=True; SHA-256 before 27B7AD2CD57F8533BFBADA4C05C0A73248F022B36211F2E23DF78417A44100F0 / after 27B7AD2CD57F8533BFBADA4C05C0A73248F022B36211F2E23DF78417A44100F0
 
-Rows: PASS 30, FAIL 0, NOT DRIVEN 0; 50 s; fixture removed: True; registry restored+identical: True
+Rows: PASS 32, FAIL 0, NOT DRIVEN 0; 52 s; fixture removed: True; registry restored+identical: True

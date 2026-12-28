@@ -35585,6 +35585,12 @@ int main(int argc, char** argv)
         printf("saltests: %d checks, %d failed\n", g_checks, g_failures);
         return g_failures == 0 ? 0 : 1;
     }
+    if (argc == 2 && strcmp(argv[1], "--dosvar561") == 0) // feature 561, the same
+    {
+        TestDosVar561();
+        printf("saltests: %d checks, %d failed\n", g_checks, g_failures);
+        return g_failures == 0 ? 0 : 1;
+    }
 
     UseLongTempPath535();
 

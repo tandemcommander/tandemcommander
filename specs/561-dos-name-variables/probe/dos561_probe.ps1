@@ -70,6 +70,7 @@ $Unp = @(
     @('target', $Tar, '-xf $(ArchiveDOSFullName) -C $(TargetDOSPath)', '-xf "$(ArchiveFullName)" -C "$(TargetPath)"'),
     @('list', $Tar, '-xf $(ArchiveDOSFullName) -T $(ListDOSFullName)', '-xf "$(ArchiveFullName)" -T "$(ListFullName)"'),
     @('quoted', $Tar, '-xf "$(ArchiveDOSFullName)" -C "$(TargetDOSPath)"', '-xf "$(ArchiveFullName)" -C "$(TargetPath)"'),
+    @('path', $Tar, '-xf $(ArchivePath)$(ArchiveDOSFileName) -C $(TargetDOSPath)', '-xf "$(ArchivePath)$(ArchiveFileName)" -C "$(TargetPath)"'),
     @('keep', $Tar, '-xf "$(ArchiveFullName)"  -C "$(TargetPath)"', '-xf "$(ArchiveFullName)"  -C "$(TargetPath)"')
 )
 # title, program, copy arguments, move arguments, the same after the start

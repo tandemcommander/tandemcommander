@@ -8,8 +8,8 @@ archivers. *Decision*: convert there, after the migration to 106 (it compares ol
 command written later by 0.7.0 on the same settings would stay. *Decision*: by content. The conversion is idempotent; when it changed something
 the settings are saved right after the start, by the same `saveNewConfig` path a new version uses.
 
-**R3. Quotation marks.** 7-Zip, RAR, `cmd` and `SalBatchInsideQuotes` toggle at every `"`. `\"` is an escape only for programs with the C runtime's rules. *Decision*:
-toggle; the state goes on from the program field to the arguments (the command is `<program> <arguments>`).
+**R3. Quotation marks.** 7-Zip, RAR, `cmd` and `SalBatchInsideQuotes` toggle at every `"`. `\"` is an escape only for programs with the C runtime's rules. *Decision* (after review 1):
+the reading of the program (`SalArchiverEscapesQuotes`); a mark is never put behind a backslash or beside another mark; the state goes on from the program field to the arguments (the command is `<program> <arguments>`).
 
 **R4. `$(TargetDOSPath)` when packing** is the path in the archive; custom packers pack into its root, so the value is `\` (*long file names* off) or empty.
 `"\"` is an open quotation mark for the C runtime. *Decision*: `$(TargetPath)` without quotation marks.
