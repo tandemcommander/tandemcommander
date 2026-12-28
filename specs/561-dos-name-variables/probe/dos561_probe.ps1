@@ -75,6 +75,7 @@ $Unp = @(
     @('cmdall', $Cmd, '/c "tar.exe -xf $(ArchiveDOSFullName) -C $(TargetDOSPath)"', '/c "tar.exe -xf "$(ArchiveFullName)" -C "$(TargetPath)""'),
     @('cmdnul', $Cmd, '/c "tar.exe -xf $(ArchiveDOSFullName) -C $(TargetDOSPath)" >nul', '/c "tar.exe -xf "$(ArchiveFullName)" -C "$(TargetPath)" >nul"'),
     @('cmdprog', ($Cmd + ' /c "' + $Root + '\un 561.cmd"'), '$(ArchiveDOSFullName) $(TargetDOSPath)', '"$(ArchiveFullName)" "$(TargetPath)""', ($Cmd + ' /c ""' + $Root + '\un 561.cmd"')),
+    @('cmd7z', $Cmd, '/c $(SevenZipExecutable) x $(ArchiveDOSFullName) -o$(TargetDOSPath) -y >nul', '/c "$(SevenZipExecutable) x "$(ArchiveFullName)" -o"$(TargetPath)" -y >nul"'),
     @('keep', $Tar, '-xf "$(ArchiveFullName)"  -C "$(TargetPath)"', '-xf "$(ArchiveFullName)"  -C "$(TargetPath)"')
 )
 # title, program, copy arguments, move arguments, the same after the start
@@ -173,6 +174,8 @@ try {
     & $Tar -C "$Root\src" -cf "$Root\arc\a long name 561.cwd" doc561.txt two.txt sub/in.txt
     if (-not (Test-Path ($RKey + '\Packers & Unpackers\Custom Unpackers'))) { $id = Start-Tc $StartDir; Stop-Tc $id; $id = 0 }
 
+    # where 7-Zip is, for $(SevenZipExecutable)
+    Get-ChildItem -LiteralPath ($RKey + '\Packers & Unpackers\Predefined Packers') | Where-Object { $_.GetValue('Packer UID') -eq 13 } | ForEach-Object { Set-ItemProperty -LiteralPath $_.PSPath -Name 'Packer Executable' -Value $SevenZip }
     # --- the stored commands
     $ku = $RKey + '\Packers & Unpackers\Custom Unpackers'; $kp = $RKey + '\Packers & Unpackers\Custom Packers'
     $at = @{}

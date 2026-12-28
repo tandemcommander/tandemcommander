@@ -21,10 +21,10 @@
 
 ## After
 
-- `probe/dos561_probe.ps1`: **PASS 40, FAIL 0**, 63 s (`probe/result_after.txt`). An earlier run had `ONCE` FAIL by a mistake of the probe: the first run chooses packers in the
+- `probe/dos561_probe.ps1`: **PASS 42, FAIL 0**, 65 s (`probe/result_after.txt`). An earlier run had `ONCE` FAIL by a mistake of the probe: the first run chooses packers in the
   dialogs, which changes the stored number of the last chosen one; the row now names what changed and allows only that.
 - Probe of feature 554, its rows `X-dos*` (now converted commands), `X-full`, `X-file`, `X-target`: PASS 26, FAIL 0 (`probe/result_554_xdos.txt`).
-- `build.cmd full`: BUILD SUCCEEDED, all guards 0 findings; `saltests`: 794,410 checks, 0 failed; `translator.vcxproj` Release|Win32 from scratch: built.
+- `build.cmd full`: BUILD SUCCEEDED, all guards 0 findings; `saltests`: 794,487 checks, 0 failed; `translator.vcxproj` Release|Win32 from scratch: built.
 
 ## Translations
 
@@ -85,3 +85,16 @@ HIGH finding. MEDIUM: the spec left open what the option *Support long names* me
 program as arguments. The version of review 2 under the same comparison: 123 of 830 wrong, 24 of them also without spaces.
 
 Found on the way: the probe removed `%TEMP%\tc561` also when it had refused to start because that folder was there (severity 3) - it removes only what it made now.
+
+**Review 4** (independent, refute-first): two MUST, one SHOULD, three NOTE. Reviews 1-3 confirmed as repaired; 11.6 million conversions with exact buffers under the address sanitizer: no memory error.
+
+| Finding | Done |
+|---|---|
+| M1 (5): `cmd /c $(SevenZipExecutable) x $(ArchiveDOSFullName)` fails after the conversion, the value of this variable (and of `$(Rar32bitExecutable)`) has quotation marks of its own | such a text gets the pair of marks; 5 checks, probe row `cmd7z`, both variables in `cmd561_compare.cpp` |
+| M2 (4): `hh.exe -decompile` takes no quotation marks at all | a consequence of maintainer decision 1 (the variable is converted to the long name in quotation marks); named in the changelog with what to do |
+| S1 (3): `for /f` reads a name in quotation marks as text | named in the changelog (`usebackq`); adding the option for the user would change how the rest of that text is read |
+| N1 (2): `extrac32` and a backslash behind the target in marks | named in the changelog |
+| N2 (2): programs of Git / MSYS and `"..."\sub` | accepted: contrived (`tar.exe` of Windows and the C runtime read it right) |
+| N3 (1): `$(TargetDOSPath)\"` with a second command behind it | the comparison leaves out commands that handed `&&` to the first program, they did not work before |
+
+`cmd561_compare.cpp`, seed 561, with the two variables: 8,000 cases, 3,698 worked before, **0 differ after**.

@@ -193,6 +193,13 @@ static void TestDosVar561Cmd()
     CHECK(conv("cmd.exe /c \"C:\\a b\\un.cmd\" $(ArchiveDOSFullName)", "") == "cmd.exe /c \"\"C:\\a b\\un.cmd\" \"$(ArchiveFullName)\"\"|");
     CHECK(conv("cmd.exe", "/c $(ArchiveDOSFullName) $(TargetDOSPath)") == "cmd.exe|/c \"\"$(ArchiveFullName)\" \"$(TargetPath)\"\"");
     CHECK(conv("cmd.exe", "/c \"C:\\a b\\un\" $(ArchiveDOSFullName)") == "cmd.exe|/c \"\"C:\\a b\\un\" \"$(ArchiveFullName)\"\"");
+    // review 4: the values of these variables have quotation marks
+    CHECK(conv("cmd.exe", "/c $(SevenZipExecutable) x $(ArchiveDOSFullName) -o$(TargetDOSPath) -y >nul") ==
+          "cmd.exe|/c \"$(SevenZipExecutable) x \"$(ArchiveFullName)\" -o\"$(TargetPath)\" -y >nul\"");
+    CHECK(conv("cmd.exe /c", "$(rar32bitexecutable) x $(ArchiveDOSFullName)") == "cmd.exe /c|\"$(rar32bitexecutable) x \"$(ArchiveFullName)\"\"");
+    CHECK(conv("cmd.exe /c $(SevenZipExecutable)", "x $(ArchiveDOSFullName)") == "cmd.exe /c \"$(SevenZipExecutable)|x \"$(ArchiveFullName)\"\"");
+    CHECK(conv("cmd.exe", "/c \"$(SevenZipExecutable) x $(ArchiveDOSFullName)\"") == "cmd.exe|/c \"$(SevenZipExecutable) x \"$(ArchiveFullName)\"\"");
+    CHECK(conv("$(SevenZipExecutable)", "x $(ArchiveDOSFullName)") == "$(SevenZipExecutable)|x \"$(ArchiveFullName)\"");
     CHECK(conv("tar.exe", "/c \"x\" $(ArchiveDOSFullName)") == "tar.exe|/c \"x\" \"$(ArchiveFullName)\""); // not cmd.exe
     CHECK(conv("$(ArchiveDOSFullName)", "-y") == "\"$(ArchiveFullName)\"|-y" && conv("\"a.exe", "$(ListDOSFullName)\"") == "\"a.exe|$(ListFullName)\"");
     CHECK(conv("cmd.exe", "/c \"") == "none" && conv("cmd.exe", "/c \"$(ListDOSFullName)") == "cmd.exe|/c \"\"$(ListFullName)\"\"");

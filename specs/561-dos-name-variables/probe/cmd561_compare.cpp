@@ -42,6 +42,8 @@ static S Expand(S s, const S& name)
         s = Put(s, v, "C:\\T\\" + name);
     for (S v : {"$(TargetDOSPath)", "$(TargetPath)"})
         s = Put(s, v, "C:\\Out\\" + name);
+    for (S v : {"$(SevenZipExecutable)", "$(Rar32bitExecutable)"})
+        s = Put(s, v, "\"" + Root + "\\w\\c d\\pr.exe\"");
     return Put(s, "$(ArchivePath)", "C:\\Arc\\");
 }
 
@@ -118,6 +120,7 @@ int main(int argc, char** argv)
     char exe[MAX_PATH];
     GetModuleFileNameA(NULL, exe, MAX_PATH);
     CopyFileA(exe, (W + "\\pr.exe").c_str(), FALSE);
+    CopyFileA(exe, (W + "\\c d\\pr.exe").c_str(), FALSE);
     Store(W + "\\c d\\un.cmd", "@\"%~dp0..\\pr.exe\" BAT %1 %2 %3 %4\r\n");
     Store(W + "\\un2.cmd", "@\"%~dp0pr.exe\" BAT %1 %2 %3 %4\r\n");
 
@@ -136,7 +139,8 @@ int main(int argc, char** argv)
     while ((int)made.size() < atoi(argv[2]))
     {
         S t = withArgs(pick({"pr.exe", "pr.exe", "\"pr.exe\"", "pr", W + "\\pr.exe", "\"" + W + "\\pr.exe\"", "\"" + W + "\\c d\\un.cmd\"",
-                             "\"" + W + "\\c d\\un.cmd\"", "\"" + W + "\\c d\\un\"", "un2.cmd", "call \"" + W + "\\c d\\un.cmd\"", "\"c d\\un.cmd\""}));
+                             "\"" + W + "\\c d\\un.cmd\"", "\"" + W + "\\c d\\un\"", "un2.cmd", "call \"" + W + "\\c d\\un.cmd\"", "\"c d\\un.cmd\"",
+                             "$(SevenZipExecutable)", "$(SevenZipExecutable)", "$(Rar32bitExecutable)"}));
         switch (rnd() % 8)
         {
         case 0:
@@ -194,8 +198,8 @@ int main(int argc, char** argv)
                 ESalArcDosVar res = SalConvertArchiverDosCommand(p.c_str(), a.c_str(), false, np.data(), np.size(), na.data(), na.size());
                 DWORD c0 = 0, c1 = 0, c2 = 0;
                 S before = Run(Expand(p + " " + a, "AB~1"), c0);
-                if (before.find("P<") == S::npos || c0 != 0 && c0 != 5)
-                    continue; // did not work before
+                if (before.find("P<") == S::npos || before.find("<&&>") != S::npos || c0 != 0 && c0 != 5)
+                    continue; // did not work before; "&&" handed to the program: a mark behind a backslash
                 worked++;
                 S now = S(np.data()) + " " + na.data();
                 S after = Run(Expand(now, "A b c"), c1), plain = Run(Expand(now, "Abc"), c2);

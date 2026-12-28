@@ -23,7 +23,7 @@
 //   - cmd.exe takes the first and the last mark of the text behind /c away, unless there are just two in it.
 //     Text that begins with a mark, before or now, is converted as cmd.exe reads it and gets a pair of marks
 //     around: /c "C:\a b\x.cmd" $(ListDOSFullName) -> /c ""C:\a b\x.cmd" "$(ListFullName)""
-// Not solved: text that another interpreter reads (PowerShell -Command, bash -c) follows its own rules.
+// Not solved: what reads quotation marks by rules of its own (PowerShell -Command, bash -c, for /f, hh.exe).
 // In a packing command $(TargetPath) is the folder in the archive, "\" or nothing: it gets no quotation
 // marks of its own. The variables are read as DoExpandVarString reads them (salamdr2.cpp): letters in any
 // case, "$$" is a dollar sign, ":" starts a width, which is kept. Everything else stays byte for byte.
@@ -366,6 +366,9 @@ inline ESalArcDosVar SalConvertArchiverDosCommand(const char* program, const cha
         {
             opened = true;
             pair |= out[head + 1] == '"';
+            // the values of these two are always in quotation marks (PackExpExeName)
+            for (const char* v : {"$(SevenZipExecutable)", "$(Rar32bitExecutable)"})
+                pair |= _strnicmp(out + head + 1, v, strlen(v)) == 0;
             if (pair)
                 out[head] = '"';
             else
