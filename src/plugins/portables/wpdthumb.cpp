@@ -1,0 +1,137 @@
+﻿// SPDX-FileCopyrightText: 2026 Pavel Stupka
+// SPDX-License-Identifier: GPL-2.0-or-later
+
+/*
+	Windows Portable Devices Plugin
+
+	wpdthumb.cpp
+	Feature 562: thumbnails of the files of a device (see wpdthumb.h).
+*/
+
+#include "precomp.h"
+#include "fxfs.h"
+#include "wpdfs.h"
+#include "wpdthumb.h"
+#include "../../common/salwpdrules.h"
+#include <wincodec.h>
+
+#pragma comment(lib, "windowscodecs.lib")
+
+using namespace ATL;
+
+// a request for a preview that runs longer is taken for a hanging one
+#define WPD_PREVIEW_LIMIT 10000
+
+struct CWpdPreviewPicture
+{
+    UINT Width = 0, Height = 0;
+    std::vector<BYTE> Pixels; // 32 bits per pixel, rows from the top, no padding
+    ULONG Epoch = 0;
+    bool Unusable = false; // the listing cannot be asked about at all
+};
+
+// 'data' comes from the device: nothing in it is trusted, the size of the picture is limited before it is decoded
+static HRESULT DecodePreview(std::vector<BYTE>& data, CWpdPreviewPicture& picture)
+{
+    CComPtr<IWICImagingFactory> factory;
+    CComPtr<IWICStream> stream;
+    CComPtr<IWICBitmapDecoder> decoder;
+    CComPtr<IWICBitmapFrameDecode> frame;
+    CComPtr<IWICBitmapSource> bitmap;
+    UINT w = 0, h = 0;
+    HRESULT hr = factory.CoCreateInstance(CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER);
+    if (SUCCEEDED(hr))
+        hr = factory->CreateStream(&stream);
+    if (SUCCEEDED(hr))
+        hr = stream->InitializeFromMemory(data.data(), (DWORD)data.size());
+    if (SUCCEEDED(hr))
+        hr = factory->CreateDecoderFromStream(stream, nullptr, WICDecodeMetadataCacheOnDemand, &decoder);
+    if (SUCCEEDED(hr))
+        hr = decoder->GetFrame(0, &frame);
+    if (SUCCEEDED(hr))
+        hr = frame->GetSize(&w, &h);
+    if (SUCCEEDED(hr) && !SalWpdPreviewSizeOk(w, h))
+        hr = HRESULT_FROM_WIN32(ERROR_INVALID_DATA);
+    if (SUCCEEDED(hr))
+        hr = WICConvertBitmapSource(GUID_WICPixelFormat32bppPBGRA, frame, &bitmap);
+    if (SUCCEEDED(hr))
+    {
+        picture.Pixels.resize((size_t)w * h * 4);
+        hr = bitmap->CopyPixels(nullptr, w * 4, (UINT)picture.Pixels.size(), picture.Pixels.data());
+    }
+    if (FAILED(hr))
+        return hr;
+    // a transparent picture lies on white
+    for (size_t i = 0; i < picture.Pixels.size(); i += 4)
+    {
+        BYTE* p = &picture.Pixels[i];
+        BYTE white = 255 - p[3];
+        for (int c = 0; c < 3; c++)
+            p[c] = (BYTE)min(255, p[c] + white);
+        p[3] = 0;
+    }
+    picture.Width = w;
+    picture.Height = h;
+    return S_OK;
+}
+
+BOOL CWpdPreviews::Load(CWpdBaseContentItem* item, CSalamanderThumbnailMakerAbstract* thumbMaker)
+{
+    if (m_off)
+        return FALSE;
+    if (!WpdLaneUsable(m_lane)) // the first preview, or the lane ended after a while without work
+        m_lane = WpdGetLane(item->GetDeviceNoAddRef()->GetPnpId(), wlPreview);
+
+    // the job can outlive this call, so it owns all it needs
+    auto picture = std::make_shared<CWpdPreviewPicture>();
+    std::wstring id = item->GetInfo().Id;
+    std::wstring name = item->GetInfo().Name;
+    ULONG checked = m_checkedEpoch;
+    auto job = std::make_shared<CWpdJob>([picture, id, name, checked](CWpdLink& link) -> HRESULT
+                                         {
+        HRESULT hr = link.Open(GENERIC_READ);
+        if (FAILED(hr))
+        {
+            picture->Unusable = !link.Stopped();
+            return hr;
+        }
+        // The ids were read in another connection. Devices give the same ones again, but nothing promises it:
+        // the first file is asked for its name.
+        if (link.Epoch() != checked)
+        {
+            CWpdObjectInfo now;
+            hr = link.GetInfo(id, now);
+            if (FAILED(hr))
+                return hr;
+            if (now.Name != name)
+            {
+                picture->Unusable = true;
+                return WPD_E_RECONNECTED;
+            }
+            picture->Epoch = link.Epoch();
+        }
+        if (link.Stopped())
+            return E_ABORT;
+        std::vector<BYTE> data;
+        hr = link.Preview(id, data);
+        return SUCCEEDED(hr) ? DecodePreview(data, *picture) : hr; });
+    HRESULT hr = WpdRunJobPolled(
+        m_lane, job, [thumbMaker]()
+        { return thumbMaker->GetCancelProcessing() != FALSE; },
+        WPD_PREVIEW_LIMIT);
+    if (hr == E_ABORT) // (the job may still be running: 'picture' is not ours)
+        return FALSE;
+    if (hr == WPD_E_NOANSWER)
+    {
+        m_off = true;
+        return FALSE;
+    }
+    if (picture->Unusable)
+        m_off = true;
+    if (picture->Epoch != 0)
+        m_checkedEpoch = picture->Epoch;
+    if (FAILED(hr) || !thumbMaker->SetParameters((int)picture->Width, (int)picture->Height, 0))
+        return FALSE;
+    thumbMaker->ProcessBuffer(picture->Pixels.data(), (int)picture->Height);
+    return TRUE;
+}

@@ -205,7 +205,8 @@ public:
 HRESULT WpdRunJob(const CWpdLanePtr& lane, const CWpdJobPtr& job, bool changes);
 
 // The same for jobs in several lanes at once, all only reading; jobs not done within 'limit' ms (0 = no limit)
-// are left. S_OK or FX_E_CANCELLED; each job has its own Hr (E_PENDING = left).
+// are left. S_OK or FX_E_CANCELLED; each job has its own Hr, a left one (it is not ours any more) or one
+// without a lane becomes an empty pointer.
 HRESULT WpdRunJobs(std::vector<std::pair<CWpdLanePtr, CWpdJobPtr>>& jobs, DWORD limit);
 
 // For the thread that reads icons: no window. 'stop' is asked about 50 times a second; when it says yes the

@@ -859,6 +859,24 @@ public:
         return Interface->CompareFilesFromFS(file1, file2);
     }
 
+    // interface 114 (feature 562): thumbnails of a plug-in's file system; an older plug-in has none
+    BOOL SupportsThumbnails() { return Interface != NULL && BuiltForVersion >= 114; }
+
+    // main thread, once per file of a listing (no call-stack message for speed reasons)
+    BOOL CanHaveThumbnail(const CFileData* file)
+    {
+        CALL_STACK_MESSAGE_NONE
+        return SupportsThumbnails() && Interface->CanHaveThumbnail(file);
+    }
+
+    // does not need Enter/LeavePlugin: called from the icon reader, like GetPluginIcon
+    BOOL LoadThumbnail(const CFileData* file, int thumbWidth, int thumbHeight, CSalamanderThumbnailMakerAbstract* thumbMaker)
+    {
+        CALL_STACK_MESSAGE6("CPluginDataInterfaceEncapsulation::LoadThumbnail(%s, %d, %d,) (%s v. %s)",
+                            file->Name, thumbWidth, thumbHeight, DLLName, Version);
+        return SupportsThumbnails() && Interface->LoadThumbnail(file, thumbWidth, thumbHeight, thumbMaker);
+    }
+
     // does not need Enter/LeavePlugin because it may use only sal-general methods
     // that can be called from any thread (unlike panel operations)
     void SetupView(BOOL leftPanel, CSalamanderViewAbstract* view, const char* archivePath,

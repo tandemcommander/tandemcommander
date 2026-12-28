@@ -501,6 +501,17 @@ BOOL CFilesWindowAncestor::SamePath(CFilesWindowAncestor* other)
 // CFilesWindow
 //
 
+// 'ext' in lower case is 'lowerExt' (the way the panel forms the keys of the associations)
+static BOOL HasLowerCaseExt(const char* ext, const char* lowerExt)
+{
+    while (*ext != 0 && (char)LowerCase[(unsigned char)*ext] == *lowerExt)
+    {
+        ext++;
+        lowerExt++;
+    }
+    return *ext == 0 && *lowerExt == 0;
+}
+
 void IconThreadThreadFBodyAux(const char* path, SHFILEINFO& shi, CIconSizeEnum iconSize)
 {
     CALL_STACK_MESSAGE_NONE
@@ -784,6 +795,9 @@ unsigned IconThreadThreadFBody(void* parameter)
                                         cont = window->VisibleItemsArraySurround.ArrContains(iconData->NameAndData,
                                                                                              &visArrValid, &visArrVer);
                                 }
+                                // feature 562: the icon of an extension belongs to no one file: read with the visible ones
+                                if (!readIconOverlaysNow && iconData->IconKeyIsExtension())
+                                    cont = TRUE;
                                 if (!cont && visArrValid && visArrVer == lastVisArrVersion)
                                     skipName = TRUE;
                                 else
@@ -1063,8 +1077,30 @@ unsigned IconThreadThreadFBody(void* parameter)
                                             int len = (int)strlen(s);
                                             int size = len + 4;
                                             size -= (size & 0x3); // size % 4 (alignment to four bytes)
+                                            if (iconData->GetFSFileData() != NULL) // feature 562: a file of a plug-in's file system
+                                            {
+                                                // the same guard as below: the listing and its plug-in data stay until the
+                                                // plug-in returns, and it returns soon after ICStopWork is set
+                                                if (window->ICSleep)
+                                                    goto GO_SLEEP_MODE;
+                                                HANDLES(EnterCriticalSection(&window->ICThumbLoadSection));
+                                                HANDLES(LeaveCriticalSection(&window->ICSleepSection));
+
+                                                int thumbnailSize = window->GetThumbnailSize();
+                                                thumbMaker.Clear(thumbnailSize);
+                                                if (window->PluginData.LoadThumbnail(iconData->GetFSFileData(), thumbnailSize, thumbnailSize, &thumbMaker))
+                                                {
+                                                    thumbnailFlag = wanted == 4 && thumbMaker.IsOnlyPreview() ? 6 : 5;
+                                                    thumbMaker.HandleIncompleteImages();
+                                                }
+                                                else
+                                                    thumbMaker.Clear();
+
+                                                HANDLES(EnterCriticalSection(&window->ICSleepSection));
+                                                HANDLES(LeaveCriticalSection(&window->ICThumbLoadSection));
+                                            }
                                             // a plug-in may copy the name into MAX_PATH bytes (interface of the thumbnail loaders)
-                                            if (strlen(s) + (name - path) < MAX_PATH)
+                                            else if (strlen(s) + (name - path) < MAX_PATH)
                                             {
                                                 strcpy(name, s);
 
@@ -1170,6 +1206,18 @@ unsigned IconThreadThreadFBody(void* parameter)
                                                                     break;
                                                                 }
                                                             }
+                                                        }
+                                                    }
+                                                }
+                                                else if (iconData->IconKeyIsExtension()) // feature 562: any file with the extension
+                                                {
+                                                    int j;
+                                                    for (j = 0; j < window->Files->Count; j++)
+                                                    {
+                                                        if (HasLowerCaseExt(window->Files->At(j).Ext, iconData->NameAndData + 1))
+                                                        {
+                                                            PostMessage(window->HWindow, WM_USER_REFRESHINDEX, window->Dirs->Count + j, 0);
+                                                            break;
                                                         }
                                                     }
                                                 }
@@ -1311,9 +1359,20 @@ unsigned IconThreadThreadFBody(void* parameter)
                             break;
                         }
 
+                        case 3: // icons given by their icon-location have already been loaded
+                        {
+                            // feature 562: a plug-in's file system can have thumbnails too
+                            if (readThumbnails && firstRound && window->Is(ptPluginFS))
+                                wanted = 4;
+                            else
+                                done = TRUE;
+                            break;
+                        }
+
                         case 4: // new thumbnails have already been loaded
                         {
-                            wanted = 2; // reload old (inherited) icons
+                            // reload old (inherited) icons; a plug-in's file system has none here, its low-quality thumbnails follow
+                            wanted = window->Is(ptPluginFS) ? 6 : 2;
                             break;
                         }
 
@@ -1331,7 +1390,7 @@ unsigned IconThreadThreadFBody(void* parameter)
                             break;
                         }
                         if (done)
-                            break; // finished - wanted 0 and 2 or 0, 4, 2 and 6 or just 3 or -1 (error)
+                            break; // finished - wanted 0 and 2 or 0, 4, 2 and 6 or just 3 or 3, 4 and 6 or -1 (error)
 
                         //              TRACE_I("wanted=" << wanted);
 

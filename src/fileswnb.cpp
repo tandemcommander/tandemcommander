@@ -890,8 +890,18 @@ CFilesWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     int icon;
                     CIconList* srcIconList;
                     int srcIconListIndex;
-                    memmove(buf, file->Name, file->NameLen);
-                    *(DWORD*)(buf + file->NameLen) = 0;
+                    if (Is(ptPluginFS) && UseThumbnails) // feature 562: the key of the icon is the extension (ReadDirectory)
+                    {
+                        int extLen = (int)strlen(buf); // shorter than the name, which fits
+                        memmove(buf + 1, buf, extLen);
+                        buf[0] = '\\';
+                        *(DWORD*)(buf + 1 + extLen) = 0;
+                    }
+                    else
+                    {
+                        memmove(buf, file->Name, file->NameLen);
+                        *(DWORD*)(buf + file->NameLen) = 0;
+                    }
                     if (IconCache->GetIndex(buf, icon, NULL, NULL) &&                                 // icon-thread ji nacita
                         (IconCache->At(icon).GetFlag() == 1 || IconCache->At(icon).GetFlag() == 2) && // ikona je nactena nova nebo stara
                         IconCache->GetIcon(IconCache->At(icon).GetIndex(),

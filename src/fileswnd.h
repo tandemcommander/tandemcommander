@@ -1579,6 +1579,9 @@ public:
     // 'parent' is the parent of message boxes;
     // if TRUE is returned, SortDirectory() is also called
     BOOL ReadDirectory(HWND parent, BOOL isRefresh);
+    // feature 562: puts into IconCache the files of a plug-in's file system the plug-in may have a thumbnail
+    // for (interface 114); 'fsFiles' is the plug-in's listing, 'Files' is filled from it. Helper of ReadDirectory.
+    void AddPluginFSThumbnails(CFilesArray* fsFiles);
 
     // sorts Files and Dirs using the current ordering method; because it reorders them,
     // icon loading for Files and Dirs must be paused during sorting (see SleepIconCacheThread())

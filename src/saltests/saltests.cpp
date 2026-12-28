@@ -31960,6 +31960,9 @@ static void TestWpdRules562()
     CHECK(SalWpdCacheKey("pd:\\a", "o1", FALSE, 5, TRUE, t1).empty() && SalWpdCacheKey("pd:\\a", "o1", TRUE, 5, FALSE, t1).empty());
     // previews
     CHECK(SalWpdMayHavePreview("a.JPG") && SalWpdMayHavePreview("b.b.heic") && SalWpdMayHavePreview("c.mp4"));
+    CHECK(SalWpdPreviewSizeOk(160, 120) && SalWpdPreviewSizeOk(4096, 4096) && SalWpdPreviewSizeOk(16384, 1));
+    CHECK(!SalWpdPreviewSizeOk(0, 5) && !SalWpdPreviewSizeOk(5, 0) && !SalWpdPreviewSizeOk(4097, 4096) && !SalWpdPreviewSizeOk(16385, 1) &&
+          !SalWpdPreviewSizeOk(0xFFFFFFFF, 0xFFFFFFFF));
     CHECK(!SalWpdMayHavePreview("a.txt") && !SalWpdMayHavePreview("jpg") && !SalWpdMayHavePreview("a.jpg.pdf") && !SalWpdMayHavePreview(NULL));
 }
 

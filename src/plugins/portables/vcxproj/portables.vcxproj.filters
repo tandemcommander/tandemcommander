@@ -57,6 +57,9 @@
     <ClCompile Include="..\wpdsession.cpp">
       <Filter>cpp</Filter>
     </ClCompile>
+    <ClCompile Include="..\wpdthumb.cpp">
+      <Filter>cpp</Filter>
+    </ClCompile>
     <ClCompile Include="..\wpdview.cpp">
       <Filter>cpp</Filter>
     </ClCompile>
@@ -144,6 +147,9 @@
       <Filter>h</Filter>
     </ClInclude>
     <ClInclude Include="..\wpdsession.h">
+      <Filter>h</Filter>
+    </ClInclude>
+    <ClInclude Include="..\wpdthumb.h">
       <Filter>h</Filter>
     </ClInclude>
     <ClInclude Include="..\wpdview.h">

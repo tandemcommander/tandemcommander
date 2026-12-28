@@ -487,8 +487,14 @@
 //         is only rebuilt keeps the old limits. Pure vtable append - plugins built
 //         for 104-112 keep loading and running unchanged. See
 //         specs/528-plugin-long-paths/contracts/plugin-api-113.md
+//   114 - after 0.7.0 (feature 562): thumbnails of the files of a plug-in's file
+//         system - CanHaveThumbnail and LoadThumbnail at the end of
+//         CPluginDataInterfaceAbstract. Both have a body, so a plug-in that is only
+//         rebuilt shows icons as before. Pure vtable append - plugins built for
+//         104-113 keep loading and running unchanged. See
+//         specs/562-phone-view-thumbnails/contracts/plugin-api-114.md
 
-#define LAST_VERSION_OF_SALAMANDER 113
-#define REQUIRE_LAST_VERSION_OF_SALAMANDER "This plugin requires a newer version of Tandem Commander (" SAL_VER_PLATFORM "): plugin interface 113, first shipped in version 0.7.0."
+#define LAST_VERSION_OF_SALAMANDER 114
+#define REQUIRE_LAST_VERSION_OF_SALAMANDER "This plugin requires a newer version of Tandem Commander (" SAL_VER_PLATFORM "): plugin interface 114, first shipped in a version after 0.7.0."
 
 #endif // __SPL_VERS_H

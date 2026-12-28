@@ -17,7 +17,10 @@ public:
                                  //   a seznam rozhrani CPluginInterfaceForThumbLoaderEncapsulation
                                  //   vsech pluginu, ktere umi vytvorit thumbnail pro soubor 'NameAndData', seznam je ukoncen
                                  //   NULLem)
+                                 // feature 562: a thumbnail of a plug-in's file system has no list, its FSFileData is not NULL;
+                                 //   the icon of an extension then has the key "\\" + lowercase extension (IconKeyIsExtension)
     const CFileData* FSFileData; // ukazatel na CFileData souboru (jen u FS s typem ikon pitFromPlugin), jinak NULL
+                                 // (feature 562: also the thumbnails and the icons of extensions of a FS with pitFromRegistry in the view Thumbnails)
 
 private:
     DWORD Index : 28;      // >= 0 index do cache ikon nebo thumbnailu (index musi byt < 134217728); -1 -> nenactene;
@@ -49,6 +52,10 @@ public:
     DWORD SetReadingDone(DWORD r) { return ReadingDone = r; }
 
     const CFileData* GetFSFileData() { return FSFileData; }
+
+    // feature 562: the item is the icon of all files with an extension, not of the one file 'NameAndData';
+    // 'NameAndData + 1' is the lowercase extension
+    BOOL IconKeyIsExtension() { return FSFileData != NULL && NameAndData[0] == '\\' && (Flag == 1 || Flag == 2 || Flag == 3); }
 };
 
 //

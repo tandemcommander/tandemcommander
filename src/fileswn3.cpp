@@ -23,6 +23,9 @@
 #include "salwsl.h"       // feature 374
 #include "salmydocs.h"    // feature 425
 #include "saldesktop.h"   // feature 425
+#include <algorithm>      // feature 562
+#include <string>         // feature 562
+#include <vector>         // feature 562
 
 //
 // ****************************************************************************
@@ -1793,6 +1796,13 @@ BOOL CFilesWindow::ReadDirectory(HWND parent, BOOL isRefresh)
                             Associations[i].SetIndex(-1, iconSize);
                     }
 
+                    // feature 562: thumbnails the plug-in can give; asked now, read by the icon reader
+                    if (GetViewMode() == vmThumbnails && PluginData.NotEmpty() && PluginData.SupportsThumbnails())
+                    {
+                        UseThumbnails = TRUE;
+                        AddPluginFSThumbnails(FSFiles);
+                    }
+
                     // getting of necessary static icons (we won't unpack anything)
                     for (i = 0; i < Files->Count; i++)
                     {
@@ -1838,16 +1848,29 @@ BOOL CFilesWindow::ReadDirectory(HWND parent, BOOL isRefresh)
                             size -= (size & 0x3);                // size % 4  (4-byte alignment)
                             const char* s = iconLocation + size; // skip alignment from zeros
                             int len = (int)strlen(s);
+                            // feature 562: the name of the file can already be the key of its thumbnail, so the icon
+                            // of the extension gets a key of its own ('fileName' holds the lowercase extension)
+                            const char* key = f->Name;
+                            int keyLen = f->NameLen;
+                            std::string extKey;
+                            if (UseThumbnails)
+                            {
+                                extKey = "\\";
+                                extKey += (const char*)fileName;
+                                key = extKey.c_str();
+                                keyLen = (int)extKey.size();
+                                iconData.FSFileData = f; // only says that the key is an extension (IconKeyIsExtension)
+                            }
                             if (len > 0) // icon location is not empty
                             {
-                                int nameLen = f->NameLen + 4;
+                                int nameLen = keyLen + 4;
                                 nameLen -= (nameLen & 0x3); // nameLen % 4 (aligned to four bytes)
                                 iconData.NameAndData = (char*)malloc(nameLen + len + 1);
                                 if (iconData.NameAndData != NULL)
                                 {
-                                    memcpy(iconData.NameAndData, f->Name, f->NameLen);                  // name +
-                                    memset(iconData.NameAndData + f->NameLen, 0, nameLen - f->NameLen); // zeroes alignment +
-                                    memcpy(iconData.NameAndData + nameLen, s, len + 1);                 // icon-location + '\0'
+                                    memcpy(iconData.NameAndData, key, keyLen);                  // name +
+                                    memset(iconData.NameAndData + keyLen, 0, nameLen - keyLen); // zeroes alignment +
+                                    memcpy(iconData.NameAndData + nameLen, s, len + 1);         // icon-location + '\0'
 
                                     iconData.SetFlag(3); // not-loaded icon given by icon-location only
                                                          // we need to allocate space for bitmaps, can't be done in thread
@@ -2044,6 +2067,74 @@ BOOL CFilesWindow::ReadDirectory(HWND parent, BOOL isRefresh)
 
     //  TRACE_I("ReadDirectory: end");
     return TRUE;
+}
+
+void CFilesWindow::AddPluginFSThumbnails(CFilesArray* fsFiles)
+{
+    CALL_STACK_MESSAGE1("CFilesWindow::AddPluginFSThumbnails()");
+
+    std::vector<const char*> shown;
+    shown.reserve(Files->Count);
+    int i;
+    for (i = 0; i < Files->Count; i++)
+        shown.push_back(Files->At(i).Name);
+    auto less = [](const char* a, const char* b)
+    { return strcmp(a, b) < 0; };
+    std::sort(shown.begin(), shown.end(), less);
+
+    // without the size and the time nobody can tell whether a file is still the same after a refresh: a
+    // number of the listing stands for them and no thumbnail is taken over
+    static unsigned __int64 listing = 0;
+    listing++;
+    const DWORD needed = VALID_DATA_SIZE | VALID_DATA_DATE | VALID_DATA_TIME;
+    BOOL stampValid = (ValidFileData & needed) == needed;
+
+    // the items of 'Files' are shallow copies that move when they are sorted; the icon reader gets the item of
+    // the plug-in's listing itself
+    for (i = 0; i < fsFiles->Count; i++)
+    {
+        const CFileData* f = &fsFiles->At(i);
+        auto range = std::equal_range(shown.begin(), shown.end(), (const char*)f->Name, less);
+        // not shown (hidden, filtered out), or two files of one name: the panel finds a thumbnail by the name,
+        // one of them would show the picture of the other
+        if (range.second - range.first != 1 || *range.first != f->Name || !PluginData.CanHaveThumbnail(f))
+            continue;
+
+        CIconData iconData;
+        iconData.FSFileData = f;
+        iconData.SetReadingDone(0); // just for form
+        int nameSize = f->NameLen + 4;
+        nameSize -= (nameSize & 0x3); // 4-byte alignment
+        iconData.NameAndData = (char*)malloc(nameSize + sizeof(CQuadWord) + sizeof(FILETIME));
+        if (iconData.NameAndData == NULL)
+            continue;
+        memcpy(iconData.NameAndData, f->Name, f->NameLen);
+        memset(iconData.NameAndData + f->NameLen, 0, nameSize - f->NameLen);
+        CQuadWord fileSize = f->Size;
+        FILETIME lastWrite = f->LastWrite;
+        if (!stampValid)
+        {
+            fileSize.Value = listing;
+            lastWrite.dwLowDateTime = lastWrite.dwHighDateTime = 0;
+        }
+        memcpy(iconData.NameAndData + nameSize, &fileSize, sizeof(CQuadWord));
+        memcpy(iconData.NameAndData + nameSize + sizeof(CQuadWord), &lastWrite, sizeof(FILETIME));
+        iconData.SetFlag(4); // not loaded yet
+
+        // the space for the thumbnail cannot be allocated in the icon reader
+        iconData.SetIndex(IconCache->AllocThumbnail());
+        if (iconData.GetIndex() != -1)
+        {
+            IconCache->Add(iconData);
+            if (!IconCache->IsGood())
+            {
+                free(iconData.NameAndData);
+                IconCache->ResetState();
+            }
+        }
+        else
+            free(iconData.NameAndData);
+    }
 }
 
 // sorts array Dirs and Files independently on global variables

@@ -615,11 +615,6 @@ void CIconCache::GetIconsAndThumbsFrom(CIconCache* icons, CPluginDataInterfaceEn
                         GetThumbnail(At(index1).GetIndex(), &tgtThumbnailData) &&
                         icons->GetThumbnail(icons->At(index2).GetIndex(), &srcThumbnailData))
                     {
-                        // stary thumbnail neni treba kopirovat -- staci predat jeho
-                        // geometrii a raw data do ciloveho thumbnailu
-                        *tgtThumbnailData = *srcThumbnailData; // predame stara data do nove cache
-                        srcThumbnailData->Bits = NULL;         // stara cache zanika a nesmi se dealokovat data
-
                         int newFlag = 6;
                         // pokud kopirujeme platny thumbnail, zkontrolujeme znamku souboru (size+date), pripadne
                         // zkopirovany thumbnail oznacime rovnou jako platny (hrozba zmeny souboru beze zmeny
@@ -640,7 +635,16 @@ void CIconCache::GetIconsAndThumbsFrom(CIconCache* icons, CPluginDataInterfaceEn
                                 }
                             }
                         }
-                        At(index1).SetFlag(newFlag); // ted uz je to stara (nebo platna/nova) verze thumbnailu
+                        // stary thumbnail neni treba kopirovat -- staci predat jeho
+                        // geometrii a raw data do ciloveho thumbnailu
+                        // feature 562: on a plug-in's file system only when it is still the picture of this file; the
+                        // device need not have another one and the old picture would then stay with a new file
+                        if (newFlag == 5 || At(index1).GetFSFileData() == NULL)
+                        {
+                            *tgtThumbnailData = *srcThumbnailData; // predame stara data do nove cache
+                            srcThumbnailData->Bits = NULL;         // stara cache zanika a nesmi se dealokovat data
+                            At(index1).SetFlag(newFlag);           // ted uz je to stara (nebo platna/nova) verze thumbnailu
+                        }
                     }
                 }
             }

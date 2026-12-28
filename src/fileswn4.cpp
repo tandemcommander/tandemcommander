@@ -1449,8 +1449,8 @@ void CFilesWindow::DrawIconThumbnailItem(HDC hTgtDC, int itemIndex, RECT* itemRe
         HBITMAP hScaled = NULL; // if not NULL, draw the thumbnail; otherwise draw the icon
         if (GetViewMode() == vmThumbnails)
         {
-            // thumbnails are supported only on disk
-            if (Is(ptDisk) && !isDir)
+            // thumbnails are supported on disk and in a plug-in's file system that gives them (feature 562)
+            if ((Is(ptDisk) || Is(ptPluginFS) && UseThumbnails) && !isDir)
             {
                 int icon;
                 // worst-case UTF-8 name component + DWORD terminator (feature 031)

@@ -17,7 +17,7 @@
 //   SalWpdAsideName            - the temporary name of a device file being replaced
 //   SalWpdAfterFailedListing   - feature 434: a path whose listing failed is shortened
 //   feature 562: SalWpdWaitStep - when a request of the device is left; SalWpdIdMayBeUsed - ids of another
-//   connection; SalWpdLocalName, SalWpdCacheKey - temporary copies; SalWpdMayHavePreview - thumbnails
+//   connection; SalWpdLocalName, SalWpdCacheKey - temporary copies; SalWpdMayHavePreview, SalWpdPreviewSizeOk - thumbnails
 //
 //*****************************************************************************
 
@@ -248,6 +248,12 @@ inline std::string SalWpdCacheKey(const std::string& path, const std::string& id
     char buf[64];
     _snprintf_s(buf, _TRUNCATE, "|%I64u|%08lx%08lx", size, time.dwHighDateTime, time.dwLowDateTime);
     return path + "|" + id + buf;
+}
+
+// The dimensions of a preview a device handed over, before memory is taken for it (at most 64 MB).
+inline BOOL SalWpdPreviewSizeOk(unsigned width, unsigned height)
+{
+    return width > 0 && height > 0 && width <= 16384 && height <= 16384 && (unsigned __int64)width * height <= 16 * 1024 * 1024;
 }
 
 // Is it worth asking the device for a preview of the file? Pictures and videos by their extension (a phone

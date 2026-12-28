@@ -283,6 +283,7 @@ struct CFileData // nesmi sem prijit destruktor !
 #define SALDIRFLAG_IGNOREDUPDIRS 0x0002
 
 class CPluginDataInterfaceAbstract;
+class CSalamanderThumbnailMakerAbstract; // spl_thum.h
 
 // feature 528 (interface 113): the most folders one below the other in a listing. Walk such a listing in a loop:
 // a recursion this deep leaves about 700 bytes of the main thread's stack for one level
@@ -868,6 +869,25 @@ public:
     // by mela zustat netknuta)
     // encoding: file - UTF-8
     virtual BOOL WINAPI GetLastWriteTime(const CFileData* file, BOOL isDir, SYSTEMTIME* time) = 0;
+
+    // The next two methods were added in interface version 114 (feature 562): thumbnails of the files of a
+    // plug-in's file system. They are called only for a listing with icons of the type pitFromRegistry shown in
+    // the view Thumbnails; folders are never asked. A file without a thumbnail shows the icon of its type.
+
+    // Main thread, once per file of a new listing: may the file have a thumbnail? Decide by what the listing
+    // already knows (the extension); the method must not wait for the device or the server.
+    // encoding: file - UTF-8
+    virtual BOOL WINAPI CanHaveThumbnail(const CFileData* file) { return FALSE; }
+
+    // The thread that reads icons: hands the picture to 'thumbMaker' (SetParameters, ProcessBuffer; see spl_thum.h)
+    // and returns TRUE, or returns FALSE when there is none. 'thumbWidth' and 'thumbHeight' say how large the
+    // thumbnail is shown. The method may wait, but a change of the path in the panel waits for it: it must return
+    // within about 100 ms after thumbMaker->GetCancelProcessing() starts to return TRUE. 'file' is the item of the
+    // listing 'this' belongs to and is valid during the call; the file system object can be used by the main
+    // thread at the same time. No window may be opened here.
+    // encoding: file - UTF-8
+    virtual BOOL WINAPI LoadThumbnail(const CFileData* file, int thumbWidth, int thumbHeight,
+                                      CSalamanderThumbnailMakerAbstract* thumbMaker) { return FALSE; }
 };
 
 //

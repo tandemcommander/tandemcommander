@@ -190,14 +190,27 @@ public:
     virtual HIMAGELIST WINAPI GetSimplePluginIcons(int iconSize) override;
 };
 
+class CWpdPreviews;
+
 class CWpdContentPluginDataInterface final : public CWpdBaseContentPluginDataInterface
 {
+private:
+    std::unique_ptr<CWpdPreviews> m_previews;
+
 public:
     CWpdContentPluginDataInterface(CFxPluginFSInterface& owner);
+
+    virtual ~CWpdContentPluginDataInterface();
 
     /* CFxPluginDataInterface Overrides */
 
     virtual int WINAPI GetIconsType() const override;
 
     /* CPluginDataInterfaceAbstract Overrides */
+
+    // feature 562 (interface 114)
+    virtual BOOL WINAPI CanHaveThumbnail(const CFileData* file) override;
+
+    virtual BOOL WINAPI LoadThumbnail(const CFileData* file, int thumbWidth, int thumbHeight,
+                                      CSalamanderThumbnailMakerAbstract* thumbMaker) override;
 };

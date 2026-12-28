@@ -17,6 +17,7 @@
 #include "wpdfscontentlevel.h"
 #include "wpdhelpers.h"
 #include "wpdobjects.h"
+#include "wpdthumb.h"
 #include "../../common/salwpdrules.h"
 #include "wpddeviceicons.h"
 
@@ -282,8 +283,25 @@ HIMAGELIST WINAPI CWpdStoragePluginDataInterface::GetSimplePluginIcons(int iconS
 // CWpdContentPluginDataInterface
 
 CWpdContentPluginDataInterface::CWpdContentPluginDataInterface(CFxPluginFSInterface& owner)
-    : CWpdBaseContentPluginDataInterface(owner, WPDFS_LEVEL_CONTENT)
+    : CWpdBaseContentPluginDataInterface(owner, WPDFS_LEVEL_CONTENT),
+      m_previews(new CWpdPreviews)
 {
+}
+
+CWpdContentPluginDataInterface::~CWpdContentPluginDataInterface()
+{
+}
+
+BOOL WINAPI CWpdContentPluginDataInterface::CanHaveThumbnail(const CFileData* file)
+{
+    return file->PluginData != 0 && SalWpdMayHavePreview(file->Name);
+}
+
+BOOL WINAPI CWpdContentPluginDataInterface::LoadThumbnail(const CFileData* file, int thumbWidth, int thumbHeight,
+                                                          CSalamanderThumbnailMakerAbstract* thumbMaker)
+{
+    auto* item = static_cast<CWpdBaseContentItem*>(reinterpret_cast<CFxItem*>(file->PluginData));
+    return m_previews->Load(item, thumbMaker);
 }
 
 int WINAPI CWpdContentPluginDataInterface::GetIconsType() const

@@ -150,6 +150,8 @@
     </ClCompile>
     <ClCompile Include="..\wpdsession.cpp">
     </ClCompile>
+    <ClCompile Include="..\wpdthumb.cpp">
+    </ClCompile>
     <ClCompile Include="..\wpdview.cpp">
     </ClCompile>
     <ClCompile Include="..\wpdfake.cpp">
@@ -213,6 +215,8 @@
     <ClInclude Include="..\wpdops.h">
     </ClInclude>
     <ClInclude Include="..\wpdsession.h">
+    </ClInclude>
+    <ClInclude Include="..\wpdthumb.h">
     </ClInclude>
     <ClInclude Include="..\wpdview.h">
     </ClInclude>
