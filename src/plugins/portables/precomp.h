@@ -38,6 +38,9 @@
 #include <vector>
 #include <map>
 #include <set>
+#include <deque> // feature 562: the same
+#include <functional>
+#include <memory>
 #include <stdio.h>
 #include <stdlib.h>
 

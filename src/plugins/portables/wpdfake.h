@@ -17,6 +17,9 @@
 
 #ifdef _DEBUG
 
+// TRUE when TC_WPD_FAKE_DEVICE is set at all: then no real device is listed or opened (feature 562)
+bool WpdFakeWanted();
+
 // the PnP id of the simulated device when TC_WPD_FAKE_DEVICE names an existing folder, else NULL
 // (allocated with CoTaskMemAlloc - the device list frees it)
 PWSTR WpdFakeAllocPnpId();

@@ -62,7 +62,7 @@ void WINAPI CWpdDevice::Update(IPortableDeviceManager* devMgr)
     WCHAR wz[500];
 
     len = _countof(wz) - 1;
-    hr = devMgr->GetDeviceFriendlyName(m_pwzPnpId, wz, &len);
+    hr = devMgr != nullptr ? devMgr->GetDeviceFriendlyName(m_pwzPnpId, wz, &len) : E_NOTIMPL; // (NULL: the simulated device, Debug)
     if (SUCCEEDED(hr))
     {
         // encoding-check: allow lossy-lenient-at-intake - a device's friendly name from the WPD manager, converted the same way wherever it is used, so a look-up by it still matches; not a file name (255)
@@ -441,6 +441,16 @@ HRESULT WINAPI CWpdDeviceList::Update()
         return S_FALSE;
     }
 
+#ifdef _DEBUG
+    if (WpdFakeWanted()) // feature 562: the simulated device alone - no real device is listed or opened
+    {
+        PWSTR fakeId = WpdFakeAllocPnpId();
+        UpdateList(&fakeId, fakeId != nullptr ? 1 : 0, nullptr);
+        m_bForceUpdate = false;
+        return S_OK;
+    }
+#endif
+
     CComPtr<IPortableDeviceManager> devMgr;
 
     hr = devMgr.CoCreateInstance(CLSID_PortableDeviceManager);
@@ -457,16 +467,11 @@ HRESULT WINAPI CWpdDeviceList::Update()
         return hr;
     }
 
-    PWSTR* devicePnpIds = new PWSTR[count + 1]; // feature 433: + the simulated device (Debug)
+    PWSTR* devicePnpIds = new PWSTR[count + 1];
     hr = devMgr->GetDevices(devicePnpIds, &count);
     _ASSERTE(SUCCEEDED(hr));
     if (SUCCEEDED(hr))
     {
-#ifdef _DEBUG
-        PWSTR fakeId = WpdFakeAllocPnpId();
-        if (fakeId != nullptr)
-            devicePnpIds[count++] = fakeId;
-#endif
         UpdateList(devicePnpIds, count, devMgr);
         m_bForceUpdate = false;
     }
