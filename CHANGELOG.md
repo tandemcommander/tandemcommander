@@ -17,7 +17,7 @@ application and every plugin. Versions up to 0.1.10 raised only the third number
   `ArchiveDOSFullName`, `ArchiveDOSFileName`, `ListDOSFullName` and `TargetDOSPath` are gone; a command of yours that uses one is changed at the first start to the variable
   with the long name, in quotation marks (`$(ArchiveDOSFullName)` -> `"$(ArchiveFullName)"`); the rest stays, only quotation marks beside the variable are placed so that the program gets the
   same arguments as before. It now works also on a disk without short names. Look at your command once if it goes through something
-  that reads quotation marks by rules of its own: `powershell -Command`, `bash -c`, `for /f` (add `usebackq`), a batch file with its own marks around `%1`; `hh.exe -decompile` takes
+  that reads quotation marks by rules of its own: `powershell -Command`, `bash -c`, a second `cmd /c "..."` inside the command, `for /f` (add `usebackq`), a batch file with its own marks around `%1`; `hh.exe -decompile` takes
   no marks at all, delete them there, and `extrac32` takes no `\` behind the target in marks. *User menu, viewers,
   editors, Make File List*, and the editor of Batch Rename and Registry Editor: the DOS variables are no longer in the menus, your commands with them stay as they are and keep working.
 - **Packing with *Support long names* switched off was refused in nearly every folder** (feature 561): for an external packer with this option off the

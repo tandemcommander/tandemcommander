@@ -21,10 +21,10 @@
 
 ## After
 
-- `probe/dos561_probe.ps1`: **PASS 44, FAIL 0**, 68 s (`probe/result_after.txt`). An earlier run had `ONCE` FAIL by a mistake of the probe: the first run chooses packers in the
+- `probe/dos561_probe.ps1`: **PASS 44, FAIL 0**, 67 s (`probe/result_after.txt`). An earlier run had `ONCE` FAIL by a mistake of the probe: the first run chooses packers in the
   dialogs, which changes the stored number of the last chosen one; the row now names what changed and allows only that.
 - Probe of feature 554, its rows `X-dos*` (now converted commands), `X-full`, `X-file`, `X-target`: PASS 26, FAIL 0 (`probe/result_554_xdos.txt`).
-- `build.cmd full`: BUILD SUCCEEDED, all guards 0 findings; `saltests`: 794,487 checks, 0 failed; `translator.vcxproj` Release|Win32 from scratch: built.
+- `build.cmd full`: BUILD SUCCEEDED, all guards 0 findings; `saltests`: 794,496 checks, 0 failed; `translator.vcxproj` Release|Win32 from scratch: built.
 
 ## Translations
 
@@ -110,3 +110,15 @@ Found on the way: the probe removed `%TEMP%\tc561` also when it had refused to s
 | N3 (2): `cmd /c start $(ArchiveDOSFullName)` takes the name as a title | accepted: contrived (it opens the archive, it does not unpack it) |
 
 `cmd561_compare.cpp`, seed 5561, with the marked variables, programs by `$[E]` and a script beside the archive: 12,000 cases, 5,794 worked before, **0 differ after**.
+
+**Review 6** (independent, refute-first): **no MUST**, two SHOULD, three NOTE. Reviews 1-5 confirmed as repaired; the comparison with another seed and with `A & (b) c` as the name: 0 differ;
+650 commands of its own compared by the files they make; moving into an archive with *Support long names* off works on drive C and on a disk without short names.
+
+| Finding | Done |
+|---|---|
+| S1 (4): a second `cmd /c "..."` inside the command breaks for names with spaces | the item's rule (in marks already: nothing is added); named in the changelog, as the reviewer proposes |
+| S2 (3): a program that reads `\"` as a mark and is not in the list (Delphi, a renamed 7-Zip) | recognised by the mark the other reading leaves open; 2 checks |
+| N1 (1): a width (`:200`) stands inside the marks | accepted: nobody writes it, 7-Zip needs a width as long as the path |
+| N2, N3 (1): packing through `cmd.exe` from a server folder; the listing of a name with a code page | not of this feature, the source files stay; behaves as before |
+
+After it: `build.cmd full` succeeded, `dos561_probe.ps1` PASS 44, `cmd561_compare.cpp` seed 661: 4,000 cases, 1,963 worked before, 0 differ after; `translator.vcxproj` from scratch: built.

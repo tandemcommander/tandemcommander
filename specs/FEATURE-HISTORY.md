@@ -32,7 +32,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | Encoding: UTF-8 / WTF-8 contracts, names, dialogs, titles | 052, 058, 066, 068, 069, 075, 092, 093, 100, 101, 121, 248, 256, 261, 264, 283, 289, 300, 379, 381, 397, 398, 445, 446, 453, 464, 465, 519, 520, 521, 522, 526, 527, 530, 546 |
 | Long paths, buffers | 088, 095, 097, 098, 121, 251, 259, 270, 274, 276, 280, 286, 291, 293, 295, 298, 299, 301, 304, 305, 311, 315, 380, 386, 389, 392, 468, 469, 498, 516, 518, 523 (whole-program regression suite), 524, 525, 528, 529, 542, 545 |
 | Data-loss guards (same file, links, safe replace, pack over source) | 098, 099, 103, 105, 106, 107, 119, 249, 253, 263, 268, 272, 281, 292, 294, 296, 297, 343, 390, 391, 406, 433, 539, 545, 559 |
-| Archives in the core, disk cache, external archivers | 084, 095, 096, 097, 108, 109, 112, 144, 252, 260, 273, 275, 306, 308, 309, 310, 316, 317, 318, 319, 321, 325, 326, 327, 328, 329, 330, 331, 332, 333, 334, 335, 336, 337, 338, 339, 340, 349, 350, 351, 352, 353, 354, 355, 356, 357, 358, 359, 360, 361, 362, 363, 364, 365, 366, 367, 368, 369, 370, 377, 378, 382, 383, 393, 394, 395, 396, 400, 401, 402, 403, 471, 475, 478, 479, 484, 488, 492, 499, 500, 501, 502, 505, 509, 554, 555, 559 |
+| Archives in the core, disk cache, external archivers | 084, 095, 096, 097, 108, 109, 112, 144, 252, 260, 273, 275, 306, 308, 309, 310, 316, 317, 318, 319, 321, 325, 326, 327, 328, 329, 330, 331, 332, 333, 334, 335, 336, 337, 338, 339, 340, 349, 350, 351, 352, 353, 354, 355, 356, 357, 358, 359, 360, 361, 362, 363, 364, 365, 366, 367, 368, 369, 370, 377, 378, 382, 383, 393, 394, 395, 396, 400, 401, 402, 403, 471, 475, 478, 479, 484, 488, 492, 499, 500, 501, 502, 505, 509, 554, 555, 559, 561 |
 | ZIP plug-in | 086, 094, 106, 110, 113, 119, 271, 290, 320, 399, 480, 481, 490 |
 | 7zip plug-in (engine 26.06, RAR) | 087, 089, 093, 113, 553 |
 | Plug-in interface 107/108/109/110/111/112/113, closing for an update (Restart Manager) | 080, 088, 118, 121, 245, 428, 432, 449, 527, 528, 548 |
@@ -10407,3 +10407,12 @@ a few early ones are out of sequence).
   option: run the tools of a server job in WSL. Found on the way: a crafted `.tar.gz` with 32 distance codes ended the program (`gunzip.cpp`), two unbounded `sscanf` in NanoSVG. Limits: a library a foreign
   plug-in asks for by bare name is no longer found in the program's folder; `/Qspectre` leaves no trace to check. From backlog item `dll-search-order-hardening` (three items merged). Probes
   `plant560_probe.py` 8 -> 0 loaded, `helpers560_probe.py` 21 rows, `sbx560.ps1` (Windows Sandbox without the runtime) 5, `crash560_probe.py`, `targz560_probe.py`; two independent reviews (one MUST, repaired; the second without one).
+- 561-dos-name-variables: commands of external archivers with a short (8.3) name - `$(ArchiveDOSFullName)`, `$(ArchiveDOSFileName)`, `$(ListDOSFullName)`, `$(TargetDOSPath)` - failed on a disk
+  where Windows makes no short names - now these variables are gone, stored (and imported) commands are converted once, by content at every load, to the long name in quotation marks
+  (`src/common/salarcdosvar.h`), and nothing offers a DOS variable any more: user menu, viewers, editors, Make File List, Batch Rename, Registry Editor; commands stored there stay and work
+  (maintainer decisions). Traps: **a quotation mark is read differently by every program** - `\"` and `""` are characters for the C runtime, marks for 7-Zip, RAR and Delphi; `cmd /c` takes the
+  outer marks away unless there are two around the name of a program, and `$(SevenZipExecutable)` brings two of its own. Five reviews found one more form each until the old and the new
+  command were run by the real `cmd.exe` side by side (`probe/cmd561_compare.cpp`): do that first when a rule rewrites commands. Found on the way: packing with *Support long names* off
+  was refused in nearly every folder (since 069). Limits, in the changelog: PowerShell `-Command`, `bash -c`, a nested `cmd /c "..."`, `for /f`, `hh.exe`; the option *Support long names* of an
+  unpacker has no effect any more. From backlog item `short-dos-name-variables-are-removed-from-commands-of`. Probe `dos561_probe.ps1` 15 -> 44 PASS; comparison: 0 of 5,794 commands differ;
+  six independent reviews (the sixth without a MUST).

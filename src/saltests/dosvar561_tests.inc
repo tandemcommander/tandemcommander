@@ -202,6 +202,9 @@ static void TestDosVar561Cmd()
     // review 5: the same variable in marks, four of them for cmd.exe
     CHECK(conv("cmd.exe", "/c \"$(SevenZipExecutable)\" x $(ArchiveDOSFullName) -y") == "cmd.exe|/c \"$(SevenZipExecutable) x \"$(ArchiveFullName)\" -y\"");
     CHECK(conv("cmd.exe /c \"$(Rar32bitExecutable)\"", "x $(ArchiveDOSFullName)") == "cmd.exe /c \"$(Rar32bitExecutable)|x \"$(ArchiveFullName)\"\"");
+    // review 6: a program that reads \" as a mark shows it by the open mark the other reading leaves
+    CHECK(conv("C:\\u\\innounp.exe", "-x -d\"$(TargetDOSPath)\\\" $(ArchiveDOSFileName)") == "C:\\u\\innounp.exe|-x -d\"$(TargetPath)\\\" \"$(ArchiveFileName)\"");
+    CHECK(conv("a.exe", "-c \"tar -xf \\\"$(ArchiveDOSFileName)\\\"\"") == "a.exe|-c \"tar -xf \\\"$(ArchiveFileName)\\\"\"");
     CHECK(conv("$(SevenZipExecutable)", "x $(ArchiveDOSFullName)") == "$(SevenZipExecutable)|x \"$(ArchiveFullName)\"");
     CHECK(conv("tar.exe", "/c \"x\" $(ArchiveDOSFullName)") == "tar.exe|/c \"x\" \"$(ArchiveFullName)\""); // not cmd.exe
     CHECK(conv("$(ArchiveDOSFullName)", "-y") == "\"$(ArchiveFullName)\"|-y" && conv("\"a.exe", "$(ListDOSFullName)\"") == "\"a.exe|$(ListFullName)\"");

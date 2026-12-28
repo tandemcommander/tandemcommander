@@ -15,8 +15,8 @@
 //
 // The quotation marks are added only where the variable does not stand in them already: a long name
 // can have spaces, a short one has none. Where they are placed (the programs' own reading of a line):
-//   - most programs read \" as an ordinary character, so the opening mark goes in front of what ends with a
-//     backslash: C:\x\$(ArchiveDOSFileName) -> C:\x"\$(ArchiveFileName)", and
+//   - most programs read \" as an ordinary character (not 7-Zip, RAR, cmd.exe and Delphi programs), so the
+//     opening mark goes in front of what ends with a backslash: C:\x\$(ArchiveDOSFileName) -> C:\x"\$(ArchiveFileName)", and
 //     $(ArchivePath)$(ArchiveDOSFileName) -> "$(ArchivePath)$(ArchiveFileName)";
 //   - they read "" in a quoted text as an ordinary character too, so two quoted texts beside each other
 //     become one: "a b"$(ArchiveDOSFileName) -> "a b$(ArchiveFileName)".
@@ -334,6 +334,17 @@ inline ESalArcDosVar SalConvertArchiverDosCommand(const char* program, const cha
     cmd[split] = ' ';
     strcpy_s(cmd + split + 1, size - split - 1, args);
 
+    // A program not known here that has an open quotation mark at the end when \" is an ordinary character,
+    // and none when every mark counts, reads its line the other way (Delphi programs, a renamed 7-Zip)
+    bool escapes = kind == sapOther;
+    if (escapes)
+    {
+        bool open = false, plainOpen = false;
+        SalConvertArchiverDosVars(cmd, packing, true, &open, NULL, 0);
+        SalConvertArchiverDosVars(cmd, packing, false, &plainOpen, NULL, 0);
+        escapes = !open || plainOpen;
+    }
+
     // The text of cmd.exe is converted without the marks cmd.exe takes away and then gets a pair of them,
     // when it had one or begins with a mark now
     bool strip = false, pair = false;
@@ -369,7 +380,7 @@ inline ESalArcDosVar SalConvertArchiverDosCommand(const char* program, const cha
             return;
         }
         memcpy(out, cmd + from, head);
-        ESalArcDosVar res = SalConvertArchiverDosVars(cmd + from + head, packing, kind == sapOther, &inQuotes, out + head + room, outSize - head - room);
+        ESalArcDosVar res = SalConvertArchiverDosVars(cmd + from + head, packing, escapes, &inQuotes, out + head + room, outSize - head - room);
         fits &= res != sadvRefused;
         converted |= res == sadvConverted;
         if (res == sadvNone)
