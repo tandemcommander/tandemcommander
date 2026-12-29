@@ -19,7 +19,7 @@
 
 ### Session 2026-12-29 (autonomous run)
 
-- Q: A dialog at 150 % may be larger than a small screen (Configuration at 1366 x 768). What gives way? → A: the text of that dialog: it is opened with the largest text, up to the text size of Windows and never below the normal one, at which the whole dialog fits the monitor it opens on; nothing is cut or left outside the screen (autonomous run: item *Expected* "at the maximum every dialog still fits its screen")
+- Q: A dialog at 150 % may be larger than a small screen (Configuration at 1366 x 768), and a few dialogs do not fit a laptop with a high scaling even at the normal size in the new font, which is higher than the old one. What gives way? → A: the text of that dialog: it opens with the largest text, up to the text size of Windows, at which the whole dialog fits the monitor it opens on - below the normal 9 points only when 9 do not fit, never below 7; nothing is cut or left outside the screen (autonomous run: item *Expected* "at the maximum every dialog still fits its screen"; measured: 8 dialogs)
 - Q: Dialogs take whole points, 125 % and 150 % of 9 points are 11.25 and 13.5. Which size do they get? → A: the nearest whole size not above the maximum: 11 and 13 points; the difference to menus and panels is at most one pixel at 100 % scaling (autonomous run: conservative)
 - Q: Is "150 % of the normal text" measured from the setting or from the size of the text? → A: from the size: no interface text is larger than 13.5 points at the scaling of its window, whatever set it (autonomous run: decision "one maximum for everything")
 - Q: The font of menus and panels is the one Windows reports, on some Windows languages another face (Chinese, Japanese). Does the program replace it? → A: no; they stay with the font of Windows, dialogs use Segoe UI, whose missing letters Windows takes from its own fallback font (autonomous run: item Problem and Approach)
@@ -98,7 +98,7 @@ A developer who adds a dialog or a drawn text with an old font is told by the bu
 - **FR-002**: There MUST be no setting for the old font.
 - **FR-003**: The size of every interface text MUST follow the text size of Windows, 100 to 150 %; a larger one counts as 150 %, for menus, panels, tabs and bars too.
 - **FR-004**: One rule MUST decide the size for the program, the plug-ins and the self-extractors, and be covered by unit checks.
-- **FR-005**: A dialog that would not fit the working area of its monitor MUST be opened with the largest text at which it fits, never below the normal size.
+- **FR-005**: A dialog that would not fit the working area of its monitor MUST be opened with the largest text at which it fits, 7 points at least.
 - **FR-006**: At every text size from 100 to 150 % and every display scaling no text of a dialog may be cut, in English and the 11 translations; the fit tool and its tests MUST measure with the new font at those sizes.
 - **FR-007**: A change of the text size while the program runs MUST show in the main window at once and in a dialog when it is opened next.
 - **FR-008**: The self-extractors of ZIP and 7-Zip MUST follow FR-001 and FR-003, and archives of earlier versions MUST keep working.
