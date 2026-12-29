@@ -1,16 +1,16 @@
 ---
 title: One modern font, Segoe UI, everywhere, following the Windows text size
 type: improvement
-status: open
+status: in-progress
 severity: 4
 area: panels-ui
 source: manual
 who: both
 created: 2026-12-29
 updated: 2026-12-29
-verified: -
+verified: 2026-12-29 3696ac7a0
 effort: L
-feature: -
+feature: 570
 related: [dialog-texts-on-screen-153-155, plug-in-windows-blurry-on-another-scaling]
 depends-on: []
 reason: -
@@ -88,3 +88,5 @@ Tried on 2026-12-29 (`attachments/`: a comparison of two windows in both themes,
 - 2026-12-29 — attached trial-font-in-memory.patch (6.8 KB)
 - 2026-12-29 — moved to Next position 1
 - 2026-12-29 — the maintainer answered four questions: maximum, menus and panels, self-extractors, change while running
+- 2026-12-29 — verified at 3696ac7a0: counted at HEAD: 116+2 core and about 140 plug-in dialogs in MS Shell Dlg 8; Windows Sandbox: SPI_GETNONCLIENTMETRICS carries the text size, templates do not
+- 2026-12-29 — run started, feature 570

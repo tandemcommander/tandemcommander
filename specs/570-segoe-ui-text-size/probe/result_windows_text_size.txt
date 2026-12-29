@@ -1,0 +1,114 @@
+== start
+TextScaleFactor=
+SPI ok=True msg=-12 Segoe UI w400 menu=-12 status=-12 cap=-12 smcap=-12 capH=22 menuH=19
+   dpi96: msg=-12 menu=-12 status=-12 cap=-12 icon=-12 smCYMENU=20
+   dpi120: msg=-15 menu=-15 status=-15 cap=-15 icon=-15 smCYMENU=25
+   dpi144: msg=-18 menu=-18 status=-18 cap=-18 icon=-18 smCYMENU=30
+   dpi192: msg=-24 menu=-24 status=-24 cap=-24 icon=-24 smCYMENU=39
+   icon=-12 Segoe UI CYMENU=20 CYCAPTION=23 CXSMICON=16 CXVSCROLL=17
+reg MessageFont h=-12
+new process: 9 [Font: Name=Segoe UI, Size=9, Units=3, GdiCharSet=1, GdiVerticalFont=False]
+messages:
+
+slider: Velikost textu id=SystemSettings_EaseOfAccess_Experience_TextScalingDesktop_Slider
+buttons: Minimize:Minimalizovat aplikaci Nastavení; Maximize:Maximalizovat aplikaci Nastavení; Close:Zavřít aplikaci Nastavení; NavigationViewBackButton:Zpět; UserProfileControlButton:WDAGUtilityAccount Místní účet; :Usnadnění; :Velikost textu; SystemSettings_EaseOfAccess_Experience_TextScalingDesktop_ButtonRemove:Použít; EntityItemButton:Obrazovka
+== settings app 125
+TextScaleFactor=125
+SPI ok=True msg=-15 Segoe UI w400 menu=-15 status=-15 cap=-15 smcap=-15 capH=22 menuH=22
+   dpi96: msg=-15 menu=-15 status=-15 cap=-15 icon=-15 smCYMENU=23
+   dpi120: msg=-19 menu=-19 status=-19 cap=-19 icon=-19 smCYMENU=29
+   dpi144: msg=-23 menu=-23 status=-23 cap=-23 icon=-23 smCYMENU=34
+   dpi192: msg=-30 menu=-30 status=-30 cap=-30 icon=-30 smCYMENU=45
+   icon=-15 Segoe UI CYMENU=23 CYCAPTION=23 CXSMICON=16 CXVSCROLL=17
+reg MessageFont h=-15
+new process: 11,25 [Font: Name=Segoe UI, Size=11,25, Units=3, GdiCharSet=1, GdiVerticalFont=False]
+messages:
+13:19:25.399 msg=0x15 w=0 l='' lfMessage=-15
+13:19:25.430 msg=0x1A w=2A l='' lfMessage=-15
+13:19:25.444 msg=0x1A w=0 l='WindowsThemeElement' lfMessage=-15
+13:19:25.524 msg=0x1A w=1023 l='' lfMessage=-15
+13:19:25.540 msg=0x1A w=2A l='WindowMetrics' lfMessage=-15
+13:19:25.555 msg=0x1A w=22 l='' lfMessage=-15
+
+buttons: Minimize:Minimalizovat aplikaci Nastavení; Maximize:Maximalizovat aplikaci Nastavení; Close:Zavřít aplikaci Nastavení; NavigationViewBackButton:Zpět; UserProfileControlButton:WDAGUtilityAccount Místní účet; :Usnadnění; :Velikost textu; SystemSettings_EaseOfAccess_Experience_TextScalingDesktop_ButtonRemove:Použít; EntityItemButton:Obrazovka
+== settings app 150
+TextScaleFactor=150
+SPI ok=True msg=-18 Segoe UI w400 menu=-18 status=-18 cap=-18 smcap=-18 capH=27 menuH=27
+   dpi96: msg=-18 menu=-18 status=-18 cap=-18 icon=-18 smCYMENU=28
+   dpi120: msg=-23 menu=-23 status=-23 cap=-23 icon=-23 smCYMENU=35
+   dpi144: msg=-27 menu=-27 status=-27 cap=-27 icon=-27 smCYMENU=42
+   dpi192: msg=-36 menu=-36 status=-36 cap=-36 icon=-36 smCYMENU=55
+   icon=-18 Segoe UI CYMENU=28 CYCAPTION=28 CXSMICON=16 CXVSCROLL=17
+reg MessageFont h=-18
+new process: 13,5 [Font: Name=Segoe UI, Size=13,5, Units=3, GdiCharSet=1, GdiVerticalFont=False]
+messages:
+13:19:40.257 msg=0x15 w=0 l='' lfMessage=-18
+13:19:40.274 msg=0x1A w=2A l='' lfMessage=-18
+13:19:40.305 msg=0x1A w=0 l='WindowsThemeElement' lfMessage=-18
+13:19:40.384 msg=0x1A w=1023 l='' lfMessage=-18
+13:19:40.400 msg=0x1A w=2A l='WindowMetrics' lfMessage=-18
+13:19:40.420 msg=0x1A w=22 l='' lfMessage=-18
+
+buttons: Minimize:Minimalizovat aplikaci Nastavení; Maximize:Maximalizovat aplikaci Nastavení; Close:Zavřít aplikaci Nastavení; NavigationViewBackButton:Zpět; UserProfileControlButton:WDAGUtilityAccount Místní účet; :Usnadnění; :Velikost textu; SystemSettings_EaseOfAccess_Experience_TextScalingDesktop_ButtonRemove:Použít; EntityItemButton:Obrazovka
+== settings app 225
+TextScaleFactor=225
+SPI ok=True msg=-27 Segoe UI w400 menu=-27 status=-27 cap=-27 smcap=-27 capH=39 menuH=39
+   dpi96: msg=-27 menu=-27 status=-27 cap=-27 icon=-27 smCYMENU=40
+   dpi120: msg=-34 menu=-34 status=-34 cap=-34 icon=-34 smCYMENU=50
+   dpi144: msg=-41 menu=-41 status=-41 cap=-41 icon=-41 smCYMENU=60
+   dpi192: msg=-54 menu=-54 status=-54 cap=-54 icon=-54 smCYMENU=79
+   icon=-27 Segoe UI CYMENU=40 CYCAPTION=40 CXSMICON=16 CXVSCROLL=17
+reg MessageFont h=-27
+new process: 20,25 [Font: Name=Segoe UI, Size=20,25, Units=3, GdiCharSet=1, GdiVerticalFont=False]
+messages:
+13:19:55.091 msg=0x15 w=0 l='' lfMessage=-27
+13:19:55.102 msg=0x1A w=2A l='' lfMessage=-27
+13:19:55.138 msg=0x1A w=0 l='WindowsThemeElement' lfMessage=-27
+13:19:55.217 msg=0x1A w=1023 l='' lfMessage=-27
+13:19:55.238 msg=0x1A w=2A l='WindowMetrics' lfMessage=-27
+13:19:55.246 msg=0x1A w=22 l='' lfMessage=-27
+
+buttons: Minimize:Minimalizovat aplikaci Nastavení; Maximize:Maximalizovat aplikaci Nastavení; Close:Zavřít aplikaci Nastavení; NavigationViewBackButton:Zpět; UserProfileControlButton:WDAGUtilityAccount Místní účet; :Usnadnění; :Velikost textu; SystemSettings_EaseOfAccess_Experience_TextScalingDesktop_ButtonRemove:Použít; EntityItemButton:Obrazovka
+== settings app 100
+TextScaleFactor=100
+SPI ok=True msg=-12 Segoe UI w400 menu=-12 status=-12 cap=-12 smcap=-12 capH=22 menuH=19
+   dpi96: msg=-12 menu=-12 status=-12 cap=-12 icon=-12 smCYMENU=20
+   dpi120: msg=-15 menu=-15 status=-15 cap=-15 icon=-15 smCYMENU=25
+   dpi144: msg=-18 menu=-18 status=-18 cap=-18 icon=-18 smCYMENU=30
+   dpi192: msg=-24 menu=-24 status=-24 cap=-24 icon=-24 smCYMENU=39
+   icon=-12 Segoe UI CYMENU=20 CYCAPTION=23 CXSMICON=16 CXVSCROLL=17
+reg MessageFont h=-12
+new process: 9 [Font: Name=Segoe UI, Size=9, Units=3, GdiCharSet=1, GdiVerticalFont=False]
+messages:
+13:20:09.930 msg=0x15 w=0 l='' lfMessage=-12
+13:20:09.932 msg=0x1A w=2A l='' lfMessage=-12
+13:20:09.963 msg=0x1A w=0 l='WindowsThemeElement' lfMessage=-12
+13:20:10.042 msg=0x1A w=1023 l='' lfMessage=-12
+13:20:10.058 msg=0x1A w=2A l='WindowMetrics' lfMessage=-12
+13:20:10.074 msg=0x1A w=22 l='' lfMessage=-12
+
+== registry only 150
+TextScaleFactor=150
+SPI ok=True msg=-12 Segoe UI w400 menu=-12 status=-12 cap=-12 smcap=-12 capH=22 menuH=19
+   dpi96: msg=-12 menu=-12 status=-12 cap=-12 icon=-12 smCYMENU=20
+   dpi120: msg=-15 menu=-15 status=-15 cap=-15 icon=-15 smCYMENU=25
+   dpi144: msg=-18 menu=-18 status=-18 cap=-18 icon=-18 smCYMENU=30
+   dpi192: msg=-24 menu=-24 status=-24 cap=-24 icon=-24 smCYMENU=39
+   icon=-12 Segoe UI CYMENU=20 CYCAPTION=23 CXSMICON=16 CXVSCROLL=17
+reg MessageFont h=-12
+new process: 9 [Font: Name=Segoe UI, Size=9, Units=3, GdiCharSet=1, GdiVerticalFont=False]
+messages:
+
+== registry + broadcast
+TextScaleFactor=150
+SPI ok=True msg=-12 Segoe UI w400 menu=-12 status=-12 cap=-12 smcap=-12 capH=22 menuH=19
+   dpi96: msg=-12 menu=-12 status=-12 cap=-12 icon=-12 smCYMENU=20
+   dpi120: msg=-15 menu=-15 status=-15 cap=-15 icon=-15 smCYMENU=25
+   dpi144: msg=-18 menu=-18 status=-18 cap=-18 icon=-18 smCYMENU=30
+   dpi192: msg=-24 menu=-24 status=-24 cap=-24 icon=-24 smCYMENU=39
+   icon=-12 Segoe UI CYMENU=20 CYCAPTION=23 CXSMICON=16 CXVSCROLL=17
+reg MessageFont h=-12
+new process: 9 [Font: Name=Segoe UI, Size=9, Units=3, GdiCharSet=1, GdiVerticalFont=False]
+messages:
+13:20:28.517 msg=0x1A w=2A l='W' lfMessage=-12
+
