@@ -786,10 +786,11 @@ CTPHCaptionWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             HFONT hFont = NULL;
             HFONT hOldFont = NULL;
             LOGFONT srcLF;
-            HFONT hSrcFont = (HFONT)HANDLES(GetStockObject(DEFAULT_GUI_FONT));
-            GetObject(hSrcFont, sizeof(srcLF), &srcLF);
+            // feature 570: the font of the dialog, in the scaling of its monitor (536), 1.2 times larger
+            HFONT hSrcFont = (HFONT)SendMessage(HWindow, WM_GETFONT, 0, 0);
+            if (hSrcFont == NULL || GetObject(hSrcFont, sizeof(srcLF), &srcLF) == 0)
+                GetObject(SalUiFallbackFont(SalDpiOfWindow(HWindow)), sizeof(srcLF), &srcLF);
             srcLF.lfHeight = (int)(srcLF.lfHeight * 1.2);
-            srcLF.lfHeight = SalDpiScaleFontHeight(srcLF.lfHeight, SalDpiBase(), SalDpiOfWindow(HWindow)); // feature 536
             // srcLF.lfWeight = FW_BOLD; // na vistach vypada bold dost hnusne + necitelne
             hFont = CreateFontIndirect(&srcLF);
             hOldFont = (HFONT)SelectObject(hdc, hFont);
@@ -1258,6 +1259,7 @@ BOOL CTreePropHolderDlg::SelectPage(int pageIndex)
         if (ChildDialog->HWindow == NULL)
         {
             ChildDialog->SetParent(HWindow);
+            ChildDialog->FontPoints = TPD->FontPoints; // feature 570: the same text as the window around it
             ChildDialog->Create();
             if (ChildDialog->HWindow != NULL)
                 SalDpiOwnDialogScaling(ChildDialog->HWindow); // feature 536: scaled in OnDpiChanged
@@ -1498,6 +1500,11 @@ int CTreePropDialog::Execute(const TCHAR* buttonOK,
                         _TPD_LEFTMARGIN;
         dialogSize.cy = _TPD_TOPMARGIN + _TPD_CAPTION_H + _TPD_TOPMARGIN + maxPageRect.bottom +
                         lowMargin;
+        const DWORD style = WS_VISIBLE | WS_POPUP | WS_BORDER | WS_SYSMENU | WS_CAPTION |
+                            DS_SETFONT | DS_MODALFRAME | DS_CENTER | DS_FIXEDSYS | WS_SIZEBOX;
+        // feature 570: one size of the text for the window and all its pages, so that the largest one fits the screen;
+        // the tree takes up to 180 units (the longest title of a page in the shipped languages)
+        FontPoints = SalUiFitPoints(Dialog.GetParent(), dialogSize.cx + 180 - _TPD_TREE_W, dialogSize.cy, style, 0);
 
         // postavim template dialogu: DLG nebo DLGEX, podle formatu stranek, musi byt shodny,
         // jinak dochazi k orezu controlu a lisi se pisma stranek a zbytku tree property dialogu
@@ -1517,8 +1524,7 @@ int CTreePropDialog::Execute(const TCHAR* buttonOK,
         *(DWORD*)lpw = 0; // exStyle
         lpw += 2;
         // style
-        *(DWORD*)lpw = WS_VISIBLE | WS_POPUP | WS_BORDER | WS_SYSMENU | WS_CAPTION |
-                       DS_SETFONT | DS_MODALFRAME | DS_CENTER | DS_FIXEDSYS | WS_SIZEBOX;
+        *(DWORD*)lpw = style;
         lpw += 2;
         *lpw++ = 7; // cDlgItems (number of controls)
         *lpw++ = 0; // x
@@ -1529,13 +1535,13 @@ int CTreePropDialog::Execute(const TCHAR* buttonOK,
         *lpw++ = 0; // predefined dialog box class (by default)
         lpwsz = (LPWSTR)lpw;
         lpw += WinLibCopyText(lpwsz, Caption, 100); // title
-        *lpw++ = 8;                                 // velikost fontu
+        *lpw++ = (WORD)FontPoints;                  // velikost fontu
         *lpw++ = FW_NORMAL;                         // font weight
         *(BYTE*)lpw = FALSE;                        // is font italic?
-        *((BYTE*)lpw + 1) = ANSI_CHARSET;           // font charset
+        *((BYTE*)lpw + 1) = DEFAULT_CHARSET;        // font charset, as in the pages
         lpw++;
         lpwsz = (LPWSTR)lpw; // font typeface
-        lpw += WinLibCopyText(lpwsz, _T("MS Shell Dlg 2"), 50);
+        lpw += WinLibCopyText(lpwsz, _T("Segoe UI"), 50);
 
         BOOL appIsThemed = IsAppThemed();
 

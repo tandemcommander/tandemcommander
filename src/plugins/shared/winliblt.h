@@ -371,7 +371,7 @@ public:
     virtual BOOL ValidateData();
     virtual BOOL TransferData(CTransferType type);
 
-    HPROPSHEETPAGE CreatePropSheetPage();
+    HPROPSHEETPAGE CreatePropSheetPage(LPCDLGTEMPLATEW page = NULL); // 'page' = the template to use (feature 570)
     virtual BOOL Is(int type) { return type == otPropSheetPage || CDialog::Is(type); }
     virtual int GetObjectType() { return otPropSheetPage; }
     virtual BOOL IsAllocated() { return ObjectOrigin == ooAllocated; }

@@ -319,5 +319,6 @@ static INT_PTR CALLBACK CfgDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lP
 
 void WINAPI CPluginInterface::Configuration(HWND parent)
 {
-    DialogBoxW(HLanguage, MAKEINTRESOURCEW(IDD_CFG), parent, CfgDlgProc);
+    CSalUiTemplate dlg(HLanguage, IDD_CFG, parent); // feature 570: the text size of Windows
+    DialogBoxIndirectParamW(HLanguage, dlg.Get(), parent, CfgDlgProc, 0);
 }

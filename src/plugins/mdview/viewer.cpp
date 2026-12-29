@@ -123,7 +123,6 @@ void ReleaseViewer()
         DestroyAcceleratorTable(ViewerAccels);
         ViewerAccels = NULL;
     }
-    DarkMenuReleaseFont();
     ReleaseWinLib(DLLInstance);
 }
 
@@ -1195,8 +1194,9 @@ void CViewerWindow::DoFind(BOOL forward, BOOL prompt)
     bool newPage = false; // feature 430: Html was rebuilt - the next navigation is a new page
     if (prompt || FindText[0] == 0)
     {
-        if (DialogBoxParamW(HLanguage, MAKEINTRESOURCEW(IDD_FIND), HWindow, FindDlgProc,
-                            (LPARAM)FindText) != IDOK)
+        CSalUiTemplate dlg(HLanguage, IDD_FIND, HWindow); // feature 570: the text size of Windows
+        if (DialogBoxIndirectParamW(HLanguage, dlg.Get(), HWindow, FindDlgProc,
+                                    (LPARAM)FindText) != IDOK)
             return;
         if (FindText[0] == 0)
             return;
@@ -1265,6 +1265,7 @@ void CViewerWindow::ShowCopyNotice(const std::wstring& text)
                                   DLLInstance, NULL);
         if (CopyTip == NULL)
             return;
+        SendMessageW(CopyTip, WM_SETFONT, (WPARAM)SalUiStatusFont((int)GetDpiForWindow(HWindow)), FALSE); // feature 570
         TOOLINFOW ti = {};
         ti.cbSize = TTTOOLINFOW_V2_SIZE; // valid for every common-controls version
         ti.uFlags = TTF_TRACK | TTF_ABSOLUTE;
@@ -1626,6 +1627,14 @@ LRESULT CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         }
         break;
     }
+
+    case WM_SETTINGCHANGE: // feature 570: the text size of Windows changed while the window is open
+        if (DarkMenus)
+        {
+            DarkMenuRemeasure(GetMenu(HWindow));
+            DrawMenuBar(HWindow);
+        }
+        break;
 
     case WM_DPICHANGED:
         // feature 424: the window is per-monitor aware - take the size Windows suggests for the

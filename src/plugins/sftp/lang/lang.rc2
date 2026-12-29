@@ -197,7 +197,7 @@ STRINGTABLE
 IDD_CONNECT DIALOGEX 0, 0, 420, 250
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
 CAPTION "Connect to SFTP Server"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 9, "Segoe UI", 400, 0, 0x1
 BEGIN
     LTEXT           "&Bookmarks:", IDT_BOOKMARKS, 7, 7, 100, 8
     LISTBOX         IDL_BOOKMARKS, 7, 17, 110, 183, LBS_NOINTEGRALHEIGHT | LBS_NOTIFY | WS_VSCROLL | WS_TABSTOP
@@ -242,7 +242,7 @@ END
 IDD_PASSWORD DIALOGEX 0, 0, 260, 90
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
 CAPTION "SFTP Client"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 9, "Segoe UI", 400, 0, 0x1
 BEGIN
     // feature 053: the prompt is filled at run time with a localized message that
     // carries a key-file path, so the width estimator never sees it. The longest
@@ -260,7 +260,7 @@ END
 IDD_KBDQUESTION DIALOGEX 0, 0, 300, 156
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
 CAPTION "SFTP Client"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 9, "Segoe UI", 400, 0, 0x1
 BEGIN
     LTEXT           "", IDT_KBDHOST, 7, 7, 286, 34, SS_NOPREFIX
     EDITTEXT        IDE_KBDTEXT, 7, 45, 286, 66, ES_MULTILINE | ES_READONLY | WS_VSCROLL
@@ -272,7 +272,7 @@ END
 IDD_HOSTKEY DIALOGEX 0, 0, 340, 150
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
 CAPTION "Verify Host Key"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 9, "Segoe UI", 400, 0, 0x1
 BEGIN
     // The icon is set at run time (STM_SETICON in HostKeyProc), not named here.
     // Naming a resource ordinal as an ICON control's title crashes the
@@ -291,7 +291,7 @@ END
 IDD_CHMOD DIALOGEX 0, 0, 265, 176
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
 CAPTION "Change Permissions"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 9, "Segoe UI", 400, 0, 0x1
 BEGIN
     // feature 053: the left label column is 46 wide (longest shipped "Execute" needs
     // ~46) and the permission columns start at 55; "Set modification time" needs ~143.
@@ -326,7 +326,7 @@ END
 IDD_OWNERGROUP DIALOGEX 0, 0, 230, 120
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
 CAPTION "Change Owner / Group"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 9, "Segoe UI", 400, 0, 0x1
 BEGIN
     // feature 053: the checkbox labels need ~127 in the longest shipped language
     LTEXT           "", IDT_OG_TARGET, 7, 7, 216, 8
@@ -349,7 +349,7 @@ END
 IDD_CONFIG DIALOGEX 0, 0, 366, 250
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
 CAPTION "SFTP Configuration"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 9, "Segoe UI", 400, 0, 0x1
 BEGIN
     // feature 053: the label column is 176 wide - the longest shipped translations of
     // "Resume overlap (bytes):" and "Resume min size (bytes):" both need ~176 - and the
@@ -389,7 +389,7 @@ END
 IDD_SYMLINK DIALOGEX 0, 0, 300, 78
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
 CAPTION "Create Symbolic Link"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 9, "Segoe UI", 400, 0, 0x1
 BEGIN
     // feature 053: "Link name:" needs ~107 in the longest shipped language
     LTEXT           "Link &name:", IDT_SYMLINKNAME, 7, 9, 107, 8
@@ -403,7 +403,7 @@ END
 IDD_RENAME DIALOGEX 0, 0, 240, 60
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
 CAPTION "Rename"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 9, "Segoe UI", 400, 0, 0x1
 BEGIN
     LTEXT           "", IDT_RENAMEPROMPT, 7, 7, 226, 8
     EDITTEXT        IDE_RENAMENAME, 7, 20, 226, 12, ES_AUTOHSCROLL
@@ -414,7 +414,7 @@ END
 IDD_LOGS DIALOGEX 0, 0, 400, 260
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_THICKFRAME | WS_MINIMIZEBOX | WS_MAXIMIZEBOX
 CAPTION "SFTP Logs"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 9, "Segoe UI", 400, 0, 0x1
 BEGIN
     LISTBOX         IDL_LOGCONNECTIONS, 7, 7, 100, 232, LBS_NOINTEGRALHEIGHT | LBS_NOTIFY | WS_VSCROLL | WS_TABSTOP
     EDITTEXT        IDE_LOGTEXT, 113, 7, 280, 232, ES_MULTILINE | ES_AUTOVSCROLL | ES_READONLY | WS_VSCROLL | WS_HSCROLL

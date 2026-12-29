@@ -1543,7 +1543,7 @@ void CRendererWindow::UpdatePipetteTooltip()
         return;
     }
     dc = GetDC(HWindow);
-    SelectObject(dc, GetStockObject(ANSI_VAR_FONT));
+    HGDIOBJ oldFont = SelectObject(dc, SalUiFallbackFont(SalUiDpi(HWindow))); // feature 570
     GetCursorPos(&pos);
     ScreenToClient(HWindow, &pos);
     rgbRef = GetPixel(dc, pos.x, pos.y);
@@ -1595,6 +1595,7 @@ void CRendererWindow::UpdatePipetteTooltip()
     MoveWindow(PipWindow, pos.x + 2, pos.y + 2, size.cx + 7, size.cy + 3, TRUE);
     ShowWindow(PipWindow, SW_SHOW);
     InvalidateRect(PipWindow, NULL, FALSE);
+    SelectObject(dc, oldFont);
     ReleaseDC(HWindow, dc);
 } /* CRendererWindow::UpdatePipetteTooltip */
 
@@ -2878,7 +2879,7 @@ LRESULT CALLBACK ToolTipWindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM l
         LPTSTR toolTipText = (LPTSTR)GetWindowLongPtr(hwnd, GWLP_USERDATA);
 
         SetBkColor(dc, color);
-        SelectObject(dc, GetStockObject(ANSI_VAR_FONT));
+        SelectObject(dc, SalUiFallbackFont(SalUiDpi(hwnd))); // feature 570: as UpdatePipetteTooltip measured
         brush = CreateSolidBrush(color);
         pen = CreatePen(PS_SOLID, 1, color2);
         GetClientRect(hwnd, &rc);

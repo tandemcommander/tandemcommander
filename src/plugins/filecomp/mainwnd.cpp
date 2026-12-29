@@ -2028,6 +2028,17 @@ CMainWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         SetWindowPos(ComboBox->HWindow, 0, 0, 0,
                      r.right - r.left, r.bottom - r.top,
                      SWP_FRAMECHANGED | SWP_NOACTIVATE | SWP_NOZORDER | SWP_NOMOVE);
+        // feature 570: the text size of Windows changed while the window is open
+        CreateEnvFont();
+        SendMessage(ComboBox->HWindow, WM_SETFONT, (WPARAM)EnvFont, FALSE);
+        HeaderHeight = EnvFontHeight + 4;
+        LayoutChilds();
+        if (ThemeDarkMenuIsApplied(GetMenu(HWindow)))
+        {
+            ThemeDarkMenuRemeasure(GetMenu(HWindow));
+            DrawMenuBar(HWindow);
+        }
+        RedrawWindow(HWindow, NULL, NULL, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN);
         break;
     }
 

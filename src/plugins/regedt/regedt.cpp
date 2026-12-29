@@ -645,6 +645,8 @@ void CPluginInterface::Event(int event, DWORD param)
         // feature 512 (F-28): the open Find windows follow a theme switch
         WindowQueue.BroadcastMessage(WM_USER_THEMECHANGED, 0, 0);
     }
+    if (event == PLUGINEVENT_SETTINGCHANGE)
+        CreateEnvFont(); // feature 570: the text size of Windows, for the next Find window
 }
 
 void CPluginInterface::ClearHistory(HWND parent)

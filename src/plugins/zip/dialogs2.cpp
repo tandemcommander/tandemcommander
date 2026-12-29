@@ -1337,21 +1337,14 @@ BOOL CAdvancedSEDialog::OnPreview()
         data.LargeIcon = LargeIcon;
         data.SmallIcon = SmallIcon;
         data.SfxHInstance = sfxHInstance;
-        HRSRC hrsrc = FindResource(sfxHInstance, MAKEINTRESOURCE(SE_IDD_SFXDIALOG), RT_DIALOG);
-        if (hrsrc != NULL)
+        CSalUiTemplate dlg(sfxHInstance, SE_IDD_SFXDIALOG, Dlg); // feature 570: the size the extractor gives it
+        if (dlg.Get() != NULL)
         {
-            HGLOBAL hGlobal = LoadResource(sfxHInstance, hrsrc);
-            if (hGlobal != NULL)
-            {
-                // title theme: the procedure is in prevsfx.cpp and themes the preview (ZIPThemeDlgMsg)
-                // code-page text: the title comes from the settings of the archive, set in WM_INITDIALOG
-                INT_PTR ret2 = DialogBoxIndirectParam(HLanguage, (LPCDLGTEMPLATE)hGlobal, Dlg, SfxPreviewDlgProc,
-                                                      (LPARAM)&data);
-                if (ret2 == 0 || ret2 == -1)
-                    TRACE_E("DialogBoxIndirectParam failed");
-            }
-            else
-                TRACE_E("LoadResource failed");
+            // title theme: the procedure is in prevsfx.cpp and themes the preview (ZIPThemeDlgMsg)
+            // code-page text: the title comes from the settings of the archive, set in WM_INITDIALOG
+            INT_PTR ret2 = DialogBoxIndirectParam(HLanguage, dlg.Get(), Dlg, SfxPreviewDlgProc, (LPARAM)&data);
+            if (ret2 == 0 || ret2 == -1)
+                TRACE_E("DialogBoxIndirectParam failed");
         }
         else
             TRACE_E("Dialog template SE_IDD_SFXDIALOG was not found.");

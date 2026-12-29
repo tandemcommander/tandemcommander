@@ -127,6 +127,7 @@ struct CGcFonts
 
 // fonts for a DPI (cached for the process lifetime, any thread)
 const CGcFonts& GcFonts(UINT dpi);
+UINT GcFontsRefresh(); // feature 570: called when the settings of Windows change; another number = the text has another size
 
 // --- icons: IDR_GCI_<name> ids of gcicons.h ---
 // draws the icon 'id' (light id) at 'size' pixels at (x, y) for the current theme; 'disabled'

@@ -3210,6 +3210,7 @@ CFindDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             break;
         }
 
+        SendMessage(HStatusBar, WM_SETFONT, SendMessage(HWindow, WM_GETFONT, 0, 0), FALSE); // feature 570
         SetTwoStatusParts(FALSE, TRUE);
         SalStatusSetTextU8(HStatusBar, 1 | SBT_NOBORDERS, LoadStrU8(IDS_FIND_INIT_HINT));
 

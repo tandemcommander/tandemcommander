@@ -2054,25 +2054,8 @@ BOOL InitializeConstGraphics()
 
     // inicializace LogFont struktury
     NONCLIENTMETRICS ncm;
-    ncm.cbSize = sizeof(ncm);
-    SystemParametersInfo(SPI_GETNONCLIENTMETRICS, ncm.cbSize, &ncm, 0);
+    SalUiGetNonClientMetricsA(&ncm); // feature 570: the text size of Windows up to 150 %
     LogFont = ncm.lfStatusFont;
-    /*
-  LogFont.lfHeight = -10;
-  LogFont.lfWidth = 0;
-  LogFont.lfEscapement = 0;
-  LogFont.lfOrientation = 0;
-  LogFont.lfWeight = FW_NORMAL;
-  LogFont.lfItalic = 0;
-  LogFont.lfUnderline = 0;
-  LogFont.lfStrikeOut = 0;
-  LogFont.lfCharSet = UserCharset;
-  LogFont.lfOutPrecision = OUT_DEFAULT_PRECIS;
-  LogFont.lfClipPrecision = CLIP_DEFAULT_PRECIS;
-  LogFont.lfQuality = DEFAULT_QUALITY;
-  LogFont.lfPitchAndFamily = VARIABLE_PITCH | FF_SWISS;
-  strcpy(LogFont.lfFaceName, "MS Shell Dlg 2");
-  */
 
     // feature 028: the shared property-sheet library draws its caption/tree
     // through this hook so it follows the application theme

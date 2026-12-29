@@ -390,14 +390,7 @@ void UpdateDefaultColors(SALCOLOR* colors, HPALETTE& palette)
 BOOL CreateEnvFont()
 {
     CALL_STACK_MESSAGE1("CreateEnvFont()");
-    NONCLIENTMETRICS ncm;
-    ncm.cbSize = sizeof(ncm);
-    SystemParametersInfo(SPI_GETNONCLIENTMETRICS, ncm.cbSize, &ncm, 0);
-    LOGFONT* lf = &ncm.lfMenuFont;
-
-    if (EnvFont != NULL)
-        DeleteObject(EnvFont);
-    EnvFont = CreateFontIndirect(lf);
+    EnvFont = SalUiMenuFont(0); // feature 570: the text size of Windows, at most 150 %; shared, never deleted
     if (EnvFont == NULL)
     {
         TRACE_E("Failed to create the font.");
@@ -499,8 +492,6 @@ void ReleaseDialogs()
         TRACE_E("UnregisterClass(FILEVIEWWINDOW_CLASSNAME) has failed");
     if (!UnregisterClass(SPLITBARWINDOW_CLASSNAME, DLLInstance))
         TRACE_E("UnregisterClass(SPLITBARWINDOW_CLASSNAME) has failed");
-    if (EnvFont)
-        DeleteObject(EnvFont);
     if (HDitheredBrush)
         DeleteObject(HDitheredBrush);
     if (Palette)

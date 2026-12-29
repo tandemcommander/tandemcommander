@@ -203,6 +203,7 @@ BOOL SalDpiGetNonClientMetrics(NONCLIENTMETRICS* ncm)
             TakeFontSize(&ncm->lfMessageFont, sized.lfMessageFont);
         }
     }
+    SalUiLimitMetrics(ncm, dpi); // feature 570: the text size of Windows up to 150 %
     return TRUE;
 }
 
@@ -217,6 +218,7 @@ BOOL SalDpiGetIconTitleFont(LOGFONT* lf)
     {
         TakeFontSize(lf, sized);
     }
+    lf->lfHeight = SalUiHeight(lf->lfHeight, dpi); // feature 570
     return TRUE;
 }
 

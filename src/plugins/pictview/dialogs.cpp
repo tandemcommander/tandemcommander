@@ -1063,6 +1063,7 @@ CCaptureDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                                       CW_USEDEFAULT, HWindow, (HMENU)NULL, DLLInstance, NULL);
             if (G.hTTWnd)
             {
+                SendMessage(G.hTTWnd, WM_SETFONT, (WPARAM)SalUiStatusFont(SalUiDpi(HWindow)), FALSE); // feature 570
                 TOOLINFOW ti;
                 static TwoWords ids[] = {
                     {IDC_CAPTURE_APPL, IDS_CAPTHINT_APPL},

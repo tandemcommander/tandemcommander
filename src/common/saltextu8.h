@@ -34,6 +34,7 @@
 #include "../plugins/shared/splunicode.h"
 #include "salwintext.h"
 #endif
+#include "saluifont.h" // feature 570: the size of the text of a dialog
 
 // ---------------------------------------------------------------- decoding
 
@@ -357,13 +358,19 @@ inline INT_PTR CALLBACK SalDialogStartProc(HWND dlg, UINT msg, WPARAM wParam, LP
 inline INT_PTR SalDialogBoxParamU8(HINSTANCE module, int resID, HWND parent, DLGPROC proc, LPARAM param)
 {
     CSalDialogStart start = {proc, param, module, resID};
-    return DialogBoxParam(module, MAKEINTRESOURCE(resID), parent, SalDialogStartProc, (LPARAM)&start);
+    CSalUiTemplate dlg(module, resID, parent); // feature 570: the text size of Windows
+    if (dlg.Get() == NULL)
+        return -1;
+    return DialogBoxIndirectParam(module, dlg.Get(), parent, SalDialogStartProc, (LPARAM)&start);
 }
 
 inline HWND SalCreateDialogParamU8(HINSTANCE module, int resID, HWND parent, DLGPROC proc, LPARAM param)
 {
     CSalDialogStart start = {proc, param, module, resID};
-    return CreateDialogParam(module, MAKEINTRESOURCE(resID), parent, SalDialogStartProc, (LPARAM)&start);
+    CSalUiTemplate dlg(module, resID, parent);
+    if (dlg.Get() == NULL)
+        return NULL;
+    return CreateDialogIndirectParam(module, dlg.Get(), parent, SalDialogStartProc, (LPARAM)&start);
 }
 
 // MessageBox of Windows (the program's own is SalMessageBox)

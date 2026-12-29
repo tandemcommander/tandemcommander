@@ -140,31 +140,6 @@ CSplashScreen::CSplashScreen()
     GradientY = 0;
     Width = 0;
     Height = 0;
-
-    // create a font
-    LOGFONT lf;
-    //  GetSystemGUIFont(&lf);
-    //  lf.lfWeight = FW_NORMAL;
-
-    lf.lfHeight = -MulDiv(8, GetSystemDPI(), 72);
-    lf.lfWidth = 0;
-    lf.lfEscapement = 0;
-    lf.lfOrientation = 0;
-    lf.lfWeight = FW_NORMAL;
-    lf.lfItalic = 0;
-    lf.lfUnderline = 0;
-    lf.lfStrikeOut = 0;
-    lf.lfCharSet = DEFAULT_CHARSET;
-    lf.lfOutPrecision = OUT_DEFAULT_PRECIS;
-    lf.lfClipPrecision = CLIP_DEFAULT_PRECIS;
-    lf.lfQuality = DEFAULT_QUALITY;
-    lf.lfPitchAndFamily = VARIABLE_PITCH | FF_SWISS;
-    strcpy(lf.lfFaceName, "MS Shell Dlg 2");
-
-    HNormalFont = HANDLES(CreateFontIndirect(&lf));
-    // create the bold variant
-    lf.lfWeight = FW_BOLD;
-    HBoldFont = HANDLES(CreateFontIndirect(&lf));
 }
 
 CSplashScreen::~CSplashScreen()
@@ -343,6 +318,17 @@ CSplashScreen::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         GetDlgItemRectAndDestroy(HWindow, IDC_SPLASH_STATUS, &StatusR);
 
         GradientY = VersionR.bottom + 5;
+
+        // feature 570: the fonts of the dialog that placed the texts (they were made before the program knew the scaling)
+        LOGFONTW lf;
+        HFONT font = (HFONT)SendMessage(HWindow, WM_GETFONT, 0, 0);
+        if (font == NULL || GetObjectW(font, sizeof(lf), &lf) == 0)
+            lf = SalUiLogFont(SAL_UI_POINTS_NORMAL, SalDpiOfWindow(HWindow));
+        if (HNormalFont == NULL)
+            HNormalFont = HANDLES(CreateFontIndirectW(&lf));
+        lf.lfWeight = FW_BOLD;
+        if (HBoldFont == NULL)
+            HBoldFont = HANDLES(CreateFontIndirectW(&lf));
 
         TRACE_I("!!!!!!!!!!!!! BEG ");
         PrepareBitmap();

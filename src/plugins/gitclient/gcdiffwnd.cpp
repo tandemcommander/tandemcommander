@@ -184,12 +184,17 @@ void GcDiffWindowsThemeChanged()
 {
     if (GcDiffWnds == nullptr)
         return;
+    static UINT fonts = 0; // feature 570: the lines are measured again only for another size of the text
+    bool newFonts = GcFontsRefresh() != fonts;
+    fonts = GcFontsRefresh();
     for (CGcDiffWnd* w : *GcDiffWnds)
         if (w->HWindow != NULL)
         {
             SalamanderGeneral->ThemeApplyToTopLevel(w->HWindow);
             w->Veil.OnThemeChanged();
             w->UpdateHeader();
+            if (newFonts)
+                w->Rebuild();
             w->Layout();
             RedrawWindow(w->HWindow, NULL, NULL, RDW_INVALIDATE | RDW_ALLCHILDREN | RDW_FRAME);
         }

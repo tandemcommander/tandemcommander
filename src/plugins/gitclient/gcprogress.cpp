@@ -790,8 +790,8 @@ CGcProgressWnd* CGcProgressWnd::Create(CGcFrame* frame, std::shared_ptr<CGcOpRun
     t.push_back(0); // menu
     t.push_back(0); // class
     GcPwAppendString(t, L"");
-    t.push_back(9);
-    GcPwAppendString(t, L"Segoe UI");
+    t.push_back((WORD)SalUiDialogPoints(SalUiDpi(frame->HWindow))); // feature 570: the text size of Windows
+    GcPwAppendString(t, SAL_UI_FACE);
     if (t.size() % 2)
         t.push_back(0);
     CGcProgressWnd* w = new CGcProgressWnd;

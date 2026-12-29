@@ -107,8 +107,7 @@ CWelcomeMsgDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         else
             ShowWindow(GetDlgItem(HWindow, IDB_SAVEMSGAS), SW_HIDE);
 
-        if (FixedFont != NULL)
-            SendDlgItemMessage(HWindow, IDE_WELCOMEMSG, WM_SETFONT, (WPARAM)FixedFont, TRUE);
+        SendDlgItemMessage(HWindow, IDE_WELCOMEMSG, WM_SETFONT, (WPARAM)GetFixedFont(), TRUE);
         if (TextSize == -1)
         {
             // feature 010: raw listings/replies may contain UTF-8 names - show as UTF-16 (A fallback)
@@ -478,8 +477,7 @@ CLogsDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         SendMessage(HWindow, WM_SETICON, ICON_BIG, (LPARAM)FTPLogIconBig);
         SendMessage(HWindow, WM_SETICON, ICON_SMALL, (LPARAM)FTPLogIcon);
 
-        if (FixedFont != NULL)
-            SendDlgItemMessage(HWindow, IDE_SERVERLOG, WM_SETFONT, (WPARAM)FixedFont, TRUE);
+        SendDlgItemMessage(HWindow, IDE_SERVERLOG, WM_SETFONT, (WPARAM)GetFixedFont(), TRUE);
 
         CSimpleDlgControlWindow* wnd = new CSimpleDlgControlWindow(HWindow, IDC_LISTOFLOGS);
         if (wnd != NULL && wnd->HWindow == NULL)
@@ -938,6 +936,7 @@ CWaitWindow::CWaitWindow(HWND hParent, BOOL showCloseButton) : CWindow(ooStatic)
     HasTimer = FALSE;
     Visible = FALSE;
     NeedWrap = FALSE;
+    Font = NULL;
 }
 
 CWaitWindow::~CWaitWindow()
@@ -1011,9 +1010,7 @@ HWND CWaitWindow::Create(DWORD showTime)
     HDC dc = HANDLES(GetDC(NULL));
     if (dc != NULL)
     {
-        HFONT old = NULL;
-        if (SystemFont != NULL)
-            old = (HFONT)SelectObject(dc, SystemFont);
+        HFONT old = (HFONT)SelectObject(dc, Font = SalUiFallbackFont(SalUiDpi(hCenterWnd))); // feature 570
         RECT tR;
         tR.left = 0;
         tR.top = 0;
@@ -1216,8 +1213,8 @@ CWaitWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             r.bottom = r.top + TextSize.cy;
 
             HFONT hOldFont = NULL;
-            if (SystemFont != NULL)
-                hOldFont = (HFONT)SelectObject(dc, SystemFont);
+            if (Font != NULL)
+                hOldFont = (HFONT)SelectObject(dc, Font);
             int prevBkMode = SetBkMode(dc, TRANSPARENT);
             SetTextColor(dc, SalamanderGeneral->GetThemeSysColor(COLOR_BTNTEXT));
             // do not clip so we survive a slight text extension that
@@ -1453,18 +1450,19 @@ HWND CListWaitWindow::Create(DWORD showTime)
         MoveWindow(HWindow, 0, 0, getSizesOfListWaitDlg.Width, getSizesOfListWaitDlg.Height, FALSE);
         SalamanderGeneral->MultiMonCenterWindow(HWindow, hCenterWnd, TRUE);
 
-        if (SystemFont != NULL)
+        HFONT font = SalUiFallbackFont(SalUiDpi(HWindow)); // feature 570: that of the dialog the controls come from
+        if (font != NULL)
         {
-            SendDlgItemMessage(HWindow, IDT_ACTION, WM_SETFONT, (WPARAM)SystemFont, TRUE);
-            SendDlgItemMessage(HWindow, IDT_PATHONFTP1, WM_SETFONT, (WPARAM)SystemFont, TRUE);
-            SendDlgItemMessage(HWindow, IDT_PATHONFTP2, WM_SETFONT, (WPARAM)SystemFont, TRUE);
-            SendDlgItemMessage(HWindow, IDT_ESTIMATEDTIME1, WM_SETFONT, (WPARAM)SystemFont, TRUE);
-            SendDlgItemMessage(HWindow, IDT_ESTIMATEDTIME2, WM_SETFONT, (WPARAM)SystemFont, TRUE);
-            SendDlgItemMessage(HWindow, IDT_ELAPSEDTIME1, WM_SETFONT, (WPARAM)SystemFont, TRUE);
-            SendDlgItemMessage(HWindow, IDT_ELAPSEDTIME2, WM_SETFONT, (WPARAM)SystemFont, TRUE);
-            SendDlgItemMessage(HWindow, IDT_OPERSTATUS1, WM_SETFONT, (WPARAM)SystemFont, TRUE);
-            SendDlgItemMessage(HWindow, IDT_OPERSTATUS2, WM_SETFONT, (WPARAM)SystemFont, TRUE);
-            SendDlgItemMessage(HWindow, IDC_OPERPROGRESS, WM_SETFONT, (WPARAM)SystemFont, TRUE);
+            SendDlgItemMessage(HWindow, IDT_ACTION, WM_SETFONT, (WPARAM)font, TRUE);
+            SendDlgItemMessage(HWindow, IDT_PATHONFTP1, WM_SETFONT, (WPARAM)font, TRUE);
+            SendDlgItemMessage(HWindow, IDT_PATHONFTP2, WM_SETFONT, (WPARAM)font, TRUE);
+            SendDlgItemMessage(HWindow, IDT_ESTIMATEDTIME1, WM_SETFONT, (WPARAM)font, TRUE);
+            SendDlgItemMessage(HWindow, IDT_ESTIMATEDTIME2, WM_SETFONT, (WPARAM)font, TRUE);
+            SendDlgItemMessage(HWindow, IDT_ELAPSEDTIME1, WM_SETFONT, (WPARAM)font, TRUE);
+            SendDlgItemMessage(HWindow, IDT_ELAPSEDTIME2, WM_SETFONT, (WPARAM)font, TRUE);
+            SendDlgItemMessage(HWindow, IDT_OPERSTATUS1, WM_SETFONT, (WPARAM)font, TRUE);
+            SendDlgItemMessage(HWindow, IDT_OPERSTATUS2, WM_SETFONT, (WPARAM)font, TRUE);
+            SendDlgItemMessage(HWindow, IDC_OPERPROGRESS, WM_SETFONT, (WPARAM)font, TRUE);
         }
 
         PathOnFTPText = SalamanderGUI->AttachStaticText(HWindow, IDT_PATHONFTP2, STF_PATH_ELLIPSIS);

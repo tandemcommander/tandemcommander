@@ -1058,8 +1058,7 @@ CSrvTypeTestParserDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         CSimpleDlgControlWindow* wnd = new CSimpleDlgControlWindow(HWindow, IDE_PARSER_RAWLIST, FALSE);
         if (wnd != NULL && wnd->HWindow == NULL)
             delete wnd; // failed to attach - it does not deallocate itself
-        if (FixedFont != NULL)
-            SendDlgItemMessage(HWindow, IDE_PARSER_RAWLIST, WM_SETFONT, (WPARAM)FixedFont, TRUE);
+        SendDlgItemMessage(HWindow, IDE_PARSER_RAWLIST, WM_SETFONT, (WPARAM)GetFixedFont(), TRUE);
 
         RECT r1, r2, r3, r4, r5, r6;
         GetWindowRect(HWindow, &r1);

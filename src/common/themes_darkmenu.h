@@ -32,6 +32,7 @@
 #include <unordered_set>
 #include <vector>
 #include "themes_menu.h"
+#include "saluifont.h"
 
 typedef COLORREF (*ThemeDarkMenuColorFn)(int index);
 typedef HBRUSH (*ThemeDarkMenuBrushFn)(int index);
@@ -51,13 +52,6 @@ struct ThemeDarkMenuState
     SRWLOCK Lock = SRWLOCK_INIT;
     std::unordered_set<ThemeDarkMenuItemData*> Live; // paint data attached to an item now
     std::vector<ThemeDarkMenuItemData*> Retired;     // detached while another thread might still draw it
-    struct FontEntry
-    {
-        UINT Dpi;
-        bool Bold;
-        HFONT Font;
-    };
-    std::vector<FontEntry> Fonts; // one menu font per DPI and weight; never deleted while the module runs
 };
 
 inline ThemeDarkMenuState& ThemeDarkMenuGlobal()
@@ -132,52 +126,16 @@ inline int ThemeDarkMenuMetric(int index, UINT dpi)
     return fn != NULL ? fn(index, ThemeDarkMenuDpi(dpi)) : GetSystemMetrics(index);
 }
 
-inline BOOL ThemeDarkMenuNonClientMetrics(NONCLIENTMETRICSW* ncm, UINT dpi)
-{
-    typedef BOOL(WINAPI * FSpiForDpi)(UINT, UINT, PVOID, UINT, UINT);
-    static FSpiForDpi fn = (FSpiForDpi)(void*)GetProcAddress(GetModuleHandleW(L"user32.dll"), "SystemParametersInfoForDpi");
-    if (fn != NULL)
-        return fn(SPI_GETNONCLIENTMETRICS, ncm->cbSize, ncm, 0, ThemeDarkMenuDpi(dpi));
-    return SystemParametersInfoW(SPI_GETNONCLIENTMETRICS, ncm->cbSize, ncm, 0);
-}
-
 inline HFONT ThemeDarkMenuFont(UINT dpi, bool bold)
 {
-    dpi = ThemeDarkMenuDpi(dpi);
-    ThemeDarkMenuState& g = ThemeDarkMenuGlobal();
-    HFONT font = NULL;
-    AcquireSRWLockExclusive(&g.Lock);
-    for (size_t i = 0; i < g.Fonts.size() && font == NULL; i++)
-        if (g.Fonts[i].Dpi == dpi && g.Fonts[i].Bold == bold)
-            font = g.Fonts[i].Font;
-    if (font == NULL && g.Fonts.size() < 16)
-    {
-        NONCLIENTMETRICSW ncm;
-        memset(&ncm, 0, sizeof(ncm));
-        ncm.cbSize = sizeof(ncm);
-        if (ThemeDarkMenuNonClientMetrics(&ncm, dpi))
-        {
-            if (bold)
-                ncm.lfMenuFont.lfWeight = FW_BOLD;
-            font = CreateFontIndirectW(&ncm.lfMenuFont);
-        }
-        if (font != NULL)
-            g.Fonts.push_back({dpi, bold, font});
-    }
-    if (font == NULL && !g.Fonts.empty())
-        font = g.Fonts[0].Font;
-    ReleaseSRWLockExclusive(&g.Lock);
-    return font != NULL ? font : (HFONT)GetStockObject(DEFAULT_GUI_FONT);
+    return SalUiMenuFont((int)ThemeDarkMenuDpi(dpi), bold); // feature 570: at most 150 % of the text size of Windows
 }
 
-// module cleanup (the module's unload / the program's end): the fonts and the retired paint data
+// module cleanup (the module's unload / the program's end): the retired paint data
 inline void ThemeDarkMenuReleaseResources()
 {
     ThemeDarkMenuState& g = ThemeDarkMenuGlobal();
     AcquireSRWLockExclusive(&g.Lock);
-    for (size_t i = 0; i < g.Fonts.size(); i++)
-        DeleteObject(g.Fonts[i].Font);
-    g.Fonts.clear();
     for (size_t i = 0; i < g.Retired.size(); i++)
         delete g.Retired[i];
     g.Retired.clear();

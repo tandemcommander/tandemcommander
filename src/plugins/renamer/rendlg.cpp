@@ -1075,7 +1075,7 @@ void CRenamerDialog::UpdateMenuItems()
 void CRenamerDialog::UpdateManualModeFont()
 {
     CALL_STACK_MESSAGE1("CRenamerDialog::UpdateManualModeFont()");
-    SendMessage(ManualEdit->HWindow, WM_SETFONT, (WPARAM)GetStockObject(DEFAULT_GUI_FONT), !UseCustomFont);
+    SendMessage(ManualEdit->HWindow, WM_SETFONT, SendMessage(HWindow, WM_GETFONT, 0, 0), !UseCustomFont);
     if (UseCustomFont)
     {
         if (ManualModeHFont)

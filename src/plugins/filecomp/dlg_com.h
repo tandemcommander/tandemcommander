@@ -223,4 +223,5 @@ BOOL CheckMouseWheelMsg(HWND window, UINT uMsg, WPARAM wParam, LPARAM lParam);
 void UpdateDefaultColors(SALCOLOR* colors, HPALETTE& palette);
 
 BOOL InitDialogs();
+BOOL CreateEnvFont(); // feature 570: called again when the text size of Windows changes
 void ReleaseDialogs();

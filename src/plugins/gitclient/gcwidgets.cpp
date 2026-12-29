@@ -145,6 +145,7 @@ HWND GcCreateTooltip(HWND owner)
                                CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, owner, NULL, DLLInstance, NULL);
     if (tip != NULL)
     {
+        SendMessageW(tip, WM_SETFONT, (WPARAM)SalUiStatusFont((int)GetDpiForWindow(owner)), FALSE); // feature 570
         SendMessageW(tip, TTM_SETMAXTIPWIDTH, 0, GcDip(480, GetDpiForWindow(owner)));
         if (GcPal().Dark())
             SetWindowTheme(tip, L"DarkMode_Explorer", NULL);

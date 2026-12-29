@@ -2748,7 +2748,7 @@ BOOL LoadLogFont(HKEY hKey, const char* name, LOGFONT* logFont)
         logFont->lfClipPrecision = CLIP_DEFAULT_PRECIS;
         logFont->lfQuality = DEFAULT_QUALITY;
         logFont->lfPitchAndFamily = VARIABLE_PITCH | FF_SWISS;
-        strcpy(logFont->lfFaceName, "MS Shell Dlg 2");
+        strcpy(logFont->lfFaceName, "Segoe UI");
 
         char *s, *st;
         BOOL end;

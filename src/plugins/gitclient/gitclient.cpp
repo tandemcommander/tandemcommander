@@ -571,6 +571,7 @@ void WINAPI CPluginInterface::Event(int event, DWORD param)
     if (event == PLUGINEVENT_COLORSCHANGED || event == PLUGINEVENT_SETTINGCHANGE || event == PLUGINEVENT_CONFIGURATIONCHANGED)
     {
         GcPaletteRebuild();
+        GcFontsRefresh();
         GcBroadcast(WM_GC_THEMECHANGED, 0, 0);
     }
 }

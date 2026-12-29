@@ -104,7 +104,7 @@ CProgressBar::CProgressBar(HWND hDlg, int ctrlID)
     // get the default font from the dialog
     HFont = (HFONT)SendMessage(hDlg, WM_GETFONT, 0, 0);
     if (HFont == NULL)
-        HFont = (HFONT)GetStockObject(DEFAULT_GUI_FONT); // it uses the system font, so obtain it from the system
+        HFont = SalUiFallbackFont(SalDpiOfWindow(hDlg));
 }
 
 CProgressBar::~CProgressBar()
@@ -440,7 +440,7 @@ CProgressBar::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     case WM_SETFONT: // feature 536: the dialog moved to another scaling, its former font is deleted
     {
         LRESULT ret = CWindow::WindowProc(uMsg, wParam, lParam);
-        HFont = wParam != 0 ? (HFONT)wParam : (HFONT)GetStockObject(DEFAULT_GUI_FONT);
+        HFont = wParam != 0 ? (HFONT)wParam : SalUiFallbackFont(SalDpiOfWindow(HWindow));
         InvalidateRect(HWindow, NULL, FALSE);
         return ret;
     }

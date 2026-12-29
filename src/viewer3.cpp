@@ -798,6 +798,7 @@ CViewerWindow::WindowProcBody(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
         if (HToolTip != NULL)
         {
+            SendMessage(HToolTip, WM_SETFONT, (WPARAM)SalUiStatusFont(SalDpiOfWindow(HWindow)), FALSE); // feature 570
             // feature 067: the tool is registered wide (TTM_ADDTOOLW), so the
             // control asks back with TTN_NEEDTEXTW - the offset tooltip text
             // carries the UTF-8 locale thousands separator, which the ANSI

@@ -80,7 +80,6 @@ void ReleaseViewer()
         DestroyAcceleratorTable(ViewerAccels);
         ViewerAccels = NULL;
     }
-    DarkMenuReleaseFont();
     ReleaseWinLib(DLLInstance);
 }
 
@@ -748,10 +747,8 @@ void CViewerWindow::CreateStatusFont()
         return;
     UINT dpi = GetDpiForWindow(HWindow);
     NONCLIENTMETRICSW ncm;
-    ZeroMemory(&ncm, sizeof(ncm));
-    ncm.cbSize = sizeof(ncm);
     HFONT font = NULL;
-    if (dpi != 0 && SystemParametersInfoForDpi(SPI_GETNONCLIENTMETRICS, sizeof(ncm), &ncm, 0, dpi))
+    if (dpi != 0 && SalUiGetNonClientMetricsW(&ncm, (int)dpi)) // feature 570: at most 150 % of the text size
         font = CreateFontIndirectW(&ncm.lfStatusFont);
     if (font == NULL)
         return; // keep what the window has
@@ -944,7 +941,8 @@ void CViewerWindow::DoFind(BOOL prompt, int dir)
     if (prompt)
     {
         CvFindDlgData d = {&FindText, &FindCase, &FindWholeWord};
-        if (DialogBoxParamW(HLanguage, MAKEINTRESOURCEW(IDD_FIND), HWindow, FindDlgProc, (LPARAM)&d) != IDOK)
+        CSalUiTemplate dlg(HLanguage, IDD_FIND, HWindow); // feature 570: the text size of Windows
+        if (DialogBoxIndirectParamW(HLanguage, dlg.Get(), HWindow, FindDlgProc, (LPARAM)&d) != IDOK)
             return;
         dir = 0; // a new term always searches from the top of the view
     }
@@ -964,7 +962,8 @@ void CViewerWindow::DoFind(BOOL prompt, int dir)
 void CViewerWindow::DoGotoLine()
 {
     wchar_t buf[32] = {0};
-    if (DialogBoxParamW(HLanguage, MAKEINTRESOURCEW(IDD_GOTO), HWindow, GotoDlgProc, (LPARAM)buf) != IDOK)
+    CSalUiTemplate dlg(HLanguage, IDD_GOTO, HWindow);
+    if (DialogBoxIndirectParamW(HLanguage, dlg.Get(), HWindow, GotoDlgProc, (LPARAM)buf) != IDOK)
         return;
     int line = _wtoi(buf);
     int col = 1;
@@ -1289,6 +1288,16 @@ LRESULT CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     case WM_SIZE:
         LayoutChildren();
         return 0;
+
+    case WM_SETTINGCHANGE: // feature 570: the text size of Windows changed while the window is open
+        CreateStatusFont();
+        if (DarkMenus)
+        {
+            DarkMenuRemeasure(GetMenu(HWindow));
+            DrawMenuBar(HWindow);
+        }
+        LayoutChildren();
+        break;
 
     case WM_DPICHANGED:
         // feature 424: the window is per-monitor aware - the status bar's font and height and the

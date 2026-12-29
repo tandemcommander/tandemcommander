@@ -19,9 +19,17 @@ HICON FTPLogIconBig = NULL;  // large (32x32) icon of the FTP Logs dialog
 HICON FTPOperIcon = NULL;    // icon (16x16) of the operations dialog
 HICON FTPOperIconBig = NULL; // large (32x32) icon of the operations dialog
 HCURSOR DragCursor = NULL;   // cursor for the drag & drop listbox in the Connect dialog
-HFONT FixedFont = NULL;      // font for the Welcome Message dialog (fixed so the text layout works better)
-HFONT SystemFont = NULL;     // environment font (dialogs, wait window, etc.)
 HICON WarningIcon = NULL;    // small (16x16) "warning" icon for the operations dialog
+
+// feature 570: the size of the text of the dialogs (the text size of Windows)
+HFONT GetFixedFont()
+{
+    int dpi = SalUiDpi(NULL);
+    LOGFONTW lf = SalUiLogFont(SalUiDialogPoints(dpi), dpi);
+    lf.lfPitchAndFamily = FIXED_PITCH | FF_MODERN;
+    lstrcpynW(lf.lfFaceName, L"Consolas", LF_FACESIZE);
+    return SalUiSharedFont(lf);
+}
 
 const char* SAVEBITS_CLASSNAME = "SalamanderFTPClientSaveBits"; // class for CWaitWindow
 
@@ -77,27 +85,6 @@ BOOL InitFS()
                                             16, 16, SalamanderGeneral->GetIconLRFlags()));
 
     DragCursor = LoadCursor(DLLInstance, MAKEINTRESOURCE(IDC_DRAGCURSOR));
-
-    LOGFONT srcLF;
-    SystemFont = (HFONT)HANDLES(GetStockObject(DEFAULT_GUI_FONT));
-    GetObject(SystemFont, sizeof(srcLF), &srcLF);
-
-    LOGFONT lf;
-    lf.lfHeight = srcLF.lfHeight;
-    lf.lfWidth = 0;
-    lf.lfEscapement = 0;
-    lf.lfOrientation = 0;
-    lf.lfWeight = FW_NORMAL;
-    lf.lfItalic = 0;
-    lf.lfUnderline = 0;
-    lf.lfStrikeOut = 0;
-    lf.lfCharSet = SalamanderGeneral->GetUserDefaultCharset();
-    lf.lfOutPrecision = OUT_DEFAULT_PRECIS;
-    lf.lfClipPrecision = CLIP_DEFAULT_PRECIS;
-    lf.lfQuality = DEFAULT_QUALITY;
-    lf.lfPitchAndFamily = FIXED_PITCH | FF_MODERN;
-    strcpy(lf.lfFaceName, "Consolas");
-    FixedFont = HANDLES(CreateFontIndirect(&lf));
 
     if (!CWaitWindow::RegisterUniversalClass(CS_DBLCLKS | CS_SAVEBITS,
                                              0,
@@ -226,9 +213,6 @@ void ReleaseFS()
     if (WarningIcon != NULL)
         HANDLES(DestroyIcon(WarningIcon));
     // DragCursor is "shared", so it will be destroyed only when the plugin DLL is unloaded
-    if (FixedFont != NULL)
-        HANDLES(DeleteObject(FixedFont));
-    // SystemFont does not need to be deleted (stock object)
 
     ReleaseWinLib(DLLInstance);
 

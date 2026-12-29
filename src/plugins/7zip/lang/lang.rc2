@@ -16,7 +16,7 @@
 IDD_ENTERPASSWORD DIALOGEX 6, 15, 257, 87
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
 CAPTION "Enter 7-Zip password"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 9, "Segoe UI", 400, 0, 0x1
 BEGIN
     ICON            "",IDC_LOCK_ICON,16,12,20,20
     LTEXT           "This file is encrypted. Please enter password for decryption.",IDC_STATIC_1,48,12,204,8

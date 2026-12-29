@@ -28,19 +28,10 @@ LPWSTR CopyOrMoveHistory[MAX_HISTORY_ENTRIES];
 HFONT EnvFont = NULL; // environment font (edit, toolbar, header, status)
 int EnvFontHeight;    // font height
 
-//BOOL HaveForMicrosoftSanfSerif; // the system has the Microsoft Sans Serif font installed
-
 BOOL CreateEnvFont()
 {
     CALL_STACK_MESSAGE1("CreateEnvFont()");
-    NONCLIENTMETRICS ncm;
-    ncm.cbSize = sizeof(ncm);
-    SystemParametersInfo(SPI_GETNONCLIENTMETRICS, ncm.cbSize, &ncm, 0);
-    LOGFONT* lf = &ncm.lfMenuFont;
-
-    if (EnvFont != NULL)
-        DeleteObject(EnvFont);
-    EnvFont = CreateFontIndirect(lf);
+    EnvFont = SalUiMenuFont(0); // feature 570: the text size of Windows, at most 150 %; shared, never deleted
     if (EnvFont == NULL)
     {
         TRACE_E("Failed to create the font.");
@@ -57,27 +48,6 @@ BOOL CreateEnvFont()
     ReleaseDC(NULL, dc);
     return TRUE;
 }
-
-int CALLBACK
-EnumFontsProc(CONST LOGFONT* lplf, CONST TEXTMETRIC* lptm, DWORD dwType, LPARAM lpData)
-{
-    CALL_STACK_MESSAGE3("EnumFontsProc(, , 0x%X, 0x%IX)", dwType, lpData);
-    *(LPBOOL)lpData = TRUE;
-    return 0;
-}
-
-/*
-BOOL
-CheckForMicrosoftSanfSerif()
-{
-  CALL_STACK_MESSAGE1("CheckForMicrosoftSanfSerif()");
-  BOOL ret = FALSE;
-  HDC hdc = GetDC(NULL);
-  EnumFonts(hdc, "Microsoft Sans Serif", EnumFontsProc, (LPARAM) &ret);
-  ReleaseDC(NULL, hdc);
-  return ret;
-}
-*/
 
 BOOL InitDialogs()
 {
@@ -103,9 +73,6 @@ BOOL InitDialogs()
     MinBeepWhenDone = TRUE;
     SG->GetConfigParameter(SALCFG_MINBEEPWHENDONE, &MinBeepWhenDone, sizeof(BOOL), NULL);
 
-    //  HaveForMicrosoftSanfSerif = CheckForMicrosoftSanfSerif();
-    //  TRACE_I("HaveForMicrosoftSanfSerif = " << HaveForMicrosoftSanfSerif);
-
     return TRUE;
 }
 
@@ -125,8 +92,6 @@ void ReleaseDialogs()
             delete[] LookInHistory[i];
     }
 
-    if (EnvFont)
-        DeleteObject(EnvFont);
 }
 
 void DialogStackPush(HWND hWindow)
@@ -338,56 +303,22 @@ CDialogEx::Execute()
 {
     CALL_STACK_MESSAGE1("CDialogEx::Execute()");
     Modal = TRUE;
-
-    //  if (HaveForMicrosoftSanfSerif)
-    //  {
-    return DialogBoxParamW(Modul, MAKEINTRESOURCEW(ResID), Parent,
-                           (DLGPROC)CDialog::CDialogProc, (LPARAM)this);
-    //  }
-
-    // if we don't have Microsoft Sans Serif we must replace it in the template
-    // with MS Shell Dlg
-    /*
-  DWORD size;
-  LPDLGTEMPLATE templ = LoadDlgTemplate(ResID, size);
-  if (!templ) return -1;
-
-  int ret = DialogBoxIndirectParamW(
-    Modul, ReplaceDlgTemplateFont(templ, size, L"MS Shell Dlg"),  // dialog box template
-    Parent, (DLGPROC)CDialog::CDialogProc, (LPARAM)this);
-
-  free(templ);
-
-  return ret;
-*/
+    CSalUiTemplate dlg(Modul, ResID, Parent); // feature 570: the text size of Windows
+    if (dlg.Get() == NULL)
+        return -1;
+    return DialogBoxIndirectParamW(Modul, dlg.Get(), Parent,
+                                   (DLGPROC)CDialog::CDialogProc, (LPARAM)this);
 }
 
 HWND CDialogEx::Create()
 {
     CALL_STACK_MESSAGE1("CDialogEx::Create()");
     Modal = FALSE;
-
-    //  if (HaveForMicrosoftSanfSerif)
-    //  {
-    return CreateDialogParamW(Modul, MAKEINTRESOURCEW(ResID), Parent,
-                              (DLGPROC)CDialog::CDialogProc, (LPARAM)this);
-    //  }
-
-    // if we don't have Microsoft Sans Serif we must replace it in the template
-    // with MS Shell Dlg
-    /*
-  DWORD size;
-  LPDLGTEMPLATE templ = LoadDlgTemplate(ResID, size);
-  if (!templ) return NULL;
-
-  HWND ret = CreateDialogIndirectParamW(
-    Modul, ReplaceDlgTemplateFont(templ, size, L"MS Shell Dlg"),  // dialog box template
-    Parent, (DLGPROC)CDialog::CDialogProc, (LPARAM)this);
-
-  free(templ);
-
-  return ret;
-*/
+    CSalUiTemplate dlg(Modul, ResID, Parent);
+    if (dlg.Get() == NULL)
+        return NULL;
+    return CreateDialogIndirectParamW(Modul, dlg.Get(), Parent,
+                                      (DLGPROC)CDialog::CDialogProc, (LPARAM)this);
 }
 
 INT_PTR

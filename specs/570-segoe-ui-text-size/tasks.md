@@ -8,18 +8,18 @@
 
 ## Phase 2: Foundational
 
-- [ ] T002 The rule in `src/common/saluitext.h` with checks in `src/saltests/uifont570_tests.inc` (FR-003, FR-004, FR-005)
-- [ ] T003 Its use in `src/common/saluifont.h`: metrics with the limit, fallback font, `CSalUiTemplate`, Debug seam `TC_PROBE_TEXT_SIZE`
+- [X] T002 The rule in `src/common/saluitext.h` with checks in `src/saltests/uifont570_tests.inc` (FR-003, FR-004, FR-005)
+- [X] T003 Its use in `src/common/saluifont.h`: metrics with the limit, fallback font, `CSalUiTemplate`, Debug seam `TC_PROBE_TEXT_SIZE`
 
 ## Phase 3: US1 - one look (P1)
 
 **Independent test**: every template of the built program created in every language: no control in an old font, no text cut at 9 points
 
-- [ ] T004 [US1] Templates to `FONT 9, "Segoe UI"`: `src/lang/lang.rc`, `src/lang/lang.rc2`, `src/salamand.rc`, `lang.rc` / `lang.rc2` of the shipped plug-ins, `src/plugins/diskmap/DiskMap/Resources/`
-- [ ] T005 [US1] Creation of dialogs from the rule: `src/common/winlib.cpp`, `src/common/saltextu8.h`, `src/plugins/shared/winliblt.cpp`; direct calls in `src/plugins/codeview`, `mdview`, `regedt`, `gitclient`, `diskmap`, `zip`, `pictview`
-- [ ] T006 [US1] Configuration window and its pages: `src/common/sheets.cpp`; property sheets of plug-ins with their frame: `src/plugins/shared/winliblt.cpp`
-- [ ] T007 [US1] Texts drawn by the core: `src/common/sheets.cpp` (heading), `src/logo.cpp`, `src/gui.cpp`, `src/common/themes_darkmenu.h`, `src/salamdr1.cpp`, `src/salamdr2.cpp`
-- [ ] T008 [P] [US1] Texts drawn by plug-ins: `src/plugins/ftp/fs1.cpp`, `renamer/rendlg.cpp`, `pictview/render1.cpp`, `codeview/darkmenu.cpp`, `mdview/darkmenu.cpp`, `gitclient/gcdarkmenu.cpp`, `portables/wtl/atlapp.h`
+- [X] T004 [US1] Templates to `FONT 9, "Segoe UI"`: `src/lang/lang.rc`, `src/lang/lang.rc2`, `src/salamand.rc`, `lang.rc` / `lang.rc2` of the shipped plug-ins, `src/plugins/diskmap/DiskMap/Resources/`
+- [X] T005 [US1] Creation of dialogs from the rule: `src/common/winlib.cpp`, `src/common/saltextu8.h`, `src/plugins/shared/winliblt.cpp`; direct calls in `src/plugins/codeview`, `mdview`, `regedt`, `gitclient`, `diskmap`, `zip`, `pictview`
+- [X] T006 [US1] Configuration window and its pages: `src/common/sheets.cpp`; property sheets of plug-ins with their frame: `src/plugins/shared/winliblt.cpp`
+- [X] T007 [US1] Texts drawn by the core: `src/common/sheets.cpp` (heading), `src/logo.cpp`, `src/gui.cpp`, `src/common/themes_darkmenu.h`, `src/salamdr1.cpp`, `src/salamdr2.cpp`
+- [X] T008 [P] [US1] Texts drawn by plug-ins: `src/plugins/ftp/fs1.cpp`, `renamer/rendlg.cpp`, `pictview/render1.cpp`, `codeview/darkmenu.cpp`, `mdview/darkmenu.cpp`, `gitclient/gcdarkmenu.cpp`, `portables/wtl/atlapp.h`
 - [ ] T009 [US1] `tools/translate/fit.py` with Segoe UI 7 to 13 points, `tools/test_translate_fit.py` also for English; English layouts in the `.rc` files corrected
 - [ ] T010 [US1] Translations laid out again (`translate.relayout`, all modules and languages, `translations/`)
 - [ ] T011 [US1] Pixel sizes in the code that a larger font breaks: `src/msgbox.cpp`, `src/dialogs*.cpp`, `src/finddlg*.cpp`, `src/upddlg.cpp`, plug-in dialogs with their own layout; stored window sizes (FR-011)
@@ -28,8 +28,8 @@
 
 **Independent test**: `TC_PROBE_TEXT_SIZE` 100 / 125 / 150 / 225: fonts read from windows; 150 = 225; the text size changed in Windows Sandbox while the program runs
 
-- [ ] T012 [US2] The limit for menus, panels, bars and tooltips of the core: `src/saldpi.cpp`, `src/common/themes_darkmenu.h`
-- [ ] T013 [P] [US2] The limit in plug-ins that read the fonts of Windows: `codeview`, `mdview`, `gitclient`, `dbviewer`, `diskmap`, `filecomp`, `regedt`, `portables` under `src/plugins/`
+- [X] T012 [US2] The limit for menus, panels, bars and tooltips of the core: `src/saldpi.cpp`, `src/common/themes_darkmenu.h`
+- [X] T013 [P] [US2] The limit in plug-ins that read the fonts of Windows: `codeview`, `mdview`, `gitclient`, `dbviewer`, `diskmap`, `filecomp`, `regedt`, `portables` under `src/plugins/`
 - [ ] T014 [US2] A change while running: main window, caches of fonts in `src/common/themes_darkmenu.h` and plug-ins; an open dialog keeps working (FR-007)
 - [ ] T015 [US2] Large text on a small screen: sizes chosen for every template at 1366 x 768 and at 1920 x 1080 with 150 % (FR-005), checked by `probe/dialogs570.py`
 

@@ -262,8 +262,8 @@ int CGcForm::Show(HWND parent)
     t.push_back(0); // menu
     t.push_back(0); // class
     GcfAppendString(t, Title.c_str());
-    t.push_back(9); // point size
-    GcfAppendString(t, L"Segoe UI");
+    t.push_back((WORD)SalUiDialogPoints(SalUiDpi(parent))); // feature 570: the text size of Windows
+    GcfAppendString(t, SAL_UI_FACE);
     if (t.size() % 2)
         t.push_back(0);
     CGcModalScope modal;

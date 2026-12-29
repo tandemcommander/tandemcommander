@@ -1078,8 +1078,7 @@ void COperDlgListView::Attach(HWND hListView, COperationDlg* operDlg, BOOL consO
                             HWindow, (HMENU)NULL, DLLInstance, NULL);
     // we take the default font from the dialog
     HFONT dlgFont = (HFONT)SendMessage(HWindow, WM_GETFONT, 0, 0);
-    if (dlgFont != NULL || SystemFont != NULL)
-        SendMessage(HToolTip, WM_SETFONT, (WPARAM)(dlgFont != NULL ? dlgFont : SystemFont), TRUE);
+    SendMessage(HToolTip, WM_SETFONT, (WPARAM)(dlgFont != NULL ? dlgFont : SalUiFallbackFont(SalUiDpi(HWindow))), TRUE);
 
     // SetWindowPos(HWND_TOPMOST) is commented out because otherwise message boxes above the operation dialog do not work
     // completely correctly: when Alt+TAB switches to a message box, the operation dialog is not activated automatically

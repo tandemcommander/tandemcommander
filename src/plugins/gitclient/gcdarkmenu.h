@@ -49,5 +49,3 @@ void GcDarkMenuRemeasure(HMENU bar);
 // or MAKELRESULT(0, MNC_IGNORE) when no item matches.
 LRESULT GcDarkMenuHandleMenuChar(HMENU menu, WPARAM wParam);
 
-// Releases the cached menu font (module cleanup; call from ReleaseViewer).
-void GcDarkMenuReleaseFont();

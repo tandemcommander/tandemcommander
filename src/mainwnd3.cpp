@@ -6174,6 +6174,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
                                               NULL);
                 ToolTipWindow.AttachToWindowKeepKind(toolTip);
                 ToolTipWindow.SetToolWindow(HWindow);
+                SendMessage(toolTip, WM_SETFONT, (WPARAM)SalUiStatusFont(SalDpiOfWindow(HWindow)), FALSE); // feature 570
                 // tooltips are WS_POPUP - the per-dialog child sweep never
                 // reaches them (feature 049, defect E4)
                 ThemeApplyToTooltip(toolTip);

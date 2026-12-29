@@ -123,6 +123,7 @@
 #include "salreopen.h"      // feature 559
 #include "salanswer.h"      // feature 559
 #include "saldllpath.h"     // feature 560
+#include "saluifont.h"      // feature 570
 #include "salpackname.h"      // feature 317
 #include "sallistingname.h"   // feature 321
 #include "salhfscatalog.h"    // feature 322
@@ -35054,6 +35055,7 @@ static void TestDarkControls512()
 #include "dosvar561_tests.inc"     // feature 561: archiver commands without short names
 #include "stretch569_tests.inc"    // feature 569: the Configuration window follows its width
 #include "dll560_tests.inc"        // feature 560: a library only from a known folder
+#include "uifont570_tests.inc"     // feature 570: the interface font and the text size of Windows
 
 // feature 535: the tests build their folders below the temporary folder and compare paths with the ones
 // the system resolves. Where TEMP is an 8.3 path (GitHub's runners: C:\Users\RUNNER~1\...) both differ,
@@ -36047,6 +36049,7 @@ int main(int argc, char** argv)
     TestReopen559();
     TestAnswer559();
     TestDll560();
+    TestUiFont570();
     TestStretchRules569();
     TestDosVar561();
     TestZoneRemoveRace558();

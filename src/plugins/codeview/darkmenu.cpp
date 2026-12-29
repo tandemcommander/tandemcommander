@@ -21,58 +21,10 @@ struct DarkMenuItemData
     bool hasSubmenu; // feature 512 (F-01): recorded at DarkMenuApply; read live as a fallback
 };
 
-// One menu font per DPI (feature 424: the viewer windows are per-monitor aware, a window on a
-// monitor of another scaling needs the font of that scaling). Every viewer window has its own
-// thread, hence the lock. A font is never deleted while the module runs (a menu of another
-// thread may be drawing with it); when the table is full the first font serves.
-struct DarkMenuFontEntry
-{
-    UINT dpi;
-    HFONT font;
-};
-static const int DARKMENU_FONT_SLOTS = 8;
-static DarkMenuFontEntry DarkMenuFonts[DARKMENU_FONT_SLOTS];
-static int DarkMenuFontCount = 0;
-static SRWLOCK DarkMenuFontLock = SRWLOCK_INIT;
-
 static UINT DarkMenuDpi(UINT dpi) { return dpi != 0 ? dpi : GetDpiForSystem(); }
 
-static HFONT DarkMenuFont(UINT dpi)
-{
-    dpi = DarkMenuDpi(dpi);
-    HFONT font = NULL;
-    AcquireSRWLockExclusive(&DarkMenuFontLock);
-    for (int i = 0; i < DarkMenuFontCount && font == NULL; i++)
-        if (DarkMenuFonts[i].dpi == dpi)
-            font = DarkMenuFonts[i].font;
-    if (font == NULL && DarkMenuFontCount < DARKMENU_FONT_SLOTS)
-    {
-        NONCLIENTMETRICSW ncm;
-        memset(&ncm, 0, sizeof(ncm));
-        ncm.cbSize = sizeof(ncm);
-        if (SystemParametersInfoForDpi(SPI_GETNONCLIENTMETRICS, sizeof(ncm), &ncm, 0, dpi))
-            font = CreateFontIndirectW(&ncm.lfMenuFont);
-        if (font != NULL)
-        {
-            DarkMenuFonts[DarkMenuFontCount].dpi = dpi;
-            DarkMenuFonts[DarkMenuFontCount].font = font;
-            DarkMenuFontCount++;
-        }
-    }
-    if (font == NULL && DarkMenuFontCount > 0)
-        font = DarkMenuFonts[0].font;
-    ReleaseSRWLockExclusive(&DarkMenuFontLock);
-    return font != NULL ? font : (HFONT)GetStockObject(DEFAULT_GUI_FONT);
-}
-
-void DarkMenuReleaseFont()
-{
-    AcquireSRWLockExclusive(&DarkMenuFontLock);
-    for (int i = 0; i < DarkMenuFontCount; i++)
-        DeleteObject(DarkMenuFonts[i].font);
-    DarkMenuFontCount = 0;
-    ReleaseSRWLockExclusive(&DarkMenuFontLock);
-}
+// one font per DPI and text size (feature 424: the windows are per-monitor aware; feature 570)
+static HFONT DarkMenuFont(UINT dpi) { return SalUiMenuFont((int)DarkMenuDpi(dpi)); }
 
 static void SplitLabelAccel(const std::wstring& text, std::wstring& label, std::wstring& accel)
 {

@@ -128,9 +128,8 @@ extern HICON FTPLogIconBig;   // large (32x32) icon of the FTP Logs dialog
 extern HICON FTPOperIcon;     // (16x16) icon of the operation dialog
 extern HICON FTPOperIconBig;  // large (32x32) icon of the operation dialog
 extern HCURSOR DragCursor;    // cursor for the drag&drop list box in the Connect dialog
-extern HFONT FixedFont;       // font for the Welcome Message dialog (fixed so text layout works better)
-extern HFONT SystemFont;      // system font (dialogs, wait window, etc.)
 extern HICON WarningIcon;     // small (16x16) "warning" icon for the operation dialog
+HFONT GetFixedFont();         // font for the Welcome Message dialog (fixed so text layout works better); never deleted
 
 // generic Salamander interface - valid from startup until the plugin is closed
 extern CSalamanderGeneralAbstract* SalamanderGeneral;

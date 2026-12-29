@@ -643,8 +643,7 @@ public:
             delete this->_sFormatter;
 
         NONCLIENTMETRICS ncm;
-        ncm.cbSize = sizeof ncm;
-        SystemParametersInfo(SPI_GETNONCLIENTMETRICS, sizeof ncm, &ncm, 0);
+        SalUiGetNonClientMetricsA(&ncm); // feature 570: the text size of Windows, at most 150 %
         LOGFONT cpt = ncm.lfStatusFont;
         cpt.lfWeight = FW_BOLD;
         this->_hftitle = CreateFontIndirect(&cpt);

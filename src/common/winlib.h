@@ -408,6 +408,7 @@ public:
         Modul = modul;
         ResID = resID;
         Parent = parent;
+        FontPoints = 0;
     }
 
 #ifdef _UNICODE
@@ -422,6 +423,7 @@ public:
         Modul = modul;
         ResID = resID;
         Parent = parent;
+        FontPoints = 0;
     }
 
     virtual BOOL ValidateData();
@@ -452,6 +454,7 @@ protected:
     HINSTANCE Modul;
     int ResID;
     HWND Parent;
+    int FontPoints; // feature 570: size of the text, 0 = by the text size of Windows (saluifont.h)
 };
 
 // ****************************************************************************

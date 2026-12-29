@@ -23,58 +23,10 @@ struct GcDarkMenuItemData
 static COLORREF GcLightBarBg = RGB(240, 240, 240), GcLightBarHot = RGB(224, 224, 224), GcLightBarText = RGB(0, 0, 0),
                 GcLightBarGray = RGB(109, 109, 109);
 
-// One menu font per DPI (feature 424: the viewer windows are per-monitor aware, a window on a
-// monitor of another scaling needs the font of that scaling). Every viewer window has its own
-// thread, hence the lock. A font is never deleted while the module runs (a menu of another
-// thread may be drawing with it); when the table is full the first font serves.
-struct GcDarkMenuFontEntry
-{
-    UINT dpi;
-    HFONT font;
-};
-static const int DARKMENU_FONT_SLOTS = 8;
-static GcDarkMenuFontEntry GcDarkMenuFonts[DARKMENU_FONT_SLOTS];
-static int GcDarkMenuFontCount = 0;
-static SRWLOCK GcDarkMenuFontLock = SRWLOCK_INIT;
-
 static UINT GcDarkMenuDpi(UINT dpi) { return dpi != 0 ? dpi : GetDpiForSystem(); }
 
-static HFONT GcDarkMenuFont(UINT dpi)
-{
-    dpi = GcDarkMenuDpi(dpi);
-    HFONT font = NULL;
-    AcquireSRWLockExclusive(&GcDarkMenuFontLock);
-    for (int i = 0; i < GcDarkMenuFontCount && font == NULL; i++)
-        if (GcDarkMenuFonts[i].dpi == dpi)
-            font = GcDarkMenuFonts[i].font;
-    if (font == NULL && GcDarkMenuFontCount < DARKMENU_FONT_SLOTS)
-    {
-        NONCLIENTMETRICSW ncm;
-        memset(&ncm, 0, sizeof(ncm));
-        ncm.cbSize = sizeof(ncm);
-        if (SystemParametersInfoForDpi(SPI_GETNONCLIENTMETRICS, sizeof(ncm), &ncm, 0, dpi))
-            font = CreateFontIndirectW(&ncm.lfMenuFont);
-        if (font != NULL)
-        {
-            GcDarkMenuFonts[GcDarkMenuFontCount].dpi = dpi;
-            GcDarkMenuFonts[GcDarkMenuFontCount].font = font;
-            GcDarkMenuFontCount++;
-        }
-    }
-    if (font == NULL && GcDarkMenuFontCount > 0)
-        font = GcDarkMenuFonts[0].font;
-    ReleaseSRWLockExclusive(&GcDarkMenuFontLock);
-    return font != NULL ? font : (HFONT)GetStockObject(DEFAULT_GUI_FONT);
-}
-
-void GcDarkMenuReleaseFont()
-{
-    AcquireSRWLockExclusive(&GcDarkMenuFontLock);
-    for (int i = 0; i < GcDarkMenuFontCount; i++)
-        DeleteObject(GcDarkMenuFonts[i].font);
-    GcDarkMenuFontCount = 0;
-    ReleaseSRWLockExclusive(&GcDarkMenuFontLock);
-}
+// one font per DPI and text size (feature 424: the windows are per-monitor aware; feature 570)
+static HFONT GcDarkMenuFont(UINT dpi) { return SalUiMenuFont((int)GcDarkMenuDpi(dpi)); }
 
 static void SplitLabelAccel(const std::wstring& text, std::wstring& label, std::wstring& accel)
 {

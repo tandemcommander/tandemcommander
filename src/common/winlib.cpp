@@ -643,6 +643,14 @@ INT_PTR
 CDialog::Execute()
 {
     Modal = TRUE;
+#if defined(INSIDE_SALAMANDER) && !defined(_UNICODE)
+    CSalUiTemplate dlg(Modul, ResID, Parent, FontPoints); // feature 570: the text size of Windows
+    if (dlg.Get() != NULL)
+    {
+        return UnicodeWnd ? DialogBoxIndirectParamW(Modul, dlg.Get(), Parent, (DLGPROC)CDialog::CDialogProc, (LPARAM)this)
+                          : DialogBoxIndirectParam(Modul, dlg.Get(), Parent, (DLGPROC)CDialog::CDialogProc, (LPARAM)this);
+    }
+#endif
 #ifndef _UNICODE
     if (UnicodeWnd)
     {
@@ -657,6 +665,14 @@ CDialog::Execute()
 HWND CDialog::Create()
 {
     Modal = FALSE;
+#if defined(INSIDE_SALAMANDER) && !defined(_UNICODE)
+    CSalUiTemplate dlg(Modul, ResID, Parent, FontPoints);
+    if (dlg.Get() != NULL)
+    {
+        return UnicodeWnd ? CreateDialogIndirectParamW(Modul, dlg.Get(), Parent, (DLGPROC)CDialog::CDialogProc, (LPARAM)this)
+                          : CreateDialogIndirectParam(Modul, dlg.Get(), Parent, (DLGPROC)CDialog::CDialogProc, (LPARAM)this);
+    }
+#endif
 #ifndef _UNICODE
     if (UnicodeWnd)
     {

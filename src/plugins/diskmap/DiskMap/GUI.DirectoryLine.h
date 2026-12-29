@@ -821,7 +821,7 @@ public:
         this->CalcColors(this->_isActive);
 
         LOGFONT lf;
-        SystemParametersInfo(SPI_GETICONTITLELOGFONT, sizeof lf, &lf, 0);
+        SalUiGetIconTitleFontA(&lf); // feature 570: the text size of Windows, at most 150 %
         lf.lfItalic = FALSE; //HACK: force italics off so characters do not overflow the width (Overhang/Underhang: GetCharABCWidths() and GetCharABCWidthsFloat())
         this->_hfont = CreateFontIndirect(&lf);
 

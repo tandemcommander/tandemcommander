@@ -474,6 +474,7 @@ protected:
     char* Caption;
     char* Text;
     SIZE TextSize;
+    HFONT Font; // feature 570: of the text, shared (saluifont.h), never deleted
     HWND HParent;
     BOOL ShowCloseButton;
     BOOL WindowClosePressed;

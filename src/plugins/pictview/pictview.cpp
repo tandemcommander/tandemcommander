@@ -2854,6 +2854,7 @@ void CViewerWindow::ToggleStatusBar()
             StatusBar = NULL;
             return;
         }
+        SendMessage(StatusBar->HWindow, WM_SETFONT, (WPARAM)SalUiStatusFont(SalUiDpi(HWindow)), FALSE); // feature 570
         G.StatusbarVisible = TRUE;
         // feature 427 (review 3, S2): the core's control theming for the viewer's children - the
         // status bar gets the core's dark repaint (it stayed light grey in Dark), the renderer's
@@ -3312,6 +3313,11 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             MenuBar->SetFont();
         if (ToolBar != NULL)
             ToolBar->SetFont();
+        if (StatusBar != NULL) // feature 570: the text size of Windows
+        {
+            SendMessage(StatusBar->HWindow, WM_SETFONT, (WPARAM)SalUiStatusFont(SalUiDpi(HWindow)), TRUE);
+            SendMessage(StatusBar->HWindow, WM_SIZE, 0, 0);
+        }
         if (HHistogramWindow != NULL)
             SendMessage(HHistogramWindow, WM_USER_SETTINGCHANGE, wParam, lParam);
         return 0;

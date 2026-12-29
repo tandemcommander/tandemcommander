@@ -601,15 +601,21 @@ INT_PTR
 CDialog::Execute()
 {
     Modal = TRUE;
-    return DialogBoxParam(Modul, MAKEINTRESOURCE(ResID), Parent,
-                          (DLGPROC)CDialog::CDialogProc, (LPARAM)this);
+    CSalUiTemplate dlg(Modul, ResID, Parent); // feature 570: the text size of Windows
+    if (dlg.Get() == NULL)
+        return -1;
+    return DialogBoxIndirectParam(Modul, dlg.Get(), Parent,
+                                  (DLGPROC)CDialog::CDialogProc, (LPARAM)this);
 }
 
 HWND CDialog::Create()
 {
     Modal = FALSE;
-    return CreateDialogParam(Modul, MAKEINTRESOURCE(ResID), Parent,
-                             (DLGPROC)CDialog::CDialogProc, (LPARAM)this);
+    CSalUiTemplate dlg(Modul, ResID, Parent);
+    if (dlg.Get() == NULL)
+        return NULL;
+    return CreateDialogIndirectParam(Modul, dlg.Get(), Parent,
+                                     (DLGPROC)CDialog::CDialogProc, (LPARAM)this);
 }
 
 INT_PTR
@@ -839,13 +845,19 @@ BOOL CPropSheetPage::TransferData(CTransferType type)
 }
 
 HPROPSHEETPAGE
-CPropSheetPage::CreatePropSheetPage()
+CPropSheetPage::CreatePropSheetPage(LPCDLGTEMPLATEW page)
 {
     PROPSHEETPAGE psp;
     psp.dwSize = sizeof(PROPSHEETPAGE);
     psp.dwFlags = Flags;
     psp.hInstance = Modul;
-    psp.pszTemplate = MAKEINTRESOURCE(ResID);
+    if (page != NULL)
+    {
+        psp.dwFlags |= PSP_DLGINDIRECT;
+        psp.pResource = page;
+    }
+    else
+        psp.pszTemplate = MAKEINTRESOURCE(ResID);
     psp.hIcon = Icon;
     psp.pszTitle = Title;
     psp.pfnDlgProc = CPropSheetPage::CPropSheetPageProc;
@@ -1044,6 +1056,18 @@ CPropSheetPage::CPropSheetPageProc(HWND hwndDlg, UINT uMsg, WPARAM wParam,
 // CPropertyDialog
 //
 
+// feature 570: the text of the sheet being made and the callback of its owner
+static thread_local int SheetFontPoints = 0;
+static thread_local PFNPROPSHEETCALLBACK SheetCallback = NULL;
+
+static int CALLBACK SheetFontCallback(HWND hWindow, UINT uMsg, LPARAM lParam)
+{
+    // the frame is a dialog of comctl32 in the old font; its template is in memory here, to be changed by the program
+    if (uMsg == PSCB_PRECREATE && SheetFontPoints != 0)
+        SalUiTemplateSetFont((void*)lParam, 0x10000, SheetFontPoints);
+    return SheetCallback != NULL ? SheetCallback(hWindow, uMsg, lParam) : 0;
+}
+
 INT_PTR
 CPropertyDialog::Execute()
 {
@@ -1068,14 +1092,47 @@ CPropertyDialog::Execute()
             return -1;
         }
         psh.phpage = pages;
+
+        // feature 570: one size of the text for all pages and the frame around them (16 x 52 units), so that the largest
+        // page fits the screen; pages in another font (a plug-in built with this library) stay as they are
+        int cx = 0, cy = 0, ourPages = 0;
         for (int i = 0; i < Count; i++)
         {
-            psh.phpage[i] = At(i)->CreatePropSheetPage();
+            CSalUiTemplateInfo info;
+            size_t size;
+            BOOL ours;
+            SalUiFindTemplate(At(i)->Modul, MAKEINTRESOURCEW(At(i)->ResID), &info, &size, &ours);
+            if (ours)
+            {
+                ourPages++;
+                if (info.Cx > cx)
+                    cx = info.Cx;
+                if (info.Cy > cy)
+                    cy = info.Cy;
+            }
+        }
+        int points = ourPages == Count ? SalUiFitPoints(Parent, cx + 16, cy + 52, WS_POPUP | WS_CAPTION | WS_SYSMENU | DS_MODALFRAME, 0) : 0;
+        CSalUiTemplate* templates = points != 0 ? new CSalUiTemplate[Count] : NULL; // must live as long as the sheet
+
+        for (int i = 0; i < Count; i++)
+        {
+            if (templates != NULL)
+                templates[i].Load(At(i)->Modul, MAKEINTRESOURCEW(At(i)->ResID), Parent, points);
+            psh.phpage[i] = At(i)->CreatePropSheetPage(templates != NULL ? templates[i].Get() : NULL);
             At(i)->ParentDialog = this;
         }
-        psh.pfnCallback = Callback;
+
+        PFNPROPSHEETCALLBACK outerCallback = SheetCallback; // a sheet opened from a page of another one
+        int outerPoints = SheetFontPoints;
+        SheetCallback = (Flags & PSH_USECALLBACK) != 0 ? Callback : NULL;
+        SheetFontPoints = templates != NULL ? points : 0;
+        psh.dwFlags |= PSH_USECALLBACK;
+        psh.pfnCallback = SheetFontCallback;
         INT_PTR ret = PropertySheetW(&psh);
-        delete pages;
+        SheetCallback = outerCallback;
+        SheetFontPoints = outerPoints;
+        delete[] templates;
+        delete[] pages;
         return ret;
     }
     else

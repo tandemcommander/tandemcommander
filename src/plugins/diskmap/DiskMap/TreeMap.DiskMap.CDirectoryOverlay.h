@@ -369,8 +369,7 @@ protected:
         if (dta != NULL)
         {
             NONCLIENTMETRICS ncm;
-            ncm.cbSize = sizeof ncm;
-            SystemParametersInfo(SPI_GETNONCLIENTMETRICS, sizeof ncm, &ncm, 0);
+            SalUiGetNonClientMetricsA(&ncm); // feature 570: the text size of Windows, at most 150 %
 
             HFONT hfnormal = CreateFontIndirect(&ncm.lfStatusFont);
 

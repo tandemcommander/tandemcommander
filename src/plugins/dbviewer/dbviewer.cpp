@@ -253,12 +253,11 @@ const char* LoadStrU8(int resID)
 
 void GetDefaultLogFont(LOGFONT* lf)
 {
-    if (!SystemParametersInfo(SPI_GETICONTITLELOGFONT, sizeof(LOGFONT), lf, 0))
+    if (!SalUiGetIconTitleFontA(lf)) // feature 570: the text size of Windows, at most 150 %
     {
         // if SystemParametersInfo happens to fail, use a fallback solution
         NONCLIENTMETRICS ncm;
-        ncm.cbSize = sizeof(ncm);
-        SystemParametersInfo(SPI_GETNONCLIENTMETRICS, ncm.cbSize, &ncm, 0);
+        SalUiGetNonClientMetricsA(&ncm);
         *lf = ncm.lfMessageFont;
         lf->lfWeight = FW_NORMAL;
     }

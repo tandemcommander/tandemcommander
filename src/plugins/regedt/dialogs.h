@@ -41,6 +41,7 @@ extern HFONT EnvFont;     // environment font (edit, toolbar, header, status)
 extern int EnvFontHeight; // font height
 
 BOOL InitDialogs();
+BOOL CreateEnvFont(); // feature 570: called again when the text size of Windows changes
 void ReleaseDialogs();
 
 void DialogStackPush(HWND hWindow);

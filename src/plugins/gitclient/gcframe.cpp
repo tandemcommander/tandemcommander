@@ -3713,6 +3713,8 @@ LRESULT CGcFrame::WndProc(UINT msg, WPARAM wParam, LPARAM lParam)
             LastFocus = GetFocus();
         return 0;
     case WM_SETTINGCHANGE:
+        GcFontsRefresh();
+        // fallthrough
     case WM_SYSCOLORCHANGE:
     case WM_THEMECHANGED:
         PostMessageW(HWindow, WM_GC_THEMECHANGED, 0, 0);
@@ -3842,7 +3844,7 @@ void CGcFrame::OnThemeChanged()
     UpdateBanner();
     UpdateStatusBar();
     UpdateCommitBar();
-    History.UpdateFilterBar();
+    OnDpiChanged(); // feature 570: the text may have another size
     RedrawWindow(HWindow, NULL, NULL, RDW_INVALIDATE | RDW_ALLCHILDREN | RDW_ERASE | RDW_FRAME);
     GcDiffWindowsThemeChanged();
     Veil.OnThemeChanged(); // 461: its colour and alpha (the diff windows' own: GcDiffWindowsThemeChanged)

@@ -282,14 +282,42 @@ struct CGcUiLife
     }
 } GcUiLife;
 
+static UINT GcFontsGeneration = 0; // under GcFontsCS, as the size the fonts were made for (at 96 DPI)
+static LONG GcFontsSize = 0;
+
+static LONG GcFontsWindowsSize()
+{
+    NONCLIENTMETRICSW ncm;
+    return SalUiGetNonClientMetricsW(&ncm, 96) ? ncm.lfMessageFont.lfHeight : 0;
+}
+
+UINT GcFontsRefresh()
+{
+    LONG size = GcFontsWindowsSize();
+    EnterCriticalSection(&GcFontsCS);
+    if (GcFontsSize != 0 && size != 0 && size != GcFontsSize)
+    {
+        GcFontsGeneration++;
+        GcFontsSize = size;
+    }
+    UINT ret = GcFontsGeneration;
+    LeaveCriticalSection(&GcFontsCS);
+    return ret;
+}
+
 const CGcFonts& GcFonts(UINT dpi)
 {
     if (dpi < 48)
         dpi = 96;
     EnterCriticalSection(&GcFontsCS);
     if (GcFontsByDpi == nullptr)
+    {
         GcFontsByDpi = new std::map<UINT, CGcFonts*>;
-    auto it = GcFontsByDpi->find(dpi);
+        GcFontsSize = GcFontsWindowsSize();
+    }
+    // feature 570: a change of the text size of Windows makes new fonts; the former ones stay, a window may draw with them
+    const UINT key = dpi + GcFontsGeneration * 0x10000;
+    auto it = GcFontsByDpi->find(key);
     if (it != GcFontsByDpi->end())
     {
         const CGcFonts& f = *it->second;
@@ -298,16 +326,8 @@ const CGcFonts& GcFonts(UINT dpi)
     }
     CGcFonts* f = new CGcFonts;
     f->Dpi = dpi;
-    NONCLIENTMETRICSW ncm = {sizeof(ncm)};
-    LOGFONTW lf;
-    if (SystemParametersInfoForDpi(SPI_GETNONCLIENTMETRICS, sizeof(ncm), &ncm, 0, dpi))
-        lf = ncm.lfMessageFont;
-    else
-    {
-        memset(&lf, 0, sizeof(lf));
-        lf.lfHeight = -MulDiv(9, (int)dpi, 72);
-        wcscpy_s(lf.lfFaceName, L"Segoe UI");
-    }
+    NONCLIENTMETRICSW ncm;
+    LOGFONTW lf = SalUiGetNonClientMetricsW(&ncm, (int)dpi) ? ncm.lfMessageFont : SalUiLogFont(SAL_UI_POINTS_NORMAL, (int)dpi);
     lf.lfQuality = CLEARTYPE_QUALITY;
     f->Normal = CreateFontIndirectW(&lf);
     LOGFONTW b = lf;
@@ -323,7 +343,7 @@ const CGcFonts& GcFonts(UINT dpi)
     f->Big = CreateFontIndirectW(&big);
     LOGFONTW m;
     memset(&m, 0, sizeof(m));
-    m.lfHeight = -MulDiv(10, (int)dpi, 72);
+    m.lfHeight = lf.lfHeight < 0 ? MulDiv(lf.lfHeight, 10, 9) : -MulDiv(10, (int)dpi, 72); // follows the text size too
     m.lfCharSet = DEFAULT_CHARSET;
     m.lfQuality = CLEARTYPE_QUALITY;
     m.lfPitchAndFamily = FIXED_PITCH | FF_MODERN;
@@ -342,7 +362,7 @@ const CGcFonts& GcFonts(UINT dpi)
     f->MonoW = tm.tmAveCharWidth;
     SelectObject(dc, old);
     ReleaseDC(NULL, dc);
-    (*GcFontsByDpi)[dpi] = f;
+    (*GcFontsByDpi)[key] = f;
     LeaveCriticalSection(&GcFontsCS);
     return *f;
 }

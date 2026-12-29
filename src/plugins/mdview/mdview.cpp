@@ -274,7 +274,8 @@ static INT_PTR CALLBACK CfgDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lP
 void WINAPI CPluginInterface::Configuration(HWND parent)
 {
     // feature 065: keep the rendering engine ready (FR-008); feature 430: Automatic refresh
-    DialogBoxW(HLanguage, MAKEINTRESOURCEW(IDD_CFG), parent, CfgDlgProc);
+    CSalUiTemplate dlg(HLanguage, IDD_CFG, parent); // feature 570: the text size of Windows
+    DialogBoxIndirectParamW(HLanguage, dlg.Get(), parent, CfgDlgProc, 0);
 }
 
 void WINAPI CPluginInterface::Connect(HWND parent, CSalamanderConnectAbstract* salamander)

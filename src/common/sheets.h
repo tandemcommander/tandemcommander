@@ -239,6 +239,7 @@ class CTreePropDialog : public CPropertyDialog
 {
 protected:
     CTreePropHolderDlg Dialog;
+    int FontPoints; // feature 570: size of the text of the window and its pages, set in Execute
 
 public:
     CTreePropDialog(HWND hParent, HINSTANCE hInstance, TCHAR* caption,
@@ -248,6 +249,7 @@ public:
           Dialog(hParent, windowHeight, windowWidth)
     {
         Dialog.TPD = this;
+        FontPoints = 0;
     }
 
     virtual int Execute(const TCHAR* buttonOK,
