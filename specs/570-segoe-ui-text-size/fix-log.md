@@ -29,7 +29,7 @@ No CRITICAL or HIGH finding; one MEDIUM (story 3 cannot be tried on a real archi
 | Windows creates all dialogs | `probe/dialogs570.py`, `probe/result_dialogs570.txt` | 3,090 dialogs, 36,942 controls, 23,819 texts at 100 / 125 / 150 / 225 %: 0 findings; 225 % = 150 % |
 | Screens | the same, 7 simulated work areas | all fit, one exception: *Deviations* |
 | Running program, both themes, English / Czech / German, 100 / 150 / 225 %, one run at 144 DPI | `probe/run570.ps1` (Debug seam) | all pass, pictures looked at (not committed: they show drives of the machine) |
-| Real setting, changed while running | `probe/sbx570.ps1` + `probe/change570_in.ps1` in Windows Sandbox | *Findings fixed on the way* |
+| Real setting, changed while running | `probe/sbx570.ps1` + `probe/change570_in.ps1` in Windows Sandbox | first run 2 of 6 FAIL (*Findings fixed on the way*), last run 6 of 6: main window at once, an open Configuration lives, the next one is larger, 225 % = 150 %, back at 100 % as before |
 
 A first run of `dialogs570.py` reported 40 to 61 cut texts, all check boxes of FTP dialogs. They are parked outside the client area on purpose
 (the user never sees them); the probe leaves such controls out.
@@ -43,6 +43,17 @@ A first run of `dialogs570.py` reported 40 to 61 cut texts, all check boxes of F
 ## Findings fixed on the way
 
 - The font of the splash window was made before the scaling was known.
-- **A larger text while the program runs hid the drive bar** (severity 5): the rebar has `RBS_AUTOSIZE`; when its bars got higher it kept its height by moving the drive bar behind the last
-  button of the toolbar. `SetEnvFont` takes the style away while it changes the heights.
-- **The Configuration window kept the size of a large text** after the return to 100 % (severity 3): its smallest size was stored as if the user had chosen it. The smallest size is not stored any more.
+- **A larger text while the program runs hid the drive bar** (severity 5): it ended behind the last button of the toolbar. Seen in the sandbox only.
+  - Attempt 1, without `RBS_AUTOSIZE` while the heights change: no effect (a small program with a rebar grows correctly by itself) - taken back.
+  - Cause, by a log of the rebar's messages with call stacks in the sandbox: after the last `WM_SETTINGCHANGE` Windows posts every window with a frame its size from before the change
+    (`SetWindowPos` with `SWP_ASYNCWINDOWPOS`, flags 0x413E, no caller in the process); the rebar went 77 -> 96 -> 77 -> 70 px, two rows instead of three. Not caused by the font: older versions have it too.
+  - Fix: `src/common/salrebar.h`, the rebar leaves out a posted size; main window, PictView, Database Viewer, File Comparator (the last one NOT DRIVEN, the same two lines).
+    Sandbox before: rows 3 -> 2, after: 77 -> 96 -> 77 px. `run570.ps1` posts the old size itself: 96 -> 96, 66 -> 66, 33 -> 33.
+- **The Configuration window kept the size of a large text** after the return to 100 % (severity 3): its smallest size was stored as if the user had chosen it. The smallest size is not stored any more, a size the user chose stays.
+
+## Checks (final tree)
+
+- Full Debug build and full Release build (own folder) succeed; `translator.vcxproj` Release|Win32 rebuilt from scratch.
+- `saltests`: 801,778 checks, 0 failed. `check_encoding.py --strict` and all `check_*.py` of the build: 0 findings.
+- `test_translate_fit.py`, `test_cfg_stretch.py`, `test_check_ui_fonts.py`: OK. `dialogs570.py`: 0 findings at 100 / 125 / 150 / 225 %.
+- `run570.ps1`: all PASS (`probe/result_run570.txt`); `change570_in.ps1` in the sandbox: 6 PASS (`probe/result_change570.txt`).

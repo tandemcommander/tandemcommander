@@ -16,7 +16,7 @@ application and every plugin. Versions up to 0.1.10 raised only the third number
   Segoe UI like the rest of Windows, in all languages, also in the self-extracting archives of ZIP and 7-Zip. The dialogs are a little larger. Fixed-width fonts and fonts you have chosen stay.
 - **The program follows the text size of Windows** (feature 570): *Settings > Accessibility > Text size* changed only menus and panels, dialogs stayed small. It changes the whole program now, up
   to 150 %; a larger setting counts as 150 %, also in menus and panels. A dialog that would not fit the screen gets a smaller text. A change shows at once in the main window and in a dialog when
-  it is opened next. Title bars, the small menus and windows that Windows draws itself follow Windows without this limit. Older third-party plugins keep their own font.
+  it is opened next; the drive bar no longer jumps behind the toolbar then. Title bars, the small menus and windows that Windows draws itself follow Windows without this limit. Older third-party plugins keep their own font.
 - **The Configuration window can be made wider** (feature 569): until now only its height could be changed. Lists, fields and frames take the new width, buttons stay at the right side, and
   the size is remembered. The smallest size is the same as before.
 - **Two icons on the page *Confirmations* had a black background in the Dark theme** (feature 569): they stand on the background of the list now.

@@ -69,7 +69,7 @@ try {
     foreach ($h in @(Tops | Where-Object { [U]::Cls($_) -eq '#32770' })) { Note ('closed at the start: ' + [U]::Size($h)); Cancel $h }
     $rebar = @([U]::Kids((Main)) | Where-Object { [U]::Cls($_) -eq 'ReBarWindow32' })[0]
     if ($Only -eq 'rebar') {
-        foreach ($v in 150, 100) { [U]::Watch($rebar, (Main)); Text-Size $v; Note "to $v %"; foreach ($l in [U]::Watched().Split("`n")) { Note $l.Trim() }; Shots "rebar$v" }
+        foreach ($v in 150, 100) { [U]::Watch($rebar, (Main)); Text-Size $v; Note "to $v %"; foreach ($l in [U]::Watched().Split("`n")) { Note $l.Trim() }; Shots "rebar$v" }; Copy-Item "$t\p\*.log" $out
         throw 'only the rebar was watched'
     }
     $list = @([U]::Kids((Main)) | Where-Object { [U]::Cls($_) -eq 'SalamanderItemsBox' })[0]

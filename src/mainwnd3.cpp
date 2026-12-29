@@ -46,6 +46,7 @@ extern "C"
 #include "find.h"
 #include "viewer.h"
 #include "viewnext.h" // feature 563
+#include "salrebar.h" // feature 570
 
 // critical shutdown: the maximum time we can spend in WM_QUERYENDSESSION (after that,
 // KILL comes from Windows). It is 5s (5s with an open message box, 10s without pumping
@@ -2000,6 +2001,8 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
         DWORD style = (DWORD)GetWindowLongPtr(HTopRebar, GWL_STYLE);
         style |= WS_BORDER;
         SetWindowLongPtr(HTopRebar, GWL_STYLE, style);
+
+        SalRebarOwnSize(HTopRebar); // feature 570
 
         // feature 028 / 418: the classic rebar border / band separators in the theme's colours
         ThemeUpdateRebarStyle(HTopRebar);

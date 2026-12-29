@@ -1,0 +1,15 @@
+PASS  Default:english:100, the program lives: about 525x410, attributes 343x420, config 799x567, copy 462x160, createdir 413x161, find 517x532, main 77/547, menu 216x486, pack 413x251, plugins 692x558
+PASS  Default:english:150, the program lives: about 675x627, attributes 437x623, config 1047x840, copy 590x225, createdir 527x226, find 660x795, main 96/488, menu 315x706, pack 527x364, plugins 885x835
+PASS  Default:english:225, the program lives: about 675x627, attributes 437x623, config 1047x840, copy 590x225, createdir 527x226, find 660x795, main 96/488, menu 315x706, pack 527x364, plugins 885x835
+PASS  Dark:english:100, the program lives: about 525x410, attributes 343x420, config 799x567, copy 462x160, createdir 413x161, find 517x532, main 77/547, menu 216x486, pack 413x251, plugins 692x558
+PASS  Dark:english:150, the program lives: about 675x627, attributes 437x623, config 1047x840, copy 590x225, createdir 527x226, find 660x795, main 96/488, menu 315x706, pack 527x364, plugins 885x835
+PASS  Dark:czech:150, the program lives: about 675x627, attributes 455x623, config 1113x840, copy 662x225, createdir 527x226, find 660x795, main 96/488, menu 401x706, pack 527x364, plugins 903x835
+PASS  Default:german:150:144, the program lives: about 675x627, attributes 455x623, config 1019x840, copy 662x225, createdir 581x226, find 660x795, main 128/403, menu 736x816, pack 527x364, plugins 921x835
+PASS  Default, the size changes while running: 100: rows 3, height 77; 150: rows 3, height 96; 225: rows 3, height 96; 100: rows 3, height 77; 125: rows 3, height 86; 100: rows 3, height 77
+PASS  Dark, the size changes while running: 100: rows 3, height 77; 150: rows 3, height 96; 225: rows 3, height 96; 100: rows 3, height 77; 125: rows 3, height 86; 100: rows 3, height 77
+PASS  a posted old size, TandemCommanderMainWindowVer01 : height 96 -> 96
+PASS  a posted old size, PICTVIEW - WinLib Universal Window2 Picture.bmp: height 66 -> 66
+PASS  a posted old size, DBVIEWER - WinLib Universal Window2 Table.csv: height 33 -> 33
+PASS  Default:english, 225 % is 150 %: different: 
+PASS  Default:english, 150 % is larger than 100 %: not larger: 
+== 14 PASS / 0 FAIL

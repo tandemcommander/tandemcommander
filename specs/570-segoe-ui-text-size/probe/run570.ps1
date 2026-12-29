@@ -84,6 +84,25 @@ try {
         }
         finally { Stop-P $Id }
     }
+    # Windows posts every window the size it had before the change (seen in the sandbox): no rebar may take it
+    if (-not $NoChange) {
+        $env:TC_PROBE_TEXT_SIZE = '150'
+        Add-Type -AssemblyName System.Drawing
+        $b = New-Object Drawing.Bitmap 40, 30; [void][IO.Directory]::CreateDirectory("$Data\Picture.bmp"); [void][IO.Directory]::CreateDirectory("$Data\Table.csv"); $b.Save("$Data\Picture.bmp\Picture.bmp", [Drawing.Imaging.ImageFormat]::Bmp); $b.Dispose()
+        [IO.File]::WriteAllText("$Data\Table.csv\Table.csv", "a,b`r`n1,2`r`n")
+        foreach ($f in '', 'Picture.bmp', 'Table.csv') {
+            $Id = Start-With @{ 'Theme Mode' = 'dword:00000000'; 'Language' = '"english.slg"' } $(if ($f) { "$Data\$f" } else { "$Data\left" })
+            try {
+                $w = Get-Main $Id
+                if ($f) { $known = Get-Tops $Id; Key $Id 0x23; Sync $Id; Post-Cmd $w 742; $w = Wait-NewWin $Id $known 15 }
+                $rebar = @([Drv098f]::Kids($w) | Where-Object { [Drv098f]::Cls($_) -eq 'ReBarWindow32' })[0]
+                if (-not $rebar) { Check "a posted old size, $f" $false "no rebar in '$([Drv098f]::Cls($w))'"; continue }
+                $z = Size-Of $rebar; [void][P550]::SetWindowPos($rebar, [IntPtr]::Zero, 0, 0, $z[0], [int]($z[1] * 0.7), 0x413E); Start-Sleep -Milliseconds 700
+                $n = Size-Of $rebar; Check "a posted old size, $([Drv098f]::Cls($w)) $f" ($z[1] -eq $n[1]) "height $($z[1]) -> $($n[1])"
+            }
+            finally { Stop-P $Id }
+        }
+    }
     function Area([string]$z) { $p = $z -split '[x/]'; return [long]$p[0] * [long]$p[-1] }
     foreach ($t in 'Default:english') {
         $a, $b, $c = $sizes["${t}:100"], $sizes["${t}:150"], $sizes["${t}:225"]

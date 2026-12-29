@@ -1,0 +1,10 @@
+15:18:52 user session ready; preparing the test folder
+15:20:18 new      100 %: bars 77 563, Configuration 799x567, Create Directory 413x161
+15:20:18 new      windows after F3 on the last file: Salamander's Viewer Window, TandemCommanderMainWindowVer01
+15:20:18 new PASS 100 -> 150 % while running, Configuration open: bars 77 563 -> 96 499
+15:20:18 new PASS the open Configuration lives and keeps its size: 799x567
+15:20:18 new PASS opened next: Configuration 799x567 -> 1047x845, Create Directory 413x161 -> 527x231
+15:20:18 new PASS 225 % counts as 150 %: bars 96 499 -> 96 482, Create Directory 527x231 -> 527x243
+15:20:18 new PASS back at 100 %: bars 77 541, Configuration 799x567, Create Directory 413x161
+15:20:18 new PASS the program lives
+15:20:22 FAIL rows: 0

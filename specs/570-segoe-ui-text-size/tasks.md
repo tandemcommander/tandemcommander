@@ -30,7 +30,7 @@
 
 - [X] T012 [US2] The limit for menus, panels, bars and tooltips of the core: `src/saldpi.cpp`, `src/common/themes_darkmenu.h`
 - [X] T013 [P] [US2] The limit in plug-ins that read the fonts of Windows: `codeview`, `mdview`, `gitclient`, `dbviewer`, `diskmap`, `filecomp`, `regedt`, `portables` under `src/plugins/`
-- [ ] T014 [US2] A change while running: main window, caches of fonts in `src/common/themes_darkmenu.h` and plug-ins; an open dialog keeps working (FR-007)
+- [X] T014 [US2] A change while running: main window, caches of fonts in `src/common/themes_darkmenu.h` and plug-ins; an open dialog keeps working (FR-007)
 - [X] T015 [US2] Large text on a small screen: sizes chosen for every template at 1366 x 768 and at 1920 x 1080 with 150 % (FR-005), checked by `probe/dialogs570.py`
 
 ## Phase 5: US3 - self-extracting archives (P2)
@@ -48,10 +48,10 @@
 
 ## Phase 7: Polish
 
-- [ ] T019 `probe/dialogs570.py` (all templates, all languages) and `probe/run570.ps1` (running program, both themes), before and after
-- [ ] T020 `probe/sbx570.ps1`: the real text size of Windows, change while running, in Windows Sandbox
-- [ ] T021 Full Debug build, `saltests`, encoding guard, `translator.vcxproj` from scratch, stop-rules checks
-- [ ] T022 `CHANGELOG.md`, `specs/FEATURE-HISTORY.md`, `CLAUDE.md` (one rule), `README.md` if it states a changed fact, release checklist lines
+- [X] T019 `probe/dialogs570.py` (all templates, all languages) and `probe/run570.ps1` (running program, both themes), before and after
+- [X] T020 `probe/sbx570.ps1`: the real text size of Windows, change while running, in Windows Sandbox
+- [X] T021 Full Debug build, `saltests`, encoding guard, `translator.vcxproj` from scratch, stop-rules checks
+- [X] T022 `CHANGELOG.md`, `specs/FEATURE-HISTORY.md`, `CLAUDE.md` (one rule), `README.md` if it states a changed fact, release checklist lines
 
 ## Dependencies
 

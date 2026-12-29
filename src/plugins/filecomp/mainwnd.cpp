@@ -196,6 +196,8 @@ BOOL CMainWindow::Init()
         return FALSE;
     }
 
+    SalRebarOwnSize(Rebar->HWindow); // feature 570
+
     // we do not want visual styles for the rebar
     if (SalGUI->DisableWindowVisualStyles(Rebar->HWindow))
     {
