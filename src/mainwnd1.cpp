@@ -1590,11 +1590,6 @@ void CMainWindow::SetEnvFont(BOOL dpiOnly)
 
     if (HTopRebar != NULL)
     {
-        // feature 570: with RBS_AUTOSIZE a rebar whose bars got higher moves them into fewer rows to keep its height, and
-        // the drive bar ended behind the last button of the toolbar; without it the rows stay and the rebar grows
-        LONG_PTR rebarStyle = GetWindowLongPtr(HTopRebar, GWL_STYLE);
-        SetWindowLongPtr(HTopRebar, GWL_STYLE, rebarStyle & ~(LONG_PTR)RBS_AUTOSIZE);
-
         REBARBANDINFOW rbbi;
         rbbi.cbSize = sizeof(REBARBANDINFOW);
         rbbi.fMask = RBBIM_CHILDSIZE;
@@ -1631,7 +1626,6 @@ void CMainWindow::SetEnvFont(BOOL dpiOnly)
             rbbi.cyMinChild = HPToolBar->GetNeededHeight();
             SendMessage(HTopRebar, RB_SETBANDINFOW, (WPARAM)Configuration.HotPathsBarIndex, (LPARAM)&rbbi);
         }
-        SetWindowLongPtr(HTopRebar, GWL_STYLE, rebarStyle);
     }
 
     if (LeftPanel != NULL)

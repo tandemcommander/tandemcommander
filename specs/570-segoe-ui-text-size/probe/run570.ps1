@@ -10,7 +10,7 @@
     powershell -File tools\run_on_hidden_desktop.ps1 -Log %TEMP%\tc570\run.txt -CommandLine "powershell -NoProfile -ExecutionPolicy Bypass -File specs\570-segoe-ui-text-size\probe\run570.ps1 -Exe <...>_portable\tandemcommander.exe -OutDir %TEMP%\tc570\run -Data %TEMP%\tc570\data"
 #>
 param([Parameter(Mandatory = $true)][string]$Exe, [Parameter(Mandatory = $true)][string]$OutDir, [Parameter(Mandatory = $true)][string]$Data,
-      [string]$Runs = 'Default:english:100,Default:english:150,Default:english:225,Dark:english:100,Dark:english:150,Dark:czech:150,Default:german:150:144')
+      [string]$Runs = 'Default:english:100,Default:english:150,Default:english:225,Dark:english:100,Dark:english:150,Dark:czech:150,Default:german:150:144', [switch]$NoChange)
 . (Join-Path $PSScriptRoot '..\..\550-dark-calmer-panel\probe\lib550.ps1')
 $Data = [IO.Path]::GetFullPath($Data); $StartDir = "$Data\other"
 if (Test-Path -LiteralPath $Data) { Write-Output 'NOT RUN: -Data must be a new folder'; exit 3 }
@@ -63,6 +63,26 @@ try {
         }
         finally { Stop-P $Id }
         $sizes[$run] = $s
+    }
+    # the size changes while the program runs; the main window gets the messages Windows sends (result_windows_text_size.txt)
+    foreach ($theme in $(if ($NoChange) { @() } else { 'Default', 'Dark' })) {
+        $ini = "$Data\size.ini"; [IO.File]::WriteAllText($ini, "[probe]`r`ntextsize=100`r`n"); $env:TC_PROBE_TEXT_SIZE = $ini
+        $Id = Start-With @{ 'Theme Mode' = ('dword:0000000' + [int]($theme -eq 'Dark')); 'Language' = '"english.slg"' } "$Data\left"
+        try {
+            $main = Get-Main $Id; $seen = @()
+            $rebar = @([Drv098f]::Kids($main) | Where-Object { [Drv098f]::Cls($_) -eq 'ReBarWindow32' })[0]
+            foreach ($percent in 100, 150, 225, 100, 125, 100) {
+                [IO.File]::WriteAllText($ini, "[probe]`r`ntextsize=$percent`r`n")
+                foreach ($m in @(0x15, 0), @(0x1A, 0x2A), @(0x1A, 0), @(0x1A, 0x1023), @(0x1A, 0x2A), @(0x1A, 0x22)) { [void][Drv098f]::Send($main, $m[0], $m[1], 0, 30000) }
+                Sync $Id; Start-Sleep -Milliseconds 900
+                $rows = @([Drv098f]::Kids($rebar) | Where-Object { [Drv098f]::GetParent($_) -eq $rebar -and [Drv098f]::IsWindowVisible($_) } | ForEach-Object { $r = New-Object Drv098f+RECT; [void][Drv098f]::GetWindowRect($_, [ref]$r); $r.Top } | Sort-Object -Unique).Count
+                $seen += "${percent}: rows $rows, height $((Size-Of $rebar)[1])"
+                Shoot $main "change_${theme}_$($seen.Count)_$percent" 'Window'
+            }
+            $h = @($seen | ForEach-Object { $_ -replace '^.*height ', '' })
+            Check "$theme, the size changes while running" (@($seen | Where-Object { $_ -notmatch 'rows 3' }).Count -eq 0 -and $h[1] -eq $h[2] -and $h[0] -eq $h[3] -and $h[0] -eq $h[5] -and [int]$h[4] -gt $h[0] -and [int]$h[1] -gt $h[4]) ($seen -join '; ')
+        }
+        finally { Stop-P $Id }
     }
     function Area([string]$z) { $p = $z -split '[x/]'; return [long]$p[0] * [long]$p[-1] }
     foreach ($t in 'Default:english') {

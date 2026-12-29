@@ -22,6 +22,12 @@ public static class U {
   public static List<IntPtr> Tops(uint pid) { var o = new List<IntPtr>(); EnumWindows((h, l) => { uint p; GetWindowThreadProcessId(h, out p); if (p == pid && IsWindowVisible(h)) o.Add(h); return true; }, IntPtr.Zero); return o; }
   public static List<IntPtr> Kids(IntPtr w) { var o = new List<IntPtr>(); EnumChildWindows(w, (h, l) => { if (IsWindowVisible(h)) o.Add(h); return true; }, IntPtr.Zero); return o; }
   public static string Size(IntPtr h) { RECT r; GetWindowRect(h, out r); return (r.r - r.l) + "x" + (r.b - r.t); }
+  public static int Ask(IntPtr h, uint m, int w) { IntPtr r; SendMessageTimeoutW(h, m, (IntPtr)w, IntPtr.Zero, 2, 10000, out r); return (int)r; }
+  // the rebar while something happens: rows, height of the window, height it needs - one line for every change
+  static System.Threading.Thread w; static volatile bool stop; static StringBuilder log;
+  public static void Watch(IntPtr reb, IntPtr main) { stop = false; log = new StringBuilder(); w = new System.Threading.Thread(() => { string last = ""; var t = System.Diagnostics.Stopwatch.StartNew();
+    while (!stop) { string s = "rows " + Ask(reb, 0x040D, 0) + " window " + Size(reb) + " needs " + Ask(reb, 0x041B, 0) + " main " + Size(main); if (s != last) { log.AppendLine(t.ElapsedMilliseconds + " ms: " + s); last = s; } System.Threading.Thread.Sleep(3); } }); w.Start(); }
+  public static string Watched() { stop = true; w.Join(); return log.ToString(); }
   public static bool Ping(IntPtr h) { IntPtr r; return SendMessageTimeoutW(h, 0, IntPtr.Zero, IntPtr.Zero, 2, 10000, out r) != IntPtr.Zero; }
 }
 '@
@@ -61,6 +67,11 @@ try {
     for ($i = 0; $i -lt 100 -and -not (Main); $i++) { Start-Sleep -Milliseconds 300 }
     Start-Sleep 6
     foreach ($h in @(Tops | Where-Object { [U]::Cls($_) -eq '#32770' })) { Note ('closed at the start: ' + [U]::Size($h)); Cancel $h }
+    $rebar = @([U]::Kids((Main)) | Where-Object { [U]::Cls($_) -eq 'ReBarWindow32' })[0]
+    if ($Only -eq 'rebar') {
+        foreach ($v in 150, 100) { [U]::Watch($rebar, (Main)); Text-Size $v; Note "to $v %"; foreach ($l in [U]::Watched().Split("`n")) { Note $l.Trim() }; Shots "rebar$v" }
+        throw 'only the rebar was watched'
+    }
     $list = @([U]::Kids((Main)) | Where-Object { [U]::Cls($_) -eq 'SalamanderItemsBox' })[0]
     $b100 = Bars; $d = Open 686; $c100 = [U]::Size($d); Cancel $d; $d = Open 730; $m100 = [U]::Size($d); Cancel $d
     Note "100 %: bars $b100, Configuration $c100, Create Directory $m100"; Shots 'at100'

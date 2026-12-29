@@ -76,10 +76,17 @@ inline int SalUiDpi(HWND parent)
 inline LONG SalUiHeight(LONG height, int dpi)
 {
 #ifdef _DEBUG
-    // probe seam (specs/570-segoe-ui-text-size/probe): the text size of Windows in percent
-    WCHAR seam[10];
-    DWORD len = GetEnvironmentVariableW(L"TC_PROBE_TEXT_SIZE", seam, 10);
-    int percent = len > 0 && len < 10 ? _wtoi(seam) : 0;
+    // probe seam (specs/570-segoe-ui-text-size/probe): the text size of Windows in percent, or an .ini file with it
+    // (it can change while the program runs)
+    WCHAR seam[200];
+    DWORD len = GetEnvironmentVariableW(L"TC_PROBE_TEXT_SIZE", seam, 200);
+    int percent = 0;
+    if (len > 0 && len < 200)
+    {
+        percent = _wtoi(seam);
+        if (percent == 0)
+            percent = (int)GetPrivateProfileIntW(L"probe", L"textsize", 0, seam); // plain path: probe seam of a debug build, a file of the probe
+    }
     if (percent >= 100 && percent <= 225)
         height = height < 0 ? -SalUiScale(-height, percent, 100) : SalUiScale(height, percent, 100);
 #endif // _DEBUG
