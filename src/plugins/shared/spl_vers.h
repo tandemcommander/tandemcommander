@@ -35,7 +35,7 @@
 // Since feature 343 the numbers follow Semantic Versioning MAJOR.MINOR.PATCH (the rule:
 // backlog/RELEASE.md, "Version numbering"); the configuration root does not depend on them.
 #define VERSINFO_SALAMANDER_MAJOR 0
-#define VERSINFO_SALAMANDER_MINORA 7
+#define VERSINFO_SALAMANDER_MINORA 8
 #define VERSINFO_SALAMANDER_MINORB 0
 
 #define VERSINFO_SALAMANDER_VERSION VERSINFO_xstr(VERSINFO_SALAMANDER_MAJOR) "." VERSINFO_xstr(VERSINFO_SALAMANDER_MINORA) "." VERSINFO_xstr(VERSINFO_SALAMANDER_MINORB) VERSINFO_BETAVERSION_TXT
@@ -317,10 +317,24 @@
 //       installer - feature 534; zlib, SQLite, a security policy, release
 //       hashes - features 532, 533, 535; a calmer Dark theme - feature 550; no
 //       Help buttons, Change Directory - features 547, 548; see CHANGELOG.md)
+// 202 - Tandem Commander 0.8.0 (no loss of data: Undelete after Retry, the
+//       clean-up of a cancelled unpack, a server that stops answering -
+//       feature 559; the Mark of the Web on unpacked files - features 554,
+//       555, 557, 558; libraries only from known folders, CET and Spectre
+//       protection, the list of third-party parts - feature 560; phones: a
+//       large folder, F3, Enter, thumbnails, the next picture, plugin
+//       interface 114 - features 562, 563; SFTP: encrypt-then-MAC - feature
+//       564; Segoe UI and the text size of Windows - feature 570; no short
+//       DOS names in commands of archivers, Short Name (8.3) - features 561,
+//       567; the 7-Zip engine 26.06 - feature 553; Configuration: wider, no
+//       flash in Dark - features 566, 569; dark titles of small windows -
+//       feature 552; a message where there is no Tree view - feature 565; a
+//       weekly CodeQL analysis - feature 568; a smaller icon in About; see
+//       CHANGELOG.md)
 
 // ! DULEZITE: nova cisla buildu je nutne zapsat do vetve "default", a pak
 //             teprve do vedlejsi vetve (kompletni seznam je jen v "default" vetvi)
-#define VERSINFO_BUILDNUMBER 201
+#define VERSINFO_BUILDNUMBER 202
 
 // VERSINFO_BETAVERSION_TXT:
 //
@@ -495,6 +509,6 @@
 //         specs/562-phone-view-thumbnails/contracts/plugin-api-114.md
 
 #define LAST_VERSION_OF_SALAMANDER 114
-#define REQUIRE_LAST_VERSION_OF_SALAMANDER "This plugin requires a newer version of Tandem Commander (" SAL_VER_PLATFORM "): plugin interface 114, first shipped in a version after 0.7.0."
+#define REQUIRE_LAST_VERSION_OF_SALAMANDER "This plugin requires a newer version of Tandem Commander (" SAL_VER_PLATFORM "): plugin interface 114, first shipped in version 0.8.0."
 
 #endif // __SPL_VERS_H

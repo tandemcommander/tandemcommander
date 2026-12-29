@@ -9,19 +9,18 @@ publishing and the winget submission are the maintainer's steps; an agent
 session only prepares the tree. Steps that need a person and are not
 repeated per release are items in `BACKLOG.md` (*Person steps*).
 
-## Current release: 0.7.0 (build 201) — prepared, not published
+## Current release: 0.8.0 (build 202) — prepared, not published
 
-- The state to release is `main` at the commit "Version 0.7.0: the tree
-  prepared for the release (2026-12-25)" (prepared by `/tandem-release`). It
-  carries features 514–551 (everything since `v0.6.1`; 521 and 543 are
-  internal, without a changelog entry). A feature release, so MINOR.
-- The changelog section was put together on the release day from the drafts in
-  the closing reports of the features (the tree had no `## [Unreleased]`
-  section).
-- The person checks of `manual-checks-owed-before-the-next-release` stay open;
-  the maintainer decided on 2026-12-25 that none of them gates this release.
-- The previous release, 0.6.1 (build 200): tag `v0.6.1`, the GitHub release
-  with its installer and portable ZIP, `microsoft/winget-pkgs#510151` merged.
+- The state to release is `main` at the commit "Version 0.8.0: the tree
+  prepared for the release (2026-12-29)" (prepared by `/tandem-release`). It
+  carries features 552–570 (everything since `v0.7.0`; 568 is internal,
+  without a changelog entry; 556 was carried over into 557). A feature
+  release, so MINOR.
+- The person checks of `manual-checks-owed-before-the-next-release` stay open,
+  among them three of feature 570 (the new font and the text size on a real
+  screen); none is recorded as gating this release.
+- The previous release, 0.7.0 (build 201): tag `v0.7.0`, the GitHub release
+  with its installer and portable ZIP, `microsoft/winget-pkgs#516992` merged.
 - Branches that must not be tagged: `release-0.1.10` (on `origin`) —
   feature 132 without 135, whose *Update Thumbnail* damages the maker notes
   of real camera files; `release-0.1.10-final` (on `origin`) — features
@@ -29,8 +28,10 @@ repeated per release are items in `BACKLOG.md` (*Person steps*).
 - Gating person steps:
   - (none)
 - Verified by the skill: `release.py check` 0 findings,
-  `check_encoding.py --strict` TOTAL 0. The code was built and tested before
-  the run; the maintainer builds the signed program.
+  `check_encoding.py --strict` TOTAL 0. The skill builds and tests nothing:
+  feature 570 was built and tested in its own run, the commit after it (the
+  smaller program icon, `5c892408b`) is built by the GitHub workflow *Build*,
+  which must be green before the tag; the maintainer builds the signed program.
 
 ## Version numbering
 

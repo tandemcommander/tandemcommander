@@ -29,10 +29,10 @@ add *Recent Changes* / *Active Technologies* sections.
 
 ## Product identity
 
-- **Tandem Commander 0.7.0** (internal build 201, release dated 2026-12-25;
-  carries features 514–551; previous: 0.6.1 / build 200 / tag
-  `v0.6.1`). Plugin interface version (`LAST_VERSION_OF_SALAMANDER`) **107**
-  in 0.1.10, **108** in 0.3.0 (245), **109** in 0.4.0 (428), **110** (432), **111** (449), **112** (527) and **113** (528) in 0.7.0, **114** (562) in the source after 0.7.0 — independent,
+- **Tandem Commander 0.8.0** (internal build 202, release dated 2026-12-29;
+  carries features 552–570; previous: 0.7.0 / build 201 / tag
+  `v0.7.0`). Plugin interface version (`LAST_VERSION_OF_SALAMANDER`) **107**
+  in 0.1.10, **108** in 0.3.0 (245), **109** in 0.4.0 (428), **110** (432), **111** (449), **112** (527) and **113** (528) in 0.7.0, **114** (562) in 0.8.0 — independent,
   changes only with the plugin API.
 - **A release** sets the nine *Release records* of `backlog/RELEASE.md`
   (version and build in `spl_vers.h`, `MyAppVersion`, the changelog section,
@@ -295,11 +295,11 @@ Each is one line of a longer story; the number is the feature whose entry in
 - Every script in `bin/` answers `--help` (what it is for, how to run it, exit 0);
   `tools/test_bin_help.py` checks it (247, amended 2026-10-24).
 
-## Status (2026-12-25)
+## Status (2026-12-29)
 
-Features up to 551 are done. The tree is **prepared for the 0.7.0
-release** (build 201, commit "Version 0.7.0: the tree prepared for the
-release (2026-12-25)" on `main`, not tagged): no person step gates it; then
-the maintainer's steps in `backlog/RELEASE.md` (*Releasing*). 0.6.1 (build
-200, tag `v0.6.1`) is published, also in winget; nothing waits for an
+Features up to 570 are done. The tree is **prepared for the 0.8.0
+release** (build 202, commit "Version 0.8.0: the tree prepared for the
+release (2026-12-29)" on `main`, not tagged): no person step gates it; then
+the maintainer's steps in `backlog/RELEASE.md` (*Releasing*). 0.7.0 (build
+201, tag `v0.7.0`) is published, also in winget; nothing waits for an
 earlier release. Next work: `backlog/BACKLOG.md`.

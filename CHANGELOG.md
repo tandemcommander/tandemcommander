@@ -10,7 +10,18 @@ numbering*): a release with new features raises MINOR, a fixes-only release
 raises PATCH. Each release also carries an internal build number shared by the
 application and every plugin. Versions up to 0.1.10 raised only the third number.
 
-## [Unreleased]
+## [0.8.0] — 2026-12-29
+
+**Build 202.** Feature release. Undelete no longer damages a file after Retry,
+and files unpacked from a downloaded archive keep the mark that makes Windows
+and Office treat them with care. A server that stops answering no longer
+blocks the program for minutes; you can cancel, except where a plug-in such as
+ZIP or 7z unpacks. Files on a phone open and show previews, and a large folder
+there no longer freezes the program. SFTP connects to servers that allow only
+encrypt-then-MAC algorithms. The whole program uses the font Segoe UI and
+follows the text size of Windows up to 150 %. A foreign library lying beside
+the program is no longer loaded with it. Commands of external archivers that
+use short DOS names are converted to long ones; check yours once.
 
 - **A smaller program icon in *About Tandem Commander* and on the splash screen**: it took a third of the window. It is about a third of its former size in *About* now and
   half of it on the splash screen, and both windows are lower by the empty space it needed.
