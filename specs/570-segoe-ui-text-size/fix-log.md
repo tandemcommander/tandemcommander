@@ -98,6 +98,11 @@ the last font - 64 now. The rest was unreachable (`PSH_MODELESS` is used nowhere
   they give it back; the other bars are windows of an own class.
 - N2: `live570.ps1` got the modes `dpi` and `gdi`; before the fix 23, 23, 23, 23, 23 px and a growing count.
 
+**Review 4** (independent agent, refute-first): no MUST, 1 SHOULD (severity 3), 5 NOTE (severity 1-2). The fixes of review 3 hold; `dialogs570.py`, `git570.ps1` and the tests repeated with the same
+results; no GDI object left by File Comparator, PictView, Database Viewer and Find; a real 225 % in the sandbox has the size of 150 %. By the maintainer's rule for a round with findings of severity
+1-3 only, nothing more is changed: they are the Inbox item `tooltips-of-open-windows-do-not-follow-the-text-size` (tooltips keep the font they were made with; rounding after several scalings;
+translated texts of the self-extractors not measured). Pixel for pixel of SC-003 is meant without the title bar, which Windows draws.
+
 ## Checks (final tree)
 
 - Full Debug build and full Release build (own folder) succeed; `translator.vcxproj` Release|Win32 rebuilt from scratch.

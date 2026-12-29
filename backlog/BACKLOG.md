@@ -13,13 +13,12 @@ procedure: `RELEASE.md`.
 
 Last triaged: 2026-12-29
 
-Go to: [In progress](#in-progress) (1) · [Next](#next) (179) · [Decisions for the maintainer](#decisions-for-the-maintainer) (26) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (98) · [Parked](#parked) (50) · [Rejected](#rejected) (55) · [Legend](#legend)
+Go to: [In progress](#in-progress) (0) · [Next](#next) (179) · [Decisions for the maintainer](#decisions-for-the-maintainer) (26) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (99) · [Parked](#parked) (50) · [Rejected](#rejected) (55) · [Legend](#legend)
 
 ## In progress
 
 | # | Item | Type | Sev | Area | Feature |
 |---|---|---|---|---|---|
-| 1 | [One modern font, Segoe UI, everywhere, following the Windows text size](items/segoe-ui-everywhere-and-the-windows-text-size/desc.md) | improvement | 4 | panels-ui | 570 |
 
 ## Next
 
@@ -446,6 +445,7 @@ Go to: [In progress](#in-progress) (1) · [Next](#next) (179) · [Decisions for 
 | [Copy to a phone: messages and names in three rare ends](items/phone-upload-messages-and-names-in-rare-ends/desc.md) | bug | 2 | other-plugins | review:562 | 2026-12-28 |
 | [The full build stops in the menu check when the build folder has a long path](items/the-full-build-stops-in-the-menu-check-when-the-build-folder/desc.md) | bug | 2 | build-release | measure:561 | 2026-12-28 |
 | [The note about the Tree view can stay on the wrong side of a change of tabs in a place without items](items/the-tree-view-note-after-a-change-of-tabs-in-an-empty-place/desc.md) | bug | 2 | panels-ui | review:565 | 2026-12-28 |
+| [Tooltips of open windows do not follow a change of the text size](items/tooltips-of-open-windows-do-not-follow-the-text-size/desc.md) | bug | 3 | panels-ui | review:570 | 2026-12-29 |
 
 ## Parked
 

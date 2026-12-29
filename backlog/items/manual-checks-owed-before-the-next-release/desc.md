@@ -348,6 +348,9 @@ still shows a few "too long path name" boxes (Inbox `registry-editor-shows-up-to
 - [x] The same phone after feature 562, which moved every request into a thread of its own (feature 562): copy a folder of photos from the phone and back, replace an existing file on the phone, press *Cancel* in the middle of a large file each way - no part of a file stays under the right name, the replaced file still has its old content and name, and what the program could not find out is told by a message.
 - [x] The same phone (feature 563): open a folder with many photos and click the cross of the small window **once**, with the mouse - it goes away, does not come back and the old folder stays; do it ten times. Press *F3* on a photo: Space and Backspace go to the next and the previous photo, Home / End commands to the first and the last; hold Space through several photos - the main window must not flash or come forward. During the copy of a large video press the cross, then try *Esc* - the viewer keeps its picture both times
 - [ ] A phone, FTP or SFTP and the Tree view (feature 565): in the panel of a phone press *Alt+1* - a message says that the Tree view is not supported there and the panel stays in the Detailed view; click into the command line and press *Alt+1* there - the same message, no beep, and typing goes on in the command line afterwards. Go to a folder on the disk, press *Alt+1* (a tree), then go to the phone - the information line below the panel says that the Detailed view is shown, until the focus moves to another item
+- [ ] The new font on your own screen (feature 570): look through the main window, Configuration, Copy, Find, Plugins Manager, a message and the Git window at *Settings > Accessibility > Text size* 100 % and 150 %, in Default and Dark - everything is in Segoe UI, no text is cut, every dialog fits the screen, and menus and panels at 200 % are no larger than at 150 %.
+- [ ] Changing the text size while the program runs (feature 570): with File Comparator, PictView, Database Viewer and the Git window open change the text size to 150 % and back - the main window and the open windows take the new size, the menu bar, drive bar and headers are whole, the bars stay in their rows; a dialog opened next has the new size.
+- [ ] Two monitors of different scaling with a text size of 150 % (feature 570): drag the main window, Find and Configuration from one to the other and back - texts and status bars are whole on both.
 
 ## Log
 
@@ -489,3 +492,4 @@ still shows a few "too long path name" boxes (Inbox `registry-editor-shows-up-to
 - 2026-12-29 — step 255 done
 - 2026-12-29 — step 256 done
 - 2026-12-29 — step 257 done
+- 2026-12-29 — feature 570: 3 checks of the new font and the text size appended (own screen, change while running, two monitors)
