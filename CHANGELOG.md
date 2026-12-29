@@ -12,6 +12,8 @@ application and every plugin. Versions up to 0.1.10 raised only the third number
 
 ## [Unreleased]
 
+- **The Configuration window flashed in the Dark theme** (feature 566): when a page was shown for the first time, the whole window was painted again. Only the page changes now. The same
+  is true for the settings of plugins with several pages, such as *FTP* or *File Comparator*.
 - **Alt+1 said nothing where the Tree view is not supported** (feature 565): in an archive, on FTP, a phone or in another plugin's panel the panel stayed in the *Detailed* view without a word.
   When you choose *Tree* there (the key, the *Left* / *Right* menu, the *Views* button), a message says that it is available for folders on a disk. When a panel that shows a tree goes to such
   a place, the information line says that the *Detailed* view is shown, until you move to another item. The tree comes back on a disk, as before.

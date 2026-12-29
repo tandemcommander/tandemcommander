@@ -2600,6 +2600,15 @@ static LRESULT CALLBACK ThemePropSheetFrameSubclassProc(HWND hWnd, UINT uMsg, WP
         break;
     }
 
+    case WM_THEMECHANGED:
+    {
+        // feature 566: a visual-style refresh resets what SetWindowTheme gave the frame's own controls (tree,
+        // buttons), and the pages created later do not theme a dark frame again
+        LRESULT ret = DefSubclassProc(hWnd, uMsg, wParam, lParam);
+        ThemeApplyToDialog(hWnd);
+        return ret;
+    }
+
     case WM_NCDESTROY:
     {
         RemoveWindowSubclass(hWnd, ThemePropSheetFrameSubclassProc, 1);
@@ -2781,7 +2790,15 @@ void ThemeSubclassPropSheetFrame(HWND hFrame)
         return;
     SetPropA(hFrame, THEME_DIALOG_PROP, (HANDLE)1); // feature 552: follows a switch
     if (!IsDarkThemeActive() && GetPropA(hFrame, THEME_DARKENED_PROP) == NULL)
-        return;                                                       // strict Default-theme passthrough
+        return; // strict Default-theme passthrough
+    // feature 566: every page calls this when it is created, which is when the user shows it for the first time. A
+    // frame that is dark already stays as it is: theming it again repainted the whole window, the tree, the
+    // buttons and all older pages with it - a flash at the first visit of each page. The mark is taken
+    // away when the frame gets its light look back, so a switch of the theme passes here.
+    DWORD_PTR refData;
+    if (IsDarkThemeActive() && GetPropA(hFrame, THEME_DARKENED_PROP) != NULL &&
+        GetWindowSubclass(hFrame, ThemePropSheetFrameSubclassProc, 1, &refData))
+        return;
     SetWindowSubclass(hFrame, ThemePropSheetFrameSubclassProc, 1, 0); // idempotent
     // feature 511: the tab strip - a direct child of the class SysTabControl32 (looked up, never
     // asked by PSM_GETTABCONTROL: the core's tree sheets are no comctl sheets and have none)

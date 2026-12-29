@@ -47,7 +47,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | Crash reporting, antivirus findings | 077, 079 |
 | Cloud status icons | 058, 059 |
 | Panel Tree view (Alt+1: tree rows, root, empty-folder look, refresh pause, twins) | 454, 565 |
-| User-facing features (Command Shell, panel tabs, new version check, quick search filter, settings import, network drive names, UNC share lists) | 071, 078, 123, 244, 245, 246, 284, 285, 312, 313, 346, 372, 373, 374, 375, 376, 404, 405, 407, 413, 416, 417, 418, 420, 421, 422, 423, 425, 431, 442, 444, 448, 454, 512, 534, 544, 547, 548, 562 (phone panel: listing, F3, Enter, thumbnails), 563 |
+| User-facing features (Command Shell, panel tabs, new version check, quick search filter, settings import, network drive names, UNC share lists) | 071, 078, 123, 244, 245, 246, 284, 285, 312, 313, 346, 372, 373, 374, 375, 376, 404, 405, 407, 413, 416, 417, 418, 420, 421, 422, 423, 425, 431, 442, 444, 448, 454, 512, 534, 544, 547, 548, 562 (phone panel: listing, F3, Enter, thumbnails), 563, 566 (Dark: flash of Configuration) |
 
 ## Feature notes
 
@@ -10455,3 +10455,8 @@ a few early ones are out of sequence).
   `HKEY_CURRENT_USER` in the Registry plug-in started hundreds of them - opening a root by an empty name (`RegOpenKeyEx(root, "")`) renews the handle the whole process has for it and signals every
   `RegNotifyChangeKeyValue` that waits on it; a root is read by its predefined handle now. Not tried: a real phone (release checklist). From backlog item
   `alt-1-says-nothing-where-the-tree-view-is-not-supported`. Probe `notree565_probe.ps1` 29 PASS / 24 FAIL -> 53 PASS / 0 FAIL; two rounds of independent review, no MUST in either.
+- 566-configuration-first-page-flash: **in Dark the whole Configuration window flashed when a page was shown for the first time** (found by the maintainer) - every page calls `ThemeSubclassPropSheetFrame` when it is
+  created, which is at its first visit, and that themed and invalidated the frame, the tree, the buttons and all older pages again; the frame has no `WS_CLIPCHILDREN`, so its background went over all of them. A frame that
+  is dark already is left alone now; the mark `THEME_DARKENED_PROP` goes away with the light look, so a switch of the theme still passes. The frame themes itself again at `WM_THEMECHANGED`, which the next new page did by
+  chance before. The sheets of plug-ins (comctl32 frame, winliblt) take the same way and flashed too. Measured by `GetUpdateRect` from the probe right after `TVM_SELECTITEM`, before the program paints. No backlog item. Probe
+  `flash566_probe.ps1` 11 PASS / 3 FAIL -> 14 PASS / 0 FAIL; one independent review, no MUST.
