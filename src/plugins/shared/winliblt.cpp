@@ -853,6 +853,7 @@ CPropSheetPage::CreatePropSheetPage(LPCDLGTEMPLATEW page)
     psp.hInstance = Modul;
     if (page != NULL)
     {
+        // ui font: the caller made it by CSalUiTemplate (CPropertyDialog::Execute)
         psp.dwFlags |= PSP_DLGINDIRECT;
         psp.pResource = page;
     }

@@ -2457,8 +2457,8 @@ CRenamerDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
     case WM_USER_SETTINGCHANGE:
     {
-        if (MenuBar != NULL)
-            MenuBar->SetFont();
+        // feature 570: the menu bar keeps its font as the whole dialog does (a dialog takes a new text size when it is
+        // opened next); with the new font alone it was cut in its old height
         return 0;
     }
 

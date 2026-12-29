@@ -1359,6 +1359,7 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                           NULL,
                           DLLInstance,
                           &Renderer);
+        SalChildOwnSize(Renderer.HWindow); // feature 570: sized by this window only
 
         FindDialog.SetParent(HWindow);
 
@@ -1595,10 +1596,18 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
     case WM_USER_SETTINGCHANGE:
     {
+        // feature 570: the text size of Windows - the bars get the size of the new font too
         if (MenuBar != NULL)
+        {
             MenuBar->SetFont();
+            SalRebarBandNeeds(HRebar, BANDID_MENU, MenuBar->GetNeededWidth(), MenuBar->GetNeededHeight());
+        }
         if (ToolBar != NULL)
+        {
             ToolBar->SetFont();
+            SalRebarBandNeeds(HRebar, BANDID_TOOLBAR, ToolBar->GetNeededWidth(), ToolBar->GetNeededHeight());
+        }
+        LayoutWindows();
         return 0;
     }
 

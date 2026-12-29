@@ -136,6 +136,7 @@ protected:
 public:
     CRebar() { ; }
     BOOL InsertBand(UINT uIndex, LPREBARBANDINFO lprbbi);
+    static int TextWidth(const char* text); // width of the header of a band with the label 'text' (with a '&'), in EnvFont
     BOOL GetBandParams(UINT id, CBandParams* params);
     BOOL SetBandParams(UINT id, CBandParams* params);
 

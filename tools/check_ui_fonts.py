@@ -11,7 +11,8 @@ Refused in the core, in the shipped plug-ins and in the two self-extractors:
   dialog         DialogBoxParam, CreateDialogParam, ... from a resource: the text of the template stays at 100 %
                                                                   -> CDialog, SalDialogBoxParamU8, CSalUiTemplate
   template in    DialogBoxIndirectParam, CreateDialogIndirectParam, ... with anything but the template of a
-  memory         CSalUiTemplate (dlg.Get()) or of the self-extractors (SelfExtrTemplate): nobody chose its text size
+  memory         CSalUiTemplate of this file (dlg.Get()) or of the self-extractors (SelfExtrTemplate): nobody chose its
+                 text size; the same for a page of a property sheet from memory (PSP_DLGINDIRECT, always to be marked)
   template       a DIALOG of an .rc / .rc2 / .dlg file without the line  FONT 9, "Segoe UI", 400, 0, 0x1  (other
                  points: 8 and 10 would not follow the rule of src/common/saluitext.h)
 
@@ -44,8 +45,10 @@ LITERAL = re.compile(r'(?:\bL|\bu8)?"(?:[^"\\\n]|\\.)*"')
 STOCK = re.compile(r"\b(?:DEFAULT_GUI_FONT|SYSTEM_FONT|ANSI_VAR_FONT|DEVICE_DEFAULT_FONT)\b")
 WINDOWS = re.compile(r"\bSPI_GET(?:NONCLIENTMETRICS|ICONTITLELOGFONT|ICONMETRICS)\b|\bGetThemeSysFont\s*\(")
 DIALOG = re.compile(r"\b(?:DialogBox|CreateDialog)(?:Param)?(?:[AW]|U8)?\s*\(")
-#: The template must come from the rule: its argument says so.
-INDIRECT = re.compile(r"\b(?:DialogBox|CreateDialog)Indirect(?:Param)?[AW]?\s*\((?![^;]*?(?:\.Get\s*\(\s*\)|\b(?:SelfExtrTemplate|SalUiStubTemplate)\s*\())")
+#: The template must come from the rule: its argument says so (a CSalUiTemplate of the same file, or that of a stub).
+INDIRECT = re.compile(r"\b(?:DialogBox|CreateDialog)Indirect(?:Param)?[AW]?\s*\((?![^;]*?\b(?:SelfExtrTemplate|SalUiStubTemplate)\s*\()|\bPSP_DLGINDIRECT\b")
+GET = re.compile(r"[^;]*?\b(\w+)\s*\.\s*Get\s*\(\s*\)")
+OURS = re.compile(r"\bCSalUiTemplate\s+(\w+)")
 DEFINE = re.compile(r"^\s*#\s*(?:define|undef|ifn?def|if|elif)\b")
 MARK = re.compile(r"//.*?\bui font:\s*(.*)")
 TEMPLATE = re.compile(r"^[ \t]*(\w+)[ \t]+DIALOG(EX)?\b", re.M)
@@ -56,6 +59,7 @@ GOOD = ("9", "Segoe UI", "400", "0", "0x1")
 def code_places(text, rel):
     """[(line from 0, what)] of the places in C++ code"""
     code, out = strip(text), []
+    ours = set(OURS.findall(code))
     for m in LITERAL.finditer(text):
         if FACE.match(m[0]) and not in_comment(text, m.start()):
             out.append((text.count("\n", 0, m.start()), "an old interface face: %s" % m[0]))
@@ -67,6 +71,10 @@ def code_places(text, rel):
             continue
         for m in what.finditer(code):
             line = code.count("\n", 0, m.start())
+            if what is INDIRECT and m[0].endswith("("):
+                get = GET.match(code, m.end())
+                if get and get[1] in ours:
+                    continue
             if not DEFINE.match(code.split("\n")[line]):
                 out.append((line, "%s: %s" % (rule, m[0].rstrip("( "))))
     return sorted(out)

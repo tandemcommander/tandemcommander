@@ -18,7 +18,7 @@ No CRITICAL or HIGH finding; one MEDIUM (story 3 cannot be tried on a real archi
   property sheets and `sheets.cpp` create their dialogs through it; the core reads the fonts of Windows limited to 150 %.
 - Templates of the core and of the shipped plug-ins: `FONT 9, "Segoe UI", 400, 0, 0x1`. Texts drawn by plug-ins take their font from the same header.
 - 146 coordinates in 66 English dialogs of 13 `.rc` files, all translations laid out again (22 modules, 11 languages); two texts shortened (Czech, French).
-- `tools/check_ui_fonts.py` (step of `build.cmd`, tests in `tools/test_check_ui_fonts.py`): `main` 370 findings, this branch 0, 8 marked places.
+- `tools/check_ui_fonts.py` (step of `build.cmd`, tests in `tools/test_check_ui_fonts.py`): `main` 370 findings, this branch 0, 9 marked places.
 
 ## Measurements
 
@@ -31,6 +31,8 @@ No CRITICAL or HIGH finding; one MEDIUM (story 3 cannot be tried on a real archi
 | Running program, both themes, English / Czech / German, 100 / 150 / 225 %, one run at 144 DPI | `probe/run570.ps1` (Debug seam) | all pass, pictures looked at (not committed: they show drives of the machine) |
 | Windows of the Git Client (made by code, in no resource), 11 languages + English | `probe/git570.ps1` (Debug seams), `probe/result_git570.txt` | review 1, M1: Options 536 x 1002 (German 1109) at 150 % did not fit; now every form and the window of an operation fit 1366 x 728, at 100 % every size is as before |
 | Real setting, changed while running | `probe/sbx570.ps1` + `probe/change570_in.ps1` in Windows Sandbox | first run 2 of 6 FAIL (*Findings fixed on the way*), last run 6 of 6: main window at once, an open Configuration lives, the next one is larger, 225 % = 150 %, back at 100 % as before |
+| Windows open while the size changes, against windows opened at that size | `probe/live570.ps1` (Debug seam), `probe/result_live570.txt` | review 2, M1 and S1; now 47 PASS: every child in its place, 100 / 150 / 225 / 100 % |
+| The same with the real setting | `sbx570.ps1 -In change570_in.ps1 -Only windows`, `probe/result_change570_windows.txt` | first runs: File Comparator (headers, views, combo box) and once the bars of the main window had the old size; now 30 of 30, the main window three times |
 
 A first run of `dialogs570.py` reported 40 to 61 cut texts, all check boxes of FTP dialogs. They are parked outside the client area on purpose
 (the user never sees them); the probe leaves such controls out.
@@ -69,9 +71,28 @@ the last font - 64 now. The rest was unreachable (`PSH_MODELESS` is used nowhere
 - N1 (a wrong number in `research.md`), N2 (a page of a property sheet is always given in writable memory), N3 (File Comparator lays out again only when its font changed): fixed.
 - N4 (Find of Registry Editor, Disk Map keep the size until opened again): within the decision "a dialog when opened next". N5 (temporary folders): removed at the end of the run.
 
+**Review 2** (independent agent, refute-first): 1 MUST, 1 SHOULD, 4 NOTE. The fixes of review 1 hold, except N3.
+
+- **M1, fixed** (severity 5): File Comparator, open while the text size changes, cut its texts. The shared font told every window but the first that nothing had changed; the band of the
+  combo box kept its height and the label its width. A window compares with the font of its own combo box now and gives the band its new sizes (`CRebar::TextWidth`).
+- **S1, fixed**: open windows of PictView and Database Viewer got the font but kept their bars (`SalRebarBandNeeds`, `salrebar.h`). A status bar never takes its height from `WM_SETFONT`
+  (measured: 23 px with fonts of 12 to 48 px); `SalUiStatusBarFont` gives it `SB_SETMINHEIGHT` - PictView, Find, Auto Configuration. That answers N1 too: it was the control, not the seam.
+- Looked for the same everywhere: the histogram of PictView (its toolbar), the line above the results of Find (cut at 22 of 31 px) - fixed; the menu bar of Batch Rename keeps its font with its dialog.
+- **Found by the repeated check with the real setting** (`change570_in.ps1 -Only windows`): Windows posts the headers, views and the combo box of File Comparator their old size, too: headers 19 of 29 px
+  high, views 33 px too high. They take sizes only from their window now (`SalRebarOwnSize`). The seam does not show it.
+  - The title bar and the menu get their new height after all messages and no `WM_SIZE` follows: the views reached 13 px below the window, their horizontal scroll bars were hidden. File Comparator
+    looks at its client area once more 500 ms later (`TIMER_FRAMECHANGED`).
+  - One run in three showed it in the main window as well: the menu bar 23 of 33 px and the drive bar 22 of 31 px high, the names of the menus cut at the bottom. The bars inside a rebar refuse a posted
+    size like the rebar itself (`salrebar.h`), and the main window lays itself out once more after 500 ms when its font changed (`IDT_TEXTSIZESETTLED`).
+- New probe `live570.ps1`: every child of a window that was open during the change stands where it stands in a window opened at that size, 100 / 150 / 225 / 100 %, seven kinds of windows, two File
+  Comparators at once.
+- N2, fixed: `check_ui_fonts.py` takes `.Get()` only from a `CSalUiTemplate` of the same file and sees `PSP_DLGINDIRECT`. N3, N4 (`git570.ps1`: pictures in mode `Window` can miss the content of a form;
+  it checks places, not whether a text fits): known limits of the probe; the texts of the forms were looked at in the pictures of review 1 and by the reviewer.
+
 ## Checks (final tree)
 
 - Full Debug build and full Release build (own folder) succeed; `translator.vcxproj` Release|Win32 rebuilt from scratch.
 - `saltests`: 801,778 checks, 0 failed. `check_encoding.py --strict` and all `check_*.py` of the build: 0 findings.
 - `test_translate_fit.py`, `test_cfg_stretch.py`, `test_check_ui_fonts.py`: OK. `dialogs570.py`: 0 findings at 100 / 125 / 150 / 225 %.
-- `run570.ps1`: 14 PASS (`probe/result_run570.txt`); `git570.ps1`: 15 PASS (`probe/result_git570.txt`); `change570_in.ps1` in the sandbox: 6 PASS (`probe/result_change570.txt`).
+- `run570.ps1`: 14 PASS (`probe/result_run570.txt`); `git570.ps1`: 15 PASS (`probe/result_git570.txt`); `change570_in.ps1` in the sandbox: 6 PASS (`probe/result_change570.txt`),
+  with `-Only windows` 30 PASS; `live570.ps1`: 47 PASS (`probe/result_live570.txt`).

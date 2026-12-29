@@ -14,6 +14,7 @@
 //*****************************************************************************
 
 #include <windows.h>
+#include <commctrl.h>
 #include <stddef.h>
 #include <stdlib.h>
 #include "saluitext.h"
@@ -192,6 +193,24 @@ inline SIZE SalUiBaseUnits(int points, int dpi)
     if (dc != NULL)
         DeleteDC(dc);
     return base;
+}
+
+// Gives a status bar its font and the height the font needs: the control takes its height from the font of Windows it was
+// made with and never from WM_SETFONT, a larger text was cut at the bottom. A small font keeps the usual height.
+inline void SalUiStatusBarFont(HWND bar, HFONT font)
+{
+    TEXTMETRICW tm;
+    HDC dc = GetDC(bar);
+    if (dc == NULL)
+        return;
+    HGDIOBJ old = SelectObject(dc, font);
+    BOOL ok = GetTextMetricsW(dc, &tm);
+    SelectObject(dc, old);
+    ReleaseDC(bar, dc);
+    SendMessageW(bar, WM_SETFONT, (WPARAM)font, TRUE);
+    if (ok)
+        SendMessageW(bar, SB_SETMINHEIGHT, tm.tmHeight + 4, 0);
+    SendMessageW(bar, WM_SIZE, 0, 0); // now it takes the height
 }
 
 // the part of the monitor of 'parent' (NULL = the primary one) a window may take

@@ -78,7 +78,7 @@ CPackACDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             PostMessage(HWindow, WM_COMMAND, IDCANCEL, 0);
             break;
         }
-        SendMessage(HStatusBar, WM_SETFONT, SendMessage(HWindow, WM_GETFONT, 0, 0), FALSE); // feature 570
+        SalUiStatusBarFont(HStatusBar, (HFONT)SendMessage(HWindow, WM_GETFONT, 0, 0)); // feature 570
         // the Stop/Restart button becomes the Start button
         SalSetDlgItemTextU8(HWindow, IDB_ACSTOP, LoadStrU8(IDS_ACBUTTON_RESCAN)); // localized text is UTF-8 (feature 010)
         // disable OK and enable Drives

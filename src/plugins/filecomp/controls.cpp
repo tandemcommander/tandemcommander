@@ -881,29 +881,34 @@ CComboBox::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 // CRebar
 //
 
+int CRebar::TextWidth(const char* text)
+{
+    CALL_STACK_MESSAGE1("CRebar::TextWidth()");
+    // drop the prefix
+    char buffer[512];
+    lstrcpynA(buffer, text, _countof(buffer));
+    char* prefix = strchr(buffer, '&');
+    if (prefix)
+        memmove(prefix, prefix + 1, strlen(prefix));
+
+    // measure the string length
+    HDC hdc = GetDC(NULL);
+    HFONT oldFont = (HFONT)SelectObject(hdc, EnvFont);
+    SIZE s;
+    SalGetTextExtentPoint32U8(hdc, buffer, int(strlen(buffer)), &s);
+    SelectObject(hdc, oldFont);
+    ReleaseDC(NULL, hdc);
+    return s.cx + 13;
+}
+
 BOOL CRebar::InsertBand(UINT uIndex, LPREBARBANDINFO lprbbi)
 {
     CALL_STACK_MESSAGE2("CRebar::InsertBand(0x%X, )", uIndex);
 
     if (lprbbi->fMask & RBBIM_TEXT)
     {
-        // drop the prefix
-        char buffer[512];
-        strcpy(buffer, lprbbi->lpText);
-        char* prefix = strchr(buffer, '&');
-        if (prefix)
-            strcpy(prefix, prefix + 1);
-
-        // measure the string length
-        HDC hdc = GetDC(NULL);
-        HFONT oldFont = (HFONT)SelectObject(hdc, EnvFont);
-        SIZE s;
-        SalGetTextExtentPoint32U8(hdc, buffer, int(strlen(buffer)), &s);
-        SelectObject(hdc, oldFont);
-        ReleaseDC(NULL, hdc);
-
         lprbbi->fMask |= RBBIM_HEADERSIZE;
-        lprbbi->cxHeader = s.cx + 13;
+        lprbbi->cxHeader = TextWidth(lprbbi->lpText);
     }
     return SalRebarBandMsgU8(HWindow, RB_INSERTBANDW, (WPARAM)uIndex, lprbbi) != 0;
 }

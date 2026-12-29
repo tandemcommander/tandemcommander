@@ -1,0 +1,48 @@
+PASS  Picture.bmp, opened at 150 %, changed to 100 %: 
+PASS  Picture.bmp, 150 % differs from 100 %: 5 children
+PASS  Picture.bmp, window 1, changed to 150 %: 
+PASS  Picture.bmp, window 1, changed to 225 %: 
+PASS  Picture.bmp, window 1, changed to 100 %: 
+PASS  Picture.bmp, the program lives: 
+PASS  Table.csv, opened at 150 %, changed to 100 %: 
+PASS  Table.csv, 150 % differs from 100 %: 4 children
+PASS  Table.csv, window 1, changed to 150 %: 
+PASS  Table.csv, window 1, changed to 225 %: 
+PASS  Table.csv, window 1, changed to 100 %: 
+PASS  Table.csv, the program lives: 
+PASS  compare, opened at 150 %, changed to 100 %: 
+PASS  compare, 150 % differs from 100 %: 9 children
+PASS  compare, window 1, changed to 150 %: 
+PASS  compare, window 2, changed to 150 %: 
+PASS  compare, window 1, changed to 225 %: 
+PASS  compare, window 2, changed to 225 %: 
+PASS  compare, window 1, changed to 100 %: 
+PASS  compare, window 2, changed to 100 %: 
+PASS  compare, the program lives: 
+PASS  Source.cpp, opened at 150 %, changed to 100 %: 
+PASS  Source.cpp, 150 % differs from 100 %: 1 children
+PASS  Source.cpp, window 1, changed to 150 %: 
+PASS  Source.cpp, window 1, changed to 225 %: 
+PASS  Source.cpp, window 1, changed to 100 %: 
+PASS  Source.cpp, the program lives: 
+PASS  Notes.md, opened at 150 %, changed to 100 %: 
+PASS  Notes.md, 150 % differs from 100 %: 0 children
+PASS  Notes.md, window 1, changed to 150 %: 
+PASS  Notes.md, window 1, changed to 225 %: 
+PASS  Notes.md, window 1, changed to 100 %: 
+PASS  Notes.md, the program lives: 
+PASS  Letter.xyz, opened at 150 %, changed to 100 %: 
+PASS  Letter.xyz, 150 % differs from 100 %: 0 children
+PASS  Letter.xyz, window 1, changed to 150 %: 
+PASS  Letter.xyz, window 1, changed to 225 %: 
+PASS  Letter.xyz, window 1, changed to 100 %: 
+PASS  Letter.xyz, the program lives: 
+PASS  git, opened at 150 %, changed to 100 %: 
+PASS  git, 150 % differs from 100 %: 14 children
+PASS  git, window 1, changed to 150 %: 
+PASS  git, window 1, changed to 225 %: 
+PASS  git, window 1, changed to 100 %: 
+PASS  git, the program lives: 
+PASS  find, changed to 150 %: 'Static 8,53 501x2' is 'Static 8,63 501x2'; 'Static 19,236 479x24' is 'Static 19,236 479x33'; 'WinLib Universal Window2 20,237 234x22' is 'WinLib Universal Window2 20,237 249x31'; 'SysListView32 19,260 479x241' is 'SysListView32 19,269 479x232'; 'SysHeader32 21,262 475x24' is 'SysHeader32 21,271 475x24'; 'WinLib Universal Window2 8,30 501x23' is 'WinLib Universal Window2 8,30 501x33'
+PASS  find, back at 100 %: 
+== 47 PASS / 0 FAIL

@@ -1,0 +1,30 @@
+PASS main, back at 100 %
+PASS main, changed to 150 %
+PASS main, changed to 150 %, nobody touched its size
+PASS main, back at 100 %
+PASS main, changed to 150 %
+PASS main, changed to 150 %, nobody touched its size
+PASS main, back at 100 %
+PASS main, changed to 150 %
+PASS main, changed to 150 %, nobody touched its size
+PASS compare, back at 100 %
+PASS compare, changed to 150 %
+PASS compare, changed to 150 %, nobody touched its size
+PASS Picture.bmp, back at 100 %
+PASS Picture.bmp, changed to 150 %
+PASS Picture.bmp, changed to 150 %, nobody touched its size
+PASS Table.csv, back at 100 %
+PASS Table.csv, changed to 150 %
+PASS Table.csv, changed to 150 %, nobody touched its size
+PASS Letter.xyz, back at 100 %
+PASS Letter.xyz, changed to 150 %
+PASS Letter.xyz, changed to 150 %, nobody touched its size
+PASS Source.cpp, back at 100 %
+PASS Source.cpp, changed to 150 %
+PASS Source.cpp, changed to 150 %, nobody touched its size
+PASS Notes.md, back at 100 %
+PASS Notes.md, changed to 150 %
+PASS Notes.md, changed to 150 %, nobody touched its size
+PASS git, back at 100 %
+PASS git, changed to 150 %
+PASS git, changed to 150 %, nobody touched its size

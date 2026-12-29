@@ -341,6 +341,10 @@ BOOL CMainWindow::Init()
     // no-op in the Default theme
     SG->ThemeApplyToDialog(HWindow);
 
+    // feature 570: after a change of the text size Windows posts the children their old size, too: only LayoutChilds sizes them
+    for (HWND child : {ComboBox->HWindow, LeftHeader->HWindow, RightHeader->HWindow, LeftFileViewHWnd, RightFileViewHWnd, SplitBar->HWindow})
+        SalChildOwnSize(child);
+
     UpdateToolbarButtons(UTB_ALL);
 
     if (InputEnabled)
@@ -1346,6 +1350,19 @@ CMainWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             PostMessage(HWindow, WM_COMMAND, CM_EXIT, 0);
             return 0;
         }
+        if (wParam == TIMER_FRAMECHANGED)
+        {
+            KillTimer(HWindow, TIMER_FRAMECHANGED);
+            RECT r;
+            GetClientRect(HWindow, &r);
+            if (!IsIconic(HWindow) && (r.bottom != Height || r.right != Width))
+            {
+                Height = r.bottom;
+                Width = r.right;
+                LayoutChilds();
+            }
+            return 0;
+        }
         break;
     }
 
@@ -2030,13 +2047,31 @@ CMainWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         SetWindowPos(ComboBox->HWindow, 0, 0, 0,
                      r.right - r.left, r.bottom - r.top,
                      SWP_FRAMECHANGED | SWP_NOACTIVATE | SWP_NOZORDER | SWP_NOMOVE);
-        // feature 570: the text size of Windows changed while the window is open (any other setting: the shared font is the same)
-        HFONT before = EnvFont;
+        // feature 570: Windows gives the title bar and the menu their new height after its messages, with no WM_SIZE: the
+        // views reached below the window and hid their scroll bars
+        SetTimer(HWindow, TIMER_FRAMECHANGED, 500, NULL);
+        // feature 570: the text size of Windows changed while the window is open. EnvFont belongs to all windows, so this one
+        // tells by the font of its own combo box whether it still has to follow (any other setting: the shared font is the same)
         CreateEnvFont();
-        if (EnvFont == before)
+        if ((HFONT)SendMessage(ComboBox->HWindow, WM_GETFONT, 0, 0) == EnvFont)
             break;
         SendMessage(ComboBox->HWindow, WM_SETFONT, (WPARAM)EnvFont, FALSE);
         HeaderHeight = EnvFontHeight + 4;
+        // the band of the combo box: its new height and the new width of its label
+        LRESULT band = SendMessage(Rebar->HWindow, RB_IDTOINDEX, IDC_DIFFLIST, 0);
+        if (band != -1)
+        {
+            GetWindowRect(ComboBox->HWindow, &r);
+            REBARBANDINFOW rbbi;
+            memset(&rbbi, 0, sizeof(rbbi));
+            rbbi.cbSize = sizeof(rbbi);
+            rbbi.fMask = RBBIM_CHILDSIZE | RBBIM_HEADERSIZE;
+            rbbi.cxMinChild = LOWORD(GetDialogBaseUnits()) * 4; // as in Init
+            rbbi.cyMinChild = r.bottom - r.top;
+            rbbi.cxHeader = CRebar::TextWidth(LoadStrU8(IDS_DIFFERENCES));
+            SendMessage(Rebar->HWindow, RB_SETBANDINFOW, band, (LPARAM)&rbbi);
+        }
+        RebarHeight = LONG(SendMessage(Rebar->HWindow, RB_GETBARHEIGHT, 0, 0)) + 4 + REBAR_BORDER;
         LayoutChilds();
         if (ThemeDarkMenuIsApplied(GetMenu(HWindow)))
         {

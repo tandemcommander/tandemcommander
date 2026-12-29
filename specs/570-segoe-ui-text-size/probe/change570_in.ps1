@@ -1,5 +1,7 @@
 # Feature 570, INSIDE Windows Sandbox (started by sbx570.ps1 with -Builds new=<..._portable folder>): the text size is changed in the
 # Settings app of Windows while the program runs with Configuration and a viewer open.
+# -Only windows: the main window, PictView, Database Viewer, File Comparator, the internal viewer and the Git Client are open while the size changes 100 -> 150 -> 100 %; every child must stand
+# where it stands in a window opened at that size (Windows posts windows their old size after a change; live570.ps1 does the rest).
 param([switch]$Setup, [string]$Label = 'new', [string]$Only = '')
 if ($Setup) { 'ok'; exit 0 }
 $out = 'C:\map\out'; $rows = New-Object Collections.ArrayList
@@ -28,6 +30,18 @@ public static class U {
   public static void Watch(IntPtr reb, IntPtr main) { stop = false; log = new StringBuilder(); w = new System.Threading.Thread(() => { string last = ""; var t = System.Diagnostics.Stopwatch.StartNew();
     while (!stop) { string s = "rows " + Ask(reb, 0x040D, 0) + " window " + Size(reb) + " needs " + Ask(reb, 0x041B, 0) + " main " + Size(main); if (s != last) { log.AppendLine(t.ElapsedMilliseconds + " ms: " + s); last = s; } System.Threading.Thread.Sleep(3); } }); w.Start(); }
   public static string Watched() { stop = true; w.Join(); return log.ToString(); }
+  [StructLayout(LayoutKind.Sequential)] public struct PT { public int x, y; }
+  [DllImport("user32.dll")] static extern bool ClientToScreen(IntPtr h, ref PT p);
+  [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr a, int x, int y, int cx, int cy, uint f);
+  [DllImport("user32.dll")] static extern bool AttachThreadInput(uint a, uint b, bool f);
+  [DllImport("user32.dll")] static extern bool SetKeyboardState(byte[] b);
+  [DllImport("kernel32.dll")] static extern uint GetCurrentThreadId();
+  public static void Fit(IntPtr h) { SetWindowPos(h, IntPtr.Zero, 0, 0, 1000, 640, 0x14); }
+  // class, place in the client area and size of every visible child
+  public static string Look(IntPtr h) { var p = new PT(); ClientToScreen(h, ref p); var s = new StringBuilder(); foreach (IntPtr c in Kids(h)) { RECT r; GetWindowRect(c, out r); s.Append(Cls(c) + " " + (r.l - p.x) + "," + (r.t - p.y) + " " + (r.r - r.l) + "x" + (r.b - r.t) + "; "); } return s.ToString(); }
+  // a key with Ctrl and Shift for the window 'h'
+  public static void CtrlShift(IntPtr h, int vk) { uint p; uint t = GetWindowThreadProcessId(h, out p), me = GetCurrentThreadId(); AttachThreadInput(me, t, true); var b = new byte[256]; b[0x10] = b[0x11] = b[0xA0] = b[0xA2] = 0x80; SetKeyboardState(b);
+    PostMessageW(h, 0x0100, (IntPtr)vk, (IntPtr)1); System.Threading.Thread.Sleep(700); SetKeyboardState(new byte[256]); AttachThreadInput(me, t, false); }
   public static bool Ping(IntPtr h) { IntPtr r; return SendMessageTimeoutW(h, 0, IntPtr.Zero, IntPtr.Zero, 2, 10000, out r) != IntPtr.Zero; }
 }
 '@
@@ -57,16 +71,52 @@ function Text-Size([int]$V) {
     for ($i = 0; $i -lt 30; $i++) { Start-Sleep 1; if ((Get-ItemProperty 'HKCU:\Software\Microsoft\Accessibility' -ErrorAction SilentlyContinue).TextScaleFactor -eq $V) { break } }
     Start-Sleep 5
 }
+function Start-Program([string]$Dir) {
+    $script:P = Start-Process "$t\p\tandemcommander.exe" -ArgumentList '-l', "`"$Dir`"", '-r', "`"$Dir`"", '-p', '1' -PassThru
+    for ($i = 0; $i -lt 100 -and -not (Main); $i++) { Start-Sleep -Milliseconds 300 }
+    Start-Sleep 6
+    foreach ($h in @(Tops | Where-Object { [U]::Cls($_) -eq '#32770' })) { Note ('closed at the start: ' + [U]::Size($h)); Cancel $h }
+}
+function Open-File([string]$Kind) {
+    $l = @([U]::Kids((Main)) | Where-Object { [U]::Cls($_) -eq 'SalamanderItemsBox' })[0]; $known = Tops; $w = $null
+    if ($Kind -eq 'compare') { [void][U]::PostMessageW((Main), 0x0111, [IntPtr]842, [IntPtr]::Zero); Start-Sleep 1; [U]::CtrlShift($l, 0x43) }
+    elseif ($Kind -eq 'git') { [U]::CtrlShift($l, 0x47) }
+    elseif ($Kind -eq 'main') { $w = Main }
+    else { [void][U]::PostMessageW($l, 0x0100, [IntPtr]0x23, [IntPtr]1); Start-Sleep 1; [void][U]::PostMessageW((Main), 0x0111, [IntPtr]742, [IntPtr]::Zero) }
+    for ($i = 0; $i -lt 60 -and -not $w; $i++) {
+        Start-Sleep -Milliseconds 300; $w = @(Tops | Where-Object { $known -notcontains $_ })[0]
+        if ($w -and [U]::Cls($w) -eq '#32770') { $known += $w; [void][U]::PostMessageW($w, 0x0111, [IntPtr]1, [IntPtr]::Zero); $w = $null }
+    }
+    if (-not $w) { throw "$Kind opened nothing" }
+    Start-Sleep 3; [U]::Fit($w); Start-Sleep 1; return $w
+}
 try {
     $t = "$env:TEMP\tc570"; robocopy "C:\map\b_$Label" "$t\p" /MIR /NFL /NDL /NJH /NJS | Out-Null
     [void][IO.Directory]::CreateDirectory("$t\left\Folder"); [IO.File]::WriteAllText("$t\left\Letter.txt", "one`r`ntwo"); [IO.File]::WriteAllText("$t\left\Notes.md", "# Heading`r`n`r`ntext")
     [void][IO.Directory]::CreateDirectory("$t\p\settings")
     $k = 'HKEY_CURRENT_USER\Software\Tandem Commander\Settings'
     [IO.File]::WriteAllText("$t\p\settings\tandemcommander.reg", "Windows Registry Editor Version 5.00`r`n`r`n[$k]`r`n`r`n[$k\Configuration]`r`n`"Language`"=`"english.slg`"`r`n`r`n[$k\Configuration\Confirmation]`r`n`"Close Salamander`"=dword:00000000`r`n`r`n[$k\Version]`r`n`"Configuration`"=dword:0000006a`r`n`r`n", (New-Object Text.UnicodeEncoding($false, $true)))
-    $script:P = Start-Process "$t\p\tandemcommander.exe" -ArgumentList '-l', "`"$t\left`"", '-r', "`"$t\left`"", '-p', '1' -PassThru
-    for ($i = 0; $i -lt 100 -and -not (Main); $i++) { Start-Sleep -Milliseconds 300 }
-    Start-Sleep 6
-    foreach ($h in @(Tops | Where-Object { [U]::Cls($_) -eq '#32770' })) { Note ('closed at the start: ' + [U]::Size($h)); Cancel $h }
+    if ($Only -eq 'windows') {
+        Add-Type -AssemblyName System.Drawing; foreach ($d in 'Picture.bmp', 'Table.csv', 'compare', 'main', 'Letter.xyz', 'git', 'Source.cpp', 'Notes.md') { [void][IO.Directory]::CreateDirectory("$t\$d") }
+        $bmp = New-Object Drawing.Bitmap 40, 30; $bmp.Save("$t\Picture.bmp\Picture.bmp", [Drawing.Imaging.ImageFormat]::Bmp); [IO.File]::WriteAllText("$t\Table.csv\Table.csv", "a,b`r`n1,2`r`n")
+        [IO.File]::WriteAllText("$t\compare\A.txt", "one`r`ntwo`r`n"); [IO.File]::WriteAllText("$t\compare\B.txt", "one`r`nthree`r`n")
+        [IO.File]::WriteAllText("$t\main\A.txt", 'one'); foreach ($f in 'Letter.xyz', 'Source.cpp', 'Notes.md') { [IO.File]::WriteAllText("$t\$f\$f", 'one') }
+        $env:PATH = "C:\map\git\cmd;$env:PATH"; [Environment]::SetEnvironmentVariable('Path', 'C:\map\git\cmd', 'User'); $git = [bool](Get-Command git.exe -ErrorAction SilentlyContinue)
+        if ($git) { $ErrorActionPreference = 'Continue'; [IO.File]::WriteAllText("$t\git\A.txt", 'one'); & git.exe init "$t\git" *> $null; foreach ($c in @('config', 'user.name', 'Jan Probe'), @('config', 'user.email', 'probe@example.com'), @('add', '-A'), @('commit', '-m', 'Add A')) { & git.exe -C "$t\git" @c *> $null } }
+        foreach ($kind in @('main', 'main', 'main', 'compare', 'Picture.bmp', 'Table.csv', 'Letter.xyz', 'Source.cpp', 'Notes.md') + @(if ($git) { 'git' })) {
+            Start-Program "$t\$kind"; $w = Open-File $kind; $at100 = [U]::Look($w)
+            Text-Size 150; [U]::Fit($w); Start-Sleep 1; $live150 = [U]::Look($w); Shots "win_${kind}_live150"
+            Text-Size 100; [U]::Fit($w); Start-Sleep 1; $back = [U]::Look($w)
+            Row ($back -eq $at100) "$kind, back at 100 %$(if ($back -ne $at100) { ": opened $at100 is $back" })"
+            Text-Size 150; $live = [U]::Look($w); Shots "win_${kind}_again150"; $script:P.Kill(); $script:P.WaitForExit()
+            Start-Program "$t\$kind"; $w = Open-File $kind; $at150 = [U]::Look($w); Shots "win_${kind}_opened150"
+            Row ($live150 -eq $at150 -and ($at150 -ne $at100 -or $kind -match 'xyz|cpp|md')) "$kind, changed to 150 %$(if ($live150 -ne $at150) { ": opened $at150 is $live150" })"
+            Row ($live -eq $at150) "$kind, changed to 150 %, nobody touched its size$(if ($live -ne $at150) { ": opened $at150 is $live" })"
+            $script:P.Kill(); $script:P.WaitForExit(); Text-Size 100
+        }
+        [IO.File]::WriteAllText("$out\DONE_$Label", 'x'); exit 0
+    }
+    Start-Program "$t\left"
     $rebar = @([U]::Kids((Main)) | Where-Object { [U]::Cls($_) -eq 'ReBarWindow32' })[0]
     if ($Only -eq 'rebar') {
         foreach ($v in 150, 100) { [U]::Watch($rebar, (Main)); Text-Size $v; Note "to $v %"; foreach ($l in [U]::Watched().Split("`n")) { Note $l.Trim() }; Shots "rebar$v" }; Copy-Item "$t\p\*.log" $out

@@ -2854,7 +2854,7 @@ void CViewerWindow::ToggleStatusBar()
             StatusBar = NULL;
             return;
         }
-        SendMessage(StatusBar->HWindow, WM_SETFONT, (WPARAM)SalUiStatusFont(SalUiDpi(HWindow)), FALSE); // feature 570
+        SalUiStatusBarFont(StatusBar->HWindow, SalUiStatusFont(SalUiDpi(HWindow))); // feature 570
         G.StatusbarVisible = TRUE;
         // feature 427 (review 3, S2): the core's control theming for the viewer's children - the
         // status bar gets the core's dark repaint (it stayed light grey in Dark), the renderer's
@@ -3107,6 +3107,7 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                           NULL,
                           DLLInstance,
                           &Renderer);
+        SalChildOwnSize(Renderer.HWindow); // feature 570: sized by this window only
 
         MenuBar->CreateWnd(HRebar);
         InsertMenuBand();
@@ -3311,15 +3312,20 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
     case WM_USER_SETTINGCHANGE:
     {
+        // feature 570: the text size of Windows - the bars get the height of the new font too
         if (MenuBar != NULL)
-            MenuBar->SetFont();
-        if (ToolBar != NULL)
-            ToolBar->SetFont();
-        if (StatusBar != NULL) // feature 570: the text size of Windows
         {
-            SendMessage(StatusBar->HWindow, WM_SETFONT, (WPARAM)SalUiStatusFont(SalUiDpi(HWindow)), TRUE);
-            SendMessage(StatusBar->HWindow, WM_SIZE, 0, 0);
+            MenuBar->SetFont();
+            SalRebarBandNeeds(HRebar, BANDID_MENU, MenuBar->GetNeededWidth(), MenuBar->GetNeededHeight());
         }
+        if (ToolBar != NULL)
+        {
+            ToolBar->SetFont();
+            SalRebarBandNeeds(HRebar, BANDID_TOOLBAR, ToolBar->GetNeededWidth(), ToolBar->GetNeededHeight());
+        }
+        if (StatusBar != NULL)
+            SalUiStatusBarFont(StatusBar->HWindow, SalUiStatusFont(SalUiDpi(HWindow)));
+        LayoutWindows();
         if (HHistogramWindow != NULL)
             SendMessage(HHistogramWindow, WM_USER_SETTINGCHANGE, wParam, lParam);
         return 0;

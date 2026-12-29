@@ -26,6 +26,7 @@
 #define BI_LASTDIFF 5
 
 #define REBAR_BORDER 2 // height of the gap below the rebar
+#define TIMER_FRAMECHANGED 570 // feature 570: the frame settled after a change of the settings of Windows
 
 // flags for CMainWindow::UpdateToolbarButtons()
 #define UTB_DIFFSSELECTION 0x01

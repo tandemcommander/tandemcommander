@@ -2273,7 +2273,11 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
         GotMouseWheelScrollLines = FALSE; // reload number of lines for wheel scrolling
         InitLocales();
         SetFont(); // panel font follows the system font by default
+        int oldCharHeight = EnvFontCharHeight;
         SetEnvFont();
+        // feature 570: Windows posts the windows the size they had before the change, after all its messages
+        if (EnvFontCharHeight != oldCharHeight)
+            SetTimer(HWindow, IDT_TEXTSIZESETTLED, 500, NULL);
 
         GetShortcutOverlay();
         // Internal Viewer and Find: refresh all windows (font already changed)
@@ -7004,6 +7008,21 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
         case IDT_ADDNEWMODULES:
         {
             AddNewlyLoadedModulesToGlobalModulesStore();
+            break;
+        }
+
+        case IDT_TEXTSIZESETTLED: // feature 570
+        {
+            KillTimer(HWindow, IDT_TEXTSIZESETTLED);
+            if (!IsIconic(HWindow) && LeftPanel != NULL && RightPanel != NULL)
+            {
+                // the children lay themselves out only when their size changes
+                RECT r;
+                GetClientRect(HWindow, &r);
+                WPARAM state = IsZoomed(HWindow) ? SIZE_MAXIMIZED : SIZE_RESTORED;
+                SendMessage(HWindow, WM_SIZE, state, MAKELPARAM(r.right + 1, r.bottom + 1));
+                SendMessage(HWindow, WM_SIZE, state, MAKELPARAM(r.right, r.bottom));
+            }
             break;
         }
 

@@ -3210,7 +3210,7 @@ CFindDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             break;
         }
 
-        SendMessage(HStatusBar, WM_SETFONT, SendMessage(HWindow, WM_GETFONT, 0, 0), FALSE); // feature 570
+        SalUiStatusBarFont(HStatusBar, (HFONT)SendMessage(HWindow, WM_GETFONT, 0, 0)); // feature 570
         SetTwoStatusParts(FALSE, TRUE);
         SalStatusSetTextU8(HStatusBar, 1 | SBT_NOBORDERS, LoadStrU8(IDS_FIND_INIT_HINT));
 
@@ -4667,6 +4667,16 @@ MENU_TEMPLATE_ITEM FindLookInBrowseMenu[] =
     case WM_USER_CFGCHANGED:
     {
         TBHeader->SetFont();
+        // feature 570: with a new text size of Windows the line above the results needs another height; the results move by the difference
+        if (MinDlgW != 0 && TBHeader->GetNeededHeight() != FindTextH) // 0 = not laid out yet
+        {
+            int change = TBHeader->GetNeededHeight() - FindTextH;
+            FindTextH += change;
+            ResultsY += change;
+            MinDlgH += change;
+            if (!IsIconic(HWindow))
+                LayoutControls();
+        }
         return 0;
     }
 

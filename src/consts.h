@@ -2081,6 +2081,7 @@ DWORD CfgSkillLevelToMenu(BYTE cfgSkillLevel);
 #define IDT_MAILDRAFTS 965        // feature 544: delete the old message files of Files > Email (main window)
 #define IDT_LEAVEWORKER 966       // feature 559: a cancelled operation whose worker does not end (progress dialog)
 #define IDT_VIEWERCLOSEPENDING 963 // feature 515: a pending close of the internal viewer ends its own boxes and menus (viewer)
+#define IDT_TEXTSIZESETTLED 967   // feature 570: one more layout after a change of the text size of Windows (main window)
 
 // Feature 428: the key the configuration root (SALAMANDER_ROOT_REG, SalamanderConfigurationRoots)
 // lives under. The normal edition: HKEY_CURRENT_USER, a constant - nothing changes. The portable

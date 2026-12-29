@@ -401,10 +401,10 @@ void CHistogramWindow::Layout()
                           Toolbar->GetNeededHeight(),
                           SWP_NOZORDER | SWP_NOACTIVATE);
 
-    hdwp = DeferWindowPos(hdwp, Histogram.HWindow, NULL, 0, 0,
+    hdwp = DeferWindowPos(hdwp, Histogram.HWindow, NULL, 0, Toolbar->GetNeededHeight(),
                           max(cr.right - cr.left, 0),
                           max(cr.bottom - Toolbar->GetNeededHeight(), 0),
-                          SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
+                          SWP_NOZORDER | SWP_NOACTIVATE);
 
     EndDeferWindowPos(hdwp);
 }
@@ -596,7 +596,10 @@ CHistogramWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     case WM_USER_SETTINGCHANGE:
     {
         if (Toolbar != NULL)
+        {
             Toolbar->SetFont();
+            Layout(); // feature 570: the toolbar gets the height of the new font
+        }
         return 0;
     }
 
