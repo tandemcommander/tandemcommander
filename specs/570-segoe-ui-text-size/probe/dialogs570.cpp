@@ -14,7 +14,18 @@
 #include <vector>
 #include <map>
 #include "../../../src/common/saluifont.h"
+// The stubs ask Windows itself (they have no seam, a shipped file carries nothing for tests): here they ask this function.
+static BOOL WINAPI StubParameters(UINT action, UINT param, PVOID data, UINT flags)
+{
+    BOOL ok = SystemParametersInfoA(action, param, data, flags);
+    int percent = _wtoi(_wgetenv(L"TC_PROBE_TEXT_SIZE") != NULL ? _wgetenv(L"TC_PROBE_TEXT_SIZE") : L"100");
+    if (ok && action == SPI_GETNONCLIENTMETRICS && percent >= 100)
+        ((NONCLIENTMETRICSA*)data)->lfMessageFont.lfHeight = MulDiv(((NONCLIENTMETRICSA*)data)->lfMessageFont.lfHeight, percent, 100);
+    return ok;
+}
+#define SystemParametersInfoA StubParameters
 #include "../../../src/common/saluistub.h"
+#undef SystemParametersInfoA
 #pragma comment(linker, "\"/manifestdependency:type='win32' name='Microsoft.Windows.Common-Controls' version='6.0.0.0' processorArchitecture='*' publicKeyToken='6595b64144ccf1df' language='*'\"")
 
 static int Findings, Dialogs, Controls, Texts;

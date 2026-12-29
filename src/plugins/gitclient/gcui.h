@@ -121,13 +121,26 @@ struct CGcFonts
     HFONT MonoBold = NULL;
     HFONT Big = NULL; // empty states
     int NormalH = 16; // text height in pixels
+    // feature 570: the text against that of a text size of 100 % (the sizes in DIP are made for it)
+    int Grow = 0;               // how much higher a line is
+    int Size = 12, Size100 = 12; // the sizes of both
     int MonoH = 15;
     int MonoW = 8; // average character width of Mono
 };
 
-// fonts for a DPI (cached for the process lifetime, any thread)
-const CGcFonts& GcFonts(UINT dpi);
+// fonts for a DPI (cached for the process lifetime, any thread); 'points' 0 = the text size of Windows, else that of a
+// dialog that would not fit its screen with it
+const CGcFonts& GcFonts(UINT dpi, int points = 0);
 UINT GcFontsRefresh(); // feature 570: called when the settings of Windows change; another number = the text has another size
+
+// feature 570: the height of a strip, a row or a button 'v' DIP high at a text size of 100 %, with 'lines' lines of text
+inline int GcRowDip(int v, UINT dpi, int lines = 1) { return GcDip(v, dpi) + lines * GcFonts(dpi).Grow; }
+// ... and a width made for a text
+inline int GcTextDip(int v, UINT dpi)
+{
+    const CGcFonts& f = GcFonts(dpi);
+    return MulDiv(GcDip(v, dpi), f.Size, f.Size100);
+}
 
 // --- icons: IDR_GCI_<name> ids of gcicons.h ---
 // draws the icon 'id' (light id) at 'size' pixels at (x, y) for the current theme; 'disabled'

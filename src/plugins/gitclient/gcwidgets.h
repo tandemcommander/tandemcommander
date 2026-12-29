@@ -50,6 +50,8 @@ public:
     HWND Create(const wchar_t* cls, DWORD style, DWORD exStyle, HWND parent, int id);
     UINT Dpi() const { return HWindow != NULL ? GetDpiForWindow(HWindow) : 96; }
     int Dip(int v) const { return GcDip(v, Dpi()); }
+    int RowDip(int v, int lines = 1) const { return GcRowDip(v, Dpi(), lines); } // feature 570: follow the text size
+    int TextDip(int v) const { return GcTextDip(v, Dpi()); }
     void Invalidate()
     {
         if (HWindow != NULL)
@@ -71,6 +73,7 @@ struct CGcColumn
     int MinWidth = 30;
     bool Visible = true;
     bool Fill = false; // takes the rest of the width
+    bool Text = true;  // the width follows the text size of Windows (570)
     UINT Align = DT_LEFT;
 };
 
@@ -125,8 +128,8 @@ public:
     void ClearSelection();
     void SetSelection(const std::vector<int>& rows);
     void EnsureVisible(int row);
-    int RowHeight() const { return Dip(RowHeightDip); }
-    int HeaderHeight() const { return Columns.empty() ? 0 : Dip(22); }
+    int RowHeight() const { return RowDip(RowHeightDip); }
+    int HeaderHeight() const { return Columns.empty() ? 0 : RowDip(22); }
     int TopRow() const { return Top; }
     int RowAt(int y) const; // -1 = none
     RECT RowRect(int row) const;
@@ -156,6 +159,7 @@ private:
     void ClickRow(int row, bool ctrl, bool shift);
     void MoveFocus(int row, bool shift, bool ctrl);
     int HeaderDivider(int x) const; // column index whose right edge is at x, or -1
+    int ColumnPx(const CGcColumn& c, int v) const { return c.Text ? TextDip(v) : Dip(v); }
     void ComputeColumns(std::vector<std::pair<int, int>>* xs) const;
 };
 
@@ -250,7 +254,7 @@ public:
     bool FoldRight = false; // the right group goes into the overflow menu (narrow window)
     int MoreId = 0;         // the overflow button's command
     HWND Create(HWND parent, int id);
-    int IdealHeight() const { return Labels ? Dip(56) : Dip(36); }
+    int IdealHeight() const { return Labels ? RowDip(56) : Dip(36); }
     CGcToolButton* Find(int id);
     void Relayout();
     std::vector<int> FoldedIds() const;
@@ -300,7 +304,7 @@ public:
     int Active = -1;
     bool PlusOff = false; // 459: "+" off (the "New Tab" page is the active tab) - set before Relayout
     HWND Create(HWND parent, int id);
-    int IdealHeight() const { return Dip(29); }
+    int IdealHeight() const { return RowDip(29); }
     void Relayout();
     // 462: ends a drag of a tab without a move (Esc): TRUE if a drag or a press of a tab was under way
     bool CancelDrag();

@@ -203,6 +203,9 @@ private:
     void SetOutputText();
 
     UINT Dpi = 96;
+    // feature 570: the text of the window - that of Windows, smaller only where the window would not fit its screen
+    int Points = 0, WantPoints = 0;
+    UINT PointsDpi = 0;
     HFONT BoldFont = NULL, MonoFont = NULL;
     bool Expanded = false;
     std::wstring Title;    // the title set

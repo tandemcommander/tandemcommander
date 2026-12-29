@@ -2488,7 +2488,8 @@ void CGcFrame::Layout()
     GetClientRect(HWindow, &c);
     UINT dpi = Dpi();
     int widthDip = MulDiv(c.right, 96, (int)dpi);
-    CSalGitCollapse col = SalGitCollapseFor(widthDip);
+    // feature 570: a larger text needs the room of a narrower window
+    CSalGitCollapse col = SalGitCollapseFor(MulDiv(widthDip, GcFonts(dpi).Size100, GcFonts(dpi).Size));
     CGcConfig cfg = GcConfigGet();
     Toolbar.Labels = col.ToolbarLabels && cfg.Window.ToolbarLabels;
     Toolbar.FoldRight = !col.RightGroupInline;
@@ -2532,17 +2533,17 @@ void CGcFrame::Layout()
     bool banner = IsWindowVisible(Banner.HWindow) != 0;
     if (banner)
     {
-        int bh = GcDip(32, dpi);
+        int bh = GcRowDip(32, dpi);
         place(Banner.HWindow, 0, y, c.right, bh);
         y += bh;
     }
-    int sbh = GcDip(22, dpi);
+    int sbh = GcRowDip(22, dpi);
     int bottom = c.bottom - sbh;
     place(StatusBar.HWindow, 0, bottom, c.right, sbh);
     int stripTop = bottom;
     if (IsWindowVisible(ProgressBar.HWindow))
     {
-        int ph = GcDip(32, dpi);
+        int ph = GcRowDip(32, dpi);
         stripTop = bottom - ph;
         place(ProgressBar.HWindow, 0, stripTop, c.right, ph);
         // 503 (FR-011): over the views of the locked active tab - they keep their size
@@ -2566,7 +2567,7 @@ void CGcFrame::Layout()
     place(Welcome.HWindow, x, y, mw, bottom - y);
     if (repo != nullptr && repo->View == 1)
     {
-        int fbh = GcDip(32, dpi);
+        int fbh = GcRowDip(32, dpi);
         place(History.FilterBar.HWindow, x, y, mw, fbh);
         History.FilterBar.Relayout(mw, fbh); // the move is deferred: lay the items out for the new size now
         // the edits of the filter bar sit on the band's placeholders
@@ -2596,7 +2597,7 @@ void CGcFrame::Layout()
         place(History.List.HWindow, x, hy, mw, upperH);
         Splits.push_back({2, false, {x, hy + upperH, c.right, hy + upperH + split}});
         int ly = hy + upperH + split;
-        int hh = GcDip(30, dpi);
+        int hh = GcRowDip(30, dpi);
         if (!col.LowerStacked)
         {
             Changed.LaidOutCount = -1;
@@ -2622,15 +2623,15 @@ void CGcFrame::Layout()
     }
     else if (repo != nullptr)
     {
-        int fbh = GcDip(32, dpi);
+        int fbh = GcRowDip(32, dpi);
         place(StatusFilterBar.HWindow, x, y, mw, fbh);
         int sy = y + fbh;
-        int cbh = GcDip(36, dpi);
+        int cbh = GcRowDip(36, dpi);
         int ch = GcDip(CommitH, dpi);
         int avail = bottom - sy;
-        ch = (std::max)(GcDip(80, dpi), (std::min)(ch, avail - GcDip(160, dpi)));
+        ch = (std::max)(GcRowDip(80, dpi, 3), (std::min)(ch, avail - GcDip(160, dpi)));
         int listsH = avail - ch - split;
-        int hh = GcDip(30, dpi);
+        int hh = GcRowDip(30, dpi);
         int stagedH = listsH * StatusSplit / 1000;
         stagedH = (std::max)(hh + GcDip(40, dpi), (std::min)(stagedH, listsH - hh - GcDip(40, dpi) - split));
         place(StagedList.Header.HWindow, x, sy, mw, hh);
@@ -2643,7 +2644,7 @@ void CGcFrame::Layout()
         int cy = uy + unstagedH;
         Splits.push_back({5, false, {x, cy, c.right, cy + split}});
         cy += split;
-        int rh = GcDip(16, dpi);
+        int rh = GcRowDip(16, dpi);
         int pad = GcDip(8, dpi);
         int avatar = GcDip(32, dpi);
         int ex = x + pad + avatar + pad;

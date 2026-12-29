@@ -27,7 +27,7 @@ the size differs. Only a template in Segoe UI is changed: plug-ins of others and
 
 **Fit to the screen**: base units of Segoe UI at 96 DPI are 7 x 15 (9 pt), 8 x 20 (11), 9 x 23 (13). The highest dialogs in a translation: 691 px at 9 points,
 911 at 11, 1,043 at 13; a screen of 1366 x 768 has 728 without the task bar. So about 15 dialogs need less than 13 points there. At 1920 x 1080 with 150 %
-one (ZIP's self-extractor settings), at 1366 x 768 with 125 % eight dialogs do not fit at 9 points, though they did in Tahoma 8 (its line is 1.2 of its
+one (ZIP's self-extractor settings), at 1366 x 768 with 125 % 15 dialogs of each language (180 of 3,084 templates) do not fit at 9 points, though they did in Tahoma 8 (its line is 1.2 of its
 size, Segoe's 1.33): there the text goes down to 7 points. The size is chosen from the template: dialog units x base units + frame against the work area.
 
 ## R4 Windows' property sheet (File Comparator, FTP, PictView)

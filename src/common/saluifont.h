@@ -194,18 +194,39 @@ inline SIZE SalUiBaseUnits(int points, int dpi)
     return base;
 }
 
-// the largest text, at most that of Windows, at which a window with a client area of 'cx' x 'cy' dialog units lies
-// whole on the monitor of 'parent' (NULL = the primary one)
-inline int SalUiFitPoints(HWND parent, int cx, int cy, DWORD style, DWORD exStyle)
+// the part of the monitor of 'parent' (NULL = the primary one) a window may take
+inline BOOL SalUiWorkArea(HWND parent, RECT* area)
 {
-    int dpi = SalUiDpi(parent);
-    int points = SalUiDialogPoints(dpi);
     POINT origin = {0, 0};
     HMONITOR monitor = parent != NULL ? MonitorFromWindow(parent, MONITOR_DEFAULTTONEAREST)
                                       : MonitorFromPoint(origin, MONITOR_DEFAULTTOPRIMARY);
     MONITORINFO mi;
     mi.cbSize = sizeof(mi);
     if (!GetMonitorInfoW(monitor, &mi))
+        return FALSE;
+    *area = mi.rcWork;
+#ifdef _DEBUG
+    // probe seam: a smaller screen, "1366x728"
+    WCHAR seam[40];
+    DWORD len = GetEnvironmentVariableW(L"TC_PROBE_WORK_AREA", seam, 40);
+    WCHAR* x = len > 0 && len < 40 ? wcschr(seam, L'x') : NULL;
+    if (x != NULL && _wtoi(seam) >= 320 && _wtoi(x + 1) >= 200)
+    {
+        area->right = area->left + _wtoi(seam);
+        area->bottom = area->top + _wtoi(x + 1);
+    }
+#endif // _DEBUG
+    return TRUE;
+}
+
+// the largest text, at most that of Windows, at which a window with a client area of 'cx' x 'cy' dialog units lies
+// whole on the monitor of 'parent' (NULL = the primary one)
+inline int SalUiFitPoints(HWND parent, int cx, int cy, DWORD style, DWORD exStyle)
+{
+    int dpi = SalUiDpi(parent);
+    int points = SalUiDialogPoints(dpi);
+    RECT work;
+    if (!SalUiWorkArea(parent, &work))
         return points;
     RECT frame = {0, 0, 0, 0};
     if ((style & WS_CHILD) == 0 &&
@@ -216,8 +237,8 @@ inline int SalUiFitPoints(HWND parent, int cx, int cy, DWORD style, DWORD exStyl
     for (; points > SAL_UI_POINTS_MIN; points = SalUiNextPoints(points, dpi))
     {
         SIZE base = SalUiBaseUnits(points, dpi);
-        if (MulDiv(cx, base.cx, 4) + frame.right - frame.left <= mi.rcWork.right - mi.rcWork.left &&
-            MulDiv(cy, base.cy, 8) + frame.bottom - frame.top <= mi.rcWork.bottom - mi.rcWork.top)
+        if (MulDiv(cx, base.cx, 4) + frame.right - frame.left <= work.right - work.left &&
+            MulDiv(cy, base.cy, 8) + frame.bottom - frame.top <= work.bottom - work.top)
         {
             break;
         }
@@ -235,7 +256,7 @@ struct CSalUiFonts
     {
         LOGFONTW Key;
         HFONT Font;
-    } Items[24];
+    } Items[64];
 
     CSalUiFonts() { InitializeSRWLock(&Lock), Count = 0; }
     ~CSalUiFonts()
@@ -331,9 +352,7 @@ public:
             return;
         if (points == 0)
             points = SalUiFitPoints(parent, Info.Cx, Info.Cy, Info.Style, Info.ExStyle);
-        if (points == ((const WORD*)Resource)[Info.PointsPos])
-            return;
-        Copy = malloc(size);
+        Copy = malloc(size); // also with the points of the resource: Windows wants a page of a property sheet in writable memory
         if (Copy == NULL)
             return; // the size of the resource
         memcpy(Copy, Resource, size);

@@ -1325,6 +1325,7 @@ int CTreePropHolderDlg::ExecuteIndirect(LPCDLGTEMPLATE hDialogTemplate)
 {
     HWND hOldFocus = GetFocus();
     EnableWindow(Parent, FALSE);
+    // ui font: Execute wrote the points it chose for the window and its pages (FontPoints)
     // code-page text: the dialog's title is set from TPD->Caption in its WM_INITDIALOG
     CreateDialogIndirectParam(Modul, hDialogTemplate, Parent,
                               (DLGPROC)CDialog::CDialogProc, (LPARAM)this);

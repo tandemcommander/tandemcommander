@@ -18,7 +18,7 @@ No CRITICAL or HIGH finding; one MEDIUM (story 3 cannot be tried on a real archi
   property sheets and `sheets.cpp` create their dialogs through it; the core reads the fonts of Windows limited to 150 %.
 - Templates of the core and of the shipped plug-ins: `FONT 9, "Segoe UI", 400, 0, 0x1`. Texts drawn by plug-ins take their font from the same header.
 - 146 coordinates in 66 English dialogs of 13 `.rc` files, all translations laid out again (22 modules, 11 languages); two texts shortened (Czech, French).
-- `tools/check_ui_fonts.py` (step of `build.cmd`, tests in `tools/test_check_ui_fonts.py`): `main` 370 findings, this branch 0, 5 marked places.
+- `tools/check_ui_fonts.py` (step of `build.cmd`, tests in `tools/test_check_ui_fonts.py`): `main` 370 findings, this branch 0, 8 marked places.
 
 ## Measurements
 
@@ -29,6 +29,7 @@ No CRITICAL or HIGH finding; one MEDIUM (story 3 cannot be tried on a real archi
 | Windows creates all dialogs | `probe/dialogs570.py`, `probe/result_dialogs570.txt` | 3,090 dialogs, 36,942 controls, 23,819 texts at 100 / 125 / 150 / 225 %: 0 findings; 225 % = 150 % |
 | Screens | the same, 7 simulated work areas | all fit, one exception: *Deviations* |
 | Running program, both themes, English / Czech / German, 100 / 150 / 225 %, one run at 144 DPI | `probe/run570.ps1` (Debug seam) | all pass, pictures looked at (not committed: they show drives of the machine) |
+| Windows of the Git Client (made by code, in no resource), 11 languages + English | `probe/git570.ps1` (Debug seams), `probe/result_git570.txt` | review 1, M1: Options 536 x 1002 (German 1109) at 150 % did not fit; now every form and the window of an operation fit 1366 x 728, at 100 % every size is as before |
 | Real setting, changed while running | `probe/sbx570.ps1` + `probe/change570_in.ps1` in Windows Sandbox | first run 2 of 6 FAIL (*Findings fixed on the way*), last run 6 of 6: main window at once, an open Configuration lives, the next one is larger, 225 % = 150 %, back at 100 % as before |
 
 A first run of `dialogs570.py` reported 40 to 61 cut texts, all check boxes of FTP dialogs. They are parked outside the client area on purpose
@@ -51,9 +52,26 @@ A first run of `dialogs570.py` reported 40 to 61 cut texts, all check boxes of F
     Sandbox before: rows 3 -> 2, after: 77 -> 96 -> 77 px. `run570.ps1` posts the old size itself: 96 -> 96, 66 -> 66, 33 -> 33.
 - **The Configuration window kept the size of a large text** after the return to 100 % (severity 3): its smallest size was stored as if the user had chosen it. The smallest size is not stored any more, a size the user chose stays.
 
+## Review
+
+**Second opinion (`agy`, read only, before review 1)**: eleven claims, each checked in the code. Taken: the table of shared fonts had 24 places and then served
+the last font - 64 now. The rest was unreachable (`PSH_MODELESS` is used nowhere, the property sheet of `sheets.cpp` is only a base class) or older than 570.
+
+**Review 1** (independent agent, refute-first): 1 MUST, 2 SHOULD, 5 NOTE.
+
+- **M1, fixed**: the forms and the progress window of the Git Client took the text size with no look at the screen, and its strips, rows and buttons had fixed heights that cut
+  the letters. A form now grows whole with its text, as a dialog of a template does, and takes a smaller text where it would not fit (`CGcForm::Layout`, `CGcProgressWnd::Layout`,
+  `SalUiWorkArea`); it is wide enough for the names of all its pages. Strips, rows, chips, columns and the start page grow by the height of the line (`GcRowDip`, `GcTextDip`).
+  The windows of the other shipped plug-ins were looked through for the same: their heights come from the font.
+  Pictures showed two more, fixed: the letter in the tile of a file was cut, the count over an icon without a label covered the next icon - both keep their size.
+- **S1, fixed**: `check_ui_fonts.py` refuses a dialog from a template in memory that is not one of the rule (`DialogBoxIndirectParam` and its kin); it found 3 places, marked with the reason.
+- **S2, fixed**: `dialogs570.cpp` gives the stubs of the self-extractors the text size too (it said 9 points at every size before).
+- N1 (a wrong number in `research.md`), N2 (a page of a property sheet is always given in writable memory), N3 (File Comparator lays out again only when its font changed): fixed.
+- N4 (Find of Registry Editor, Disk Map keep the size until opened again): within the decision "a dialog when opened next". N5 (temporary folders): removed at the end of the run.
+
 ## Checks (final tree)
 
 - Full Debug build and full Release build (own folder) succeed; `translator.vcxproj` Release|Win32 rebuilt from scratch.
 - `saltests`: 801,778 checks, 0 failed. `check_encoding.py --strict` and all `check_*.py` of the build: 0 findings.
 - `test_translate_fit.py`, `test_cfg_stretch.py`, `test_check_ui_fonts.py`: OK. `dialogs570.py`: 0 findings at 100 / 125 / 150 / 225 %.
-- `run570.ps1`: all PASS (`probe/result_run570.txt`); `change570_in.ps1` in the sandbox: 6 PASS (`probe/result_change570.txt`).
+- `run570.ps1`: 14 PASS (`probe/result_run570.txt`); `git570.ps1`: 15 PASS (`probe/result_git570.txt`); `change570_in.ps1` in the sandbox: 6 PASS (`probe/result_change570.txt`).

@@ -1230,40 +1230,40 @@ void CGcWelcome::Paint(HDC dc)
     RECT c;
     GetClientRect(HWindow, &c);
     GcFill(dc, c, p.BgContent);
-    int w = (std::min)((int)c.right - Dip(48), Dip(520));
+    int w = (std::min)((int)c.right - Dip(48), TextDip(520));
     int x = (c.right - w) / 2;
-    int rowH = Dip(52);
+    int rowH = RowDip(52, 2);
     int recent = RecentCount();
     // 452: the page shown for a folder that is not inside a repository names it right under the
     // heading (the reason the page is shown) in place of the hint
     const std::wstring& folder = ShownFolder;
-    int total = Dip(40) + (folder.empty() ? Dip(52) : Dip(36)) + 3 * rowH + (recent > 0 ? Dip(40) + recent * rowH : 0);
+    int total = RowDip(40, 2) + (folder.empty() ? RowDip(52, 2) : RowDip(36)) + 3 * rowH + (recent > 0 ? RowDip(40) + recent * rowH : 0);
     int y = (std::max)(Dip(24), ((int)c.bottom - total) / 2);
     if (KeepTop >= 0 && KeepTop + total <= (int)c.bottom) // (after a removal: the rows do not jump)
         y = KeepTop;
     LastTop = y;
-    RECT tr = {x, y, x + w, y + Dip(40)};
+    RECT tr = {x, y, x + w, y + RowDip(40, 2)};
     GcText(dc, GcStr(IDS_L_NEWTAB_HEADING), tr, p.Text, f.Big);
-    y += Dip(40);
+    y += RowDip(40, 2);
     if (!folder.empty())
     {
         // (aligned with the rows: the icon centred on theirs, the text where their text starts)
         int is = Dip(16);
-        FolderRect = {x, y, x + w, y + Dip(24)};
-        GcDrawIcon(dc, IDR_GCI_INFO, x + Dip(16), y + (Dip(24) - is) / 2, is);
-        RECT lr = {x + Dip(48), y, x + w - Dip(12), y + Dip(24)};
+        FolderRect = {x, y, x + w, y + RowDip(24)};
+        GcDrawIcon(dc, IDR_GCI_INFO, x + Dip(16), y + (RowDip(24) - is) / 2, is);
+        RECT lr = {x + Dip(48), y, x + w - Dip(12), y + RowDip(24)};
         std::wstring line = GcFormatStr(IDS_E_NOTREPO, folder.c_str());
         FolderCut = GcTextWidth(dc, line, f.Normal) > lr.right - lr.left;
         GcText(dc, line, lr, p.Text, f.Normal, DT_LEFT | DT_PATH_ELLIPSIS);
-        y += Dip(36);
+        y += RowDip(36);
     }
     else
     {
         FolderRect = {0, 0, 0, 0};
         FolderCut = false;
-        RECT hr = {x, y, x + w, y + Dip(40)};
+        RECT hr = {x, y, x + w, y + RowDip(40, 2)};
         GcText(dc, GcStr(IDS_L_NEWTAB_HINT), hr, p.Text2, f.Normal, DT_LEFT | DT_TOP | DT_WORDBREAK);
-        y += Dip(52);
+        y += RowDip(52, 2);
     }
     bool focus = GetFocus() == HWindow;
     for (size_t i = 0; i < Items.size(); i++)
@@ -1273,9 +1273,9 @@ void CGcWelcome::Paint(HDC dc)
         if (isRecent && (i == 0 || !GcWelcomeIsRecent(Items[i - 1].Cmd)))
         {
             y += Dip(12);
-            RECT sr = {x, y, x + w, y + Dip(24)};
+            RECT sr = {x, y, x + w, y + RowDip(24)};
             GcText(dc, GcStr(IDS_W_RECENT), sr, p.Section, f.Small);
-            y += Dip(28);
+            y += RowDip(28);
         }
         it.Rect = {x, y, x + w, y + rowH - Dip(4)};
         bool hot = (int)i == Hot;

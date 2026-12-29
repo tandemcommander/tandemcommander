@@ -633,7 +633,7 @@ void CGcList::ComputeColumns(std::vector<std::pair<int, int>>* xs) const
             if (col.Fill)
                 fillCount++;
             else
-                fixed += Dip(col.Width);
+                fixed += ColumnPx(col, col.Width);
         }
     int rest = c.right - fixed;
     int x = 0;
@@ -645,7 +645,7 @@ void CGcList::ComputeColumns(std::vector<std::pair<int, int>>* xs) const
             xs->push_back({-1, -1});
             continue;
         }
-        int w = col.Fill ? (fillCount > 0 ? (rest > Dip(col.MinWidth) ? rest : Dip(col.MinWidth)) / fillCount : 0) : Dip(col.Width);
+        int w = col.Fill ? (fillCount > 0 ? (std::max)(rest, ColumnPx(col, col.MinWidth)) / fillCount : 0) : ColumnPx(col, col.Width);
         xs->push_back({x, x + w});
         x += w;
     }
@@ -905,7 +905,7 @@ LRESULT CGcList::WndProc(UINT msg, WPARAM wParam, LPARAM lParam)
         POINT pt = {GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam)};
         if (DragColumn >= 0)
         {
-            int w = DragStartW + MulDiv(pt.x - DragStartX, 96, (int)Dpi());
+            int w = DragStartW + MulDiv(pt.x - DragStartX, 960, (std::max)(1, ColumnPx(Columns[DragColumn], 960)));
             if (w < Columns[DragColumn].MinWidth)
                 w = Columns[DragColumn].MinWidth;
             Columns[DragColumn].Width = w;
@@ -1172,7 +1172,7 @@ RECT CGcBand::ItemRect(int id)
 
 int CGcBand::IdealHeight() const
 {
-    return Dip(28);
+    return RowDip(28);
 }
 
 void CGcBand::Relayout(int width, int height)
@@ -1188,7 +1188,7 @@ void CGcBand::Relayout(int width, int height)
     int pad = Dip(PadDip);
     int gap = Dip(6);
     int h = c.bottom;
-    int btnH = (std::min)(h - Dip(6), Dip(22));
+    int btnH = (std::min)(h - Dip(6), RowDip(22));
     std::vector<int> widths(Items.size());
     size_t spacer = Items.size();
     for (size_t k = 0; k < Items.size(); k++)
@@ -1226,8 +1226,7 @@ void CGcBand::Relayout(int width, int height)
             w += it.IconId != 0 ? Dip(20) : 0;
             break;
         }
-        if (w < Dip(it.MinWidthDip))
-            w = Dip(it.MinWidthDip);
+        w = (std::max)(w, TextDip(it.MinWidthDip));
         widths[k] = w;
     }
     ReleaseDC(HWindow, dc);
@@ -1321,7 +1320,7 @@ void CGcBand::Paint(HDC dc)
             if (it.Kind == gbiLabel && it.Text.empty() && it.IconId == 0 && it.MinWidthDip > 0)
             {
                 // the frame of an edit placed over this item (filter / jump fields)
-                int h = Dip(26);
+                int h = RowDip(26);
                 RECT box = {r.left, (r.top + r.bottom - h) / 2, r.right, (r.top + r.bottom - h) / 2 + h};
                 GcRoundRect(dc, box, Dip(4), p.BgInput, p.Line, true);
                 break;
@@ -1695,11 +1694,13 @@ void CGcToolbar::Paint(HDC dc)
             // a count of changes: an accent-filled pill with white digits (Rec5); ahead / behind keep theirs
             const CGcChipColors& cc = b.BadgeKind == 2 ? p.Behind : b.BadgeKind == 1 ? p.Ahead
                                                                                      : p.Chips[gchHead];
-            int bh = Dip(15);
-            int bw = (std::max)(bh, GcTextWidth(dc, t, f.Small) + Dip(8));
+            // feature 570: over an icon without a label the count keeps its size - a larger one would cover the next icon
+            int bh = Labels ? RowDip(15) : Dip(15);
+            HFONT bf = Labels ? f.Small : GcFonts(Dpi(), SAL_UI_POINTS_NORMAL).Small;
+            int bw = (std::max)(bh, GcTextWidth(dc, t, bf) + Dip(8));
             RECT br = {ix + icon - Dip(6), iy - Dip(3), ix + icon - Dip(6) + bw, iy - Dip(3) + bh};
             GcRoundRect(dc, br, bh / 2, cc.Fill, p.BgChrome, true);
-            GcText(dc, t, br, cc.Text, f.Small, DT_CENTER);
+            GcText(dc, t, br, cc.Text, bf, DT_CENTER);
         }
     }
     if (Overflow)
@@ -1939,7 +1940,7 @@ void CGcTabs::Relayout()
     int x = 0;
     int plusW = Dip(30);
     int avail = c.right - plusW;
-    int maxW = Dip(240), minW = Dip(90);
+    int maxW = TextDip(240), minW = TextDip(90);
     int each = n > 0 ? (std::min)(maxW, (std::max)(minW, avail / n)) : maxW;
     // the order shown: the items' order, the dragged tab at its landing slot (462)
     std::vector<int> order;

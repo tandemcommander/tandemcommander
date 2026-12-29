@@ -797,6 +797,7 @@ CGcProgressWnd* CGcProgressWnd::Create(CGcFrame* frame, std::shared_ptr<CGcOpRun
     CGcProgressWnd* w = new CGcProgressWnd;
     w->Frame = frame;
     w->Run = run;
+    // ui font: the points are those of the text size, the controls get theirs in Layout
     HWND h = CreateDialogIndirectParamW(DLLInstance, (DLGTEMPLATE*)t.data(), frame->HWindow, DlgProc, (LPARAM)w);
     if (h == NULL)
     {
@@ -947,7 +948,9 @@ static LRESULT CALLBACK GcPwBarSubclass(HWND h, UINT msg, WPARAM wParam, LPARAM 
 
 int CGcProgressWnd::DlgDip(int v) const
 {
-    return MulDiv(v, (int)Dpi, 96);
+    // feature 570: like a dialog of a template the window grows whole with its text
+    const CGcFonts& f = GcFonts(Dpi, Points);
+    return MulDiv(MulDiv(v, (int)Dpi, 96), f.Size, f.Size100);
 }
 
 void CGcProgressWnd::CreateControls()
@@ -1060,7 +1063,12 @@ void CGcProgressWnd::Layout()
     if (Hwnd == NULL)
         return;
     Dpi = GetDpiForWindow(Hwnd);
-    const CGcFonts& f = GcFonts(Dpi);
+    int want = SalUiDialogPoints((int)Dpi);
+    if (Points == 0 || want != WantPoints || Dpi != PointsDpi)
+        Points = WantPoints = want, PointsDpi = Dpi;
+    RECT work;
+    BOOL knownWork = SalUiWorkArea(Hwnd, &work);
+    const CGcFonts& f = GcFonts(Dpi, Points);
     CGcRunSnap s = Run->Read();
     bool ended = SalGitRunEnded(Run->State);
     int n = (int)s.Steps.size();
@@ -1178,6 +1186,14 @@ void CGcProgressWnd::Layout()
     // output): the last line is never cut in half (UX review 451)
     int monoH = (std::max)(1, f.MonoH);
     int outH = (std::max)(3, (DlgDip(OutputLinesDip) - 2) / monoH) * monoH + 2;
+    if (Expanded && knownWork)
+    {
+        // feature 570: with a large text the output gets fewer lines, the buttons stay on the screen
+        RECT fr = {0, 0, 0, 0};
+        AdjustWindowRectExForDpi(&fr, (DWORD)GetWindowLongPtrW(Hwnd, GWL_STYLE), FALSE, (DWORD)GetWindowLongPtrW(Hwnd, GWL_EXSTYLE), Dpi);
+        int room = (work.bottom - work.top) - (fr.bottom - fr.top) - (y + DlgDip(2) + DlgDip(16) + DlgDip(26) + m);
+        outH = (std::min)(outH, (std::max)(3, (room - 2) / monoH) * monoH + 2);
+    }
     if (Expanded)
     {
         y += DlgDip(2);
@@ -1248,6 +1264,12 @@ void CGcProgressWnd::Layout()
     WantW = wr.right - wr.left;
     WantH = wr.bottom - wr.top;
     FixedH = WantH - (Expanded ? outH : 0); // the window without its output (the minimum when shown, review 451 N2)
+    if (knownWork && Points > SAL_UI_POINTS_MIN && (WantH > work.bottom - work.top || WantW > work.right - work.left))
+    {
+        Points = SalUiNextPoints(Points, (int)Dpi); // feature 570: each time smaller, so this ends
+        Layout();
+        return;
+    }
     SetWindowPos(Hwnd, NULL, 0, 0, wr.right - wr.left, wr.bottom - wr.top, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
     if (!Laid)
     {
@@ -1899,7 +1921,7 @@ INT_PTR CGcProgressWnd::Proc(UINT msg, WPARAM wParam, LPARAM lParam)
             int bottomOfOut = cr.bottom - m - bh - DlgDip(16) - 1;
             if (bottomOfOut > orc.top + DlgDip(40))
             {
-                int monoH = (std::max)(1, GcFonts(Dpi).MonoH);
+                int monoH = (std::max)(1, GcFonts(Dpi, Points).MonoH);
                 int inner = (bottomOfOut - orc.top) / monoH * monoH; // whole lines
                 MoveWindow(out, orc.left, orc.top, orc.right - orc.left, inner, TRUE);
                 InvalidateRect(Hwnd, NULL, TRUE); // the frame around it
@@ -1914,7 +1936,7 @@ INT_PTR CGcProgressWnd::Proc(UINT msg, WPARAM wParam, LPARAM lParam)
                 }
                 // the framed height Layout gives back: the lines + the frame, half a line spare
                 // against rounding through DIP (review 451 N1: each Layout lost one line)
-                OutputLinesDip = MulDiv(inner + 2 + monoH / 2, 96, (int)Dpi);
+                OutputLinesDip = MulDiv(inner + 2 + monoH / 2, 960, (std::max)(1, DlgDip(960)));
             }
         }
         return FALSE;
@@ -1985,7 +2007,7 @@ INT_PTR CGcProgressWnd::Proc(UINT msg, WPARAM wParam, LPARAM lParam)
         COLORREF text = GetTextColor(dc);
         const CGcPalette& p = GcPal();
         COLORREF text2 = p.HC() ? text : p.Text2;
-        const CGcFonts& f = GcFonts(Dpi);
+        const CGcFonts& f = GcFonts(Dpi, Points);
         int id = (int)di->CtlID;
         if (id >= GC_PW_STEP0 && id < GC_PW_STEP0 + GC_PW_MAXROWS)
         {

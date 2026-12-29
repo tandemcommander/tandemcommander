@@ -2030,8 +2030,11 @@ CMainWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         SetWindowPos(ComboBox->HWindow, 0, 0, 0,
                      r.right - r.left, r.bottom - r.top,
                      SWP_FRAMECHANGED | SWP_NOACTIVATE | SWP_NOZORDER | SWP_NOMOVE);
-        // feature 570: the text size of Windows changed while the window is open
+        // feature 570: the text size of Windows changed while the window is open (any other setting: the shared font is the same)
+        HFONT before = EnvFont;
         CreateEnvFont();
+        if (EnvFont == before)
+            break;
         SendMessage(ComboBox->HWindow, WM_SETFONT, (WPARAM)EnvFont, FALSE);
         HeaderHeight = EnvFontHeight + 4;
         LayoutChilds();

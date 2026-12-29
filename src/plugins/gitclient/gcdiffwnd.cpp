@@ -680,7 +680,7 @@ int CGcDiffWnd::VisibleRows() const
 
 int CGcDiffWnd::TextLeft() const
 {
-    return SideBySide ? Dip(52) : Dip(36 + 36 + 16);
+    return TextDip(SideBySide ? 36 : 36 + 36) + TextDip(16);
 }
 
 void CGcDiffWnd::UpdateScroll()
@@ -1077,7 +1077,7 @@ void CGcDiffWnd::Paint(HDC dc)
     COLORREF selBg = focus ? p.SelFocusBg : p.SelNoFocusBg, selFg = focus ? p.SelFocusFg : p.SelNoFocusFg;
     Buttons.clear();
     const char* refusal = Refusal();
-    int numW = Dip(36), markW = Dip(16);
+    int numW = TextDip(36), markW = TextDip(16);
     auto num = [&](int x, int y, int w, int n, COLORREF bg, COLORREF fg)
     {
         RECT r = {x, y, x + w, y + rh};

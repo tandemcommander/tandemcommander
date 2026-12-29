@@ -305,7 +305,7 @@ UINT GcFontsRefresh()
     return ret;
 }
 
-const CGcFonts& GcFonts(UINT dpi)
+const CGcFonts& GcFonts(UINT dpi, int points)
 {
     if (dpi < 48)
         dpi = 96;
@@ -316,7 +316,7 @@ const CGcFonts& GcFonts(UINT dpi)
         GcFontsSize = GcFontsWindowsSize();
     }
     // feature 570: a change of the text size of Windows makes new fonts; the former ones stay, a window may draw with them
-    const UINT key = dpi + GcFontsGeneration * 0x10000;
+    const UINT key = dpi % 0x1000 + points * 0x1000 + GcFontsGeneration * 0x10000; // (points: at most SAL_UI_POINTS_MAX)
     auto it = GcFontsByDpi->find(key);
     if (it != GcFontsByDpi->end())
     {
@@ -327,7 +327,8 @@ const CGcFonts& GcFonts(UINT dpi)
     CGcFonts* f = new CGcFonts;
     f->Dpi = dpi;
     NONCLIENTMETRICSW ncm;
-    LOGFONTW lf = SalUiGetNonClientMetricsW(&ncm, (int)dpi) ? ncm.lfMessageFont : SalUiLogFont(SAL_UI_POINTS_NORMAL, (int)dpi);
+    LOGFONTW lf = points == 0 && SalUiGetNonClientMetricsW(&ncm, (int)dpi) ? ncm.lfMessageFont
+                                                                             : SalUiLogFont(points != 0 ? points : SAL_UI_POINTS_NORMAL, (int)dpi);
     lf.lfQuality = CLEARTYPE_QUALITY;
     f->Normal = CreateFontIndirectW(&lf);
     LOGFONTW b = lf;
@@ -360,7 +361,18 @@ const CGcFonts& GcFonts(UINT dpi)
     GetTextMetricsW(dc, &tm);
     f->MonoH = tm.tmHeight;
     f->MonoW = tm.tmAveCharWidth;
+    LOGFONTW lf100 = SalUiLogFont(SAL_UI_POINTS_NORMAL, (int)dpi);
+    f->Size = abs(lf.lfHeight), f->Size100 = abs(lf100.lfHeight);
+    HFONT font100 = CreateFontIndirectW(&lf100);
+    if (font100 != NULL)
+    {
+        SelectObject(dc, font100);
+        GetTextMetricsW(dc, &tm);
+        f->Grow = (std::max)(0, f->NormalH - (int)tm.tmHeight);
+    }
     SelectObject(dc, old);
+    if (font100 != NULL)
+        DeleteObject(font100);
     ReleaseDC(NULL, dc);
     (*GcFontsByDpi)[key] = f;
     LeaveCriticalSection(&GcFontsCS);
@@ -702,13 +714,13 @@ void GcDrawTile(HDC dc, int x, int y, int size, CGcTile kind, bool onFocusSelect
     if (p.HC())
     {
         GcRoundRect(dc, r, MulDiv(3, size, 16), p.BgContent, p.Text, true);
-        GcText(dc, GcTileLetter(kind), r, p.Text, GcFonts(dpi).Bold, DT_CENTER);
+        GcText(dc, GcTileLetter(kind), r, p.Text, GcFonts(dpi, SAL_UI_POINTS_NORMAL).Bold, DT_CENTER); // feature 570: a mark, as large as its tile
         return;
     }
     COLORREF tile = p.Tiles[kind];
     GcRoundRect(dc, r, MulDiv(3, size, 16), tile, onFocusSelection && !p.Dark() ? RGB(255, 255, 255) : tile,
                 onFocusSelection && !p.Dark());
-    GcText(dc, GcTileLetter(kind), r, p.TileGlyph, GcFonts(dpi).Bold, DT_CENTER);
+    GcText(dc, GcTileLetter(kind), r, p.TileGlyph, GcFonts(dpi, SAL_UI_POINTS_NORMAL).Bold, DT_CENTER);
 }
 
 void GcDrawAvatar(HDC dc, int x, int y, int size, const std::wstring& name, const std::string& email)
@@ -728,7 +740,7 @@ void GcDrawAvatar(HDC dc, int x, int y, int size, const std::wstring& name, cons
     COLORREF txt = SalGitContrast((uint32_t)RGB(255, 255, 255), (uint32_t)fill) >= SalGitContrast((uint32_t)p.BgContent, (uint32_t)fill)
                        ? RGB(255, 255, 255)
                        : p.BgContent;
-    GcText(dc, ini, r, txt, GcFonts((UINT)MulDiv(size, 96, 28)).Bold, DT_CENTER);
+    GcText(dc, ini, r, txt, GcFonts((UINT)MulDiv(size, 96, 28), SAL_UI_POINTS_NORMAL).Bold, DT_CENTER);
 }
 
 // ---------------------------------------------------------------------------

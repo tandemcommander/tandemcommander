@@ -268,6 +268,7 @@ int CGcForm::Show(HWND parent)
         t.push_back(0);
     CGcModalScope modal;
     EndCalled = false;
+    // ui font: the points are those of the text size, the controls get theirs in Layout
     INT_PTR r = DialogBoxIndirectParamW(DLLInstance, (DLGTEMPLATE*)t.data(), parent, DlgProc, (LPARAM)this);
     return r == -1 ? IDCANCEL : Result;
 }
@@ -400,9 +401,24 @@ void CGcForm::Create()
 
 void CGcForm::Layout(UINT dpi)
 {
-    const CGcFonts& fonts = GcFonts(dpi);
+    int points = SalUiDialogPoints((int)dpi);
+    RECT work;
+    BOOL known = SalUiWorkArea(Hwnd, &work);
+    for (;;)
+    {
+        SIZE s = LayoutAt(dpi, points);
+        if (!known || points <= SAL_UI_POINTS_MIN || (s.cx <= work.right - work.left && s.cy <= work.bottom - work.top))
+            break;
+        points = SalUiNextPoints(points, (int)dpi);
+    }
+}
+
+// the size of the window with a text of 'points' points; like a dialog of a template it grows whole with its text
+SIZE CGcForm::LayoutAt(UINT dpi, int points)
+{
+    const CGcFonts& fonts = GcFonts(dpi, points);
     auto dip = [&](int v)
-    { return GcDip(v, dpi); };
+    { return MulDiv(GcDip(v, dpi), fonts.Size, fonts.Size100); };
     HDC dc = GetDC(Hwnd);
     HGDIOBJ oldFont = SelectObject(dc, fonts.Normal);
     int margin = dip(12);
@@ -444,6 +460,16 @@ void CGcForm::Layout(UINT dpi)
         int need = margin + leftW + dip(16) + rightW - dip(8) + margin;
         if (leftW > 0 && rightW > 0 && need > width)
             width = need;
+    }
+    if (TabCtl != NULL)
+    {
+        // feature 570: the names of all pages fit too - with no arrows, in every language
+        SendMessageW(TabCtl, WM_SETFONT, (WPARAM)fonts.Normal, FALSE);
+        SendMessageW(TabCtl, TCM_SETMINTABWIDTH, 0, 0);
+        MoveWindow(TabCtl, margin, margin, 8 * width, dip(200), FALSE);
+        RECT last;
+        if (SendMessageW(TabCtl, TCM_GETITEMRECT, Pages.size() - 1, (LPARAM)&last))
+            width = (std::max)(width, (int)last.right + 2 * margin + dip(4));
     }
     int x0 = margin;
     if (IconCtl != NULL)
@@ -676,6 +702,7 @@ void CGcForm::Layout(UINT dpi)
     GetWindowRect(Hwnd, &cur);
     SetWindowPos(Hwnd, NULL, cur.left, cur.top, wr.right - wr.left, wr.bottom - wr.top, SWP_NOZORDER | SWP_NOACTIVATE);
     InvalidateRect(Hwnd, NULL, TRUE);
+    return {wr.right - wr.left, wr.bottom - wr.top};
 }
 
 void CGcForm::ShowPage(int page)

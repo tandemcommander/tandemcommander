@@ -572,7 +572,7 @@ void CGcSidebar::ListPaintRow(CGcList* l, HDC dc, int row, const RECT& r, const 
             t += L"\x2191" + std::to_wstring(w.Ahead);
         if (w.Behind > 0)
             t += (t.empty() ? L"" : L" ") + std::wstring(L"\x2193") + std::to_wstring(w.Behind);
-        int ch = GcDip(16, dpi);
+        int ch = GcRowDip(16, dpi);
         CGcChipColors cc = w.Behind > 0 ? p.Behind : p.Ahead;
         int cw = GcDrawChip(dc, 0, 0, ch, t, cc, f.Small, 0, dpi, true);
         right -= cw;
@@ -583,7 +583,7 @@ void CGcSidebar::ListPaintRow(CGcList* l, HDC dc, int row, const RECT& r, const 
     {
         // the count of changes: the same accent pill as the toolbar's Commit badge
         std::wstring t = w.Count > 999 ? L"999+" : std::to_wstring(w.Count);
-        int ch = GcDip(16, dpi);
+        int ch = GcRowDip(16, dpi);
         const CGcChipColors& cc = p.Chips[gchHead];
         int cw = (std::max)(ch, GcTextWidth(dc, t, f.Small) + GcDip(10, dpi));
         right -= cw;
@@ -992,6 +992,7 @@ void CGcHistoryView::InitColumns()
     g.Title = GcStr(IDS_H_GRAPH);
     g.Width = 80; // five lanes (10 + 5 x 14 DIP); wider graphs: the user widens the column
     g.MinWidth = 40;
+    g.Text = false;
     List.Columns.push_back(g);
     CGcColumn d;
     d.Id = GC_COL_DESC;
@@ -1227,7 +1228,7 @@ void CGcHistoryView::ListPaintRow(CGcList* l, HDC dc, int row, const RECT& r, co
         if (!rec.Decorations.empty())
         {
             std::vector<CSalGitBadge> badges = SalGitBadges(SalGitParseDecorations(rec.Decorations), repo->Upstreams);
-            int ch = GcDip(18, dpi);
+            int ch = GcRowDip(18, dpi);
             int cy = r.top + (r.bottom - r.top - ch) / 2;
             for (const CSalGitBadge& b : badges)
             {
@@ -1843,7 +1844,7 @@ void CGcDetailsView::Paint(HDC dc)
         CGcTabRepo* repo = Frame->Repo();
         std::vector<std::pair<std::string, std::string>> none;
         int x = vx;
-        int ch = Dip(18);
+        int ch = RowDip(18);
         for (const CSalGitBadge& b : SalGitBadges(SalGitParseDecorations(Rec.Decorations), repo != nullptr ? repo->Upstreams : none))
         {
             if (x > c.right - Dip(60))

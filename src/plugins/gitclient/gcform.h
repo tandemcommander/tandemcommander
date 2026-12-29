@@ -134,7 +134,8 @@ public:
     // internal
     static INT_PTR CALLBACK DlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam);
     void Create();
-    void Layout(UINT dpi);
+    void Layout(UINT dpi); // feature 570: with the largest text, at most that of Windows, that fits the screen
+    SIZE LayoutAt(UINT dpi, int points);
     // the controls' values into the fields; secrets: the password fields too (the closing button -
     // the dialog's answer; 458 R6-1: Get / Checked / Sel never read a password)
     void Store(bool secrets = true);

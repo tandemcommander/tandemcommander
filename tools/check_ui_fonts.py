@@ -10,6 +10,8 @@ Refused in the core, in the shipped plug-ins and in the two self-extractors:
   Windows        maximum                                          -> SalDpiGet... (core), SalUiGetNonClientMetricsW
   dialog         DialogBoxParam, CreateDialogParam, ... from a resource: the text of the template stays at 100 %
                                                                   -> CDialog, SalDialogBoxParamU8, CSalUiTemplate
+  template in    DialogBoxIndirectParam, CreateDialogIndirectParam, ... with anything but the template of a
+  memory         CSalUiTemplate (dlg.Get()) or of the self-extractors (SelfExtrTemplate): nobody chose its text size
   template       a DIALOG of an .rc / .rc2 / .dlg file without the line  FONT 9, "Segoe UI", 400, 0, 0x1  (other
                  points: 8 and 10 would not follow the rule of src/common/saluitext.h)
 
@@ -42,6 +44,8 @@ LITERAL = re.compile(r'(?:\bL|\bu8)?"(?:[^"\\\n]|\\.)*"')
 STOCK = re.compile(r"\b(?:DEFAULT_GUI_FONT|SYSTEM_FONT|ANSI_VAR_FONT|DEVICE_DEFAULT_FONT)\b")
 WINDOWS = re.compile(r"\bSPI_GET(?:NONCLIENTMETRICS|ICONTITLELOGFONT|ICONMETRICS)\b|\bGetThemeSysFont\s*\(")
 DIALOG = re.compile(r"\b(?:DialogBox|CreateDialog)(?:Param)?(?:[AW]|U8)?\s*\(")
+#: The template must come from the rule: its argument says so.
+INDIRECT = re.compile(r"\b(?:DialogBox|CreateDialog)Indirect(?:Param)?[AW]?\s*\((?![^;]*?(?:\.Get\s*\(\s*\)|\b(?:SelfExtrTemplate|SalUiStubTemplate)\s*\())")
 DEFINE = re.compile(r"^\s*#\s*(?:define|undef|ifn?def|if|elif)\b")
 MARK = re.compile(r"//.*?\bui font:\s*(.*)")
 TEMPLATE = re.compile(r"^[ \t]*(\w+)[ \t]+DIALOG(EX)?\b", re.M)
@@ -57,7 +61,8 @@ def code_places(text, rel):
             out.append((text.count("\n", 0, m.start()), "an old interface face: %s" % m[0]))
     for what, rule in ((STOCK, "a stock font (SalUiFallbackFont, or WM_GETFONT of the dialog)"),
                        (WINDOWS, "the fonts of Windows without the maximum (SalDpiGetNonClientMetrics, SalUiGetNonClientMetricsW)"),
-                       (DIALOG, "a dialog of a fixed text size (CDialog, SalDialogBoxParamU8, CSalUiTemplate)")):
+                       (DIALOG, "a dialog of a fixed text size (CDialog, SalDialogBoxParamU8, CSalUiTemplate)"),
+                       (INDIRECT, "a dialog from a template in memory nobody gave the text size (CSalUiTemplate)")):
         if what is WINDOWS and rel.lower() in RULE:
             continue
         for m in what.finditer(code):
