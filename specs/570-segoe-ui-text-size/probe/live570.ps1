@@ -6,7 +6,9 @@
     For PictView, Database Viewer, File Comparator (two windows at once), the code and Markdown viewers, the internal viewer and the Git Client a
     window is opened at 100 % and the size goes 100 -> 150 -> 225 -> 100; after every step the rectangles of all its children are compared with those
     of a window opened at that size, both 1000 x 640. The same for a window opened at 150 % that goes to 100 %. In Find the line above the results
-    must have its whole height and the dialog stays as it is.
+    must have its whole height and the dialog stays as it is. Mode 'dpi': Find and Auto Configuration come to a monitor of 200 % and back
+    (WM_DPICHANGED sent, one real monitor is enough): the status bar has the height of its text and everything is back in its place at 100 %.
+    Mode 'gdi': windows of File Comparator opened and closed leave no GDI object behind.
 .EXAMPLE
     powershell -File tools\run_on_hidden_desktop.ps1 -Log %TEMP%\tc570\live.txt -CommandLine "powershell -NoProfile -ExecutionPolicy Bypass -File specs\570-segoe-ui-text-size\probe\live570.ps1 -Exe <...>_portable\tandemcommander.exe -OutDir %TEMP%\tc570\live -Data %TEMP%\tc570\livedata"
 #>
@@ -16,7 +18,7 @@ $Repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path; $ShotDir = $Ou
 . (Join-Path $Repo 'specs\449-git-client-plugin\probe\gc_probe_lib.ps1')
 $Data = [IO.Path]::GetFullPath($Data); $StartDir = "$Data\other"
 if (Test-Path -LiteralPath $Data) { Write-Output 'NOT RUN: -Data must be a new folder'; exit 3 }
-Add-Type -Namespace K570 -Name B -MemberDefinition '[DllImport("user32.dll")] public static extern bool AttachThreadInput(uint a, uint b, bool f); [DllImport("user32.dll")] public static extern bool GetKeyboardState(byte[] b); [DllImport("user32.dll")] public static extern bool SetKeyboardState(byte[] b); [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, IntPtr p); [DllImport("kernel32.dll")] public static extern uint GetCurrentThreadId();'
+Add-Type -Namespace K570 -Name B -MemberDefinition '[DllImport("user32.dll")] public static extern bool AttachThreadInput(uint a, uint b, bool f); [DllImport("user32.dll")] public static extern bool GetKeyboardState(byte[] b); [DllImport("user32.dll")] public static extern bool SetKeyboardState(byte[] b); [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, IntPtr p); [DllImport("kernel32.dll")] public static extern uint GetCurrentThreadId(); [DllImport("user32.dll")] public static extern uint GetGuiResources(IntPtr p, uint f);'
 $script:passes = 0; $script:fails = 0
 function Check([string]$Name, [bool]$Ok, [string]$Facts) { if ($Ok) { $script:passes++ } else { $script:fails++ }; Out ('{0}  {1}: {2}' -f $(if ($Ok) { 'PASS' } else { 'FAIL' }), $Name, $Facts) }
 function Rect-Of([IntPtr]$H) { $r = New-Object Drv098f+RECT; [void][Drv098f]::GetWindowRect($H, [ref]$r); return $r }
@@ -51,12 +53,13 @@ function Open-Win([int]$Id, [string]$Kind) {
         [void](Open-GitFromPanel $Id (Get-LeftList $Id))
         for ($i = 0; $i -lt 200 -and $h -eq [IntPtr]::Zero; $i++) { Start-Sleep -Milliseconds 100; $h = Get-GitFrame $Id }
     }
+    elseif ($Kind -eq 'autoconfig') { Post-Cmd $m 685; $h = Wait-NewWin $Id $known 15 }
     elseif ($Kind -eq 'find') { Post-Cmd $m 741; $h = Wait-NewWin $Id $known 15 }
     else { Key $Id 0x23; Sync $Id; Post-Cmd $m 742; $h = Wait-NewWin $Id $known 20 }
     # the first use of the code viewer says so in a message
-    if ($Kind -notmatch 'find|compare' -and [Drv098f]::Cls($h) -eq '#32770') { $known += $h; Click-Ok $h; Start-Sleep -Milliseconds 800; $h = Wait-NewWin $Id $known 20 }
+    if ($Kind -notmatch 'find|compare|autoconfig' -and [Drv098f]::Cls($h) -eq '#32770') { $known += $h; Click-Ok $h; Start-Sleep -Milliseconds 800; $h = Wait-NewWin $Id $known 20 }
     if ($h -eq [IntPtr]::Zero) { throw "$Kind did not open" }
-    Start-Sleep -Milliseconds 2500; if ($Kind -ne 'find') { Fit $h }
+    Start-Sleep -Milliseconds 2500; if ($Kind -notmatch 'find|autoconfig') { Fit $h }
     return $h
 }
 function Unlike($a, $b) { $a = @($a); $b = @($b); return (@(for ($i = 0; $i -lt [Math]::Max($a.Count, $b.Count); $i++) { if ($a[$i] -ne $b[$i]) { "'$($a[$i])' is '$($b[$i])'" } }) -join '; ') }
@@ -107,6 +110,36 @@ try {
             $w = Open-Win $Id 'find'; $a = Look $w; Change $Id 150; $b = Look $w; Shoot $w 'find_changed150' 'Window'; Change $Id 100; $c = Look $w
             Check 'find, changed to 150 %' ((Unlike $a $b) -match 'ToolbarWindow|WinLib|Static') (Unlike $a $b); Check 'find, back at 100 %' (-not (Unlike $a $c)) (Unlike $a $c)
             Close-Win $w
+        }
+        finally { Stop-P $Id }
+    }
+    if (-not $Only -or $Only.Split(',') -contains 'dpi') {
+        foreach ($kind in 'find', 'autoconfig') {
+            Set-Size 100; $Id = Start-With $cfg "$Data\compare"
+            try {
+                $w = Open-Win $Id $kind; $a = Look $w; $r = Rect-Of $w; $cx = $r.Right - $r.Left; $cy = $r.Bottom - $r.Top
+                $bar = [Drv098f]::Kids($w) | Where-Object { [Drv098f]::Cls($_) -eq 'msctls_statusbar32' } | Select-Object -First 1
+                $h = @(); foreach ($d in 96, 192, 96, 144, 96) {
+                    if ($h.Count) { if (-not [P550]::Dpi($w, $d, [int]($cx * $d / 96), [int]($cy * $d / 96))) { throw 'WM_DPICHANGED was not taken' }; Start-Sleep -Milliseconds 2500 }
+                    if ($d -ne 96) { Shoot $w "${kind}_dpi$d" 'Window' }
+                    $b = Rect-Of $bar; $o = Rect-Of $w; $h += $b.Bottom - $b.Top
+                }
+                # a text of 9 points is 15 px high at 96 DPI, 32 px at 192 DPI (Segoe UI) + 4
+                Check "$kind, status bar at 96, 192, 96, 144, 96 DPI" ($h[1] -ge 34 -and $h[3] -ge 26 -and $h[0] -eq $h[2] -and $h[0] -eq $h[4]) ($h -join ', ')
+                $x = Unlike $a (Look $w | ForEach-Object { $_ }); Out "INFO  $kind, back at 96 DPI: $x"
+                [void][Drv098f]::PostMessageW($w, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero); Start-Sleep -Milliseconds 700
+            }
+            finally { Stop-P $Id }
+        }
+    }
+    if (-not $Only -or $Only.Split(',') -contains 'gdi') {
+        Set-Size 100; $Id = Start-With $cfg "$Data\compare"; $p = [Diagnostics.Process]::GetProcessById($Id)
+        try {
+            $n = @(); foreach ($i in 1..24) {
+                $w = Open-Win $Id 'compare'; [void][Drv098f]::PostMessageW($w, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero); Start-Sleep -Milliseconds 900
+                if ($i % 8 -eq 0) { $n += [K570.B]::GetGuiResources($p.Handle, 0) }
+            }
+            Check 'compare, GDI objects after 8, 16, 24 windows opened and closed' (($n[2] - $n[0]) -le 4) ($n -join ', ')
         }
         finally { Stop-P $Id }
     }

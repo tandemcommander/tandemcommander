@@ -602,6 +602,7 @@ CComboBoxEdit::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
     CALL_STACK_MESSAGE4("CComboBoxEdit::WindowProc(0x%X, 0x%IX, 0x%IX)", uMsg,
                         wParam, lParam);
+    SalRefusePostedSize(uMsg, lParam); // feature 570
     switch (uMsg)
     {
     case WM_KEYDOWN:
@@ -719,6 +720,7 @@ CComboBox::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
     SLOW_CALL_STACK_MESSAGE4("CComboBox::WindowProc(0x%X, 0x%IX, 0x%IX)", uMsg, wParam,
                              lParam);
+    SalRefusePostedSize(uMsg, lParam); // feature 570
     switch (uMsg)
     {
     case WM_LBUTTONDOWN:
@@ -978,6 +980,7 @@ CRebar::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
     CALL_STACK_MESSAGE4("CRebar::WindowProc(0x%X, 0x%IX, 0x%IX)", uMsg, wParam,
                         lParam);
+    SalRefusePostedSize(uMsg, lParam); // feature 570
     switch (uMsg)
     {
     case WM_PAINT:

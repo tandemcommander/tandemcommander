@@ -251,6 +251,7 @@ CPackACDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         Dpi = LOWORD(wParam);
         SalDpiScaleDialog(HWindow, from, Dpi, &DpiFonts);
         SalDpiScaleLengths(from, Dpi, {&MinDlgW, &MinDlgH, &HMargin, &VMargin, &ButtonW1, &ButtonW2, &ButtonW3, &ButtonW4, &ButtonMargin, &ButtonH, &StatusHeight, &CheckH, &ListY});
+        StatusHeight = SalUiStatusBarFont(HStatusBar, (HFONT)SendMessage(HStatusBar, WM_GETFONT, 0, 0)); // feature 570: its scaled font
         const RECT* s = (const RECT*)lParam;
         SetWindowPos(HWindow, NULL, s->left, s->top, s->right - s->left, s->bottom - s->top, SWP_NOZORDER | SWP_NOACTIVATE);
         LayoutControls();

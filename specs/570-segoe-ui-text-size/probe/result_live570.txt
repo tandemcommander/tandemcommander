@@ -45,4 +45,9 @@ PASS  git, window 1, changed to 100 %:
 PASS  git, the program lives: 
 PASS  find, changed to 150 %: 'Static 8,53 501x2' is 'Static 8,63 501x2'; 'Static 19,236 479x24' is 'Static 19,236 479x33'; 'WinLib Universal Window2 20,237 234x22' is 'WinLib Universal Window2 20,237 249x31'; 'SysListView32 19,260 479x241' is 'SysListView32 19,269 479x232'; 'SysHeader32 21,262 475x24' is 'SysHeader32 21,271 475x24'; 'WinLib Universal Window2 8,30 501x23' is 'WinLib Universal Window2 8,30 501x33'
 PASS  find, back at 100 %: 
-== 47 PASS / 0 FAIL
+PASS  find, status bar at 96, 192, 96, 144, 96 DPI: 23, 38, 23, 31, 23
+INFO  find, back at 96 DPI: 
+PASS  autoconfig, status bar at 96, 192, 96, 144, 96 DPI: 23, 38, 23, 31, 23
+INFO  autoconfig, back at 96 DPI: 
+PASS  compare, GDI objects after 8, 16, 24 windows opened and closed: 559, 559, 561
+== 50 PASS / 0 FAIL

@@ -1527,6 +1527,7 @@ void CFindDialog::OnDpiChanged(int dpi, const RECT* suggested)
 
     SalDpiScaleDialog(HWindow, from, dpi, &DpiFonts);
     SalDpiScaleLengths(from, dpi, {&MinDlgW, &MinDlgH, &HMargin, &VMargin, &ButtonW, &ButtonH, &FindNowY, &RegExpButtonW, &RegExpButtonY, &StatusHeight, &CombosX, &CombosH, &BrowseY, &Line2X, &SpacerH, &AdvancedY, &AdvancedTextX, &AdvancedTextY, &ResultsY});
+    StatusHeight = SalUiStatusBarFont(HStatusBar, (HFONT)SendMessage(HStatusBar, WM_GETFONT, 0, 0)); // feature 570: its scaled font
 
     // menu bar, toolbar and lists: the fonts and icons of the new scaling
     MenuBar->SetFont();

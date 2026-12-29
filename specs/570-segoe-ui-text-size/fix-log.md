@@ -31,7 +31,7 @@ No CRITICAL or HIGH finding; one MEDIUM (story 3 cannot be tried on a real archi
 | Running program, both themes, English / Czech / German, 100 / 150 / 225 %, one run at 144 DPI | `probe/run570.ps1` (Debug seam) | all pass, pictures looked at (not committed: they show drives of the machine) |
 | Windows of the Git Client (made by code, in no resource), 11 languages + English | `probe/git570.ps1` (Debug seams), `probe/result_git570.txt` | review 1, M1: Options 536 x 1002 (German 1109) at 150 % did not fit; now every form and the window of an operation fit 1366 x 728, at 100 % every size is as before |
 | Real setting, changed while running | `probe/sbx570.ps1` + `probe/change570_in.ps1` in Windows Sandbox | first run 2 of 6 FAIL (*Findings fixed on the way*), last run 6 of 6: main window at once, an open Configuration lives, the next one is larger, 225 % = 150 %, back at 100 % as before |
-| Windows open while the size changes, against windows opened at that size | `probe/live570.ps1` (Debug seam), `probe/result_live570.txt` | review 2, M1 and S1; now 47 PASS: every child in its place, 100 / 150 / 225 / 100 % |
+| Windows open while the size changes, against windows opened at that size | `probe/live570.ps1` (Debug seam), `probe/result_live570.txt` | review 2, M1 and S1; now 50 PASS: every child in its place, 100 / 150 / 225 / 100 %; status bars after a change of the scaling; GDI objects |
 | The same with the real setting | `sbx570.ps1 -In change570_in.ps1 -Only windows`, `probe/result_change570_windows.txt` | first runs: File Comparator (headers, views, combo box) and once the bars of the main window had the old size; now 30 of 30, the main window three times |
 
 A first run of `dialogs570.py` reported 40 to 61 cut texts, all check boxes of FTP dialogs. They are parked outside the client area on purpose
@@ -89,10 +89,19 @@ the last font - 64 now. The rest was unreachable (`PSH_MODELESS` is used nowhere
 - N2, fixed: `check_ui_fonts.py` takes `.Get()` only from a `CSalUiTemplate` of the same file and sees `PSP_DLGINDIRECT`. N3, N4 (`git570.ps1`: pictures in mode `Window` can miss the content of a form;
   it checks places, not whether a text fits): known limits of the probe; the texts of the forms were looked at in the pictures of review 1 and by the reviewer.
 
+**Review 3** (independent agent, refute-first): 1 MUST, 1 SHOULD, 2 NOTE. The fixes of review 2 hold in everything it drove (posted sizes, minimised, maximised, full screen, 60 changes in a row).
+
+- **M1, fixed** (severity 4, new with 570): the status bar of Find and Auto Configuration has the font of its dialog now, so it is scaled with it when the dialog comes to a monitor of another
+  scaling - but kept its height: 23 px at 200 %, the text cut. `SalUiStatusBarFont` is called again after the scaling and tells the height.
+- **S1, fixed** (severity 3, new with 570): the subclass on top of the rebar of File Comparator kept winliblt from giving the control its own procedure back at `WM_DESTROY`: one GDI object left by
+  every closed window. The rebar, the combo box and its edit (N1) refuse a posted size in their own `WindowProc` (`SalRefusePostedSize`). The views are attached over the subclass, not under it, so
+  they give it back; the other bars are windows of an own class.
+- N2: `live570.ps1` got the modes `dpi` and `gdi`; before the fix 23, 23, 23, 23, 23 px and a growing count.
+
 ## Checks (final tree)
 
 - Full Debug build and full Release build (own folder) succeed; `translator.vcxproj` Release|Win32 rebuilt from scratch.
 - `saltests`: 801,778 checks, 0 failed. `check_encoding.py --strict` and all `check_*.py` of the build: 0 findings.
 - `test_translate_fit.py`, `test_cfg_stretch.py`, `test_check_ui_fonts.py`: OK. `dialogs570.py`: 0 findings at 100 / 125 / 150 / 225 %.
 - `run570.ps1`: 14 PASS (`probe/result_run570.txt`); `git570.ps1`: 15 PASS (`probe/result_git570.txt`); `change570_in.ps1` in the sandbox: 6 PASS (`probe/result_change570.txt`),
-  with `-Only windows` 30 PASS; `live570.ps1`: 47 PASS (`probe/result_live570.txt`).
+  with `-Only windows` 30 PASS; `live570.ps1`: 50 PASS (`probe/result_live570.txt`).

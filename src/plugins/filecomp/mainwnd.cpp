@@ -196,8 +196,6 @@ BOOL CMainWindow::Init()
         return FALSE;
     }
 
-    SalRebarOwnSize(Rebar->HWindow); // feature 570
-
     // we do not want visual styles for the rebar
     if (SalGUI->DisableWindowVisualStyles(Rebar->HWindow))
     {
@@ -342,7 +340,8 @@ BOOL CMainWindow::Init()
     SG->ThemeApplyToDialog(HWindow);
 
     // feature 570: after a change of the text size Windows posts the children their old size, too: only LayoutChilds sizes them
-    for (HWND child : {ComboBox->HWindow, LeftHeader->HWindow, RightHeader->HWindow, LeftFileViewHWnd, RightFileViewHWnd, SplitBar->HWindow})
+    // (the rebar and the combo box refuse it in their WindowProc)
+    for (HWND child : {HToolbar, LeftHeader->HWindow, RightHeader->HWindow, LeftFileViewHWnd, RightFileViewHWnd, SplitBar->HWindow})
         SalChildOwnSize(child);
 
     UpdateToolbarButtons(UTB_ALL);

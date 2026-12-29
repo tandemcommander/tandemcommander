@@ -17,10 +17,18 @@
 #include <windows.h>
 #include <commctrl.h>
 
-inline LRESULT CALLBACK SalRebarOwnSizeProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam, UINT_PTR id, DWORD_PTR isRebar)
+// A posted size is left out. A window of winliblt attached over the procedure of a control (AttachToWindow, or CWindow::Create
+// of a class of Windows) calls it from its own WindowProc: with a subclass on top of it winliblt could not give the control its
+// procedure back at WM_DESTROY and the control never freed what it holds (one GDI object of every closed File Comparator).
+inline void SalRefusePostedSize(UINT uMsg, LPARAM lParam)
 {
     if (uMsg == WM_WINDOWPOSCHANGING && (((WINDOWPOS*)lParam)->flags & SWP_ASYNCWINDOWPOS))
         ((WINDOWPOS*)lParam)->flags |= SWP_NOSIZE;
+}
+
+inline LRESULT CALLBACK SalRebarOwnSizeProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam, UINT_PTR id, DWORD_PTR isRebar)
+{
+    SalRefusePostedSize(uMsg, lParam);
     // the bars in the rebar get their old size as well (now and then: the text of the main menu was cut at the bottom)
     if (isRebar && uMsg == RB_INSERTBANDW && lParam != 0 && // (another window may mean something else by the number)
         (((const REBARBANDINFOW*)lParam)->fMask & RBBIM_CHILD) && ((const REBARBANDINFOW*)lParam)->hwndChild != NULL)
@@ -32,7 +40,7 @@ inline LRESULT CALLBACK SalRebarOwnSizeProc(HWND hwnd, UINT uMsg, WPARAM wParam,
     return DefSubclassProc(hwnd, uMsg, wParam, lParam);
 }
 
-// call it once, right after the rebar is made, before it gets its bands
+// call it once, right after the rebar is made, before it gets its bands (not for a winliblt window, see SalRefusePostedSize)
 inline void SalRebarOwnSize(HWND rebar)
 {
     if (rebar != NULL)
