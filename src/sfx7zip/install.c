@@ -10,6 +10,7 @@
 #include "extract.h"
 #include "7zip.h"
 #include "resource.h"
+#include "../common/saluistub.h"
 
 #pragma warning(disable : 4996)
 
@@ -609,7 +610,7 @@ int MyWinMain(struct SCabinet* cabinet)
         return 1;
     }
 
-    DlgWin = CreateDialog(GetModuleHandle(NULL), MAKEINTRESOURCE(IDD_PROGRESS), NULL, DlgProc);
+    DlgWin = CreateDialogIndirect(GetModuleHandle(NULL), SalUiStubTemplate(GetModuleHandle(NULL), IDD_PROGRESS), NULL, DlgProc);
     if (DlgWin == NULL)
     {
         HandleError(ERROR_TITLE, ERROR_DLGCREATE, GetLastError(), NULL);

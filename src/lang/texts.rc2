@@ -577,7 +577,7 @@ STRINGTABLE
 
  IDS_VIEWEROFFSETTIP, "offset: %s"
 
- // font description in configuration dialog box   "10 pt. MS Shell Dlg"
+ // font description in configuration dialog box   "10 pt. Consolas"
  IDS_FONTDESCRIPTION, "%d pt. %s (%s)"
  IDS_FONTDESCRIPTION_DEF, "default font"
  IDS_FONTDESCRIPTION_CST, "custom font"

@@ -77,7 +77,7 @@ STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPT
 CAPTION "Пароль"
 FONT 9, "Segoe UI", 400, 0, 0x1
 BEGIN
-    LTEXT           "Архив зашифрован. Пожалуйста, введите пароль для расшифровки и нажмите ""OK"".",-1,17,7,296,8,NOT WS_GROUP
+    LTEXT           "Архив зашифрован. Пожалуйста, введите пароль для расшифровки и нажмите ""OK"".",-1,17,7,303,8,NOT WS_GROUP
     LTEXT           "Файл:",-1,17,21,26,8,NOT WS_GROUP
     LTEXT           "",IDC_FILE,55,21,251,8,NOT WS_GROUP
     LTEXT           "&Пароль:",-1,17,35,36,8

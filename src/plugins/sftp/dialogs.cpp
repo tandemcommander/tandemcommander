@@ -1269,7 +1269,7 @@ static void ConnectFitLabelColumn(HWND hwnd)
 
     // Measure through a LABEL's own DC with a LABEL's own font. Measuring on the
     // dialog's DC gave the stock system font's metrics - noticeably narrower than
-    // "MS Shell Dlg" at this size - and every label came out too small to hold its
+    // the font of the dialog - and every label came out too small to hold its
     // own text.
     HFONT font = (HFONT)SendMessage(firstLabel, WM_GETFONT, 0, 0);
     if (font == NULL)

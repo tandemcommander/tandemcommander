@@ -173,10 +173,10 @@ CAPTION "Entpacke"
 FONT 9, "Segoe UI", 400, 0, 0x1
 BEGIN
     PUSHBUTTON      "Abbrechen",IDCANCEL,72,33,50,14
-    LTEXT           "Entpacke Datei:",-1,8,66,53,9
-    LTEXT           "Nach Verzeicnis:",-1,8,80,54,9
-    LTEXT           "",IDC_FILE,64,66,128,9
-    LTEXT           "",IDC_DIR,64,80,128,9
+    LTEXT           "Entpacke Datei:",-1,8,66,55,9
+    LTEXT           "Nach Verzeicnis:",-1,8,80,58,9
+    LTEXT           "",IDC_FILE,68,66,124,9
+    LTEXT           "",IDC_DIR,68,80,124,9
     CONTROL         "",IDC_PROGRESS,"msctls_progress32",WS_BORDER,5,8,184,15
     CTEXT           "",IDC_STATUS,5,22,183,8,NOT WS_VISIBLE | NOT WS_GROUP
 END

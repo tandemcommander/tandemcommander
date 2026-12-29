@@ -392,6 +392,15 @@ if errorlevel 1 (
     exit /b 1
 )
 
+:: Feature 570: every text of the interface is in Segoe UI and follows the text size of Windows up to 150 %; no old
+:: face, no stock font, no dialog of a fixed text size. Marked places: "// ui font: <reason>".
+python "%~dp0tools\check_ui_fonts.py"
+if errorlevel 1 (
+    echo.
+    echo Interface font check FAILED - see the lines above ^(feature 570^).
+    exit /b 1
+)
+
 :: Feature 560: the list of the third-party parts (tools\sbom\components.json) agrees with the sources and
 :: doc\third_party.txt; the SBOM of a release is made from it.
 python "%~dp0tools\sbom\sbom.py" check

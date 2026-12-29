@@ -21,6 +21,9 @@ typedef struct
     bool ReadOnly;
 } COverwriteDlgInfo;
 
+// feature 570: the template of a dialog with the text size of Windows; create the dialog at once
+LPCDLGTEMPLATE SelfExtrTemplate(int id);
+
 //sfx dialog
 #define WM_USER_STARTEXTRACTING (WM_APP + 1) //user massages
 #define WM_USER_REFRESHFILENAME (WM_USER_STARTEXTRACTING + 1)

@@ -11,6 +11,7 @@
 #include "dialog.h"
 #include "resource.h"
 #include "extended.h"
+#include "../../../common/saluistub.h"
 
 HWND DlgWin = NULL;
 HWND ProgressWin = NULL;
@@ -28,6 +29,11 @@ int DlgWinAboutHeigth; //heigth with the about showed
 bool AboutShowed;
 
 //bool Started = false;
+
+LPCDLGTEMPLATE SelfExtrTemplate(int id)
+{
+    return SalUiStubTemplate(HInstance, id);
+}
 
 void CenterDialog(HWND dlg)
 {
@@ -133,8 +139,8 @@ int OverwriteDialog(const char* source, const char* sourceAttr, const char* targ
     info.SourceAttr = sourceAttr;
     info.Target = target;
     info.TargetAttr = targetAttr;
-    return DialogBoxParam(HInstance, MAKEINTRESOURCE(IDD_OVERWRITE),
-                          DlgWin, OvewriteDlgProc, (LPARAM)&info);
+    return DialogBoxIndirectParam(HInstance, SelfExtrTemplate(IDD_OVERWRITE),
+                                  DlgWin, OvewriteDlgProc, (LPARAM)&info);
 }
 
 BOOL WINAPI ErrorDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam)
@@ -202,8 +208,8 @@ int ErrorDialog(const char* title, const char* file, const char* error, bool ret
     info.Error = error;
     info.Retry = retry;
     info.NoSkip = noSkip;
-    return DialogBoxParam(HInstance, MAKEINTRESOURCE(IDD_ERROR),
-                          DlgWin, ErrorDlgProc, (LPARAM)&info);
+    return DialogBoxIndirectParam(HInstance, SelfExtrTemplate(IDD_ERROR),
+                                  DlgWin, ErrorDlgProc, (LPARAM)&info);
 }
 
 BOOL WINAPI LongMessageDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam)

@@ -20,9 +20,9 @@
 - [X] T006 [US1] Configuration window and its pages: `src/common/sheets.cpp`; property sheets of plug-ins with their frame: `src/plugins/shared/winliblt.cpp`
 - [X] T007 [US1] Texts drawn by the core: `src/common/sheets.cpp` (heading), `src/logo.cpp`, `src/gui.cpp`, `src/common/themes_darkmenu.h`, `src/salamdr1.cpp`, `src/salamdr2.cpp`
 - [X] T008 [P] [US1] Texts drawn by plug-ins: `src/plugins/ftp/fs1.cpp`, `renamer/rendlg.cpp`, `pictview/render1.cpp`, `codeview/darkmenu.cpp`, `mdview/darkmenu.cpp`, `gitclient/gcdarkmenu.cpp`, `portables/wtl/atlapp.h`
-- [ ] T009 [US1] `tools/translate/fit.py` with Segoe UI 7 to 13 points, `tools/test_translate_fit.py` also for English; English layouts in the `.rc` files corrected
-- [ ] T010 [US1] Translations laid out again (`translate.relayout`, all modules and languages, `translations/`)
-- [ ] T011 [US1] Pixel sizes in the code that a larger font breaks: `src/msgbox.cpp`, `src/dialogs*.cpp`, `src/finddlg*.cpp`, `src/upddlg.cpp`, plug-in dialogs with their own layout; stored window sizes (FR-011)
+- [X] T009 [US1] `tools/translate/fit.py` with Segoe UI 7 to 13 points, `tools/test_translate_fit.py` also for English; English layouts in the `.rc` files corrected
+- [X] T010 [US1] Translations laid out again (`translate.relayout`, all modules and languages, `translations/`)
+- [X] T011 [US1] Pixel sizes in the code that a larger font breaks: `src/msgbox.cpp`, `src/dialogs*.cpp`, `src/finddlg*.cpp`, `src/upddlg.cpp`, plug-in dialogs with their own layout; stored window sizes (FR-011)
 
 ## Phase 4: US2 - larger text (P1)
 
@@ -37,14 +37,14 @@
 
 **Independent test**: the stubs are compiled; their templates are created at 100 and 150 %
 
-- [ ] T016 [P] [US3] ZIP's stub: `src/plugins/zip/selfextr/dialog.cpp`, `extract.cpp`, `selfextr.cpp`, `language/*/main.rc`, its preview `src/plugins/zip/dialogs2.cpp`, `prevsfx.cpp`
-- [ ] T017 [P] [US3] The 7-Zip stub: `src/sfx7zip/install.c`, `resource.rc`
+- [X] T016 [P] [US3] ZIP's stub: `src/plugins/zip/selfextr/dialog.cpp`, `extract.cpp`, `selfextr.cpp`, `language/*/main.rc`, its preview `src/plugins/zip/dialogs2.cpp`, `prevsfx.cpp`
+- [X] T017 [P] [US3] The 7-Zip stub: `src/sfx7zip/install.c`, `resource.rc`
 
 ## Phase 6: US4 - the old fonts do not come back (P3)
 
 **Independent test**: planted places are found
 
-- [ ] T018 [US4] `tools/check_ui_fonts.py`, `tools/test_check_ui_fonts.py`, called by `build.cmd`
+- [X] T018 [US4] `tools/check_ui_fonts.py`, `tools/test_check_ui_fonts.py`, called by `build.cmd`
 
 ## Phase 7: Polish
 

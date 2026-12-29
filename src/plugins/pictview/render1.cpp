@@ -5422,7 +5422,6 @@ LRESULT CRendererWindow::OnCommand(WPARAM wParam, LPARAM lParam, BOOL* closingVi
         //          RECT   rc;
         //          int    show;
 
-        //          SelectObject(dc, GetStockObject(ANSI_VAR_FONT));
         GetCursorPos(&pos);
         //          ScreenToClient(HWindow, &pos);
         //          GetClientRect(HWindow, &rc);

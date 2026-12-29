@@ -538,7 +538,7 @@
 #define IDS_COLUMN_DESC_ATTR       10277
 #define IDS_COLUMN_DESC_DESC       10278
 
-// font description in configuration dialog   "10 pt. MS Shell Dlg"
+// font description in configuration dialog   "10 pt. Consolas"
 #define IDS_FONTDESCRIPTION        10280
 #define IDS_FONTDESCRIPTION_DEF    10281
 #define IDS_FONTDESCRIPTION_CST    10282

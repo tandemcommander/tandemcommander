@@ -95,7 +95,7 @@
 
 #define IDS_VIEWERFILTER           11120
 
- // font description in configuration dialog   "10 pt. MS Shell Dlg"
+ // font description in configuration dialog   "10 pt. Segoe UI"
 #define IDS_FONTDESCRIPTION        11121
 
 // The configuration is already opened.

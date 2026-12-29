@@ -654,10 +654,12 @@ CDialog::Execute()
 #ifndef _UNICODE
     if (UnicodeWnd)
     {
+        // ui font: a program without the rule (the translator), or no such template
         return DialogBoxParamW(Modul, MAKEINTRESOURCEW(ResID), Parent,
                                (DLGPROC)CDialog::CDialogProc, (LPARAM)this);
     }
 #endif // _UNICODE
+    // ui font: a program without the rule (the translator), or no such template
     return DialogBoxParam(Modul, MAKEINTRESOURCE(ResID), Parent,
                           (DLGPROC)CDialog::CDialogProc, (LPARAM)this);
 }
@@ -676,10 +678,12 @@ HWND CDialog::Create()
 #ifndef _UNICODE
     if (UnicodeWnd)
     {
+        // ui font: a program without the rule (the translator), or no such template
         return CreateDialogParamW(Modul, MAKEINTRESOURCEW(ResID), Parent,
                                   (DLGPROC)CDialog::CDialogProc, (LPARAM)this);
     }
 #endif // _UNICODE
+    // ui font: a program without the rule (the translator), or no such template
     return CreateDialogParam(Modul, MAKEINTRESOURCE(ResID), Parent,
                              (DLGPROC)CDialog::CDialogProc, (LPARAM)this);
 }

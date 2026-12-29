@@ -678,7 +678,7 @@ int MyWinMain()
     // finally show the message box
     if (ArchiveStart->MBoxStyle != -1)
     {
-        int r = (int)ArchiveStart->MBoxStyle < 0 ? DialogBox(HInstance, MAKEINTRESOURCE(IDD_LONGMESSAGE), NULL, LongMessageDlgProc) : MessageBox(NULL, (char*)ArchiveStart + ArchiveStart->MBoxTextOffs, (char*)ArchiveStart + ArchiveStart->MBoxTitleOffs, ArchiveStart->MBoxStyle);
+        int r = (int)ArchiveStart->MBoxStyle < 0 ? DialogBoxIndirect(HInstance, SelfExtrTemplate(IDD_LONGMESSAGE), NULL, LongMessageDlgProc) : MessageBox(NULL, (char*)ArchiveStart + ArchiveStart->MBoxTextOffs, (char*)ArchiveStart + ArchiveStart->MBoxTitleOffs, ArchiveStart->MBoxStyle);
         if (r != IDOK && r != IDYES)
         {
             CloseMapping();
@@ -703,8 +703,8 @@ int MyWinMain()
     }
     else
     {
-        if ((i = DialogBoxParam(HInstance, MAKEINTRESOURCE(SE_IDD_SFXDIALOG),
-                                NULL, SfxDlgProc, (LPARAM)NULL)) == -1)
+        if ((i = DialogBoxIndirectParam(HInstance, SelfExtrTemplate(SE_IDD_SFXDIALOG),
+                                        NULL, SfxDlgProc, (LPARAM)NULL)) == -1)
             return HandleError(STR_ERROR_DLG, GetLastError());
     }
     if (showStat)

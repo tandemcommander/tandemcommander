@@ -32,6 +32,7 @@ public:
     {
         //DialogBox(this->_hInstance, MAKEINTRESOURCE(IDD_ABOUTBOX), this->_hWnd, About);
         // title theme: the stand-alone program of Disk Map has no theme, not built with the plug-in
+        // ui font: the stand-alone program of Disk Map, not built with the plug-in
         // code-page text: the stand-alone program of Disk Map, not built with the plug-in
         DialogBox(hInstance, MAKEINTRESOURCE(IDD_ABOUTBOX), hWndParent, CAboutDialog::s_About);
     }

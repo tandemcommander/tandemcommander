@@ -68,7 +68,7 @@ STRINGTABLE
   IDS_SELECTSECOND, "Select Second File"
   IDS_FILEDOESNOTEXIST, "File %s does not exist.\nPlease specify a valid file name."
   IDS_ALLFILES, "All Files (*.*)"
-  // font description in configuration dialog box   "10 pt. MS Shell Dlg"
+  // font description in configuration dialog box   "10 pt. Consolas"
   IDS_FONTDESCRIPTION, "%d pt. %s"
   IDS_BINREPORT1, "{!}%d: %s byte{|1|s} changed at offset %s"
   IDS_BINREPORT2, "{!}%s byte{|1|s} changed at offset %s"

@@ -1076,8 +1076,8 @@ int Extract()
                 CPasswordDlgInfo info;
                 info.File = TargetPath + TargetPathLen;
                 info.Password = password;
-                switch (DialogBoxParam(HInstance, MAKEINTRESOURCE(IDD_PASSWORD),
-                                       DlgWin, PasswordDlgProc, (LPARAM)&info))
+                switch (DialogBoxIndirectParam(HInstance, SelfExtrTemplate(IDD_PASSWORD),
+                                               DlgWin, PasswordDlgProc, (LPARAM)&info))
                 {
                 case IDOK:
                     break;
