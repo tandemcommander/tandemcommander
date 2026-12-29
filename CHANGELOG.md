@@ -12,6 +12,8 @@ application and every plugin. Versions up to 0.1.10 raised only the third number
 
 ## [Unreleased]
 
+- **The column *DOS Name (8.3)* is called *Short Name (8.3)*** (feature 567): the word DOS says little today. The column, its place in the settings and what it shows are the same;
+  the name is changed in all languages, also in the list of variables for the information line.
 - **The Configuration window flashed in the Dark theme** (feature 566): when a page was shown for the first time, the whole window was painted again. Only the page changes now. The same
   is true for the settings of plugins with several pages, such as *FTP* or *File Comparator*.
 - **Alt+1 said nothing where the Tree view is not supported** (feature 565): in an archive, on FTP, a phone or in another plugin's panel the panel stayed in the *Detailed* view without a word.

@@ -972,6 +972,9 @@
     }
   },
   "salamand": {
+    "_feature_567": [
+      "The column 'DOS Name (8.3)' is called 'Short Name (8.3)': the word the sftp module's IDS_WHY_SHORTNAME already uses in each language."
+    ],
     "_feature_565": [
       "Where the Tree view is not supported (a message box and a note in the information line). Written by hand in all languages:",
       "the views are named as the module's own texts name them (cs/sk 'režim Podrobný', de 'Baumansicht', hu 'Fa nézet', ru 'Режим \"Таблица\"')."
@@ -1015,6 +1018,11 @@
       "product name 'Windows Terminal' stays as Microsoft names it."
     ],
     "czech": {
+      "IDS_COLUMN_NAME_DOSNAME": "Krátký název",
+      "IDS_COLUMN_DESC_DOSNAME": "Krátký název (8.3)",
+      "IDS_COLUMN_CFG_DOSNAME": "Krátký název (8.3)",
+      "IDS_FILEDATA_FILEDOSNAME": "Krátký název (8.3)",
+      "IDS_HDR_DOS": "Krátký &název (8.3)",
       "IDS_SHDEL_SETASIDE": "Windows nemůže tyto položky přesunout do Koše (jejich cesty jsou pro něj příliš dlouhé, jsou pro něj příliš velké, obsahují názvy, se kterými si Koš neporadí, nebo jejich disk Koš nemá):\\n\\n%s\\n\\nChcete je trvale odstranit? Nelze je obnovit.",
       "IDS_SHELLNAME_REFUSED": "Systém Windows a jiné programy čtou název této položky jako jiný název, takže by tento příkaz mohl použít jinou položku:\\n\\n%s\\n\\nNic nebylo provedeno. Vlastní příkazy programu s položkou pracují: Zobrazit, Kopírovat, Přesunout, Přejmenovat a trvalé odstranění (Shift+Delete).",
       "IDS_RECYCLE_TOOLONGFILE": "Windows nemůže tuto položku přesunout do Koše (její cesta je pro něj příliš dlouhá, je pro něj příliš velká, nebo její disk Koš nemá); nebyla odstraněna.",
@@ -1143,6 +1151,11 @@
       "IDS_TREE_NOTSUPPORTED_NOTE": "Režim Stromový zde není podporován, panel je v režimu Podrobný."
     },
     "slovak": {
+      "IDS_COLUMN_NAME_DOSNAME": "Krátky názov",
+      "IDS_COLUMN_DESC_DOSNAME": "Krátky názov (8.3)",
+      "IDS_COLUMN_CFG_DOSNAME": "Krátky názov (8.3)",
+      "IDS_FILEDATA_FILEDOSNAME": "Krátky názov (8.3)",
+      "IDS_HDR_DOS": "Krátky &názov (8.3)",
       "IDS_SHDEL_SETASIDE": "Windows nemôže tieto položky presunúť do Koša (ich cesty sú preň príliš dlhé, sú preň príliš veľké, obsahujú názvy, s ktorými si Kôš neporadí, alebo ich disk nemá Kôš):\\n\\n%s\\n\\nChcete ich natrvalo odstrániť? Nie je možné ich obnoviť.",
       "IDS_SHELLNAME_REFUSED": "Systém Windows a iné programy čítajú názov tejto položky ako iný názov, takže by tento príkaz mohol použiť inú položku:\\n\\n%s\\n\\nNič nebolo vykonané. Vlastné príkazy programu s položkou pracujú: Zobraziť, Kopírovať, Presunúť, Premenovať a trvalé odstránenie (Shift+Delete).",
       "IDS_RECYCLE_TOOLONGFILE": "Windows nemôže túto položku presunúť do Koša (jej cesta je preň príliš dlhá, je preň príliš veľká alebo jej disk nemá Kôš); nebola odstránená.",
@@ -1245,6 +1258,11 @@
       "IDS_TREE_NOTSUPPORTED_NOTE": "Režim Stromový tu nie je podporovaný, panel je v režime Podrobný."
     },
     "german": {
+      "IDS_COLUMN_NAME_DOSNAME": "Kurzname",
+      "IDS_COLUMN_DESC_DOSNAME": "Kurzname (8.3)",
+      "IDS_COLUMN_CFG_DOSNAME": "Kurzname (8.3)",
+      "IDS_FILEDATA_FILEDOSNAME": "Kurzname (8.3)",
+      "IDS_HDR_DOS": "Kurzname (&8.3)",
       "IDS_SHDEL_SETASIDE": "Windows kann diese Elemente nicht in den Papierkorb verschieben (ihre Pfade sind dafür zu lang, sie sind dafür zu groß, sie enthalten Namen, mit denen er nicht umgehen kann, oder ihr Laufwerk hat keinen Papierkorb):\\n\\n%s\\n\\nMöchten Sie sie endgültig löschen? Sie können nicht wiederhergestellt werden.",
       "IDS_SHELLNAME_REFUSED": "Windows und andere Programme lesen den Namen dieses Elements als einen anderen Namen, daher könnte dieser Befehl ein anderes Element verwenden:\\n\\n%s\\n\\nEs wurde nichts ausgeführt. Die eigenen Befehle des Programms funktionieren mit dem Element: Anzeigen, Kopieren, Verschieben, Umbenennen und das endgültige Löschen (Umschalt+Entf).",
       "IDS_RECYCLE_TOOLONGFILE": "Windows kann dieses Element nicht in den Papierkorb verschieben (sein Pfad ist dafür zu lang, es ist dafür zu groß, oder sein Laufwerk hat keinen Papierkorb); es wurde nicht gelöscht.",
@@ -1387,6 +1405,11 @@
       "IDS_TREE_NOTSUPPORTED_NOTE": "Die Baumansicht wird hier nicht unterstützt, es wird die detaillierte Ansicht angezeigt."
     },
     "french": {
+      "IDS_COLUMN_NAME_DOSNAME": "Nom court",
+      "IDS_COLUMN_DESC_DOSNAME": "Nom court (8.3)",
+      "IDS_COLUMN_CFG_DOSNAME": "Nom court (8.3)",
+      "IDS_FILEDATA_FILEDOSNAME": "Nom court (8.3)",
+      "IDS_HDR_DOS": "No&m court (8.3)",
       "IDS_SHDEL_SETASIDE": "Windows ne peut pas placer ces éléments dans la Corbeille (leurs chemins d’accès sont trop longs pour celle-ci, ils sont trop volumineux pour celle-ci, ils contiennent des noms qu’elle ne peut pas traiter, ou leur lecteur n’a pas de Corbeille) :\\n\\n%s\\n\\nSouhaitez-vous les supprimer définitivement ? Ils ne pourront pas être restaurés.",
       "IDS_SHELLNAME_REFUSED": "Windows et d’autres programmes lisent le nom de cet élément comme un autre nom ; cette commande pourrait donc utiliser un autre élément :\\n\\n%s\\n\\nRien n’a été effectué. Les commandes propres au programme fonctionnent avec cet élément : Visionner, Copier, Déplacer, Renommer et la suppression définitive (Maj+Suppr).",
       "IDS_RECYCLE_TOOLONGFILE": "Windows ne peut pas placer cet élément dans la Corbeille (son chemin d’accès est trop long pour celle-ci, il est trop volumineux pour celle-ci, ou son lecteur n’a pas de Corbeille) ; il n’a pas été supprimé.",
@@ -1540,6 +1563,11 @@
       "IDS_TREE_NOTSUPPORTED_NOTE": "La vue arborescente n’est pas prise en charge ici, la vue détaillée est affichée."
     },
     "dutch": {
+      "IDS_COLUMN_NAME_DOSNAME": "Korte naam",
+      "IDS_COLUMN_DESC_DOSNAME": "Korte naam (8.3)",
+      "IDS_COLUMN_CFG_DOSNAME": "Korte naam (8.3)",
+      "IDS_FILEDATA_FILEDOSNAME": "Korte naam (8.3)",
+      "IDS_HDR_DOS": "Korte &naam (8.3)",
       "IDS_UPDATE_HINT_NOTIFYONLY": "Tandem Commander werkt zichzelf op deze computer niet bij. Nieuwe versies worden door de beheerder van de computer geïnstalleerd.",
       "IDS_SHDEL_SETASIDE": "Windows kan deze items niet naar de Prullenbak verplaatsen (hun paden zijn daarvoor te lang, ze zijn daarvoor te groot, ze bevatten namen die deze niet kan verwerken, of hun station heeft geen Prullenbak):\\n\\n%s\\n\\nWilt u ze definitief verwijderen? Ze kunnen niet worden hersteld.",
       "IDS_SHELLNAME_REFUSED": "Windows en andere programma’s lezen de naam van dit item als een andere naam, waardoor deze opdracht een ander item zou kunnen gebruiken:\\n\\n%s\\n\\nEr is niets uitgevoerd. De eigen opdrachten van het programma werken met het item: Weergave, Kopiëren, Verschuiven, Naam veranderen en definitief wissen (Shift+Delete).",
@@ -1640,6 +1668,11 @@
       "IDS_TREE_NOTSUPPORTED_NOTE": "De boomstructuurweergave wordt hier niet ondersteund, de gedetailleerde weergave wordt getoond."
     },
     "hungarian": {
+      "IDS_COLUMN_NAME_DOSNAME": "Rövid név",
+      "IDS_COLUMN_DESC_DOSNAME": "Rövid név (8.3)",
+      "IDS_COLUMN_CFG_DOSNAME": "Rövid név (8.3)",
+      "IDS_FILEDATA_FILEDOSNAME": "Rövid név (8.3)",
+      "IDS_HDR_DOS": "Rövid &név (8.3)",
       "IDS_SHDEL_SETASIDE": "A Windows nem tudja ezeket az elemeket a lomtárba helyezni (az elérési útjuk túl hosszú ahhoz, túl nagyok hozzá, olyan neveket tartalmaznak, amelyeket az nem tud kezelni, vagy a meghajtójukon nincs lomtár):\\n\\n%s\\n\\nVéglegesen törölni szeretné őket? Ezeket nem lehet visszaállítani.",
       "IDS_SHELLNAME_REFUSED": "A Windows és más programok ennek az elemnek a nevét más névként olvassák, ezért ez a parancs egy másik elemet használhatna:\\n\\n%s\\n\\nNem történt semmi. A program saját parancsai működnek az elemmel: Megnézés, Másolás, Áthelyezés, Átnevezés és a végleges törlés (Shift+Delete).",
       "IDS_RECYCLE_TOOLONGFILE": "A Windows nem tudja ezt az elemet a lomtárba helyezni (az elérési útja túl hosszú ahhoz, túl nagy hozzá, vagy a meghajtóján nincs lomtár); az elem nem lett törölve.",
@@ -1743,6 +1776,11 @@
       "IDS_TREE_NOTSUPPORTED_NOTE": "A Fa nézet itt nem támogatott, a Részletes nézet látható."
     },
     "romanian": {
+      "IDS_COLUMN_NAME_DOSNAME": "Nume scurt",
+      "IDS_COLUMN_DESC_DOSNAME": "Nume scurt (8.3)",
+      "IDS_COLUMN_CFG_DOSNAME": "Nume scurt (8.3)",
+      "IDS_FILEDATA_FILEDOSNAME": "Nume scurt (8.3)",
+      "IDS_HDR_DOS": "&Nume scurt (8.3)",
       "IDS_UPDATE_HINT_NOTIFYONLY": "Tandem Commander nu se actualizează singur pe acest computer. Versiunile noi sunt instalate de administratorul computerului.",
       "IDS_SHDEL_SETASIDE": "Windows nu poate muta aceste elemente în Coșul de reciclare (căile lor sunt prea lungi pentru acesta, sunt prea mari pentru acesta, conțin nume pe care acesta nu le poate gestiona sau unitatea lor nu are Coș de reciclare):\\n\\n%s\\n\\nDoriți să le ștergeți definitiv? Acestea nu pot fi recuperate.",
       "IDS_SHELLNAME_REFUSED": "Windows și alte programe citesc numele acestui element ca pe un alt nume, astfel încât această comandă ar putea folosi un alt element:\\n\\n%s\\n\\nNu s-a efectuat nimic. Comenzile proprii ale programului funcționează cu elementul: Vizualizare, Copiere, Mutare, Redenumire și ștergerea definitivă (Shift+Delete).",
@@ -1844,6 +1882,11 @@
       "IDS_TREE_NOTSUPPORTED_NOTE": "Vizualizarea arbore nu este suportată aici, se afișează vizualizarea detaliată."
     },
     "russian": {
+      "IDS_COLUMN_NAME_DOSNAME": "Короткое имя",
+      "IDS_COLUMN_DESC_DOSNAME": "Короткое имя (8.3)",
+      "IDS_COLUMN_CFG_DOSNAME": "Короткое имя (8.3)",
+      "IDS_FILEDATA_FILEDOSNAME": "Короткое имя (8.3)",
+      "IDS_HDR_DOS": "Короткое &имя (8.3)",
       "IDS_UPDATE_HINT_NOTIFYONLY": "Tandem Commander не обновляется самостоятельно на этом компьютере. Новые версии устанавливает администратор компьютера.",
       "IDS_FFA_BYTES": "{!}байт{|1|а|4|}",
       "IDS_PLURAL_X_BYTES": "{!}%s байт{|1|а|4|}",
@@ -2421,6 +2464,11 @@
       "IDS_TREE_NOTSUPPORTED_NOTE": "Режим \"Дерево\" здесь не поддерживается, используется режим \"Таблица\"."
     },
     "ukrainian": {
+      "IDS_COLUMN_NAME_DOSNAME": "Коротке ім'я",
+      "IDS_COLUMN_DESC_DOSNAME": "Коротке ім'я (8.3)",
+      "IDS_COLUMN_CFG_DOSNAME": "Коротке ім'я (8.3)",
+      "IDS_FILEDATA_FILEDOSNAME": "Коротке ім'я (8.3)",
+      "IDS_HDR_DOS": "Коротке &ім'я (8.3)",
       "IDS_UPDATE_HINT_NOTIFYONLY": "Tandem Commander не оновлюється самостійно на цьому комп'ютері. Нові версії встановлює адміністратор комп'ютера.",
       "IDS_FFA_SECONDS": "{!}секунд{|0|и|1||4|}",
       "IDS_FFA_MINUTES": "{!}хвилин{|0|и|1||4|}",
@@ -2781,7 +2829,6 @@
       "IDS_HPTOOLBAR": "Панель &обраних шляхів",
       "#Directory &Line": "Рядок &шляху до папки",
       "#Separated File E&xtension\\tCtrl+E": "&Розширення в окремому стовпці\\tCtrl+E",
-      "#DOS &Name (8.3)": "&Ім'я у форматі DOS (8.3)",
       "#Customize &Panel Toolbar...": "Налаштувати панель інструментів &файлової панелі...",
       "#&Assign Hot Path": "Призначити &обраний шлях",
       "IDS_DRIVEBAR2": "Дві па&нелі дисків",
@@ -3212,6 +3259,11 @@
       "IDS_TREE_NOTSUPPORTED_NOTE": "Деревоподібний вигляд тут не підтримується, використовується детальний вигляд."
     },
     "chinesesimplified": {
+      "IDS_COLUMN_NAME_DOSNAME": "短名称",
+      "IDS_COLUMN_DESC_DOSNAME": "短名称 (8.3)",
+      "IDS_COLUMN_CFG_DOSNAME": "短名称 (8.3)",
+      "IDS_FILEDATA_FILEDOSNAME": "短名称 (8.3)",
+      "IDS_HDR_DOS": "短名称 (8.3)(&N)",
       "IDS_UPDATE_HINT_NOTIFYONLY": "Tandem Commander 不会在此计算机上自行更新。新版本由计算机管理员安装。",
       "#Fl&uent 2": "Fluent 2(&U)",
       "#Command Shell": "命令外壳",
@@ -3587,6 +3639,11 @@
       "IDS_TREE_NOTSUPPORTED_NOTE": "此处不支持树形视图，当前显示的是详细视图。"
     },
     "spanish": {
+      "IDS_COLUMN_NAME_DOSNAME": "Nombre corto",
+      "IDS_COLUMN_DESC_DOSNAME": "Nombre corto (8.3)",
+      "IDS_COLUMN_CFG_DOSNAME": "Nombre corto (8.3)",
+      "IDS_FILEDATA_FILEDOSNAME": "Nombre corto (8.3)",
+      "IDS_HDR_DOS": "&Nombre corto (8.3)",
       "IDS_UPDATE_HINT_NOTIFYONLY": "Tandem Commander no se actualiza por sí mismo en este equipo. Las nuevas versiones las instala el administrador del equipo.",
       "IDS_SHDEL_SETASIDE": "Windows no puede mover estos elementos a la Papelera (sus rutas son demasiado largas para ella, son demasiado grandes para ella, contienen nombres que esta no puede manejar o su unidad no tiene Papelera):\\n\\n%s\\n\\n¿Desea eliminarlos de forma permanente? No se podrán recuperar.",
       "IDS_SHELLNAME_REFUSED": "Windows y otros programas leen el nombre de este elemento como otro nombre, por lo que este comando podría usar otro elemento:\\n\\n%s\\n\\nNo se ha realizado nada. Los comandos propios del programa funcionan con el elemento: Ver, Copiar, Trasladar, Cambiar nombre y el borrado permanente (Mays+Supr).",

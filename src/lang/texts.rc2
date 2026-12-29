@@ -683,7 +683,7 @@ STRINGTABLE
  IDS_HDR_ELASTIC,        "Automatic Column Width"
  IDS_HDR_SMARTMODE,      "Smart Column Mode\tCtrl+N"
  IDS_HDR_EXTENSION,      "Separated File E&xtension\tCtrl+E"
- IDS_HDR_DOS,            "DOS &Name (8.3)"
+ IDS_HDR_DOS,            "Short &Name (8.3)"
  IDS_HDR_SIZE,           "File &Size"
  IDS_HDR_DATE,           "Last Write &Date"
  IDS_HDR_TIME,           "Last Write &Time"
@@ -699,7 +699,7 @@ STRINGTABLE
  IDS_FILEDATA_FILEDATE,    "Last Write Date"
  IDS_FILEDATA_FILETIME,    "Last Write Time"
  IDS_FILEDATA_FILEATTR,    "File Attributes"
- IDS_FILEDATA_FILEDOSNAME, "DOS Name (8.3)"
+ IDS_FILEDATA_FILEDOSNAME, "Short Name (8.3)"
 // items for Make File List
  IDS_FILEDATA_FILENAMEPART,"File Name Part"
  IDS_FILEDATA_FILEEXTENSION,"File Extension Part"
@@ -976,7 +976,7 @@ STRINGTABLE
 // column names in panel
  IDS_COLUMN_NAME_NAME, "Name"
  IDS_COLUMN_NAME_EXT, "Ext"
- IDS_COLUMN_NAME_DOSNAME, "DOS Name"
+ IDS_COLUMN_NAME_DOSNAME, "Short Name"
  IDS_COLUMN_NAME_SIZE, "Size"
  IDS_COLUMN_NAME_TYPE, "Type"
  IDS_COLUMN_NAME_DATE, "Date"
@@ -987,7 +987,7 @@ STRINGTABLE
 // column names in view configuration dialog
  IDS_COLUMN_CFG_NAME,    "Name"
  IDS_COLUMN_CFG_EXT,     "Separated Extension"
- IDS_COLUMN_CFG_DOSNAME, "DOS Name (8.3)"
+ IDS_COLUMN_CFG_DOSNAME, "Short Name (8.3)"
  IDS_COLUMN_CFG_SIZE,    "Size"
  IDS_COLUMN_CFG_TYPE,    "Type"
  IDS_COLUMN_CFG_DATE,    "Last Write Date"
@@ -998,7 +998,7 @@ STRINGTABLE
 // column descriptions in panel
  IDS_COLUMN_DESC_NAME,   "Name"
  IDS_COLUMN_DESC_EXT,    "Extension"
- IDS_COLUMN_DESC_DOSNAME,"DOS Name (8.3)"
+ IDS_COLUMN_DESC_DOSNAME,"Short Name (8.3)"
  IDS_COLUMN_DESC_SIZE,   "Size"
  IDS_COLUMN_DESC_TYPE,   "Type"
  IDS_COLUMN_DESC_DATE,   "Last Write Date"

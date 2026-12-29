@@ -47,7 +47,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | Crash reporting, antivirus findings | 077, 079 |
 | Cloud status icons | 058, 059 |
 | Panel Tree view (Alt+1: tree rows, root, empty-folder look, refresh pause, twins) | 454, 565 |
-| User-facing features (Command Shell, panel tabs, new version check, quick search filter, settings import, network drive names, UNC share lists) | 071, 078, 123, 244, 245, 246, 284, 285, 312, 313, 346, 372, 373, 374, 375, 376, 404, 405, 407, 413, 416, 417, 418, 420, 421, 422, 423, 425, 431, 442, 444, 448, 454, 512, 534, 544, 547, 548, 562 (phone panel: listing, F3, Enter, thumbnails), 563, 566 (Dark: flash of Configuration) |
+| User-facing features (Command Shell, panel tabs, new version check, quick search filter, settings import, network drive names, UNC share lists) | 071, 078, 123, 244, 245, 246, 284, 285, 312, 313, 346, 372, 373, 374, 375, 376, 404, 405, 407, 413, 416, 417, 418, 420, 421, 422, 423, 425, 431, 442, 444, 448, 454, 512, 534, 544, 547, 548, 562 (phone panel: listing, F3, Enter, thumbnails), 563, 566 (Dark: flash of Configuration), 567 (name of the 8.3 column) |
 
 ## Feature notes
 
@@ -10460,3 +10460,7 @@ a few early ones are out of sequence).
   is dark already is left alone now; the mark `THEME_DARKENED_PROP` goes away with the light look, so a switch of the theme still passes. The frame themes itself again at `WM_THEMECHANGED`, which the next new page did by
   chance before. The sheets of plug-ins (comctl32 frame, winliblt) take the same way and flashed too. Measured by `GetUpdateRect` from the probe right after `TVM_SELECTITEM`, before the program paints. No backlog item. Probe
   `flash566_probe.ps1` 11 PASS / 3 FAIL -> 14 PASS / 0 FAIL; one independent review, no MUST.
+- 567-short-name-column: **the column *DOS Name (8.3)* is called *Short Name (8.3)*** (asked for by the maintainer; removing the column was considered and refused: it is off by default, stored views use it and
+  `COLUMN_ID_DOSNAME` / `DosName` belong to the plug-in interface). Only texts: five strings of `texts.rc2` (`IDS_COLUMN_NAME_DOSNAME`, `_DESC_`, `_CFG_`, `IDS_FILEDATA_FILEDOSNAME`, `IDS_HDR_DOS` - the last one is used only
+  by code in a comment) and their pins in 11 languages, with the word `IDS_WHY_SHORTNAME` of the sftp module already uses. Symbols, ids and the name of the variable stay. No backlog item. Trap: `translator.exe` hung at the
+  template export when `OPENSAL_BUILD_DIR` was a long path (the session's scratchpad), it worked in `%TEMP%\tc567`; the cause was not looked for.
