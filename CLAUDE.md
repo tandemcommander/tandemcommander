@@ -262,6 +262,9 @@ Each is one line of a longer story; the number is the feature whose entry in
   A new plug-in of the tree needs its id in `SalIconSetPluginId` and a set icon + dark (`gen_fluent_plugins.py`, 417).
 - A window thread of the core calls `SalDpiEnterThread()`; sizes, fonts and icons come from `src/saldpi.h` for the window's scaling, never
   from `GetSystemMetrics` / `LOGPIXELSX`; stored sizes stay in pixels of `SalDpiBase()`; the manifest stays system aware for plug-ins (536).
+- The interface font is Segoe UI and follows the text size of Windows up to 150 %: a template says `FONT 9, "Segoe UI", 400, 0, 0x1` and is created through `CSalUiTemplate` (winlib and
+  winliblt do it), a drawn text takes its font from `SalUi...` (`src/common/saluifont.h`), never Tahoma, a stock font or a raw `SPI_GETNONCLIENTMETRICS`; `tools/check_ui_fonts.py` fails the build,
+  one that must stay is marked `// ui font: <reason>`. `fit.py` measures every text at all text sizes and scalings (570).
 - `SalamanderBusy` is TRUE while any message (a timer's too) is dispatched: `DecideCloseApp()` or any
   "is the program idle?" decision made in a message handler always sees it busy - make it in the idle
   part of the main loop (`salamdr1.cpp`) and set busy around what it starts (421).

@@ -1,0 +1,36 @@
+== text size 100 %: FINDINGS 0
+dialogs 3090, controls 36942, texts measured 23819, scaling 96 DPI, points: 9 pt x 3090
+  largest text on 1366x768 100%: 9 pt x 12 10 pt x 96 11 pt x 84 12 pt x 108 13 pt x 2238, too large at 7 pt: 0
+  largest text on 1366x768 125%: 7 pt x 180 9 pt x 156 10 pt x 96 11 pt x 157 12 pt x 84 13 pt x 1865, too large at 7 pt: 0
+  largest text on 1920x1080 125%: 9 pt x 12 11 pt x 72 12 pt x 156 13 pt x 2298, too large at 7 pt: 0
+  largest text on 1920x1080 150%: 8 pt x 24 9 pt x 84 10 pt x 132 11 pt x 60 12 pt x 132 13 pt x 2106, too large at 7 pt: 0
+  largest text on 2560x1600 200%: 9 pt x 12 10 pt x 48 11 pt x 180 12 pt x 36 13 pt x 2262, too large at 7 pt: 0
+  largest text on 3840x2160 300%: 7 pt x 12 9 pt x 72 10 pt x 156 11 pt x 72 12 pt x 96 13 pt x 2130, too large at 7 pt: 0
+  largest text on 3840x2160 350%: 7 pt x 48 8 pt x 144 9 pt x 84 10 pt x 96 11 pt x 73 12 pt x 180 13 pt x 1913, too large at 7 pt: 12
+== text size 125 %: FINDINGS 0
+dialogs 3090, controls 36942, texts measured 23819, scaling 96 DPI, points: 9 pt x 6 11 pt x 3084
+  largest text on 1366x768 100%: 9 pt x 12 10 pt x 96 11 pt x 84 12 pt x 108 13 pt x 2238, too large at 7 pt: 0
+  largest text on 1366x768 125%: 7 pt x 180 9 pt x 156 10 pt x 96 11 pt x 157 12 pt x 84 13 pt x 1865, too large at 7 pt: 0
+  largest text on 1920x1080 125%: 9 pt x 12 11 pt x 72 12 pt x 156 13 pt x 2298, too large at 7 pt: 0
+  largest text on 1920x1080 150%: 8 pt x 24 9 pt x 84 10 pt x 132 11 pt x 60 12 pt x 132 13 pt x 2106, too large at 7 pt: 0
+  largest text on 2560x1600 200%: 9 pt x 12 10 pt x 48 11 pt x 180 12 pt x 36 13 pt x 2262, too large at 7 pt: 0
+  largest text on 3840x2160 300%: 7 pt x 12 9 pt x 72 10 pt x 156 11 pt x 72 12 pt x 96 13 pt x 2130, too large at 7 pt: 0
+  largest text on 3840x2160 350%: 7 pt x 48 8 pt x 144 9 pt x 84 10 pt x 96 11 pt x 73 12 pt x 180 13 pt x 1913, too large at 7 pt: 12
+== text size 150 %: FINDINGS 0
+dialogs 3090, controls 36942, texts measured 23819, scaling 96 DPI, points: 9 pt x 6 13 pt x 3084
+  largest text on 1366x768 100%: 9 pt x 12 10 pt x 96 11 pt x 84 12 pt x 108 13 pt x 2238, too large at 7 pt: 0
+  largest text on 1366x768 125%: 7 pt x 180 9 pt x 156 10 pt x 96 11 pt x 157 12 pt x 84 13 pt x 1865, too large at 7 pt: 0
+  largest text on 1920x1080 125%: 9 pt x 12 11 pt x 72 12 pt x 156 13 pt x 2298, too large at 7 pt: 0
+  largest text on 1920x1080 150%: 8 pt x 24 9 pt x 84 10 pt x 132 11 pt x 60 12 pt x 132 13 pt x 2106, too large at 7 pt: 0
+  largest text on 2560x1600 200%: 9 pt x 12 10 pt x 48 11 pt x 180 12 pt x 36 13 pt x 2262, too large at 7 pt: 0
+  largest text on 3840x2160 300%: 7 pt x 12 9 pt x 72 10 pt x 156 11 pt x 72 12 pt x 96 13 pt x 2130, too large at 7 pt: 0
+  largest text on 3840x2160 350%: 7 pt x 48 8 pt x 144 9 pt x 84 10 pt x 96 11 pt x 73 12 pt x 180 13 pt x 1913, too large at 7 pt: 12
+== text size 225 %: FINDINGS 0
+dialogs 3090, controls 36942, texts measured 23819, scaling 96 DPI, points: 9 pt x 6 13 pt x 3084
+  largest text on 1366x768 100%: 9 pt x 12 10 pt x 96 11 pt x 84 12 pt x 108 13 pt x 2238, too large at 7 pt: 0
+  largest text on 1366x768 125%: 7 pt x 180 9 pt x 156 10 pt x 96 11 pt x 157 12 pt x 84 13 pt x 1865, too large at 7 pt: 0
+  largest text on 1920x1080 125%: 9 pt x 12 11 pt x 72 12 pt x 156 13 pt x 2298, too large at 7 pt: 0
+  largest text on 1920x1080 150%: 8 pt x 24 9 pt x 84 10 pt x 132 11 pt x 60 12 pt x 132 13 pt x 2106, too large at 7 pt: 0
+  largest text on 2560x1600 200%: 9 pt x 12 10 pt x 48 11 pt x 180 12 pt x 36 13 pt x 2262, too large at 7 pt: 0
+  largest text on 3840x2160 300%: 7 pt x 12 9 pt x 72 10 pt x 156 11 pt x 72 12 pt x 96 13 pt x 2130, too large at 7 pt: 0
+  largest text on 3840x2160 350%: 7 pt x 48 8 pt x 144 9 pt x 84 10 pt x 96 11 pt x 73 12 pt x 180 13 pt x 1913, too large at 7 pt: 12

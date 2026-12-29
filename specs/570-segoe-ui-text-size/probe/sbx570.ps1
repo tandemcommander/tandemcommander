@@ -1,6 +1,6 @@
 ﻿<#
-Feature 545 probe, run on the HOST (the starter of 542 with a share for Git): starts Windows Sandbox (no network, no clipboard redirection) on a
-hidden desktop and runs the script -In (exact545_in.ps1) in it for every Release build given. Never drives the program on the
+Feature 570 probe, run on the HOST (the starter of 545): starts Windows Sandbox (no network, no clipboard redirection) on a
+hidden desktop and runs the script -In (change570_in.ps1) in it for every Release build given. Never drives the program on the
 maintainer's machine and never touches the host's registry.
   -Builds  label=folder[,label=folder...]   (the Release_x64 output folders)
   -Heap    page heap for the program (inside the sandbox): new memory is filled, see -In

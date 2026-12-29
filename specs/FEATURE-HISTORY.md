@@ -43,7 +43,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | PictView | 105, 111, 120, 267, 427, 440, 485, 511, 537, 545 |
 | Undelete | 114, 115, 148, 324, 489, 491, 506, 559 |
 | File Comparator, Renamer, Database Viewer, Checksum, Disk Map, RegEdit | 102, 104, 117, 118, 121, 143, 147, 254, 257, 266, 278, 287, 387, 388, 427, 474, 482, 486, 494, 513, 514, 529, 540, 545 |
-| Display scaling (per-monitor DPI) | 536 (viewers: 424) |
+| Display scaling (per-monitor DPI), interface font, text size of Windows | 536 (viewers: 424), 570 |
 | Crash reporting, antivirus findings | 077, 079 |
 | Cloud status icons | 058, 059 |
 | Panel Tree view (Alt+1: tree rows, root, empty-folder look, refresh pause, twins) | 454, 565 |
@@ -10476,3 +10476,11 @@ a few early ones are out of sequence).
   passed. No backlog item. Trap: `EnumChildWindows` also gives an editor open
   inside a list; one window of another parent in a `DeferWindowPos` batch and nothing moves. Not driven: a drag with the real mouse. Probe `width569_probe.ps1` in 5 combinations of theme and language, 30 pages each: 12 of 12;
   one independent review, no MUST.
+- 570-segoe-ui-text-size: dialogs, messages and texts drawn by plug-ins were in Tahoma 8 and ignored the text size of Windows - now the whole program is in Segoe UI and follows the text size up to
+  150 %, in all 11 languages; a change while running shows in the main window at once, in a dialog when it opens next. One rule: `src/common/saluitext.h` (pure, `saltests`) and `saluifont.h`
+  (`CSalUiTemplate` = a copy of a "Segoe UI" template with other points, `SalUi...` fonts; both CRT-free for the self-extractors through `saluistub.h`). Traps: Windows writes the text size into its
+  own fonts, `TextScaleFactor` in the registry alone means nothing; **8 points are skipped below 144 DPI** - Segoe UI's letters there are too wide for its dialog units, 265 English texts would be
+  cut; a dialog that does not fit its monitor goes down to 7 points; the frame of Windows' own property sheet is changed in `PSCB_PRECREATE`; the `// code-page text:` mark must stand directly before
+  its call, a `// ui font:` mark before it. Not limited to 150 %: what Windows draws itself (title bars, native menus of plug-ins in Light, system boxes). Templates of plug-ins of others keep their
+  font. `tools/check_ui_fonts.py` 370 findings on `main` -> 0; `fit.py` measures 61 combinations of points and scaling. From backlog item `segoe-ui-everywhere-and-the-windows-text-size`.
+  Probes `dialogs570.py` (Windows creates all 3,090 dialogs at 100 / 125 / 150 / 225 %: 0 findings), `run570.ps1`, `sbx570.ps1` + `change570_in.ps1` (real setting, changed while running).

@@ -31,7 +31,7 @@
 - [X] T012 [US2] The limit for menus, panels, bars and tooltips of the core: `src/saldpi.cpp`, `src/common/themes_darkmenu.h`
 - [X] T013 [P] [US2] The limit in plug-ins that read the fonts of Windows: `codeview`, `mdview`, `gitclient`, `dbviewer`, `diskmap`, `filecomp`, `regedt`, `portables` under `src/plugins/`
 - [ ] T014 [US2] A change while running: main window, caches of fonts in `src/common/themes_darkmenu.h` and plug-ins; an open dialog keeps working (FR-007)
-- [ ] T015 [US2] Large text on a small screen: sizes chosen for every template at 1366 x 768 and at 1920 x 1080 with 150 % (FR-005), checked by `probe/dialogs570.py`
+- [X] T015 [US2] Large text on a small screen: sizes chosen for every template at 1366 x 768 and at 1920 x 1080 with 150 % (FR-005), checked by `probe/dialogs570.py`
 
 ## Phase 5: US3 - self-extracting archives (P2)
 

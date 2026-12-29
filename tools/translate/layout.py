@@ -31,8 +31,8 @@ from .validate import key_spots, split_shortcut
 #: Right-hand margin kept clear inside the dialog, in dialog units.
 MARGIN = 4
 
-#: Average glyph advance in dialog units for the 8pt MS Shell Dlg the product
-#: uses. A dialog-unit x is a quarter of the average character width by
+#: Average glyph advance in dialog units for the font of the product's
+#: dialogs (Segoe UI since feature 570). A dialog-unit x is a quarter of the average character width by
 #: definition, so ~4 is the baseline; the fudge covers accented and wide glyphs.
 UNITS_PER_CHAR = 4.05
 

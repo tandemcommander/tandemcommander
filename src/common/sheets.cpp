@@ -1055,8 +1055,17 @@ CTreePropHolderDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         GetWindowRect(HWindow, &r);
         if (Dpi != 0)
         {
-            *WindowHeight = SalDpiScaleLength(r.bottom - r.top, Dpi, SalDpiBase());
-            *WindowWidth = SalDpiScaleLength(r.right - r.left, Dpi, SalDpiBase()); // feature 569
+            // feature 570: a window at its smallest size is not a size the user chose - with a large text of Windows it is
+            // larger than the stored one, and the window would keep it after the return to the normal text
+            auto store = [this](DWORD* stored, int size, int smallest)
+            {
+                if (size > smallest)
+                    *stored = SalDpiScaleLength(size, Dpi, SalDpiBase());
+                else if (SalDpiScaleLength((int)*stored, SalDpiBase(), Dpi) > smallest)
+                    *stored = 0; // the user made it smaller
+            };
+            store(WindowHeight, r.bottom - r.top, MinWindowSize.cy);
+            store(WindowWidth, r.right - r.left, MinWindowSize.cx); // feature 569
         }
         LayoutControls();
         break;
