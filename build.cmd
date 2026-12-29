@@ -364,6 +364,15 @@ if errorlevel 1 (
     exit /b 1
 )
 
+:: Feature 569: the Configuration window follows its width - no control of its pages may run into another one
+:: in any language (table src\cfgstretch.h).
+python "%~dp0tools\test_cfg_stretch.py"
+if errorlevel 1 (
+    echo.
+    echo Configuration page layout check FAILED - see the lines above ^(feature 569^).
+    exit /b 1
+)
+
 :: Feature 552: Windows draws a title bar light unless the window asks for the dark one. A new window with a title
 :: bar calls ThemeApplyToTopLevel (a dialog: ThemeApplyToDialog), or is marked "// title theme: <reason>".
 python "%~dp0tools\check_dark_titles.py"

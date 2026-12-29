@@ -857,7 +857,7 @@ inline BOOL SalCfgImpIsForbiddenOption(const char* subkey, const char* name)
         "Plugins.ver Version (x64)", "Plugins.ver Version (x86)",
         "Enable Custom Icon Overlays", "Disabled Custom Icon Overlays",
         "Main window icon index", "Conversion Table", "Only One Instance",
-        "Last Focused Page", "Configuration Height", "Viewers And Editors Expanded",
+        "Last Focused Page", "Configuration Height", "Configuration Width", "Viewers And Editors Expanded",
         "Packers And Unpackers Expanded", "Skill Level",
         "Top ToolBar", "Middle ToolBar", "Left ToolBar", "Right ToolBar",
         "Save Configuration On Exit", "Current Tip Index", "Show Translation Is Incomplete",

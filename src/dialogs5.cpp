@@ -1716,21 +1716,48 @@ void CCfgPageConfirmations::InitTree()
     TreeView_Select(HTreeView, hFirst, TVGN_CARET);
 }
 
+// the list of CreateCheckboxImagelist has no mask in Dark: an icon added as it is stood on black
+// (feature 569), so it is drawn on the background of the tree first. Into 24 bits: in a 32-bit bitmap the
+// drawing leaves an alpha channel and the image list then puts white under the icon
+static void AddIconToCheckboxList(HIMAGELIST hIL, PCWSTR iconID, int iconSize)
+{
+    HICON hIcon = NULL;
+    if (FAILED(LoadIconWithScaleDown(NULL, iconID, iconSize, iconSize, &hIcon)) || hIcon == NULL)
+        return;
+    if (!IsDarkThemeActive())
+        ImageList_AddIcon(hIL, hIcon);
+    else
+    {
+        HDC hDC = HANDLES(GetDC(NULL));
+        BITMAPINFO bi = {};
+        bi.bmiHeader.biSize = sizeof(bi.bmiHeader);
+        bi.bmiHeader.biWidth = iconSize;
+        bi.bmiHeader.biHeight = iconSize;
+        bi.bmiHeader.biPlanes = 1;
+        bi.bmiHeader.biBitCount = 24;
+        void* bits = NULL;
+        HBITMAP hBitmap = HANDLES(CreateDIBSection(hDC, &bi, DIB_RGB_COLORS, &bits, NULL, 0));
+        HDC hMemDC = HANDLES(CreateCompatibleDC(hDC));
+        HBITMAP hOldBitmap = (HBITMAP)SelectObject(hMemDC, hBitmap);
+        RECT r = {0, 0, iconSize, iconSize};
+        FillRect(hMemDC, &r, ThemeSysColorBrush(COLOR_WINDOW));
+        DrawIconEx(hMemDC, 0, 0, hIcon, iconSize, iconSize, 0, NULL, DI_NORMAL);
+        SelectObject(hMemDC, hOldBitmap); // deselected before the image list reads it
+        ImageList_Add(hIL, hBitmap, NULL);
+        HANDLES(DeleteDC(hMemDC));
+        HANDLES(DeleteObject(hBitmap));
+        HANDLES(ReleaseDC(NULL, hDC));
+    }
+    DestroyIcon(hIcon);
+}
+
 HIMAGELIST
 CCfgPageConfirmations::CreateImageList()
 {
     int iconSize = IconSizes[ICONSIZE_16];
     HIMAGELIST hIL = CreateCheckboxImagelist(iconSize);
-
-    HICON hIcon;
-    LoadIconWithScaleDown(NULL, (PCWSTR)IDI_EXCLAMATION, iconSize, iconSize, &hIcon);
-    ImageList_AddIcon(hIL, hIcon);
-    DestroyIcon(hIcon);
-
-    LoadIconWithScaleDown(NULL, (PCWSTR)IDI_QUESTION, iconSize, iconSize, &hIcon);
-    ImageList_AddIcon(hIL, hIcon);
-    DestroyIcon(hIcon);
-
+    AddIconToCheckboxList(hIL, (PCWSTR)IDI_EXCLAMATION, iconSize);
+    AddIconToCheckboxList(hIL, (PCWSTR)IDI_QUESTION, iconSize);
     return hIL;
 }
 

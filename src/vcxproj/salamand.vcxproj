@@ -763,6 +763,8 @@
     </ClInclude>
     <ClInclude Include="..\callstk.h">
     </ClInclude>
+    <ClInclude Include="..\cfgstretch.h" />
+    <ClInclude Include="..\common\salstretch.h" />
     <ClInclude Include="..\cfgdlg.h">
     </ClInclude>
     <ClInclude Include="..\codetbl.h">

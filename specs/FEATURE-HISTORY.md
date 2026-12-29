@@ -10468,3 +10468,11 @@ a few early ones are out of sequence).
   push. It builds by `build.cmd` (mode *manual*, the most exact one); in that mode `paths-ignore` has no effect, so `tools/codeql/filter_sarif.py` takes out the findings in third-party folders before the upload and prints
   numbers only (the log is public, the findings are not). Old code that was taken over and changed stays in. The wider queries have a category of their own. Checked: `tools/test_codeql_filter.py`, `check_workflow_pins.py`,
   actionlint. **Not run yet**: it can be started only from `main` on GitHub; the time it takes, its memory (GitHub recommends 64 GB above a million lines, the runner has less) and the number of findings are not known.
+- 569-configuration-width: **the Configuration window can be made wider, not only higher** (asked for by the maintainer), its width is stored as *Configuration Width* next to the height. Which controls of a page follow the
+  width is one table, `src/cfgstretch.h` (page, control, how far its left and right edge go, which column of a list takes the rest); `CElasticLayout` in `sheets.cpp` does both directions in one step from the design layout, so
+  a small window is again exactly as designed. **A new page or a new control at the right side needs its row there**: `tools/test_cfg_stretch.py` (part of `build.cmd`) fails without it, and tries the table on the layouts of
+  all 11 languages. Corrected on the way: the page layout began its envelope at the screen's 0,0, wrong on a monitor above the primary one. Also: the two icons of *Confirmations* stood on black in Dark, because the image list
+  of the check boxes has no mask there (512). Trap: an icon drawn into a 32-bit bitmap leaves an alpha channel and `ImageList_Add` then puts **white** under it - draw it into 24 bits; a check that looked only for black
+  passed. No backlog item. Trap: `EnumChildWindows` also gives an editor open
+  inside a list; one window of another parent in a `DeferWindowPos` batch and nothing moves. Not driven: a drag with the real mouse. Probe `width569_probe.ps1` in 5 combinations of theme and language, 30 pages each: 12 of 12;
+  one independent review, no MUST.

@@ -373,6 +373,7 @@ CConfiguration::CConfiguration()
     RecycleMasks.SetMasksString("*.txt;*.doc");
     LastFocusedPage = 0;
     ConfigurationHeight = 0; // the dialog logic will not allow a smaller dialog than the largest page it contains
+    ConfigurationWidth = 0;  // feature 569: the same
     ViewersAndEditorsExpanded = 0;
     PackersAndUnpackersExpanded = 0;
     ClearReadOnly = TRUE;
@@ -794,7 +795,8 @@ CConfigurationDlg::CConfigurationDlg(HWND parent, CUserMenuItems* userMenuItems,
                                                                             : 12 /* mode == 6 */,
                       PSH_NOAPPLYNOW,
                       &Configuration.LastFocusedPage,
-                      &Configuration.ConfigurationHeight),
+                      &Configuration.ConfigurationHeight,
+                      &Configuration.ConfigurationWidth),
       PageView(mode == 4 ? param : -1), //-1 = active panel
       PageUserMenu(userMenuItems),
       PageHotPath(mode == 1 ? TRUE : FALSE, param),

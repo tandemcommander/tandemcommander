@@ -460,6 +460,7 @@ struct CConfiguration
 
     DWORD LastFocusedPage;          // last visited page in the dialog
     DWORD ConfigurationHeight;      // height of the configuration dialog in points
+    DWORD ConfigurationWidth;       // feature 569: its width
     BOOL ViewersAndEditorsExpanded; // expanded items in the tree
     BOOL PackersAndUnpackersExpanded;
 

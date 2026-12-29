@@ -12,6 +12,9 @@ application and every plugin. Versions up to 0.1.10 raised only the third number
 
 ## [Unreleased]
 
+- **The Configuration window can be made wider** (feature 569): until now only its height could be changed. Lists, fields and frames take the new width, buttons stay at the right side, and
+  the size is remembered. The smallest size is the same as before.
+- **Two icons on the page *Confirmations* had a black background in the Dark theme** (feature 569): they stand on the background of the list now.
 - **The column *DOS Name (8.3)* is called *Short Name (8.3)*** (feature 567): the word DOS says little today. The column, its place in the settings and what it shows are the same;
   the name is changed in all languages, also in the list of variables for the information line.
 - **The Configuration window flashed in the Dark theme** (feature 566): when a page was shown for the first time, the whole window was painted again. Only the page changes now. The same

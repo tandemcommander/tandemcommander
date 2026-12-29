@@ -4,6 +4,7 @@
 #pragma once
 
 #include "../saldpi.h" // feature 536
+#include "salstretch.h" // feature 569
 
 // ****************************************************************************
 
@@ -27,12 +28,24 @@ struct CElasticLayoutCtrl
     POINT Pos;  // pozice prvku vuci spodni hrane opsane obalky
 };
 
+// feature 569: a control of a page that follows the width of the window
+struct CElasticHorzCtrl
+{
+    HWND HCtrl;
+    int Left; // the edges in a page of the design width, client coordinates
+    int Right;
+    const CSalStretchRow* Row;
+};
+
 // pomocna trida slouzici pro layout prvku dialogu na zaklade jeho velikosti
 class CElasticLayout
 {
 public:
     CElasticLayout(HWND hWindow);
     void AddResizeCtrl(int resID);
+    // feature 569: the controls 'table' names for the dialog 'dlgID' follow its width; the page has
+    // its design width now
+    void AddStretchCtrls(const CSalStretchRow* table, int count, int dlgID);
     // provede rozmisteni prvku
     void LayoutCtrls();
     // feature 536: the stored lengths for another scaling
@@ -42,6 +55,7 @@ protected:
     static BOOL CALLBACK FindMoveControls(HWND hChild, LPARAM lParam);
 
     void FindMoveCtrls();
+    const CElasticHorzCtrl* FindHorzCtrl(HWND hCtrl);
 
 protected:
     // handle dialogu, jehoz layout zajistujeme
@@ -55,6 +69,10 @@ protected:
     // pro pohodlne volani callbacku FindMoveControls (kam ho potrebujeme predat)
     // ho umistuji jako atribut tridy
     TDirectArray<CElasticLayoutCtrl> MoveCtrls;
+    // feature 569: the design width of the page, the width of the last layout, who follows it
+    int BaseWidth;
+    int LastWidth;
+    TDirectArray<CElasticHorzCtrl> HorzCtrls;
 };
 
 class CPropSheetPage : protected CDialog
@@ -89,6 +107,8 @@ public:
 protected:
     virtual INT_PTR DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam);
     BOOL ElasticVerticalLayout(int count, ...);
+    // feature 569: call it before WM_INITDIALOG reaches this class, the page has its design width
+    void ElasticHorizontalLayout(const CSalStretchRow* table, int count);
 
     TCHAR* Title;
     DWORD Flags;
@@ -171,16 +191,6 @@ protected:
     virtual LRESULT WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam);
 };
 
-// na grip controlu chceme pouze top-down kurzor
-class CTPHGripWindow : public CWindow
-{
-public:
-    CTPHGripWindow(HWND hDlg, int ctrlID) : CWindow(hDlg, ctrlID){};
-
-protected:
-    virtual LRESULT WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam);
-};
-
 // dialog, ktery drzi treeview, stinovany nadpis a aktualni property sheet
 class CTreePropHolderDlg : public CDialog
 {
@@ -188,7 +198,6 @@ protected:
     CTreePropDialog* TPD;
     HWND HTreeView;
     CTPHCaptionWindow* CaptionWindow;
-    CTPHGripWindow* GripWindow;
     RECT ChildDialogRect;
     int CurrentPageIndex;
     CPropSheetPage* ChildDialog;
@@ -197,6 +206,7 @@ protected:
     // rozmery v bodech
     SIZE MinWindowSize;  // minimalni rozmery dialogu (urcene podle nejvetsiho child dlg)
     DWORD* WindowHeight; // aktualni vyska dialogu
+    DWORD* WindowWidth;  // feature 569: aktualni sirka dialogu
     int TreeWidth;       // sirka treeview, pocitana na zaklade obsahu
     int CaptionHeight;   // vyska titulku
     SIZE ButtonSize;     // rozmery tlacitek na spodni hrane dialogu
@@ -207,7 +217,7 @@ protected:
     CSalDpiFonts DpiFonts;
 
 public:
-    CTreePropHolderDlg(HWND hParent, DWORD* windowHeight);
+    CTreePropHolderDlg(HWND hParent, DWORD* windowHeight, DWORD* windowWidth);
 
     int ExecuteIndirect(LPCDLGTEMPLATE hDialogTemplate);
 
@@ -233,9 +243,9 @@ protected:
 public:
     CTreePropDialog(HWND hParent, HINSTANCE hInstance, TCHAR* caption,
                     int startPage, DWORD flags, DWORD* lastPage,
-                    DWORD* windowHeight)
+                    DWORD* windowHeight, DWORD* windowWidth)
         : CPropertyDialog(hParent, hInstance, caption, startPage, flags, NULL, lastPage),
-          Dialog(hParent, windowHeight)
+          Dialog(hParent, windowHeight, windowWidth)
     {
         Dialog.TPD = this;
     }

@@ -949,6 +949,29 @@ CEditListBox::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         return ret;
     }
 
+    case WM_SIZE: // feature 569: an open edit and its button keep to the right side of the list
+    {
+        LRESULT ret = CWindow::WindowProc(uMsg, wParam, lParam);
+        RECT r;
+        if (EditLine != NULL && EditLine->HWindow != NULL && GetWindowRect(EditLine->HWindow, &r))
+        {
+            MapWindowPoints(NULL, HWindow, (POINT*)&r, 2);
+            RECT client;
+            GetClientRect(HWindow, &client);
+            int right = client.right;
+            if (Flags & ELB_RIGHTARROW)
+            {
+                InvalidateRect(HWindow, &ButtonRect, TRUE);
+                OffsetRect(&ButtonRect, client.right - ButtonRect.right, 0);
+                InvalidateRect(HWindow, &ButtonRect, TRUE);
+                right = ButtonRect.left;
+            }
+            SetWindowPos(EditLine->HWindow, NULL, 0, 0, max(0, right - r.left), r.bottom - r.top,
+                         SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
+        }
+        return ret;
+    }
+
     case WM_COMMAND:
     {
         if (HIWORD(wParam) == EN_KILLFOCUS && !EditRefused && !ShowingRefusal) // feature 468: a refused edit stays open

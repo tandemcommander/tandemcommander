@@ -432,6 +432,7 @@ const char* CONFIG_LASTFOCUSEDPAGE = "Last Focused Page";
 const char* CONFIG_VIEWANDEDITEXPAND = "Viewers And Editors Expanded";
 const char* CONFIG_PACKEPAND = "Packers And Unpackers Expanded";
 const char* CONFIG_CONFIGURATION_HEIGHT = "Configuration Height";
+const char* CONFIG_CONFIGURATION_WIDTH = "Configuration Width"; // feature 569
 
 const char* CONFIG_MENUINDEX_REG = "Menu Index";
 const char* CONFIG_MENUBREAK_REG = "Menu Break";
@@ -2534,6 +2535,8 @@ void CMainWindow::SaveConfig(HWND parent)
                          &Configuration.LastFocusedPage, sizeof(DWORD));
                 SetValue(actKey, CONFIG_CONFIGURATION_HEIGHT, REG_DWORD,
                          &Configuration.ConfigurationHeight, sizeof(DWORD));
+                SetValue(actKey, CONFIG_CONFIGURATION_WIDTH, REG_DWORD,
+                         &Configuration.ConfigurationWidth, sizeof(DWORD));
                 SetValue(actKey, CONFIG_VIEWANDEDITEXPAND, REG_DWORD,
                          &Configuration.ViewersAndEditorsExpanded, sizeof(DWORD));
                 SetValue(actKey, CONFIG_PACKEPAND, REG_DWORD,
@@ -4473,6 +4476,8 @@ BOOL CMainWindow::LoadConfig(BOOL importingOldConfig, const CCommandLineParams* 
                 Configuration.LastFocusedPage = SalCfgPageIndexFrom453(Configuration.LastFocusedPage);
             GetValue(actKey, CONFIG_CONFIGURATION_HEIGHT, REG_DWORD,
                      &Configuration.ConfigurationHeight, sizeof(DWORD));
+            GetValue(actKey, CONFIG_CONFIGURATION_WIDTH, REG_DWORD,
+                     &Configuration.ConfigurationWidth, sizeof(DWORD));
             GetValue(actKey, CONFIG_VIEWANDEDITEXPAND, REG_DWORD,
                      &Configuration.ViewersAndEditorsExpanded, sizeof(DWORD));
             GetValue(actKey, CONFIG_PACKEPAND, REG_DWORD,

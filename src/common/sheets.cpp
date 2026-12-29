@@ -48,10 +48,12 @@ static COLORREF SheetsGetSysColor(int index)
 //
 
 CElasticLayout::CElasticLayout(HWND hWindow)
-    : ResizeCtrls(2, 2), MoveCtrls(20, 20)
+    : ResizeCtrls(2, 2), MoveCtrls(20, 20), HorzCtrls(20, 20)
 {
     HWindow = hWindow;
     SplitY = 0;
+    BaseWidth = 0;
+    LastWidth = 0;
 }
 
 void CElasticLayout::Scale(int from, int to)
@@ -62,6 +64,48 @@ void CElasticLayout::Scale(int from, int to)
         ResizeCtrls[i].Pos.x = SalDpiScaleLength(ResizeCtrls[i].Pos.x, from, to);
         ResizeCtrls[i].Pos.y = SalDpiScaleLength(ResizeCtrls[i].Pos.y, from, to);
     }
+    BaseWidth = SalDpiScaleLength(BaseWidth, from, to);
+    LastWidth = 0; // the next layout counts as a new width
+    for (int i = 0; i < HorzCtrls.Count; i++)
+    {
+        HorzCtrls[i].Left = SalDpiScaleLength(HorzCtrls[i].Left, from, to);
+        HorzCtrls[i].Right = SalDpiScaleLength(HorzCtrls[i].Right, from, to);
+    }
+}
+
+void CElasticLayout::AddStretchCtrls(const CSalStretchRow* table, int count, int dlgID)
+{
+    RECT cR;
+    GetClientRect(HWindow, &cR);
+    BaseWidth = LastWidth = cR.right;
+    for (int i = 0; i < count; i++)
+    {
+        if (table[i].DlgID != dlgID)
+            continue;
+        HWND hChild = GetDlgItem(HWindow, table[i].CtrlID);
+        if (hChild == NULL)
+        {
+            TRACE_E("CElasticLayout::AddStretchCtrls() Unknown control: resID=" << table[i].CtrlID);
+            continue;
+        }
+        RECT r;
+        GetWindowRect(hChild, &r);
+        MapWindowPoints(NULL, HWindow, (POINT*)&r, 2);
+        CElasticHorzCtrl ctrl;
+        ctrl.HCtrl = hChild;
+        ctrl.Left = r.left;
+        ctrl.Right = r.right;
+        ctrl.Row = &table[i];
+        HorzCtrls.Add(ctrl);
+    }
+}
+
+const CElasticHorzCtrl* CElasticLayout::FindHorzCtrl(HWND hCtrl)
+{
+    for (int i = 0; i < HorzCtrls.Count; i++)
+        if (HorzCtrls[i].HCtrl == hCtrl)
+            return &HorzCtrls[i];
+    return NULL;
 }
 
 void CElasticLayout::AddResizeCtrl(int resID)
@@ -94,6 +138,10 @@ BOOL CALLBACK
 CElasticLayout::FindMoveControls(HWND hChild, LPARAM lParam)
 {
     CElasticLayout* el = (CElasticLayout*)lParam;
+    // feature 569: not a window inside a control (an editor open in a list) - one of them in the batch of
+    // DeferWindowPos and nothing on the page moves
+    if (GetParent(hChild) != el->HWindow)
+        return TRUE;
 
     // pokud prvek lezi pod SplitY, pridame ho do seznamu prvku, ktere budou posouvat
     RECT r;
@@ -116,7 +164,10 @@ void CElasticLayout::FindMoveCtrls()
     EnumChildWindows(HWindow, FindMoveControls, (LPARAM)this);
 
     // najdeme obalku vsech 'move' prvku
-    RECT rEnvelope = {0};
+    if (MoveCtrls.Count == 0)
+        return; // nothing below: the resized controls reach the bottom of the page
+    RECT rEnvelope; // feature 569: began at {0}, wrong on a monitor above the primary one
+    GetWindowRect(MoveCtrls[0].HCtrl, &rEnvelope);
     for (int i = 0; i < MoveCtrls.Count; i++)
     {
         HWND hCtrl = MoveCtrls[i].HCtrl;
@@ -151,9 +202,44 @@ void CElasticLayout::FindMoveCtrls()
     }
 }
 
+// feature 569: the column that takes the width the other ones leave
+static void FillListColumn(HWND hList, int column)
+{
+    int count = Header_GetItemCount(ListView_GetHeader(hList));
+    if (column >= count)
+        return;
+    if (column == count - 1) // the rest of the width, never less than the longest text
+    {
+        ListView_SetColumnWidth(hList, column, LVSCW_AUTOSIZE_USEHEADER);
+        return;
+    }
+    RECT r;
+    GetClientRect(hList, &r);
+    int width = r.right;
+    for (int i = 0; i < count; i++)
+        if (i != column)
+            width -= ListView_GetColumnWidth(hList, i);
+    if (width > 0)
+        ListView_SetColumnWidth(hList, column, width);
+}
+
+// the height for SetWindowPos: a closed combo box answers with its field only, its list is part of it
+static int GetCtrlHeight(HWND hCtrl, const RECT& r)
+{
+    int height = r.bottom - r.top;
+    WCHAR className[50];
+    RECT dropped;
+    if (GetClassNameW(hCtrl, className, _countof(className)) != 0 && _wcsicmp(className, WC_COMBOBOXW) == 0 &&
+        SendMessage(hCtrl, CB_GETDROPPEDCONTROLRECT, 0, (LPARAM)&dropped) != 0 && dropped.bottom - dropped.top > height)
+    {
+        height = dropped.bottom - dropped.top;
+    }
+    return height;
+}
+
 void CElasticLayout::LayoutCtrls()
 {
-    if (ResizeCtrls.Count == 0)
+    if (ResizeCtrls.Count == 0 && HorzCtrls.Count == 0)
     {
         TRACE_E("No controls to layout!");
         return;
@@ -161,34 +247,95 @@ void CElasticLayout::LayoutCtrls()
     RECT cR;
     GetClientRect(HWindow, &cR);
 
-    FindMoveCtrls();
+    if (ResizeCtrls.Count != 0)
+        FindMoveCtrls();
 
-    HDWP hdwp = HANDLES(BeginDeferWindowPos(ResizeCtrls.Count + MoveCtrls.Count));
+    BOOL widthChanged = HorzCtrls.Count != 0 && cR.right != LastWidth;
+    int delta = max(0, cR.right - BaseWidth); // feature 569: a page is never narrower than its design
+
+    HDWP hdwp = HANDLES(BeginDeferWindowPos(ResizeCtrls.Count + MoveCtrls.Count + HorzCtrls.Count));
     if (hdwp != NULL)
     {
-        for (int i = 0; i < ResizeCtrls.Count; i++)
+        for (int i = 0; i < ResizeCtrls.Count && hdwp != NULL; i++)
         {
             HWND hCtrl = ResizeCtrls[i].HCtrl;
             RECT r;
             GetWindowRect(hCtrl, &r);
             POINT p = {r.left, r.top};
             ScreenToClient(HWindow, &p);
-            HANDLES(DeferWindowPos(hdwp, hCtrl, NULL,
-                                   0, 0,
-                                   ResizeCtrls[i].Pos.x, cR.bottom - p.y - ResizeCtrls[i].Pos.y,
-                                   SWP_NOMOVE | SWP_NOZORDER));
+            int x = p.x;
+            int width = ResizeCtrls[i].Pos.x;
+            const CElasticHorzCtrl* horz = FindHorzCtrl(hCtrl);
+            if (horz != NULL)
+            {
+                x = SalStretchEdge(horz->Left, horz->Row->Left, delta);
+                width = SalStretchEdge(horz->Right, horz->Row->Right, delta) - x;
+            }
+            hdwp = HANDLES(DeferWindowPos(hdwp, hCtrl, NULL,
+                                          x, p.y,
+                                          width, cR.bottom - p.y - ResizeCtrls[i].Pos.y,
+                                          SWP_NOZORDER | SWP_NOACTIVATE));
         }
-        for (int i = 0; i < MoveCtrls.Count; i++)
+        for (int i = 0; i < MoveCtrls.Count && hdwp != NULL; i++)
         {
             HWND hCtrl = MoveCtrls[i].HCtrl;
-            HANDLES(DeferWindowPos(hdwp, hCtrl, NULL,
-                                   MoveCtrls[i].Pos.x, cR.bottom - MoveCtrls[i].Pos.y,
-                                   0, 0,
-                                   SWP_NOSIZE | SWP_NOZORDER));
+            if (FindHorzCtrl(hCtrl) != NULL)
+                continue; // below, both directions at once
+            hdwp = HANDLES(DeferWindowPos(hdwp, hCtrl, NULL,
+                                          MoveCtrls[i].Pos.x, cR.bottom - MoveCtrls[i].Pos.y,
+                                          0, 0,
+                                          SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE));
         }
-        HANDLES(EndDeferWindowPos(hdwp));
+        for (int i = 0; i < HorzCtrls.Count && hdwp != NULL; i++)
+        {
+            const CElasticHorzCtrl* horz = &HorzCtrls[i];
+            BOOL done = FALSE; // resized above
+            for (int j = 0; j < ResizeCtrls.Count && !done; j++)
+                done = ResizeCtrls[j].HCtrl == horz->HCtrl;
+            if (done)
+                continue;
+            RECT r;
+            GetWindowRect(horz->HCtrl, &r);
+            int height = GetCtrlHeight(horz->HCtrl, r);
+            POINT p = {r.left, r.top};
+            ScreenToClient(HWindow, &p);
+            for (int j = 0; j < MoveCtrls.Count; j++)
+                if (MoveCtrls[j].HCtrl == horz->HCtrl)
+                    p.y = cR.bottom - MoveCtrls[j].Pos.y;
+            int x = SalStretchEdge(horz->Left, horz->Row->Left, delta);
+            hdwp = HANDLES(DeferWindowPos(hdwp, horz->HCtrl, NULL,
+                                          x, p.y,
+                                          SalStretchEdge(horz->Right, horz->Row->Right, delta) - x, height,
+                                          SWP_NOZORDER | SWP_NOACTIVATE |
+                                              (horz->Row->Left == horz->Row->Right ? SWP_NOSIZE : 0)));
+        }
+        if (hdwp != NULL)
+            HANDLES(EndDeferWindowPos(hdwp));
     }
     MoveCtrls.DestroyMembers();
+
+    if (widthChanged)
+    {
+        LastWidth = cR.right;
+        for (int i = 0; i < HorzCtrls.Count; i++)
+        {
+            const CElasticHorzCtrl* horz = &HorzCtrls[i];
+            if (horz->Row->Left == horz->Row->Right)
+                continue; // only moved
+            if (horz->Row->Fill >= 0)
+                FillListColumn(horz->HCtrl, horz->Row->Fill);
+            // what is drawn at the right edge (a frame, a shortened text) is drawn anew; the page paints
+            // the inside of a group box
+            RECT r;
+            GetWindowRect(horz->HCtrl, &r);
+            MapWindowPoints(NULL, HWindow, (POINT*)&r, 2);
+            r.right = max(r.right, cR.right);
+            if ((SendMessage(horz->HCtrl, WM_GETDLGCODE, 0, 0) & DLGC_STATIC) != 0)
+                InvalidateRect(HWindow, &r, TRUE);
+            else
+                InvalidateRect(horz->HCtrl, NULL, TRUE);
+        }
+    }
 }
 
 //
@@ -306,6 +453,18 @@ BOOL CPropSheetPage::ElasticVerticalLayout(int count, ...)
         ElasticLayout->AddResizeCtrl(va_arg(list, int));
     va_end(list);
     return TRUE;
+}
+
+void CPropSheetPage::ElasticHorizontalLayout(const CSalStretchRow* table, int count)
+{
+    BOOL found = FALSE;
+    for (int i = 0; i < count && !found; i++)
+        found = table[i].DlgID == ResID;
+    if (!found)
+        return; // nothing on this page follows the width
+    if (ElasticLayout == NULL)
+        ElasticLayout = new CElasticLayout(HWindow);
+    ElasticLayout->AddStretchCtrls(table, count, ResID);
 }
 
 INT_PTR
@@ -576,6 +735,10 @@ CTPHCaptionWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
     switch (uMsg)
     {
+    case WM_SIZE: // feature 569: the gradient runs over the whole width
+        InvalidateRect(HWindow, NULL, FALSE);
+        break;
+
     case WM_PAINT:
     {
         PAINTSTRUCT ps;
@@ -656,33 +819,18 @@ CTPHCaptionWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     return CWindow::WindowProc(uMsg, wParam, lParam);
 }
 
-LRESULT
-CTPHGripWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
-{
-    switch (uMsg)
-    {
-    case WM_SETCURSOR:
-    {
-        // chceme pouze north-south kurzor
-        SetCursor(LoadCursor(NULL, IDC_SIZENS));
-        return TRUE;
-    }
-    }
-    return CWindow::WindowProc(uMsg, wParam, lParam);
-}
-
-CTreePropHolderDlg::CTreePropHolderDlg(HWND hParent, DWORD* windowHeight)
+CTreePropHolderDlg::CTreePropHolderDlg(HWND hParent, DWORD* windowHeight, DWORD* windowWidth)
     : CDialog(NULL, 0, hParent, ooStatic)
 {
     HTreeView = NULL;
     ChildDialog = NULL;
     CaptionWindow = NULL;
-    GripWindow = NULL;
     CurrentPageIndex = -1;
     ExitButton = -1;
     MinWindowSize.cx = 0;
     MinWindowSize.cy = 0;
     WindowHeight = windowHeight;
+    WindowWidth = windowWidth;
     Dpi = 0;
 }
 
@@ -755,8 +903,6 @@ CTreePropHolderDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             TPD->StartPage = 0;
         TreeView_SelectItem(HTreeView, TPD->At(TPD->StartPage)->HTreeItem);
 
-        GripWindow = new CTPHGripWindow(HWindow, _TPD_IDC_GRIP);
-
         // default rozmery jsou minimalni - ulozime si je, abychom je nasledne mohli hlidat
         GetWindowRect(HWindow, &r);
         RECT cR;
@@ -777,7 +923,12 @@ CTreePropHolderDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             height = clipR.bottom - clipR.top;
         if (height < MinWindowSize.cy)
             height = MinWindowSize.cy;
-        SetWindowPos(HWindow, NULL, 0, 0, r.right - r.left, height,
+        int width = SalDpiScaleLength((int)*WindowWidth, SalDpiBase(), Dpi); // feature 569: the same for the width
+        if (width > clipR.right - clipR.left)
+            width = clipR.right - clipR.left;
+        if (width < MinWindowSize.cx)
+            width = MinWindowSize.cx;
+        SetWindowPos(HWindow, NULL, 0, 0, width, height,
                      SWP_NOZORDER | SWP_NOMOVE);
 
         LayoutControls();
@@ -881,41 +1032,10 @@ CTreePropHolderDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         break;
     }
 
-    case WM_NCHITTEST:
-    {
-        // Resize chceme pouze ve svyslem smeru
-        LRESULT ht = DefWindowProc(HWindow, uMsg, wParam, lParam);
-        switch (ht)
-        {
-        case HTBOTTOMLEFT:
-            ht = HTBOTTOM;
-            break;
-        case HTBOTTOMRIGHT:
-            ht = HTBOTTOM;
-            break;
-        case HTTOPLEFT:
-            ht = HTTOP;
-            break;
-        case HTTOPRIGHT:
-            ht = HTTOP;
-            break;
-        case HTLEFT:
-            ht = HTBORDER;
-            break;
-        case HTRIGHT:
-            ht = HTBORDER;
-            break;
-        }
-        SetWindowLongPtr(HWindow, DWLP_MSGRESULT, ht);
-        return TRUE;
-    }
-
     case WM_GETMINMAXINFO:
     {
-        // Resize chceme pouze ve svyslem smeru
         LPMINMAXINFO lpmmi = (LPMINMAXINFO)lParam;
         lpmmi->ptMinTrackSize.x = MinWindowSize.cx;
-        lpmmi->ptMaxTrackSize.x = MinWindowSize.cx;
         lpmmi->ptMinTrackSize.y = MinWindowSize.cy;
 
         // Adjust the height: https://blogs.msdn.microsoft.com/oldnewthing/20150504-00/?p=44944
@@ -933,7 +1053,10 @@ CTreePropHolderDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         RECT r;
         GetWindowRect(HWindow, &r);
         if (Dpi != 0)
+        {
             *WindowHeight = SalDpiScaleLength(r.bottom - r.top, Dpi, SalDpiBase());
+            *WindowWidth = SalDpiScaleLength(r.right - r.left, Dpi, SalDpiBase()); // feature 569
+        }
         LayoutControls();
         break;
     }

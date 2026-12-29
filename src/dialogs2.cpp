@@ -5,6 +5,7 @@
 #include "precomp.h"
 
 #include "cfgdlg.h"
+#include "cfgstretch.h" // feature 569
 #include "dialogs.h"
 #include "usermenu.h"
 #include "execute.h"
@@ -382,6 +383,9 @@ CCommonPropSheetPage::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         ThemeSubclassPropSheetFrame(::GetParent(HWindow));
         return TRUE;
     }
+
+    if (uMsg == WM_INITDIALOG) // feature 569: the page's own part is done, it still has its design width
+        ElasticHorizontalLayout(CfgPageStretchTable, _countof(CfgPageStretchTable));
 
     return CPropSheetPage::DialogProc(uMsg, wParam, lParam);
 }

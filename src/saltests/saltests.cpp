@@ -35052,6 +35052,7 @@ static void TestDarkControls512()
 #include "reopen559_tests.inc"     // feature 559: a file opened again after Retry
 #include "answer559_tests.inc"     // feature 559: calls that can be given up
 #include "dosvar561_tests.inc"     // feature 561: archiver commands without short names
+#include "stretch569_tests.inc"    // feature 569: the Configuration window follows its width
 #include "dll560_tests.inc"        // feature 560: a library only from a known folder
 
 // feature 535: the tests build their folders below the temporary folder and compare paths with the ones
@@ -36046,6 +36047,7 @@ int main(int argc, char** argv)
     TestReopen559();
     TestAnswer559();
     TestDll560();
+    TestStretchRules569();
     TestDosVar561();
     TestZoneRemoveRace558();
     TestZoneRemove558();
