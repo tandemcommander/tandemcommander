@@ -123,3 +123,4 @@ A developer who adds a dialog or a drawn text with an old font is told by the bu
 - Assumption (autonomous run): the texts the browser component of the viewers shows (documents) are content, not interface.
 - Assumption (autonomous run): an open dialog keeps its size after a change of the text size (decision "when it is opened next").
 - Real screens, two monitors and the look are confirmed by a person (release checklist).
+- Assumption (autonomous run): no released build contains the self-extractor stubs, so no archive can be made with one; story 3 is proved on the compiled stubs or, where their project does not build, on their templates.
