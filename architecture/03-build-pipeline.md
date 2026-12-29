@@ -118,6 +118,23 @@ Win32 is not built: the core does not compile for it. The logs are attached to
 the run. `tools/check_workflow_pins.py` (every build) refuses an action that is
 not pinned to a commit; Dependabot proposes newer ones.
 
+### 6. The weekly security analysis (`.github/workflows/codeql.yml`, feature 568)
+
+GitHub's CodeQL analyzes the C++ sources every Sunday and on a manual run (*Actions* >
+*CodeQL* > *Run workflow*, for example before a release), not on every push. It builds
+Debug x64 by `build.cmd` and watches the compiler. A manual run can choose the wider
+queries `security-extended`; they have a category of their own, so the weekly run does
+not close what only they find. `tools/codeql/filter_sarif.py` leaves out the findings
+in third-party code (its list `FOREIGN`); old code changed here, such as the ZIP
+plug-in, stays in.
+
+The findings are in *Security* > *Code scanning*, visible only with write access to
+the repository. The logs are public, so no step prints a finding or attaches the
+SARIF file. A red run means that the analysis did not work, not that it found
+something. A finding is checked in the code first: a real defect becomes a backlog
+item without an exploit in its text (the repository is public), a false alarm is
+dismissed on GitHub with a reason.
+
 ## Build Configurations
 
 | Configuration | Optimization | Debug Info | ASLR | Code Signing | Key Defines |

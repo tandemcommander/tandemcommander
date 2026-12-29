@@ -1,0 +1,93 @@
+name: CodeQL
+
+# Static security analysis of the C++ sources by GitHub's CodeQL (feature 568): once a week and by hand, for
+# example before a release (Actions > CodeQL > Run workflow). Not on every push: it builds everything under
+# CodeQL's eyes and then runs its queries, which takes much longer than Build.
+#
+# The findings go to Security > Code scanning, which only people with write access to the repository see. The log
+# of a run is public: no step may print a finding, attach the SARIF file to the run or switch on the action's
+# 'debug'. A red run means that the analysis did not work, never that it found something.
+
+on:
+  schedule:
+    - cron: "23 1 * * 0"
+  workflow_dispatch:
+    inputs:
+      queries:
+        description: "Queries: default (few false alarms) or security-extended (more findings, more false alarms)"
+        type: choice
+        options: [default, security-extended]
+        default: default
+
+permissions:
+  contents: read
+
+concurrency:
+  group: codeql-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  analyze:
+    name: C++ (Debug x64)
+    if: github.repository == 'tandemcommander/tandemcommander'
+    # Visual Studio 2022, as in Build
+    runs-on: windows-2022
+    timeout-minutes: 350
+    permissions:
+      contents: read
+      security-events: write
+
+    defaults:
+      run:
+        shell: pwsh
+
+    env:
+      PYTHONIOENCODING: utf-8
+      # A category of its own for the wider queries: the next weekly run would otherwise close what only they find.
+      CATEGORY: ${{ inputs.queries == 'security-extended' && '/language:c-cpp/extended' || '/language:c-cpp' }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Python for the source guards
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Start CodeQL
+        uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          languages: c-cpp
+          # The most exact mode: CodeQL watches the compiler. Without a build it guesses macros and headers.
+          build-mode: manual
+          queries: ${{ inputs.queries == 'security-extended' && 'security-extended' || '' }}
+
+      - name: build.cmd
+        run: |
+          & .\build.cmd
+          exit $LASTEXITCODE
+
+      - name: Analyze
+        uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          category: ${{ env.CATEGORY }}
+          output: ${{ runner.temp }}/codeql-all
+          # The findings are uploaded below, without those in foreign code; a failure is still reported.
+          upload: failure-only
+
+      - name: Leave out the findings in third-party code
+        env:
+          SARIF_IN: ${{ runner.temp }}/codeql-all
+          SARIF_OUT: ${{ runner.temp }}/codeql-own
+        run: |
+          python tools/codeql/filter_sarif.py "$env:SARIF_IN" "$env:SARIF_OUT" | Tee-Object -FilePath $env:GITHUB_STEP_SUMMARY -Append
+          exit $LASTEXITCODE
+
+      - name: Upload the findings
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          sarif_file: ${{ runner.temp }}/codeql-own
+          category: ${{ env.CATEGORY }}

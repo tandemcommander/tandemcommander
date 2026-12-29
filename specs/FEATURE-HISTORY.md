@@ -24,7 +24,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 
 | Area | Features |
 |------|----------|
-| Build, signing, installer, winget, CI | 002, 050, 072, 077, 080, 091, 428, 441, 443, 447, 456, 496, 535, 560 |
+| Build, signing, installer, winget, CI | 002, 050, 072, 077, 080, 091, 428, 441, 443, 447, 456, 496, 535, 560, 568 |
 | Backlog and project tooling | 242, 243, 247, 265, 342, 344, 371, 411, 412, 414, 415, 419, 426, 429, 435, 437, 438, 439, 470 |
 | Releases and pre-release reviews | 056, 068, 243, 343, 533 |
 | Translations (pipeline, policy, pins) | 038, 039, 055, 409, 462 (Git terminology, access-key clashes), 517 (popup and string identity, menu check), 549 (Chinese, Russian, Ukrainian; layout measured with the real fonts, plural rule, Chinese access keys); string additions in 084, 101, 106, 123, 420, 421, 551 (names in the language list) |
@@ -10464,3 +10464,7 @@ a few early ones are out of sequence).
   `COLUMN_ID_DOSNAME` / `DosName` belong to the plug-in interface). Only texts: five strings of `texts.rc2` (`IDS_COLUMN_NAME_DOSNAME`, `_DESC_`, `_CFG_`, `IDS_FILEDATA_FILEDOSNAME`, `IDS_HDR_DOS` - the last one is used only
   by code in a comment) and their pins in 11 languages, with the word `IDS_WHY_SHORTNAME` of the sftp module already uses. Symbols, ids and the name of the variable stay. No backlog item. Trap: `translator.exe` hung at the
   template export when `OPENSAL_BUILD_DIR` was a long path (the session's scratchpad), it worked in `%TEMP%\tc567`; the cause was not looked for.
+- 568-codeql-weekly: **CodeQL analyzes the C++ sources once a week and on a manual run** (`.github/workflows/codeql.yml`, asked for by the maintainer) - an own workflow, because GitHub's default setup also runs on every
+  push. It builds by `build.cmd` (mode *manual*, the most exact one); in that mode `paths-ignore` has no effect, so `tools/codeql/filter_sarif.py` takes out the findings in third-party folders before the upload and prints
+  numbers only (the log is public, the findings are not). Old code that was taken over and changed stays in. The wider queries have a category of their own. Checked: `tools/test_codeql_filter.py`, `check_workflow_pins.py`,
+  actionlint. **Not run yet**: it can be started only from `main` on GitHub; the time it takes, its memory (GitHub recommends 64 GB above a million lines, the runner has less) and the number of findings are not known.
