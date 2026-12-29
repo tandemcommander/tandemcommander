@@ -224,8 +224,7 @@ BOOL CSplashScreen::PrepareBitmap()
         [&]
         { svgGrad.Load(IDB_LOGO_GRAD, Width, -1, SVGSTATE_ORIGINAL); },
         [&]
-        // the artwork sits above the accent line so the texts below stay clear of it
-        { pngLogo.Load(IDB_LOGO_IMAGE, -1, GradientY - 12); });
+        { pngLogo.Load(IDB_LOGO_IMAGE, LogoR.right - LogoR.left, LogoR.bottom - LogoR.top); });
 
     SIZE gradSize, logoSize;
     svgGrad.GetSize(&gradSize);
@@ -233,7 +232,8 @@ BOOL CSplashScreen::PrepareBitmap()
 
     // thin brand accent line (blue -> orange) instead of the old full gradient area
     svgGrad.AlphaBlend(hDC, 0, GradientY, gradSize.cx, max(2, gradSize.cy), SVGSTATE_ORIGINAL);
-    pngLogo.AlphaBlend(hDC, Width - logoSize.cx - 8, 6, logoSize.cx, logoSize.cy);
+    pngLogo.AlphaBlend(hDC, LogoR.right - logoSize.cx, LogoR.top + (LogoR.bottom - LogoR.top - logoSize.cy) / 2,
+                       logoSize.cx, logoSize.cy);
 
     // product wordmark drawn with GDI (no font dependency, see TCDrawWordmark)
     TCDrawWordmark(hDC, &OpenSalR, TC_COLOR_TEXT_DARKBG, TC_COLOR_ORANGE_DARKBG);
@@ -312,6 +312,7 @@ CSplashScreen::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         Height = r.bottom - r.top;
 
         GetDlgItemRectAndDestroy(HWindow, IDC_SPLASH_OPENSAL, &OpenSalR);
+        GetDlgItemRectAndDestroy(HWindow, IDC_SPLASH_LOGO, &LogoR);
         GetDlgItemRectAndDestroy(HWindow, IDC_SPLASH_VERSION, &VersionR);
         GetDlgItemRectAndDestroy(HWindow, IDC_SPLASH_COPYRIGHT, &CopyrightR);
         GetDlgItemRectAndDestroy(HWindow, IDC_SPLASH_COPYRIGHT2, &Copyright2R);
@@ -670,7 +671,9 @@ AboutAndEvalDlgCreateBkgnd(HWND hWindow)
 
     // thin brand accent line (blue -> orange) at the position of the old gradient area
     svgGrad.AlphaBlend(hDC, 0, gradR.top, gradSize.cx, max(2, gradSize.cy), SVGSTATE_ORIGINAL);
-    pngLogo.AlphaBlend(hDC, r.right - r.left - logoSize.cx, 0, logoSize.cx, logoSize.cy);
+    // a small icon at the right end of the wordmark's row (a translation may make its place wider)
+    pngLogo.AlphaBlend(hDC, logoR.right - logoSize.cx, logoR.top + (logoR.bottom - logoR.top - logoSize.cy) / 2,
+                       logoSize.cx, logoSize.cy);
 
     // product wordmark drawn with GDI (no font dependency)
     TCDrawWordmark(hDC, &opensalR,

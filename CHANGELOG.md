@@ -12,6 +12,8 @@ application and every plugin. Versions up to 0.1.10 raised only the third number
 
 ## [Unreleased]
 
+- **A smaller program icon in *About Tandem Commander* and on the splash screen**: it took a third of the window. It is about a third of its former size in *About* now and
+  half of it on the splash screen, and both windows are lower by the empty space it needed.
 - **One modern font, Segoe UI, in the whole program** (feature 570): dialogs, the Configuration window, messages and texts drawn by plugins were in Tahoma, a font of Windows XP. Now they are in
   Segoe UI like the rest of Windows, in all languages, also in the self-extracting archives of ZIP and 7-Zip. The dialogs are a little larger. Fixed-width fonts and fonts you have chosen stay.
 - **The program follows the text size of Windows** (feature 570): *Settings > Accessibility > Text size* changed only menus and panels, dialogs stayed small. It changes the whole program now, up

@@ -20,6 +20,7 @@
 #define IDC_SPLASH_COPYRIGHT            2493
 #define IDC_SPLASH_STATUS               2494
 #define IDC_SPLASH_COPYRIGHT2           2495
+#define IDC_SPLASH_LOGO                 2496
 
 // Next default values for new objects
 // 

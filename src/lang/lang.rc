@@ -631,23 +631,23 @@ END
 // time from VERSINFO_COPYRIGHT_TANDEM / VERSINFO_COPYRIGHT_OPENSAL in
 // versinfo.rh2. Do not put text back: machine translation rewrote the
 // predecessor's attribution and the copyright year in all eleven languages.
-IDD_ABOUT DIALOGEX 58, 50, 299, 195
+IDD_ABOUT DIALOGEX 58, 50, 299, 161
 STYLE DS_SETFONT | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_BORDER
 FONT 9, "Segoe UI", 400, 0, 0x1
 BEGIN
-    LTEXT           "",IDC_ABOUT_OPENSAL,10,9,143,40
-    LTEXT           "",IDC_ABOUT_LOGO,174,1,123,104
-    DEFPUSHBUTTON   "Close",IDOK,124,173,50,14,WS_GROUP
-    LTEXT           "Version",IDS_ABOUT_SALAMANDER,10,86,201,8
-    LTEXT           "",IDC_ABOUT_UPDATE,10,97,160,8
-    LTEXT           "",IDC_ABOUT_UPDATELINK,172,97,100,8,WS_TABSTOP
-    LTEXT           "",IDC_STATIC_1,10,108,196,8
-    LTEXT           "",IDC_STATIC_2,10,119,196,8
-    LTEXT           "Web:",IDC_STATIC_3,10,130,20,8
-    LTEXT           "tandemcommander.org",IDC_ABOUT_WWW,31,130,82,8,WS_TABSTOP
-    LTEXT           "Tandem Commander is free software",IDC_STATIC_4,10,141,165,8
-    LTEXT           "Licensed under GNU General Public License version 2 or later",IDC_STATIC_5,10,152,214,8
-    CONTROL         "",IDC_ABOUT_BOTTOM,"Static",SS_ETCHEDHORZ | WS_GROUP,2,165,294,1
+    LTEXT           "",IDC_ABOUT_OPENSAL,10,8,143,34
+    LTEXT           "",IDC_ABOUT_LOGO,252,8,37,34
+    DEFPUSHBUTTON   "Close",IDOK,124,139,50,14,WS_GROUP
+    LTEXT           "Version",IDS_ABOUT_SALAMANDER,10,52,201,8
+    LTEXT           "",IDC_ABOUT_UPDATE,10,63,160,8
+    LTEXT           "",IDC_ABOUT_UPDATELINK,172,63,100,8,WS_TABSTOP
+    LTEXT           "",IDC_STATIC_1,10,74,196,8
+    LTEXT           "",IDC_STATIC_2,10,85,196,8
+    LTEXT           "Web:",IDC_STATIC_3,10,96,20,8
+    LTEXT           "tandemcommander.org",IDC_ABOUT_WWW,31,96,82,8,WS_TABSTOP
+    LTEXT           "Tandem Commander is free software",IDC_STATIC_4,10,107,165,8
+    LTEXT           "Licensed under GNU General Public License version 2 or later",IDC_STATIC_5,10,118,214,8
+    CONTROL         "",IDC_ABOUT_BOTTOM,"Static",SS_ETCHEDHORZ | WS_GROUP,2,131,294,1
 END
 
 // feature 123: the notification about a new version (modeless, see upddlg.cpp). The three

@@ -884,6 +884,7 @@ protected:
     HFONT HNormalFont;
     HFONT HBoldFont;
     RECT OpenSalR;
+    RECT LogoR;
     RECT VersionR;
     RECT CopyrightR;
     RECT Copyright2R; // second copyright line (feature 035)
