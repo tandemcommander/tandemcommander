@@ -24,6 +24,8 @@
 - Q: Is "150 % of the normal text" measured from the setting or from the size of the text? → A: from the size: no interface text is larger than 13.5 points at the scaling of its window, whatever set it (autonomous run: decision "one maximum for everything")
 - Q: The font of menus and panels is the one Windows reports, on some Windows languages another face (Chinese, Japanese). Does the program replace it? → A: no; they stay with the font of Windows, dialogs use Segoe UI, whose missing letters Windows takes from its own fallback font (autonomous run: item Problem and Approach)
 - Q: Plug-ins that are in the tree but not shipped? → A: their templates stay; what they take from shared code changes with it (autonomous run: item *Expected* names shipped plug-ins)
+- Q: Title bars are drawn by Windows, which gives them the full text size without a limit. Does the program change them? → A: no; the maximum holds for what the program draws, the title bar of a window belongs to Windows (autonomous run: conservative)
+- Q: Texts deliberately larger or smaller than the normal one (a heading, the name in the splash screen, the small texts of the Git client)? → A: they keep their ratio to the normal text and grow with it (autonomous run: decision "everything follows the text size")
 
 ## User Scenarios & Testing *(mandatory)*
 
