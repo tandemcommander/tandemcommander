@@ -120,7 +120,7 @@ not pinned to a commit; Dependabot proposes newer ones.
 
 ### 6. The weekly security analysis (`.github/workflows/codeql.yml`, feature 568)
 
-GitHub's CodeQL analyzes the C++ sources every Sunday and on a manual run (*Actions* >
+GitHub's CodeQL analyzes the C++ sources every Tuesday after midnight and on a manual run (*Actions* >
 *CodeQL* > *Run workflow*, for example before a release), not on every push. It builds
 Debug x64 by `build.cmd` and watches the compiler. A manual run can choose the wider
 queries `security-extended`; they have a category of their own, so the weekly run does

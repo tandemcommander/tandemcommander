@@ -10,7 +10,8 @@ name: CodeQL
 
 on:
   schedule:
-    - cron: "23 1 * * 0"
+    # Tuesday after midnight in Prague: GitHub counts in UTC, so 00:23 in winter and 01:23 in summer
+    - cron: "23 23 * * 1"
   workflow_dispatch:
     inputs:
       queries:
