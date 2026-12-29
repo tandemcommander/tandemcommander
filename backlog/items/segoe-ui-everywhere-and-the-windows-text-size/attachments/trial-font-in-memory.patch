@@ -1,0 +1,159 @@
+diff --git a/src/common/saltextu8.h b/src/common/saltextu8.h
+index 846916dc0..5a97f52a6 100644
+--- a/src/common/saltextu8.h
++++ b/src/common/saltextu8.h
+@@ -315,6 +315,60 @@ inline const WCHAR* SalDialogTemplateTitle(const void* dlgTemplate, size_t size)
+     return NULL;
+ }
+ 
++// EXPERIMENT: TC_DLG_FONT=<face>|<points> gives every dialog of the core another font
++struct CSalFontTemplate
++{
++    BYTE* Data;
++    CSalFontTemplate(HINSTANCE module, int resID) : Data(NULL)
++    {
++        WCHAR face[64];
++        DWORD n = GetEnvironmentVariableW(L"TC_DLG_FONT", face, 64);
++        WCHAR* bar = n > 0 && n < 64 ? wcschr(face, L'|') : NULL;
++        if (bar == NULL)
++            return;
++        *bar = 0;
++        WORD points = (WORD)_wtoi(bar + 1);
++        HRSRC res = FindResourceW(module, MAKEINTRESOURCEW(resID), (LPCWSTR)RT_DIALOG);
++        HGLOBAL h = res != NULL ? LoadResource(module, res) : NULL;
++        const BYTE* src = h != NULL ? (const BYTE*)LockResource(h) : NULL;
++        if (src == NULL)
++            return;
++        size_t size = SizeofResource(module, res);
++        const WORD* w = (const WORD*)src;
++        if (w[0] != 1 || w[1] != 0xFFFF || (*(const DWORD*)(w + 6) & DS_SETFONT) == 0)
++            return;
++        size_t i = 13;
++        for (int field = 0; field < 3; field++) // menu, class, title
++        {
++            if (field < 2 && w[i] == 0xFFFF)
++                i += 2;
++            else
++            {
++                while (w[i] != 0)
++                    i++;
++                i++;
++            }
++        }
++        size_t font = i * 2;
++        i += 3; // points, weight, italic + charset
++        while (w[i] != 0)
++            i++;
++        i++;
++        size_t items = (i * 2 + 3) & ~(size_t)3;
++        size_t faceBytes = (wcslen(face) + 1) * 2;
++        size_t newItems = (font + 6 + faceBytes + 3) & ~(size_t)3;
++        Data = (BYTE*)calloc(1, newItems + (size > items ? size - items : 0) + 16);
++        if (Data == NULL)
++            return;
++        memcpy(Data, src, font + 6);
++        *(WORD*)(Data + font) = points;
++        memcpy(Data + font + 6, face, faceBytes);
++        if (size > items)
++            memcpy(Data + newItems, src + items, size - items);
++    }
++    ~CSalFontTemplate() { free(Data); }
++};
++
+ // Windows gives a dialog made by the code-page functions (DialogBoxParamA, CreateDialogParamA, a property page) its
+ // title through the code page: "Zmenit atributy" under 1252, though the template and the texts of its controls are
+ // UTF-16. Called first in WM_INITDIALOG: stores the title of the template 'resID' as it is written there
+@@ -357,12 +411,18 @@ inline INT_PTR CALLBACK SalDialogStartProc(HWND dlg, UINT msg, WPARAM wParam, LP
+ inline INT_PTR SalDialogBoxParamU8(HINSTANCE module, int resID, HWND parent, DLGPROC proc, LPARAM param)
+ {
+     CSalDialogStart start = {proc, param, module, resID};
++    CSalFontTemplate t(module, resID);
++    if (t.Data != NULL)
++        return DialogBoxIndirectParamA(module, (LPCDLGTEMPLATE)t.Data, parent, SalDialogStartProc, (LPARAM)&start);
+     return DialogBoxParam(module, MAKEINTRESOURCE(resID), parent, SalDialogStartProc, (LPARAM)&start);
+ }
+ 
+ inline HWND SalCreateDialogParamU8(HINSTANCE module, int resID, HWND parent, DLGPROC proc, LPARAM param)
+ {
+     CSalDialogStart start = {proc, param, module, resID};
++    CSalFontTemplate t(module, resID);
++    if (t.Data != NULL)
++        return CreateDialogIndirectParamA(module, (LPCDLGTEMPLATE)t.Data, parent, SalDialogStartProc, (LPARAM)&start);
+     return CreateDialogParam(module, MAKEINTRESOURCE(resID), parent, SalDialogStartProc, (LPARAM)&start);
+ }
+ 
+diff --git a/src/common/sheets.cpp b/src/common/sheets.cpp
+index 846073b5b..b520c3048 100644
+--- a/src/common/sheets.cpp
++++ b/src/common/sheets.cpp
+@@ -788,6 +788,11 @@ CTPHCaptionWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
+             LOGFONT srcLF;
+             HFONT hSrcFont = (HFONT)HANDLES(GetStockObject(DEFAULT_GUI_FONT));
+             GetObject(hSrcFont, sizeof(srcLF), &srcLF);
++            if (GetEnvironmentVariable(_T("TC_DLG_FONT"), NULL, 0) > 0) // EXPERIMENT
++            {
++                lstrcpy(srcLF.lfFaceName, _T("Segoe UI"));
++                srcLF.lfHeight = -12;
++            }
+             srcLF.lfHeight = (int)(srcLF.lfHeight * 1.2);
+             srcLF.lfHeight = SalDpiScaleFontHeight(srcLF.lfHeight, SalDpiBase(), SalDpiOfWindow(HWindow)); // feature 536
+             // srcLF.lfWeight = FW_BOLD; // na vistach vypada bold dost hnusne + necitelne
+@@ -1529,13 +1534,26 @@ int CTreePropDialog::Execute(const TCHAR* buttonOK,
+         *lpw++ = 0; // predefined dialog box class (by default)
+         lpwsz = (LPWSTR)lpw;
+         lpw += WinLibCopyText(lpwsz, Caption, 100); // title
+-        *lpw++ = 8;                                 // velikost fontu
++        TCHAR tcFace[64] = _T("MS Shell Dlg 2"); // EXPERIMENT TC_DLG_FONT
++        WORD tcPoints = 8;
++        {
++            TCHAR v[64];
++            DWORD vn = GetEnvironmentVariable(_T("TC_DLG_FONT"), v, 64);
++            TCHAR* bar = vn > 0 && vn < 64 ? _tcschr(v, _T('|')) : NULL;
++            if (bar != NULL)
++            {
++                *bar = 0;
++                lstrcpyn(tcFace, v, 64);
++                tcPoints = (WORD)_ttoi(bar + 1);
++            }
++        }
++        *lpw++ = tcPoints;
+         *lpw++ = FW_NORMAL;                         // font weight
+         *(BYTE*)lpw = FALSE;                        // is font italic?
+         *((BYTE*)lpw + 1) = ANSI_CHARSET;           // font charset
+         lpw++;
+         lpwsz = (LPWSTR)lpw; // font typeface
+-        lpw += WinLibCopyText(lpwsz, _T("MS Shell Dlg 2"), 50);
++        lpw += WinLibCopyText(lpwsz, tcFace, 50);
+ 
+         BOOL appIsThemed = IsAppThemed();
+ 
+diff --git a/src/common/winlib.cpp b/src/common/winlib.cpp
+index 78cb4dac9..6506e3b51 100644
+--- a/src/common/winlib.cpp
++++ b/src/common/winlib.cpp
+@@ -643,6 +643,12 @@ INT_PTR
+ CDialog::Execute()
+ {
+     Modal = TRUE;
++#if defined(INSIDE_SALAMANDER) && !defined(_UNICODE)
++    CSalFontTemplate t(Modul, ResID);
++    if (t.Data != NULL)
++        return UnicodeWnd ? DialogBoxIndirectParamW(Modul, (LPCDLGTEMPLATE)t.Data, Parent, (DLGPROC)CDialog::CDialogProc, (LPARAM)this)
++                          : DialogBoxIndirectParamA(Modul, (LPCDLGTEMPLATE)t.Data, Parent, (DLGPROC)CDialog::CDialogProc, (LPARAM)this);
++#endif
+ #ifndef _UNICODE
+     if (UnicodeWnd)
+     {
+@@ -657,6 +663,12 @@ CDialog::Execute()
+ HWND CDialog::Create()
+ {
+     Modal = FALSE;
++#if defined(INSIDE_SALAMANDER) && !defined(_UNICODE)
++    CSalFontTemplate t(Modul, ResID);
++    if (t.Data != NULL)
++        return UnicodeWnd ? CreateDialogIndirectParamW(Modul, (LPCDLGTEMPLATE)t.Data, Parent, (DLGPROC)CDialog::CDialogProc, (LPARAM)this)
++                          : CreateDialogIndirectParamA(Modul, (LPCDLGTEMPLATE)t.Data, Parent, (DLGPROC)CDialog::CDialogProc, (LPARAM)this);
++#endif
+ #ifndef _UNICODE
+     if (UnicodeWnd)
+     {
