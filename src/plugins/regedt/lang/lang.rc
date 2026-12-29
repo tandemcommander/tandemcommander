@@ -158,7 +158,7 @@ BEGIN
     CONTROL         "HE&X-mode",IDC_HEX,"Button",BS_AUTOCHECKBOX | WS_GROUP | WS_TABSTOP,61,74,60,12
     CONTROL         "Case sensi&tive",IDC_CASE,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,139,74,84,12
     CONTROL         "&Whole words",IDC_WHOLEWORDS,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,61,87,60,12
-    CONTROL         "Re&gular expression",IDC_REGEXP,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,139,87,75,12
+    CONTROL         "Re&gular expression",IDC_REGEXP,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,139,87,76,12
     LTEXT           "&Newer or equal to:",IDS_NEWER,61,105,76,8
     EDITTEXT        IDC_MINTIME,139,103,80,12,ES_AUTOHSCROLL
     LTEXT           "hh:mm:ss dd.mm.yyyy",IDS_FORMAT1,225,105,81,8

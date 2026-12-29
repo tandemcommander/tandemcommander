@@ -54,12 +54,12 @@ COMMENT,"Versiunea romana"
 
 [DIALOG 1400]
 257,100,1,"Configurare Recuperare fișiere șterse"
-3000,7,7,180,8,1,"Director &temporar alternativ pentru vizualizare fișiere:"
+3000,7,7,182,8,1,"Director &temporar alternativ pentru vizualizare fișiere:"
 1401,7,17,222,14,1,""
 1402,235,17,16,14,0,"..."
-1403,7,39,242,10,1,"&Refolosește mereu informațiile scanării anterioare de clustere pe FAT"
+1403,7,39,241,10,1,"&Refolosește mereu informațiile scanării anterioare de clustere pe FAT"
 1404,7,50,193,10,1,"Nu atenționa la recuperarea pe acela&și disc logic"
-1405,7,61,243,10,1,"Nu atenționa înainte de recuperare fișiere criptat&e pe FAT sau exFAT"
+1405,7,61,239,10,1,"Nu atenționa înainte de recuperare fișiere criptat&e pe FAT sau exFAT"
 1,146,80,50,14,0,"OK"
 2,201,80,50,14,1,"Anulează"
 

@@ -73,9 +73,9 @@ BEGIN
     CONTROL         "A&ccept hex escape sequences in paths (known from web browsers, e.g. ""%20"" to "" "")",IDC_ACCEPTHEXESCSEQ,
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,5,18,301,12
     CONTROL         "Cl&ose operation dialog automatically when operation is successfully finished in untouched dialog",IDC_CLOSEOPERDLGIFSUCCESS,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,5,31,333,12
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,5,31,337,12
     CONTROL         "Op&en Solve Error dialogs for errors automatically if operation dialog is idle",IDC_OPENSOLVEERRIFIDLE,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,5,44,259,12
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,5,44,262,12
     LTEXT           "KB/s",IDC_STATIC_1,612,145,22,8,WS_DISABLED
     LTEXT           "&Password for anonymous connections (your e-mail):",IDC_STATIC_2,5,69,176,8
     EDITTEXT        IDE_ANONYMOUSPASSWD,182,67,212,12,ES_AUTOHSCROLL | WS_GROUP
@@ -86,8 +86,8 @@ STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD | WS_CAPTION
 CAPTION "Defaults"
 FONT 9, "Segoe UI", 400, 0, 0x1
 BEGIN
-    CONTROL         "",IDC_STATIC_1,"Static",SS_ETCHEDHORZ | WS_GROUP,148,9,243,1
-    LTEXT           "Default advanced options for connections",IDC_STATIC_2,5,5,141,8
+    CONTROL         "",IDC_STATIC_1,"Static",SS_ETCHEDHORZ | WS_GROUP,150,9,241,1
+    LTEXT           "Default advanced options for connections",IDC_STATIC_2,5,5,143,8
     LTEXT           "&Proxy server:",IDC_STATIC_3,14,17,45,8
     COMBOBOX        IDC_PROXYSERVER,60,15,274,89,CBS_DROPDOWNLIST | WS_VSCROLL | WS_GROUP | WS_TABSTOP
     PUSHBUTTON      "A&dd...",IDB_ADDPROXYSRV,341,14,50,14,WS_GROUP
@@ -106,8 +106,8 @@ BEGIN
     CONTROL         "Compress data transfers if server supports compression (MODE &Z)",IDC_COMPRESSDATA,
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,14,68,284,12
     LTEXT           "KB/s",IDC_STATIC_4,702,153,21,8,WS_DISABLED
-    CONTROL         "",IDC_STATIC_5,"Static",SS_ETCHEDHORZ | WS_GROUP,161,95,230,1
-    LTEXT           "Default settings for keeping connections alive",IDC_STATIC_6,5,91,154,8
+    CONTROL         "",IDC_STATIC_5,"Static",SS_ETCHEDHORZ | WS_GROUP,162,95,229,1
+    LTEXT           "Default settings for keeping connections alive",IDC_STATIC_6,5,91,155,8
     LTEXT           "Se&nd:",IDC_STATIC_7,14,105,23,8
     COMBOBOX        IDC_KEEPALIVESEND,37,103,174,62,CBS_DROPDOWNLIST | WS_VSCROLL | WS_GROUP | WS_TABSTOP
     LTEXT           "e&very:",IDC_STATIC_8,216,105,23,8
@@ -184,12 +184,12 @@ BEGIN
                     "Button",BS_AUTOCHECKBOX | WS_GROUP | WS_TABSTOP,5,7,167,12
     CONTROL         "&Limit size of log for one server to:",IDC_LOGMAXSIZE,
                     "Button",BS_AUTOCHECKBOX | WS_GROUP | WS_TABSTOP,14,21,125,12
-    EDITTEXT        IDE_LOGMAXSIZE,226,21,28,12,ES_AUTOHSCROLL
+    EDITTEXT        IDE_LOGMAXSIZE,229,21,26,12,ES_AUTOHSCROLL
     CONTROL         "&Maximal number of kept logs for disconnected connections:",IDC_MAXCLOSEDCONLOGS,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,14,35,212,12
-    EDITTEXT        IDE_MAXCLOSEDCONLOGS,226,35,28,12,ES_AUTOHSCROLL
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,14,35,213,12
+    EDITTEXT        IDE_MAXCLOSEDCONLOGS,229,35,26,12,ES_AUTOHSCROLL
     CONTROL         "&Disable logging for connections used for file operations",IDC_DISABLELOGWORKERS,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,14,49,196,12
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,14,49,198,12
 END
 
 IDD_CONNECT DIALOGEX 23, 72, 415, 164
@@ -202,8 +202,8 @@ BEGIN
     COMBOBOX        IDE_HOSTADDRESS,222,7,186,130,CBS_DROPDOWN | CBS_AUTOHSCROLL | WS_VSCROLL | WS_GROUP | WS_TABSTOP
     LTEXT           "Initial &path:",IDT_INITIALPATH,181,23,41,8
     COMBOBOX        IDE_INITIALPATH,222,21,186,117,CBS_DROPDOWN | CBS_AUTOHSCROLL | WS_VSCROLL | WS_GROUP | WS_TABSTOP
-    CONTROL         "",IDC_STATIC_1,"Static",SS_ETCHEDHORZ | WS_GROUP,255,47,153,1
-    CONTROL         " Anony&mous login",IDC_ANONYMOUSLOGIN,"Button",BS_AUTOCHECKBOX | WS_GROUP | WS_TABSTOP,181,42,72,12
+    CONTROL         "",IDC_STATIC_1,"Static",SS_ETCHEDHORZ | WS_GROUP,257,47,151,1
+    CONTROL         " Anony&mous login",IDC_ANONYMOUSLOGIN,"Button",BS_AUTOCHECKBOX | WS_GROUP | WS_TABSTOP,181,42,74,12
     LTEXT           "&User name:",IDT_USERNAME,191,58,41,8
     EDITTEXT        IDE_USERNAME,234,56,174,12,ES_AUTOHSCROLL | WS_GROUP
     LTEXT           "Pass&word:",IDT_PASSWORD,191,72,39,8
@@ -239,7 +239,7 @@ BEGIN
     COMBOBOX        IDC_SERVERTYPE,84,52,238,61,CBS_DROPDOWNLIST | CBS_AUTOHSCROLL | WS_VSCROLL | WS_GROUP | WS_TABSTOP
     LTEXT           "&File transfer mode:",IDC_STATIC_5,7,69,69,8
     COMBOBOX        IDC_TRANSFERMODE,84,67,238,57,CBS_DROPDOWNLIST | CBS_AUTOHSCROLL | WS_VSCROLL | WS_GROUP | WS_TABSTOP
-    LTEXT           "Command for &listing:",IDC_STATIC_6,7,84,72,8
+    LTEXT           "Command for &listing:",IDC_STATIC_6,7,84,73,8
     COMBOBOX        IDC_LISTCOMMAND,84,82,88,57,CBS_DROPDOWN | CBS_AUTOHSCROLL | WS_VSCROLL | WS_GROUP | WS_TABSTOP
     LTEXT           "Initial FTP &commands:",IDC_STATIC_7,7,99,77,8
     EDITTEXT        IDE_INITFTPCOMMANDS,84,97,237,12,ES_AUTOHSCROLL | WS_GROUP
@@ -582,7 +582,7 @@ BEGIN
     CONTROL         "",IDC_STATIC_7,"Static",SS_ETCHEDHORZ | WS_GROUP,36,126,235,1
     LTEXT           "Options",IDC_STATIC_8,7,122,29,8
     CONTROL         "Include &subdirectories",IDC_INCLUDESUBDIRS,"Button",BS_AUTOCHECKBOX | WS_GROUP | WS_TABSTOP,16,132,87,12
-    CONTROL         "C&hange attributes of files",IDC_CHATTRSETFILES,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,16,144,96,12
+    CONTROL         "C&hange attributes of files",IDC_CHATTRSETFILES,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,16,144,97,12
     CONTROL         "Chan&ge attributes of directories",IDC_CHATTRSETDIRS,
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,16,156,118,12
     CONTROL         "&Only add to Queue (do not process in active connection)",IDC_CHATTRADDTOQUEUE,
@@ -658,7 +658,7 @@ BEGIN
     PUSHBUTTON      "Cancel",IDCANCEL,200,88,50,14
     CONTROL         "",IDC_STATIC_1,"Static",SS_ETCHEDHORZ | WS_GROUP,7,111,312,1
     CONTROL         "&Remember choice and do not show this dialog again for operations with the same error",IDC_SCRD_APPLYTOALL,
-                    "Button",BS_AUTOCHECKBOX | WS_GROUP | WS_TABSTOP,7,119,306,12
+                    "Button",BS_AUTOCHECKBOX | WS_GROUP | WS_TABSTOP,7,119,307,12
     LTEXT           "D&etails:",IDC_STATIC_3,7,9,50,8
     EDITTEXT        IDE_SCRD_DETAILS,59,9,260,9,ES_AUTOHSCROLL | ES_READONLY | NOT WS_BORDER | WS_GROUP
     LTEXT           "So&urce path:",IDC_STATIC_4,7,27,50,8
@@ -682,7 +682,7 @@ BEGIN
     PUSHBUTTON      "Cancel",IDCANCEL,257,88,50,14
     CONTROL         "",IDC_STATIC_1,"Static",SS_ETCHEDHORZ | WS_GROUP,7,111,330,1
     CONTROL         "R&emember choice and do not show this dialog again for operations with the same error",IDC_SCRD_APPLYTOALL,
-                    "Button",BS_AUTOCHECKBOX | WS_GROUP | WS_TABSTOP,7,119,306,12
+                    "Button",BS_AUTOCHECKBOX | WS_GROUP | WS_TABSTOP,7,119,307,12
     LTEXT           "&Details:",IDC_STATIC_3,7,9,50,8
     EDITTEXT        IDE_SCRD_DETAILS,59,9,279,9,ES_AUTOHSCROLL | ES_READONLY | NOT WS_BORDER | WS_GROUP
     LTEXT           "So&urce path:",IDC_STATIC_4,7,27,50,8
@@ -704,7 +704,7 @@ BEGIN
     PUSHBUTTON      "Cancel",IDCANCEL,200,101,50,14
     CONTROL         "",IDC_STATIC_1,"Static",SS_ETCHEDHORZ | WS_GROUP,7,124,313,1
     CONTROL         "&Remember choice and do not show this dialog again for operations with the same error",IDC_SCRD_APPLYTOALL,
-                    "Button",BS_AUTOCHECKBOX | WS_GROUP | WS_TABSTOP,7,131,306,12
+                    "Button",BS_AUTOCHECKBOX | WS_GROUP | WS_TABSTOP,7,131,307,12
     LTEXT           "&Error description:",IDC_STATIC_3,7,9,66,8
     EDITTEXT        IDE_SCRD_DETAILS,5,19,313,18,ES_MULTILINE | ES_AUTOVSCROLL | ES_AUTOHSCROLL | ES_READONLY | NOT WS_BORDER | WS_GROUP
     LTEXT           "So&urce path:",IDC_STATIC_4,7,40,50,8
@@ -774,7 +774,7 @@ BEGIN
     PUSHBUTTON      "Cancel",IDCANCEL,201,70,50,14
     CONTROL         "",IDC_STATIC_1,"Static",SS_ETCHEDHORZ | WS_GROUP,7,93,314,1
     CONTROL         "&Remember choice and do not show this dialog again for operations with the same error",IDC_SCRD_APPLYTOALL,
-                    "Button",BS_AUTOCHECKBOX | WS_GROUP | WS_TABSTOP,7,100,306,12
+                    "Button",BS_AUTOCHECKBOX | WS_GROUP | WS_TABSTOP,7,100,307,12
     LTEXT           "So&urce path:",IDC_STATIC_3,7,9,50,8
     EDITTEXT        IDE_SCRD_SRCPATH,59,9,262,9,ES_AUTOHSCROLL | ES_READONLY | NOT WS_BORDER | WS_GROUP
     LTEXT           "S&ource name:",IDC_STATIC_4,7,21,50,8
@@ -796,7 +796,7 @@ BEGIN
     PUSHBUTTON      "Cancel",IDCANCEL,279,70,55,14
     CONTROL         "",IDC_STATIC_1,"Static",SS_ETCHEDHORZ | WS_GROUP,7,93,359,1
     CONTROL         "R&emember choice and do not show this dialog again for operations with the same error",IDC_SCRD_APPLYTOALL,
-                    "Button",BS_AUTOCHECKBOX | WS_GROUP | WS_TABSTOP,7,100,306,12
+                    "Button",BS_AUTOCHECKBOX | WS_GROUP | WS_TABSTOP,7,100,307,12
     LTEXT           "So&urce path:",IDC_STATIC_3,7,9,50,8
     EDITTEXT        IDE_SCRD_SRCPATH,59,9,308,9,ES_AUTOHSCROLL | ES_READONLY | NOT WS_BORDER | WS_GROUP
     LTEXT           "Sour&ce name:",IDC_STATIC_4,7,21,50,8
@@ -818,7 +818,7 @@ BEGIN
     PUSHBUTTON      "Cancel",IDCANCEL,251,70,50,14
     CONTROL         "",IDC_STATIC_1,"Static",SS_ETCHEDHORZ | WS_GROUP,7,93,329,1
     CONTROL         "&Remember choice and do not show this dialog again for operations with the same error",IDC_SCRD_APPLYTOALL,
-                    "Button",BS_AUTOCHECKBOX | WS_GROUP | WS_TABSTOP,7,101,306,12
+                    "Button",BS_AUTOCHECKBOX | WS_GROUP | WS_TABSTOP,7,101,307,12
     LTEXT           "So&urce path:",IDC_STATIC_3,7,9,50,8
     EDITTEXT        IDE_SCRD_SRCPATH,59,9,276,9,ES_AUTOHSCROLL | ES_READONLY | NOT WS_BORDER | WS_GROUP
     LTEXT           "S&ource name:",IDC_STATIC_4,7,21,50,8
@@ -839,15 +839,15 @@ BEGIN
     PUSHBUTTON      "Cancel",IDCANCEL,200,70,50,14
     CONTROL         "",IDC_STATIC_1,"Static",SS_ETCHEDHORZ | WS_GROUP,7,93,314,1
     CONTROL         "&Remember choice and do not show this dialog again for operations with the same error",IDC_SCRD_APPLYTOALL,
-                    "Button",BS_AUTOCHECKBOX | WS_GROUP | WS_TABSTOP,7,100,306,12
+                    "Button",BS_AUTOCHECKBOX | WS_GROUP | WS_TABSTOP,7,100,307,12
     LTEXT           "P&ath:",IDC_STATIC_3,7,9,63,8
-    EDITTEXT        IDE_SCRD_SRCPATH,71,9,250,9,ES_AUTOHSCROLL | ES_READONLY | NOT WS_BORDER | WS_GROUP
+    EDITTEXT        IDE_SCRD_SRCPATH,73,9,248,9,ES_AUTOHSCROLL | ES_READONLY | NOT WS_BORDER | WS_GROUP
     LTEXT           "&Name:",IDC_STATIC_4,7,21,63,8
-    EDITTEXT        IDE_SCRD_SRCNAME,71,21,250,9,ES_AUTOHSCROLL | ES_READONLY | NOT WS_BORDER | WS_GROUP
-    LTEXT           "&Current attributes:",IDC_STATIC_5,7,33,63,8
-    EDITTEXT        IDE_SCRD_CURATTR,71,33,250,9,ES_AUTOHSCROLL | ES_READONLY | NOT WS_BORDER | WS_GROUP
+    EDITTEXT        IDE_SCRD_SRCNAME,73,21,248,9,ES_AUTOHSCROLL | ES_READONLY | NOT WS_BORDER | WS_GROUP
+    LTEXT           "&Current attributes:",IDC_STATIC_5,7,33,64,8
+    EDITTEXT        IDE_SCRD_CURATTR,73,33,248,9,ES_AUTOHSCROLL | ES_READONLY | NOT WS_BORDER | WS_GROUP
     LTEXT           "N&ew attributes:",IDC_STATIC_6,7,45,63,8
-    EDITTEXT        IDE_SCRD_NEWATTR,71,45,250,9,ES_AUTOHSCROLL | ES_READONLY | NOT WS_BORDER | WS_GROUP
+    EDITTEXT        IDE_SCRD_NEWATTR,73,45,248,9,ES_AUTOHSCROLL | ES_READONLY | NOT WS_BORDER | WS_GROUP
 END
 
 IDD_SOLVEITEMSETNEWATTR DIALOGEX 10, 24, 278, 190
@@ -870,17 +870,17 @@ BEGIN
     LTEXT           "Nu&meric value:",IDC_STATIC_4,7,117,53,8
     EDITTEXT        IDE_NUMATTRVALUE,61,115,26,12,ES_AUTOHSCROLL | WS_GROUP
     LTEXT           "(1 = Execute, 2 = Write, 4 = Read)",IDC_STATIC_5,93,117,122,8
-    DEFPUSHBUTTON   "Set New Attributes",IDOK,69,144,80,14,WS_GROUP
+    DEFPUSHBUTTON   "Set New Attributes",IDOK,69,144,82,14,WS_GROUP
     PUSHBUTTON      "Cancel",IDCANCEL,159,144,50,14
     CONTROL         "",IDC_STATIC_6,"Static",SS_ETCHEDHORZ | WS_GROUP,7,165,263,1
     CONTROL         "U&se these attributes in operations with the same error now",IDC_SCRD_APPLYTOALL,
                     "Button",BS_AUTOCHECKBOX | WS_GROUP | WS_TABSTOP,7,172,209,12
     LTEXT           "P&ath:",IDC_STATIC_7,7,9,63,8
-    EDITTEXT        IDE_SCRD_SRCPATH,71,9,196,9,ES_AUTOHSCROLL | ES_READONLY | NOT WS_BORDER | WS_GROUP
+    EDITTEXT        IDE_SCRD_SRCPATH,73,9,194,9,ES_AUTOHSCROLL | ES_READONLY | NOT WS_BORDER | WS_GROUP
     LTEXT           "&Name:",IDC_STATIC_8,7,21,63,8
-    EDITTEXT        IDE_SCRD_SRCNAME,71,21,196,9,ES_AUTOHSCROLL | ES_READONLY | NOT WS_BORDER | WS_GROUP
-    LTEXT           "Current attri&butes:",IDC_STATIC_9,7,33,63,8
-    EDITTEXT        IDE_SCRD_CURATTR,71,33,196,9,ES_AUTOHSCROLL | ES_READONLY | NOT WS_BORDER | WS_GROUP
+    EDITTEXT        IDE_SCRD_SRCNAME,73,21,194,9,ES_AUTOHSCROLL | ES_READONLY | NOT WS_BORDER | WS_GROUP
+    LTEXT           "Current attri&butes:",IDC_STATIC_9,7,33,64,8
+    EDITTEXT        IDE_SCRD_CURATTR,73,33,194,9,ES_AUTOHSCROLL | ES_READONLY | NOT WS_BORDER | WS_GROUP
 END
 
 IDD_SOLVELOWMEMORYERR DIALOGEX 10, 24, 274, 90
@@ -909,7 +909,7 @@ BEGIN
     PUSHBUTTON      "Cancel",IDCANCEL,200,46,50,14
     CONTROL         "",IDC_STATIC_1,"Static",SS_ETCHEDHORZ | WS_GROUP,7,69,313,1
     CONTROL         "&Remember choice and do not show this dialog again for operations with the same error",IDC_SISE_APPLYTOALL,
-                    "Button",BS_AUTOCHECKBOX | WS_GROUP | WS_TABSTOP,7,76,306,12
+                    "Button",BS_AUTOCHECKBOX | WS_GROUP | WS_TABSTOP,7,76,307,12
     LTEXT           "&Path:",IDC_STATIC_3,7,9,27,8
     EDITTEXT        IDE_SISE_PATH,37,9,282,9,ES_AUTOHSCROLL | ES_READONLY | NOT WS_BORDER | WS_GROUP
     LTEXT           "&Name:",IDC_STATIC_4,7,21,27,8
@@ -1007,7 +1007,7 @@ BEGIN
     CONTROL         "Downloading file with binary content in ASCII transfer mode. It can produce corrupted",IDC_STATIC_1,
                     "Static",SS_LEFTNOWORDWRAP | WS_GROUP,40,7,295,8
     CONTROL         "file due to unwanted conversion to system default line ends. You can download this file",IDC_STATIC_2,
-                    "Static",SS_LEFTNOWORDWRAP | WS_GROUP,40,16,295,8
+                    "Static",SS_LEFTNOWORDWRAP | WS_GROUP,40,16,296,8
     CONTROL         "again in binary transfer mode (without this unwanted conversion). Or if you know the",IDC_STATIC_3,
                     "Static",SS_LEFTNOWORDWRAP | WS_GROUP,40,25,295,8
     CONTROL         "file is plain text, press Ignore to ignore this message.",IDC_STATIC_4,

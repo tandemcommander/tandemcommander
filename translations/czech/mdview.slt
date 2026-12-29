@@ -19,7 +19,7 @@ COMMENT,"Česká verze"
 [DIALOG 310]
 278,110,1,"Konfigurace prohlížeče Markdown"
 311,7,9,264,10,1,"Udržovat vy&kreslovací engine připravený pro okamžité zobrazení"
-3001,18,23,253,17,1,"Soubory Markdown se poté po prvním zobrazení v relaci otevírají okamžitě, za cenu malého množství paměti, která je rezervována po zbytek relace."
+3001,18,23,256,21,1,"Soubory Markdown se poté po prvním zobrazení v relaci otevírají okamžitě, za cenu malého množství paměti, která je rezervována po zbytek relace."
 312,7,45,264,10,1,"&Automatické obnovení"
 3002,18,59,253,25,1,"Každé okno Markdown Vieweru si krátce po změně souboru na disku samo znovu načte svůj soubor; pozice čtení zůstane zachována."
 1,166,89,50,14,0,"OK"

@@ -34,14 +34,14 @@ COMMENT,"Versión en español"
 
 [DIALOG 1200]
 353,102,1,"Desborrado"
-1205,3,11,45,8,1,"Desborrando"
-1201,50,11,298,8,1,""
+1205,3,11,46,8,1,"Desborrando"
+1201,51,11,297,8,1,""
 3000,3,23,40,8,1,"hacia"
-1202,50,23,298,8,1,""
+1202,51,23,297,8,1,""
 3001,3,41,40,8,1,"Fichero:"
-1203,50,40,290,12,1,""
+1203,51,40,289,12,1,""
 3002,3,56,40,8,1,"Total:"
-1204,50,55,290,12,1,""
+1204,51,55,289,12,1,""
 2,151,78,50,14,1,"Cancelar"
 
 [DIALOG 1300]
@@ -54,12 +54,12 @@ COMMENT,"Versión en español"
 
 [DIALOG 1400]
 257,100,1,"Configuración de Desborrado"
-3000,7,7,164,8,1,"Directorio &temporal alternativo para ver ficheros:"
+3000,7,7,166,8,1,"Directorio &temporal alternativo para ver ficheros:"
 1401,7,17,222,14,1,""
 1402,235,17,16,14,0,"..."
-1403,7,39,214,10,1,"&Volver a usar siempre información previa de clusters en FAT"
+1403,7,39,211,10,1,"&Volver a usar siempre información previa de clusters en FAT"
 1404,7,50,193,10,1,"No avisar al desborrar al &mismo disco lógico"
-1405,7,61,228,10,1,"No avisar antes de restaurar ficheros &encriptados a FAT o exFAT"
+1405,7,61,224,10,1,"No avisar antes de restaurar ficheros &encriptados a FAT o exFAT"
 1,146,80,50,14,0,"OK"
 2,201,80,50,14,1,"Cancelar"
 

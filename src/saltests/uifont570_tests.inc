@@ -70,6 +70,8 @@ static void TestUiFont570()
     }
     CHECK(SalUiPointsToPixels(9, 96) == 12 && SalUiPointsToPixels(13, 96) == 17 && SalUiPointsToPixels(8, 144) == 16);
 
+    CHECK(SalUiNextPoints(13, 96) == 12 && SalUiNextPoints(9, 96) == 7 && SalUiNextPoints(9, 120) == 7 && SalUiNextPoints(9, 144) == 8 && SalUiNextPoints(8, 288) == 7);
+
     // templates, both kinds
     for (int kind = 0; kind < 2; kind++)
     {

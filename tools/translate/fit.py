@@ -30,12 +30,15 @@ from . import runtime_texts
 from .config import TRANSLATIONS_DIR, Module
 from .slt import Section, load
 
-#: A Chinese Windows draws the dialog font with SimSun.
-#: DS_SHELLFONT turns "MS Shell Dlg" into "MS Shell Dlg 2" (Tahoma, wider than the Microsoft Sans Serif of the other name)
-SHELL_FACES = ("MS Shell Dlg", "MS Shell Dlg 2")
-FACES = {"chinesesimplified": (*SHELL_FACES, "SimSun")}
-#: Every scaling Windows offers from 100 % to 350 %: the letters do not grow evenly, 175 % needs the most room.
+#: The font of every dialog template (feature 570). Letters it does not have (Chinese) come from the font Windows links to it, one em wide in each.
+FACE = "Segoe UI"
+#: Every scaling Windows offers from 100 % to 350 %: the letters do not grow evenly with it.
 DPIS = (96, 120, 144, 168, 192, 216, 240, 288, 336)
+#: Points: 9 to 13 follow the text size of Windows (100 to 150 %), 7 and 8 are for a dialog that would not fit its screen (src/common/saluitext.h).
+POINTS = (7, 8, 9, 10, 11, 12, 13)
+#: What the program never uses: its letters are too wide for its dialog units (SalUiNextPoints).
+SKIPPED = ((8, 96), (8, 120))
+SIZES = tuple((p, d) for p in POINTS for d in DPIS if (p, d) not in SKIPPED)
 MARGIN = 4
 PAGE_MARGIN = 1  #: of a page inside another window, which has a margin of its own
 GAP = 2
@@ -162,16 +165,17 @@ class _Gdi:
         self.dc = self.g.CreateCompatibleDC(None)
         self.fonts: dict = {}
 
-    def use(self, face: str, dpi: int) -> tuple[int, int]:
-        if (face, dpi) not in self.fonts:
-            f = self.g.CreateFontW(-((8 * dpi * 2 + 72) // 144), 0, 0, 0, 400, 0, 0, 0, 1, 0, 0, 0, 0, face)
+    def use(self, points: int, dpi: int) -> tuple[int, int]:
+        height = _pixels(points, dpi)
+        if height not in self.fonts:
+            f = self.g.CreateFontW(-height, 0, 0, 0, 400, 0, 0, 0, 1, 0, 0, 0, 0, FACE)
             self.g.SelectObject(self.dc, f)
             size = (ctypes.c_long * 2)()
             self.g.GetTextExtentPoint32W(self.dc, "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz", 52, size)
             tm = (ctypes.c_long * 20)()
             self.g.GetTextMetricsW(self.dc, tm)
-            self.fonts[(face, dpi)] = (f, (size[0] // 26 + 1) // 2, tm[0])
-        f, bx, by = self.fonts[(face, dpi)]
+            self.fonts[height] = (f, (size[0] // 26 + 1) // 2, tm[0])
+        f, bx, by = self.fonts[height]
         self.g.SelectObject(self.dc, f)
         return bx, by
 
@@ -194,30 +198,38 @@ def _plain(text: str) -> str:
     return text.replace("\\r", "\r").replace("\\n", "\n").replace("\\t", "\t")
 
 
+def _pixels(points: int, dpi: int) -> int:
+    return (points * dpi * 2 + 72) // 144
+
+
 @lru_cache(None)
-def need_width(text: str, kind: str, faces: tuple[str, ...], more: int = 0) -> int:
-    """Dialog units the longest line of ``text`` needs, at the worst scaling; ``more`` = further pixels at 96 DPI."""
+def _distinct(sizes: tuple[tuple[int, int], ...]) -> tuple[tuple[int, int], ...]:
+    """Sizes with letters of one height differ only in the pixels beside the text: the largest scaling needs the most."""
+    return tuple({_pixels(p, d): (p, d) for p, d in sorted(sizes, key=lambda s: s[1])}.values())
+
+
+@lru_cache(None)
+def need_width(text: str, kind: str, sizes: tuple[tuple[int, int], ...] = SIZES, more: int = 0) -> int:
+    """Dialog units the longest line of ``text`` needs, at the worst size and scaling; ``more`` = further pixels at 96 DPI."""
     worst = 0
-    for face in faces:
-        for dpi in DPIS:
-            bx, _ = _gdi().use(face, dpi)
-            px = max(_gdi().draw(t, 1, 0x20)[0] for t in _plain(text).split("\n")) + -(-(_PAD.get(kind, 0) + more) * dpi // 96)
-            worst = max(worst, -(-px * 4 // bx))
+    for points, dpi in _distinct(sizes):
+        bx, _ = _gdi().use(points, dpi)
+        px = max(_gdi().draw(t, 1, 0x20)[0] for t in _plain(text).split("\n")) + -(-(_PAD.get(kind, 0) + more) * dpi // 96)
+        worst = max(worst, -(-px * 4 // bx))
     return worst + (1 if kind not in _PAD else 0)
 
 
 @lru_cache(None)
-def need_height(text: str, cx: int, faces: tuple[str, ...]) -> int:
+def need_height(text: str, cx: int, sizes: tuple[tuple[int, int], ...] = SIZES) -> int:
     """Dialog units the wrapped ``text`` needs downwards in a static ``cx`` wide; 9999 = a word is wider."""
     worst = 0
-    for face in faces:
-        for dpi in DPIS:
-            bx, by = _gdi().use(face, dpi)
-            width = cx * bx // 4
-            w, h = _gdi().draw(_plain(text), width, 0x10)
-            if w > width:
-                return 9999
-            worst = max(worst, -(-h * 8 // by))
+    for points, dpi in _distinct(sizes):
+        bx, by = _gdi().use(points, dpi)
+        width = cx * bx // 4
+        w, h = _gdi().draw(_plain(text), width, 0x10)
+        if w > width:
+            return 9999
+        worst = max(worst, -(-h * 8 // by))
     return worst
 
 
@@ -258,8 +270,9 @@ class _Box:
 
 
 class _Dialog:
-    def __init__(self, section: Section, kinds: Controls, faces: tuple[str, ...], closed: int = 75, strings: dict[int, str] | None = None) -> None:
-        self.section, self.faces = section, faces
+    def __init__(self, section: Section, kinds: Controls, sizes: tuple[tuple[int, int], ...] = SIZES, closed: int = 75,
+                 strings: dict[int, str] | None = None) -> None:
+        self.section, self.sizes = section, sizes
         self.margin = PAGE_MARGIN if getattr(kinds, "child", False) else MARGIN
         self.left: list[_Box] = []  # what still does not fit after the pass
         self.width, self.height = section.rows[0].numbers[0], section.rows[0].numbers[1]
@@ -273,14 +286,14 @@ class _Dialog:
             for alternative, note in kinds.runtime.get(row.numbers[0], ()) if strings else ():
                 text = runtime_texts.make(alternative, lambda s: strings.get(s if ":" in s else kinds.names[s], ""), row.text)
                 if note == "edge":
-                    wide = max(wide, x + need_width(text, kind.name, faces))
+                    wide = max(wide, x + need_width(text, kind.name, sizes))
                 else:
                     texts.append(text)
             b = _Box(i, kind, x, y, cx, cy, texts, x + cx, cx, value=not row.text.strip() and kind.name == "text", span=(x, x + cx))
             if wide > self.width - MARGIN:
                 self.outside.append(b)
             if texts and x < self.width and kind.name in ("text", "right", "center", "check", "push", "group", "edit"):
-                b.need = max(need_width(t, kind.name, faces, kind.arrow) for t in texts)
+                b.need = max(need_width(t, kind.name, sizes, kind.arrow) for t in texts)
             if kind.name == "edit" or kind.name == "combo":
                 b.floor = -(-cx * closed // 100) if kind.closed else min(cx, max(26 if cx < 60 else 40, cx * 55 // 100))
                 b.floor = cx if kind.wraps else min(cx, max(b.floor, b.need))
@@ -504,7 +517,7 @@ class _Dialog:
 
     def height_of(self, b: _Box) -> int:
         pad = -(-_PAD.get(b.kind.name, 0) * 2 // 3)  # a check box spends a part of its width for the mark
-        return max(need_height(t, b.cx - pad, self.faces) for t in b.texts) + (1 if b.kind.name == "edit" else 0)
+        return max(need_height(t, b.cx - pad, self.sizes) for t in b.texts) + (1 if b.kind.name == "edit" else 0)
 
     def taller(self, b: _Box) -> None:
         h = self.height_of(b)
@@ -542,7 +555,7 @@ def fit_dialog(section: Section, kinds: dict[int, Controls], language: str,
         return None
     if strings:
         strings = strings | strings_elsewhere(k, language)
-    d = lay_out(section, k, FACES.get(language, SHELL_FACES), strings)
+    d = lay_out(section, k, SIZES, strings)
     return d.store(), [f"dialog {section.number} #{section.rows[b.row].numbers[0]}: needs {b.need} units, has {b.cx} | {' | '.join(b.texts)}"
                        for b in d.left]
 
@@ -563,20 +576,20 @@ def strings_elsewhere(kinds: Controls, language: str) -> dict[str, str]:
     return out
 
 
-def lay_out(section: Section, kinds: Controls, faces: tuple[str, ...], strings: dict[int, str] | None = None) -> _Dialog:
+def lay_out(section: Section, kinds: Controls, sizes: tuple[tuple[int, int], ...] = SIZES, strings: dict[int, str] | None = None) -> _Dialog:
     """The dialog laid out; a window of its own gets as much wider as its texts need, up to a quarter.
 
     This pass does not know the texts of a closed drop-down list, so such a list keeps its width (100 %) and gives up
     a part of it, a quarter at most, only when a text of the dialog has no other room."""
     best, left = None, []
     for closed in (100, 88, 75) if any(k.closed for k in kinds) else (75,):
-        first = _Dialog(section, kinds, faces, closed, strings)
+        first = _Dialog(section, kinds, sizes, closed, strings)
         now = first.fit()
         if best is None or len(now) < len(left):
             best, left = first, now
         if left and not kinds.child:
             for w in range(8, max(24, first.width // 4) + 1, 8):
-                d = _Dialog(section, kinds, faces, closed, strings)
+                d = _Dialog(section, kinds, sizes, closed, strings)
                 before = d.collisions()
                 d.wider(w)
                 now = d.fit()

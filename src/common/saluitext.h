@@ -23,6 +23,7 @@
 #define SAL_UI_POINTS_NORMAL 9 // the text of a dialog at a text size of 100 %, also what the templates say
 #define SAL_UI_POINTS_MAX 13   // at 150 % (13.5): a template takes whole points
 #define SAL_UI_POINTS_MIN 7    // for a dialog that does not fit its screen with more
+#define SAL_UI_EIGHT_POINTS_DPI 144 // below it 8 points have letters too wide for their dialog units: every third text would be cut
 #define SAL_UI_MAX_PIXELS 18   // the highest font at 96 DPI: 150 % of 12 pixels
 
 // 'value' * 'num' / 'den' rounded to the nearest, a half up; 'value' is not negative
@@ -49,6 +50,13 @@ static __inline int SalUiDialogPointsOf(int height, int dpi)
     points = (height * 72 * 2 + d - 1) / (d * 2);
     return points < SAL_UI_POINTS_NORMAL ? SAL_UI_POINTS_NORMAL : points > SAL_UI_POINTS_MAX ? SAL_UI_POINTS_MAX
                                                                                               : points;
+}
+
+// the next smaller points for a dialog that does not fit its screen (tools/translate/fit.py measures the same sizes)
+static __inline int SalUiNextPoints(int points, int dpi)
+{
+    points--;
+    return points == 8 && dpi < SAL_UI_EIGHT_POINTS_DPI ? 7 : points;
 }
 
 // the height of the letters Windows gives a template of 'points' points

@@ -1,8 +1,10 @@
 """Tests of translate.fit (feature 549): run  python tools/test_translate_fit.py"""
+import os
 import re
 import sys
 import tempfile
 import unittest
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -10,15 +12,31 @@ from translate import fit, menukeys, plural, runtime_texts, validate  # noqa: E4
 from translate.config import load_enabled_modules  # noqa: E402
 from translate.slt import Row, Section, load  # noqa: E402
 
-FACE = ("MS Shell Dlg",)
+SIZES = fit.SIZES
 K = fit.Kind
 
 
 def dialog(rows, kinds, size=(200, 100)):
     s = Section(kind="DIALOG", number=100, rows=[Row(numbers=[*size, 1], text="Title")] +
                 [Row(numbers=[i, *r[:4], 1], text=r[4] if len(r) > 4 else "") for i, r in enumerate(rows, 1)])
-    d = fit._Dialog(s, kinds, FACE)
+    d = fit._Dialog(s, kinds, SIZES)
     return d, d.fit(), d.boxes
+
+
+def cut_texts(folder):
+    """The texts of the dialogs of one language that do not fit their control."""
+    cut, english = [], folder == menukeys.DEFAULT_TEMPLATES
+    for m in load_enabled_modules():
+        kinds, sections = fit.load_kinds(m.rh_path.parent, m.name), load(folder / f"{m.name}.slt").sections
+        strings = fit.strings_of(sections)
+        for s in sections:
+            k = kinds.get(s.number) if s.kind == "DIALOG" else None
+            if k is None or len(s.rows) != len(k) + 1:
+                continue
+            d = fit._Dialog(s, k, strings=strings if english else strings | fit.strings_elsewhere(k, folder.name))
+            cut += [f"{folder.name}/{m.name} {s.number} {s.rows[b.row].numbers[0]}: needs {b.need}, has {b.cx} x {b.cy}"
+                    for b in d.boxes if b.need and not d.fits(b)] + [f"{folder.name}/{m.name} {s.number}: a text outside" for b in d.outside]
+    return cut
 
 
 @unittest.skipUnless(sys.platform == "win32", "GDI")
@@ -66,14 +84,14 @@ class Fit(unittest.TestCase):
                 Row(numbers=[2, 25, 40, 50, 14, 1], text="OK"), Row(numbers=[3, 5, 30, 90, 1, 1], text=""),
                 Row(numbers=[4, 104, 5, 30, 12, 1], text="Отложено за пределами окна")])  # a control nobody sees
         kinds = fit.Controls([K("check"), K("push"), K("line"), K("check")])
-        d = fit.lay_out(section(), kinds, FACE)
+        d = fit.lay_out(section(), kinds, SIZES)
         self.assertGreater(d.width, 100)
         self.assertTrue(all(d.fits(b) for b in d.boxes[:3]))
         self.assertEqual((d.boxes[3].x - d.width, d.boxes[3].cx), (4, 30))
         self.assertAlmostEqual(d.boxes[1].x + 25, d.width / 2, delta=1)
         self.assertEqual(d.boxes[2].right, d.width - 5)
         kinds.child = True
-        self.assertEqual(fit.lay_out(section(), kinds, FACE).width, 100)
+        self.assertEqual(fit.lay_out(section(), kinds, SIZES).width, 100)
 
     def widened(self, rows, kinds, w=40, size=(255, 90)):
         d, _, _ = dialog(rows, kinds, size)
@@ -113,7 +131,7 @@ class Fit(unittest.TestCase):
             Row(numbers=[2, 78, 6, 12, 8, 1], text="Значок:"), Row(numbers=[3, 92, 5, 24, 12, 1], text="")])
         kinds = fit.Controls([K("edit"), K("text"), K("combo")])
         kinds.child = True
-        d = fit.lay_out(s, kinds, FACE)
+        d = fit.lay_out(s, kinds, SIZES)
         self.assertTrue(d.fits(d.boxes[1]))
         self.assertEqual((d.boxes[1].right, d.boxes[2].x), (93, 95))
         self.assertLess(d.boxes[0].cx, 70)
@@ -124,7 +142,7 @@ class Fit(unittest.TestCase):
             Row(numbers=[2, 110, 5, 40, 8, 1], text="Цвет выбранного текста"), Row(numbers=[3, 152, 3, 44, 14, 1], text="text")])
         kinds = fit.Controls([K("text"), K("text"), K("push")])
         kinds.child = True
-        d = fit.lay_out(s, kinds, FACE)
+        d = fit.lay_out(s, kinds, SIZES)
         self.assertTrue(d.fits(d.boxes[1]))
         self.assertEqual((d.boxes[0].x, d.boxes[1].right, d.boxes[2].x), (5, 153, 155))
 
@@ -134,7 +152,7 @@ class Fit(unittest.TestCase):
             Row(numbers=[3, 110, 5, 60, 12, 1], text="Komprimiert"), Row(numbers=[1, 16, 5, 42, 12, 1], text="Schreibgeschützt")])
         kinds = fit.Controls([K("check"), K("check"), K("check")])
         kinds.child = True
-        d = fit.lay_out(s, kinds, FACE)
+        d = fit.lay_out(s, kinds, SIZES)
         self.assertEqual([d.fits(b) for b in d.boxes], [True] * 3)
 
     def test_controls_on_one_place_do_not_push_each_other(self):
@@ -167,7 +185,7 @@ class Fit(unittest.TestCase):
                                                          Row(numbers=[1, 5, 5, 28, 8, 1], text=text),
                                                          Row(numbers=[2, 35, 3, 90, 60, 1], text=""),
                                                          Row(numbers=[3, 35, 20, 90, 12, 1], text="")])
-            d = fit.lay_out(s, kinds, FACE)
+            d = fit.lay_out(s, kinds, SIZES)
             self.assertGreaterEqual(d.boxes[1].cx, width)
             self.assertEqual(d.boxes[1].cx < 90, text != "Label:")
 
@@ -188,14 +206,23 @@ class Fit(unittest.TestCase):
         self.assertIn("dialog 7 #42", short[0])
 
     def test_every_scaling_of_windows_is_measured(self):
-        """The letters do not grow evenly with the scaling: 175 % (168 DPI) needs the most room."""
+        """The letters do not grow evenly with the scaling and with the text size of Windows (feature 570)."""
         self.assertEqual(fit.DPIS, tuple(96 * p // 100 for p in (100, 125, 150, 175, 200, 225, 250, 300, 350)))
-        text, faces = "Не обновлять при активации окна программы", fit.SHELL_FACES
-        need = fit.need_width(text, "check", faces)
-        for dpi in fit.DPIS:
-            with self.subTest(dpi=dpi):
-                bx, _ = fit._gdi().use(faces[1], dpi)
+        self.assertEqual({p for p, _ in fit.SIZES}, set(range(7, 14)))
+        text = "Не обновлять при активации окна программы"
+        need = fit.need_width(text, "check")
+        for points, dpi in fit.SIZES:
+            with self.subTest(points=points, dpi=dpi):
+                bx, _ = fit._gdi().use(points, dpi)
                 self.assertLessEqual(fit._gdi().draw(text, 1, 0x20)[0] + 17 * dpi // 96, need * bx // 4 + 1)
+
+    def test_the_sizes_are_those_of_the_program(self):
+        """src/common/saluitext.h: the smallest and the largest points, and the sizes it goes past."""
+        header = (Path(__file__).resolve().parents[1] / "src/common/saluitext.h").read_text(encoding="utf-8-sig")
+        value = {m[1]: m[2] for m in re.finditer(r'#define SAL_UI_(\w+) L?"?([^"\s]+(?: UI)?)', header)}
+        self.assertEqual((int(value["POINTS_MIN"]), int(value["POINTS_MAX"]), value["FACE"]), (fit.POINTS[0], fit.POINTS[-1], fit.FACE))
+        self.assertEqual({d for p, d in fit.SKIPPED}, {d for d in fit.DPIS if d < int(value["EIGHT_POINTS_DPI"])})
+        self.assertEqual({p for p, d in fit.SKIPPED}, {8})
 
     def test_kinds_skip_comments(self):
         with tempfile.TemporaryDirectory() as t:
@@ -217,7 +244,7 @@ class Fit(unittest.TestCase):
             (Path(t) / "a.cpp").write_text("OK = new CButton(HWindow, IDOK, BTF_DROPDOWN);\n// new CButton(HWindow, IDB_Y, BTF_DROPDOWN);\n"
                                            "SalGUI->AttachButton(HWindow, IDB_X, BTF_MORE | BTF_CHECKBOX);\n", encoding="utf-8")
             self.assertEqual([k.arrow > 0 for k in fit.load_kinds(p)[10]], [True, True, False])
-        self.assertGreater(fit.need_width("Поиск", "push", FACE, 16), fit.need_width("Поиск", "push", FACE))
+        self.assertGreater(fit.need_width("Поиск", "push", SIZES, 16), fit.need_width("Поиск", "push", SIZES))
 
     def test_a_text_written_at_run_time_gets_its_room(self):
         def width(runtime):
@@ -462,6 +489,14 @@ void Connect(CSalamanderConnectAbstract* salamander)
                         broken += [f"{language.name}/{m.name} {a.kind} {a.number} {x.numbers[0]}: {p.kind} {p.detail}"
                                    for p in validate.check(x.text, y.text).problems if p.kind in kinds and x.text.strip()]
         self.assertEqual(broken, [])
+
+    @unittest.skipUnless(sys.platform == "win32" and menukeys.DEFAULT_TEMPLATES.is_dir(), "no English texts: build_langs.cmd --export-templates")
+    def test_every_text_of_a_dialog_fits(self):
+        """In English and in every language, at every text size and scaling the program uses (feature 570)."""
+        folders = [menukeys.DEFAULT_TEMPLATES] + [p for p in sorted(self.TEXTS.iterdir()) if p.is_dir()]
+        with ProcessPoolExecutor(max(2, min(8, (os.cpu_count() or 2) // 2))) as pool:  # GDI measures every text at 61 sizes
+            cut = [line for lines in pool.map(cut_texts, folders) for line in lines]
+        self.assertEqual(cut, [])
 
     @unittest.skipUnless(menukeys.DEFAULT_TEMPLATES.is_dir(), "no English texts: build_langs.cmd --export-templates")
     def test_no_field_stands_far_from_its_button(self):

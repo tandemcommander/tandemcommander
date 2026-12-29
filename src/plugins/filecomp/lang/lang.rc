@@ -225,8 +225,8 @@ BEGIN
     CONTROL         "LF",IDC_LF2,"Button",BS_AUTOCHECKBOX | WS_DISABLED | WS_TABSTOP,137,185,35,12
     CONTROL         "NULL",IDC_NULL2,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,172,185,41,12
     LTEXT           "Second file:",IDC_STATIC_10,11,187,45,8
-    LTEXT           "Unicode Options",IDC_STATIC_11,5,205,57,8
-    CONTROL         "",IDC_STATIC_12,"Static",SS_ETCHEDHORZ | WS_GROUP,64,209,149,1
+    LTEXT           "Unicode Options",IDC_STATIC_11,5,205,58,8
+    CONTROL         "",IDC_STATIC_12,"Static",SS_ETCHEDHORZ | WS_GROUP,65,209,148,1
     CONTROL         "Combine &diacritic marks to precomposed characters",IDC_NORMALIZATION_FORM,
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,11,215,186,12
     CONTROL         "",IDC_STATIC_13,"Static",SS_ETCHEDHORZ | WS_GROUP,4,237,209,1
@@ -245,7 +245,7 @@ BEGIN
     LTEXT           "Files selection",IDC_STATIC_1,6,7,49,8
     CONTROL         "",IDC_STATIC_2,"Static",SS_ETCHEDHORZ | WS_GROUP,57,11,191,1
     CONTROL         "Confirm files &selection before launching File Comparator",IDC_CONFIRM,
-                    "Button",BS_AUTOCHECKBOX | WS_GROUP | WS_TABSTOP,12,17,199,12
+                    "Button",BS_AUTOCHECKBOX | WS_GROUP | WS_TABSTOP,12,17,200,12
     LTEXT           "File view options",IDC_STATIC_3,6,36,58,8
     CONTROL         "",IDC_STATIC_4,"Static",SS_ETCHEDHORZ | WS_GROUP,66,40,182,1
     LTEXT           "&Number of context lines to show if only differences are viewed:",IDC_STATIC_5,12,48,214,8,NOT WS_GROUP
@@ -303,8 +303,8 @@ BEGIN
     CONTROL         "LF",IDC_LF2,"Button",BS_AUTOCHECKBOX | WS_DISABLED | WS_TABSTOP,141,180,39,12
     CONTROL         "NULL",IDC_NULL2,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,181,180,39,12
     LTEXT           "Second file:",IDC_STATIC_10,13,182,47,8
-    LTEXT           "Unicode Options",IDC_STATIC_11,6,197,57,8
-    CONTROL         "",IDC_STATIC_12,"Static",SS_ETCHEDHORZ | WS_GROUP,65,201,183,1
+    LTEXT           "Unicode Options",IDC_STATIC_11,6,197,58,8
+    CONTROL         "",IDC_STATIC_12,"Static",SS_ETCHEDHORZ | WS_GROUP,66,201,182,1
     CONTROL         "Combine &diacritic marks to precomposed characters",IDC_NORMALIZATION_FORM,
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,13,207,186,12
 END

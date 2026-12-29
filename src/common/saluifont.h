@@ -206,7 +206,7 @@ inline int SalUiFitPoints(HWND parent, int cx, int cy, DWORD style, DWORD exStyl
     {
         AdjustWindowRectEx(&frame, style, FALSE, exStyle);
     }
-    for (; points > SAL_UI_POINTS_MIN; points--)
+    for (; points > SAL_UI_POINTS_MIN; points = SalUiNextPoints(points, dpi))
     {
         SIZE base = SalUiBaseUnits(points, dpi);
         if (MulDiv(cx, base.cx, 4) + frame.right - frame.left <= mi.rcWork.right - mi.rcWork.left &&
