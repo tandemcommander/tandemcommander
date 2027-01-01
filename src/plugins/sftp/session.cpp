@@ -31,6 +31,7 @@ BOOL InitSSH()
     // feature 572: after OPENSSL_cleanup() this fails until the module is loaded again
     if (OPENSSL_init_crypto(0, NULL) != 1 || libssh2_init(0) != 0)
     {
+        OPENSSL_cleanup(); // the plug-in is not loaded, what was made so far goes with it
         WSACleanup();
         WinsockInitialized = FALSE;
         return FALSE;
@@ -1140,7 +1141,8 @@ BOOL CSFTPSession::AuthenticateSteps(CSFTPConnectResult* result)
             return TRUE;
         }
 
-        // feature 572: a server that does not say which signatures it knows was asked with both SHA-2 ones
+        // feature 572: a server that does not say which signatures it knows was asked with both SHA-2 ones,
+        // or it says that it knows none for an RSA key
         BOOL maybeSha1Only = libssh2_userauth_publickey_sha2_refused(Ssh) != 0;
 
         // feature 051: this runs on the connect worker, so it never prompts - it
@@ -1185,9 +1187,9 @@ BOOL CSFTPSession::AuthenticateSteps(CSFTPConnectResult* result)
             // FR-006: the server refused the key. When it also offers password
             // authentication, the UI thread offers that instead of sending the user
             // back into the connection profile.
-            int reason = failure == afSha1Only ? IDS_ERR_KEYSHA1 : maybeSha1Only ? IDS_ERR_KEYSHA1MAYBE
-                                                                                 : IDS_ERR_AUTHKEY;
-            Log(failure == afSha1Only ? "The server knows only SHA-1 signatures for an RSA key, which are not used."
+            int reason = maybeSha1Only ? IDS_ERR_KEYSHA1MAYBE : failure == afSha1Only ? IDS_ERR_KEYSHA1
+                                                                                      : IDS_ERR_AUTHKEY;
+            Log(failure == afSha1Only ? "The server announces no SHA-2 signature for an RSA key, and SHA-1 is not used."
                                       : "Server rejected the private key.");
             SplU8CopyTrunc(LastErrorText, sizeof(LastErrorText), LoadStrU8(reason));
             TellKeyError = reason != IDS_ERR_AUTHKEY;
@@ -1328,7 +1330,12 @@ BOOL CSFTPSession::ConnectAttempt(CSFTPHostKeyList* trustStore, CSFTPConnectResu
     long timeoutMs = (Params.OperationTimeoutSec > 0 ? Params.OperationTimeoutSec : 30) * 1000L;
     libssh2_session_set_timeout(Ssh, timeoutMs);
 
-    SftpOfferAlgorithms(Ssh); // sshalgs.h
+    if (!SftpOfferAlgorithms(Ssh)) // sshalgs.h
+    {
+        SplU8CopyTrunc(LastErrorText, sizeof(LastErrorText), LoadStrU8(IDS_ERR_SSHSESSION));
+        Disconnect();
+        return FALSE;
+    }
 
     // CF-27: honor the user's compression setting (previously a dead option -
     // the flag was never applied). Must be set before the handshake.
@@ -1533,7 +1540,8 @@ BOOL CSFTPSession::ConnectRounds(HWND parent, const CSFTPConnectParams* params,
         }
         if (result != NULL)
             *result = res;
-        if (res == crCancelled || Prompt == cpNone || parent == NULL)
+        // feature 572: after the last round an answer would not be used any more, so nothing is asked
+        if (res == crCancelled || Prompt == cpNone || parent == NULL || round == MAX_ROUNDS - 1)
             return FALSE;
 
         if (Prompt == cpHostKey)
@@ -1600,7 +1608,11 @@ BOOL CSFTPSession::ConnectRounds(HWND parent, const CSFTPConnectParams* params,
             SplU8TrimTornTail(prompt);
             SecureZeroMemory(Params.Password, sizeof(Params.Password));
             if (!ShowPasswordPrompt(parent, prompt, Params.Password, sizeof(Params.Password)))
+            {
+                if (TellKeyError && result != NULL)
+                    *result = crCancelled; // the key error was shown above
                 return FALSE; // declined: the attempt ends with the key error
+            }
             Params.AuthMethod = saPassword;
             continue;
         }

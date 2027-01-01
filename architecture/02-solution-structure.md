@@ -156,6 +156,7 @@ only UI strings, dialogs, and menus.
 | fcremote | plugins/filecomp/vcxproj/fcremote/fcremote.vcxproj | .exe | File comparison remote helper |
 | salpvenv | plugins/pictview/vcxproj/salpvenv.vcxproj | .exe | PictView environment helper |
 | sqlite | vcxproj/sqlite/sqlite.vcxproj | .dll | SQLite database engine |
+| openssl | common/dep/openssl/vcxproj/openssl.vcxproj | .lib | OpenSSL libcrypto, linked into the sftp plug-in (feature 572) |
 
 ### Utility Executables (3 projects)
 

@@ -381,7 +381,9 @@ permissions, AppLocker/WDAC).
 
 - **Network**: new-version check / download / install (`updcheck.cpp:450`,
   `updinstall.cpp:1113`); FTP (plain, no FTPS — OpenSSL not shipped) and
-  SFTP (libssh2), both on; Markdown Viewer remote images (`mdview/remotefetch.cpp:38`,
+  SFTP (libssh2 with OpenSSL 3.5 since feature 572 - not a FIPS-validated
+  module, and the Windows policy "Use FIPS compliant algorithms" has no effect
+  on it), both on; Markdown Viewer remote images (`mdview/remotefetch.cpp:38`,
   off until chosen per window); Git Client runs `git.exe`, background fetch
   off by default (`gitclient/gcconfig.h:60`); links that open the browser
   (`CM_FORUM`, About, Plugins Manager); e-mail files through Simple MAPI

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""The versions of the vendored zlib, SQLite, libssh2 and 7-Zip are named alike everywhere (features 532, 553).
+"""The versions of the vendored zlib, SQLite, libssh2, OpenSSL and 7-Zip are named alike everywhere (features 532, 553, 572).
 
 A security review reads the version from the built file and from doc/third_party.txt; an update that
 misses one place makes the two disagree. This check takes the version from the library's own header
@@ -44,6 +44,12 @@ LIBS = {
         (ARCH, r'\| libssh2 ' + VER + r' \|', 1),
         ('architecture/12-project-reference.md', r'SFTP plugin: vendored libssh2 ' + VER, 1),
         ('PRIVACY.md', r'SSH-2\.0-libssh2_' + VER, 1),
+    ]),
+    'OpenSSL': ((DEP + 'openssl/include/openssl/opensslv.h', r'define OPENSSL_VERSION_STR "([^"]+)"'), [
+        (DEP + 'openssl/readme.txt', r'Vendored version: release ' + VER, 1),
+        (DEP + 'openssl/readme.txt', r'archive openssl-' + VER + r'\.tar\.gz', 1),
+        (THIRD, r'\(https://openssl-library\.org\), version\s+' + VER, 1),
+        (ARCH, r'\| OpenSSL ' + VER + r' \|', 1),
     ]),
     '7-Zip': ((ZIP7 + 'C/7zVersion.h', r'#define MY_VERSION_NUMBERS "([^"]+)"'), [
         (ZIP7 + 'TC-PATCHES.md', r'pristine subset of 7-Zip ' + VER + r'\*\*', 1),

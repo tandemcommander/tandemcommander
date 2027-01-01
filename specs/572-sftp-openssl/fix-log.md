@@ -32,6 +32,20 @@ The defect is reachable: these are ordinary servers and files of `ssh-keygen` an
 - An encrypted key of a kind that cannot be used made the plug-in ask for the passphrase up to five times: it asks only when the passphrase is the trouble.
 - The findings of the two consultants: [research.md](research.md), section 6, each with its result.
 
+- `tools/check_cp_calls.py` took the subscript in `&so[4995]`, a table of OpenSSL, for a switch of the warning C4995 and stopped the build. A number in square
+  brackets is left out in vendored code; self-test: 80 checks, 0 failed, one of them that a pragma is still found.
+- The pins of `IDS_ERR_KEYPKCS8` in `translations/ui-overrides.json` were without a text after the change: removed.
+
+## Translations
+
+- Entries: `IDS_ERR_KEYSHA1` (number 57, until now `IDS_ERR_KEYPKCS8`) and `IDS_ERR_KEYSHA1MAYBE` (71) new, `IDS_ERR_KEYTYPEUNSUP` (58) changed. 57 and 58 were set to
+  `english_fallback` in all 11 `.origin` files before the merge.
+- All 33 texts are written by hand and pinned (`_feature_572`): they say what is safe. The first sentence of 71 is the module's own text of `IDS_ERR_AUTHKEY` in each language.
+- `translate.merge` needs the template of `salamand` too; with that of `sftp` alone it ended with an error after Czech. All 22 were exported, then it ran for the
+  others (3 gaps a language, 5,710 characters to DeepL, answers replaced by the pins; the budget stopped the first run before the last three languages, the
+  second did them). 0 validation failures, 0 texts that do not fit, 0 changed rows beside these three and the version line.
+- `translate.slt --verify`: byte-exact, 312 files. `test_translate_fit.py`: 48 OK. `test_translate_match.py`: OK.
+
 ## After
 
 (filled in by the final checks)

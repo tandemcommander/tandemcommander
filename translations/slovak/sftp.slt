@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\sftp\sftp.atp"
 TEXTVERSION,"1.0 (x64)"
-VERSION,"1,0,0,200"
+VERSION,"1,0,0,202"
 
 [TRANSLATION]
 LANGID,1051
@@ -196,8 +196,8 @@ COMMENT,"Slovenská verzia"
 54,1,"Zadajte heslo pre kľúč %s:"
 55,1,"Súkromné kľúče PuTTY (.ppk) nie sú podporované. Najskôr prekonvertujte kľúč do formátu OpenSSH (v programe PuTTYgen: Conversions > Export OpenSSH key)."
 56,1,"Strom adresárov je príliš hlboko vnorený na to, aby sa dal bezpečne spracovať; operácia bola zastavená."
-57,1,"Súkromné kľúče PKCS#8 („BEGIN PRIVATE KEY“) nie sú v tejto verzii podporované. Najskôr prekonvertujte kľúč do formátu OpenSSH alebo klasického formátu PEM, napr.: ssh-keygen -p -m PEM -f <keyfile>"
-58,1,"Súkromný kľúč používa algoritmus %s, ktorý táto verzia nepodporuje (možno použiť iba kľúče RSA a ECDSA). Namiesto toho použite kľúč RSA alebo ECDSA."
+57,1,"Server prijíma kľúče RSA iba s podpismi SHA-1, ktoré už nie sú bezpečné a program ich nikdy nepoužíva. Použite kľúč Ed25519 alebo ECDSA, alebo nechajte server aktualizovať."
+58,1,"Súkromný kľúč je typu %s, ktorý nie je podporovaný. Použite kľúč Ed25519, ECDSA alebo RSA, ktorý je uložený priamo v súbore, nie v bezpečnostnom kľúči."
 59,1,"Heslo neodomklo kľúč %s.\nZadajte heslo znovu:"
 60,1,"Neznámy server – overte kľúč hostiteľa"
 61,1,"Nie je možné overiť autentickosť hostiteľa %s.\nOdtlačok kľúča %s servera je:\n\n%s\n\nChcete tomuto serveru dôverovať a pokračovať v pripájaní?"
@@ -212,6 +212,7 @@ COMMENT,"Slovenská verzia"
 68,1,"Server %s požaduje ďalšie informácie na prihlásenie ako %s. Text uvedený nižšie odoslal server."
 69,1,"Overenie sa nepodarilo: server neprijal prihlásenie."
 70,1,"Systém Windows nemôže heslo chrániť. Teraz sa použije, ale neuloží sa."
+71,1,"Overenie sa nepodarilo: server odmietol súkromný kľúč.\nStarý server môže prijímať kľúče RSA iba s podpismi SHA-1, ktoré už nie sú bezpečné a program ich nikdy nepoužíva. V takom prípade použite kľúč ECDSA alebo Ed25519, alebo nechajte server aktualizovať."
 
 [STRINGTABLE 5]
 80,1,"Nie je možné zobraziť zoznam adresára „%s“: %s"

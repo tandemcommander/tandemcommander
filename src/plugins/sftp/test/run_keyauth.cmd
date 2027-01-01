@@ -35,8 +35,8 @@ if errorlevel 1 exit /b 2
 call "%HERE%openssl_lib.cmd"
 if errorlevel 1 exit /b 2
 
-:: libssh2 translation units (crypto.c #includes the OpenSSL backend, so
-:: wincng.c/openssl.c/mbedtls.c/libgcrypt.c/os400qc3.c are NOT compiled here)
+:: libssh2 translation units (crypto.c #includes the backend, here openssl.c, so
+:: openssl.c/wincng.c/mbedtls.c/libgcrypt.c/os400qc3.c are NOT compiled on their own)
 setlocal enabledelayedexpansion
 set "L2SRC="
 for %%f in (agent bcrypt_pbkdf channel comp chacha cipher-chachapoly crypt crypto global hostkey keepalive kex knownhost mac misc packet pem poly1305 publickey scp session sftp transport userauth userauth_kbd_packet version) do set "L2SRC=!L2SRC! "%LIBSSH2%\src\%%f.c""

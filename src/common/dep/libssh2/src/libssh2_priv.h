@@ -870,6 +870,7 @@ struct _LIBSSH2_SESSION
        key was offered with; 0 when the server announced what it knows */
     int userauth_pblc_rsa_attempts;
     int userauth_pblc_rsa_retry; /* this one is the second */
+    int userauth_pblc_sha1_maybe; /* refused, maybe for want of SHA-1 */
 
     /* State variables used in libssh2_userauth_keyboard_interactive_ex() */
     libssh2_nonblocking_states userauth_kybd_state;

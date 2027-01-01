@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\sftp\sftp.atp"
 TEXTVERSION,"1.0 (x64)"
-VERSION,"1,0,0,200"
+VERSION,"1,0,0,202"
 
 [TRANSLATION]
 LANGID,3082
@@ -196,8 +196,8 @@ COMMENT,"Versión en español"
 54,1,"Introduzca la frase de contraseña para la clave %s:"
 55,1,"Las claves privadas de PuTTY (.ppk) no son compatibles. Convierta primero la clave al formato OpenSSH (en PuTTYgen: Conversiones > Exportar clave OpenSSH)."
 56,1,"El árbol de directorios tiene demasiados niveles de anidación para procesarlo de forma segura; se ha detenido la operación."
-57,1,"Esta versión no admite claves privadas PKCS#8 («BEGIN PRIVATE KEY»). Convierta primero la clave al formato OpenSSH o PEM clásico, por ejemplo: ssh-keygen -p -m PEM -f <archivo de clave>"
-58,1,"La clave privada utiliza el algoritmo %s, que esta versión no admite (solo se pueden usar claves RSA y ECDSA). Use una clave RSA o ECDSA en su lugar."
+57,1,"El servidor solo acepta claves RSA con firmas SHA-1, que ya no son seguras y aquí no se usan nunca. Use una clave Ed25519 o ECDSA, o haga que actualicen el servidor."
+58,1,"La clave privada es del tipo %s, que no es compatible. Use una clave Ed25519, ECDSA o RSA guardada en el propio archivo, no en una llave de seguridad."
 59,1,"La frase de contraseña no ha desbloqueado la clave %s.\nIntroduzca la frase de contraseña de nuevo:"
 60,1,"Servidor desconocido: verifique la clave de host"
 61,1,"No se puede verificar la autenticidad del host %s.\nLa huella digital de la clave %s del servidor es:\n\n%s\n\n¿Quiere confiar en este servidor y seguir conectándose?"
@@ -212,6 +212,7 @@ COMMENT,"Versión en español"
 68,1,"El servidor %s solicita más información para iniciar sesión como %s. El siguiente texto lo ha enviado el servidor."
 69,1,"Error de autenticación: el servidor no ha aceptado el inicio de sesión."
 70,1,"Windows no puede proteger la contraseña. Se utilizará ahora, pero no se guardará."
+71,1,"Error de autenticación: el servidor ha rechazado la clave privada.\nEs posible que un servidor antiguo solo acepte claves RSA con firmas SHA-1, que ya no son seguras y aquí no se usan nunca. En ese caso, use una clave ECDSA o Ed25519, o haga que actualicen el servidor."
 
 [STRINGTABLE 5]
 80,1,"No se puede mostrar el contenido del directorio «%s»: %s"

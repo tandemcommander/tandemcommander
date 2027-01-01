@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\sftp\sftp.atp"
 TEXTVERSION,"1.0 (x64)"
-VERSION,"1,0,0,200"
+VERSION,"1,0,0,202"
 
 [TRANSLATION]
 LANGID,1038
@@ -196,8 +196,8 @@ COMMENT,"Magyar változat"
 54,1,"Írja be a(z) „%s” kulcs jelmondatát:"
 55,1,"A PuTTY titkos kulcsai (.ppk) nem támogatottak. Először konvertálja a kulcsot OpenSSH formátumra (a PuTTYgen programban: Conversions > Export OpenSSH key)."
 56,1,"A könyvtárfa túl mélyen van egymásba ágyazva a biztonságos feldolgozáshoz; a művelet leállt."
-57,1,"A PKCS#8 titkos kulcsokat („BEGIN PRIVATE KEY”) ez a verzió nem támogatja. Először konvertálja a kulcsot OpenSSH- vagy klasszikus PEM-formátumra, pl.: ssh-keygen -p -m PEM -f <kulcsfájl>"
-58,1,"A titkos kulcs az %s algoritmust használja, amelyet ez a verzió nem támogat (csak RSA- és ECDSA-kulcsok használhatók). Helyette használjon RSA- vagy ECDSA-kulcsot."
+57,1,"A szerver csak SHA-1-aláírással fogad el RSA-kulcsot; ez már nem biztonságos, és a program soha nem használja. Használjon Ed25519- vagy ECDSA-kulcsot, vagy kérje a szerver frissítését."
+58,1,"A titkos kulcs típusa %s, amely nem támogatott. Használjon olyan Ed25519-, ECDSA- vagy RSA-kulcsot, amely magában a fájlban van tárolva, nem biztonsági kulcson."
 59,1,"A jelmondat nem oldotta fel a(z) %s kulcsot.\nÍrja be újra a jelmondatot:"
 60,1,"Ismeretlen szerver – Ellenőrizze a gazdagép-kulcsot"
 61,1,"A %s gazdagép hitelessége nem állapítható meg.\nA szerver %s kulcsának ujjlenyomata:\n\n%s\n\nMegbízik ebben a szerverben, és folytatja a csatlakozást?"
@@ -212,6 +212,7 @@ COMMENT,"Magyar változat"
 68,1,"A(z) %s kiszolgáló további adatokat kér a következő felhasználó bejelentkezéséhez: %s. Az alábbi szöveget a kiszolgáló küldte."
 69,1,"A hitelesítés sikertelen: a kiszolgáló nem fogadta el a bejelentkezést."
 70,1,"A Windows nem tudja védeni a jelszót. A program most használja, de nem menti."
+71,1,"A hitelesítés sikertelen: a szerver elutasította a titkos kulcsot.\nEgy régi szerver esetleg csak SHA-1-aláírással fogad el RSA-kulcsot; ez már nem biztonságos, és a program soha nem használja. Ebben az esetben használjon ECDSA- vagy Ed25519-kulcsot, vagy kérje a szerver frissítését."
 
 [STRINGTABLE 5]
 80,1,"Nem lehet felsorolni a „%s” könyvtárat: %s"

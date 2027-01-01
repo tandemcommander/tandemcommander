@@ -678,9 +678,10 @@ int _libssh2_transport_read(LIBSSH2_SESSION * session)
                     return LIBSSH2_ERROR_OUT_OF_BOUNDARY;
                 }
                 /* Tandem Commander local patch (feature 572): AES-GCM, the
-                   encrypted part fills whole blocks (RFC 5647, 7.2). Checked
-                   before anything is decrypted by this length, which is not
-                   authenticated yet; decrypt() leaves the check out here. */
+                   encrypted part fills whole blocks (RFC 5647, 7.2). The
+                   length is not authenticated yet: it is checked before
+                   memory is taken and the rest is decrypted by it. decrypt()
+                   leaves the check out here. */
                 else if(encrypted && CRYPT_FLAG_R(session, PKTLEN_AAD) &&
                         p->packet_length % blocksize) {
                     return LIBSSH2_ERROR_DECRYPT;

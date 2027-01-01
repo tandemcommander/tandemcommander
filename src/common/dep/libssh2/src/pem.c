@@ -730,7 +730,13 @@ _libssh2_openssh_pem_parse_data(LIBSSH2_SESSION * session,
         all_methods = libssh2_crypt_methods();
         /* !checksrc! disable EQUALSNULL 1 */
         while((cur_method = *all_methods++) != NULL) {
-            if(*cur_method->name) {
+            /* Tandem Commander local patch (feature 572): not
+               chacha20-poly1305. Its crypt() takes a whole packet with its
+               length and the tag, which are not in 'decrypted': it read
+               behind the end of the file and the key never opened. */
+            if(*cur_method->name &&
+               !(cur_method->flags &
+                 LIBSSH2_CRYPT_FLAG_REQUIRES_FULL_PACKET)) {
                 size_t want_len = strlen(cur_method->name);
                 if(ciphername_len == want_len &&
                    !memcmp(ciphername, cur_method->name, want_len))

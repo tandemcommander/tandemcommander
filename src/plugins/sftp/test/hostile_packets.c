@@ -479,7 +479,8 @@ int main(int argc, char** argv)
     libssh2_session_set_timeout(ses, TIMEOUT_MS);
     if (strstr(op, "load-keepalive")) /* the plug-in sets it as well */
         libssh2_keepalive_config(ses, 1, 1);
-    SftpOfferAlgorithms(ses);
+    if (!SftpOfferAlgorithms(ses))
+        return 2;
     if (strstr(options, "macs="))
     {
         char macs[300];
@@ -521,6 +522,8 @@ int main(int argc, char** argv)
             rc = libssh2_userauth_publickey_frommemory(ses, "tctest", 6, NULL, 0, key, len,
                                                        argc > 4 ? argv[4] : NULL);
             ok = end(rc == 0, rc);
+            if (!ok)
+                printf("SHA1 %s\n", libssh2_userauth_publickey_sha2_refused(ses) ? "maybe" : "no");
             free(key);
         }
         else

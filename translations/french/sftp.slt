@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\sftp\sftp.atp"
 TEXTVERSION,"1.0 (x64)"
-VERSION,"1,0,0,200"
+VERSION,"1,0,0,202"
 
 [TRANSLATION]
 LANGID,1036
@@ -196,8 +196,8 @@ COMMENT,"Version française"
 54,1,"Saisissez la phrase de passe pour la clé %s :"
 55,1,"Les clés privées PuTTY (.ppk) ne sont pas prises en charge. Convertissez d'abord la clé au format OpenSSH (dans PuTTYgen : Conversions > Exporter la clé OpenSSH)."
 56,1,"L'arborescence des répertoires est trop imbriquée pour être traitée en toute sécurité ; l'opération a été interrompue."
-57,1,"Les clés privées PKCS#8 (« BEGIN PRIVATE KEY ») ne sont pas prises en charge par cette version. Convertissez d’abord la clé au format OpenSSH ou PEM classique, par exemple : ssh-keygen -p -m PEM -f <fichier_clé>"
-58,1,"La clé privée utilise l’algorithme %s, que cette version ne prend pas en charge (seules les clés RSA et ECDSA peuvent être utilisées). Utilisez plutôt une clé RSA ou ECDSA."
+57,1,"Le serveur n’accepte les clés RSA qu’avec des signatures SHA-1, qui ne sont plus sûres et ne sont jamais utilisées ici. Utilisez une clé Ed25519 ou ECDSA, ou faites mettre à jour le serveur."
+58,1,"La clé privée est du type %s, qui n’est pas pris en charge. Utilisez une clé Ed25519, ECDSA ou RSA enregistrée dans le fichier lui-même, et non sur une clé de sécurité."
 59,1,"La phrase de passe n'a pas permis de déverrouiller la clé %s.\nSaisissez à nouveau la phrase de passe :"
 60,1,"Serveur inconnu - Vérifiez la clé de l’hôte"
 61,1,"L'authenticité de l'hôte %s ne peut pas être établie.\nL'empreinte digitale de la clé %s du serveur est :\n\n%s\n\nVoulez-vous faire confiance à ce serveur et poursuivre la connexion ?"
@@ -212,6 +212,7 @@ COMMENT,"Version française"
 68,1,"Le serveur %s demande des informations supplémentaires pour la connexion en tant que %s. Le texte ci-dessous a été envoyé par le serveur."
 69,1,"Échec de l'authentification : le serveur n'a pas accepté la connexion."
 70,1,"Windows ne peut pas protéger le mot de passe. Il sera utilisé maintenant, mais il ne sera pas enregistré."
+71,1,"Échec de l'authentification : le serveur a rejeté la clé privée.\nUn ancien serveur peut n’accepter les clés RSA qu’avec des signatures SHA-1, qui ne sont plus sûres et ne sont jamais utilisées ici. Dans ce cas, utilisez une clé ECDSA ou Ed25519, ou faites mettre à jour le serveur."
 
 [STRINGTABLE 5]
 80,1,"Impossible de lister le répertoire « %s » : %s"

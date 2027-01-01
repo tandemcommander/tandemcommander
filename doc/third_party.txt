@@ -166,15 +166,26 @@ Copyright (C) 2002-2004 Maxim Shemanarev (McSeem) (http://www.antigrain.com/)
 
 === libssh2 ===
 The SFTP plugin uses the libssh2 client-side SSH2/SFTP library
-(https://libssh2.org), version 1.11.1, built against the Windows CNG
-cryptography backend. libssh2 is distributed under the BSD-3-Clause license;
+(https://libssh2.org), version 1.11.1, changed for the program and built with
+OpenSSL (below). libssh2 is distributed under the BSD-3-Clause license;
 its general copyright notice and licence text are
 doc\license\libssh2_license.txt. Several of its files carry their own
 copyright notices and licence terms (among them the Blowfish cipher by Niels
-Provos, bcrypt_pbkdf by Ted Unangst, ChaCha20-Poly1305 by Damien Miller and
-the Windows CNG backend by Marc Hoersken); the opening notice of every libssh2
+Provos, bcrypt_pbkdf by Ted Unangst and ChaCha20-Poly1305 by Damien Miller);
+the opening notice of every libssh2
 file compiled into the plugin is reproduced in
 doc\license\libssh2_file_notices.txt.
+
+=== OpenSSL ===
+The SFTP plugin contains the cryptographic library (libcrypto) of OpenSSL
+(https://openssl-library.org), version 3.5.10, built from its unmodified sources
+without the parts the plugin does not need. OpenSSL is distributed under the
+Apache License 2.0 (doc\license\license_apache2.txt).
+Copyright (c) 1998-2026 The OpenSSL Project Authors
+Copyright (c) 1995-1998 Eric A. Young, Tim J. Hudson
+All rights reserved.
+The notices of its files that name other holders or have terms of their own
+are in doc\license\openssl_file_notices.txt.
 
 === md4c ===
 The Markdown Viewer (mdview) plugin uses the MD4C Markdown parser
@@ -256,8 +267,8 @@ built by default):
 - the UnCHM plugin, with the CHMLIB library (Copyright (C) 2001-2010 Jed Wing);
 - the UnRAR plugin, with the unRAR decompression library of Alexander Roshal
   (Copyright (C) 1993-2019 Alexander Roshal).
-The FTP Client plugin can use the OpenSSL library (Copyright (c) 1998-2019 The
+The FTP Client plugin can use an old OpenSSL library, 1.0 (Copyright (c) 1998-2019 The
 OpenSSL Project; Copyright (C) 1995-1998 Eric Young) for encrypted connections
 when its DLLs (libeay32.dll, ssleay32.dll) are placed by the user in the
-utils folder of the installation; no OpenSSL library is distributed with
-Tandem Commander.
+utils folder of the installation; these DLLs are not distributed with
+Tandem Commander. The OpenSSL inside the SFTP plugin (above) is not used for it.

@@ -119,8 +119,8 @@
    "binaries": [
     "plugins/sftp/sftp.spl"
    ],
-   "subset": "The library with the Windows CNG backend; no compression.",
-   "local_changes": "The upstream fixes made after the release and the local patches listed in src/common/dep/libssh2/readme.txt.",
+   "subset": "The library with the OpenSSL backend (since feature 572); no compression.",
+   "local_changes": "The upstream fixes made after the release and the local patches listed in src/common/dep/libssh2/readme.txt; the backend src/openssl.c is rewritten for OpenSSL 3.",
    "version_source": {
     "file": "src/common/dep/libssh2/include/libssh2.h",
     "pattern": "#define LIBSSH2_VERSION\\s+\"([^\"]+)\""
@@ -166,9 +166,9 @@
     },
     {
      "id": "CVE-2026-66033",
-     "verdict": "not-affected",
-     "reason": "The code is in the OpenSSL backend (a2ed82d4); the plug-in is built with the Windows CNG backend.",
-     "date": "2026-12-28"
+     "verdict": "fixed-here",
+     "reason": "The function aesgcm_crypt in our openssl.c checks every size before it computes with it, and transport.c refuses a length that is not whole blocks (feature 572; upstream a2ed82d4).",
+     "date": "2027-01-01"
     },
     {
      "id": "CVE-2026-66034",
@@ -191,6 +191,29 @@
    ],
    "commit": "a312b43325e3383c865a87bb1d26cb52e3292641",
    "source_sha256": "d9ec76cbe34db98eec3539fe2c899d26b0c837cb3eb466a56b0f109cabf658f7"
+  },
+  {
+   "id": "openssl",
+   "name": "OpenSSL",
+   "version": "3.5.10",
+   "licence": "Apache-2.0",
+   "url": "https://openssl-library.org",
+   "paths": [
+    "src/common/dep/openssl"
+   ],
+   "binaries": [
+    "plugins/sftp/sftp.spl"
+   ],
+   "subset": "libcrypto with its default provider, linked into the SFTP plug-in; no TLS, no modules, no configuration file, without the algorithms listed as no-* in tools/openssl/import_openssl.py.",
+   "local_changes": "none in the sources; the generated files are stored, and a header in front of them keeps them from reading the environment (readme.txt).",
+   "version_source": {
+    "file": "src/common/dep/openssl/include/openssl/opensslv.h",
+    "pattern": "define OPENSSL_VERSION_STR \"([^\"]+)\""
+   },
+   "notice": "OpenSSL",
+   "cpe": "openssl:openssl",
+   "commit": "938b2b47eb2a7c2d12fd0f23aa14b560249883ca",
+   "source_sha256": "809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03"
   },
   {
    "id": "libexif",

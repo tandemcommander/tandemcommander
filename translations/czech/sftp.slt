@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\sftp\sftp.atp"
 TEXTVERSION,"1.0 (x64)"
-VERSION,"1,0,0,200"
+VERSION,"1,0,0,202"
 
 [TRANSLATION]
 LANGID,1029
@@ -196,8 +196,8 @@ COMMENT,"Česká verze"
 54,1,"Zadejte heslo ke klíči %s:"
 55,1,"Privátní klíče PuTTY (.ppk) nejsou podporovány. Převeďte klíč do formátu OpenSSH (v PuTTYgenu: Conversions > Export OpenSSH key)."
 56,1,"Strom adresářů je příliš hluboce vnořený, než aby bylo možné jej bezpečně zpracovat; operace byla zastavena."
-57,1,"Privátní klíče ve formátu PKCS#8 („BEGIN PRIVATE KEY“) tato verze nepodporuje. Převeďte klíč do formátu OpenSSH nebo klasického PEM, například: ssh-keygen -p -m PEM -f <soubor s klíčem>"
-58,1,"Privátní klíč používá algoritmus %s, který tato verze nepodporuje (lze použít pouze klíče RSA a ECDSA). Použijte klíč RSA nebo ECDSA."
+57,1,"Server přijímá klíče RSA jen s podpisy SHA-1, které už nejsou bezpečné a program je nikdy nepoužívá. Použijte klíč Ed25519 nebo ECDSA, nebo nechte server aktualizovat."
+58,1,"Privátní klíč je typu %s, který není podporován. Použijte klíč Ed25519, ECDSA nebo RSA, který je uložen přímo v souboru, ne v bezpečnostním klíči."
 59,1,"Zadaným heslem se klíč %s nepodařilo odemknout.\nZadejte heslo ke klíči znovu:"
 60,1,"Neznámý server – ověřte hostitelský klíč"
 61,1,"Nelze ověřit autentičnost hostitele %s.\nOtisk klíče %s serveru je:\n\n%s\n\nChcete tomuto serveru důvěřovat a pokračovat v připojování?"
@@ -212,6 +212,7 @@ COMMENT,"Česká verze"
 68,1,"Server %s požaduje další informace k přihlášení jako %s. Níže uvedený text byl odeslán serverem."
 69,1,"Přihlášení selhalo: server přihlášení nepřijal."
 70,1,"Systém Windows nemůže heslo chránit. Bude nyní použito, ale nebude uloženo."
+71,1,"Přihlášení selhalo: server odmítl privátní klíč.\nStarý server může přijímat klíče RSA jen s podpisy SHA-1, které už nejsou bezpečné a program je nikdy nepoužívá. V tom případě použijte klíč ECDSA nebo Ed25519, nebo nechte server aktualizovat."
 
 [STRINGTABLE 5]
 80,1,"Nelze zobrazit obsah adresáře „%s“: %s"

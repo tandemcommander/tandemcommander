@@ -84,3 +84,37 @@ chacha20-poly1305 and AES-CTR. Nothing that was offered is removed or moved.
 | codex 28, agy 12 | keep MD5 and 3DES for classic PEM | **done** |
 | agy 12 | the forced header against the environment is brittle | **accepted with a check**: the import script finds the files anew at each update, and the finished library is searched for the two functions |
 | agy 12 | a fetch of the MAC for every packet | **fixed**: fetched once |
+
+## 7. What the two consultants found in the finished code (codex: 20 points, agy: 14), and what became of it
+
+Measured against what a server or a key file can really do. Two readings of the sources, nothing was run by them.
+
+| # | Finding | Result |
+|---|---|---|
+| codex 1 | RSA host key with the exponent 1: anybody can make a signature for it | **fixed** (`_libssh2_rsa_new`: odd, 3 at least). No gain for an attacker: the key is shown and compared as a whole, a server that forges for its own new key has what it has with a good one |
+| codex 2 | EC point at infinity, compressed points | **fixed** (`is_uncompressed_point`, host keys and ECDH); rows `kex-ecdh-compressed`, `kex-ecdh-infinity`. The same consequence as codex 1 |
+| codex 3 | key file encrypted with chacha20-poly1305: read behind the end | **fixed** in `pem.c`: no such cipher for key files; row `key-openssh-chacha20`. AES-GCM files work, row `key-openssh-aes256-gcm` |
+| codex 4, agy 2b, 8 | rounds of the passphrase without a limit, too much memory for scrypt told as a wrong passphrase | **fixed** (`pkcs8_cost_ok`, before anybody is asked for a passphrase); rows `*-endless`, `scrypt-memory*`. The limit of 2^20 rounds for OpenSSH files is upstream's and stays |
+| codex 5 | a list of algorithms not taken (no memory): the library's own list would be offered | **fixed** (`sshalgs.h` answers, the connection ends) |
+| codex 6 | a composite group of DH group exchange | **rejected**: the server knows the secret anyway, and the exchange is signed by its key; nobody else can choose the group |
+| codex 7 | RSA key of 4096 bits with a passphrase not recognized as encrypted, so nobody asks | **fixed** (`keyload.cpp`); a rule in `harness.cpp`. The fault is older than this feature |
+| codex 8 | no second try after a refused *signature* | **rejected**: a server that does not know the algorithm refuses the question before (RFC 8332, 3.3); a try after the signature counts as another failed login |
+| codex 9 | "both refused" counted the tries, not the refusals | **fixed**; checked by `sha1=` in the rows `sign-*` |
+| codex 10 | a digest context lost when an update fails | **rejected**: an update of a digest that started does not fail; upstream has the same |
+| codex 11 | decrypted bytes left on the stack | **fixed** in `openssl.c`; `bcrypt_pbkdf.c` and the lines of `pem.c` are upstream's, severity 2 |
+| codex 12, agy 3 | an OpenSSH RSA key with damaged parts is loaded | **rejected**: p, q and the coefficient are not used, and with a wrong d the server refuses the signature; severity 1 |
+| codex 13, agy 2b | encryption OpenSSL does not have told as a wrong passphrase | **fixed** (`unknown_encryption`); rows `pkcs12-rc2`, `pbes1-md5-des` |
+| codex 14 | failed start of the library not reported, half a start not cleaned | the second part **fixed** (`InitSSH`); without HMAC every exchange fails, which is closed |
+| codex 15 | random numbers by the old CryptoAPI, which loads a provider by name | **fixed**: `_WIN32_WINNT=0x0A00`, so `BCryptGenRandom`; row in `library572.py` |
+| codex 16 | the names inside the signature of the host key are not checked | **rejected**: the digest is the agreed one, the key is compared as a whole; a server gains nothing. Upstream's |
+| codex 17, agy 5 | the text about the length check of AES-GCM said too much | **fixed** (the text). Twelve bytes are decrypted before; the session ends |
+| codex 18 | `_libssh2_rsa_sha2_sign` takes a SHA-1 digest | **fixed** |
+| codex 19, 20, agy 11, 14 | environment, files, modules, console, threads, order of host keys | no fault found |
+| agy 1 | decoded key bytes left on the stack on early ways out | **fixed** (`keyload.cpp`) |
+| agy 2a, 2c | classic PEM of a curve we do not have, damaged OpenSSH file: "wrong passphrase" | **rejected**: in these formats the two cannot be told apart for certain, and to call a good key unusable is worse; severity 2 |
+| agy 4 | after the fifth round the program asks and does not use the answer | **fixed** (`ConnectRounds`) |
+| agy 6 | a server whose list has no RSA signature at all is said to know only SHA-1 | **fixed**: the text with "may"; row `sign-announced-ed25519-only`. Preferences of signatures are not set by the plug-in; the key read three times costs under a second |
+| agy 7, 10 | limits of functions that no caller can exceed | **rejected**: not reachable |
+| agy 9 | PKCS#8 files with attributes in front (`openssl pkcs12`) not recognized | **fixed**; a rule in `harness.cpp` |
+| agy 12 | a passphrase over 1,024 bytes for a classic PEM | **rejected**: OpenSSL's own limit, the file could not be made with it |
+| agy 13 | the text about SHA-1 shown twice when the question for a password is cancelled | **fixed** |

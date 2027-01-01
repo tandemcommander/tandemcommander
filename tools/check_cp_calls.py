@@ -356,6 +356,7 @@ def pragma_only_findings(rel, text):
             depth = max(0, depth - 1)
             if depth == 0:
                 pending = []
+        code = re.sub(r"\[\s*\d+\s*\]", "[]", code) # a subscript is no warning number (a table of OpenSSL, 572)
         if TOKEN_4995_RE.search(code) or ("_Pragma" in code and any(TOKEN_4995_RE.search(s) for s in lexed[i][1])):
             if depth == 0:
                 findings.append((rel, i + 1, "C4995 may not be touched in a header the core includes"))
@@ -1121,6 +1122,9 @@ def plugin_self_test():
         finally:
             globals()["VENDORED_DIRS"] = saved
         check("resource header after the guard scanned", "src/plugins/aa/aa.rh2" in files, repr(files))
+        check("vendored table: a subscript 4995 is no switch, one in a pragma is",
+              not pragma_only_findings("v.h", "int* p = &so[4995];\n") and
+              len(pragma_only_findings("v.h", "#pragma warning(disable : 4995)\n")) == 1)
         check("vendored header after the guard: C4995 rule", "src/plugins/aa/vend/v.h" in vend and "src/plugins/aa/vend/v.h" not in files
               and bool(pragma_only_findings("v.h", read_text(os.path.join(tmp, "src/plugins/aa/vend/v.h")))), repr(vend))
         # item forms the check cannot read fail closed

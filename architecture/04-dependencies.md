@@ -19,7 +19,8 @@ in the repository or provided as pre-built binaries in
 | NanoSVG | src/common/dep/nanosvg/ | zlib License | Yes | salamand (SVG icons) |
 | fmt | src/common/dep/fmt/ | MIT | Yes | salamand (formatting) |
 | WIL | src/common/dep/wil/ | MIT | Yes | salamand, plugins |
-| libssh2 1.11.1 | src/common/dep/libssh2/ | BSD-3-Clause | Yes | sftp plugin (WinCNG backend) |
+| libssh2 1.11.1 | src/common/dep/libssh2/ | BSD-3-Clause | Yes | sftp plugin (OpenSSL backend) |
+| OpenSSL 3.5.10 | src/common/dep/openssl/ | Apache 2.0 | Yes | sftp plugin (through libssh2) |
 | libexif | src/plugins/pictview/ | LGPL 2.1 | Yes | pictview plugin |
 | CHMLIB | src/plugins/unchm/ | LGPL 2.1 | Yes | unchm plugin |
 
@@ -43,11 +44,20 @@ the folder of Google Backup and Sync with it (`src/shiconov.cpp`). Built as a se
 `SQLITE_API=extern __declspec(dllexport)`.
 
 **libssh2** — SSH2 / SFTP client. The 1.11.1 release with local patches
-(listed in its `readme.txt`), compiled into the SFTP plugin.
+(listed in its `readme.txt`), compiled into the SFTP plugin with its OpenSSL
+backend, which is rewritten here (feature 572).
 
-The versions of zlib, SQLite and libssh2 above, that of the 7-Zip engine
+**OpenSSL** — libcrypto only, a static library (`openssl.vcxproj`) linked into
+`sftp.spl`; no DLL is shipped. The repository holds the sources with the files
+OpenSSL's Configure generates, so the build needs neither Perl nor NASM. The
+tree is written by `tools/openssl/import_openssl.py` and never edited by hand.
+It reads no configuration file, environment variable or module. Switches, duties
+of who links it and the way to a new version: its `readme.txt`. It is not a
+FIPS-validated module.
+
+The versions of zlib, SQLite, libssh2 and OpenSSL above, that of the 7-Zip engine
 (`src/plugins/7zip/7za`), in `doc/third_party.txt` and in the sources are
-compared by `tools/check_vendored_versions.py` on every build (features 532, 553).
+compared by `tools/check_vendored_versions.py` on every build (features 532, 553, 572).
 
 **The list of all third-party parts** (feature 560) is `tools/sbom/components.json`:
 version, licence, origin, subset, local changes, binaries. Every build compares it
@@ -78,7 +88,7 @@ in the repository.
 |------------|-------------|-------|--------|-------------------|
 | pvw32cnv.dll | pictview | Proprietary image engine, not open-sourced | PictView cannot convert all image formats | Replace with [WIC](https://learn.microsoft.com/en-us/windows/win32/wic/-wic-about-windows-imaging-codec) (Windows Imaging Component) |
 | unrar.dll | unrar (off in `plugins.cfg`) | Not shipped. The UnRAR licence **permits** redistribution (clause 3, <https://spdx.org/licenses/UnRAR.html>); the real issue is that the "unRAR restriction" is not GPL-compatible (feature 084 research R4) | RAR archives are read by the 7zip plug-in (feature 087), whose source-built engine — 7-Zip 26.06 — contains 7-Zip's RAR decoder (same unRAR restriction, documented in `doc/third_party.txt`) | Keep the plug-in off |
-| OpenSSL | ftp | Libraries not included | FTP plugin lacks FTPS (SSL/TLS) support | Build from [openssl.org](https://www.openssl.org/) source or use vcpkg |
+| OpenSSL 1.0 DLLs | ftp | Libraries not included; the plug-in is written for the old interface and cannot use the OpenSSL above | FTP plugin lacks FTPS (SSL/TLS) support | Build from [openssl.org](https://www.openssl.org/) source or use vcpkg |
 
 ### Build Impact of Missing Dependencies
 

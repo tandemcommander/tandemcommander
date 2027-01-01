@@ -19,7 +19,7 @@ free, no leak, no block of a size the server made up) and the steps ended as the
     'sound'       only the heap matters
 
 and what a row asks for besides (feature 564): `agreed` - this text in the client's line about the
-algorithms it agreed on; `says` - the message of the failed step is exactly this one.
+algorithms it agreed on; `sha1` - whether the plug-in would say that SHA-1 may be the trouble; `says` - the message of the failed step is exactly this one.
 
 --macs: the server offers these MACs in every row that does not name its own ones, so one name runs
 the whole suite with it; the rows that do (ETM_ROWS, NEW_ROWS) are left out then.
@@ -225,7 +225,7 @@ class Server:
     host_key_blob = None        # replaces the host key of the key exchange reply
     make_signature = None       # f(self, r, s) -> the inner signature string
     dh_f, dh_k = None, None     # the server's DH value and the secret it leads to
-    point = None                # the server's Curve25519 value instead of a right one
+    point = None                # the server's Curve25519 value instead of a right one; ECDH: what is made of the right point
     accepts = None              # the signature algorithms a login key is accepted with; None = all
     sign_algorithms = None      # the list the client has to have asked about, in this order
     gex = (P14, 2)
@@ -350,6 +350,8 @@ class Server:
                                                 serialization.PublicFormat.UncompressedPoint)
             k = int.from_bytes(key.exchange(ec.ECDH(), ec.EllipticCurvePublicKey.from_encoded_point(
                 ec.SECP256R1(), q_c)), 'big')
+            if self.point:
+                q_s = self.point(q_s)
             middle, value, number = st(q_c) + st(q_s), st(q_s), 31
         elif self.kex.startswith('curve25519'):
             q_c = Reader(self.recv(), 1).s()
@@ -1453,18 +1455,23 @@ NEW_ROWS = [
     ('kex-curve25519-order-1', 'handshake', dict(kex=X25519, point=b'\1' + bytes(31)), 'fail handshake'),
     ('kex-curve25519-order-8', 'handshake', dict(kex=X25519, point=bytes.fromhex(
         'e0eb7a7c3b41b8ae1656e3faf19fc46ada098deb9c32b1fd866205165f49b800')), 'fail handshake'),
+    # a point has one form only: not the one without y, not the single zero of infinity
+    ('kex-ecdh-compressed', 'handshake', dict(kex='ecdh-sha2-nistp256', point=lambda self, q: bytes([2 + (q[-1] & 1)]) + q[1:33]),
+     'fail handshake'),
+    ('kex-ecdh-infinity', 'handshake', dict(kex='ecdh-sha2-nistp256', point=lambda self, q: b'\0'), 'fail handshake'),
     ('kex-curve25519-rekey', 'upload', dict(transfer((1, 9), GCM256), kex=X25519), OK),
     # an RSA key: only SHA-2, whatever the server says; `trouble` says so in every other row too
     ('sign-announced-both', 'key', dict(sig_algs('ssh-rsa,rsa-sha2-256,rsa-sha2-512'), sign_algorithms=TWO[:1]), OK),
     ('sign-announced-256', 'key', dict(sig_algs('ssh-rsa,rsa-sha2-256'), sign_algorithms=TWO[1:]), OK),
-    ('sign-announced-sha1-only', 'key', dict(sig_algs('ssh-rsa,ssh-dss'), sign_algorithms=[], says=NO_SIGNATURE),
+    ('sign-announced-sha1-only', 'key', dict(sig_algs('ssh-rsa,ssh-dss'), sign_algorithms=[], says=NO_SIGNATURE, sha1='no'),
      'fail login -51'),
     ('sign-announced-nothing-in-list', 'key', dict(sig_algs(''), sign_algorithms=[]), 'fail login'),
-    ('sign-announced-ed25519-only', 'key', dict(sig_algs('ssh-ed25519'), sign_algorithms=[], says=NO_SIGNATURE), 'fail login -51'),
+    ('sign-announced-ed25519-only', 'key', dict(sig_algs('ssh-ed25519'), sign_algorithms=[], says=NO_SIGNATURE, sha1='maybe'),
+     'fail login -51'),
     ('sign-not-announced', 'key', dict(sign_algorithms=TWO[:1]), OK),
     ('sign-not-announced-256', 'key', dict(accepts=TWO[1:], sign_algorithms=TWO), OK),
-    ('sign-not-announced-sha1-only', 'key', dict(accepts=['ssh-rsa'], sign_algorithms=TWO), 'fail login -18'),
-    ('sign-announced-refused', 'key', dict(sig_algs('rsa-sha2-256,rsa-sha2-512'), accepts=[], sign_algorithms=TWO[:1]),
+    ('sign-not-announced-sha1-only', 'key', dict(accepts=['ssh-rsa'], sign_algorithms=TWO, sha1='maybe'), 'fail login -18'),
+    ('sign-announced-refused', 'key', dict(sig_algs('rsa-sha2-256,rsa-sha2-512'), accepts=[], sign_algorithms=TWO[:1], sha1='no'),
      'fail login -18'),
     # the server accepts the key and wants a second step: that is not a refused algorithm
     ('sign-first-step', 'key', dict(sign_algorithms=TWO[:1], on_login=msg(
@@ -1522,7 +1529,7 @@ MAX_CPU = 1000  # ms for one step: a wait must not be a busy loop
 def run_row(exe, key_files, row):
     name, operation, options, expected = row
     options = dict(options)
-    agreed, says = options.pop('agreed', ''), options.pop('says', None)
+    agreed, says, sha1 = options.pop('agreed', ''), options.pop('says', None), options.pop('sha1', None)
     listener = socket.create_server(('127.0.0.1', 0))
     listener.settimeout(20)
     if options.get('slow_reader'):
@@ -1572,6 +1579,8 @@ def run_row(exe, key_files, row):
         problems.append('agreed on something else: %s' % ''.join(re.findall('^AGREED (.*)', out, re.M)))
     if says and (not failed or not failed[4].startswith(says + ' (last ')):
         problems.append('another message')
+    if sha1 and 'SHA1 %s\n' % sha1 not in out:
+        problems.append('not SHA1 %s' % sha1)
     if 'refuse=' in operation and 'REFUSED' not in out:
         problems.append('no memory was refused')
     if 'nomac' in operation and 'NOMAC 1' not in out:

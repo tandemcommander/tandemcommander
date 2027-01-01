@@ -64,7 +64,7 @@ class Tests(unittest.TestCase):
         self.assertIn('not a released version', found[0])
 
     def test_removed_version_is_reported(self):
-        self.put(cvv.THIRD, self.files[cvv.THIRD].replace(', version 3.', ' 3.'))
+        self.put(cvv.THIRD, self.files[cvv.THIRD].replace('SQLite, version 3.', 'SQLite 3.'))
         self.assertEqual(len(cvv.check(self.tmp.name)), 1)
 
 

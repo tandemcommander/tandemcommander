@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\sftp\sftp.atp"
 TEXTVERSION,"1.0 (x64)"
-VERSION,"1,0,0,200"
+VERSION,"1,0,0,202"
 
 [TRANSLATION]
 LANGID,1031
@@ -196,8 +196,8 @@ COMMENT,"Deutsche Version"
 54,1,"Geben Sie die Passphrase für den Schlüssel „%s“ ein:"
 55,1,"Private PuTTY-Schlüssel (.ppk) werden nicht unterstützt. Konvertieren Sie den Schlüssel zunächst ins OpenSSH-Format (in PuTTYgen: „Conversions“ > „Export OpenSSH key“)."
 56,1,"Die Verzeichnisstruktur ist zu tief verschachtelt, um sicher verarbeitet zu werden; der Vorgang wurde abgebrochen."
-57,1,"PKCS#8-Privatschlüssel („BEGIN PRIVATE KEY“) werden von dieser Version nicht unterstützt. Konvertieren Sie den Schlüssel zunächst in das OpenSSH- oder klassische PEM-Format, z. B.: ssh-keygen -p -m PEM -f <Schlüsseldatei>"
-58,1,"Der private Schlüssel verwendet den Algorithmus „%s“, den diese Version nicht unterstützt (es können nur RSA- und ECDSA-Schlüssel verwendet werden). Verwenden Sie stattdessen einen RSA- oder ECDSA-Schlüssel."
+57,1,"Der Server akzeptiert RSA-Schlüssel nur mit SHA-1-Signaturen, die nicht mehr sicher sind und hier nie verwendet werden. Verwenden Sie einen Ed25519- oder ECDSA-Schlüssel, oder lassen Sie den Server aktualisieren."
+58,1,"Der private Schlüssel ist vom Typ %s, der nicht unterstützt wird. Verwenden Sie einen Ed25519-, ECDSA- oder RSA-Schlüssel, der in der Datei selbst gespeichert ist, nicht auf einem Sicherheitsschlüssel."
 59,1,"Die Passphrase hat den Schlüssel %s nicht entsperrt.\nGeben Sie die Passphrase erneut ein:"
 60,1,"Unbekannter Server – Hostschlüssel überprüfen"
 61,1,"Die Authentizität des Hosts %s kann nicht festgestellt werden.\nDer Fingerabdruck des %s-Schlüssels des Servers lautet:\n\n%s\n\nMöchten Sie diesem Server vertrauen und die Verbindung fortsetzen?"
@@ -212,6 +212,7 @@ COMMENT,"Deutsche Version"
 68,1,"Der Server %s benötigt weitere Angaben für die Anmeldung als %s. Der folgende Text wurde vom Server gesendet."
 69,1,"Die Authentifizierung ist fehlgeschlagen: Der Server hat die Anmeldung nicht akzeptiert."
 70,1,"Windows kann das Passwort nicht schützen. Es wird jetzt verwendet, aber nicht gespeichert."
+71,1,"Die Authentifizierung ist fehlgeschlagen: Der Server hat den privaten Schlüssel abgelehnt.\nEin alter Server akzeptiert RSA-Schlüssel möglicherweise nur mit SHA-1-Signaturen, die nicht mehr sicher sind und hier nie verwendet werden. Verwenden Sie in diesem Fall einen ECDSA- oder Ed25519-Schlüssel, oder lassen Sie den Server aktualisieren."
 
 [STRINGTABLE 5]
 80,1,"Verzeichnis „%s“ kann nicht aufgelistet werden: %s"

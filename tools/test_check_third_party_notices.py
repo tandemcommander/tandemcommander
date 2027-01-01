@@ -19,6 +19,9 @@ import sys
 import tempfile
 import unittest
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import build_vendored_notices
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 CHECK = os.path.join(HERE, "check_third_party_notices.py")
@@ -38,6 +41,9 @@ FILES = [
     "src/plugins/sftp/vcxproj/sftp.vcxproj",
 ]
 TREES = ["doc/license", "src/common/dep/libssh2"]
+# of OpenSSL one file is enough, listed alone: the whole library is read by test_tree_passes
+OPENSSL = "src/common/dep/openssl/"
+OPENSSL_FILE = "crypto/x509/v3_pci.c"
 
 
 def run(root=None, *args):
@@ -55,6 +61,13 @@ class CheckTest(unittest.TestCase):
             shutil.copyfile(os.path.join(ROOT, *rel.split("/")), dst)
         for rel in TREES:
             shutil.copytree(os.path.join(ROOT, *rel.split("/")), os.path.join(self.root, *rel.split("/")))
+        os.makedirs(self.path(OPENSSL + "vcxproj"))
+        os.makedirs(os.path.dirname(self.path(OPENSSL + OPENSSL_FILE)))
+        shutil.copyfile(os.path.join(ROOT, *(OPENSSL + OPENSSL_FILE).split("/")), self.path(OPENSSL + OPENSSL_FILE))
+        with open(self.path(OPENSSL + "vcxproj/openssl_files.props"), "w") as f:
+            f.write('<ClCompile Include="$(MSBuildThisFileDirectory)..\\%s">\n' % OPENSSL_FILE.replace("/", "\\"))
+        with open(self.path("doc/license/openssl_file_notices.txt"), "w", encoding="utf-8", newline="\n") as f:
+            f.write(build_vendored_notices.render_openssl(self.root))
         # the language modules the plugin carries: only their names matter to the check
         langs = os.path.join(ROOT, "src", "plugins", "codeview", "web", "shiki", "langs")
         self.langs = os.path.join(self.root, "src", "plugins", "codeview", "web", "shiki", "langs")
@@ -198,9 +211,13 @@ class CheckTest(unittest.TestCase):
     def test_libssh2_inactive_backend_not_listed(self):
         with open(self.path("doc/license/libssh2_file_notices.txt"), encoding="utf-8") as f:
             text = f.read()
-        self.assertIn("src/wincng.c", text)
+        self.assertIn("src/openssl.c", text)
         self.assertIn("src/blowfish.c", text)
-        self.assertNotIn("src/openssl.c", text)
+        self.assertNotIn("src/wincng.c", text)
+
+    def test_openssl_notices_stale(self):
+        self.edit(OPENSSL + OPENSSL_FILE, "Kungliga Tekniska", "Kungliga  Tekniska")
+        self.assertFails("openssl_file_notices.txt differs")
 
     def test_manifest_reference(self):
         self.edit("doc/third_party.txt", "are in\ndoc\\license\\codeview_third_party.txt.",

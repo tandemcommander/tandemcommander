@@ -1338,13 +1338,14 @@ size_t plain_method(char *method, size_t method_len)
 }
 
 /* Tandem Commander local patch (feature 572): TRUE when the last login with a
-   key was one with an RSA key, the server did not say which signatures it
-   knows (RFC 8308) and refused the key with both SHA-2 ones: either the key is
-   not allowed, or the server knows SHA-1 only. */
+   key was one with an RSA key and it is not certain that SHA-1 was the
+   trouble: the server did not say which signatures it knows (RFC 8308) and
+   refused the key with both SHA-2 ones, or its list has no RSA signature at
+   all. */
 LIBSSH2_API int
 libssh2_userauth_publickey_sha2_refused(LIBSSH2_SESSION *session)
 {
-    return session && session->userauth_pblc_rsa_attempts > 1;
+    return session && session->userauth_pblc_sha1_maybe;
 }
 
 /**
@@ -1499,7 +1500,9 @@ _libssh2_key_sign_algorithm(LIBSSH2_SESSION *session,
     }
     else {
         /* no match was found (feature 572: a code of its own, upstream has
-           LIBSSH2_ERROR_METHOD_NONE, which a key of an unknown type gets) */
+           LIBSSH2_ERROR_METHOD_NONE, which a key of an unknown type gets);
+           without "ssh-rsa" in the list it may take no RSA key at all */
+        session->userauth_pblc_sha1_maybe = !strstr(server_algs, "ssh-rsa");
         rc = _libssh2_error(session, LIBSSH2_ERROR_ALGO_UNSUPPORTED,
                             "No signing signature matched");
     }
@@ -1906,6 +1909,9 @@ userauth_publickey_frommemory(LIBSSH2_SESSION *session,
 
 retry_auth:
     if(session->userauth_pblc_state == libssh2_NB_state_idle) {
+        session->userauth_pblc_rsa_attempts = 0;
+        session->userauth_pblc_sha1_maybe = 0;
+
         if(publickeydata_len && publickeydata) {
             rc = memory_read_publickey(session, &session->userauth_pblc_method,
                                        &session->userauth_pblc_method_len,
@@ -1943,12 +1949,15 @@ retry_auth:
        see _libssh2_key_sign_algorithm(). This code is the answer to the
        question about the key only; a refused signature, which can also be an
        accepted first step of the login, has another one. */
-    if(rc == LIBSSH2_ERROR_AUTHENTICATION_FAILED && !retry &&
-       session->userauth_pblc_rsa_attempts == 1) {
-        retry = 1;
-        pubkeydata = NULL;
-        pubkeydata_len = 0;
-        goto retry_auth;
+    if(rc == LIBSSH2_ERROR_AUTHENTICATION_FAILED) {
+        if(session->userauth_pblc_rsa_attempts == 1) {
+            retry = 1;
+            pubkeydata = NULL;
+            pubkeydata_len = 0;
+            goto retry_auth;
+        }
+        session->userauth_pblc_sha1_maybe =
+            session->userauth_pblc_rsa_attempts == 2;
     }
 
     return rc;

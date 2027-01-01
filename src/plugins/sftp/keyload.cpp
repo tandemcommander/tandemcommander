@@ -31,7 +31,7 @@ static DWORD ReadKeyHead(const char* keyFilePath, char* buf, DWORD bufSize)
 
 CSFTPKeyFormat DetectKeyFormat(const char* keyFilePath)
 {
-    char head[256];
+    char head[4096]; // OpenSSL writes the attributes of a key from a PKCS#12 file in front of it
     if (ReadKeyHead(keyFilePath, head, sizeof(head)) == 0)
         return kfUnknown;
 
@@ -120,12 +120,10 @@ static BOOL GetSSHString(const unsigned char* data, DWORD dataLen, DWORD* off,
 
 // Parses the OpenSSH container header: magic, ciphername, kdfname, kdfoptions,
 // key count, first public key (whose first field is the algorithm name).
-static BOOL ParseOpenSSHHeader(const char* keyFilePath, char* cipherOut, int cipherSize,
-                               char* typeOut, int typeSize)
+static BOOL ParseOpenSSHRaw(const unsigned char* raw, DWORD n, char* cipherOut, int cipherSize,
+                            char* typeOut, int typeSize)
 {
     static const char magic[] = "openssh-key-v1";
-    unsigned char raw[1024];
-    DWORD n = DecodeOpenSSHHead(keyFilePath, raw, sizeof(raw));
     if (n < sizeof(magic) || memcmp(raw, magic, sizeof(magic)) != 0)
         return FALSE;
 
@@ -153,8 +151,17 @@ static BOOL ParseOpenSSHHeader(const char* keyFilePath, char* cipherOut, int cip
         if (!GetSSHString(raw, n, &off, typeOut, typeSize))
             return FALSE;
     }
-    SecureZeroMemory(raw, sizeof(raw));
     return TRUE;
+}
+
+static BOOL ParseOpenSSHHeader(const char* keyFilePath, char* cipherOut, int cipherSize,
+                               char* typeOut, int typeSize)
+{
+    unsigned char raw[1536]; // all that DecodeOpenSSHHead can decode: with less room the head of a big key was not read
+    DWORD n = DecodeOpenSSHHead(keyFilePath, raw, sizeof(raw));
+    BOOL ok = ParseOpenSSHRaw(raw, n, cipherOut, cipherSize, typeOut, typeSize);
+    SecureZeroMemory(raw, sizeof(raw)); // on every way out: a small key is here whole
+    return ok;
 }
 
 BOOL ReadOpenSSHKeyType(const char* keyFilePath, char* typeOut, int typeOutSize)
@@ -167,7 +174,7 @@ BOOL ReadOpenSSHKeyType(const char* keyFilePath, char* typeOut, int typeOutSize)
 
 BOOL KeyFileLooksEncrypted(const char* keyFilePath)
 {
-    char head[1024];
+    char head[4096];
     if (ReadKeyHead(keyFilePath, head, sizeof(head)) == 0)
         return FALSE;
     // classic PEM encryption markers and encrypted PKCS#8
@@ -226,7 +233,7 @@ BOOL KeyFileSupported(const char* keyFilePath, int* reasonStrId,
     char type[64] = "";
     if (fmt == kfPEM)
     {
-        char head[256];
+        char head[4096];
         if (ReadKeyHead(keyFilePath, head, sizeof(head)) > 0 && strstr(head, "BEGIN DSA PRIVATE KEY") != NULL)
             lstrcpynA(type, "ssh-dss", sizeof(type));
         SecureZeroMemory(head, sizeof(head));

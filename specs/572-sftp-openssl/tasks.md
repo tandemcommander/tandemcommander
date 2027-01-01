@@ -36,7 +36,7 @@ Independent test: rows `key-*`, `wrong-pass-*`, `no-pass-*` of the matrix.
 Independent test: a server with RSA, ECDSA and Ed25519 keys and an entry stored by 0.8.0.
 
 - [X] T014 [US3] `ssh-ed25519` last in `src/plugins/sftp/sshalgs.h`; order proved in `openssh564.py`
-- [ ] T015 [US3] The same in the program: `specs/572-sftp-openssl/probe/sftp572_probe.ps1`
+- [X] T015 [US3] The same in the program, with the unload and the second load of the plug-in and the empty leak report of the Debug build (FR-011): `specs/572-sftp-openssl/probe/sftp572_probe.ps1`
 
 ## Phase 6: User Story 4 - no SHA-1 signature (P2)
 
@@ -50,15 +50,15 @@ Independent test: rows `sign-*` of the hostile suite.
 Independent test: a build from a fresh clone without Perl and NASM on the path.
 
 - [ ] T018 [US5] Build a fresh clone of the branch with a path without Perl and NASM; `import_openssl.py --check`
-- [ ] T019 [US5] `src/common/dep/openssl/readme.txt`: version, switches and why, how to update, what to run after it
+- [X] T019 [US5] `src/common/dep/openssl/readme.txt`: version, switches and why, how to update, what to run after it
 
 ## Phase 8: Polish
 
-- [ ] T020 [P] `specs/572-sftp-openssl/probe/library572.py`: what the library imports, `OPENSSL_CONF` ignored, no path of the build machine
-- [ ] T021 [P] `src/common/dep/libssh2/readme.txt`: the OpenSSL build, the patches of `wincng.c` not compiled any more, how a fix of upstream's `openssl.c` is carried over
-- [ ] T022 [P] Records: `tools/sbom/components.json`, `tools/build_vendored_notices.py`, `tools/check_vendored_versions.py`, `doc/third_party.txt`, `doc/license/`
-- [ ] T023 [P] Documents: `architecture/02`, `04`, `12`, `13`, `CLAUDE.md` (number of projects), `README.md`, `CHANGELOG.md`
-- [ ] T024 Translations of the changed texts: `translations/*/sftp.slt`, `sftp.origin`, `translations/ui-overrides.json`
+- [X] T020 [P] `specs/572-sftp-openssl/probe/library572.py`: what the library imports, `OPENSSL_CONF` ignored, no path of the build machine
+- [X] T021 [P] `src/common/dep/libssh2/readme.txt`: the OpenSSL build, the patches of `wincng.c` not compiled any more, how a fix of upstream's `openssl.c` is carried over
+- [X] T022 [P] Records: `tools/sbom/components.json`, `tools/build_vendored_notices.py`, `tools/check_vendored_versions.py`, `doc/third_party.txt`, `doc/license/`
+- [X] T023 [P] Documents: `architecture/02`, `04`, `12`, `13`, `CLAUDE.md` (number of projects), `README.md`, `CHANGELOG.md`
+- [X] T024 Translations of the changed texts: `translations/*/sftp.slt`, `sftp.origin`, `translations/ui-overrides.json`
 - [ ] T025 All checks of `quickstart.md` and of step 6 of the run (encoding guard, `build.cmd full`, `saltests`, hardening, translator from scratch)
 - [ ] T026 Second opinion on the diff, independent review with the comparison of `openssl.c` function by function, findings fixed
 

@@ -16,8 +16,9 @@ Layout (trimmed upstream tree - no docs/examples/tests/build files):
 
 How it is built (no standalone project):
   The sftp plugin (src\plugins\sftp\vcxproj\sftp.vcxproj) compiles the
-  sources directly with the preprocessor define LIBSSH2_WINCNG (Windows
-  CNG crypto backend - bcrypt.lib, crypt32.lib, ws2_32.lib). crypto.c
+  sources directly with the preprocessor define LIBSSH2_OPENSSL (since
+  feature 572; until then LIBSSH2_WINCNG) and links the static library
+  src\common\dep\openssl. crypto.c
   #includes the selected backend, therefore the backend files
   (wincng.c, openssl.c, mbedtls.c, libgcrypt.c, os400qc3.c) are vendored
   but MUST NOT be compiled as separate translation units.
@@ -36,6 +37,9 @@ IMPORTANT build note (Debug builds):
   use /RTCc.
 
 Local patches (re-apply when updating; marked "Tandem Commander local patch"):
+  The patches of src\wincng.c below are NOT COMPILED any more (feature 572).
+  They stay, as the file does, so that a build with LIBSSH2_WINCNG keeps
+  working; nothing tests it. The patches of the other files are in use.
   - feature 051, src\pem.c: readline_memory() fails at end of buffer and
     both scan loops of _libssh2_pem_parse_memory() carry bounds guards.
     Upstream 1.11.1's readline_memory can never fail, so feeding any key
@@ -355,7 +359,49 @@ Local patches (re-apply when updating; marked "Tandem Commander local patch"):
     specs\564-sftp-etm-macs\probe\openssh564.py. A new version of libssh2 has
     to pass them before it is shipped.
 
+  - feature 572, the build with OpenSSL 3.5. Not upstream.
+      * src\openssl.c is REWRITTEN for OpenSSL 3 only (about 1,700 lines for
+        5,200): the functions of openssl.h with their contracts, new insides.
+        The file of 1.11.1 has the faults of a dozen later commits of upstream
+        in several copies each, and upstream's present file belongs to a tree
+        with other names and parameters. Why, and what is stricter than
+        upstream: specs\572-sftp-openssl\research.md, decision 3 and section 6.
+        Left out on purpose: keys from files, security keys (sk-*), DSA, RSA
+        signatures with SHA-1, other libraries and older versions; these
+        functions answer with an error.
+      * src\mac.c: mac_method_none_init() says that the key was not kept, else
+        it is lost with every AES-GCM exchange.
+      * src\transport.c: with AES-GCM a length that is not whole blocks is
+        refused before memory is taken by it (RFC 5647, 7.2).
+      * src\pem.c: an OpenSSH key file encrypted with chacha20-poly1305 is
+        refused. Its decryption takes a whole packet and read behind the end
+        of the file.
+      * src\userauth.c, src\libssh2_priv.h, include\libssh2.h: an RSA key never
+        signs with SHA-1. A server that announces nothing is asked for
+        rsa-sha2-512, and if it refuses the key for rsa-sha2-256; upstream
+        tries ssh-rsa. No common algorithm is LIBSSH2_ERROR_ALGO_UNSUPPORTED.
+        libssh2_userauth_publickey_sha2_refused() (new) says that both were
+        refused, or that the server's list has no RSA signature at all: then
+        it is not certain that SHA-1 is the trouble, for the text of the
+        plugin.
+        LIBSSH2_NO_RSA_SHA1 must not be defined: it also takes the type
+        "ssh-rsa" away from the host keys.
+    Verified by the rows of NEW_ROWS in run_hostile_packets.cmd and by
+    specs\572-sftp-openssl\probe\matrix572.py.
+
+How a fix of upstream's openssl.c is carried over, as long as ours is kept:
+  the text of a commit will not apply. Find the function it changes (upstream
+  says ssh2_x where we say _libssh2_x), read ours of that name, decide
+  whether it has the fault, correct it by hand and add a row to the suite that
+  fails without the correction. A commit that only touches what is left out
+  (see above) needs nothing. Write the verdict here. Read up to master
+  2f9e833 of 2026-12-31: nothing open.
+
 How to update:
+  0. Decide about src\openssl.c first: take the new release's own file (then
+     the rows of NEW_ROWS and matrix572.py have to pass with it, and each point
+     of "stricter than upstream" and of section 6 is checked in it), or keep
+     ours and compare it with the new one function by function, openssl.h too.
   1. Download the release archive libssh2-<ver>.tar.gz from https://libssh2.org
      (not a git tag: its version text ends in _DEV and matches no release).
   2. Replace include\*.h and src\*.c/src\*.h with the new tree
@@ -365,7 +411,8 @@ How to update:
      (tools\check_vendored_versions.py, run by build.cmd, compares them),
      and check for new/removed .c files
      against the ClCompile list in sftp.vcxproj.
-  4. Run src\plugins\sftp\test\run_hostile_packets.cmd (without arguments and
+  4. python tools\build_vendored_notices.py. Run
+     src\plugins\sftp\test\run_hostile_packets.cmd (without arguments and
      with each ETM MAC as the third one, see its head), run_hostile_open.cmd
      and run_keyauth.cmd.
   5. Rebuild and run the sftp plugin verification (specs\008-sftp-plugin\quickstart.md).

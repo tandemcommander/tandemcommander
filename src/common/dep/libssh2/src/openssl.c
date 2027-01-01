@@ -183,6 +183,18 @@ native_bn(const unsigned char *data, size_t len)
     return buf;
 }
 
+/* a big-endian number is 1 */
+static int
+is_one(const unsigned char *data, size_t len)
+{
+    while(len > 1 && !*data) {
+        data++;
+        len--;
+    }
+
+    return len == 1 && *data == 1;
+}
+
 int
 _libssh2_openssl_random(void *buf, size_t len)
 {
@@ -233,6 +245,11 @@ _libssh2_rsa_new(libssh2_rsa_ctx ** rsa,
     *rsa = NULL;
 
     if(!ndata || !nlen || !edata || !elen || (ddata && !dlen))
+        return -1;
+
+    /* the exponent is odd and 3 at least: with 1 everything is a valid
+       signature */
+    if(!(edata[elen - 1] & 1) || is_one(edata, elen))
         return -1;
 
     nbuf = native_bn(ndata, nlen);
@@ -396,6 +413,20 @@ _libssh2_ecdsa_curve_type_from_name(const char *name,
     return 0;
 }
 
+/* an uncompressed point: a 4 and two numbers of the size of the curve. SSH
+   allows no other form in practice, and OpenSSL would also take a compressed
+   one and the point at infinity, a single zero. */
+static int
+is_uncompressed_point(libssh2_curve_type curve,
+                      const unsigned char *point, size_t point_len)
+{
+    size_t size = curve == LIBSSH2_EC_CURVE_NISTP256 ? 32 :
+        curve == LIBSSH2_EC_CURVE_NISTP384 ? 48 :
+        curve == LIBSSH2_EC_CURVE_NISTP521 ? 66 : 0;
+
+    return size && point && point_len == 1 + 2 * size && point[0] == 4;
+}
+
 /* an EC key from its point and, for a private key, the number */
 static int
 ec_key_new(libssh2_ecdsa_ctx **ec_ctx, libssh2_curve_type curve,
@@ -411,7 +442,8 @@ ec_key_new(libssh2_ecdsa_ctx **ec_ctx, libssh2_curve_type curve,
 
     *ec_ctx = NULL;
 
-    if(!name || !point || !point_len || (priv && !priv_len))
+    if(!name || !is_uncompressed_point(curve, point, point_len) ||
+       (priv && !priv_len))
         return -1;
 
     /* OpenSSL only reads from the parameters */
@@ -575,6 +607,7 @@ aesgcm_crypt(_libssh2_cipher_ctx ctx, int encrypt,
         if(EVP_Cipher(ctx, buf, block + aadlen, (unsigned int)cryptlen) < 0)
             return 1;
         memcpy(block + aadlen, buf, cryptlen);
+        OPENSSL_cleanse(buf, cryptlen);
     }
 
     if(IS_LAST(firstlast)) {
@@ -612,6 +645,7 @@ _libssh2_cipher_crypt(_libssh2_cipher_ctx * ctx,
         return 1;
 
     memcpy(block, buf, blocksize);
+    OPENSSL_cleanse(buf, blocksize);
 
     return 0;
 }
@@ -810,7 +844,7 @@ _libssh2_rsa_sha2_sign(LIBSSH2_SESSION * session,
     unsigned char *sig;
     int ret = 0;
 
-    if(!md)
+    if(!md || hash_len == SHA_DIGEST_LENGTH)
         return _libssh2_error(session, LIBSSH2_ERROR_PROTO,
                               "Unsupported hash digest length");
     if(!sig_len)
@@ -1083,7 +1117,11 @@ unknown_encryption(void)
 
     while((e = ERR_get_error()) != 0) {
         if(ERR_GET_LIB(e) == ERR_LIB_EVP &&
-           (ERR_GET_REASON(e) == EVP_R_UNKNOWN_PBE_ALGORITHM ||
+           (ERR_GET_REASON(e) == ERR_R_UNSUPPORTED ||
+            ERR_GET_REASON(e) == ERR_R_FETCH_FAILED ||
+            ERR_GET_REASON(e) == EVP_R_UNKNOWN_CIPHER ||
+            ERR_GET_REASON(e) == EVP_R_UNKNOWN_DIGEST ||
+            ERR_GET_REASON(e) == EVP_R_UNKNOWN_PBE_ALGORITHM ||
             ERR_GET_REASON(e) == EVP_R_UNSUPPORTED_CIPHER ||
             ERR_GET_REASON(e) == EVP_R_UNSUPPORTED_PRF ||
             ERR_GET_REASON(e) == EVP_R_UNSUPPORTED_KEY_DERIVATION_FUNCTION ||
@@ -1248,6 +1286,80 @@ openssh_key_from_memory(LIBSSH2_SESSION *session, EVP_PKEY **key,
     return rc ? LIBSSH2_ERROR_FILE : 0;
 }
 
+/* a file may name as many rounds as it likes, and the login cannot be
+   cancelled while they are counted. These are seconds, and far more than any
+   program writes. */
+#define PBE_ROUNDS_MAX 10000000
+#define SCRYPT_COST_MAX (1 << 26) /* N * r * p */
+/* OpenSSL takes 32 MB for it and answers a file that needs more like a wrong
+   passphrase; (N + 2 + p) * r blocks of 128 bytes */
+#define SCRYPT_BLOCKS_MAX (32 * 1024 * 1024 / 128)
+
+/* the cost of the passphrase of an encrypted PKCS#8 file is within the
+   limits; what is not known here is left to PKCS8_decrypt(), which refuses
+   it */
+static int
+pkcs8_cost_ok(const X509_SIG *p8)
+{
+    const X509_ALGOR *alg = NULL;
+    const ASN1_TYPE *param;
+    PBE2PARAM *pbe2 = NULL;
+    PBKDF2PARAM *kdf = NULL;
+    SCRYPT_PARAMS *scrypt = NULL;
+    PBEPARAM *pbe = NULL;
+    const ASN1_INTEGER *rounds = NULL;
+    uint64_t n, r, p, most;
+    int nid;
+    int ok = 1;
+
+    X509_SIG_get0(p8, &alg, NULL);
+    nid = OBJ_obj2nid(alg->algorithm);
+    param = alg->parameter;
+
+    if(nid == NID_pbes2) {
+        pbe2 = ASN1_TYPE_unpack_sequence(ASN1_ITEM_rptr(PBE2PARAM), param);
+        if(pbe2) {
+            nid = OBJ_obj2nid(pbe2->keyfunc->algorithm);
+            param = pbe2->keyfunc->parameter;
+            if(nid == NID_id_pbkdf2)
+                kdf = ASN1_TYPE_unpack_sequence(ASN1_ITEM_rptr(PBKDF2PARAM),
+                                                param);
+            else if(nid == NID_id_scrypt)
+                scrypt = ASN1_TYPE_unpack_sequence(
+                    ASN1_ITEM_rptr(SCRYPT_PARAMS), param);
+        }
+    }
+    else
+        pbe = ASN1_TYPE_unpack_sequence(ASN1_ITEM_rptr(PBEPARAM), param);
+
+    if(kdf)
+        rounds = kdf->iter;
+    else if(pbe)
+        rounds = pbe->iter;
+
+    if(rounds)
+        ok = ASN1_INTEGER_get_uint64(&n, rounds) == 1 && n &&
+            n <= PBE_ROUNDS_MAX;
+    if(scrypt) {
+        ok = ASN1_INTEGER_get_uint64(&n, scrypt->costParameter) == 1 &&
+            ASN1_INTEGER_get_uint64(&r, scrypt->blockSize) == 1 &&
+            ASN1_INTEGER_get_uint64(&p, scrypt->parallelizationParameter) == 1
+            && n && r && p && r <= SCRYPT_BLOCKS_MAX;
+        if(ok) {
+            most = SCRYPT_BLOCKS_MAX / r;
+            ok = n <= most && p <= most && n + 2 + p <= most &&
+                n * p <= SCRYPT_COST_MAX / r;
+        }
+    }
+
+    PBE2PARAM_free(pbe2);
+    PBKDF2PARAM_free(kdf);
+    SCRYPT_PARAMS_free(scrypt);
+    PBEPARAM_free(pbe);
+
+    return ok;
+}
+
 /* an encrypted PKCS#8 file, "BEGIN ENCRYPTED PRIVATE KEY". Decrypted here and
    not by PEM_read_bio_PrivateKey(), which answers a key of a kind we do not
    have like a wrong passphrase. */
@@ -1257,6 +1369,8 @@ encrypted_pkcs8_from_memory(EVP_PKEY **key, X509_SIG *p8,
 {
     PKCS8_PRIV_KEY_INFO *info;
 
+    if(!pkcs8_cost_ok(p8))
+        return LIBSSH2_ERROR_FILE;
     if(!passphrase || !*passphrase)
         return LIBSSH2_ERROR_KEYFILE_AUTH_FAILED;
 

@@ -597,6 +597,34 @@ static void TestKeyFormats()
         if (b64 != NULL)
             free(b64);
     }
+
+    // feature 572: "openssl pkcs12" writes the attributes of the key in front of it
+    {
+        char body[1200];
+        _snprintf_s(body, sizeof(body), _TRUNCATE, "Bag Attributes\n    friendlyName: %0600d\nKey Attributes: <No Attributes>\n%s", 0,
+                    "-----BEGIN ENCRYPTED PRIVATE KEY-----\nMIIB\n-----END ENCRYPTED PRIVATE KEY-----\n");
+        p = WriteFixture("tc_fx_bag.pem", body);
+        CHECK(DetectKeyFormat(p) == kfPKCS8);
+        CHECK(KeyFileLooksEncrypted(p));
+        DeleteFileA(p);
+    }
+
+    // feature 572: an encrypted key larger than the part of it that is read (RSA with 4096 bits) was not
+    // recognized as encrypted, so nobody asked for its passphrase
+    {
+        unsigned char raw[3000] = {};
+        static const unsigned char head[] = "openssh-key-v1\0\0\0\0\012aes256-ctr";
+        memcpy(raw, head, sizeof(head) - 1);
+        char b64[4400];
+        DWORD b64len = sizeof(b64);
+        CHECK(CryptBinaryToStringA(raw, sizeof(raw), CRYPT_STRING_BASE64, b64, &b64len)); // lines as in a real file
+        char body[4600];
+        _snprintf_s(body, sizeof(body), _TRUNCATE,
+                    "-----BEGIN OPENSSH PRIVATE KEY-----\n%s-----END OPENSSH PRIVATE KEY-----\n", b64);
+        p = WriteFixture("tc_fx_big_enc.key", body);
+        CHECK(KeyFileLooksEncrypted(p));
+        DeleteFileA(p);
+    }
 }
 
 int main()

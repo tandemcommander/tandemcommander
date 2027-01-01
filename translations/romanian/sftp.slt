@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\sftp\sftp.atp"
 TEXTVERSION,"1.0 (x64)"
-VERSION,"1,0,0,200"
+VERSION,"1,0,0,202"
 
 [TRANSLATION]
 LANGID,1048
@@ -196,8 +196,8 @@ COMMENT,"Versiunea romana"
 54,1,"Introduceți fraza de acces pentru cheia %s:"
 55,1,"Cheile private PuTTY (.ppk) nu sunt acceptate. Convertiți mai întâi cheia în format OpenSSH (în PuTTYgen: Conversions > Export OpenSSH key)."
 56,1,"Arborele de directoare este prea adânc imbricat pentru a fi procesat în siguranță; operațiunea a fost oprită."
-57,1,"Cheile private PKCS#8 („BEGIN PRIVATE KEY”) nu sunt acceptate de această versiune. Convertiți mai întâi cheia în format OpenSSH sau PEM clasic, de exemplu: ssh-keygen -p -m PEM -f <fișier-cheie>"
-58,1,"Cheia privată utilizează algoritmul %s, pe care această versiune nu îl suportă (se pot utiliza doar chei RSA și ECDSA). Utilizați în schimb o cheie RSA sau ECDSA."
+57,1,"Serverul acceptă chei RSA numai cu semnături SHA-1, care nu mai sunt sigure și nu sunt folosite niciodată aici. Utilizați o cheie Ed25519 sau ECDSA ori solicitați actualizarea serverului."
+58,1,"Cheia privată este de tipul %s, care nu este acceptat. Utilizați o cheie Ed25519, ECDSA sau RSA stocată chiar în fișier, nu pe o cheie de securitate."
 59,1,"Fraza de acces nu a deblocat cheia %s.\nIntroduceți din nou fraza de acces:"
 60,1,"Server necunoscut – Verificați cheia gazdă"
 61,1,"Autenticitatea gazdei %s nu poate fi stabilită.\nAmprenta cheii %s a serverului este:\n\n%s\n\nDoriți să aveți încredere în acest server și să continuați conectarea?"
@@ -212,6 +212,7 @@ COMMENT,"Versiunea romana"
 68,1,"Serverul %s solicită informații suplimentare pentru autentificarea ca %s. Textul de mai jos a fost trimis de server."
 69,1,"Autentificarea a eșuat: serverul nu a acceptat autentificarea."
 70,1,"Windows nu poate proteja parola. Aceasta va fi folosită acum, dar nu va fi salvată."
+71,1,"Autentificarea a eșuat: serverul a respins cheia privată.\nUn server vechi poate accepta chei RSA numai cu semnături SHA-1, care nu mai sunt sigure și nu sunt folosite niciodată aici. În acest caz, utilizați o cheie ECDSA sau Ed25519 ori solicitați actualizarea serverului."
 
 [STRINGTABLE 5]
 80,1,"Nu se poate afișa lista din directorul „%s”: %s"

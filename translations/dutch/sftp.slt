@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\sftp\sftp.atp"
 TEXTVERSION,"1.0 (x64)"
-VERSION,"1,0,0,200"
+VERSION,"1,0,0,202"
 
 [TRANSLATION]
 LANGID,1043
@@ -196,8 +196,8 @@ COMMENT,"Nederlandse versie"
 54,1,"Voer de wachtzin in voor de sleutel %s:"
 55,1,"Privésleutels van PuTTY (.ppk) worden niet ondersteund. Zet de sleutel eerst om naar het OpenSSH-formaat (in PuTTYgen: Conversions > Export OpenSSH key)."
 56,1,"De directorystructuur is te diep genest om veilig te verwerken; de bewerking is gestopt."
-57,1,"PKCS#8-privésleutels (“BEGIN PRIVATE KEY”) worden door deze build niet ondersteund. Zet de sleutel eerst om naar het OpenSSH- of klassieke PEM-formaat, bijvoorbeeld: ssh-keygen -p -m PEM -f <sleutelbestand>"
-58,1,"De privésleutel maakt gebruik van het %s-algoritme, dat deze build niet ondersteunt (alleen RSA- en ECDSA-sleutels kunnen worden gebruikt). Gebruik in plaats daarvan een RSA- of ECDSA-sleutel."
+57,1,"De server accepteert RSA-sleutels alleen met SHA-1-handtekeningen, die niet meer veilig zijn en hier nooit worden gebruikt. Gebruik een Ed25519- of ECDSA-sleutel, of laat de server bijwerken."
+58,1,"De privésleutel is van het type %s, dat niet wordt ondersteund. Gebruik een Ed25519-, ECDSA- of RSA-sleutel die in het bestand zelf is opgeslagen, niet op een beveiligingssleutel."
 59,1,"De wachtzin heeft de sleutel %s niet ontgrendeld.\nVoer de wachtzin nogmaals in:"
 60,1,"Onbekende server – Controleer de hostsleutel"
 61,1,"De authenticiteit van de host %s kan niet worden vastgesteld.\nDe vingerafdruk van de %s-sleutel van de server is:\n\n%s\n\nWilt u deze server vertrouwen en doorgaan met verbinden?"
@@ -212,6 +212,7 @@ COMMENT,"Nederlandse versie"
 68,1,"De server %s vraagt om meer informatie voor het aanmelden als %s. De onderstaande tekst is door de server verzonden."
 69,1,"Authenticatie is mislukt: de server heeft de aanmelding niet geaccepteerd."
 70,1,"Windows kan het wachtwoord niet beveiligen. Het wordt nu gebruikt, maar niet opgeslagen."
+71,1,"Authenticatie is mislukt: de server heeft de privésleutel geweigerd.\nEen oude server accepteert RSA-sleutels mogelijk alleen met SHA-1-handtekeningen, die niet meer veilig zijn en hier nooit worden gebruikt. Gebruik in dat geval een ECDSA- of Ed25519-sleutel, of laat de server bijwerken."
 
 [STRINGTABLE 5]
 80,1,"Kan de map "%s" niet weergeven: %s"
