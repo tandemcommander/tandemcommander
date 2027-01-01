@@ -12,12 +12,20 @@ application and every plugin. Versions up to 0.1.10 raised only the third number
 
 ## [Unreleased]
 
+- **SFTP protects what you transfer against being recorded now and decrypted later by a quantum computer** (feature 573): with a server that offers it (OpenSSH 9.9 and newer), the plugin agrees on
+  the post-quantum key exchange ML-KEM (`mlkem768x25519-sha256`), combined with the Curve25519 exchange used until now. Nothing has to be set; the *SFTP Logs* window shows what was agreed. It protects
+  the content of the connection. The login itself and the check of the server's identity use the same signatures as before. With servers that do not offer it nothing changes.
+  - *Cancel* works at once: the program is free again within about a second while connecting, listing and transferring, also when the server has stopped answering. The panel stays in its folder.
+  - A server that stops answering costs one time-out (*Operation timeout* in the plugin's configuration), not several in a row.
+  - A cancelled upload does not open the *Copy* dialog again.
+  - Uploads to distant servers are several times faster (with 60 ms there and back 23 MB/s instead of 4 MB/s).
+  - The plugin is built on the library libssh instead of libssh2. Servers you already trust are not asked about again.
 - **SFTP connects to servers that allow only modern algorithms, and takes Ed25519 keys** (feature 572): a server with an Ed25519 host key only, or one that allows only the Curve25519 key exchange or
   the AES-GCM ciphers, was refused, and an Ed25519 key could not be used for login. All of that works now. Key files in the PKCS#8 form (`BEGIN PRIVATE KEY`, `BEGIN ENCRYPTED PRIVATE KEY`) and ECDSA
   keys in the older PEM form work too, with and without a passphrase. Servers you already trust are not asked about again. The plugin contains the OpenSSL library for it; no new file is installed.
   - An RSA key never signs with the insecure SHA-1 any more. Current servers are not affected. A very old server that accepts nothing else refuses the key, and the message says so: use an Ed25519 or
     ECDSA key there, or have the server updated.
-  - Still not supported: PuTTY `.ppk` files (export them in PuTTYgen as an OpenSSH key), keys on a security key (`sk-...`), and DSA keys. Post-quantum key exchange is not offered yet.
+  - Still not supported: PuTTY `.ppk` files (export them in PuTTYgen as an OpenSSH key), keys on a security key (`sk-...`), and DSA keys.
 - **The installer and the portable edition are under the GNU GPL version 3 or later** (feature 571): until now it was version 2 or later. Nothing changes for using the program: it stays free, at
   home and at work, and you need not accept or do anything. Who passes the program on, or distributes a changed version of it, follows version 3 from now on. The reason is that parts under the
   Apache License 2.0 (some grammars of the Code Viewer now, a newer encryption library for SFTP later) go together with version 3, not with version 2. *About*, `LICENSE.txt` and the notices in the

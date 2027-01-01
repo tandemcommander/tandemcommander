@@ -61,6 +61,7 @@ enum
 #define AHEAD_MIN 2                    // data requests on their way at once: the number follows the speed of the line, see NoteSpeed
 #define AHEAD_START 4
 #define AHEAD_MAX 56 // 1.8 MB, less than the window of a channel (2 MB)
+#define FILL_TIME 20 // ms, how long a read goes on after the first data to fill the buffer
 
 static DWORD GetNumber(const BYTE* p)
 {
@@ -1302,15 +1303,17 @@ int CSshLink::Read(CSftpFile* file, void* buf, int size)
         CSftpRequest* r = file->First;
         if (r == NULL || r->Answer == NULL)
         {
-            if (got > 0)
-                break; // what there is; the caller comes again
+            // while the answers come quickly they fill 'buf': each part is a write to the disk for the caller. A slow
+            // line gives what there is, so that a cancel between two calls finds the connection whole
+            if (got > 0 && GetTickCount64() - Started >= FILL_TIME)
+                break;
             if (!AskAhead(file))
-                return Error;
+                return got > 0 ? got : Error;
             r = file->First;
             if (r == NULL)
-                return 0; // the end
+                return got; // 0 = the end
             if (!Wait(r))
-                return Error;
+                return got > 0 ? got : Error; // (a dead link says so at the next call)
         }
         if (r->Answer[0] != FXP_DATA)
         {

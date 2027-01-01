@@ -19,6 +19,8 @@
 //                 to OpenSSL;
 //                 "stop=<ms>" - the user stops the operation so long after its start;
 //                 "macs=<list>" - offers these MACs instead of the plug-in's (feature 564)
+// The variable TC573_WATCH names a file: each file, folder, variable, registry key and program this process asks for is
+// written there (library573.py).
 // Prints "AGREED ..." with the algorithms agreed on, "STAGE <name> ok" or "STAGE <name> fail <rc> <ms> <message>" and
 // "CPU <name> <ms>" per step, then "HEAP ..."
 // Exit:  0 = the heap is sound (the runner judges the stages), 1 = it is not, 2 = setup failed, 3 = crashed, 4 = hung
@@ -26,10 +28,14 @@
 #include <winsock2.h>
 #include <ws2tcpip.h>
 #include <windows.h>
+#include <shlobj.h>
 #include <crtdbg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <io.h>
+#include <direct.h>
+#include <sys/stat.h>
 #include <openssl/crypto.h>
 #include <openssl/rand.h>
 #include <libssh/libssh.h>
@@ -494,9 +500,87 @@ static BOOL login_key(const char* file, const char* passphrase)
     return ok;
 }
 
+// ---- what the process asks Windows and the C library for (TC573_WATCH): the import table of the client points here
+static char g_watch[MAX_PATH];
+
+static void touched(const char* what, const char* name)
+{
+    DWORD written;
+    char line[1200];
+    int n = _snprintf_s(line, _TRUNCATE, "%s %s\r\n", what, name != NULL ? name : "-");
+    HANDLE f = CreateFileA(g_watch, FILE_APPEND_DATA, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_ALWAYS, 0, NULL);
+    if (f == INVALID_HANDLE_VALUE)
+        return;
+    WriteFile(f, line, n > 0 ? n : (DWORD)strlen(line), &written, NULL);
+    CloseHandle(f);
+}
+
+static void touched_w(const char* what, const wchar_t* name)
+{
+    char text[1000] = "-";
+    if (name != NULL)
+        WideCharToMultiByte(CP_UTF8, 0, name, -1, text, sizeof(text), NULL, NULL);
+    touched(what, text);
+}
+
+static void* g_real[16]; // as the table had them: a call by name would come back here
+static FILE* w_fopen(const char* name, const char* mode) { touched("fopen", name); return ((decltype(&fopen))g_real[0])(name, mode); }
+static FILE* w_wfopen(const wchar_t* name, const wchar_t* mode) { touched_w("_wfopen", name); return ((decltype(&_wfopen))g_real[1])(name, mode); }
+static int w_open(const char* name, int flags, int mode) { touched("_open", name); return ((int (*)(const char*, int, int))g_real[2])(name, flags, mode); }
+static int w_stat(const char* name, struct _stat64i32* s) { touched("_stat", name); return ((decltype(&_stat64i32))g_real[3])(name, s); }
+static int w_access(const char* name, int mode) { touched("_access", name); return ((decltype(&_access))g_real[4])(name, mode); }
+static int w_mkdir(const char* name) { touched("_mkdir", name); return ((decltype(&_mkdir))g_real[5])(name); }
+static char* w_getenv(const char* name) { touched("getenv", name); return ((decltype(&getenv))g_real[6])(name); }
+static wchar_t* w_wgetenv(const wchar_t* name) { touched_w("_wgetenv", name); return ((decltype(&_wgetenv))g_real[7])(name); }
+static HANDLE WINAPI w_CreateFileW(LPCWSTR n, DWORD a, DWORD s, LPSECURITY_ATTRIBUTES p, DWORD c, DWORD f, HANDLE t) { touched_w("CreateFileW", n); return ((decltype(&CreateFileW))g_real[8])(n, a, s, p, c, f, t); }
+static DWORD WINAPI w_EnvW(LPCWSTR n, LPWSTR v, DWORD s) { touched_w("GetEnvironmentVariableW", n); return ((decltype(&GetEnvironmentVariableW))g_real[9])(n, v, s); }
+static DWORD WINAPI w_EnvA(LPCSTR n, LPSTR v, DWORD s) { touched("GetEnvironmentVariableA", n); return ((decltype(&GetEnvironmentVariableA))g_real[10])(n, v, s); }
+static BOOL WINAPI w_Folder(HWND h, LPSTR p, int c, BOOL m) { touched("SHGetSpecialFolderPathA", NULL); return ((decltype(&SHGetSpecialFolderPathA))g_real[11])(h, p, c, m); }
+static BOOL WINAPI w_User(LPSTR b, LPDWORD s) { touched("GetUserNameA", NULL); return ((decltype(&GetUserNameA))g_real[12])(b, s); }
+static HANDLE WINAPI w_Find(LPCWSTR n, LPWIN32_FIND_DATAW d) { touched_w("FindFirstFileW", n); return ((decltype(&FindFirstFileW))g_real[13])(n, d); }
+static LSTATUS WINAPI w_RegA(HKEY k, LPCSTR n, DWORD o, REGSAM s, PHKEY r) { touched("RegOpenKeyExA", n); return ((decltype(&RegOpenKeyExA))g_real[14])(k, n, o, s, r); }
+static LSTATUS WINAPI w_RegW(HKEY k, LPCWSTR n, DWORD o, REGSAM s, PHKEY r) { touched_w("RegOpenKeyExW", n); return ((decltype(&RegOpenKeyExW))g_real[15])(k, n, o, s, r); }
+
+static void watch()
+{
+    static const struct
+    {
+        const char* name;
+        void* mine;
+    } list[] = {{"fopen", w_fopen}, {"_wfopen", w_wfopen}, {"_open", w_open}, {"_stat64i32", w_stat}, {"_access", w_access}, {"_mkdir", w_mkdir}, {"getenv", w_getenv}, {"_wgetenv", w_wgetenv}, {"CreateFileW", w_CreateFileW}, {"GetEnvironmentVariableW", w_EnvW}, {"GetEnvironmentVariableA", w_EnvA}, {"SHGetSpecialFolderPathA", w_Folder}, {"GetUserNameA", w_User}, {"FindFirstFileW", w_Find}, {"RegOpenKeyExA", w_RegA}, {"RegOpenKeyExW", w_RegW}};
+    if (GetEnvironmentVariableA("TC573_WATCH", g_watch, sizeof(g_watch)) == 0)
+        return;
+    BYTE* base = (BYTE*)GetModuleHandleW(NULL);
+    IMAGE_NT_HEADERS* nt = (IMAGE_NT_HEADERS*)(base + ((IMAGE_DOS_HEADER*)base)->e_lfanew);
+    IMAGE_IMPORT_DESCRIPTOR* dll = (IMAGE_IMPORT_DESCRIPTOR*)(base + nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_IMPORT].VirtualAddress);
+    for (; dll->Name != 0; dll++)
+    {
+        IMAGE_THUNK_DATA* name = (IMAGE_THUNK_DATA*)(base + dll->OriginalFirstThunk);
+        IMAGE_THUNK_DATA* slot = (IMAGE_THUNK_DATA*)(base + dll->FirstThunk);
+        for (; name->u1.AddressOfData != 0; name++, slot++)
+        {
+            if (IMAGE_SNAP_BY_ORDINAL(name->u1.Ordinal))
+                continue;
+            const char* text = (const char*)((IMAGE_IMPORT_BY_NAME*)(base + name->u1.AddressOfData))->Name;
+            for (int i = 0; i < _countof(list); i++)
+            {
+                DWORD old;
+                if (strcmp(text, list[i].name) == 0 && VirtualProtect(slot, sizeof(*slot), PAGE_READWRITE, &old))
+                {
+                    printf("WATCH %s\n", text);
+                    g_real[i] = (void*)slot->u1.Function;
+                    slot->u1.Function = (ULONGLONG)list[i].mine;
+                    VirtualProtect(slot, sizeof(*slot), old, &old);
+                }
+            }
+        }
+    }
+}
+
 int main(int argc, char** argv)
 {
     setvbuf(stdout, NULL, _IONBF, 0);
+    watch();
     if (argc < 3)
     {
         printf("usage: %s port operation [keyfile [passphrase]]\n", argv[0]);

@@ -166,7 +166,7 @@ COMMENT,"Versión en español"
 9,1,"&Organizar marcadores..."
 10,1,"&Mostrar registros..."
 11,1,"Crear &enlace simbólico..."
-12,1,"Cliente SFTP %s\n\nTransfiere y gestiona archivos en servidores remotos a través de SFTP (SSH).\nBasado en libssh2.\n\n%s"
+12,1,"Cliente SFTP %s\n\nTransfiere y gestiona archivos en servidores remotos a través de SFTP (SSH).\nBasado en libssh.\n\n%s"
 
 [STRINGTABLE 1]
 20,1,"Falta un nombre de host en la ruta especificada."

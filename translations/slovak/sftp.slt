@@ -166,7 +166,7 @@ COMMENT,"Slovenská verzia"
 9,1,"Usp&oriadať záložky..."
 10,1,"Zobraziť protoko&ly..."
 11,1,"V&ytvoriť symbolický odkaz..."
-12,1,"SFTP klient %s\n\nPrenos a správa súborov na vzdialených serveroch cez SFTP (SSH).\nVytvorené na základe libssh2.\n\n%s"
+12,1,"SFTP klient %s\n\nPrenos a správa súborov na vzdialených serveroch cez SFTP (SSH).\nVytvorené na základe libssh.\n\n%s"
 
 [STRINGTABLE 1]
 20,1,"V zadanej ceste chýba názov hostiteľa."

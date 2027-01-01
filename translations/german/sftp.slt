@@ -166,7 +166,7 @@ COMMENT,"Deutsche Version"
 9,1,"Lesezeichen &organisieren..."
 10,1,"Protoko&lle anzeigen..."
 11,1,"S&ymbolischen Link erstellen..."
-12,1,"SFTP-Client %s\n\nÜber SFTP (SSH) Dateien auf Remote-Servern übertragen und verwalten.\nBasiert auf libssh2.\n\n%s"
+12,1,"SFTP-Client %s\n\nÜber SFTP (SSH) Dateien auf Remote-Servern übertragen und verwalten.\nBasiert auf libssh.\n\n%s"
 
 [STRINGTABLE 1]
 20,1,"Im angegebenen Pfad fehlt ein Hostname."

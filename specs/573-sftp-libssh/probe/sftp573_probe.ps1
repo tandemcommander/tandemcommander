@@ -18,7 +18,7 @@
     powershell -File tools\run_on_hidden_desktop.ps1 -Log %TEMP%\tc573\gui.txt -CommandLine "powershell -NoProfile -ExecutionPolicy Bypass -File specs\573-sftp-libssh\probe\sftp573_probe.ps1 -Exe <...>_portable\tandemcommander.exe -OutDir %TEMP%\tc573\gui_out -Data %TEMP%\tc573\gui_data"
 #>
 param([Parameter(Mandatory = $true)][string]$Exe, [Parameter(Mandatory = $true)][string]$OutDir, [Parameter(Mandatory = $true)][string]$Data,
-      [string]$Only = '', [string]$Speed = '', [int]$Rounds = 2, [int]$LineMs = 60, [int]$RelayPort = 22573)
+      [string]$Only = '', [string]$Speed = '', [int]$Rounds = 2, [int]$LineMs = 60, [int]$RelayPort = 22573, [string]$LineNames = 'fast,slow')
 . (Join-Path $PSScriptRoot '..\..\550-dark-calmer-panel\probe\lib550.ps1')
 $Data = [IO.Path]::GetFullPath($Data)
 if (Test-Path -LiteralPath $Data) { Write-Output 'NOT RUN: -Data must be a new folder'; exit 3 }
@@ -189,7 +189,7 @@ try {
         $regs = @{}; $masters = @{}
         foreach ($p in $programs) { $Exe = $p[1]; $Reg = Join-Path (Split-Path -Parent $Exe) 'settings\tandemcommander.reg'; Make-Master; $regs[$p[0]] = $Reg; $masters[$p[0]] = $script:Master }
         $sum = @{}
-        foreach ($line in 'fast', 'slow') { foreach ($round in 1..$Rounds) { foreach ($p in $programs) { foreach ($way in 'down', 'up') {
+        foreach ($line in $LineNames -split ',') { foreach ($round in 1..$Rounds) { foreach ($p in $programs) { foreach ($way in 'down', 'up') {
             $Exe = $p[1]; $Reg = $regs[$p[0]]; $script:Master = $masters[$p[0]]; Fresh; Line 'pass'
             $id = Start-Row 60
             try {
@@ -203,7 +203,7 @@ try {
             }
             finally { Stop-P $id }
         } } } }
-        foreach ($line in 'fast', 'slow') { foreach ($way in 'down', 'up') {
+        foreach ($line in $LineNames -split ',') { foreach ($way in 'down', 'up') {
             $a = ($sum["$line $way this"] | Measure-Object -Maximum).Maximum; $b = ($sum["$line $way other"] | Measure-Object -Maximum).Maximum
             Check "SPEED $line $way" ($a -ge 0.9 * $b) ('this {0:n1} MB/s, the other program {1:n1} MB/s (best of {2}; SC-006: at least 90 %)' -f $a, $b, $Rounds)
         } }

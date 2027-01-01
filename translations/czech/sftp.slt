@@ -166,7 +166,7 @@ COMMENT,"Česká verze"
 9,1,"Usp&ořádat záložky..."
 10,1,"Zobrazit protoko&ly..."
 11,1,"V&ytvořit symbolický odkaz..."
-12,1,"SFTP klient %s\n\nPřenos a správa souborů na vzdálených serverech přes SFTP (SSH).\nVytvořeno na základě libssh2.\n\n%s"
+12,1,"SFTP klient %s\n\nPřenos a správa souborů na vzdálených serverech přes SFTP (SSH).\nVytvořeno na základě libssh.\n\n%s"
 
 [STRINGTABLE 1]
 20,1,"V zadané cestě chybí název hostitele."

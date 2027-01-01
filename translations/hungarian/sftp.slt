@@ -166,7 +166,7 @@ COMMENT,"Magyar változat"
 9,1,"&Könyvjelzők rendezése..."
 10,1,"Nap&lók megjelenítése..."
 11,1,"&Szimbolikus link létrehozása..."
-12,1,"SFTP Client %s\n\nFájlok átvitele és kezelése távoli szervereken SFTP (SSH) segítségével.\nA libssh2-re épül.\n\n%s"
+12,1,"SFTP Client %s\n\nFájlok átvitele és kezelése távoli szervereken SFTP (SSH) segítségével.\nA libssh-re épül.\n\n%s"
 
 [STRINGTABLE 1]
 20,1,"Hiányzik egy gazdagépnév a megadott útvonalból."

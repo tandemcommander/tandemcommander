@@ -166,7 +166,7 @@ COMMENT,"Nederlandse versie"
 9,1,"Bladwijzers &ordenen..."
 10,1,"&Logs weergeven..."
 11,1,"S&ymbolische koppeling maken..."
-12,1,"SFTP-client %s\n\nBestanden overbrengen en beheren op externe servers via SFTP (SSH).\nGebaseerd op libssh2.\n\n%s"
+12,1,"SFTP-client %s\n\nBestanden overbrengen en beheren op externe servers via SFTP (SSH).\nGebaseerd op libssh.\n\n%s"
 
 [STRINGTABLE 1]
 20,1,"Er ontbreekt een hostnaam in het opgegeven pad."

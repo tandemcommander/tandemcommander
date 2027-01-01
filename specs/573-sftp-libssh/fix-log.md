@@ -95,6 +95,23 @@ New: 42 rows of the post-quantum exchange (every size of the answer, damaged par
    once, also without waiting.
 3. **The 0.7 s for the server's last answer make no sense while connecting**: nothing could be saved. 1.3-1.4 s became 0.6 s; three rows `stop-*` of the suite expect that now.
 4. A silent server keeps the temporary file of a cancelled upload. The user is told its name once, and the plug-in offers to delete it at the next connection (105, 139).
+5. **A download was 11 % slower than in 572** (172 against 193 MB/s), though the link alone was as fast (216 against 212-228). `Read` gave each answer of 32 KB by itself, so the
+   plug-in wrote 6,400 times to the disk instead of some 800. Now a read goes on for 20 ms to fill the buffer. Reading 64 KB from the socket instead of the library's 4 KB was tried
+   first and changed nothing; that patch was thrown away.
+
+### Speed in the program (SC-006), 200 MB, best of 3 (fast) and of 2 (60 ms)
+
+| line | way | 573 | 572 |
+|---|---|---|---|
+| fast | down | 198.0 MB/s | 202.8 MB/s |
+| fast | up | 77.2 | 63.0 |
+| 60 ms there and back | down | 15.9 | 16.0 |
+| 60 ms there and back | up | 22.8 | 3.9 |
+
+The fast rows are from the final code; the others were measured before the change of `Read`, which does not touch writing, and are repeated in *After*.
+
+- **A row of the hostile suite with an expectation the runner does not know passed silently.** Such a row fails now. Four rows for names of a listing (empty, not UTF-8, too long,
+  with a zero) are new.
 
 ## Analysis of spec, plan and tasks
 

@@ -18,6 +18,7 @@ free, no leak, no block of a size the server made up) and the steps ended as the
     'timeout STEP [MIN MAX]' STEP ended with the time-out (-9): not before it (in ms) and soon after it
     'stopped STEP MIN MAX' STEP ended because the user wanted it (-44), after that many ms
     'sound'       only the heap matters
+    'ENTRIES n'   the listing ends well and has n entries
     'ok or fail'  the same, and when a step fails it is not by the time-out
 
 and what a row asks for besides (feature 564): `agreed` - this text in the client's line about the
@@ -1240,6 +1241,11 @@ ROWS = [
     ('read-status-short', 'read', sftp(FXP_READ, lambda self, rid, n: self.fxp(FXP_STATUS, rid)), 'fail read'),
     ('readdir-count', 'readdir', sftp(FXP_READDIR, names(0xFFFFFFFF, entry('a'))), 'fail readdir'),
     ('readdir-count-0', 'readdir', sftp(FXP_READDIR, names(0)), SOUND),
+    # an entry without a name is none; a name that does not fit, or is cut by a zero, is never shown in part (feature 573)
+    ('readdir-name-empty', 'readdir', sftp(FXP_READDIR, names(3, entry('a'), entry(''), entry('b'))), 'ENTRIES 2'),
+    ('readdir-name-not-utf8', 'readdir', sftp(FXP_READDIR, names(1, st(b'\xff\xfe') + st('l') + ATTRS)), 'ENTRIES 1'),
+    ('readdir-name-too-long', 'readdir', sftp(FXP_READDIR, names(2, entry('a'), entry('b' * 5000))), 'fail readdir'),
+    ('readdir-name-with-zero', 'readdir', sftp(FXP_READDIR, names(2, entry('a'), entry('b\0c'))), 'fail readdir'),
     ('readdir-short', 'readdir', sftp(FXP_READDIR, lambda self, rid, n: self.fxp(FXP_NAME, rid)), 'fail readdir'),
     ('readdir-name-false-length', 'readdir', sftp(FXP_READDIR, names(1, u32(BIG) + b'abc')), 'fail readdir'),
     ('readdir-long-name-false-length', 'readdir', sftp(FXP_READDIR, names(1, st('a') + u32(BIG))), 'fail readdir'),
@@ -1749,6 +1755,11 @@ def run_row(exe, key_files, row):
             problems.append('%s ended only by the time-out' % step)
         elif code and failed[2] != code:
             problems.append('%s ended with %s, not %s' % (step, failed[2], code))
+    elif expected.startswith('ENTRIES '):
+        if failed or expected + '\n' not in out:
+            problems.append('another number of entries: %s' % ''.join(re.findall(r'^ENTRIES (\d+)', out, re.M)))
+    elif expected not in ('ok', 'sound', 'ok or fail'):
+        problems.append('the row expects something nobody checks')
     detail = ' | '.join(line for line in out.splitlines() if line.startswith(('[', 'STACK')) or ' fail ' in line)
     problems += trouble if expected == 'ok' else [t for t in trouble if t.startswith(('SHA-1', 'server: ')[:1 if breaks else 2])]
     return not problems, name, expected, problems, detail + ''.join(' | ' + t for t in trouble)

@@ -448,7 +448,7 @@
       "#&Organize Bookmarks...": "&Управление закладками...",
       "#Show &Logs...": "&Показать журналы...",
       "#Create S&ymbolic Link...": "&Создать символическую ссылку...",
-      "#SFTP Client %s\\n\\nTransfer and manage files on remote servers over SFTP (SSH).\\nBuilt on libssh2.\\n\\n%s": "SFTP-клиент %s\\n\\nПередача файлов и управление ими на удалённых серверах по протоколу SFTP (SSH).\\nСоздан на основе libssh2.\\n\\n%s",
+      "#SFTP Client %s\\n\\nTransfer and manage files on remote servers over SFTP (SSH).\\nBuilt on libssh.\\n\\n%s": "SFTP-клиент %s\\n\\nПередача файлов и управление ими на удалённых серверах по протоколу SFTP (SSH).\\nСоздан на основе libssh.\\n\\n%s",
       "#PuTTY private keys (.ppk) are not supported. Convert the key to OpenSSH format first (in PuTTYgen: Conversions > Export OpenSSH key).": "Закрытые ключи PuTTY (.ppk) не поддерживаются. Сначала преобразуйте ключ в формат OpenSSH (в PuTTYgen: Conversions > Export OpenSSH key).",
       "#The directory tree is too deeply nested to process safely; the operation was stopped.": "В дереве папок слишком много уровней вложенности для безопасной обработки. Операция остановлена.",
       "#PKCS#8 private keys (\"BEGIN PRIVATE KEY\") are not supported by this build. Convert the key to OpenSSH or classic PEM format first, e.g.: ssh-keygen -p -m PEM -f <keyfile>": "Закрытые ключи формата PKCS#8 («BEGIN PRIVATE KEY») не поддерживаются в этой сборке. Сначала преобразуйте ключ в формат OpenSSH или классический формат PEM, например: ssh-keygen -p -m PEM -f <keyfile>",
@@ -572,7 +572,7 @@
       "IDS_ERR_KEYUNUSABLE": "无法使用该私钥：其类型或加密方式不受支持，或者文件已损坏。请使用 OpenSSH、PEM 或 PKCS#8 格式的 Ed25519、ECDSA 或 RSA 密钥。"
     },
     "ukrainian": {
-      "IDS_ABOUT": "SFTP Client %s\\n\\nПередавання файлів і керування ними на віддалених серверах через SFTP (SSH).\\nСтворено на основі libssh2.\\n\\n%s",
+      "IDS_ABOUT": "SFTP Client %s\\n\\nПередавання файлів і керування ними на віддалених серверах через SFTP (SSH).\\nСтворено на основі libssh.\\n\\n%s",
       "IDS_HOSTKEY_CHANGEDTEXT": "Ключ хоста %s для %s ЗМІНИВСЯ з часу останнього з'єднання.\\n\\nЗбережений відбиток:\\n%s\\n\\nТепер сервер надає:\\n%s\\n\\nМожливо, сервер було перевстановлено — або хтось перехоплює ваше з'єднання. Приймайте новий ключ, лише якщо ви впевнені в його справжності.",
       "IDC_STICKY": "&Липкий біт",
       "IDS_SFTPCHNGDRVITEM": "/\\tSFTP-клієнт",
@@ -592,7 +592,7 @@
       "#Show &octal mode in information line": "&Показати вісімковий код прав доступу в інформаційному рядку",
       "#Transfer and manage files on remote servers over SFTP (SSH).": "Передавання файлів і керування ними на віддалених серверах через SFTP (SSH).",
       "#&Connect to SFTP Server...\\tCtrl+Shift+S": "Під&ключитися до SFTP-сервера...\\tCtrl+Shift+S",
-      "#SFTP Client %s\\n\\nTransfer and manage files on remote servers over SFTP (SSH).\\nBuilt on libssh2.\\n\\n%s": "Клієнт SFTP %s\\n\\nПередавання файлів і керування ними на віддалених серверах через SFTP (SSH).\\nНа основі libssh2.\\n\\n%s",
+      "#SFTP Client %s\\n\\nTransfer and manage files on remote servers over SFTP (SSH).\\nBuilt on libssh.\\n\\n%s": "Клієнт SFTP %s\\n\\nПередавання файлів і керування ними на віддалених серверах через SFTP (SSH).\\nНа основі libssh.\\n\\n%s",
       "#Cannot resolve host name \"%s\".": "Не вдається визначити IP-адресу хоста «%s».",
       "#Authentication failed. The server refused the supplied credentials.": "Автентифікація не вдалася. Сервер відхилив надані облікові дані.",
       "#The operation timed out.": "Час очікування завершення операції вичерпано.",

@@ -166,7 +166,7 @@ COMMENT,"Version française"
 9,1,"&Organiser les signets..."
 10,1,"Afficher &les journaux..."
 11,1,"Créer un lien s&ymbolique..."
-12,1,"Client SFTP %s\n\nTransfère et gère des fichiers sur des serveurs distants via SFTP (SSH).\nBasé sur libssh2.\n\n%s"
+12,1,"Client SFTP %s\n\nTransfère et gère des fichiers sur des serveurs distants via SFTP (SSH).\nBasé sur libssh.\n\n%s"
 
 [STRINGTABLE 1]
 20,1,"Il manque un nom d'hôte dans le chemin indiqué."

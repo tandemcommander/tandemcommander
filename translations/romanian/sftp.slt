@@ -166,7 +166,7 @@ COMMENT,"Versiunea romana"
 9,1,"&Organizare marcaje..."
 10,1,"Afișează jurna&lele..."
 11,1,"Creare legătură &simbolică..."
-12,1,"Client SFTP %s\n\nTransferă și gestionează fișiere pe servere la distanță prin SFTP (SSH).\nConstruit pe libssh2.\n\n%s"
+12,1,"Client SFTP %s\n\nTransferă și gestionează fișiere pe servere la distanță prin SFTP (SSH).\nConstruit pe libssh.\n\n%s"
 
 [STRINGTABLE 1]
 20,1,"Lipsește un nume de gazdă din calea specificată."
