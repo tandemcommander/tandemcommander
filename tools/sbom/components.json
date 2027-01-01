@@ -566,7 +566,7 @@
    "id": "codeview-bundle",
    "name": "Code Viewer bundle (Shiki, grammars, themes)",
    "version": "4.4.3",
-   "licence": "MIT",
+   "licence": "MIT AND Apache-2.0 AND MPL-2.0 AND BSD-3-Clause AND BSD-2-Clause AND ISC AND LicenseRef-TextMate-permissive",
    "url": "https://shiki.style",
    "paths": [
     "src/plugins/codeview/web/shiki",

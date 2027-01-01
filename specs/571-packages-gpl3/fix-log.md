@@ -53,3 +53,20 @@
 
 What was not built: no Release build and no installer of the whole tree. The ZIP and the About probe use a copy of the 0.8.0 portable tree with the
 newly built language modules; the change is in texts and packing only, the programs are the same.
+
+## Review
+
+Independent review (refute-first, 2027-01-01) of `6f23c2223`: **no MUST**, 1 SHOULD (severity 3), 6 NOTE (1-2). All of low severity, so no second round.
+
+- SHOULD, the row `isz-sdk` of the table gave a reason nobody had established: the row and the recommendation of the decision item say now that the origin is open.
+- NOTE, Inno Setup is in no list of parts: a row of the table says so.
+- NOTE, the licence on the website was recorded nowhere else: a line in `manual-checks-owed-before-the-next-release`.
+- NOTE, `decide-how-the-portables-plugin-may-ship-wtl-under-the` still calls the program GPL-2.0-or-later: another item's text, left; MS-PL fits no version of the GPL, so the decision does not change.
+- NOTE, `check_licence_files.py` reads only the title of a licence text: left; whether the text is complete was compared for the package (see *After*).
+- NOTE, the temporary folder: removed at the end of the run.
+
+Outside consultants, asked once about the finished diff; not asked about the plan (missed; their rule was noticed only after it). `agy` gave no answer. `codex`, 3 findings:
+
+- **The SBOM of a published version would say version 3**: `release.py artifacts` compares the file with a new one, so the one of 0.8.0 would be refused. `own_licence(version)` in `sbom.py`, test `test_own_licence`.
+- **The Code Viewer bundle was listed as MIT only**, although 24 grammars are Apache-2.0 and 3 MPL-2.0 (an older mistake): all licences of its manifest are in the entry now.
+- The WTL item, as above.

@@ -189,6 +189,11 @@ class List(unittest.TestCase):
         self.assertTrue({"fmt", "openssl-headers"} <= excluded)
         self.assertFalse(excluded & set(bom["dependencies"][0]["dependsOn"]))
 
+    def test_own_licence(self):
+        for version, licence in (("0.7.0", "GPL-2.0-or-later"), ("0.8.0", "GPL-2.0-or-later"), ("0.8.1", "GPL-3.0-or-later"), ("0.10.0", "GPL-3.0-or-later")):
+            bom = json.loads(s.generate(s.ROOT, version))
+            self.assertEqual(bom["metadata"]["component"]["licenses"], [{"license": {"id": licence}}], version)
+
     def test_generate_verify(self):
         with tempfile.TemporaryDirectory() as d, mock.patch("builtins.print"):
             f = str(Path(d) / "x.json")

@@ -42,7 +42,7 @@ Every part of `tools/sbom/components.json` that ships. "Fits" = may be combined 
 | md5-abzug | RSA-MD | **open** | asks to name RSA "in all material mentioning" the software; section 7 b allows attributions in the material and in legal notices, this asks for more. Same under version 2 |
 | allen-diff | MIT | fits | permissive |
 | libtomcrypt | public domain | fits | no restrictions |
-| isz-sdk | none found; "All Rights Reserved" | **open** | the plug-in's reader is GPL code written after the SDK's structures; no terms of the SDK are in the tree. Same under version 2 |
+| isz-sdk | none found; "All Rights Reserved" | **open** | `doc/third_party.txt` says a part of the plug-in "utilizes the ISZ SDK"; whether that is its code or only the description of the format is not established, and no terms of the SDK are in the tree. Same under version 2 |
 | fluent-icons | MIT | fits | permissive |
 | wtl | MS-PL | **open** | the FSF calls it incompatible with the GPL of any version: decision item `decide-how-the-portables-plugin-may-ship-wtl-under-the` |
 | webview2-sdk | BSD-3-Clause | fits | permissive; the runtime is a part of Windows |
@@ -53,6 +53,7 @@ Every part of `tools/sbom/components.json` that ships. "Fits" = may be combined 
 | oniguruma | BSD-2-Clause | fits | permissive |
 | vc-runtime | Microsoft distributable code | accepted | maintainer decision of 2027-01-01; version 3, section 1 (System Libraries) |
 | twain-header | none found; "All rights reserved" | **open** | constants and structures of a public interface, no code; no terms in the header. Same under version 2 |
+| Inno Setup (the installer's own program and the uninstaller) | its own terms | not judged | a separate program that carries ours and is not combined with it; it is in no list of parts (`components.json`, `doc/third_party.txt`), before this feature too |
 | OpenSSL (next item) | Apache-2.0 | fits only version 3 | the reason of the order |
 
 Parts of the source tree that no package contains (fmt, wil, openssl-headers, unrar, chmlib, sprite-sheet-packer) are not judged.

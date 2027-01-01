@@ -202,6 +202,11 @@ def npm_purl(name, version):
     return "pkg:npm/%s@%s" % (name.replace("@", "%40"), version)
 
 
+def own_licence(version):
+    """the licence the packages of this version were offered under: version 2 or later up to 0.8.0 (feature 571)"""
+    return "GPL-2.0-or-later" if tuple(int(x) for x in version.split(".")) <= (0, 8, 0) else "GPL-3.0-or-later"
+
+
 def generate(root, version):
     parts = load(root)["components"]
     bom = {
@@ -209,7 +214,7 @@ def generate(root, version):
         "serialNumber": "", "version": 1,
         "metadata": {"component": {
             "type": "application", "bom-ref": "tandemcommander", "name": "Tandem Commander", "version": version,
-            "licenses": [{"license": {"id": "GPL-3.0-or-later"}}],
+            "licenses": [{"license": {"id": own_licence(version)}}],
             "externalReferences": [{"type": "website", "url": "https://tandemcommander.org"},
                                    {"type": "vcs", "url": "https://github.com/tandemcommander/tandemcommander"}]}},
         "components": [bom_component(c) for c in parts],

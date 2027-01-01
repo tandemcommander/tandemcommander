@@ -65,7 +65,8 @@ Are the three parts kept as they are, or replaced?
 
 ## Recommendation
 
-B: it costs little, and the other two parts are descriptions of interfaces, where the risk is lowest.
+B: it costs little. `twain.h` describes an interface and holds no code, so its risk is the lowest. The ISZ part stays an open
+risk until somebody finds out whether it holds code of the SDK (`doc/third_party.txt` says it "utilizes the ISZ SDK").
 
 ## Log
 
