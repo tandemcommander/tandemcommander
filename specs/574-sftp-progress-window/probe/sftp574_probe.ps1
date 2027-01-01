@@ -97,6 +97,7 @@ try {
     if ($Speed) {
         Folder 'huge'; Folder 'many'; Local 'huge/huge.bin' 209715200; $tree += ' mkdir -p huge; head -c 209715200 /dev/urandom > huge/huge.bin; for i in $(seq 1 500); do head -c 20000 /dev/urandom > many/f$i.bin; done;'
         foreach ($i in 1..500) { Local "many/f$i.bin" 20000 }
+        foreach ($i in 1..200) { Folder "deep/d$i"; Local "deep/d$i/a.bin" 1000 }; $tree += ' for i in $(seq 1 200); do mkdir -p deep/d$i; head -c 1000 /dev/urandom > deep/d$i/a.bin; done;'
     }
     $port = Start-Sshd $Box 'tandem-sftp-test'; $Direct = "sftp://tctest@127.0.0.1:$port$Home573"
     [void](In-Box $Box ($tree + " chown -R tctest: $Home573"))
@@ -116,14 +117,14 @@ try {
         $sum = @{}
         foreach ($case in $list) { $line, $set, $way = $case -split '-'; foreach ($round in 1..$Rounds) { foreach ($p in $(if ($round % 2) { $programs } else { $programs[1], $programs[0] })) {
             $Exe = $p[1]; $Reg = $regs[$p[0]]; $script:Master = $masters[$p[0]]; Clear-In; Fresh; Line 'pass'
-            [void](In-Box $Box "rm -f $Home573/up/*")
+            [void](In-Box $Box "rm -rf $Home573/up/*")
             $id = Start-Row 60
             try {
                 if ($way -eq 'up') { [void](Go $id "$OutFiles\$set"); Key $id 0x09; [void](Go $id ($(if ($line -eq 'fast') { $Direct } else { $Via }) + '/up')); Key $id 0x09 }
                 else { [void](Panels $id ($(if ($line -eq 'fast') { $Direct } else { $Via }) + "/$set") 'down') }
                 if ($line -eq 'slow') { Line ('delay ' + [int]($LineMs / 2)) }
                 All-Selected $id; $d = Open-ByCmd $id 727; $w = [Diagnostics.Stopwatch]::StartNew(); Click-Ok $d; $s = Settle $id 300 $w
-                $size = $(if ($way -eq 'down') { In-Total } else { Up-Total }); $want = $(if ($set -eq 'huge') { 209715200 } else { 10000000 })
+                $size = $(if ($way -eq 'down') { In-Total } else { Up-Total }); $want = @{ huge = 209715200; many = 10000000; deep = 200000 }[$set]
                 $key = "$case $($p[0])"; if (-not $sum[$key]) { $sum[$key] = @() }; $sum[$key] += $s.Ms
                 Out ('      {0} round {1}: {2} ms; {3}' -f $key, $round, $s.Ms, (Say $s))
                 if ($size -ne $want -or $s.Ms -lt 0) { Check "SPEED $key" $false "$size bytes instead of $want" }

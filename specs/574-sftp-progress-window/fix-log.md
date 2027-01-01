@@ -44,3 +44,76 @@ agy (13 points; where codex said the same, the row above holds):
 | 11 keys from the first 500 ms press Cancel; enable before destroy; `WM_QUIT` | the keys are removed before the window is shown, a held Enter, Space or Esc is ignored; enabled first; posted again |
 | 12 a download in place (no temporary file possible) removes the old file on a cancel | as before this feature |
 | 13 the design is right; a loop that only paints would be cleaner | see 3 |
+
+## The consultants on the finished diff
+
+Every point was looked up in the code. "Before" = it was so before this feature.
+
+codex:
+
+| said | done |
+|---|---|
+| 1 after *Cancel* a move still removes a source (also agy 1.3: and an emptied folder) | corrected: nothing is removed after a stop - checked before the size is asked, before the removal on the server, before `DeleteFileW`, `Rmdir` and `RemoveDirectoryW`; the result of a stopped operation is never "done". No data could be lost by it (the copy was whole) |
+| 2 a folder read before the transfer may be a link when its turn comes, a move would remove files elsewhere | corrected: in a move the folder is asked again (`lstat`) before its content is touched |
+| 3 the source of a move is judged by its size only; a local source is removed by its name | before; as decided in 138 and 139, not part of this item |
+| 4 without a temporary file the target is written in place, a stop leaves a part | before (139, said in the log); what could be improved is agy 1.2 |
+| 5 closing by force frees the session under the transfer (also agy 2.2) | `Run` does not touch the session after `EndNow` any more. The object of the file system itself is freed under its own call then, before as well: only the critical shutdown of Windows closes by force, the program ends directly after it |
+| 6 during a question the main thread may use the connection (also agy 2.1) | corrected: the connection stays with the worker for the whole transfer. Change of path, listing, delete, rename, disconnect and a second transfer are refused; only the timer that keeps the connection alive may use it while the worker waits. Panels do not refresh during a copy (`BeginStopRefresh`) |
+| 7 *Cancel* does not close an open question | nothing to stop: the window is disabled under the question, whose own *Cancel* is there; `EndNow` answers it |
+| 8 a stop at a silent server may show a box | wanted since 573: a temporary file that stays is named; within 1.5 s (rows `STOP-*-up`) |
+| 9 the timer reads the session while the worker writes (also agy 2.3) | corrected: the owner is asked first |
+| 10 a box of the core from the worker when an 8.3 name cannot be moved aside (also agy 2.5) | decided in the plan, see above |
+| 11 100 % before the end is confirmed (also agy 3.2) | corrected: 99 % at most until the file is over; tests changed |
+| 12 a local file that grows between the counting and its turn takes from the rest of the plan | known limit: the rest is right again when its folder is over; no percent goes back or over 100 |
+| 13 a selected item whose path is too long stays in the whole (also agy 3.3) | corrected, also for the two early ends of `UploadDirRecursive` |
+| 14 the percent of a file that ended between two looks | corrected: `EndFile` sets 100 when nothing was missing |
+| 15 sums over 4 PB (also agy 3.5) | not reachable |
+| 16 a held Enter answers a question in the first half second | before: the question came at once as well |
+| 17 Esc within the first half second is lost | known limit: the window is not there yet; the next Esc works |
+| 18 a held title bar or an open menu of the window delays its end | corrected, measured by the row `HOLD`: the program never became free while the menu was open; now the menu or the hold ends when the worker has ended or asks |
+| 19 no window can be made (also agy 4.1) | corrected: the transfer is stopped and the user told; spec amended |
+| 20 after a stop the planning goes on through what was listed | no request and no local listing after a stop; a few microseconds |
+| 21 `ResumeThread` fails | not reachable for a thread just made |
+
+agy (what codex said too is above):
+
+| said | done |
+|---|---|
+| 1.1 a stop during the confirmation, then the old file on the server is removed and the new one cannot take its name | corrected: asked before the temporary file takes the name and again directly before the old file is removed (a server without `posix-rename`) |
+| 1.2 a stop while the remote file is opened, then the local file is emptied (only where no temporary file can be made) | corrected: asked after the open, the local file is not touched |
+| 2.4 a question when the program ends; a question after a stop | corrected: answered by *Cancel* without a box when the program ends; no overwrite or resume question after a stop |
+| 3.1 a link to a local file is listed with 0 bytes: 100 % at once | corrected: the size of what it leads to is asked, in the plan and at its turn; `FileSize` starts the percent anew |
+| 3.4 a broken link counted as known in the plan and unknown in its turn | corrected |
+| 3.6 only empty folders: "Reading folders..." until the end | corrected |
+| 4.2 the focus after the window | the program does it: its main window gives the focus to the panel when it becomes active (`WM_ACTIVATE`) |
+| 5.1 a wait that fails never ends | corrected |
+| 5.2 no memory for a folder | corrected |
+
+## The first runs of the probe
+
+- `saltests`, run while the program was built and four copies of it worked: 801,820 checks, 2 failed, one of them `TestCleanTable559` ("\d is still there"), which depends on the time of the disk. Run alone:
+  801,820 checks, 0 failed. It was the load.
+- `MOVE-up END`, 6.0 s to close the program (limit 6): in the same minute. Measured since in every row: 1.3-1.5 s alone and with two copies, 3-4 s with four, the same in rows without any transfer window
+  (`SHORT` 1.4 s). Nothing of the transfer is waited for. Since then at most two copies run at once.
+- `RATE-*` expected the time left later than 0.8 s after the first look; the first look is made at 0.5 s. The row was wrong, not the program. `TRUE-down`: program and probe opened the file of numbers at once.
+
+## Translations
+
+16 new texts per language (2,684 characters to DeepL), read back in all eleven; what sounded wrong is pinned in `translations/ui-overrides.json` (`_feature_574`). `IDS_UPLOADINGFILE` is gone with its pins.
+37 controls of the window were widened. Merge run again at the end: 0 gaps, 0 validation failures, no file changes; `slt --verify` byte-exact (312 files); `test_translate_fit.py` 48 tests OK with the line of speed
+and time measured as one text, as the window writes it.
+
+## The probe of 573 with the new program
+
+Debug x64 portable of `6883023a3`, two groups at once: **40 rows, 0 failed** (`CANCEL-*`, `KEEP-*`, `TIMEOUT-*`, `REPLACE-*`, `SHORT-*`, `RENAME-*`, `NAMES`, `AGREED`: `mlkem768x25519-sha256`).
+A stop makes the program free in 156-1,004 ms in a download, 156-1,424 ms in an upload; at the silent server the upload names the temporary file it could not remove, as decided in 573.
+
+## Speed (SC-005)
+
+Release x64 portable, this program and the one before the change (`02d4c3f14`) in turn, nothing else of the run at work; milliseconds from *OK* until the program is free, the best of two:
+
+| case | this | before |
+|---|---|---|
+| 200 MB, fast line, down / up | 1,036 / 2,647 | 1,035 / 2,436 |
+| 200 MB, 60 ms, down / up | 12,630 / 8,843 | 12,627 / 8,844 |
+| 500 files of 20 kB, fast line, down / up | 1,206 / 1,146 | 1,218 / 1,233 |
