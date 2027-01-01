@@ -24,7 +24,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 
 | Area | Features |
 |------|----------|
-| Build, signing, installer, winget, CI | 002, 050, 072, 077, 080, 091, 428, 441, 443, 447, 456, 496, 535, 560, 568 |
+| Build, signing, installer, winget, CI | 002, 050, 072, 077, 080, 091, 428, 441, 443, 447, 456, 496, 535, 560, 568, 571 (licence of the packages) |
 | Backlog and project tooling | 242, 243, 247, 265, 342, 344, 371, 411, 412, 414, 415, 419, 426, 429, 435, 437, 438, 439, 470 |
 | Releases and pre-release reviews | 056, 068, 243, 343, 533 |
 | Translations (pipeline, policy, pins) | 038, 039, 055, 409, 462 (Git terminology, access-key clashes), 517 (popup and string identity, menu check), 549 (Chinese, Russian, Ukrainian; layout measured with the real fonts, plural rule, Chinese access keys); string additions in 084, 101, 106, 123, 420, 421, 551 (names in the language list) |
@@ -10488,3 +10488,8 @@ a few early ones are out of sequence).
   font. `tools/check_ui_fonts.py` 370 findings on `main` -> 0; `fit.py` measures 61 combinations of points and scaling. From backlog item `segoe-ui-everywhere-and-the-windows-text-size`.
   Probes `dialogs570.py` (Windows creates all 3,090 dialogs at 100 / 125 / 150 / 225 %: 0 findings), `run570.ps1`, `sbx570.ps1` + `change570_in.ps1` (real setting, changed while running), `live570.ps1` (a window open during the change against one opened at that size; status bars after a change of the scaling; GDI objects). Four reviews (3 MUST, fixed); tooltips are left:
   `tooltips-of-open-windows-do-not-follow-the-text-size`.
+- 571-packages-gpl3: the installer and the portable edition were offered under the GPL version 2 or later, which does not go together with the 24 Apache-2.0 grammars of the Code Viewer already shipped, nor with OpenSSL (next) - now the
+  **packages are under the GPL version 3 or later**: `LICENSE.txt` of both is `doc/license/license_gpl3.txt`, and About, the Git Client's About (11 languages, pinned), the notices, both README files, winget, the SBOM and the release notes say so. The
+  source files and the repository's `LICENSE` stay version 2 or later. Traps: everything that is made again for an old version has to keep version 2 up to 0.8.0 - `notes_footer` (`release.py`), `Set-LicenceOfVersion` (`publish.ps1`), `own_licence`
+  (`sbom.py`); `check_licence_files.py` only compared the two lists, it reads the title of the text now. `specs/571-packages-gpl3/research.md` has the licence of every shipped part and whether it fits version 3; open: WTL, Info-ZIP, the RAR decoder,
+  MD5, ISZ, TWAIN (`decide-the-terms-of-md5-isz-sdk-and-twain-header`). From backlog item `distribute-the-packages-under-the-gpl-version-3`. Probe `about571.ps1` 0 of 4 -> 24 of 24; one review, no MUST.

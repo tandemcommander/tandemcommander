@@ -7,7 +7,7 @@ area: build-release
 source: manual
 who: person
 created: 2026-11-06
-updated: 2026-12-29
+updated: 2027-01-01
 verified: -
 effort: M
 feature: -
@@ -351,6 +351,7 @@ still shows a few "too long path name" boxes (Inbox `registry-editor-shows-up-to
 - [ ] The new font on your own screen (feature 570): look through the main window, Configuration, Copy, Find, Plugins Manager, a message and the Git window at *Settings > Accessibility > Text size* 100 % and 150 %, in Default and Dark - everything is in Segoe UI, no text is cut, every dialog fits the screen, and menus and panels at 200 % are no larger than at 150 %.
 - [ ] Changing the text size while the program runs (feature 570): with File Comparator, PictView, Database Viewer and the Git window open change the text size to 150 % and back - the main window and the open windows take the new size, the menu bar, drive bar and headers are whole, the bars stay in their rows; a dialog opened next has the new size.
 - [ ] Two monitors of different scaling with a text size of 150 % (feature 570): drag the main window, Find and Configuration from one to the other and back - texts and status bars are whole on both.
+- [ ] The website at the next release: where tandemcommander.org names the licence of the program or of its packages, it says GNU GPL version 3 or later for versions after 0.8.0, and links the version 3 text (feature 571)
 
 ## Log
 
@@ -493,3 +494,4 @@ still shows a few "too long path name" boxes (Inbox `registry-editor-shows-up-to
 - 2026-12-29 — step 256 done
 - 2026-12-29 — step 257 done
 - 2026-12-29 — feature 570: 3 checks of the new font and the text size appended (own screen, change while running, two monitors)
+- 2027-01-01 — added to Steps

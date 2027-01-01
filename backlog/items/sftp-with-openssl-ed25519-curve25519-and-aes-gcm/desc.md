@@ -12,7 +12,7 @@ verified: -
 effort: L
 feature: -
 related: [ftp-decide-on-the-dormant-openssl-1-0-ftps-code, sftp-session-leak-after-partial-send-or-disconnect]
-depends-on: [distribute-the-packages-under-the-gpl-version-3]
+depends-on: []
 reason: -
 ---
 
@@ -129,3 +129,4 @@ only supported assembler". The two libraries of a test built side by side in 105
 - 2027-01-01 — created (source manual)
 - 2027-01-01 — maintainer decisions of 2027-01-01 recorded
 - 2027-01-01 — moved to Next position 2
+- 2027-01-01 — dependency distribute-the-packages-under-the-gpl-version-3 done in feature 571

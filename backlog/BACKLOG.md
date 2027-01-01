@@ -13,13 +13,12 @@ procedure: `RELEASE.md`.
 
 Last triaged: 2027-01-01
 
-Go to: [In progress](#in-progress) (1) · [Next](#next) (181) · [Decisions for the maintainer](#decisions-for-the-maintainer) (26) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (100) · [Parked](#parked) (50) · [Rejected](#rejected) (55) · [Legend](#legend)
+Go to: [In progress](#in-progress) (0) · [Next](#next) (181) · [Decisions for the maintainer](#decisions-for-the-maintainer) (26) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (100) · [Parked](#parked) (50) · [Rejected](#rejected) (55) · [Legend](#legend)
 
 ## In progress
 
 | # | Item | Type | Sev | Area | Feature |
 |---|---|---|---|---|---|
-| 1 | [Distribute the installer and portable edition under GPL version 3 or later](items/distribute-the-packages-under-the-gpl-version-3/desc.md) | improvement | 6 | build-release | 571 |
 
 ## Next
 
