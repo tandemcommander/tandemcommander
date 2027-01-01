@@ -30,7 +30,7 @@ The defect is reachable: these are ordinary servers and files of `ssh-keygen` an
 
 - `mac.c`: with every AES-GCM exchange the MAC key was lost (never released). One line; the leak counter of the suite shows it.
 - An encrypted key of a kind that cannot be used made the plug-in ask for the passphrase up to five times: it asks only when the passphrase is the trouble.
-- The findings of the two consultants: [research.md](research.md), section 6, each with its result.
+- The findings of the two consultants: [research.md](research.md), section 6 (the plan) and 7 (the finished code), each with its result.
 
 - `tools/check_cp_calls.py` took the subscript in `&so[4995]`, a table of OpenSSL, for a switch of the warning C4995 and stopped the build. A number in square
   brackets is left out in vendored code; self-test: 80 checks, 0 failed, one of them that a pragma is still found.
@@ -48,7 +48,28 @@ The defect is reachable: these are ordinary servers and files of `ssh-keygen` an
 
 ## After
 
-(filled in by the final checks)
+| Check | Result |
+|---|---|
+| `probe/matrix572.py` (the measurement of *Before*, with 13 more rows) | **45 of 45** (before: 12 of 32) |
+| `run_hostile_packets.cmd`: without arguments, with `hmac-sha2-256-etm@openssh.com`, with `hmac-sha2-512-etm@openssh.com` | **689 of 689**, three times |
+| `run_hostile_open.cmd`, `run_keyauth.cmd`, `build_and_run.cmd` | 8 of 8, 7 of 7, 314 of 314 |
+| `specs/564-sftp-etm-macs/probe/openssh564.py --mb 20` (a real OpenSSH) | 101 of 101 |
+| `probe/sftp572_probe.ps1` (the program, Debug, hidden desktop; 0.8.0 stores the server) | 8 of 8: the server with an RSA, an ECDSA and an Ed25519 key stored by 0.8.0 is known, no question; unload, second load; no report of a leak |
+| `probe/library572.py` (Release) | 7 of 7: no environment, registry or library load in OpenSSL; `BCryptGenRandom`; `OPENSSL_CONF` ignored (the control obeys it); no folder of the machine |
+| `tools/check_binary_hardening.py` (Release) | TOTAL: 0, 295 binaries |
+
+Two rows of the suite were wrong at first: `kex-ecdh-compressed` and `kex-ecdh-infinity` passed only because the test server itself failed (`point` got the
+server as its argument), seen in the detail line. Now the server sends its own right key in the wrong form, which would work without the check.
+
+Speed (SC-005): reading 400 MB from OpenSSH in a local container, both builds of libssh2 `/O2`, three runs each, MB/s:
+
+| Cipher | 0.8.0 (Windows CNG) | now |
+|---|---|---|
+| chacha20-poly1305 (the first choice of both; libssh2's own code) | 203, 227, 214 | 225, 214, 224 |
+| aes256-ctr | 132, 134, 137 | 254, 260, 248 |
+| aes256-gcm | not there | 169, 176, 168 |
+
+A server without chacha20-poly1305 agreed on AES-CTR before and agrees on AES-GCM now: 134 then, 171 now.
 
 ## Review
 

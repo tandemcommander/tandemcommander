@@ -22,7 +22,7 @@ Independent test: rows `host-*`, `kex-*`, `cipher-*` of the matrix.
 - [X] T008 [US1] Offer Curve25519, AES-GCM and `ssh-ed25519` in `src/plugins/sftp/sshalgs.h`
 - [X] T009 [US1] Hostile rows for the new algorithms in `src/plugins/sftp/test/hostile_packets_server.py`
 - [X] T010 [US1] The same against a real OpenSSH in `specs/564-sftp-etm-macs/probe/openssh564.py`
-- [ ] T011 [US1] Download speed against the CNG client (SC-005), recorded in `specs/572-sftp-openssl/fix-log.md`
+- [X] T011 [US1] Download speed against the CNG client (SC-005), recorded in `specs/572-sftp-openssl/fix-log.md`
 
 ## Phase 4: User Story 2 - the key one has (P1)
 
