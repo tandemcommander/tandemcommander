@@ -21,7 +21,9 @@
   pictures of one window in each way: what the window had painted was complete in 42, the mode `Window` of `tools/probe_capture.cs` in 30.
   `PrintWindow` gives the last picture Windows composed, which can be one from between the dialog's background and its controls; the helper knew
   such an old picture only by its grey. It now compares the picture with what the window painted (not where that is grey: nothing painted, or
-  content that is only composed) and waits for the next one, at most six times as before. After: 42 of 42. The privacy probe of 543: 0 failed rows,
+  content that is only composed) and waits for the next one, at most six times as before. After: 42 of 42 in the same
+  measurement, but not always: in whole runs of the probe the last line of About was still missing in 6 of 63 pictures, each of the four whose
+  tries were counted after all six tries (at most about 0.1 s) were used up. So the limit of six is too low; left as it is, a picture is looked at before it is committed. The privacy probe of 543: 0 failed rows,
   0 not driven; `check_probe_captures.py` 0 findings. The program itself was never at fault.
 
 ## Translations
