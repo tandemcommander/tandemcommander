@@ -1,16 +1,16 @@
 ---
 title: SFTP: a window with the progress of a transfer
 type: improvement
-status: open
+status: in-progress
 severity: 6
 area: sftp
 source: manual
 who: agent
 created: 2027-01-01
 updated: 2027-01-01
-verified: -
+verified: 2027-01-01 02d4c3f14
 effort: M
-feature: -
+feature: 574
 related: []
 depends-on: []
 reason: -
@@ -80,3 +80,5 @@ By reading at 00472f809 (branch of feature 573); the texts and the window are th
 - 2027-01-01 — maintainer decisions of 2027-01-01 recorded
 - 2027-01-01 — moved to Next position 1
 - 2027-01-01 — dependency sftp-replace-libssh2-with-libssh-and-post-quantum-exchange done in feature 573
+- 2027-01-01 — verified at 02d4c3f14: read at 02d4c3f14: WaitText of operats.cpp still makes one small wait window per file, with the name only; every copy and move of the file system goes through it
+- 2027-01-01 — run started, feature 574
