@@ -52,6 +52,12 @@ By reading at 00472f809 (branch of feature 573); the texts and the window are th
 - The window is right in Light and Dark, at every scaling and text size, and in all 11 languages.
 - Tests of the counting, and rows of a probe in the program for the above; the probes of 573 still pass.
 
+## Decisions
+
+- The window shows the percent of the file and of the whole, the speed, the time left and the number of files - it is a smaller piece of work with a large benefit (2027-01-01)
+- Only the window is done here; transfers in the background, a queue and several files at once are not part of it (2027-01-01)
+- It is done right after the change to libssh, before the other items of Next (2027-01-01)
+
 ## Approach
 
 1. A dialog of the plug-in with two bars from `CSalamanderGUIAbstract::AttachProgressBar`; `CCopyProgressDlg` of Undelete and the Copy
@@ -71,3 +77,4 @@ By reading at 00472f809 (branch of feature 573); the texts and the window are th
 
 - 2027-01-01 — created (source manual)
 - 2027-01-01 — moved to Next position 3
+- 2027-01-01 — maintainer decisions of 2027-01-01 recorded
