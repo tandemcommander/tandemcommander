@@ -15,6 +15,14 @@ The names of the two libraries stand here because the maintainer decided on them
 - The post-quantum key exchange is part of this change and replaces the separate item (2027-01-01) - binding
 - It is done right after the SFTP plug-in with OpenSSL is finished (2027-01-01) - binding (fulfilled: feature 572 is closed at 026cb28dd)
 
+### Session 2027-01-01
+
+- Q: What ends the connection when the user cancels: every cancel, or only one that meets a server that does not answer? → A: only the latter; the server gets about 0.7 s to finish the request that is on its way, then the connection is given up (autonomous run: conservative - today a cancel between two parts of a transfer keeps the connection)
+- Q: What counts as an answer, so that the time-out starts again? → A: data of the channel that arrive, parts of a packet that is not complete yet, and bytes the server takes from us; messages that mean nothing for the request (ignore, keepalive answers, warnings) do not count (autonomous run: item - the rows of the hostile suite of 541 say so)
+- Q: May an error text that comes from the SSH library change? → A: yes, the plug-in's own texts stay (autonomous run: conservative)
+- Q: Which release of libssh? → A: 0.12.2 of 2026-07-28, the newest on the day of the work (autonomous run: item)
+- Q: What happens to the texts that tell why no common algorithm was found (feature 564)? → A: they stay, in the same words: the plug-in makes them from the lists the server sent (autonomous run: conservative)
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Everything that works today goes on working (Priority: P1)
@@ -133,8 +141,9 @@ The maintainer takes a new release of the library by replacing its files; the fe
 - **FR-005**: `mlkem768x25519-sha256` MUST be agreed with every server that offers it; with others the exchange MUST be the same as before. The plug-in MUST NOT offer another new algorithm.
 - **FR-006**: A malformed, short, long or wrong answer of the exchange MUST end the connection with a message, also when the keys are renewed.
 - **FR-007**: A rename MUST NOT replace an existing file unless the user agreed, whatever the server supports.
-- **FR-008**: Cancel MUST end a wait for a server within about a second in connecting, the login, listing and both directions of a transfer. A server that answers in time MUST keep its connection.
-- **FR-009**: An operation whose server has stopped answering MUST end after the time-out set by the user, once; one that goes on slowly MUST NOT be ended by it.
+- **FR-008**: Cancel MUST end a wait for a server within about a second in connecting, the login, listing and both directions of a transfer. A server that answers within 0.7 s after the cancel MUST keep its connection.
+- **FR-009**: An operation whose server has stopped answering MUST end after the time-out set by the user, once; one that goes on slowly MUST NOT be ended by it. Going on means: data of the channel or a part of a packet arrives, or the server takes
+  bytes from us; other messages do not count.
 - **FR-010**: The server side of the hostile suite MUST run against the new client, in all its MAC and GCM modes, without a crash, an endless wait, a leak or a wrong acceptance.
 - **FR-011**: A key file whose cost is over the limits of feature 572 MUST be refused before the work begins, in all its forms.
 - **FR-012**: No signature with SHA-1 MUST ever be made or asked for; the weak algorithms not offered today MUST stay out.
