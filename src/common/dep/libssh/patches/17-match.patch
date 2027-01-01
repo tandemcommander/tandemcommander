@@ -1,7 +1,41 @@
+diff --git a/src/auth.c b/src/auth.c
+index 968aa23..ea4abf4 100644
+--- a/src/auth.c
++++ b/src/auth.c
+@@ -263,16 +263,16 @@ SSH_PACKET_CALLBACK(ssh_packet_userauth_failure) {
+ 
+     }
+     session->auth.supported_methods = 0;
+-    if (strstr(auth_methods, "password") != NULL) {
++    if (match_group(auth_methods, "password")) { /* Tandem Commander, 17-match */
+         session->auth.supported_methods |= SSH_AUTH_METHOD_PASSWORD;
+     }
+-    if (strstr(auth_methods, "keyboard-interactive") != NULL) {
++    if (match_group(auth_methods, "keyboard-interactive")) {
+         session->auth.supported_methods |= SSH_AUTH_METHOD_INTERACTIVE;
+     }
+-    if (strstr(auth_methods, "publickey") != NULL) {
++    if (match_group(auth_methods, "publickey")) {
+         session->auth.supported_methods |= SSH_AUTH_METHOD_PUBLICKEY;
+     }
+-    if (strstr(auth_methods, "hostbased") != NULL) {
++    if (match_group(auth_methods, "hostbased")) {
+         session->auth.supported_methods |= SSH_AUTH_METHOD_HOSTBASED;
+     }
+ #ifdef WITH_GSSAPI
 diff --git a/src/match.c b/src/match.c
-index 40b9c0f..4b0d07e 100644
+index 40b9c0f..7820ad5 100644
 --- a/src/match.c
 +++ b/src/match.c
+@@ -590,7 +590,7 @@ int match_group(const char *group, const char *object)
+     const char *a = NULL;
+     const char *z = NULL;
+ 
+-    if (group == NULL || object == NULL) {
++    if (group == NULL || object == NULL || object[0] == 0) { /* Tandem Commander, 17-match: nothing is no word */
+         return 0;
+     }
+ 
 @@ -603,7 +603,8 @@ int match_group(const char *group, const char *object)
              }
              return 0;

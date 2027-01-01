@@ -216,7 +216,11 @@ static int ssh_sntrup761x25519_build_k(ssh_session session)
     ssh_log_hexdump("kem key", ssk, SNTRUP761_SIZE);
 #endif
 
-    sha512(ssk, sizeof ssk, hss);
+    rc = sha512(ssk, sizeof ssk, hss);
+    if (rc != SSH_OK) { /* Tandem Commander, 19-results */
+        rc = SSH_ERROR;
+        goto cleanup;
+    }
 
     bignum_bin2bn(hss, sizeof hss, &session->next_crypto->shared_secret);
     if (session->next_crypto->shared_secret == NULL) {
@@ -228,7 +232,7 @@ static int ssh_sntrup761x25519_build_k(ssh_session session)
     ssh_print_bignum("Shared secret key", session->next_crypto->shared_secret);
 #endif
 
-    return 0;
+    rc = SSH_OK; /* Tandem Commander, 14-secrets: wiped after a success too */
 cleanup:
     ssh_burn(ssk, sizeof ssk);
     ssh_burn(hss, sizeof hss);

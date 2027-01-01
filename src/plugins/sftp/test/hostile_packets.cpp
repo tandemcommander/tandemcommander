@@ -19,7 +19,14 @@
 //                 to OpenSSL;
 //                 "stop=<ms>" - the user stops the operation so long after its start; with "keeps" a transfer ends
 //                 well then, its close too, and the link has to work after it;
-//                 "macs=<list>" - offers these MACs instead of the plug-in's (feature 564)
+//                 "macs=<list>" - offers these MACs instead of the plug-in's (feature 564);
+//                 since feature 575: "timeout=<ms>" - the time-out of the link;
+//                 "time" - an upload gives the file a date;
+//                 "rekey-data=<n>" - the client renews the keys after so many bytes;
+//                 "key-memory=<n>", "key-openssl-memory=<n>" - as "no-memory", counted from the reading of the key file on;
+//                 "wipes" - the memory of OpenSSL is wiped as in the plug-in;
+//                 "login-questions" is an operation: a password, and the questions of the server when it has expired
+// The variable TC575_SECRETS has byte strings in hex, separated by commas: none may be in a block OpenSSL gives back.
 // The variable TC573_WATCH names a file: each file, folder, variable, registry key and program this process asks for is
 // written there (library573.py).
 // Prints "AGREED ..." with the algorithms agreed on, "STAGE <name> ok" or "STAGE <name> fail <rc> <ms> <message>" and
@@ -40,7 +47,9 @@
 #include <openssl/crypto.h>
 #include <openssl/rand.h>
 #include <libssh/libssh.h>
+#define private public // "rekey-data" and nothing else
 #include "../sshlink.h"
+#undef private
 #include "../sshkey.h"
 
 #ifndef WATCHDOG_MS // a build for bigger transfers sets both on the command line
@@ -56,6 +65,7 @@
 #define RC_REFUSED (-18)
 #define RC_PARTIAL (-19)
 #define RC_SHA1_ONLY (-51)
+#define RC_KEY_MISMATCH (-52)
 
 struct Block
 {
@@ -206,36 +216,55 @@ static int mac_refused(const char* file)
 
 static int g_osslRefuse; // counts down to the block of OpenSSL that is refused
 
-static int no_openssl_memory()
+static int no_openssl_memory(const char* file, int line)
 {
     if (g_osslRefuse == 0 || --g_osslRefuse > 0)
         return FALSE;
+    printf("REFUSED %s:%d\n", file ? file : "?", line);
     tell_stack();
     return TRUE;
 }
 
 static volatile LONG g_osslLive; // blocks OpenSSL holds; after OPENSSL_cleanup() there is none
 
-static void* ossl_malloc(size_t size, const char* file, int)
+static void* ossl_malloc(size_t size, const char* file, int line)
 {
-    void* p = mac_refused(file) || no_openssl_memory() ? NULL : malloc(size);
+    void* p = mac_refused(file) || no_openssl_memory(file, line) ? NULL : malloc(size);
     if (p != NULL)
         InterlockedIncrement(&g_osslLive);
     return p;
 }
 
-static void* ossl_realloc(void* p, size_t size, const char*, int)
+static void* ossl_realloc(void* p, size_t size, const char* file, int line)
 {
-    void* n = no_openssl_memory() ? NULL : realloc(p, size);
+    void* n = no_openssl_memory(file, line) ? NULL : realloc(p, size);
     if (p == NULL && n != NULL)
         InterlockedIncrement(&g_osslLive);
     return n;
 }
 
-static void ossl_free(void* p, const char*, int)
+static struct
+{
+    unsigned char Bytes[600];
+    size_t Size;
+} g_secrets[8];
+static int g_secretCount, g_secretsSeen, g_wipes;
+
+static void ossl_free(void* p, const char* file, int line)
 {
     if (p != NULL)
         InterlockedDecrement(&g_osslLive);
+    if (g_wipes)
+        SshWipeBlock(p); // as the plug-in
+    size_t size = p != NULL && g_secretCount > 0 ? _msize(p) : 0;
+    for (int i = 0; i < g_secretCount; i++)
+        for (size_t at = 0; at + g_secrets[i].Size <= size; at++)
+            if (memcmp((char*)p + at, g_secrets[i].Bytes, g_secrets[i].Size) == 0)
+            {
+                if (g_secretsSeen++ < 5)
+                    printf("[BAD] secret %d is in a block given back by %s:%d\n", i, file ? file : "?", line);
+                break;
+            }
     free(p);
 }
 
@@ -317,6 +346,8 @@ static char* read_file(const char* name, int* len)
 #endif
 #define TRANSFER_BYTE(i) ((char)(((i) * 7 + ((i) >> 8)) & 0xFF))
 
+static BOOL g_time;
+
 static void transfer(BOOL up)
 {
     char* data = (char*)malloc(TRANSFER_SIZE);
@@ -332,6 +363,8 @@ static void transfer(BOOL up)
     {
         begin(up ? "upload" : "download");
         int total = 0, bad = 0, rc = 1;
+        if (g_time)
+            g_link.SetTime(f, 1234567890);
         while (rc > 0 && (!up || total < TRANSFER_SIZE) && !(keeps && stopped(NULL))) // the program asks between two parts
         {
             keepalive();
@@ -351,6 +384,8 @@ static void transfer(BOOL up)
         else
             end(ok, rc < 0 ? rc : 0);
         printf("BYTES %d, bad reads %d\n", total, bad);
+        if (up && !keeps && g_link.TimeRefused())
+            printf("TIME refused\n");
         if (!ok || !up || keeps)
         {
             begin("close");
@@ -435,6 +470,10 @@ static void sftp_op(const char* op)
         }
         end(rc == 0, rc);
         printf("ENTRIES %d\n", count);
+        const char* first;
+        int left = g_link.GetBadNames(&first);
+        if (left > 0)
+            printf("LEFT OUT %d: %s\n", left, first);
         begin("closedir");
         end(g_link.CloseFile(f) == sleNone);
     }
@@ -492,6 +531,8 @@ static BOOL questions()
     return login_end(result);
 }
 
+static int g_keyRefuse, g_keyOsslRefuse;
+
 static BOOL login_key(const char* file, const char* passphrase)
 {
     int len = 0;
@@ -502,8 +543,14 @@ static BOOL login_key(const char* file, const char* passphrase)
         return FALSE;
     }
     ssh_key_struct* key;
+    if (g_keyRefuse > 0)
+        g_refuse = g_keyRefuse;
+    if (g_keyOsslRefuse > 0)
+        g_osslRefuse = g_keyOsslRefuse;
     CSshKeyResult loaded = SshLoadKey(data, len, passphrase, &key);
     free(data);
+    if (loaded == skrMismatch)
+        return end(FALSE, RC_KEY_MISMATCH, "the halves of the key do not belong together");
     if (loaded == skrLocked)
         return end(FALSE, RC_KEY_LOCKED, "wrong passphrase");
     if (loaded != skrOk)
@@ -642,7 +689,7 @@ int main(int argc, char** argv)
         printf("[setup] connect failed (%d)\n", WSAGetLastError());
         return 2;
     }
-    static const char* const operations[] = {"handshake", "login", "list", "kbdint", "key", "readlink", "realpath", "symlink", "stat",
+    static const char* const operations[] = {"handshake", "login", "login-questions", "list", "kbdint", "key", "readlink", "realpath", "symlink", "stat",
                                              "mkdir", "mkdir-twice", "mkdir-many", "rename", "readdir", "read", "download", "upload"};
     int known = 0;
     while (known < _countof(operations) && strcmp(op, operations[known]) != 0)
@@ -665,7 +712,7 @@ int main(int argc, char** argv)
     CSshLink::CParams params;
     memset(&params, 0, sizeof(params));
     params.Socket = s;
-    params.TimeoutMs = TIMEOUT_MS;
+    params.TimeoutMs = strstr(options, "timeout=") ? atoi(strstr(options, "timeout=") + 8) : TIMEOUT_MS;
     params.Stop = stopped;
     if (strstr(options, "macs="))
     {
@@ -679,6 +726,24 @@ int main(int argc, char** argv)
         g_refuse = atoi(strstr(options, "no-memory=") + 10);
     if (strstr(options, "no-openssl-memory="))
         g_osslRefuse = atoi(strstr(options, "no-openssl-memory=") + 18);
+    if (strstr(options, "key-memory="))
+        g_keyRefuse = atoi(strstr(options, "key-memory=") + 11);
+    if (strstr(options, "key-openssl-memory="))
+        g_keyOsslRefuse = atoi(strstr(options, "key-openssl-memory=") + 19);
+    g_wipes = strstr(options, "wipes") != NULL;
+    char secrets[8000];
+    if (GetEnvironmentVariableA("TC575_SECRETS", secrets, sizeof(secrets)) != 0)
+        for (const char* p = secrets; *p != 0 && g_secretCount < _countof(g_secrets); p += *p == ',')
+        {
+            size_t* size = &g_secrets[g_secretCount].Size;
+            unsigned value;
+            while (*p != 0 && *p != ',' && *size < sizeof(g_secrets[0].Bytes) && sscanf(p, "%2x", &value) == 1)
+            {
+                g_secrets[g_secretCount].Bytes[(*size)++] = (unsigned char)value;
+                p += 2;
+            }
+            g_secretCount++;
+        }
     if (strstr(options, "stop-login="))
         g_stopFrom = GetTickCount64() + atoi(strstr(options, "stop-login=") + 11);
     begin("handshake");
@@ -695,6 +760,11 @@ int main(int argc, char** argv)
         const char* rest = strchr(agreed, ' ');
         printf("AGREED %.*s hostkey=%s%s\n", (int)(rest ? rest - agreed : 0), agreed, type, rest ? rest : "");
     }
+    if (ok && strstr(options, "rekey-data="))
+    {
+        uint64_t bytes = atoi(strstr(options, "rekey-data=") + 11);
+        ssh_options_set(g_link.Session, SSH_OPTIONS_REKEY_DATA, &bytes);
+    }
     if (ok && strcmp(op, "handshake") != 0)
     {
         begin("login");
@@ -708,9 +778,14 @@ int main(int argc, char** argv)
         else if (argc > 3) // a key file: "key" ends after the login, any other operation goes on
             ok = login_key(argv[3], argc > 4 ? argv[4] : NULL);
         else
-            ok = login_end(g_link.LoginPassword("tctest", "tandem123"));
+        {
+            CSshLoginResult result = g_link.LoginPassword("tctest", "tandem123");
+            if (g_link.PasswordExpired())
+                printf("EXPIRED\n");
+            ok = strcmp(op, "login-questions") == 0 && result == slrRefused ? questions() : login_end(result);
+        }
         if (ok && strcmp(op, "list") != 0 && strcmp(op, "kbdint") != 0 && strcmp(op, "key") != 0 &&
-            strcmp(op, "login") != 0)
+            strncmp(op, "login", 5) != 0)
         {
             begin("sftp");
             if (end(g_link.StartSftp() == sleNone))
@@ -725,6 +800,7 @@ int main(int argc, char** argv)
                     g_noMacWait = 1;
                 if (strstr(options, "refuse="))
                     g_refuse = atoi(strstr(options, "refuse=") + 7);
+                g_time = strstr(options, "time") != NULL && strstr(options, "timeout") == NULL;
                 g_keeps = strstr(options, "keeps") != NULL;
                 if (strstr(options, "stop="))
                     g_stopFrom = GetTickCount64() + atoi(strstr(options, "stop=") + 5);
@@ -756,6 +832,6 @@ int main(int argc, char** argv)
            leaked, g_bigBlocks, g_osslLive, crt ? "sound" : "DAMAGED");
     fflush(stdout);
     // not a return: a damaged CRT heap must not turn the verdict into a crash
-    TerminateProcess(GetCurrentProcess(), (g_badFrees || g_liveCount || g_bigBlocks || g_osslLive || !crt) ? 1 : 0);
+    TerminateProcess(GetCurrentProcess(), (g_badFrees || g_liveCount || g_bigBlocks || g_osslLive || g_secretsSeen || !crt) ? 1 : 0);
     return 1;
 }

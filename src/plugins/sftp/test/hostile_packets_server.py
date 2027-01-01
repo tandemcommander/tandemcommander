@@ -63,6 +63,7 @@ CH_EOF, CH_CLOSE, CH_REQUEST, CH_SUCCESS, CH_REQ_FAILURE = 96, 97, 98, 99, 100
 
 FXP_INIT, FXP_VERSION, FXP_OPEN, FXP_CLOSE, FXP_READ, FXP_WRITE, FXP_LSTAT = 1, 2, 3, 4, 5, 6, 7
 FXP_OPENDIR, FXP_READDIR, FXP_MKDIR, FXP_REALPATH, FXP_READLINK, FXP_SYMLINK = 11, 12, 14, 16, 19, 20
+FXP_FSETSTAT = 10
 FXP_STATUS, FXP_HANDLE, FXP_DATA, FXP_NAME, FXP_ATTRS, FXP_EXTENDED = 101, 102, 103, 104, 105, 200
 
 CHACHA, CTR = 'chacha20-poly1305@openssh.com', 'aes256-ctr'
@@ -251,6 +252,7 @@ class Server:
     methods = 'publickey,password,keyboard-interactive'
     slow_reader = False
     strict = False              # strict key exchange: the numbers of the packets start again after every NEWKEYS
+    no_replies = False          # an answer to a channel request is a mistake of the client
 
     def __init__(self, conn, options):
         self.conn, self.buf = conn, b''
@@ -352,6 +354,12 @@ class Server:
             assert theirs[0] >= 80 or theirs[0] == UA_INFO_RESPONSE, theirs[0]
             self.waiting.append(theirs)
             theirs = self.recv()
+        # RFC 8308 2.1 and the strict exchange: both words belong to the first exchange only
+        words = [w for w in Reader(theirs, 17).s().decode().split(',') if w.startswith(('ext-info-', 'kex-strict-'))]
+        if self.session_id and words:
+            self.trouble.append('a renewal offers %s' % words)
+        if not self.session_id and len(words) != 2:
+            self.trouble.append('the first exchange offers %s' % words)
         rx, tx = self.agree(theirs)
         blob = self.host_key_blob
         ed = common_host_key(theirs, self.host_keys) == 'ssh-ed25519'
@@ -472,6 +480,8 @@ class Server:
             elif p[0] == CH_DATA:
                 r.u32()
                 self.on_data(r.s())
+            elif p[0] in (CH_SUCCESS, CH_REQ_FAILURE) and self.no_replies:
+                self.trouble.append('answers a request that wants no answer')
             elif p[0] == CH_CLOSE:
                 self.send(bytes([CH_CLOSE]) + u32(self.peer))
 
@@ -619,7 +629,41 @@ def openssh_key(rounds=16, salt=bytes(16), kdf_options=None, keys=1, public=b'p'
                (private if isinstance(private, bytes) else private()))
 
 
+def der(tag, *parts):
+    data = b''.join(parts)
+    size = len(data)
+    return bytes([tag]) + (bytes([size]) if size < 128 else bytes([0x82]) + struct.pack('>H', size)) + data
+
+
+def oid(text):
+    return der(6, bytes.fromhex(text))
+
+
+def costly_pkcs8(rounds):
+    """PBES2 with PBKDF2 / HMAC-SHA256 and AES-256-CBC; nobody gets as far as the data"""
+    kdf = der(0x30, oid('2a864886f70d01050c'), der(0x30, der(4, bytes(16)), der(2, rounds.to_bytes(5, 'big').lstrip(b'\0')),
+                                                  der(0x30, oid('2a864886f70d0209'), b'\x05\0')))
+    cipher = der(0x30, oid('60864801650304012a'), der(4, bytes(16)))
+    return pem('ENCRYPTED PRIVATE KEY', der(0x30, der(0x30, oid('2a864886f70d01050d'), der(0x30, kdf, cipher)), der(4, bytes(64))))
+
+
+def halves(outside, inside, behind):
+    """an Ed25519 file without a passphrase; 0 = the public half that belongs to the secret, 1 = of another key"""
+    public = [raw_public(HOST_KEY_ED), raw_public(HOST_KEY_ED_2)]
+    secret = HOST_KEY_ED.private_bytes(serialization.Encoding.Raw, serialization.PrivateFormat.Raw, serialization.NoEncryption())
+    private = b'chckchck' + st('ssh-ed25519') + st(public[inside]) + st(secret + public[behind]) + st('me')
+    private += bytes(range(1, 9))[:-len(private) % 8]
+    return pem('OPENSSH PRIVATE KEY', b'openssh-key-v1\0' + st('none') + st('none') + st('') + u32(1) +
+               st(st('ssh-ed25519') + st(public[outside])) + st(private))
+
+
 KEY_FILES = {
+    'key-halves-right': halves(0, 0, 0),
+    'key-halves-outside': halves(1, 0, 0),
+    'key-halves-inside': halves(0, 1, 0),
+    'key-halves-behind': halves(0, 0, 1),
+    'key-halves-both': halves(1, 1, 1),
+    'key-costly': costly_pkcs8(4000000000),
     'key-rounds-7fffffff': openssh_key(rounds=0x7FFFFFFF),
     'key-rounds-ffffffff': openssh_key(rounds=0xFFFFFFFF),
     'key-rounds-0': openssh_key(rounds=0),
@@ -1002,6 +1046,124 @@ def slow_rekey(before, after, cut, **more):
     return dict(c2s=before, s2c=before, cut=0, send_body=send_body_in_two, answers={FXP_MKDIR: answer}, **more)
 
 
+# ---- feature 575
+
+def listing(each, most, size=1):
+    """the same answer with `each` entries again and again, `most` entries altogether (None = no end)"""
+    one = st(b'n' * size) + st('') + u32(0)
+    part = u32(each) + one * each
+
+    def answer(self, rid, n):
+        if most is not None and (n - 1) * each >= most:
+            return self.status(rid, 1)
+        self.fxp(FXP_NAME, rid + part)
+    return answer
+
+
+def in_crumbs(data, pause):
+    """the answer to a request, a byte at a time"""
+    def answer(self, rid, count):
+        body = bytes([FXP_STATUS]) + rid + u32(0) + st(data) + st('')
+        for byte in u32(len(body)) + body:
+            self.data(bytes([byte]))
+            time.sleep(pause)
+    return answer
+
+
+def small_parts(size, pause, most=None):
+    def answer(self, rid, count):
+        time.sleep(pause)
+        if most is not None and count > most:
+            return self.status(rid, 1)
+        self.fxp(FXP_DATA, rid + st(b'x' * size))
+    return answer
+
+
+def crumbs_of_window(self, rid, count):
+    while True:
+        time.sleep(0.3)
+        self.send(bytes([CH_ADJUST]) + u32(self.peer) + u32(20))
+
+
+def slow_kexinit(self, body, length=None):
+    if self.tx_seq == 0:
+        for byte in u32(len(body)) + body:
+            self.conn.sendall(bytes([byte]))
+            time.sleep(0.3)
+    Server.send_body(self, body, length)
+
+
+def with_date(refuse=False, silent=False):
+    """an upload whose date has to come behind the last write and in front of the close"""
+    row = transfer((), CHACHA)
+    before = row['on_sftp']
+
+    def on_sftp(self, kind, rid, r):
+        self.order = getattr(self, 'order', []) + [kind]
+        if kind == FXP_FSETSTAT:
+            r.s()
+            if r.u32() != 8 or abs(r.u32() - time.time()) > 60 or r.u32() != 1234567890:
+                self.trouble.append('another date')
+            if not silent:
+                self.status(rid, 3 if refuse else 0)
+            return
+        if kind == FXP_CLOSE and self.order[-2] != FXP_FSETSTAT:
+            self.trouble.append('the date did not come right before the close')
+        before(self, kind, rid, r)
+    return dict(row, on_sftp=on_sftp)
+
+
+def keepalive_without_answer(self, rid, count):
+    self.send(bytes([CH_REQUEST]) + u32(self.peer) + st('keepalive@openssh.com') + b'\0')
+    self.status(rid)
+
+
+def password_expired(self, p):
+    if b'keyboard-interactive' in p or p[0] == UA_INFO_RESPONSE:
+        return Server.on_auth(self, p) if p[0] == UA_REQUEST else Server.on_login(self)
+    self.send(bytes([UA_60]) + st('change it') + st(''))
+
+
+ROWS_575 = [
+    ('readdir-name-with-slash', 'readdir', sftp(FXP_READDIR, names(4, entry('a'), entry('../other'), entry('b'), entry('/etc'))), 'ENTRIES 2'),
+    ('readdir-name-with-slash-told', 'readdir', sftp(FXP_READDIR, names(2, entry('a'), entry('../other')), prints='LEFT OUT 1: ../other'), 'ENTRIES 1'),
+    ('readdir-name-with-backslash', 'readdir', sftp(FXP_READDIR, names(1, entry('a\\b'))), 'ENTRIES 1'),
+    ('endless-listing', 'readdir', sftp(FXP_READDIR, listing(10000, None)), 'late readdir'),
+    ('endless-listing-empty-names', 'readdir', sftp(FXP_READDIR, listing(20000, None, 0)), 'late readdir'),
+    ('endless-not-a-million', 'readdir', sftp(FXP_READDIR, listing(10000, 1000000, 8)), 'ENTRIES 1000000'),
+    # the time-out is 1 s: crumbs end the wait after four of them
+    ('crumbs-read', 'read:timeout=1000', sftp(FXP_READ, small_parts(1, 0.3)), 'timeout read 3500 6000'),
+    ('crumbs-readdir', 'readdir:timeout=1000', sftp(FXP_READDIR, lambda self, rid, n: (time.sleep(0.8), listing(1, None)(self, rid, n))),
+     'timeout readdir 3500 6000'),
+    ('crumbs-answer', 'mkdir:timeout=1000', sftp(FXP_MKDIR, in_crumbs('no' * 200, 0.3)), 'timeout mkdir 3500 6000'),
+    ('crumbs-write', 'upload:timeout=1000', dict(on_open=lambda self: self.confirm(50000), answers={FXP_WRITE: crumbs_of_window}),
+     'timeout upload 3500 6000'),
+    ('crumbs-handshake', 'handshake:timeout=1000', dict(send_body=slow_kexinit), 'timeout handshake 900 2000'),
+    ('slow-line-4k', 'read:timeout=1000', sftp(FXP_READ, small_parts(1000, 0.25, 36)), OK),
+    ('upload-date', 'upload:time', with_date(), OK),
+    ('upload-date-refused', 'upload:time', dict(with_date(refuse=True), prints='TIME refused'), OK),
+    ('upload-date-no-answer', 'upload:time', with_date(silent=True), OK),
+    ('password-expired', 'login', dict(on_auth=password_expired, prints='EXPIRED'), 'fail login -18'),
+    ('password-expired-questions', 'login-questions', dict(on_auth=password_expired, prints='EXPIRED'), OK),
+    ('keepalive-without-answer', 'mkdir-twice', sftp(FXP_MKDIR, keepalive_without_answer, no_replies=True), OK),
+    ('renewal-by-client', 'download:rekey-data=300000', transfer((), CHACHA), OK),
+    ('renewal-by-client-upload', 'upload:rekey-data=300000', transfer((), CTR), OK),
+    ('kex-word-empty', 'stat', dict(kex_prefix=','), OK),
+    ('kex-word-cut', 'stat', dict(kex_prefix='kex-strict-s,'), OK),
+    ('kex-strict-word-in-renewal', 'mkdir-twice', dict(answers={FXP_MKDIR: lambda self, rid, n: (
+        setattr(self, 'kex_prefix', 'kex-strict-s-v00@openssh.com,'), rekey_then_status(self, rid, n))}), OK),
+    ('auth-list-other-words', 'list', dict(methods='notpassword,publickeys,x-keyboard-interactive'), 'fail login'),
+    ('key-halves-right', 'key-halves-right', {}, OK),
+    ('key-halves-outside', 'key-halves-outside', {}, 'fail login -52'),
+    ('key-halves-inside', 'key-halves-inside', {}, 'fail login -52'),
+    ('key-halves-behind', 'key-halves-behind', {}, 'fail login -52'),
+    ('key-halves-both', 'key-halves-both', {}, 'fail login -52'),
+    ('key-costly', 'key-costly', {}, 'fail login -16'),
+]
+# OpenSSL leaves the private numbers of PKCS#8 and of the classic form in its own blocks: the plug-in has them wiped
+ROWS_575 += [('key-secret-' + kind, 'key-' + kind + more, dict(secret='key-' + kind), OK)
+             for kind, more in (('rsa-enc', ''), ('ec-enc', ''), ('rsa-p8-enc', ':wipes'), ('ec-p8-enc', ':wipes'), ('rsa-pem-enc', ':wipes'))]
+
 ROWS = [
     # name, client operation, options, expected
     ('rekey-half-packet-chacha', 'mkdir', dict(answers={FXP_MKDIR: rekey_with_half_packet}), OK),
@@ -1169,7 +1331,7 @@ ROWS = [
                                                          b'abc')), 'fail login'),
     ('kbdint-short', 'kbdint', dict(on_kbdint=msg(bytes([UA_60]))), 'fail login'),
     ('password-change-short', 'login', dict(on_login=msg(bytes([UA_60]))), 'fail login'),
-    ('password-change', 'login', dict(on_login=msg(bytes([UA_60]), st('change it'), st(''))), 'fail login'),
+    ('password-change', 'login', dict(on_login=msg(bytes([UA_60]), st('change it'), st(''))), 'fail login -18'),
     ('pk-ok-short', 'key', dict(on_probe=msg(bytes([UA_60]))), SOUND),
 
     # messages of the connection
@@ -1286,7 +1448,7 @@ ROWS = [
     ('mkdir-status-short', 'mkdir', sftp(FXP_MKDIR, lambda self, rid, n: self.fxp(FXP_STATUS, rid)), 'fail mkdir'),
     ('mkdir-status-message-false-length', 'mkdir', sftp(FXP_MKDIR, lambda self, rid, n: self.fxp(
         FXP_STATUS, rid + u32(4) + u32(BIG))), 'fail mkdir'),
-] + [(name, name, {}, 'fail login') for name in KEY_FILES]
+] + [(name, name, {}, 'fail login') for name in KEY_FILES if not name.startswith(('key-halves', 'key-costly'))]
 
 
 # ---- ETM and the other MACs (feature 564): every row names the MACs of the server
@@ -1710,6 +1872,16 @@ MEMORY_ROWS = [('%s-%d' % (name, n), '%s:%s=%d' % (operation, name, n), dict(bot
                                                               ('read', CE256, 'ecdh-sha2-nistp256', 'ecdsa-sha2-nistp256', 1),
                                                               ('stat', CTR, X25519, 'rsa-sha2-512', 2))
                for n in range(1 + part, count, 3)]
+# feature 575: the classic exchanges, and the reading of every kind of key file ('key-costly': no memory must not open the
+# way to a cost nobody checked)
+MEMORY_ROWS += [('%s-%s-%d' % (kex, name, n), 'handshake:%s=%d' % (name, n), dict(both(GCM256), kex=kex), 'ok or fail')
+                for name, count in (('no-memory', 150), ('no-openssl-memory', 900)) for kex, part in ((G14, 0), (GEX, 1))
+                for n in range(1 + part, count, 2)]
+MEMORY_ROWS += [('%s-%s-%d' % (kind, name, n), '%s:%s=%d' % (kind, name, n), {}, 'ok or fail')
+                for kind, count, step in (('key-costly', 50, 1), ('key-halves-right', 180, 1), ('key-ed-enc', 180, 1), ('key-ec-enc', 420, 2),
+                                          ('key-rsa-enc', 420, 2), ('key-ed-p8-enc', 4400, 11), ('key-ec-p8-enc', 4400, 11),
+                                          ('key-rsa-p8-enc', 4400, 11), ('key-rsa-pem-enc', 4400, 11))
+                for name, most, by in (('key-memory', 56, 1), ('key-openssl-memory', count, step)) for n in range(1, most, by)]
 
 
 def run_row(exe, key_files, row):
@@ -1717,6 +1889,7 @@ def run_row(exe, key_files, row):
     options = dict(options)
     agreed, says, sha1 = options.pop('agreed', ''), options.pop('says', None), options.pop('sha1', None)
     breaks = options.pop('server_breaks', False)
+    prints, secret = options.pop('prints', None), options.pop('secret', None)
     listener = socket.create_server(('127.0.0.1', 0))
     listener.settimeout(20)
     if options.get('slow_reader'):
@@ -1746,26 +1919,35 @@ def run_row(exe, key_files, row):
                 trouble.append('server: %s: %s' % (type(e).__name__, e))
     thread = threading.Thread(target=serve, daemon=True)
     thread.start()
-    command = [exe, str(listener.getsockname()[1]), 'key' if operation.startswith('key') else operation]
+    command = [exe, str(listener.getsockname()[1]), operation]
     if operation.startswith('key'):
-        command += [key_files[operation], 'a passphrase']
+        key_file, _, more = operation.partition(':')
+        command[2] = 'key:' + more
+        command += [key_files[key_file], 'a passphrase']
+    env = dict(os.environ, TC575_SECRETS=key_files['secrets'][secret]) if secret else None
     try:
-        done = subprocess.run(command, capture_output=True, text=True, errors='replace', timeout=40)
+        done = subprocess.run(command, capture_output=True, text=True, errors='replace', timeout=40, env=env)
         code, out = done.returncode, done.stdout + done.stderr
     except subprocess.TimeoutExpired:
         code, out = -1, ''
     thread.join(5)
     listener.close()
+    # OpenSSL 3.5 keeps the lock of its store of decoders when the entry cannot be put into it (decoder_pkey.c, behind
+    # lh_DECODER_CACHE_ENTRY_insert), and the next use waits for ever. Not ours, and only without memory for these 24 bytes
+    if code == 4 and expected == 'ok or fail' and re.search(r'^REFUSED \S*crypto.lhash.lhash\.c:', out, re.M) and '-p8-' in name:
+        code = 0
 
     failed = re.search(r'^STAGE (\S+) fail (-?\d+) (\d+) (.*)$', out, re.M)
     problems = ['exit %d' % code] if code != 0 else []
     for step, ms in re.findall(r'^CPU (\S+) (\d+)', out, re.M):
-        if int(ms) > MAX_CPU:
+        if int(ms) > MAX_CPU and not name.startswith('endless-'):
             problems.append('%s took %s ms of processor time' % (step, ms))
     if agreed and not re.search('^AGREED .*' + re.escape(agreed), out, re.M):
         problems.append('agreed on something else: %s' % ''.join(re.findall('^AGREED (.*)', out, re.M)))
     if says and (not failed or not failed[4].startswith(says + ' (last ')):
         problems.append('another message')
+    if prints and prints + '\n' not in out:
+        problems.append('does not print "%s"' % prints)
     if sha1 and 'SHA1 %s\n' % sha1 not in out:
         problems.append('not SHA1 %s' % sha1)
     if 'refuse=' in operation and 'REFUSED' not in out:
@@ -1811,10 +1993,10 @@ def main():
         print(__doc__)
         return 2
     part = args[1] if len(args) > 1 else ''
-    rows = MEMORY_ROWS if part == 'memory' else [r for r in ROWS + ([] if macs else ETM_ROWS + NEW_ROWS) if part in r[0]]
+    rows = MEMORY_ROWS if part == 'memory' else [r for r in ROWS + ROWS_575 + ([] if macs else ETM_ROWS + NEW_ROWS) if part in r[0]]
     passed = 0
     with tempfile.TemporaryDirectory(prefix='tc_hostile_') as folder:
-        key_files = {}
+        key_files = {'secrets': {}}
         for name, key in (('key', rsa.generate_private_key(65537, 2048)),
                           ('key-ec', ec.generate_private_key(ec.SECP256R1())),
                           ('key-ed', ed25519.Ed25519PrivateKey.generate())):
@@ -1822,6 +2004,24 @@ def main():
             with open(key_files[name], 'wb') as f:
                 f.write(key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.OpenSSH,
                                           serialization.NoEncryption()))
+        locked = serialization.BestAvailableEncryption(b'a passphrase')
+        openssh, pkcs8, classic = (serialization.PrivateFormat.OpenSSH, serialization.PrivateFormat.PKCS8,
+                                   serialization.PrivateFormat.TraditionalOpenSSL)
+        for name, key, form in (('key-rsa-enc', rsa.generate_private_key(65537, 2048), openssh),
+                                ('key-rsa-p8-enc', rsa.generate_private_key(65537, 2048), pkcs8),
+                                ('key-rsa-pem-enc', rsa.generate_private_key(65537, 2048), classic),
+                                ('key-ec-enc', ec.generate_private_key(ec.SECP256R1()), openssh),
+                                ('key-ec-p8-enc', ec.generate_private_key(ec.SECP256R1()), pkcs8),
+                                ('key-ed-enc', ed25519.Ed25519PrivateKey.generate(), openssh),
+                                ('key-ed-p8-enc', ed25519.Ed25519PrivateKey.generate(), pkcs8)):
+            key_files[name] = os.path.join(folder, name)
+            with open(key_files[name], 'wb') as f:
+                f.write(key.private_bytes(serialization.Encoding.PEM, form, locked))
+            if 'ed' not in name: # the private numbers, as they lie in the memory of this processor and as they are sent
+                n = key.private_numbers()
+                n = n.private_value if 'ec' in name else n.d
+                size = (n.bit_length() + 7) // 8
+                key_files['secrets'][name] = '%s,%s' % (n.to_bytes(size, 'little').hex(), n.to_bytes(size, 'big').hex())
         for name, data in KEY_FILES.items():
             key_files[name] = os.path.join(folder, name)
             with open(key_files[name], 'wb') as f:

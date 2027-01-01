@@ -1946,7 +1946,7 @@ ssh_string pki_key_to_blob(const ssh_key key, enum ssh_key_e type)
 #if OPENSSL_VERSION_NUMBER >= 0x30000000L
             OSSL_PARAM_free(params);
             rc = EVP_PKEY_todata(key->key, EVP_PKEY_KEYPAIR, &params);
-            if (rc < 0) {
+            if (rc != 1) { /* Tandem Commander, 19-results */
                 goto fail;
             }
 
@@ -2566,6 +2566,7 @@ ssh_signature pki_sign_data(const ssh_key privkey,
 
     unsigned char *raw_sig_data = NULL;
     size_t raw_sig_len;
+    size_t raw_sig_size = 0; /* Tandem Commander, 19-results: OpenSSL may leave any length after an error */
 
     ssh_signature sig = NULL;
 
@@ -2599,6 +2600,7 @@ ssh_signature pki_sign_data(const ssh_key privkey,
 
     /* Allocate buffer for signature */
     raw_sig_len = (size_t)EVP_PKEY_size(pkey);
+    raw_sig_size = raw_sig_len;
     raw_sig_data = (unsigned char *)malloc(raw_sig_len);
     if (raw_sig_data == NULL) {
         SSH_LOG(SSH_LOG_TRACE, "Out of memory");
@@ -2662,7 +2664,7 @@ out:
         EVP_MD_CTX_free(ctx);
     }
     if (raw_sig_data != NULL) {
-        ssh_burn(raw_sig_data, raw_sig_len);
+        ssh_burn(raw_sig_data, raw_sig_size);
     }
     SAFE_FREE(raw_sig_data);
     EVP_PKEY_free(pkey);

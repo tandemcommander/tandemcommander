@@ -9,6 +9,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 #include <libssh/libssh.h>
 #include <libssh/callbacks.h>
 
@@ -284,6 +285,8 @@ struct CSftpFile
     int Ramp;           // how many this file may have on its way: a small file is not asked for fifty times
     CSftpIn* Names;     // of a folder: the rest of First->Answer
     DWORD NamesLeft;    // the names in it
+    DWORD Entries;      // what the server has listed so far, also what is not given to the caller
+    unsigned __int64 EntryBytes;
     BOOL HasTime;       // SetTime
     unsigned long Time;
     ULONGLONG WaitMs;   // see CSshLink::Crumbs
@@ -321,7 +324,7 @@ CSshLink::CSshLink()
     BadNames = 0;
     BadName[0] = 0;
     LookedAt = WaitMs = 0;
-    BytesAt = WaitBytes = 0;
+    LineAt = WaitBytes = 0;
     WaitFile = NULL;
     memset(Line, 0, sizeof(Line));
     Error = sleNone;
@@ -357,20 +360,23 @@ BOOL CSshLink::Stopping()
     return StopSeen != 0;
 }
 
+// 'size' bytes the call wanted have come, or were taken by the server
+void CSshLink::Brought(unsigned __int64 size)
+{
+    WaitBytes += size;
+    if (WaitFile != NULL)
+        WaitFile->WaitBytes = WaitBytes;
+}
+
 BOOL CSshLink::Crumbs(ULONGLONG now)
 {
     // (the library calls every 100 ms: a longer time between two looks is the sleep of the computer)
-    ULONGLONG ms = min(now - LookedAt, 1000);
-    unsigned __int64 bytes = Line[0] + Line[1];
+    WaitMs += min(now - LookedAt, 1000);
     LookedAt = now;
-    WaitMs += ms;
-    WaitBytes += bytes - BytesAt;
-    BytesAt = bytes;
     if (WaitFile != NULL)
-    {
         WaitFile->WaitMs = WaitMs;
-        WaitFile->WaitBytes = WaitBytes;
-    }
+    else if (!Ready) // before SFTP: whatever is on the line
+        WaitBytes = Line[0] + Line[1] - LineAt;
     return WaitMs > (ULONGLONG)CRUMBS_AFTER * Params.TimeoutMs && WaitBytes * 1000 < CRUMBS_LEAST * WaitMs;
 }
 
@@ -396,14 +402,12 @@ int CSshLink::OnWait(ssh_session_struct* session, void* context)
         }
     }
     unsigned __int64 progress = ssh_get_progress(session);
-    BOOL crumbs = link->Crumbs(now);
     if (progress != link->Progress)
     {
         link->Progress = progress;
-        if (!crumbs)
-            link->Deadline = now + link->Params.TimeoutMs;
+        link->Deadline = now + link->Params.TimeoutMs;
     }
-    if (now >= link->Deadline)
+    if (link->Crumbs(now) || now >= link->Deadline)
     {
         link->StopReason = sleTimeout;
         return 1;
@@ -423,7 +427,7 @@ BOOL CSshLink::Begin(CSftpFile* file)
     Deadline = Started + Params.TimeoutMs;
     Progress = ssh_get_progress(Session);
     LookedAt = Started;
-    BytesAt = Line[0] + Line[1];
+    LineAt = Line[0] + Line[1];
     WaitFile = file;
     WaitMs = file != NULL ? file->WaitMs : 0;
     WaitBytes = file != NULL ? file->WaitBytes : 0;
@@ -1322,6 +1326,13 @@ int CSshLink::ReadDir(CSftpFile* dir, char* name, int nameSize, char* longName, 
             return Error;
         }
         dir->NamesLeft--;
+        dir->Entries++;
+        dir->EntryBytes += (unsigned __int64)size + longSize;
+        if (dir->Entries > LISTING_MOST || dir->EntryBytes > LISTING_MOST_BYTES)
+        {
+            Fail(sleTooLong, "The listing of the folder has no end");
+            return Error;
+        }
         if (size == 0)
             continue; // an entry without a name is none
         if (memchr(n, '/', size) != NULL) // "../other": every operation with it would reach another place of the server
@@ -1466,6 +1477,7 @@ int CSshLink::Read(CSftpFile* file, void* buf, int size)
             file->Last = rest;
         if (rest == NULL)
             file->Count--;
+        Brought(dataSize);
         FreeRequest(r);
     }
     if (!Stopping() && !AskAhead(file) && got == 0)
@@ -1480,6 +1492,8 @@ int CSshLink::TakeWrites(CSftpFile* file)
     {
         CSftpRequest* r = file->First;
         int rc = StatusOf(r, FALSE);
+        if (rc == sleNone)
+            Brought(r->Size);
         if (rc == sleNone && Written != NULL)
             Written(WrittenContext, r->Size);
         file->First = r->NextOfFile;

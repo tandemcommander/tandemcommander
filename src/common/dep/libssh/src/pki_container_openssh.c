@@ -210,15 +210,18 @@ static int pki_private_key_decrypt(ssh_string blob,
     }
     ssh_burn(passphrase_buffer, sizeof(passphrase_buffer));
 
-    cipher.set_decrypt_key(&cipher,
-                           key_material,
-                           key_material + cipher.keysize/8);
-    cipher.decrypt(&cipher,
-                   ssh_string_data(blob),
-                   ssh_string_data(blob),
-                   ssh_string_len(blob));
+    rc = cipher.set_decrypt_key(&cipher,
+                                key_material,
+                                key_material + cipher.keysize/8);
+    if (rc == SSH_OK) { /* Tandem Commander, 19-results */
+        rc = cipher.decrypt(&cipher,
+                            ssh_string_data(blob),
+                            ssh_string_data(blob),
+                            ssh_string_len(blob));
+    }
+    ssh_burn(key_material, sizeof(key_material));
     ssh_cipher_clear(&cipher);
-    return SSH_OK;
+    return rc == SSH_OK ? SSH_OK : SSH_ERROR;
 }
 
 
@@ -479,17 +482,20 @@ static int pki_private_key_encrypt(ssh_buffer privkey_buffer,
         return SSH_ERROR;
     }
 
-    cipher.set_encrypt_key(&cipher,
-                           key_material,
-                           key_material + cipher.keysize/8);
-    cipher.encrypt(&cipher,
-                   ssh_buffer_get(privkey_buffer),
-                   ssh_buffer_get(privkey_buffer),
-                   ssh_buffer_get_len(privkey_buffer));
+    rc = cipher.set_encrypt_key(&cipher,
+                                key_material,
+                                key_material + cipher.keysize/8);
+    if (rc == SSH_OK) { /* Tandem Commander, 19-results */
+        rc = cipher.encrypt(&cipher,
+                            ssh_buffer_get(privkey_buffer),
+                            ssh_buffer_get(privkey_buffer),
+                            ssh_buffer_get_len(privkey_buffer));
+    }
+    ssh_burn(key_material, sizeof(key_material));
     ssh_cipher_clear(&cipher);
     ssh_burn(passphrase_buffer, sizeof(passphrase_buffer));
 
-    return SSH_OK;
+    return rc == SSH_OK ? SSH_OK : SSH_ERROR;
 }
 
 

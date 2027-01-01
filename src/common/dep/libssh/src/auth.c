@@ -263,16 +263,16 @@ SSH_PACKET_CALLBACK(ssh_packet_userauth_failure) {
 
     }
     session->auth.supported_methods = 0;
-    if (strstr(auth_methods, "password") != NULL) {
+    if (match_group(auth_methods, "password")) { /* Tandem Commander, 17-match */
         session->auth.supported_methods |= SSH_AUTH_METHOD_PASSWORD;
     }
-    if (strstr(auth_methods, "keyboard-interactive") != NULL) {
+    if (match_group(auth_methods, "keyboard-interactive")) {
         session->auth.supported_methods |= SSH_AUTH_METHOD_INTERACTIVE;
     }
-    if (strstr(auth_methods, "publickey") != NULL) {
+    if (match_group(auth_methods, "publickey")) {
         session->auth.supported_methods |= SSH_AUTH_METHOD_PUBLICKEY;
     }
-    if (strstr(auth_methods, "hostbased") != NULL) {
+    if (match_group(auth_methods, "hostbased")) {
         session->auth.supported_methods |= SSH_AUTH_METHOD_HOSTBASED;
     }
 #ifdef WITH_GSSAPI

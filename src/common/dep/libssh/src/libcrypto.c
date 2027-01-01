@@ -164,6 +164,24 @@ ENGINE *pki_get_engine(void)
 #endif /* defined(WITH_PKCS11_PROVIDER) */
 #endif /* defined(WITH_PKCS11_URI) */
 
+#if OPENSSL_VERSION_NUMBER >= 0x30000000L
+/* Tandem Commander, 14-secrets: OSSL_PARAM_free() clears only what lies in the secure heap, and there is none */
+static void evp_params_clear_free(OSSL_PARAM *params)
+{
+    OSSL_PARAM *p = NULL;
+
+    if (params == NULL) {
+        return;
+    }
+    for (p = params; p->key != NULL; p++) {
+        if (p->data != NULL) {
+            OPENSSL_cleanse(p->data, p->data_size);
+        }
+    }
+    OSSL_PARAM_free(params);
+}
+#endif /* OPENSSL_VERSION_NUMBER */
+
 #ifdef HAVE_OPENSSL_EVP_KDF_CTX
 #if OPENSSL_VERSION_NUMBER < 0x30000000L
 static const EVP_MD *sshkdf_digest_to_md(enum ssh_kdf_digest digest_type)
@@ -320,7 +338,7 @@ int ssh_kdf(struct ssh_crypto_struct *crypto,
 out:
 #if OPENSSL_VERSION_NUMBER >= 0x30000000L
     OSSL_PARAM_BLD_free(param_bld);
-    OSSL_PARAM_free(params);
+    evp_params_clear_free(params); /* Tandem Commander, 14-secrets: the shared secret */
 #endif
     EVP_KDF_CTX_free(ctx);
     if (ret < 0) {
@@ -1478,22 +1496,6 @@ void ssh_crypto_finalize(void)
 }
 
 #if OPENSSL_VERSION_NUMBER >= 0x30000000L
-/* Tandem Commander, 14-secrets: OSSL_PARAM_free() clears only what lies in the secure heap, and there is none */
-static void evp_params_clear_free(OSSL_PARAM *params)
-{
-    OSSL_PARAM *p = NULL;
-
-    if (params == NULL) {
-        return;
-    }
-    for (p = params; p->key != NULL; p++) {
-        if (p->data != NULL) {
-            OPENSSL_cleanse(p->data, p->data_size);
-        }
-    }
-    OSSL_PARAM_free(params);
-}
-
 /**
  * @internal
  * @brief Create EVP_PKEY from parameters

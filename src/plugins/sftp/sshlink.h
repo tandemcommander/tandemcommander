@@ -16,7 +16,7 @@
 // (specs\573-sftp-libssh\research.md).
 //
 // Waiting: every public call has the time-out of the link for itself. It starts again whenever the exchange
-// goes on (data come, or the server takes ours); messages that say nothing do not count, and neither do crumbs: after
+// goes on (data come, or the server takes ours); messages that say nothing do not count. Crumbs end it too: after
 // CRUMBS_AFTER time-outs the wait (of a file: all its waits together) must have brought CRUMBS_LEAST bytes a second. A cancel gives the
 // server CANCEL_GRACE ms to answer, whatever it sends (none while connecting); then the link is dead. After one such end nothing
 // waits any more: every call on a dead link fails at once, so a silent server costs one time-out, never two.
@@ -181,7 +181,7 @@ public:
 
     int Open(const char* path, unsigned long flags, unsigned long mode, CSftpFile** file);
     // 1 = an entry, 0 = the end. 'longName' is the line of "ls -l" the server sent, or "". An entry whose name has a slash in
-    // it is not given: it would lead out of the folder (feature 575); GetBadName() says how many there were
+    // it is not given: it would lead out of the folder (feature 575); GetBadNames() says how many there were
     int ReadDir(CSftpFile* dir, char* name, int nameSize, char* longName, int longNameSize, CSftpAttrs* attrs);
     int GetBadNames(const char** first) const // since the last Open of a folder
     {
@@ -221,6 +221,8 @@ public:
         STOP_POLL = 50,     // ms between two questions to the stop function
         CRUMBS_AFTER = 4,   // feature 575: see "Waiting" above
         CRUMBS_LEAST = 100, // (a line of 4 kB/s is forty times above it)
+        LISTING_MOST = 5000000,          // entries of one folder, feature 575: a server can go on for ever
+        LISTING_MOST_BYTES = 0x7FFFFFFF, // ... and their names
     };
 
 private:
@@ -249,9 +251,9 @@ private:
     ULONGLONG StopAsked;
     ULONGLONG AnswerAt; // when the last answer of SFTP came
     ULONGLONG LookedAt;          // the last OnWait
-    unsigned __int64 BytesAt;    // on the line till then, both ways
+    unsigned __int64 LineAt;     // what was on the line when this call began, both ways
     ULONGLONG WaitMs;            // how long this call (a file: all calls with it) has waited
-    unsigned __int64 WaitBytes;  // and what came and went meanwhile
+    unsigned __int64 WaitBytes;  // and what it has got: of a file its data, of anything else the bytes of the answers
     CSftpFile* WaitFile;         // the two belong to this file, NULL = to the call
     unsigned __int64 Line[4];    // ssh_counter_struct: bytes in, out, packets in, out
     int StopReason; // sleTimeout or sleCancelled once the library was told to end the wait
@@ -273,6 +275,7 @@ private:
     BOOL Stopping(); // does the user want to stop?
     BOOL Begin(CSftpFile* file = NULL);
     BOOL Crumbs(ULONGLONG now); // has the exchange brought so little that it does not count?
+    void Brought(unsigned __int64 size);
     BOOL Fail(int error, const char* text);
     BOOL LibraryFailed(); // kills the link with the library's reason; always FALSE
     BOOL LibraryDead();

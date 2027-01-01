@@ -590,7 +590,7 @@ int match_group(const char *group, const char *object)
     const char *a = NULL;
     const char *z = NULL;
 
-    if (group == NULL || object == NULL) {
+    if (group == NULL || object == NULL || object[0] == 0) { /* Tandem Commander, 17-match: nothing is no word */
         return 0;
     }
 

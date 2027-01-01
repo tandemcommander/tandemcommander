@@ -32,7 +32,7 @@ BOOL InitSSH()
     WinsockInitialized = TRUE;
 
     // feature 572: after OPENSSL_cleanup() this fails until the module is loaded again
-    if (OPENSSL_init_crypto(0, NULL) != 1 || ssh_init() != 0)
+    if (!SshWipeOpenSSLMemory() || OPENSSL_init_crypto(0, NULL) != 1 || ssh_init() != 0)
     {
         OPENSSL_cleanup(); // the plug-in is not loaded, what was made so far goes with it
         WSACleanup();

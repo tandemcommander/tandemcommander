@@ -4,10 +4,13 @@
 #include <winsock2.h>
 #include <windows.h>
 #include <limits.h>
+#include <malloc.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include <openssl/asn1t.h>
 #include <openssl/bio.h>
+#include <openssl/crypto.h>
 #include <openssl/err.h>
 #include <openssl/evp.h>
 #include <openssl/pem.h>
@@ -39,8 +42,8 @@ static const char OPENSSH_BEGIN[] = "-----BEGIN OPENSSH PRIVATE KEY-----";
 static const char OPENSSH_END[] = "-----END OPENSSH PRIVATE KEY-----";
 static const unsigned char OPENSSH_MAGIC[] = "openssh-key-v1"; // with its zero
 
-// The passphrase of an encrypted PKCS#8 file costs no more than the limits. What is not known here is left to
-// PKCS8_decrypt(), which refuses it.
+// The passphrase of an encrypted PKCS#8 file costs no more than the limits. A cost that cannot be read - a way of
+// encryption not known here, or no memory (feature 575) - does not fit: PKCS8_decrypt() would count whatever the file says.
 static BOOL Pkcs8CostFits(const X509_SIG* p8)
 {
     const X509_ALGOR* alg = NULL;
@@ -68,7 +71,7 @@ static BOOL Pkcs8CostFits(const X509_SIG* p8)
     else
         pbe = (PBEPARAM*)ASN1_TYPE_unpack_sequence(ASN1_ITEM_rptr(PBEPARAM), param);
 
-    BOOL fits = TRUE;
+    BOOL fits = FALSE;
     uint64_t n, r, p;
     const ASN1_INTEGER* rounds = kdf != NULL ? kdf->iter : pbe != NULL ? pbe->iter : NULL;
     if (rounds != NULL)
@@ -180,40 +183,6 @@ static CSshKeyResult KeyFromDer(EVP_PKEY** key, const char* name, const unsigned
     return *key != NULL ? skrOk : skrUnusable;
 }
 
-// Gives the library a file that has no passphrase any more.
-static CSshKeyResult ImportPlain(const char* text, ssh_key_struct** key)
-{
-    ssh_key result = NULL;
-    if (ssh_pki_import_privkey_base64(text, NULL, RefusePassphrase, NULL, &result) != SSH_OK)
-        return skrUnusable;
-    switch (ssh_key_type(result))
-    {
-    case SSH_KEYTYPE_RSA:
-    case SSH_KEYTYPE_ECDSA_P256:
-    case SSH_KEYTYPE_ECDSA_P384:
-    case SSH_KEYTYPE_ECDSA_P521:
-    case SSH_KEYTYPE_ED25519:
-        *key = result;
-        return skrOk;
-    }
-    ssh_key_free(result);
-    return skrUnusable;
-}
-
-static CSshKeyResult ImportOpenSSLKey(EVP_PKEY* pkey, ssh_key_struct** key)
-{
-    BIO* bio = BIO_new(BIO_s_mem()); // wipes what it frees
-    if (bio == NULL)
-        return skrMemory;
-    CSshKeyResult result = skrMemory;
-    char* text = NULL;
-    if (PEM_write_bio_PKCS8PrivateKey(bio, pkey, NULL, NULL, 0, NULL, NULL) == 1 && BIO_write(bio, "", 1) == 1 &&
-        BIO_get_mem_data(bio, &text) > 0)
-        result = ImportPlain(text, key);
-    BIO_free(bio);
-    return result;
-}
-
 // reads the fields of an OpenSSH file
 class CSshFields
 {
@@ -247,6 +216,61 @@ public:
     size_t Left;
     BOOL Ok;
 };
+
+// feature 575: an Ed25519 key stands in the file as its secret and, three times, as the public half. One that does not belong
+// to the secret makes signatures that are wrong, and two of them give the secret away. 'rest' is the private part behind
+// its two check numbers, 'outside' the public half of the file (NULL = none)
+static CSshKeyResult CheckEd25519(CSshFields rest, const unsigned char* outside)
+{
+    size_t typeSize, publicSize, secretSize;
+    rest.String(&typeSize);
+    const unsigned char* inside = rest.String(&publicSize);
+    const unsigned char* secret = rest.String(&secretSize);
+    if (!rest.Ok || outside == NULL || publicSize != 32 || secretSize != 64)
+        return skrUnusable;
+    unsigned char made[32];
+    size_t madeSize = sizeof(made);
+    EVP_PKEY* pkey = EVP_PKEY_new_raw_private_key(EVP_PKEY_ED25519, NULL, secret, 32);
+    BOOL ok = pkey != NULL && EVP_PKEY_get_raw_public_key(pkey, made, &madeSize) == 1 && madeSize == sizeof(made);
+    EVP_PKEY_free(pkey);
+    if (!ok)
+        return skrMemory; // any 32 bytes are a secret
+    return memcmp(made, inside, 32) == 0 && memcmp(made, secret + 32, 32) == 0 && memcmp(made, outside, 32) == 0 ? skrOk : skrMismatch;
+}
+
+// Gives the library a file that has no passphrase any more.
+static CSshKeyResult ImportPlain(const char* text, ssh_key_struct** key)
+{
+    ssh_key result = NULL;
+    if (ssh_pki_import_privkey_base64(text, NULL, RefusePassphrase, NULL, &result) != SSH_OK)
+        return skrUnusable;
+    switch (ssh_key_type(result))
+    {
+    case SSH_KEYTYPE_RSA:
+    case SSH_KEYTYPE_ECDSA_P256:
+    case SSH_KEYTYPE_ECDSA_P384:
+    case SSH_KEYTYPE_ECDSA_P521:
+    case SSH_KEYTYPE_ED25519:
+        *key = result;
+        return skrOk;
+    }
+    ssh_key_free(result);
+    return skrUnusable;
+}
+
+static CSshKeyResult ImportOpenSSLKey(EVP_PKEY* pkey, ssh_key_struct** key)
+{
+    BIO* bio = BIO_new(BIO_s_mem()); // wipes what it frees
+    if (bio == NULL)
+        return skrMemory;
+    CSshKeyResult result = skrMemory;
+    char* text = NULL;
+    if (PEM_write_bio_PKCS8PrivateKey(bio, pkey, NULL, NULL, 0, NULL, NULL) == 1 && BIO_write(bio, "", 1) == 1 &&
+        BIO_get_mem_data(bio, &text) > 0)
+        result = ImportPlain(text, key);
+    BIO_free(bio);
+    return result;
+}
 
 static BOOL Is(const unsigned char* text, size_t size, const char* what)
 {
@@ -397,6 +421,12 @@ static CSshKeyResult LoadOpenSSH(const char* text, const char* passphrase, ssh_k
             unsigned long check2 = fields.Number();
             if (!fields.Ok || check1 != check2)
                 result = encrypted ? skrLocked : skrUnusable;
+            else if (Is(type, typeSize, "ssh-ed25519"))
+            {
+                size_t halfSize;
+                const unsigned char* half = publicFields.String(&halfSize);
+                result = CheckEd25519(fields, halfSize == 32 ? half : NULL);
+            }
         }
         if (result == skrOk)
         {
@@ -471,6 +501,42 @@ CSshKeyResult SshLoadKey(const char* data, int size, const char* passphrase, ssh
     ERR_clear_error();
     tc_libssh_free(text);
     return result;
+}
+
+void SshWipeBlock(void* block)
+{
+    if (block != NULL)
+        SecureZeroMemory(block, _msize(block));
+}
+
+static void* OpenSSLAlloc(size_t size, const char* file, int line)
+{
+    return size != 0 ? malloc(size) : NULL; // (as the one of OpenSSL does it)
+}
+
+static void OpenSSLFree(void* block, const char* file, int line)
+{
+    SshWipeBlock(block);
+    free(block);
+}
+
+static void* OpenSSLRealloc(void* block, size_t size, const char* file, int line)
+{
+    size_t old = block != NULL ? _msize(block) : 0;
+    if (size != 0 && size <= old)
+        return block;
+    void* moved = OpenSSLAlloc(size, file, line);
+    if (moved == NULL && size != 0)
+        return NULL; // the old block stays
+    if (old != 0 && moved != NULL)
+        memcpy(moved, block, old);
+    OpenSSLFree(block, file, line);
+    return moved;
+}
+
+BOOL SshWipeOpenSSLMemory()
+{
+    return CRYPTO_set_mem_functions(OpenSSLAlloc, OpenSSLRealloc, OpenSSLFree) == 1;
 }
 
 void SshFreeKey(ssh_key_struct* key)
