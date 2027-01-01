@@ -117,3 +117,16 @@ Release x64 portable, this program and the one before the change (`02d4c3f14`) i
 | 200 MB, fast line, down / up | 1,036 / 2,647 | 1,035 / 2,436 |
 | 200 MB, 60 ms, down / up | 12,630 / 8,843 | 12,627 / 8,844 |
 | 500 files of 20 kB, fast line, down / up | 1,206 / 1,146 | 1,218 / 1,233 |
+| 500 files of 20 kB, 60 ms, down / up | 122,639 / 153,714 | 122,758 / 153,739 |
+| 200 folders with one small file each, 60 ms, down / up (one round) | 98,530 / 74,030 | 98,093 / 73,986 |
+
+The 200 MB upload on the fast line was 9 % slower at first and was repeated five times: best 2,610 against 2,560, median 2,811 against 2,801 - the disk of the server, not the program.
+
+## The probe of 574 with the final code
+
+Debug x64 portable of `6883023a3`: `WINDOW-*`, `RATE-*`, `HOLD`, `QUESTION-*`, `STOP-*`, `LINKS`, `TRUE-*`, `MOVE-*`, `RESUME`, `SHORT`, `LOOK-*`: 20 rows, 0 failed. Shown bytes at a silent line: 13,216,000 down, 13,203,200 up, the
+same as on the other side. The program closes in 1.4-1.5 s. Pictures: `probe/window_light_english.png`, `probe/window_dark_english.png` (looked at: nothing private).
+
+Hostile suite: 772 of 772, 232 of 232 with each of the two fixed MACs, 4,348 of 4,348 with failing memory. Unit harness of the plug-in: 300 passed.
+
+Negative control: the row `WINDOW-down` with the program before the change fails (no window seen, no numbers), as it must.
