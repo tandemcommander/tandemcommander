@@ -78,6 +78,7 @@ Measured at 7aba8553b (2027-01-01).
   SFTP plug-in - OpenSSL (Apache 2.0) needs it and a plug-in and the program are one combined program (2027-01-01)
 - Our own source files stay "GPL-2.0-or-later" - only what we build and distribute changes (2027-01-01)
 - This is done before the SFTP plug-in is built with OpenSSL (2027-01-01)
+- The Visual C++ runtime DLLs stay in both packages; the FSF's different reading is known and the remaining risk is accepted - version 3 no longer has the clause against a library that accompanies the program, and without the DLLs the program does not start on a clean computer. Requiring Microsoft's redistributable instead is the fallback if somebody objects (2027-01-01)
 
 ## Approach
 
@@ -100,9 +101,19 @@ reason to stop the run**; the table of step 4 names them as open:
   Decision item `decide-how-the-portables-plugin-may-ship-wtl-under-the`.
 - The Info-ZIP derived code of the ZIP plug-in: decision item `establish-the-licence-of-the-info-zip-derived-reduce-decoder`.
 - The RAR decoder of 7-Zip with the unRAR restriction: accepted by the maintainer in feature 084.
-- The Microsoft Visual C++ runtime DLLs beside the program: the FSF's FAQ (`#WindowsRuntimeAndGPL`) says a program may be
-  linked to them but "You may not distribute these libraries in compiled DLL form with the program". No item exists yet;
-  the ways out would be a static runtime or Microsoft's own redistributable. Found while this item was written.
+- The Microsoft Visual C++ runtime DLLs beside the program (feature 077): they stay, see *Decisions*. The FSF's FAQ
+  (`#WindowsRuntimeAndGPL`) says "You may not distribute these libraries in compiled DLL form with the program". Version 2
+  takes the exception for system libraries away when the library "accompanies the executable"
+  (`doc/license/license_gpl.txt`, section 3); version 3 has no such words and counts what comes with "a compiler used to
+  produce the work" among the system libraries (`license_gpl3.txt`, section 1). "Separate files beside the program" is the
+  weaker argument: the program needs them to run. Ways looked at on 2027-01-01:
+  - *Do not ship them, require Microsoft's redistributable*: the fallback if somebody objects. It costs a start that fails on
+    a clean computer (why 077 began to ship them), usually administrator rights, and hits the portable edition most.
+  - *Link the runtime statically*: not wanted. Memory crosses the plug-in border: `UpdateStr` in
+    `src/plugins/ftp/ftp.cpp` releases with `free` what the core's `DupStr` made, the core's `AddValueToStdHistoryValues`
+    (`src/salamdr6.cpp`) releases what a plug-in allocated, and `spl_gen.h` lets plug-ins do so. In a small test such an
+    exchange worked in a Release build and ended the program in a Debug one. Plug-ins of other authors built with `/MD` would lose the DLLs
+    they find beside the program today.
 
 The website is outside this repository: if it names the licence, the maintainer changes it at the release. This is an
 engineering reading of the licences, not legal advice.
@@ -114,3 +125,5 @@ Severity 6: the next item cannot ship without it.
 - 2027-01-01 — created (source manual)
 - 2027-01-01 — maintainer decisions of 2027-01-01 recorded
 - 2027-01-01 — moved to Next position 1
+- 2027-01-01 — extended: Notes on the Visual C++ runtime DLLs (licence texts, the two other ways)
+- 2027-01-01 — maintainer decision 2027-01-01: the Visual C++ runtime DLLs stay in the packages
