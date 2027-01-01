@@ -1113,7 +1113,7 @@ BOOL CSFTPSession::AuthenticateSteps(CSFTPConnectResult* result)
                 _snprintf_s(LastErrorText, _TRUNCATE, LoadStrU8(keyReason), keyType); // keyType: ASCII, from the key file's header
             else
                 SplU8CopyTrunc(LastErrorText, sizeof(LastErrorText),
-                               LoadStrU8(keyReason != 0 ? keyReason : IDS_ERR_AUTHKEY));
+                               LoadStrU8(keyReason != 0 ? keyReason : IDS_ERR_KEYUNUSABLE));
             if (result != NULL)
                 *result = crAuthKey;
             return FALSE;

@@ -531,6 +531,7 @@ static void TestKeyFormats()
     p = WriteFixture("tc_fx_unknown.txt", "hello, not a key at all\n");
     CHECK(DetectKeyFormat(p) == kfUnknown);
     CHECK(!KeyFormatSupported(kfUnknown, &reason));
+    CHECK(reason == IDS_ERR_KEYUNUSABLE);
     DeleteFileA(p);
 
     CHECK(DetectKeyFormat("Z:\\no\\such\\file.key") == kfUnknown);

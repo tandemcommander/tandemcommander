@@ -38,3 +38,4 @@ static inline WCHAR* SplU8ToWExtAlloc(const char* u8)
 #define IDS_ERR_AUTHKEY 46
 #define IDS_ERR_KEYPUTTY 55
 #define IDS_ERR_KEYTYPEUNSUP 58
+#define IDS_ERR_KEYUNUSABLE 72

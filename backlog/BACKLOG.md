@@ -13,13 +13,12 @@ procedure: `RELEASE.md`.
 
 Last triaged: 2027-01-01
 
-Go to: [In progress](#in-progress) (1) · [Next](#next) (180) · [Decisions for the maintainer](#decisions-for-the-maintainer) (26) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (100) · [Parked](#parked) (50) · [Rejected](#rejected) (55) · [Legend](#legend)
+Go to: [In progress](#in-progress) (0) · [Next](#next) (180) · [Decisions for the maintainer](#decisions-for-the-maintainer) (26) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (100) · [Parked](#parked) (50) · [Rejected](#rejected) (55) · [Legend](#legend)
 
 ## In progress
 
 | # | Item | Type | Sev | Area | Feature |
 |---|---|---|---|---|---|
-| 1 | [SFTP: Ed25519 keys and servers, Curve25519 and AES-GCM, by building with OpenSSL](items/sftp-with-openssl-ed25519-curve25519-and-aes-gcm/desc.md) | feature | 6 | sftp | 572 |
 
 ## Next
 

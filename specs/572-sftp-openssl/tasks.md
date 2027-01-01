@@ -49,7 +49,7 @@ Independent test: rows `sign-*` of the hostile suite.
 
 Independent test: a build from a fresh clone without Perl and NASM on the path.
 
-- [ ] T018 [US5] Build a fresh clone of the branch with a path without Perl and NASM; `import_openssl.py --check`
+- [X] T018 [US5] Build a fresh clone of the branch with a path without Perl and NASM; `import_openssl.py --check`
 - [X] T019 [US5] `src/common/dep/openssl/readme.txt`: version, switches and why, how to update, what to run after it
 
 ## Phase 8: Polish
@@ -59,8 +59,8 @@ Independent test: a build from a fresh clone without Perl and NASM on the path.
 - [X] T022 [P] Records: `tools/sbom/components.json`, `tools/build_vendored_notices.py`, `tools/check_vendored_versions.py`, `doc/third_party.txt`, `doc/license/`
 - [X] T023 [P] Documents: `architecture/02`, `04`, `12`, `13`, `CLAUDE.md` (number of projects), `README.md`, `CHANGELOG.md`
 - [X] T024 Translations of the changed texts: `translations/*/sftp.slt`, `sftp.origin`, `translations/ui-overrides.json`
-- [ ] T025 All checks of `quickstart.md` and of step 6 of the run (encoding guard, `build.cmd full`, `saltests`, hardening, translator from scratch)
-- [ ] T026 Second opinion on the diff, independent review with the comparison of `openssl.c` function by function, findings fixed
+- [X] T025 All checks of `quickstart.md` and of step 6 of the run (encoding guard, `build.cmd full`, `saltests`, hardening, translator from scratch)
+- [X] T026 Second opinion on the diff, independent review with the comparison of `openssl.c` function by function, findings fixed
 
 ## Dependencies
 

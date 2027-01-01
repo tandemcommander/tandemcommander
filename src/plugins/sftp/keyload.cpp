@@ -244,7 +244,7 @@ BOOL KeyFormatSupported(CSFTPKeyFormat fmt, int* reasonStrId)
         return FALSE;
     default:
         if (reasonStrId != NULL)
-            *reasonStrId = IDS_ERR_AUTHKEY;
+            *reasonStrId = IDS_ERR_KEYUNUSABLE; // feature 572: the server was not asked
         return FALSE;
     }
 }

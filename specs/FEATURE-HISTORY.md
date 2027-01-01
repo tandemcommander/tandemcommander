@@ -39,7 +39,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | Git Client plug-in (window, Git engine, operations, Undo, LFS, progress window, New Tab page, sidebar, repository lock, tab order and drag) | 449, 451, 452, 455, 457, 458, 459, 460, 461, 462, 463, 466, 483, 503, 504, 507, 508, 510, 545 |
 | WebView2 viewers (Markdown, Code) | 081, 085, 262, 314, 408, 424, 430, 450, 497 |
 | Privacy and security | 083, 085, 086, 090, 123, 420, 421, 422, 467, 473, 495, 533, 534, 543, 554, 555, 557, 558, 560 |
-| FTP / SFTP | 051, 056, 085, 090, 094, 099, 116, 121, 258, 269, 277, 279, 288, 303, 323, 341, 345, 347, 348, 384, 385, 410, 476, 477, 487, 529, 531, 532, 538, 541, 550 (dark wait windows), 564 |
+| FTP / SFTP | 051, 056, 085, 090, 094, 099, 116, 121, 258, 269, 277, 279, 288, 303, 323, 341, 345, 347, 348, 384, 385, 410, 476, 477, 487, 529, 531, 532, 538, 541, 550 (dark wait windows), 564, 572 (OpenSSL) |
 | PictView | 105, 111, 120, 267, 427, 440, 485, 511, 537, 545 |
 | Undelete | 114, 115, 148, 324, 489, 491, 506, 559 |
 | File Comparator, Renamer, Database Viewer, Checksum, Disk Map, RegEdit | 102, 104, 117, 118, 121, 143, 147, 254, 257, 266, 278, 287, 387, 388, 427, 474, 482, 486, 494, 513, 514, 529, 540, 545 |
@@ -10493,3 +10493,11 @@ a few early ones are out of sequence).
   source files and the repository's `LICENSE` stay version 2 or later. Traps: everything that is made again for an old version has to keep version 2 up to 0.8.0 - `notes_footer` (`release.py`), `Set-LicenceOfVersion` (`publish.ps1`), `own_licence`
   (`sbom.py`); `check_licence_files.py` only compared the two lists, it reads the title of the text now. `specs/571-packages-gpl3/research.md` has the licence of every shipped part and whether it fits version 3; open: WTL, Info-ZIP, the RAR decoder,
   MD5, ISZ, TWAIN (`decide-the-terms-of-md5-isz-sdk-and-twain-header`). From backlog item `distribute-the-packages-under-the-gpl-version-3`. Probe `about571.ps1` 0 of 4 -> 24 of 24; one review, no MUST.
+- 572-sftp-openssl: SFTP could not reach a server that allows only an Ed25519 host key, Curve25519 or AES-GCM, and took no Ed25519, PKCS#8 or classic PEM ECDSA key - now it does; libssh2 is built with OpenSSL 3.5.10
+  (static, `src/common/dep/openssl`, generated files included, brought by `tools/openssl/import_openssl.py`; nobody needs Perl or NASM) instead of Windows CNG. An RSA key never signs with SHA-1: a server that announces
+  nothing is asked with `rsa-sha2-512`, then `-256`, and a text says when SHA-1 is the trouble. `ssh-ed25519` is offered last, else every server stored by 0.8.0 that has it would be reported as changed. Traps:
+  libssh2's `openssl.c` is rewritten (the one of 1.11.1 has a dozen known faults); OpenSSL has no exit handler here, so `ReleaseSSH` calls `OPENSSL_cleanup()` and the connect thread `OPENSSL_thread_stop()`; without
+  `_WIN32_WINNT` it takes random numbers from the old CryptoAPI; `PEM_read_bio_PrivateKey` decrypts PKCS#8 under any name, past every limit of ours; a passphrase is asked for only on error -48. A test server that
+  fails by itself made rows that expect a refusal pass: it fails them now. Not supported: `.ppk`, `sk-*`, DSA, post-quantum exchange (an item of its own). From backlog item
+  `sftp-with-openssl-ed25519-curve25519-and-aes-gcm`. Probe `matrix572.py` 12 of 32 -> 50 of 50; hostile suite 689 of 689; in the program 8 of 8; AES-CTR downloads 134 -> 254 MB/s; two rounds of review (one MUST, a
+  false number in the log).

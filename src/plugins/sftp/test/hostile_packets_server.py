@@ -1424,7 +1424,7 @@ for mac in MACS:
     # no memory for the MAC of the answer, or of the request; a MAC of zeros is never right
     answer = both(CTR + '|' + mac, answers={FXP_MKDIR: forged_status})
     ETM_ROWS += [('no-memory-for-mac-%s' % mac.split('@')[0], 'mkdir:nomac', answer, 'fail mkdir'),
-                 ('no-memory-for-own-mac-%s' % mac.split('@')[0], 'mkdir:nomac-send', both(CTR + '|' + mac, server_breaks=True), 'fail mkdir'),
+                 ('no-memory-for-own-mac-%s' % mac.split('@')[0], 'mkdir:nomac-send', both(CTR + '|' + mac, server_breaks='etm' in mac), 'fail mkdir'),
                  ('zeros-as-mac-%s' % mac.split('@')[0], 'mkdir', answer, 'fail mkdir')]
 
 
