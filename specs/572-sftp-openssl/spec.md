@@ -35,6 +35,8 @@ The measurements of the item (the same library once with each backend, the hosti
 - Q: What does the user read when only SHA-1 would do? → A: a text of its own: the server announced only SHA-1, or it announced nothing and refused both newer signatures (then "probably") (autonomous run: item)
 - Q: A DSA user key (`BEGIN DSA PRIVATE KEY`), today let through by the format check? → A: refused before connecting with the text that names the algorithm; DSA stays out (autonomous run: item)
 - Q: Is the post-quantum key exchange offered when the library can do it? → A: no, not even compiled into the offer (the maintainer's decision, item Decisions)
+- Q: Key files encrypted with an old cipher (classic PEM with 3DES, PKCS#8 with PBES2 and AES or 3DES)? → A: read, as today where today can; ciphers the library has only in its legacy part (RC2, RC4, single DES) give the error about the key (autonomous run: conservative)
+- Q: The library, after a failed signature, today falls back to `ssh-rsa` - kept? → A: no; that would be the SHA-1 signature the item takes away (autonomous run: item)
 - Q: Does `ssh-ed25519` become the preferred type for a server not known yet? → A: no, the order is one for all servers; changing it per server is not asked for (autonomous run: conservative)
 
 ## User Scenarios & Testing *(mandatory)*
