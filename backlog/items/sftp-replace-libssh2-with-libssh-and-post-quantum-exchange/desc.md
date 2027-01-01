@@ -1,16 +1,16 @@
 ---
 title: SFTP: replace libssh2 with libssh, with the post-quantum key exchange
 type: improvement
-status: open
+status: in-progress
 severity: 6
 area: sftp
 source: manual
 who: agent
 created: 2027-01-01
 updated: 2027-01-01
-verified: -
+verified: 2027-01-01 37196aa4a
 effort: L
-feature: -
+feature: 573
 related: [sftp-session-leak-after-partial-send-or-disconnect, sftp-key-exchange-soak-1500-connections]
 depends-on: []
 reason: -
@@ -116,3 +116,5 @@ Plug-in side: 42 functions of libssh2, 69 lines of `session.cpp`; also `session.
 - 2027-01-01 — attached libssh_trial_result.md (10.6 KB)
 - 2027-01-01 — attached libssh_trial_client.c (16.9 KB)
 - 2027-01-01 — moved to Next position 1
+- 2027-01-01 — verified at 37196aa4a: at 37196aa4a: libssh2 1.11.1 is the library; a server that offers only mlkem768x25519-sha256 is refused (hostile_packets client: fail handshake -5)
+- 2027-01-01 — run started, feature 573
