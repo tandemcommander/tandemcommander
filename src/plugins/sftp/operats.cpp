@@ -75,8 +75,7 @@ static BOOL WideToUtf8(const wchar_t* s, char* out, int outCount)
 // a clean CreateFileW error.
 // feature 542: a path Windows would read as another one ('twin.' -> 'twin') in its \\?\ form - an
 // upload sent, and a move then deleted, the other file.
-// feature 575: a long one as well. A plain path ends at 260 characters (a folder at 248) unless the user has switched long
-// paths on; LONG_FROM leaves room for the name of a temporary file beside it.
+// feature 575: a long one as well (SalOpenFormWAlloc).
 class CLocalWidePath
 {
 public:
@@ -91,17 +90,11 @@ public:
     }
 
 private:
-    enum
-    {
-        LONG_FROM = 236
-    };
     static WCHAR* Form(WCHAR* path)
     {
-        if (path == NULL || wcslen(path) < LONG_FROM && !SalPathWin32AltersW(path))
-            return path;
-        WCHAR* exact = SalExactPathWAlloc(path);
+        WCHAR* form = SalOpenFormWAlloc(path);
         free(path);
-        return exact;
+        return form;
     }
     CLocalWidePath(const CLocalWidePath&);
     CLocalWidePath& operator=(const CLocalWidePath&);

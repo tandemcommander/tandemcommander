@@ -127,6 +127,44 @@
    },
    "notice": "libssh",
    "cpe": "libssh:libssh",
+   "assessments": [
+    {
+     "id": "CVE-2026-59843",
+     "verdict": "not-affected",
+     "reason": "Repaired in 0.12.2: ssh_packet_channel_open_conf (src/channels.c) refuses a maximum packet size of zero.",
+     "date": "2027-01-01"
+    },
+    {
+     "id": "CVE-2026-59844",
+     "verdict": "not-affected",
+     "reason": "The SFTP server of libssh is not in our tree (no src/sftp*.c).",
+     "date": "2027-01-01"
+    },
+    {
+     "id": "CVE-2026-59845",
+     "verdict": "not-affected",
+     "reason": "Needs ProxyCommand and fork(): the code is left out on Windows (src/socket.c), and the plug-in sets no ProxyCommand.",
+     "date": "2027-01-01"
+    },
+    {
+     "id": "CVE-2026-59846",
+     "verdict": "not-affected",
+     "reason": "Needs ProxyCommand: the plug-in sets none and reads no configuration file.",
+     "date": "2027-01-01"
+    },
+    {
+     "id": "CVE-2026-59848",
+     "verdict": "not-affected",
+     "reason": "The SFTP client of libssh is not in our tree (no src/sftp*.c); CSshLink of the plug-in ends the connection at an answer nobody asked for.",
+     "date": "2027-01-01"
+    },
+    {
+     "id": "CVE-2026-59850",
+     "verdict": "not-affected",
+     "reason": "Repaired in 0.12.2: channel_rcv_data (src/channels.c) throws away data that come after the close of the channel.",
+     "date": "2027-01-01"
+    }
+   ],
    "source_sha256": "49560f677d96e3706a904ac2de1116e25f3680937d51e5c92198fcba4a1c1e9f"
   },
   {

@@ -2,7 +2,7 @@
 
 **Solution file**: `src\vcxproj\salamand.sln`
 **Visual Studio**: 2022 (Format Version 12.00, VS Version 17)
-**Total projects**: 73 C++ projects
+**Total projects**: 84 C++ projects (counted in feature 575)
 
 > **Update (2026-07-16, feature 007 — plugin build policy):** 8 obsolete
 > plugins (pak, unarj, unlha, unfat, wmobile, ieviewer, splitcbn, winscp)
@@ -28,16 +28,17 @@
 
 ## Project Categories
 
-### Core Application (2 projects)
+### Core Application (3 projects)
 
 | Project | Path | Output | Description |
 |---------|------|--------|-------------|
 | salamand | vcxproj/salamand.vcxproj | .exe | Main application executable |
 | lang | vcxproj/lang.vcxproj | .slg | English language resources for main app |
+| saltests | vcxproj/saltests/saltests.vcxproj | .exe | Unit tests of the rules in src/common |
 
 salamand depends on lang (build order only, ReferenceOutputAssembly=false).
 
-### Plugins (28 projects)
+### Plugins (32 projects)
 
 Each plugin produces a `.spl` file (DLL with Salamander Plugin extension).
 
@@ -63,6 +64,8 @@ Each plugin produces a `.spl` file (DLL with Salamander Plugin extension).
 | mmviewer | plugins/mmviewer/vcxproj/mmviewer.vcxproj | .spl | Multimedia file viewer |
 | peviewer | plugins/peviewer/vcxproj/peviewer.vcxproj | .spl | PE (EXE/DLL) file viewer |
 | pictview | plugins/pictview/vcxproj/pictview.vcxproj | .spl | Image viewer |
+| mdview | plugins/mdview/vcxproj/mdview.vcxproj | .spl | Markdown viewer |
+| codeview | plugins/codeview/vcxproj/codeview.vcxproj | .spl | Code viewer |
 
 #### File Management Plugins
 
@@ -89,6 +92,7 @@ Each plugin produces a `.spl` file (DLL with Salamander Plugin extension).
 | Project | Path | Output | Description |
 |---------|------|--------|-------------|
 | ftp | plugins/ftp/vcxproj/ftp.vcxproj | .spl | FTP/FTPS client |
+| sftp | plugins/sftp/vcxproj/sftp.vcxproj | .spl | SFTP client |
 | nethood | plugins/nethood/vcxproj/nethood.vcxproj | .spl | Network neighborhood browser |
 | portables | plugins/portables/vcxproj/portables.vcxproj | .spl | Portable devices (MTP/WPD) |
 
@@ -100,7 +104,7 @@ Each plugin produces a `.spl` file (DLL with Salamander Plugin extension).
 | demoplug | plugins/demoplug/vcxproj/demoplug.vcxproj | .spl | Demo: basic plugin |
 | demoview | plugins/demoview/vcxproj/demoview.vcxproj | .spl | Demo: viewer plugin |
 
-### Language Modules (29 projects)
+### Language Modules (33 projects)
 
 Each plugin and the main app has a corresponding language project
 producing an `english.slg` resource-only DLL. These contain no code —
@@ -121,6 +125,9 @@ only UI strings, dialogs, and menus.
 | lang_filecomp | filecomp |
 | lang_folders | folders |
 | lang_gitclient | gitclient |
+| lang_sftp | sftp |
+| lang_mdview | mdview |
+| lang_codeview | codeview |
 | lang_ftp | ftp |
 | lang_mmviewer | mmviewer |
 | lang_nethood | nethood |
@@ -154,17 +161,18 @@ only UI strings, dialogs, and menus.
 | chmlib | plugins/unchm/vcxproj/chmlib/chmlib.vcxproj | .lib | CHM parsing library |
 | exif | plugins/pictview/vcxproj/exif/exif.vcxproj | .lib | EXIF metadata library |
 | fcremote | plugins/filecomp/vcxproj/fcremote/fcremote.vcxproj | .exe | File comparison remote helper |
-| salpvenv | plugins/pictview/vcxproj/salpvenv.vcxproj | .exe | PictView environment helper |
 | sqlite | vcxproj/sqlite/sqlite.vcxproj | .dll | SQLite database engine |
 | openssl | common/dep/openssl/vcxproj/openssl.vcxproj | .lib | OpenSSL libcrypto, linked into the sftp plug-in (feature 572) |
+| libssh | common/dep/libssh/vcxproj/libssh.vcxproj | .lib | The SSH client, linked into the sftp plug-in (feature 573; libssh2 before) |
 
-### Utility Executables (3 projects)
+### Utility Executables (4 projects)
 
 | Project | Path | Output | Description |
 |---------|------|--------|-------------|
 | salopen | vcxproj/salopen/salopen.vcxproj | .exe | Open files helper |
 | tserver | vcxproj/tserver/tserver.vcxproj | .exe | Trace Server (debug messages) |
 | translator | vcxproj/translator/translator.vcxproj | .exe | UI translation utility |
+| tcgitaskpass | plugins/gitclient/vcxproj/tcgitaskpass.vcxproj | .exe | Asks for the password of Git (Git Client plug-in) |
 
 ### Setup/Install (3 projects)
 
@@ -229,12 +237,12 @@ salamand → lang (build order)
 
 | Category | Count |
 |----------|-------|
-| Core Application | 2 |
-| Plugins | 28 |
-| Language Modules | 29 |
+| Core Application | 2 (+ its language module, counted below) |
+| Plugins | 32 |
+| Language Modules | 33 |
 | Shell Extensions | 2 |
-| Helper Libraries | 6 |
+| Helper Libraries | 7 |
 | Utility Executables | 4 |
 | Setup/Install | 3 |
 | Other | 1 (zip2sfx) + 1 (Solution Items) |
-| **Total** | **76** (74 C++ projects + 1 virtual + 1 converter) |
+| **Total** | **84** C++ projects (+ 1 virtual folder) |

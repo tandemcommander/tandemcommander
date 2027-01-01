@@ -76,7 +76,7 @@ build.cmd dist            :: the whole signed release: installer + portable ZIP 
   built and shipped; `translations/languages.cfg` (`enabled = on|off`, all
   11 on since 549) which languages. Both are validated and the
   output tree reconciled on every run.
-- Solution: `src/vcxproj/salamand.sln`, 83 projects. Plugin project:
+- Solution: `src/vcxproj/salamand.sln`, 84 projects. Plugin project:
   `src/plugins/<name>/vcxproj/<name>.vcxproj` (+ `lang_<name>.vcxproj`),
   property sheets in `src/plugins/shared/vcxproj/`.
 - All dependencies are vendored (`src/common/dep/`), zero NuGet.

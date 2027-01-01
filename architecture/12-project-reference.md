@@ -189,8 +189,8 @@ Alternative scripts in `src\vcxproj\`: `build.cmd` (simple), `rebuild.cmd` (inte
 
 ## Key Facts
 
-- **81 projects** in salamand.sln (1 main app, 32 plugins, 33 lang
-  modules, 6 helper libs, 3 utilities, 2 shell exts, 3 setup, 1 other;
+- **84 projects** in salamand.sln (the main app, the unit tests, 32 plugins,
+  33 lang modules, 7 helper libs, 5 utilities, 2 shell exts, 3 setup;
   the `salspawn` helper left in feature 084, `7zwrapper` in feature 087)
 - **Plugin set is policy-driven**: 8 obsolete plugins were removed in
   feature 007 (pak, unarj, unlha, unfat, wmobile, ieviewer, splitcbn,

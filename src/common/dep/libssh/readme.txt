@@ -44,6 +44,21 @@ The patches (lines added / removed), and what fails without them (measured; rows
   09-wipe      +3 -0     The hash of a key's passphrase is cleared from the stack. Nothing fails without it; found by reading.
   10-group     +1 -1     A server that exchanges a Diffie-Hellman group is asked for 4096 bits, not 2048. Rows: good-gex, *-gex.
   11-signature +3 -2     The server signs with the method both sides agreed on; any other of the client's list was taken too. Rows: hostkey-rsa-*.
+  12-dh        +16 -4    A refused memory in the Diffie-Hellman exchange freed numbers twice, or numbers never made. 25 of the 1,040 refusals of
+                         group14 and of the group exchange crashed or leaked (rows "memory").
+  13-bcrypt    +25 -11   The key of an encrypted key file was made with a hash nobody had checked for memory. Rows "memory" of the key files.
+  14-secrets   +28 -6    Cleared after use: the one-time key of a chacha20 packet, the private parts of ECDSA, Ed25519 and X25519 keys on their
+                         way into OpenSSL. Nothing fails without it; found by reading.
+  15-ed25519   +14 -0    An Ed25519 key whose public part is of another key is refused (it signed, and a server could compute the key from
+                         two such signatures). Rows: key-halves-*.
+  16-password  +20 -0    "The password has expired" is an answer the plug-in can read; it ended the connection as a forbidden message.
+                         sshlink.cpp is built on it. Rows: password-expired*.
+  17-match     +7 -6     A list of the server with an empty or shortened word counted as if it named everything. Rows: auth-list-other-words, kex-word-*.
+  18-first-kex +2 -2     The words "strict" and "ext-info" count only in the first exchange of keys. Row: kex-strict-word-in-renewal.
+  19-results   +136 -94  Every hash, signature and encryption tells whether it was done, and the connection ends when it was not: after a
+                         refused memory the login went on with undefined bytes. Rows "memory".
+  20-small     +10 -7    No answer to a keepalive that wants none; an error of the random numbers is an error; the handle of a socket is not
+                         cut; a list made once is made before the threads are. Row: keepalive-without-answer.
 
 How to update (read https://www.libssh.org/security/ and the release notes; a fix of security soon)
   1. Download libssh-0.12.x.tar.xz and its .asc from https://www.libssh.org/files/0.12/; check the signature; put the version, the date and

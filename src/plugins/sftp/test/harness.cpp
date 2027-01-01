@@ -607,8 +607,22 @@ static void TestKeyFormats()
     }
 }
 
+// feature 575: more than this is not taken from a server (a file without an end filled the disk)
+static void TestMostOfFile()
+{
+    const unsigned __int64 GB = 1024 * 1024 * 1024;
+    CHECK(SftpMostOfFile(TRUE, 0) == GB); // files of /proc say 0 and have a content
+    CHECK(SftpMostOfFile(TRUE, 1000) == GB + 1000);
+    CHECK(SftpMostOfFile(TRUE, GB) == 2 * GB);
+    CHECK(SftpMostOfFile(TRUE, 100 * GB) == 200 * GB);
+    CHECK(SftpMostOfFile(TRUE, _UI64_MAX) == _UI64_MAX); // no overflow
+    CHECK(SftpMostOfFile(TRUE, _UI64_MAX / 2 + 2) == _UI64_MAX);
+    CHECK(SftpMostOfFile(FALSE, 5) == 256 * GB); // the server did not tell the size
+}
+
 int main()
 {
+    TestMostOfFile();
     TestRights();
     TestOctal();
     TestUtf8();

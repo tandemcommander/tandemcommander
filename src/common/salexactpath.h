@@ -29,6 +29,7 @@
 //                             the steps '.' and '..' are no names
 //   SalNewNameLikeWindowsW    a new name without the dots and spaces at its end, as Windows makes it (545)
 //   SalExactPathWAlloc        the \\?\ form of any wide full path, for the file functions of Windows (545)
+//   SalOpenFormWAlloc         that form only when it is needed: Win32 would alter the path, or it is long (575)
 //
 // Header-only, no globals; saltests checks it.
 //
@@ -354,4 +355,16 @@ inline WCHAR* SalExactPathWAlloc(const WCHAR* path)
     }
     res[o] = 0;
     return res;
+}
+
+// feature 575: unless the user has switched long paths on, Win32 takes a plain path of at most 259 characters (a folder: 247).
+// A path of SAL_OPEN_FORM_FROM and more leaves no room for the name of a temporary file beside it.
+#define SAL_OPEN_FORM_FROM 236
+
+// 'path' for the file functions of Windows: as it is, or its \\?\ form when Win32 would alter it or it is long. free() it;
+// NULL = low memory.
+inline WCHAR* SalOpenFormWAlloc(const WCHAR* path)
+{
+    return path == NULL || wcslen(path) >= SAL_OPEN_FORM_FROM || SalPathWin32AltersW(path) ? SalExactPathWAlloc(path)
+                                                                                         : _wcsdup(path);
 }

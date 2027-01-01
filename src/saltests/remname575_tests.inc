@@ -19,6 +19,79 @@ static BOOL Local575(const char* in, const char* expected)
 
 #define FFFD575 "\xEF\xBF\xBD"
 
+// A local path of any length, without the setting of Windows for long paths: this program does not ask for them in its manifest,
+// so a plain path ends at 260 characters here whatever the computer is set to.
+static void TestLongPath575()
+{
+    WCHAR plain[400];
+    wcscpy(plain, L"C:\\");
+    while (wcslen(plain) < SAL_OPEN_FORM_FROM - 1)
+        wcscat(plain, L"a");
+    WCHAR* form = SalOpenFormWAlloc(plain);
+    CHECK(form != NULL && wcscmp(form, plain) == 0);
+    free(form);
+    wcscat(plain, L"a");
+    form = SalOpenFormWAlloc(plain);
+    CHECK(form != NULL && wcsncmp(form, L"\\\\?\\C:\\aaa", 9) == 0 && wcscmp(form + 4, plain) == 0);
+    free(form);
+    form = SalOpenFormWAlloc(L"C:\\x\\twin.");
+    CHECK(form != NULL && wcscmp(form, L"\\\\?\\C:\\x\\twin.") == 0);
+    free(form);
+    CHECK(SalOpenFormWAlloc(NULL) == NULL);
+
+    WCHAR dir[MAX_PATH + 40];
+    DWORD len = GetTempPathW(MAX_PATH, dir);
+    if (len == 0 || len > 120)
+        return;
+    swprintf_s(dir + len, _countof(dir) - len, L"tc575lp%lu", GetCurrentProcessId());
+    WCHAR path[700];
+    swprintf_s(path, L"%s\\", dir);
+    WCHAR* made[4] = {SalOpenFormWAlloc(dir), NULL, NULL, NULL};
+    CHECK(made[0] != NULL && CreateDirectoryW(made[0], NULL));
+    for (int i = 1; i < 4; i++) // each name is allowed, the whole has more than 260 from the second or third on
+    {
+        for (int k = 0; k < 90; k++)
+            wcscat_s(path, i == 2 ? L"b" : L"a");
+        made[i] = SalOpenFormWAlloc(path);
+        CHECK(made[i] != NULL && CreateDirectoryW(made[i], NULL));
+        wcscat_s(path, L"\\");
+    }
+    wcscat_s(path, L"file.txt");
+    WCHAR* file = SalOpenFormWAlloc(path);
+    HANDLE h = CreateFileW(file, GENERIC_WRITE, 0, NULL, CREATE_NEW, FILE_ATTRIBUTE_NORMAL, NULL);
+    CHECK(h != INVALID_HANDLE_VALUE);
+    DWORD written = 0;
+    CHECK(WriteFile(h, "old", 3, &written, NULL) && written == 3);
+    CloseHandle(h);
+    // what the download did: no temporary file beside it, so the old file was emptied and written in place
+    WCHAR* temp = NULL;
+    HANDLE t = INVALID_HANDLE_VALUE;
+    DWORD err = 0;
+    CHECK(!SalCreateTempNextToW(path, L"tct", &temp, &t, &err));
+    if (t != INVALID_HANDLE_VALUE)
+        CloseHandle(t);
+    free(temp);
+    // ... and what it does
+    temp = NULL;
+    CHECK(SalCreateTempNextToW(file, L"tct", &temp, &t, &err) && temp != NULL);
+    if (t != INVALID_HANDLE_VALUE)
+    {
+        CHECK(WriteFile(t, "new!", 4, &written, NULL));
+        CloseHandle(t);
+        CHECK(SalReplaceWithTempW(file, temp, TRUE, FALSE, &err) == srrDone);
+    }
+    free(temp);
+    WIN32_FILE_ATTRIBUTE_DATA data;
+    CHECK(GetFileAttributesExW(file, GetFileExInfoStandard, &data) && data.nFileSizeLow == 4);
+    CHECK(DeleteFileW(file));
+    free(file);
+    for (int i = 3; i >= 0; i--)
+    {
+        CHECK(RemoveDirectoryW(made[i]));
+        free(made[i]);
+    }
+}
+
 static void TestRemoteName575()
 {
     // ---- the screen: what is ordinary stays byte by byte
@@ -65,4 +138,5 @@ static void TestRemoteName575()
     CHECK(!SalRemoteNameToLocal("abcde", small, 5) && small[0] == 0);
     CHECK(SalRemoteNameToLocal("CON", small, 5) && strcmp(small, "_CON") == 0);
     CHECK(!SalRemoteNameToLocal("COM1", small, 5) && small[0] == 0);
+    TestLongPath575();
 }
