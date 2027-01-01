@@ -307,7 +307,7 @@ static char* read_file(const char* name, int* len)
 #ifndef TRANSFER_SIZE
 #define TRANSFER_SIZE 1000000
 #endif
-#define TRANSFER_BYTE(i) ((char)((i) * 7 + ((i) >> 8)))
+#define TRANSFER_BYTE(i) ((char)(((i) * 7 + ((i) >> 8)) & 0xFF))
 
 static void transfer(BOOL up)
 {

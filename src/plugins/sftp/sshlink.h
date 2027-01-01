@@ -17,7 +17,7 @@
 //
 // Waiting: every public call has the time-out of the link for itself. It starts again whenever the exchange
 // goes on (data come, or the server takes ours); messages that say nothing do not count. A cancel gives the
-// server CANCEL_GRACE ms to answer, whatever it sends; then the link is dead. After one such end nothing
+// server CANCEL_GRACE ms to answer, whatever it sends (none while connecting); then the link is dead. After one such end nothing
 // waits any more: every call on a dead link fails at once, so a silent server costs one time-out, never two.
 //
 // One link is used by one thread at a time. The stop function is called from inside a wait, on that thread.
@@ -201,6 +201,7 @@ public:
 private:
     ssh_session_struct* Session;
     ssh_channel_struct* Channel;
+    BOOL Ready;            // SFTP is running
     SOCKET Socket; // until the library has taken it
     BOOL Waited;   // the library has waited for the socket, so it has it
     CParams Params;

@@ -270,6 +270,8 @@ public:
     // feature 573: TRUE = the session ended because the user closed the wait window while a request had
     // no answer. No failure to show: the operation ends without a box, except for one that names what stays.
     BOOL StoppedByUser() const { return !Connected && Link.IsDead() && Link.GetError() == sleCancelled; }
+    // did a request end the session by waiting out the time-out? (the server is silent)
+    BOOL TimedOut() const { return !Connected && Link.IsDead() && Link.GetError() == sleTimeout; }
 
 protected:
     static BOOL StopWaiting(void* context); // CSshLink::CStopFunction

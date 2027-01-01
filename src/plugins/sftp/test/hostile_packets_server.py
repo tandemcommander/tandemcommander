@@ -1617,9 +1617,9 @@ STOP_ROWS = [
     ('stop-upload-not-read', 'upload:stop=900', dict(slow_reader=True, on_sftp=stops_reading(ignored)), 'stopped upload 1000 2000'),
     ('stop-in-renewal', 'mkdir:stop=300', dict(answers={FXP_MKDIR: lambda self, rid, n: (self.send(self.kexinit()), time.sleep(5))}),
      'stopped mkdir 950 1500'),
-    ('stop-login', 'login:stop-login=300', dict(on_login=lambda self: time.sleep(5)), 'stopped login 700 1500'),
-    ('stop-handshake', 'handshake:stop-login=300', dict(kexinit=lambda self: time.sleep(5) or b''), 'stopped handshake 950 1500'),
-    ('stop-handshake-no-banner', 'handshake:stop-login=300', dict(run=lambda self: time.sleep(5)), 'stopped handshake 950 1500'),
+    ('stop-login', 'login:stop-login=300', dict(on_login=lambda self: time.sleep(5)), 'stopped login 250 700'),
+    ('stop-handshake', 'handshake:stop-login=300', dict(kexinit=lambda self: time.sleep(5) or b''), 'stopped handshake 250 700'),
+    ('stop-handshake-no-banner', 'handshake:stop-login=300', dict(run=lambda self: time.sleep(5)), 'stopped handshake 250 700'),
 ]
 NEW_ROWS += STOP_ROWS
 GCM_CHANGES = {'gcm256': GCM256, 'gcm128': GCM128, 'chacha': CHACHA, 'ctr': CTR + '|' + SHA256, 'etm512': CE512}

@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2027 Pavel Stupka
+﻿// SPDX-FileCopyrightText: 2027 Pavel Stupka
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 // See sshlink.h. Compiled without the precompiled header of the plug-in: the test programs take this file as it is.
@@ -90,15 +90,22 @@ public:
     }
     ~CSftpOut() { tc_libssh_free(Data); }
 
+    static void Put(BYTE* at, DWORD value)
+    {
+        for (int i = 0; i < 4; i++)
+            at[i] = (BYTE)((value >> (24 - 8 * i)) & 0xFF); // (masked: the Debug build checks such a conversion)
+    }
+
     void Number(DWORD value)
     {
-        BYTE b[4] = {(BYTE)(value >> 24), (BYTE)(value >> 16), (BYTE)(value >> 8), (BYTE)value};
+        BYTE b[4];
+        Put(b, value);
         Bytes(b, 4);
     }
     void Number64(unsigned __int64 value)
     {
         Number((DWORD)(value >> 32));
-        Number((DWORD)value);
+        Number((DWORD)(value & 0xFFFFFFFF));
     }
     void String(const void* data, size_t size)
     {
@@ -134,13 +141,9 @@ public:
             memmove(Data + 5, Data + 9, Length - 9);
             Length -= 4;
         }
-        DWORD head[2] = {(DWORD)Length - 4, (DWORD)id};
-        for (int i = 0; i < 4; i++)
-        {
-            Data[i] = (BYTE)(head[0] >> (24 - 8 * i));
-            if (id >= 0)
-                Data[5 + i] = (BYTE)(head[1] >> (24 - 8 * i));
-        }
+        Put(Data, (DWORD)(Length - 4));
+        if (id >= 0)
+            Put(Data + 5, (DWORD)id);
     }
 
 private:
@@ -299,6 +302,7 @@ CSshLink::CSshLink()
 {
     Session = NULL;
     Channel = NULL;
+    Ready = FALSE;
     Socket = INVALID_SOCKET;
     Waited = FALSE;
     memset(&Params, 0, sizeof(Params));
@@ -334,8 +338,9 @@ int CSshLink::OnWait(ssh_session_struct* session, void* context)
         else if (link->StopSeen == 0)
             link->StopSeen = now;
     }
-    // the next request of a stopped operation (the close of its file) has the same time again
-    if (link->StopSeen != 0 && now - max(link->StopSeen, link->Started) >= CANCEL_GRACE)
+    // the next request of a stopped operation (the close of its file) has the same time again; while connecting
+    // there is nothing an answer could save
+    if (link->StopSeen != 0 && (!link->Ready || now - max(link->StopSeen, link->Started) >= CANCEL_GRACE))
     {
         link->StopReason = sleCancelled;
         return 1;
@@ -529,6 +534,7 @@ void CSshLink::Close()
     tc_libssh_free(Callbacks);
     Callbacks = NULL;
     Channel = NULL;
+    Ready = FALSE;
     Session = NULL;
     Socket = INVALID_SOCKET;
     PosixRenameKnown = FALSE;
@@ -929,6 +935,8 @@ int CSshLink::StartSftp()
         // a higher version than asked for is none; the lower ones have the same messages, only with less in them
         if (!in.Good || version < 1)
             Kill(sleLost, "The server sent something that is not SFTP");
+        else
+            Ready = TRUE;
     }
     tc_libssh_free(answer);
     return Error;

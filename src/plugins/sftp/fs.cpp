@@ -329,6 +329,8 @@ CPluginFSInterface::CPluginFSInterface()
     HasParams = FALSE;
     FatalError = FALSE;
     WasConnected = FALSE;
+    PathShown = FALSE;
+    GaveUpAt = 0;
     LogUID = -1;
 }
 
@@ -453,6 +455,8 @@ BOOL CPluginFSInterface::EnsureConnected(HWND parent)
         return TRUE;
     if (!HasParams)
         return FALSE;
+    if (JustGaveUp())
+        return GaveUp();
 
     // feature 051 (U7): a session that was established and then lost its
     // transport comes back here with Connected == FALSE. Tear the dead session
@@ -486,8 +490,9 @@ BOOL CPluginFSInterface::EnsureConnected(HWND parent)
             SalamanderGeneral->SalMessageBox(parent, Session.GetLastErrorText(),
                                              LoadStrU8(IDS_SFTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
         FatalError = TRUE;
-        return FALSE;
+        return GaveUp();
     }
+    GaveUpAt = 0;
     FatalError = FALSE;
     WasConnected = TRUE; // feature 051: a later loss of transport means reconnect
 
@@ -631,19 +636,36 @@ public:
 // call ('*reconnected'); TRUE = the caller repeats its requests. FALSE = the change of path
 // fails: the reconnect failed or was stopped (EnsureConnected has shown why), or this is the
 // second loss in one call (shown here).
-BOOL CPluginFSInterface::ReconnectLostInChangePath(BOOL* reconnected)
+// Feature 573: nor does it connect again when the user has waited out the time-out and the
+// panel can stay where it is - one time-out is enough, and nothing is lost by it.
+BOOL CPluginFSInterface::ReconnectLostInChangePath(BOOL* reconnected, int mode)
 {
     HWND parent = SalamanderGeneral->GetMsgBoxParent();
     if (Session.StoppedByUser())
-        return FALSE; // (nothing to say: the user ended it)
-    if (*reconnected)
+        return GaveUp(); // (nothing to say: the user ended it)
+    if (*reconnected || Session.TimedOut() && PathShown && mode != 1)
     {
         SalamanderGeneral->SalMessageBox(parent, Session.GetLastErrorText(), LoadStrU8(IDS_SFTPERRORTITLE),
                                          MB_OK | MB_ICONEXCLAMATION);
-        return FALSE;
+        return GaveUp();
     }
     *reconnected = TRUE;
     return EnsureConnected(parent);
+}
+
+BOOL CPluginFSInterface::StayInPath(int mode, BOOL* pathWasCut)
+{
+    if (!PathShown || mode == 1) // (a refresh: the core has asked for a new listing)
+        return FALSE;
+    if (pathWasCut != NULL)
+        *pathWasCut = TRUE;
+    return TRUE;
+}
+
+void CPluginFSInterface::RefreshAfterOperation()
+{
+    if (!Session.StoppedByUser() && !Session.TimedOut())
+        SalamanderGeneral->PostRefreshPanelFS(this, FALSE);
 }
 
 BOOL WINAPI CPluginFSInterface::ChangePath(int currentFSNameIndex, char* fsName, int fsNameIndex,
@@ -762,7 +784,7 @@ BOOL CPluginFSInterface::ChangePathInt(const char* userPart, char* cutFileName, 
     }
 
     if (!EnsureConnected(SalamanderGeneral->GetMsgBoxParent()))
-        return FALSE;
+        return StayInPath(mode, pathWasCut);
 
     // resolve and verify the requested path exists (and is a directory)
     // feature 140: a request that times out (or breaks the transport) ends the session; what
@@ -797,8 +819,8 @@ RESOLVE_PATH:
         lstrcpynA(abs, path.Get(), absSize); // fits
     if (!Session.IsConnected())
     {
-        if (!ReconnectLostInChangePath(&reconnected))
-            return FALSE;
+        if (!ReconnectLostInChangePath(&reconnected, mode))
+            return StayInPath(mode, pathWasCut);
         goto RESOLVE_PATH;
     }
 
@@ -855,8 +877,8 @@ RESOLVE_PATH:
         }
         if (!Session.IsConnected()) // feature 140: not answered - not "does not exist" (see above)
         {
-            if (!ReconnectLostInChangePath(&reconnected))
-                return FALSE;
+            if (!ReconnectLostInChangePath(&reconnected, mode))
+                return StayInPath(mode, pathWasCut);
             goto RESOLVE_PATH;
         }
         // path does not exist: cut last component and retry (modes 1/2/3)
@@ -878,6 +900,8 @@ RESOLVE_PATH:
         ShowTooLongPath(SalamanderGeneral->GetMsgBoxParent());
         return FALSE;
     }
+    if (strcmp(Path, abs) != 0)
+        PathShown = FALSE;
     lstrcpynA(Path, abs, sizeof(Path));
     return TRUE;
 }
@@ -886,6 +910,7 @@ BOOL WINAPI CPluginFSInterface::ListCurrentPath(CSalamanderDirectoryAbstract* di
                                                 CPluginDataInterfaceAbstract*& pluginData,
                                                 int& iconsType, BOOL forceRefresh)
 {
+    PathShown = FALSE;
     if (!EnsureConnected(SalamanderGeneral->GetMsgBoxParent()))
         return FALSE;
 
@@ -918,7 +943,7 @@ BOOL WINAPI CPluginFSInterface::ListCurrentPath(CSalamanderDirectoryAbstract* di
             SFTPShowPathError(SalamanderGeneral->GetMsgBoxParent(), IDS_ERR_LISTDIR, Path, Session.GetLastErrorText());
         }
         delete listing;
-        return FALSE;
+        return Session.StoppedByUser() || Session.TimedOut() ? GaveUp() : FALSE;
     }
     LastFailedListPath[0] = 0; // this path listed fine
 
@@ -992,6 +1017,7 @@ BOOL WINAPI CPluginFSInterface::ListCurrentPath(CSalamanderDirectoryAbstract* di
 
     pluginData = listing;
     iconsType = pitFromRegistry;
+    PathShown = TRUE;
     return TRUE;
 }
 
@@ -1277,16 +1303,15 @@ BOOL WINAPI CPluginFSInterface::QuickRenameEx(const char* fsName, int mode, HWND
     }
     if (!renamed)
     {
-        if (Session.StoppedByUser()) // not known whether the server did it: the panel reads the truth
+        if (Session.StoppedByUser()) // not known whether the server did it: the next listing tells
         {
-            SalamanderGeneral->PostRefreshPanelFS(this, FALSE);
             cancel = TRUE;
             return FALSE;
         }
         SFTPShowPathError(parent, IDS_ERR_RENAME, file.Name, Session.GetLastErrorText());
         return FALSE;
     }
-    SalamanderGeneral->PostRefreshPanelFS(this, FALSE);
+    RefreshAfterOperation();
     return TRUE;
 }
 
@@ -1326,14 +1351,13 @@ BOOL WINAPI CPluginFSInterface::CreateDirEx(const char* fsName, int mode, HWND p
     {
         if (Session.StoppedByUser()) // (as QuickRenameEx)
         {
-            SalamanderGeneral->PostRefreshPanelFS(this, FALSE);
             cancel = TRUE;
             return FALSE;
         }
         SFTPShowPathError(parent, IDS_ERR_MKDIR, newName, Session.GetLastErrorText());
         return FALSE;
     }
-    SalamanderGeneral->PostRefreshPanelFS(this, FALSE);
+    RefreshAfterOperation();
     SetFocusName(newName, newNameSize, PosixBaseName(full.Get()));
     return TRUE;
 }
@@ -1517,7 +1541,7 @@ BOOL WINAPI CPluginFSInterface::Delete(const char* fsName, int mode, HWND parent
     }
     if (!SFTPDeleteFromPanel(parent, &Session, panel, Path))
         cancelOrError = TRUE;
-    SalamanderGeneral->PostRefreshPanelFS(this, FALSE);
+    RefreshAfterOperation();
     return TRUE;
 }
 
@@ -1559,7 +1583,7 @@ BOOL WINAPI CPluginFSInterface::CopyOrMoveFromFSEx(BOOL copy, int mode, const ch
     // feature 138: a move removes sources from the server also when it does not end whole - the
     // panel is refreshed either way (it kept showing items that were gone)
     if (!copy)
-        SalamanderGeneral->PostRefreshPanelFS(this, FALSE);
+        RefreshAfterOperation();
     if (!done)
         cancelOrHandlePath = TRUE;
     return TRUE;
@@ -1601,11 +1625,13 @@ BOOL WINAPI CPluginFSInterface::CopyOrMoveFromDiskToFSEx(BOOL copy, int mode, co
         return TRUE;
     }
 
+    // feature 573: TRUE with TRUE in 'invalidPathOrCancel' is "ended before it was whole"; FALSE would say "the
+    // path is wrong" and the core would show the Copy dialog again after a Cancel, ready to start from the beginning
     if (!EnsureConnected(parent))
     {
         if (invalidPathOrCancel != NULL)
             *invalidPathOrCancel = TRUE;
-        return FALSE;
+        return TRUE;
     }
 
     // parse the target FS path -> remote directory on THIS server
@@ -1628,13 +1654,9 @@ BOOL WINAPI CPluginFSInterface::CopyOrMoveFromDiskToFSEx(BOOL copy, int mode, co
     BOOL done = SFTPUploadToFS(parent, &Session, sourcePath, next, nextParam, rpath, !copy);
     // feature 139: an upload that did not end whole has put files on the server too - the
     // panel is refreshed either way (it showed nothing of them)
-    SalamanderGeneral->PostRefreshPanelFS(this, FALSE);
-    if (!done)
-    {
-        if (invalidPathOrCancel != NULL)
-            *invalidPathOrCancel = TRUE;
-        return FALSE;
-    }
+    RefreshAfterOperation();
+    if (!done && invalidPathOrCancel != NULL)
+        *invalidPathOrCancel = TRUE;
     return TRUE;
 }
 
@@ -1645,7 +1667,7 @@ BOOL WINAPI CPluginFSInterface::ChangeAttributes(const char* fsName, HWND parent
         return FALSE;
     if (!SFTPChangeAttrsFromPanel(parent, &Session, panel, Path))
         return FALSE;
-    SalamanderGeneral->PostRefreshPanelFS(this, FALSE);
+    RefreshAfterOperation();
     return TRUE;
 }
 
@@ -1740,6 +1762,6 @@ void WINAPI CPluginFSInterface::ContextMenu(const char* fsName, HWND parent, int
     else if (cmd == CTXCMD_CHOWN)
     {
         if (EnsureConnected(parent) && SFTPChangeOwnerFromPanel(parent, &Session, panel, Path))
-            SalamanderGeneral->PostRefreshPanelFS(this, FALSE);
+            RefreshAfterOperation();
     }
 }

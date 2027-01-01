@@ -44,7 +44,7 @@ if defined FAILED goto failed
 set "OBJ=%OPENSAL_BUILD_DIR%obj\Debug_x64"
 :: Debug CRT (/MDd + _DEBUG): the clients check the heap and count what is left
 pushd "%WORK%"
-cl /nologo /MP /W3 /MDd /Od /Zi /std:c++latest /D_DEBUG /DWIN32 /D_WINDOWS /DLIBSSH_STATIC /D_CRT_SECURE_NO_WARNINGS ^
+cl /nologo /MP /W3 /MDd /Od /Zi /RTC1 /RTCc /D_ALLOW_RTCc_IN_STL /std:c++latest /D_DEBUG /DWIN32 /D_WINDOWS /DLIBSSH_STATIC /D_CRT_SECURE_NO_WARNINGS ^
    /I"%DEP%\libssh\include" /I"%DEP%\openssl\include" "%HERE%%~1.cpp" "%HERE%..\sshlink.cpp" "%HERE%..\sshkey.cpp" ^
    /Fe:client.exe /link "%OBJ%\libssh\libssh.lib" "%OBJ%\openssl\openssl.lib" ws2_32.lib crypt32.lib user32.lib advapi32.lib iphlpapi.lib shell32.lib > out.txt 2>&1 || set "FAILED=1"
 popd

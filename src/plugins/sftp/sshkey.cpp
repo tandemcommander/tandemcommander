@@ -329,10 +329,8 @@ static CSshKeyResult DecryptOpenSSH(CSshFields* file, const unsigned char* ciphe
 
 static unsigned char* PutString(unsigned char* at, const void* data, size_t size)
 {
-    at[0] = (unsigned char)(size >> 24);
-    at[1] = (unsigned char)(size >> 16);
-    at[2] = (unsigned char)(size >> 8);
-    at[3] = (unsigned char)size;
+    for (int i = 0; i < 4; i++)
+        at[i] = (unsigned char)((size >> (24 - 8 * i)) & 0xFF); // (masked: the Debug build checks such a conversion)
     memmove(at + 4, data, size);
     return at + 4 + size;
 }

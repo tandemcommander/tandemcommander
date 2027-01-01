@@ -80,6 +80,21 @@ New: 42 rows of the post-quantum exchange (every size of the answer, damaged par
 ## Findings fixed on the way
 
 - The text of an ended connection could be "No error" (what the library says when it recorded nothing): "The connection ended".
+- **A cancelled upload opened the Copy dialog again**, one Enter away from starting from the beginning (572 and earlier did it too; seen because the probe answered it). The
+  plug-in told the core "the path is wrong"; now it says "ended before it was whole" (`CopyOrMoveFromDiskToFSEx`). Rows `CANCEL-UP-*`, `CANCEL-REPLACE-*`, `TIMEOUT-UP`.
+- **Run-Time Check Failure in the Debug build**, two conversions to a smaller type in `sshlink.cpp` and `sshkey.cpp`, found by the probe of 531 (rows KEY, KEYPW). The values
+  are masked, and the test client is compiled with `/RTCc` like the plug-in, so that the suites see such a place.
+
+## What the program showed that the link alone did not
+
+1. **After a cancel or a time-out the core went back to the former folder - on the same silent server.** One press cost 31 s, one time-out of 10 s cost 30 s and ended in the
+   Configuration window. Now the panel stays in the folder it shows, with the listing it has, and the plug-in asks the server for nothing (`StayInPath`, `RefreshAfterOperation`,
+   `ReconnectLostInChangePath`); the next action of the user connects again. Before: `CANCEL-LIST` no end in 40 s, `TIMEOUT-LIST` 20.8 s and two new connections. After: 0.8-0.9 s,
+   10.8 s and none.
+2. **A limit that stays:** when the line goes silent after the folder was found and during its listing, the old listing is gone already; the panel then goes to a local drive at
+   once, also without waiting.
+3. **The 0.7 s for the server's last answer make no sense while connecting**: nothing could be saved. 1.3-1.4 s became 0.6 s; three rows `stop-*` of the suite expect that now.
+4. A silent server keeps the temporary file of a cancelled upload. The user is told its name once, and the plug-in offers to delete it at the next connection (105, 139).
 
 ## Analysis of spec, plan and tasks
 

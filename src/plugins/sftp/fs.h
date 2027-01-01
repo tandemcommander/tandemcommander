@@ -68,6 +68,23 @@ protected:
     BOOL FatalError;   // last connect attempt failed (no usable session)
     BOOL WasConnected; // feature 051 (U7): a session existed and was lost -> reconnect
     int LogUID;
+    BOOL PathShown;     // feature 573: 'Path' is the folder whose listing the panel shows
+    ULONGLONG GaveUpAt; // feature 573: when the user or a failure ended the last attempt (0 = it did not)
+
+    // feature 573: the core answers a failed change of path by trying the former path, a shorter one ... at
+    // once. None of these tries may wait for the same server again: the attempt is over.
+    BOOL GaveUp()
+    {
+        GaveUpAt = GetTickCount64();
+        return FALSE;
+    }
+    BOOL JustGaveUp() const { return GaveUpAt != 0 && GetTickCount64() - GaveUpAt < 500; }
+    // feature 573: the change of path ended without an answer of the server. TRUE = the panel keeps the folder
+    // and the listing it has ("the path was shortened to the former one": the core asks for nothing then).
+    BOOL StayInPath(int mode, BOOL* pathWasCut);
+    // refreshes the panel after an operation - not when the server gave no answer: the refresh would only wait
+    // for it again
+    void RefreshAfterOperation();
 
 public:
     CPluginFSInterface();
@@ -92,7 +109,7 @@ public:
 
     BOOL EnsureConnected(HWND parent);
     // feature 140: ChangePath found the session lost - connects again, once per call
-    BOOL ReconnectLostInChangePath(BOOL* reconnected);
+    BOOL ReconnectLostInChangePath(BOOL* reconnected, int mode);
     // feature 528: ChangePath / ChangePathEx; the new path fits 'pathBufSize' (GetCurrentPath(Ex))
     BOOL ChangePathInt(const char* userPart, char* cutFileName, int cutFileNameSize, BOOL* pathWasCut,
                        int mode, int pathBufSize);
