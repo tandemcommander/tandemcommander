@@ -13,7 +13,7 @@ procedure: `RELEASE.md`.
 
 Last triaged: 2027-01-01
 
-Go to: [In progress](#in-progress) (0) · [Next](#next) (179) · [Decisions for the maintainer](#decisions-for-the-maintainer) (26) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (102) · [Parked](#parked) (50) · [Rejected](#rejected) (56) · [Legend](#legend)
+Go to: [In progress](#in-progress) (0) · [Next](#next) (177) · [Decisions for the maintainer](#decisions-for-the-maintainer) (26) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (102) · [Parked](#parked) (50) · [Rejected](#rejected) (56) · [Legend](#legend)
 
 ## In progress
 
@@ -82,127 +82,125 @@ Go to: [In progress](#in-progress) (0) · [Next](#next) (179) · [Decisions for 
 | 56 | [A rename via a temporary name can leave the source there silently after a cancel](items/rename-via-temp-left-silently/desc.md) | bug | 3 | file-ops | agent | S | open |
 | 57 | [Screen readers get garbled names from the core path labels (CStaticText)](items/screen-readers-get-garbled-names-from-the-core-path-labels/desc.md) | bug | 3 | encoding | both | M | open |
 | 58 | [SFTP: files open when a connection is lost stay allocated until exit](items/sftp-open-handles-of-lost-connection-leak/desc.md) | bug | 3 | sftp | agent | M | open |
-| 59 | [SFTP: a stalled upload or a server disconnect leaks the whole session](items/sftp-session-leak-after-partial-send-or-disconnect/desc.md) | bug | 3 | sftp | agent | M | open |
-| 60 | [SFTP: a server reply shorter than the protocol allows waits for the timeout](items/sftp-short-reply-waits-for-timeout/desc.md) | bug | 3 | sftp | agent | M | open |
-| 61 | [Clipped labels in the Czech translation (74)](items/translations-clipped-labels-cs/desc.md) | bug | 3 | translations | both | M | open |
-| 62 | [Clipped labels in the German translation (98)](items/translations-clipped-labels-de/desc.md) | bug | 3 | translations | both | M | open |
-| 63 | [Clipped labels in the Spanish translation (89)](items/translations-clipped-labels-es/desc.md) | bug | 3 | translations | both | M | open |
-| 64 | [Clipped labels in the French translation (159)](items/translations-clipped-labels-fr/desc.md) | bug | 3 | translations | both | L | open |
-| 65 | [Clipped labels in the Hungarian translation (45)](items/translations-clipped-labels-hu/desc.md) | bug | 3 | translations | both | M | open |
-| 66 | [Clipped labels in the Dutch translation (78)](items/translations-clipped-labels-nl/desc.md) | bug | 3 | translations | both | M | open |
-| 67 | [Clipped labels in the Romanian translation (74)](items/translations-clipped-labels-ro/desc.md) | bug | 3 | translations | both | M | open |
-| 68 | [Clipped labels in the Slovak translation (85)](items/translations-clipped-labels-sk/desc.md) | bug | 3 | translations | both | M | open |
-| 69 | [ZIP does not say the temporary file is the only copy when the archive vanished](items/zip-does-not-say-the-temporary-file-is-the-only-copy/desc.md) | bug | 3 | archives | agent | S | open |
-| 70 | [ISO plug-in: a valid xorriso ISO + HFS+ hybrid opens with Cannot read sector 00000020](items/iso-plug-in-a-valid-xorriso-iso-hfs-hybrid-opens-with-cannot/desc.md) | bug | 3 | other-plugins | agent | S | open |
-| 71 | [Tar unpack skips FIFO and device members without a word](items/tar-unpack-skips-fifo-and-device-members-without-a-word/desc.md) | bug | 3 | archives | agent | S | open |
-| 72 | [ISO plug-in: an HFS+ name with U+0000 inside is listed cut at it](items/iso-plug-in-an-hfs-name-with-u-0000-inside-is-listed-cut-at/desc.md) | bug | 3 | archives | agent | S | open |
-| 73 | [ISO plug-in: an Ubuntu-style install image with an Apple partition map shows Cannot read sector #00000200](items/iso-plug-in-an-ubuntu-style-install-image-with-an-apple/desc.md) | bug | 3 | other-plugins | agent | S | open |
-| 74 | [ISO plug-in: a UDF file whose track does not open is left partly written in the target](items/iso-plug-in-a-udf-file-whose-track-does-not-open-is-left/desc.md) | bug | 3 | archives | agent | S | open |
-| 75 | [ISO plug-in: Cancel in the Error Creating Directory box does not stop a whole unpack](items/iso-plug-in-cancel-in-the-error-creating-directory-box-does/desc.md) | bug | 3 | archives | agent | S | open |
-| 76 | [FTP: an upload that ends between another upload's existence check and its lock](items/ftp-an-upload-that-ends-between-another-upload-s-existence/desc.md) | bug | 3 | ftp | agent | M | open |
-| 77 | [ISO plug-in: a UDF VAT whose descriptors cover less than its length is read with heap content](items/iso-plug-in-a-udf-vat-whose-descriptors-cover-less-than-its/desc.md) | bug | 3 | archives | agent | S | open |
-| 78 | [ISO plug-in: a UDF folder of several blocks in a VAT partition is read past its mapping](items/iso-plug-in-a-udf-folder-of-several-blocks-in-a-vat/desc.md) | bug | 3 | archives | agent | S | open |
-| 79 | [ISO plug-in: NRG tracks of the subchannel modes 0x0F / 0x10 / 0x11 get a wrong type or size](items/iso-plug-in-nrg-tracks-of-the-subchannel-modes-0x0f-0x10/desc.md) | bug | 3 | archives | agent | S | open |
-| 80 | [ISO plug-in: an unknown UDF partition map type leaves its translation undefined](items/iso-plug-in-an-unknown-udf-partition-map-type-leaves-its/desc.md) | bug | 3 | archives | agent | S | open |
-| 81 | [A path typed into an archive that matches two case twins opens the root silently](items/a-path-typed-into-an-archive-that-matches-two-case-twins/desc.md) | bug | 3 | archives | agent | S | open |
-| 82 | [A typed archive target in another case of a non-ASCII letter still makes a twin](items/typed-archive-target-non-ascii-case-makes-a-twin/desc.md) | bug | 3 | archives | agent | M | open |
-| 83 | [Registry Editor View: a key that cannot be opened is still read with an unset handle](items/registry-editor-view-a-key-that-cannot-be-opened-is-still/desc.md) | bug | 3 | other-plugins | agent | S | open |
-| 84 | [Unpack of a tar file member whose name ends in a folder mark shows a WriteFile error](items/unpack-of-a-tar-file-member-whose-name-ends-in-a-folder-mark/desc.md) | bug | 3 | archives | agent | S | open |
-| 85 | [Viewer shows a short code-page file ending in a non-ASCII letter as UTF-8](items/viewer-shows-a-short-code-page-file-ending-in-a-non-ascii/desc.md) | bug | 3 | encoding | agent | S | open |
-| 86 | [Pack Overwrite into an archive reached through a symbolic link replaces the link](items/pack-overwrite-into-an-archive-reached-through-a-symbolic/desc.md) | bug | 3 | archives | agent | M | open |
-| 87 | [ISO plug-in: an Xbox entry name with a NUL byte inside is listed cut at the NUL](items/iso-plug-in-an-xbox-entry-name-with-a-nul-byte-inside-is/desc.md) | bug | 3 | archives | agent | S | open |
-| 88 | [ISO plug-in: an Xbox folder entry claiming a huge size allocates it before reading](items/iso-plug-in-an-xbox-folder-entry-claiming-a-huge-size/desc.md) | bug | 3 | archives | agent | S | open |
-| 89 | [Git Client: a held question dropped at a tab close leaves a pull stash unannounced](items/git-client-a-held-question-dropped-at-a-tab-close-leaves-a/desc.md) | bug | 3 | git-client | agent | M | open |
-| 90 | [Git Client review round 4 leftovers: cut output, temp copies, locks, tooltips](items/git-client-review-round-4-leftovers-cut-output-temp-copies/desc.md) | bug | 3 | git-client | agent | M | open |
-| 91 | [Git Client hides the stash-kept line after a cut long filter error](items/git-client-hides-the-stash-kept-line-after-a-cut-long-filter/desc.md) | bug | 3 | git-client | agent | S | open |
-| 92 | [Git Client log ends a quoted command early at a quote or end text inside it](items/git-client-log-ends-a-quoted-command-early-at-a-quote-or-end/desc.md) | bug | 3 | git-client | agent | M | open |
-| 93 | [Git Client log shows a configured command when its last line starts with remote:](items/git-client-log-shows-a-configured-command-when-its-last-line/desc.md) | bug | 3 | git-client | agent | S | open |
-| 94 | [A menu popup (main menu, context menu, Change Drive menu) is sometimes painted only partly](items/a-main-menu-popup-opened-with-the-keyboard-is-sometimes/desc.md) | bug | 3 | panels-ui | agent | - | open |
-| 95 | [DBViewer CSV options: an Other separator refused after part of the settings was written](items/dbviewer-csv-options-an-other-separator-refused-after-part/desc.md) | bug | 3 | other-plugins | agent | S | open |
-| 96 | [A configuration file with an unterminated quoted value name crashes the import](items/a-config-file-with-an-unterminated-quoted-name-crashes/desc.md) | bug | 3 | data-safety | agent | S | open |
-| 97 | [Backlog app chat can read secrets in the tree and Auto-apply them into an item](items/backlog-app-chat-can-read-secrets-and-auto-apply-them/desc.md) | bug | 3 | tooling | agent | S | open |
-| 98 | [Backlog app launcher opens an unchecked address from a stale instance's port](items/backlog-app-launcher-opens-an-unchecked-address-from-a-stale/desc.md) | bug | 3 | tooling | agent | S | open |
-| 99 | [FTP: a server reply without an end grows the receive buffer without a limit](items/ftp-a-server-reply-without-an-end-grows-the-buffer-unbounded/desc.md) | bug | 3 | ftp | agent | S | open |
-| 100 | [ISO plug-in: an HFS+ catalog or partition map with huge counts is trusted](items/iso-plug-in-an-hfs-catalog-or-map-with-huge-counts/desc.md) | bug | 3 | other-plugins | agent | S | open |
-| 101 | [Markdown Viewer remote images have no time limit and can stall the viewer](items/markdown-viewer-remote-images-have-no-time-limit/desc.md) | bug | 3 | other-plugins | agent | S | open |
-| 102 | [PNG writer of the plug-in icon cache can write past its heap buffer](items/png-writer-of-the-plug-in-icon-cache-writes-past-its-buffer/desc.md) | bug | 3 | plugin-api | agent | S | open |
-| 103 | [PR comment guard passes pull requests whose changes it never checked](items/pr-comment-guard-passes-prs-whose-changes-it-never-checked/desc.md) | bug | 3 | build-release | both | S | open |
-| 104 | [Git Client: interactive rebase and squash merge](items/git-client-interactive-rebase-and-squash-merge/desc.md) | feature | 3 | git-client | agent | L | open |
-| 105 | [Backlog app: the item chat gives the whole page height to the conversation and a wider column](items/backlog-app-the-item-chat-gives-the-whole-page-height-to-the/desc.md) | improvement | 3 | tooling | agent | S | open |
-| 106 | [winget: offer a per-user install (--scope user), proven in Windows Sandbox first](items/winget-per-user-scope-entry/desc.md) | improvement | 3 | build-release | both | M | open |
-| 107 | [PictView Update Thumbnail: file time, hard links, per-file box, orientation](items/pictview-update-thumbnail-142-leftovers/desc.md) | improvement | 3 | pictview | agent | M | open |
-| 108 | [Quick search: first keystroke over 100,000 non-ASCII names takes about 335 ms](items/quick-search-first-keystroke-over-100-000-non-ascii-names/desc.md) | improvement | 3 | panels-ui | agent | M | open |
-| 109 | [A refused configuration file does not say which key is outside the program root](items/a-refused-configuration-file-does-not-say-which-key-is/desc.md) | improvement | 3 | panels-ui | agent | S | open |
-| 110 | [Code Viewer: no Auto-Select of the code page and no explicit Set as default](items/code-viewer-no-auto-select-of-the-code-page-and-no-explicit/desc.md) | improvement | 3 | other-plugins | both | M | open |
-| 111 | [The left-aside message names only the salNNN entry, not the entry it was](items/left-aside-message-names-the-entry/desc.md) | improvement | 3 | file-ops | agent | S | open |
-| 112 | [SFTP: run about 1,500 connections to show the key-exchange failure gone](items/sftp-key-exchange-soak-1500-connections/desc.md) | tech-debt | 3 | sftp | agent | S | open |
-| 113 | [ISO plug-in: a whole unpack of an image with audio or left-out tracks fails without saying why](items/iso-plug-in-a-whole-unpack-of-an-image-with-audio-or-left/desc.md) | improvement | 3 | archives | agent | S | open |
-| 114 | [ISO plug-in: listing a disc image reads every sector of examined Form 2 files](items/iso-plug-in-listing-a-disc-image-reads-every-sector-of/desc.md) | improvement | 3 | archives | agent | M | open |
-| 115 | [A cpio name stored after its data on a refused name is reported, not extracted](items/a-cpio-name-stored-after-its-data-on-a-refused-name-is/desc.md) | improvement | 3 | archives | agent | M | open |
-| 116 | [Backlog app tests fail now and then removing their fixture folder with EPERM](items/backlog-app-tests-fail-now-and-then-removing-their-fixture/desc.md) | tech-debt | 3 | tooling | agent | S | open |
-| 117 | [Git Client GUI probes of 449, 451 and 452 fail rows on the unchanged plug-in](items/git-client-gui-probes-of-449-451-and-452-fail-rows-on-the/desc.md) | tech-debt | 3 | tooling | agent | M | open |
-| 118 | [Inno installer: display name, minimum Windows version, SYSTEM-context restart](items/inno-installer-managed-deployment-fixes/desc.md) | improvement | 3 | enterprise | agent | S | open |
-| 119 | [Portable edition: a distinct identity so App Control rules can tell it apart](items/portable-edition-distinct-identity-for-app-control/desc.md) | improvement | 3 | enterprise | agent | S | open |
-| 120 | [Read-only session after the lock box: probe rows and two small polish steps](items/read-only-session-after-the-lock-box-probe-rows-and-two/desc.md) | improvement | 3 | enterprise | agent | S | open |
-| 121 | [Release notes: a For administrators section checked by release.py](items/release-notes-administrator-section/desc.md) | tech-debt | 3 | enterprise | agent | S | open |
-| 122 | [Saved-password code frees plain and scrambled secrets without wiping them](items/saved-password-code-frees-secrets-without-wiping-them/desc.md) | tech-debt | 3 | privacy-security | agent | S | open |
-| 123 | [Remove the program's runtime self-registration of the Explorer shell extension](items/shell-extension-runtime-self-registration/desc.md) | tech-debt | 3 | enterprise | agent | S | open |
-| 124 | [WebView2 host hardening: worker CSP, exact document match, lockdown in Release](items/webview2-host-hardening-worker-csp-exact-match-lockdown/desc.md) | improvement | 3 | webview | agent | S | open |
-| 125 | [Release checklist line of feature 425 shows a garbled Czech folder name](items/release-checklist-line-of-feature-425-shows-a-garbled-czech/desc.md) | bug | 2 | tooling | agent | S | open |
-| 126 | [PE Viewer: version-resource names printed with a narrow %ls (suspected)](items/peviewer-version-names-narrow-ls/desc.md) | bug | 2 | other-plugins | agent | S | open |
-| 127 | [FTP: server reply cut inside a character; Logs window caret counts bytes](items/ftp-reply-cut-and-logs-caret-bytes/desc.md) | bug | 2 | ftp | agent | S | open |
-| 128 | [Renamer: two error messages still append a stale system reason](items/renamer-stale-error-reasons/desc.md) | bug | 2 | other-plugins | agent | S | open |
-| 129 | [Plug-ins show a literal "%1" in Windows error texts that have inserts](items/plugins-error-text-literal-inserts/desc.md) | bug | 2 | other-plugins | agent | S | open |
-| 130 | [Message box shows a plug-in's code-page URL text as UTF-8](items/msgbox-plugin-url-text-code-page/desc.md) | bug | 2 | encoding | agent | S | open |
-| 131 | [Archive operations through a re-pointed name: four gaps recorded by 145 / 146](items/archive-ops-repointed-name-recorded-gaps/desc.md) | bug | 2 | archives | agent | M | open |
-| 132 | [Quick search keys skip canonical reordering of combining marks](items/quick-search-keys-skip-canonical-reordering-of-combining/desc.md) | bug | 2 | encoding | agent | S | open |
-| 133 | [FTP: a mask ? takes two code-page bytes of a legacy server as one letter](items/ftp-mask-letters-by-server-encoding/desc.md) | bug | 2 | ftp | agent | S | open |
-| 134 | [Turkish / Azeri locale: index.html and INDEX.HTML never compare as one name](items/turkish-azeri-locale-index-html-and-index-html-never-compare/desc.md) | bug | 2 | panels-ui | agent | ? | open |
-| 135 | [Archive Update: a time-zone or daylight-saving change marks an unchanged member](items/archive-update-time-zone-change-mark/desc.md) | bug | 2 | archives | both | S | open |
-| 136 | [Git Client: Undo of a discard or a reset during a conflict restores only part](items/git-client-undo-of-a-discard-or-a-reset-during-a-conflict/desc.md) | bug | 2 | git-client | agent | M | open |
-| 137 | [Git Client log keeps a command line that looks like a Git line before an echo](items/git-client-log-keeps-a-command-line-that-looks-like-a-git/desc.md) | bug | 2 | git-client | agent | S | open |
-| 138 | [Plug-ins draw their own code-page text with GDI A functions after the UTF-8 setting is switched](items/plug-ins-draw-their-own-code-page-text-with-gdi-a-functions/desc.md) | bug | 2 | other-plugins | agent | - | open |
-| 139 | [FTP parsing rules: the error is selected at a byte position, shifted by non-ASCII letters](items/ftp-parsing-rules-the-error-is-selected-at-a-byte-position/desc.md) | bug | 2 | ftp | agent | S | open |
-| 140 | [RAR delete passes the bare archive name; custom packer overruns a stack buffer](items/rar-delete-passes-the-bare-archive-name-packer-overruns/desc.md) | bug | 2 | archives | agent | S | open |
-| 141 | [PictView Exif highlights: crafted Canon maker notes can give two entries one number](items/pictview-exif-highlights-crafted-canon-maker-notes-can-give/desc.md) | bug | 2 | pictview | agent | S | open |
-| 142 | [SFTP: an open that fails after an OK reply hides the real error or waits out the timeout](items/sftp-an-open-that-fails-after-an-ok-reply-hides-the-real/desc.md) | bug | 2 | sftp | agent | S | open |
-| 143 | [UnCAB: a code-page next-cabinet name makes the whole cabinet path decoded in the code page](items/uncab-a-code-page-next-cabinet-name-makes-the-whole-cabinet/desc.md) | bug | 2 | other-plugins | agent | S | open |
-| 144 | [Git Client: remote branch rename, stash rows in the graph, patches and archive](items/git-client-remote-branch-rename-stash-rows-in-the-graph/desc.md) | improvement | 2 | git-client | agent | M | open |
-| 145 | [Git Client: "No staging" File Status mode](items/git-client-no-staging-file-status-mode/desc.md) | improvement | 2 | git-client | agent | M | open |
-| 146 | [Git Client: compact toolbar and Open in New Window for a repository tab](items/git-client-compact-toolbar-and-open-in-new-window-for-a/desc.md) | improvement | 2 | git-client | agent | S | open |
-| 147 | [Git Client: image diff, syntax colouring and LFS content in diffs](items/git-client-image-diff-syntax-colouring-and-lfs-content-in/desc.md) | feature | 2 | git-client | agent | L | open |
-| 148 | [Git Client: Git LFS locks](items/git-client-git-lfs-locks/desc.md) | feature | 2 | git-client | agent | M | open |
-| 149 | [The 092 name comparator reads both names to their ends (2x-16x slower sorts)](items/name-comparator-reads-whole-names/desc.md) | tech-debt | 2 | encoding | agent | M | open |
-| 150 | [Mixed-template guard: no reverse rule, sinks found by variable names](items/mixed-template-guard-reverse-rule/desc.md) | tech-debt | 2 | tooling | agent | S | open |
-| 151 | [7-Zip: two-form password passes in Test, F3 view, Delete and Cancel not driven](items/7zip-two-form-password-passes-not-driven/desc.md) | tech-debt | 2 | archives | agent | M | open |
-| 152 | [CI: ilammy/msvc-dev-cmd@v1 is a Node 20 action with no Node 24 release](items/ci-msvc-dev-cmd-action-has-no-node-24-release/desc.md) | tech-debt | 2 | build-release | both | S | open |
-| 153 | [Stale winget claims in project records and publish.ps1 order (072 audit)](items/winget-records-stale-claims-from-072-audit/desc.md) | tech-debt | 2 | build-release | agent | S | open |
-| 154 | [Unpack refused at a link names a temporary folder, not the archive folder](items/unpack-refused-at-a-link-names-a-temporary-folder-not-the/desc.md) | improvement | 2 | archives | agent | S | open |
-| 155 | [PictView: no Exif command and no automatic turn for TIFF and camera raw files](items/pictview-no-exif-command-and-no-automatic-turn-for-tiff-and/desc.md) | improvement | 2 | pictview | agent | M | open |
-| 156 | [Refreshing a changed archive with edited files lists it twice](items/archive-refresh-lists-changed-archive-twice/desc.md) | improvement | 2 | archives | agent | M | open |
-| 157 | [Git Client: per-commit author override](items/git-client-per-commit-author-override/desc.md) | improvement | 2 | git-client | agent | S | open |
-| 158 | [Git Client: pinned repositories and remote URL commands](items/git-client-pinned-repositories-and-remote-url-commands/desc.md) | improvement | 2 | git-client | agent | S | open |
-| 159 | [Tree view: leftovers of the empty-folder look after review round 48](items/tree-view-leftovers-of-the-empty-folder-look-after-review/desc.md) | improvement | 2 | panels-ui | agent | S | open |
-| 160 | [Git Client: closing the program waits up to 10 s for a background fetch](items/git-client-ownership-question-and-unload-still-wait-on-git/desc.md) | tech-debt | 2 | git-client | agent | S | open |
-| 161 | [Probe 457 signin.ps1 row Q5 fails since 461: the kept pull result locks the repository](items/probe-457-signin-ps1-row-q5-fails-since-461-the-kept-pull/desc.md) | tech-debt | 2 | tooling | agent | S | open |
-| 162 | [The Enter Master Password help page does not mention the weak-password warning](items/the-enter-master-password-help-page-does-not-mention-the/desc.md) | improvement | 2 | help-docs | agent | S | open |
-| 163 | [ADML policy texts in the other enabled languages](items/adml-translations-beyond-en-us/desc.md) | improvement | 2 | enterprise | agent | S | open |
-| 164 | [Core leftovers: OLE drop formats, temp names, notepad switch, crash reader](items/core-leftovers-ole-drop-temp-names-notepad-crash-reader/desc.md) | tech-debt | 2 | privacy-security | agent | S | open |
-| 165 | [The crash message invites a public issue without saying the report holds paths](items/crash-message-invites-a-public-issue-without-privacy-warning/desc.md) | improvement | 2 | privacy-security | agent | S | open |
-| 166 | [Shared hosts: priority boost on RDS and one error box per failed settings save](items/multi-session-host-small-fixes/desc.md) | improvement | 2 | enterprise | agent | S | open |
-| 167 | [Release artifacts check unpacks ZIP paths unchecked, accepts any signer](items/release-artifacts-check-unpacks-zip-paths-unchecked/desc.md) | tech-debt | 2 | build-release | agent | S | open |
-| 168 | [Repository .gitignore relies on machine-local rules for secret files](items/repository-gitignore-relies-on-machine-local-secret-rules/desc.md) | tech-debt | 2 | tooling | agent | S | open |
-| 169 | [Git Client drops an internal-looking echo line before the echo redaction](items/git-client-drops-an-internal-looking-echo-line-before-the/desc.md) | bug | 1 | git-client | agent | S | open |
-| 170 | [Git Client progress window cut-line check misjudges 64 KiB lines](items/git-client-progress-window-cut-line-check-misjudges-64-kib/desc.md) | bug | 1 | git-client | agent | S | open |
-| 171 | [A Find ignore item becomes empty when its stored path cannot be read](items/find-ignore-item-becomes-empty-when-its-path-cannot-be-read/desc.md) | bug | 1 | long-paths | agent | S | open |
-| 172 | [A .gz stored name over 64 KiB with a short last part after a backslash is refused](items/gz-stored-name-over-64k-with-short-last-part-refused/desc.md) | bug | 1 | archives | agent | S | open |
-| 173 | [Registry Editor Export: small leftovers of review 486 (link folder, error text, probe)](items/registry-editor-export-small-leftovers-of-review-486-link/desc.md) | bug | 1 | data-safety | agent | S | open |
-| 174 | [TAR: a hard link to a name that clashes after cleaning copies the other member](items/tar-hard-link-to-name-clashing-after-cleaning-copies-other/desc.md) | bug | 1 | archives | agent | S | open |
-| 175 | [106's packself probe row A-zip-noask-refused is stale since 119](items/packself-probe-stale-row/desc.md) | tech-debt | 1 | tooling | agent | S | open |
-| 176 | [Plug-in threads ended by CThreadQueue leave their CCallStack registered](items/plugin-thread-kills-leave-callstack/desc.md) | tech-debt | 1 | plugin-api | agent | M | open |
-| 177 | [Code Viewer: its known limitations are not stated anywhere a user can read](items/codeview-limitations-not-stated-for-users/desc.md) | improvement | 1 | help-docs | agent | S | open |
-| 178 | [Retire never-built legacy utilities, dead vendored trees and stray root files](items/retire-never-built-legacy-utilities-and-dead-vendored-trees/desc.md) | tech-debt | 1 | build-release | agent | M | open |
-| 179 | [run_on_hidden_desktop.ps1 breaks on log paths with cmd metacharacters](items/run-on-hidden-desktop-breaks-on-log-paths-with-cmd-chars/desc.md) | tech-debt | 1 | tooling | agent | S | open |
+| 59 | [SFTP: a server reply shorter than the protocol allows waits for the timeout](items/sftp-short-reply-waits-for-timeout/desc.md) | bug | 3 | sftp | agent | M | open |
+| 60 | [Clipped labels in the Czech translation (74)](items/translations-clipped-labels-cs/desc.md) | bug | 3 | translations | both | M | open |
+| 61 | [Clipped labels in the German translation (98)](items/translations-clipped-labels-de/desc.md) | bug | 3 | translations | both | M | open |
+| 62 | [Clipped labels in the Spanish translation (89)](items/translations-clipped-labels-es/desc.md) | bug | 3 | translations | both | M | open |
+| 63 | [Clipped labels in the French translation (159)](items/translations-clipped-labels-fr/desc.md) | bug | 3 | translations | both | L | open |
+| 64 | [Clipped labels in the Hungarian translation (45)](items/translations-clipped-labels-hu/desc.md) | bug | 3 | translations | both | M | open |
+| 65 | [Clipped labels in the Dutch translation (78)](items/translations-clipped-labels-nl/desc.md) | bug | 3 | translations | both | M | open |
+| 66 | [Clipped labels in the Romanian translation (74)](items/translations-clipped-labels-ro/desc.md) | bug | 3 | translations | both | M | open |
+| 67 | [Clipped labels in the Slovak translation (85)](items/translations-clipped-labels-sk/desc.md) | bug | 3 | translations | both | M | open |
+| 68 | [ZIP does not say the temporary file is the only copy when the archive vanished](items/zip-does-not-say-the-temporary-file-is-the-only-copy/desc.md) | bug | 3 | archives | agent | S | open |
+| 69 | [ISO plug-in: a valid xorriso ISO + HFS+ hybrid opens with Cannot read sector 00000020](items/iso-plug-in-a-valid-xorriso-iso-hfs-hybrid-opens-with-cannot/desc.md) | bug | 3 | other-plugins | agent | S | open |
+| 70 | [Tar unpack skips FIFO and device members without a word](items/tar-unpack-skips-fifo-and-device-members-without-a-word/desc.md) | bug | 3 | archives | agent | S | open |
+| 71 | [ISO plug-in: an HFS+ name with U+0000 inside is listed cut at it](items/iso-plug-in-an-hfs-name-with-u-0000-inside-is-listed-cut-at/desc.md) | bug | 3 | archives | agent | S | open |
+| 72 | [ISO plug-in: an Ubuntu-style install image with an Apple partition map shows Cannot read sector #00000200](items/iso-plug-in-an-ubuntu-style-install-image-with-an-apple/desc.md) | bug | 3 | other-plugins | agent | S | open |
+| 73 | [ISO plug-in: a UDF file whose track does not open is left partly written in the target](items/iso-plug-in-a-udf-file-whose-track-does-not-open-is-left/desc.md) | bug | 3 | archives | agent | S | open |
+| 74 | [ISO plug-in: Cancel in the Error Creating Directory box does not stop a whole unpack](items/iso-plug-in-cancel-in-the-error-creating-directory-box-does/desc.md) | bug | 3 | archives | agent | S | open |
+| 75 | [FTP: an upload that ends between another upload's existence check and its lock](items/ftp-an-upload-that-ends-between-another-upload-s-existence/desc.md) | bug | 3 | ftp | agent | M | open |
+| 76 | [ISO plug-in: a UDF VAT whose descriptors cover less than its length is read with heap content](items/iso-plug-in-a-udf-vat-whose-descriptors-cover-less-than-its/desc.md) | bug | 3 | archives | agent | S | open |
+| 77 | [ISO plug-in: a UDF folder of several blocks in a VAT partition is read past its mapping](items/iso-plug-in-a-udf-folder-of-several-blocks-in-a-vat/desc.md) | bug | 3 | archives | agent | S | open |
+| 78 | [ISO plug-in: NRG tracks of the subchannel modes 0x0F / 0x10 / 0x11 get a wrong type or size](items/iso-plug-in-nrg-tracks-of-the-subchannel-modes-0x0f-0x10/desc.md) | bug | 3 | archives | agent | S | open |
+| 79 | [ISO plug-in: an unknown UDF partition map type leaves its translation undefined](items/iso-plug-in-an-unknown-udf-partition-map-type-leaves-its/desc.md) | bug | 3 | archives | agent | S | open |
+| 80 | [A path typed into an archive that matches two case twins opens the root silently](items/a-path-typed-into-an-archive-that-matches-two-case-twins/desc.md) | bug | 3 | archives | agent | S | open |
+| 81 | [A typed archive target in another case of a non-ASCII letter still makes a twin](items/typed-archive-target-non-ascii-case-makes-a-twin/desc.md) | bug | 3 | archives | agent | M | open |
+| 82 | [Registry Editor View: a key that cannot be opened is still read with an unset handle](items/registry-editor-view-a-key-that-cannot-be-opened-is-still/desc.md) | bug | 3 | other-plugins | agent | S | open |
+| 83 | [Unpack of a tar file member whose name ends in a folder mark shows a WriteFile error](items/unpack-of-a-tar-file-member-whose-name-ends-in-a-folder-mark/desc.md) | bug | 3 | archives | agent | S | open |
+| 84 | [Viewer shows a short code-page file ending in a non-ASCII letter as UTF-8](items/viewer-shows-a-short-code-page-file-ending-in-a-non-ascii/desc.md) | bug | 3 | encoding | agent | S | open |
+| 85 | [Pack Overwrite into an archive reached through a symbolic link replaces the link](items/pack-overwrite-into-an-archive-reached-through-a-symbolic/desc.md) | bug | 3 | archives | agent | M | open |
+| 86 | [ISO plug-in: an Xbox entry name with a NUL byte inside is listed cut at the NUL](items/iso-plug-in-an-xbox-entry-name-with-a-nul-byte-inside-is/desc.md) | bug | 3 | archives | agent | S | open |
+| 87 | [ISO plug-in: an Xbox folder entry claiming a huge size allocates it before reading](items/iso-plug-in-an-xbox-folder-entry-claiming-a-huge-size/desc.md) | bug | 3 | archives | agent | S | open |
+| 88 | [Git Client: a held question dropped at a tab close leaves a pull stash unannounced](items/git-client-a-held-question-dropped-at-a-tab-close-leaves-a/desc.md) | bug | 3 | git-client | agent | M | open |
+| 89 | [Git Client review round 4 leftovers: cut output, temp copies, locks, tooltips](items/git-client-review-round-4-leftovers-cut-output-temp-copies/desc.md) | bug | 3 | git-client | agent | M | open |
+| 90 | [Git Client hides the stash-kept line after a cut long filter error](items/git-client-hides-the-stash-kept-line-after-a-cut-long-filter/desc.md) | bug | 3 | git-client | agent | S | open |
+| 91 | [Git Client log ends a quoted command early at a quote or end text inside it](items/git-client-log-ends-a-quoted-command-early-at-a-quote-or-end/desc.md) | bug | 3 | git-client | agent | M | open |
+| 92 | [Git Client log shows a configured command when its last line starts with remote:](items/git-client-log-shows-a-configured-command-when-its-last-line/desc.md) | bug | 3 | git-client | agent | S | open |
+| 93 | [A menu popup (main menu, context menu, Change Drive menu) is sometimes painted only partly](items/a-main-menu-popup-opened-with-the-keyboard-is-sometimes/desc.md) | bug | 3 | panels-ui | agent | - | open |
+| 94 | [DBViewer CSV options: an Other separator refused after part of the settings was written](items/dbviewer-csv-options-an-other-separator-refused-after-part/desc.md) | bug | 3 | other-plugins | agent | S | open |
+| 95 | [A configuration file with an unterminated quoted value name crashes the import](items/a-config-file-with-an-unterminated-quoted-name-crashes/desc.md) | bug | 3 | data-safety | agent | S | open |
+| 96 | [Backlog app chat can read secrets in the tree and Auto-apply them into an item](items/backlog-app-chat-can-read-secrets-and-auto-apply-them/desc.md) | bug | 3 | tooling | agent | S | open |
+| 97 | [Backlog app launcher opens an unchecked address from a stale instance's port](items/backlog-app-launcher-opens-an-unchecked-address-from-a-stale/desc.md) | bug | 3 | tooling | agent | S | open |
+| 98 | [FTP: a server reply without an end grows the receive buffer without a limit](items/ftp-a-server-reply-without-an-end-grows-the-buffer-unbounded/desc.md) | bug | 3 | ftp | agent | S | open |
+| 99 | [ISO plug-in: an HFS+ catalog or partition map with huge counts is trusted](items/iso-plug-in-an-hfs-catalog-or-map-with-huge-counts/desc.md) | bug | 3 | other-plugins | agent | S | open |
+| 100 | [Markdown Viewer remote images have no time limit and can stall the viewer](items/markdown-viewer-remote-images-have-no-time-limit/desc.md) | bug | 3 | other-plugins | agent | S | open |
+| 101 | [PNG writer of the plug-in icon cache can write past its heap buffer](items/png-writer-of-the-plug-in-icon-cache-writes-past-its-buffer/desc.md) | bug | 3 | plugin-api | agent | S | open |
+| 102 | [PR comment guard passes pull requests whose changes it never checked](items/pr-comment-guard-passes-prs-whose-changes-it-never-checked/desc.md) | bug | 3 | build-release | both | S | open |
+| 103 | [Git Client: interactive rebase and squash merge](items/git-client-interactive-rebase-and-squash-merge/desc.md) | feature | 3 | git-client | agent | L | open |
+| 104 | [Backlog app: the item chat gives the whole page height to the conversation and a wider column](items/backlog-app-the-item-chat-gives-the-whole-page-height-to-the/desc.md) | improvement | 3 | tooling | agent | S | open |
+| 105 | [winget: offer a per-user install (--scope user), proven in Windows Sandbox first](items/winget-per-user-scope-entry/desc.md) | improvement | 3 | build-release | both | M | open |
+| 106 | [PictView Update Thumbnail: file time, hard links, per-file box, orientation](items/pictview-update-thumbnail-142-leftovers/desc.md) | improvement | 3 | pictview | agent | M | open |
+| 107 | [Quick search: first keystroke over 100,000 non-ASCII names takes about 335 ms](items/quick-search-first-keystroke-over-100-000-non-ascii-names/desc.md) | improvement | 3 | panels-ui | agent | M | open |
+| 108 | [A refused configuration file does not say which key is outside the program root](items/a-refused-configuration-file-does-not-say-which-key-is/desc.md) | improvement | 3 | panels-ui | agent | S | open |
+| 109 | [Code Viewer: no Auto-Select of the code page and no explicit Set as default](items/code-viewer-no-auto-select-of-the-code-page-and-no-explicit/desc.md) | improvement | 3 | other-plugins | both | M | open |
+| 110 | [The left-aside message names only the salNNN entry, not the entry it was](items/left-aside-message-names-the-entry/desc.md) | improvement | 3 | file-ops | agent | S | open |
+| 111 | [ISO plug-in: a whole unpack of an image with audio or left-out tracks fails without saying why](items/iso-plug-in-a-whole-unpack-of-an-image-with-audio-or-left/desc.md) | improvement | 3 | archives | agent | S | open |
+| 112 | [ISO plug-in: listing a disc image reads every sector of examined Form 2 files](items/iso-plug-in-listing-a-disc-image-reads-every-sector-of/desc.md) | improvement | 3 | archives | agent | M | open |
+| 113 | [A cpio name stored after its data on a refused name is reported, not extracted](items/a-cpio-name-stored-after-its-data-on-a-refused-name-is/desc.md) | improvement | 3 | archives | agent | M | open |
+| 114 | [Backlog app tests fail now and then removing their fixture folder with EPERM](items/backlog-app-tests-fail-now-and-then-removing-their-fixture/desc.md) | tech-debt | 3 | tooling | agent | S | open |
+| 115 | [Git Client GUI probes of 449, 451 and 452 fail rows on the unchanged plug-in](items/git-client-gui-probes-of-449-451-and-452-fail-rows-on-the/desc.md) | tech-debt | 3 | tooling | agent | M | open |
+| 116 | [Inno installer: display name, minimum Windows version, SYSTEM-context restart](items/inno-installer-managed-deployment-fixes/desc.md) | improvement | 3 | enterprise | agent | S | open |
+| 117 | [Portable edition: a distinct identity so App Control rules can tell it apart](items/portable-edition-distinct-identity-for-app-control/desc.md) | improvement | 3 | enterprise | agent | S | open |
+| 118 | [Read-only session after the lock box: probe rows and two small polish steps](items/read-only-session-after-the-lock-box-probe-rows-and-two/desc.md) | improvement | 3 | enterprise | agent | S | open |
+| 119 | [Release notes: a For administrators section checked by release.py](items/release-notes-administrator-section/desc.md) | tech-debt | 3 | enterprise | agent | S | open |
+| 120 | [Saved-password code frees plain and scrambled secrets without wiping them](items/saved-password-code-frees-secrets-without-wiping-them/desc.md) | tech-debt | 3 | privacy-security | agent | S | open |
+| 121 | [Remove the program's runtime self-registration of the Explorer shell extension](items/shell-extension-runtime-self-registration/desc.md) | tech-debt | 3 | enterprise | agent | S | open |
+| 122 | [WebView2 host hardening: worker CSP, exact document match, lockdown in Release](items/webview2-host-hardening-worker-csp-exact-match-lockdown/desc.md) | improvement | 3 | webview | agent | S | open |
+| 123 | [Release checklist line of feature 425 shows a garbled Czech folder name](items/release-checklist-line-of-feature-425-shows-a-garbled-czech/desc.md) | bug | 2 | tooling | agent | S | open |
+| 124 | [PE Viewer: version-resource names printed with a narrow %ls (suspected)](items/peviewer-version-names-narrow-ls/desc.md) | bug | 2 | other-plugins | agent | S | open |
+| 125 | [FTP: server reply cut inside a character; Logs window caret counts bytes](items/ftp-reply-cut-and-logs-caret-bytes/desc.md) | bug | 2 | ftp | agent | S | open |
+| 126 | [Renamer: two error messages still append a stale system reason](items/renamer-stale-error-reasons/desc.md) | bug | 2 | other-plugins | agent | S | open |
+| 127 | [Plug-ins show a literal "%1" in Windows error texts that have inserts](items/plugins-error-text-literal-inserts/desc.md) | bug | 2 | other-plugins | agent | S | open |
+| 128 | [Message box shows a plug-in's code-page URL text as UTF-8](items/msgbox-plugin-url-text-code-page/desc.md) | bug | 2 | encoding | agent | S | open |
+| 129 | [Archive operations through a re-pointed name: four gaps recorded by 145 / 146](items/archive-ops-repointed-name-recorded-gaps/desc.md) | bug | 2 | archives | agent | M | open |
+| 130 | [Quick search keys skip canonical reordering of combining marks](items/quick-search-keys-skip-canonical-reordering-of-combining/desc.md) | bug | 2 | encoding | agent | S | open |
+| 131 | [FTP: a mask ? takes two code-page bytes of a legacy server as one letter](items/ftp-mask-letters-by-server-encoding/desc.md) | bug | 2 | ftp | agent | S | open |
+| 132 | [Turkish / Azeri locale: index.html and INDEX.HTML never compare as one name](items/turkish-azeri-locale-index-html-and-index-html-never-compare/desc.md) | bug | 2 | panels-ui | agent | ? | open |
+| 133 | [Archive Update: a time-zone or daylight-saving change marks an unchanged member](items/archive-update-time-zone-change-mark/desc.md) | bug | 2 | archives | both | S | open |
+| 134 | [Git Client: Undo of a discard or a reset during a conflict restores only part](items/git-client-undo-of-a-discard-or-a-reset-during-a-conflict/desc.md) | bug | 2 | git-client | agent | M | open |
+| 135 | [Git Client log keeps a command line that looks like a Git line before an echo](items/git-client-log-keeps-a-command-line-that-looks-like-a-git/desc.md) | bug | 2 | git-client | agent | S | open |
+| 136 | [Plug-ins draw their own code-page text with GDI A functions after the UTF-8 setting is switched](items/plug-ins-draw-their-own-code-page-text-with-gdi-a-functions/desc.md) | bug | 2 | other-plugins | agent | - | open |
+| 137 | [FTP parsing rules: the error is selected at a byte position, shifted by non-ASCII letters](items/ftp-parsing-rules-the-error-is-selected-at-a-byte-position/desc.md) | bug | 2 | ftp | agent | S | open |
+| 138 | [RAR delete passes the bare archive name; custom packer overruns a stack buffer](items/rar-delete-passes-the-bare-archive-name-packer-overruns/desc.md) | bug | 2 | archives | agent | S | open |
+| 139 | [PictView Exif highlights: crafted Canon maker notes can give two entries one number](items/pictview-exif-highlights-crafted-canon-maker-notes-can-give/desc.md) | bug | 2 | pictview | agent | S | open |
+| 140 | [SFTP: an open that fails after an OK reply hides the real error or waits out the timeout](items/sftp-an-open-that-fails-after-an-ok-reply-hides-the-real/desc.md) | bug | 2 | sftp | agent | S | open |
+| 141 | [UnCAB: a code-page next-cabinet name makes the whole cabinet path decoded in the code page](items/uncab-a-code-page-next-cabinet-name-makes-the-whole-cabinet/desc.md) | bug | 2 | other-plugins | agent | S | open |
+| 142 | [Git Client: remote branch rename, stash rows in the graph, patches and archive](items/git-client-remote-branch-rename-stash-rows-in-the-graph/desc.md) | improvement | 2 | git-client | agent | M | open |
+| 143 | [Git Client: "No staging" File Status mode](items/git-client-no-staging-file-status-mode/desc.md) | improvement | 2 | git-client | agent | M | open |
+| 144 | [Git Client: compact toolbar and Open in New Window for a repository tab](items/git-client-compact-toolbar-and-open-in-new-window-for-a/desc.md) | improvement | 2 | git-client | agent | S | open |
+| 145 | [Git Client: image diff, syntax colouring and LFS content in diffs](items/git-client-image-diff-syntax-colouring-and-lfs-content-in/desc.md) | feature | 2 | git-client | agent | L | open |
+| 146 | [Git Client: Git LFS locks](items/git-client-git-lfs-locks/desc.md) | feature | 2 | git-client | agent | M | open |
+| 147 | [The 092 name comparator reads both names to their ends (2x-16x slower sorts)](items/name-comparator-reads-whole-names/desc.md) | tech-debt | 2 | encoding | agent | M | open |
+| 148 | [Mixed-template guard: no reverse rule, sinks found by variable names](items/mixed-template-guard-reverse-rule/desc.md) | tech-debt | 2 | tooling | agent | S | open |
+| 149 | [7-Zip: two-form password passes in Test, F3 view, Delete and Cancel not driven](items/7zip-two-form-password-passes-not-driven/desc.md) | tech-debt | 2 | archives | agent | M | open |
+| 150 | [CI: ilammy/msvc-dev-cmd@v1 is a Node 20 action with no Node 24 release](items/ci-msvc-dev-cmd-action-has-no-node-24-release/desc.md) | tech-debt | 2 | build-release | both | S | open |
+| 151 | [Stale winget claims in project records and publish.ps1 order (072 audit)](items/winget-records-stale-claims-from-072-audit/desc.md) | tech-debt | 2 | build-release | agent | S | open |
+| 152 | [Unpack refused at a link names a temporary folder, not the archive folder](items/unpack-refused-at-a-link-names-a-temporary-folder-not-the/desc.md) | improvement | 2 | archives | agent | S | open |
+| 153 | [PictView: no Exif command and no automatic turn for TIFF and camera raw files](items/pictview-no-exif-command-and-no-automatic-turn-for-tiff-and/desc.md) | improvement | 2 | pictview | agent | M | open |
+| 154 | [Refreshing a changed archive with edited files lists it twice](items/archive-refresh-lists-changed-archive-twice/desc.md) | improvement | 2 | archives | agent | M | open |
+| 155 | [Git Client: per-commit author override](items/git-client-per-commit-author-override/desc.md) | improvement | 2 | git-client | agent | S | open |
+| 156 | [Git Client: pinned repositories and remote URL commands](items/git-client-pinned-repositories-and-remote-url-commands/desc.md) | improvement | 2 | git-client | agent | S | open |
+| 157 | [Tree view: leftovers of the empty-folder look after review round 48](items/tree-view-leftovers-of-the-empty-folder-look-after-review/desc.md) | improvement | 2 | panels-ui | agent | S | open |
+| 158 | [Git Client: closing the program waits up to 10 s for a background fetch](items/git-client-ownership-question-and-unload-still-wait-on-git/desc.md) | tech-debt | 2 | git-client | agent | S | open |
+| 159 | [Probe 457 signin.ps1 row Q5 fails since 461: the kept pull result locks the repository](items/probe-457-signin-ps1-row-q5-fails-since-461-the-kept-pull/desc.md) | tech-debt | 2 | tooling | agent | S | open |
+| 160 | [The Enter Master Password help page does not mention the weak-password warning](items/the-enter-master-password-help-page-does-not-mention-the/desc.md) | improvement | 2 | help-docs | agent | S | open |
+| 161 | [ADML policy texts in the other enabled languages](items/adml-translations-beyond-en-us/desc.md) | improvement | 2 | enterprise | agent | S | open |
+| 162 | [Core leftovers: OLE drop formats, temp names, notepad switch, crash reader](items/core-leftovers-ole-drop-temp-names-notepad-crash-reader/desc.md) | tech-debt | 2 | privacy-security | agent | S | open |
+| 163 | [The crash message invites a public issue without saying the report holds paths](items/crash-message-invites-a-public-issue-without-privacy-warning/desc.md) | improvement | 2 | privacy-security | agent | S | open |
+| 164 | [Shared hosts: priority boost on RDS and one error box per failed settings save](items/multi-session-host-small-fixes/desc.md) | improvement | 2 | enterprise | agent | S | open |
+| 165 | [Release artifacts check unpacks ZIP paths unchecked, accepts any signer](items/release-artifacts-check-unpacks-zip-paths-unchecked/desc.md) | tech-debt | 2 | build-release | agent | S | open |
+| 166 | [Repository .gitignore relies on machine-local rules for secret files](items/repository-gitignore-relies-on-machine-local-secret-rules/desc.md) | tech-debt | 2 | tooling | agent | S | open |
+| 167 | [Git Client drops an internal-looking echo line before the echo redaction](items/git-client-drops-an-internal-looking-echo-line-before-the/desc.md) | bug | 1 | git-client | agent | S | open |
+| 168 | [Git Client progress window cut-line check misjudges 64 KiB lines](items/git-client-progress-window-cut-line-check-misjudges-64-kib/desc.md) | bug | 1 | git-client | agent | S | open |
+| 169 | [A Find ignore item becomes empty when its stored path cannot be read](items/find-ignore-item-becomes-empty-when-its-path-cannot-be-read/desc.md) | bug | 1 | long-paths | agent | S | open |
+| 170 | [A .gz stored name over 64 KiB with a short last part after a backslash is refused](items/gz-stored-name-over-64k-with-short-last-part-refused/desc.md) | bug | 1 | archives | agent | S | open |
+| 171 | [Registry Editor Export: small leftovers of review 486 (link folder, error text, probe)](items/registry-editor-export-small-leftovers-of-review-486-link/desc.md) | bug | 1 | data-safety | agent | S | open |
+| 172 | [TAR: a hard link to a name that clashes after cleaning copies the other member](items/tar-hard-link-to-name-clashing-after-cleaning-copies-other/desc.md) | bug | 1 | archives | agent | S | open |
+| 173 | [106's packself probe row A-zip-noask-refused is stale since 119](items/packself-probe-stale-row/desc.md) | tech-debt | 1 | tooling | agent | S | open |
+| 174 | [Plug-in threads ended by CThreadQueue leave their CCallStack registered](items/plugin-thread-kills-leave-callstack/desc.md) | tech-debt | 1 | plugin-api | agent | M | open |
+| 175 | [Code Viewer: its known limitations are not stated anywhere a user can read](items/codeview-limitations-not-stated-for-users/desc.md) | improvement | 1 | help-docs | agent | S | open |
+| 176 | [Retire never-built legacy utilities, dead vendored trees and stray root files](items/retire-never-built-legacy-utilities-and-dead-vendored-trees/desc.md) | tech-debt | 1 | build-release | agent | M | open |
+| 177 | [run_on_hidden_desktop.ps1 breaks on log paths with cmd metacharacters](items/run-on-hidden-desktop-breaks-on-log-paths-with-cmd-chars/desc.md) | tech-debt | 1 | tooling | agent | S | open |
 
 ## Decisions for the maintainer
 

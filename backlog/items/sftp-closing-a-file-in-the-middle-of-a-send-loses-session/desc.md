@@ -7,11 +7,11 @@ area: sftp
 source: review:538
 who: agent
 created: 2026-12-23
-updated: 2026-12-23
+updated: 2027-01-01
 verified: -
 effort: M
 feature: -
-related: [sftp-session-leak-after-partial-send-or-disconnect]
+related: []
 depends-on: []
 reason: -
 ---
@@ -42,3 +42,4 @@ Not driven in the program: how often a real cancelled upload meets it is not kno
 
 - 2026-12-23 — created (source review:538)
 - 2026-12-23 — added to Evidence
+- 2027-01-01 — related item sftp-session-leak-after-partial-send-or-disconnect closed: fixed by feature 573: libssh2 is gone, the session is freed without the server; maintainer 2027-01-01

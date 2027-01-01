@@ -52,3 +52,4 @@ Small things the review of feature 574 (the window of an SFTP transfer) has left
 ## Log
 
 - 2027-01-01 — created (source review:574)
+- 2027-01-01 — moved to Inbox

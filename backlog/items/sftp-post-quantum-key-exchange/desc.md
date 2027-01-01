@@ -11,7 +11,7 @@ updated: 2027-01-01
 verified: -
 effort: M
 feature: -
-related: [sftp-key-exchange-soak-1500-connections]
+related: []
 depends-on: []
 reason: replaced by sftp-replace-libssh2-with-libssh-and-post-quantum-exchange, which brings the post-quantum exchange with libssh; maintainer 2027-01-01
 ---
@@ -72,3 +72,4 @@ By reading at 7aba8553b and upstream, 2027-01-01:
 - 2027-01-01 — moved to Next position 3
 - 2027-01-01 — dependency sftp-with-openssl-ed25519-curve25519-and-aes-gcm done in feature 572
 - 2027-01-01 — moved to Rejected: replaced by sftp-replace-libssh2-with-libssh-and-post-quantum-exchange, which brings the post-quantum exchange with libssh; maintainer 2027-01-01
+- 2027-01-01 — related item sftp-key-exchange-soak-1500-connections closed: fixed by feature 573: 1,504 connections in a row without a failure; maintainer 2027-01-01
