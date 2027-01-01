@@ -1,7 +1,7 @@
 ---
 title: SFTP: Ed25519 keys and servers, Curve25519 and AES-GCM, by building with OpenSSL
 type: feature
-status: open
+status: in-progress
 severity: 6
 area: sftp
 source: manual
@@ -10,7 +10,7 @@ created: 2027-01-01
 updated: 2027-01-01
 verified: 2027-01-01 8bb3221e7
 effort: L
-feature: -
+feature: 572
 related: [ftp-decide-on-the-dormant-openssl-1-0-ftps-code, sftp-session-leak-after-partial-send-or-disconnect]
 depends-on: []
 reason: -
@@ -131,3 +131,4 @@ only supported assembler". The two libraries of a test built side by side in 105
 - 2027-01-01 — moved to Next position 2
 - 2027-01-01 — dependency distribute-the-packages-under-the-gpl-version-3 done in feature 571
 - 2027-01-01 — verified at 8bb3221e7: matrix572.py against paramiko 5.0 with the CNG client of HEAD 8bb3221e7: 12 of 32 rows - Ed25519 host and keys, Curve25519, AES-GCM, PKCS#8, classic ECDSA refused
+- 2027-01-01 — run started, feature 572
