@@ -1,16 +1,16 @@
 ---
 title: SFTP: defects found by the audit of libssh, OpenSSL and the transfer window
 type: bug
-status: open
+status: in-progress
 severity: 7
 area: sftp
 source: review:574
 who: agent
 created: 2027-01-01
 updated: 2027-01-01
-verified: -
+verified: 2027-01-01 5c03bf7eb
 effort: L
-feature: -
+feature: 575
 related: [sftp-small-leftovers-of-the-transfer-window]
 depends-on: []
 reason: -
@@ -154,3 +154,5 @@ The probes of 573 and 574, the whole hostile suite, `saltests`, the full builds 
 - 2027-01-01 — added to Evidence
 - 2027-01-01 — added to Expected
 - 2027-01-01 — moved to Next position 1
+- 2027-01-01 — verified at 5c03bf7eb: hostile client of HEAD: 25 of 1040 refused allocations end group14 or group exchange with a crash or a leak; message 60 after a password rejected; the other points read in the code
+- 2027-01-01 — run started, feature 575
