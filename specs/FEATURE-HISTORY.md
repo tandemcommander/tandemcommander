@@ -39,7 +39,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | Git Client plug-in (window, Git engine, operations, Undo, LFS, progress window, New Tab page, sidebar, repository lock, tab order and drag) | 449, 451, 452, 455, 457, 458, 459, 460, 461, 462, 463, 466, 483, 503, 504, 507, 508, 510, 545 |
 | WebView2 viewers (Markdown, Code) | 081, 085, 262, 314, 408, 424, 430, 450, 497 |
 | Privacy and security | 083, 085, 086, 090, 123, 420, 421, 422, 467, 473, 495, 533, 534, 543, 554, 555, 557, 558, 560 |
-| FTP / SFTP | 051, 056, 085, 090, 094, 099, 116, 121, 258, 269, 277, 279, 288, 303, 323, 341, 345, 347, 348, 384, 385, 410, 476, 477, 487, 529, 531, 532, 538, 541, 550 (dark wait windows), 564, 572 (OpenSSL), 573 (libssh) |
+| FTP / SFTP | 051, 056, 085, 090, 094, 099, 116, 121, 258, 269, 277, 279, 288, 303, 323, 341, 345, 347, 348, 384, 385, 410, 476, 477, 487, 529, 531, 532, 538, 541, 550 (dark wait windows), 564, 572 (OpenSSL), 573 (libssh), 574 (window of a transfer) |
 | PictView | 105, 111, 120, 267, 427, 440, 485, 511, 537, 545 |
 | Undelete | 114, 115, 148, 324, 489, 491, 506, 559 |
 | File Comparator, Renamer, Database Viewer, Checksum, Disk Map, RegEdit | 102, 104, 117, 118, 121, 143, 147, 254, 257, 266, 278, 287, 387, 388, 427, 474, 482, 486, 494, 513, 514, 529, 540, 545 |
@@ -10509,3 +10509,11 @@ a few early ones are out of sequence).
   the way: a file the server ends early replaced a whole local one; a cancelled upload opened *Copy* again. Limits: lines of 40 kB/s and below lose the connection at a cancel; after a cancelled move the panel shows what is gone until the
   next action. From backlog item `sftp-replace-libssh2-with-libssh-and-post-quantum-exchange`. Hostile suite 772 + 2 x 232, every allocation refused once 4,348, `matrix572.py` 50 of 50, 1,504 key exchanges with OpenSSH 10 without a failure,
   `sftp573_probe.ps1` 40 rows in the program; as fast as 572, uploads at 60 ms 3.8 -> 22.6 MB/s; two reviews (two MUST, then none).
+- 574-sftp-progress-window: *Copy* and *Move* over SFTP showed a small window with the file name, a new one for every file, and nothing about how far they were - now one window from the first file to the last,
+  both ways: name, percent and bar of the file and of the whole, speed, time left, "File 3 of 20". The transfer runs on a thread of its own (`CSFTPTransfer`, `transfer.cpp`), the window lives in the main
+  thread; **the connection belongs to the worker until the transfer ends**, also while it asks (only the keep-alive timer may use it then: `SetWorkerWaits`). Every box of a transfer goes through
+  `CSFTPTransfer::Ask`, never directly from `operats.cpp`. The loop leaves `WM_USER` and above in the queue: what the program posted to itself must not run in the middle of a transfer. The counting is a pure rule
+  (`salxferprogress.h`, 44 checks): only what has arrived or the server has confirmed; a file shows 99 % at most until it is over, the whole 100 % only at the end. An open menu or a held title bar of the window runs
+  its own loop, so its timer ends it when the worker has ended or asks. After *Cancel* no source is removed and no remote file replaced (a download whose last byte has come still takes its place). The folders are read before the first file (a tree known from it is not listed again).
+  Limits: no window in the first 0.5 s, so Esc does nothing then; a local file that grows after the counting makes the rest wrong until its folder is over. From backlog item
+  `sftp-window-with-the-progress-of-a-transfer`. Probe `sftp574_probe.ps1` 20 rows (the window row fails with the program before), `sftp573_probe.ps1` 40 rows, hostile suite 772 + 2 x 232 + 4,348; as fast as before in ten comparisons; one review without a MUST, its small findings are `sftp-small-leftovers-of-the-transfer-window`.

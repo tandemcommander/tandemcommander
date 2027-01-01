@@ -52,7 +52,7 @@
 - [X] T015 Probe `specs/574-sftp-progress-window/probe/sftp574_probe.ps1`: all rows, the program before the change as the negative control
 - [X] T016 Speed before and after (FR-014), one file and 500 files, two lines, both ways; the cost of reading a tree of many folders at 60 ms; into `fix-log.md`
 - [X] T017 The probe of 573, the hostile suite, the harness, `saltests`, both guards, full build, `translator.vcxproj` from scratch
-- [ ] T018 Both consultants on the finished diff, independent review, corrections; `CHANGELOG.md`, `specs/FEATURE-HISTORY.md`, `closing-report.md`
+- [X] T018 Both consultants on the finished diff, independent review, corrections; `CHANGELOG.md`, `specs/FEATURE-HISTORY.md`, `closing-report.md`
 
 ## Dependencies
 

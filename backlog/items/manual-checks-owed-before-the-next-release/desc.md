@@ -352,6 +352,7 @@ still shows a few "too long path name" boxes (Inbox `registry-editor-shows-up-to
 - [ ] Changing the text size while the program runs (feature 570): with File Comparator, PictView, Database Viewer and the Git window open change the text size to 150 % and back - the main window and the open windows take the new size, the menu bar, drive bar and headers are whole, the bars stay in their rows; a dialog opened next has the new size.
 - [ ] Two monitors of different scaling with a text size of 150 % (feature 570): drag the main window, Find and Configuration from one to the other and back - texts and status bars are whole on both.
 - [ ] The website at the next release: where tandemcommander.org names the licence of the program or of its packages, it says GNU GPL version 3 or later for versions after 0.8.0, and links the version 3 text (feature 571)
+- [ ] SFTP transfer window with a real mouse (feature 574): drag two large files from an SFTP panel into an Explorer window - the transfer window appears in front of it and Esc stops the copy; during another copy hold the title bar of the window with the mouse until the copy ends - the window closes by itself and the panels answer (feature 574)
 
 ## Log
 
@@ -495,3 +496,4 @@ still shows a few "too long path name" boxes (Inbox `registry-editor-shows-up-to
 - 2026-12-29 — step 257 done
 - 2026-12-29 — feature 570: 3 checks of the new font and the text size appended (own screen, change while running, two monitors)
 - 2027-01-01 — added to Steps
+- 2027-01-01 — feature 574: 1 check of the SFTP transfer window appended (real mouse)

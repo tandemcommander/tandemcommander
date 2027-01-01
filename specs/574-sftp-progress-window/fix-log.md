@@ -134,3 +134,21 @@ Negative control: the row `WINDOW-down` with the program before the change fails
 ## The whole
 
 `build.cmd full` (Debug x64): exit 0. `saltests` alone: 801,822 checks, 0 failed. `translator.vcxproj` (Release|Win32) from scratch in a folder of its own: built. `check_encoding.py --strict`: `TOTAL: 0 finding(s)`.
+
+## Review
+
+One round, an independent agent (refute first, code of `b549657b9`): **no MUST**, one SHOULD and six NOTEs, all of severity 1-3. By the maintainer's rule for such a round nothing more is changed; what is worth doing is one item,
+`sftp-small-leftovers-of-the-transfer-window`.
+
+| found | where it goes |
+|---|---|
+| S1 (3) *Cancel* of a move at a silent server may show "Cannot delete ..." when the stop hits the question for the size (2 of 24 rounds); the same code before | the item, 1 |
+| N1 (3) a move asks once more about each folder: +8.7 % with 60 folders at 60 ms (limit 10 %); `research.md` R7 said "the same number" | text corrected; the item, 2 |
+| N2 (2-3) a download stopped after its last byte still replaces the old local file with the whole new one; before as well. So "a stop replaces nothing" holds for uploads only | the item, 3 |
+| N3 (2) nothing is copied until the tree is read, no count meanwhile | allowed by the spec; the item, 4 |
+| N4 (2) the whole may stand too high for a while after wrong sizes, as it never goes back | the item, 5 |
+| N5 (1) a second copy during a question is refused without a word | as intended, reached only by a posted message |
+| N6 (2) closing by force at the critical shutdown | known, before as well (see codex 5) |
+
+The reviewer's own runs: 44 checks, 200,000 random transfers without a percent that goes back or over 100, four broken headers each caught by the checks; `HOLD`, `LINKS`, closing and a second copy during a question; six moves
+stopped at random times: nothing lost, no half file. The title bar held by the *Move* command ends with the transfer.

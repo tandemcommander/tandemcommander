@@ -55,7 +55,8 @@ where a slow line spends its last seconds. Downloads count what `Read` gave.
 **Decision**: before a download the selected folders are listed, each once, into a tree that the transfer then uses. A folder that cannot be listed is left open and is listed in its turn, with the
 messages of today: no message moves to another place. A link is asked about once as well, and the answer is kept.
 
-The number of requests is the same as before, so the whole does not take longer; the first file comes later. Measured in `fix-log.md`. The protections do not read the tree: a source is removed only
+The number of requests is the same as before in a copy, so the whole does not take longer; the first file comes later. A move asks once more about each folder (is it still one, and not a link?): 60 folders with
+one small file each at 60 ms took 44.5 s instead of 40.9 s. Measured in `fix-log.md`. The protections do not read the tree: a source is removed only
 when the server tells the same size *now*, a folder only when the server finds it empty.
 
 Before an upload the local folders are counted (names and sizes, links are not entered, as the transfer does it).

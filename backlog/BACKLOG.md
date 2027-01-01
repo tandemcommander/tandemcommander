@@ -13,13 +13,12 @@ procedure: `RELEASE.md`.
 
 Last triaged: 2027-01-01
 
-Go to: [In progress](#in-progress) (1) · [Next](#next) (179) · [Decisions for the maintainer](#decisions-for-the-maintainer) (26) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (101) · [Parked](#parked) (50) · [Rejected](#rejected) (56) · [Legend](#legend)
+Go to: [In progress](#in-progress) (0) · [Next](#next) (179) · [Decisions for the maintainer](#decisions-for-the-maintainer) (26) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (102) · [Parked](#parked) (50) · [Rejected](#rejected) (56) · [Legend](#legend)
 
 ## In progress
 
 | # | Item | Type | Sev | Area | Feature |
 |---|---|---|---|---|---|
-| 1 | [SFTP: a window with the progress of a transfer](items/sftp-window-with-the-progress-of-a-transfer/desc.md) | improvement | 6 | sftp | 574 |
 
 ## Next
 
@@ -449,6 +448,7 @@ Go to: [In progress](#in-progress) (1) · [Next](#next) (179) · [Decisions for 
 | [Tooltips of open windows do not follow a change of the text size](items/tooltips-of-open-windows-do-not-follow-the-text-size/desc.md) | bug | 3 | panels-ui | review:570 | 2026-12-29 |
 | [Backlog app: every change during a run is refused since the folder analysis/](items/backlog-app-refuses-every-change-while-a-run-is-going/desc.md) | bug | 4 | tooling | manual | 2027-01-01 |
 | [Decide about the terms of MD5 by RSA, the ISZ SDK and the TWAIN header](items/decide-the-terms-of-md5-isz-sdk-and-twain-header/desc.md) | decision | 4 | build-release | measure:571 | 2027-01-01 |
+| [SFTP: small leftovers of the transfer window - a box after Cancel, one more request per moved folder](items/sftp-small-leftovers-of-the-transfer-window/desc.md) | bug | 3 | sftp | review:574 | 2027-01-01 |
 
 ## Parked
 
