@@ -7,8 +7,8 @@ area: sftp
 source: leftover:220
 who: agent
 created: 2026-10-21
-updated: 2026-10-23
-verified: -
+updated: 2027-01-01
+verified: 2027-01-01 02d4c3f14c2d
 effort: M
 feature: -
 related: []
@@ -48,3 +48,4 @@ Not verified by a run - both cases are 220's review's reading. Severity 3: memor
 - 2026-10-21 — created (source leftover:220)
 - 2026-10-21 — moved to Next position 58
 - 2026-10-23 — related item sftp-leaks-and-waits-after-broken-connection closed: split into: sftp-open-handles-of-lost-connection-leak, sftp-session-leak-after-partial-send-or-disconnect, sftp-short-reply-waits-for-timeout, sftp-key-exchange-soak-1500-connections (and the related sftp-a-copy-posted-right-after-a-failed-upload-and-its) - the parts replace it; maintainer 2026-10-23
+- 2027-01-01 — verified at 02d4c3f14c2d: checked at 02d4c3f14: both leaks were inside libssh2, which feature 573 removed; CSshLink::Close frees the session without the server, and the rows stop-upload-not-read, ka-upload-stopped and disconnect-in-operation of the hostile suite end with a check of the heap
