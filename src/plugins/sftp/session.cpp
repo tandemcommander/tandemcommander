@@ -92,8 +92,9 @@ CSFTPDirEntry::~CSFTPDirEntry()
 // ---------------------------------------------------------------------------
 
 // The server's text cleaned for showing ('maxUnits' at most); NULL = no memory, freed with free
-static WCHAR* CleanServerText(const void* text, size_t length, int maxUnits)
+static WCHAR* CleanServerText(const char* text, int maxUnits)
 {
+    size_t length = strlen(text); // (the library ends a text at a zero, feature 573)
     if (length > 64 * 1024)
         length = 64 * 1024;
     char* copy = (char*)malloc(length + 1);
@@ -102,9 +103,6 @@ static WCHAR* CleanServerText(const void* text, size_t length, int maxUnits)
     if (length > 0)
         memcpy(copy, text, length);
     copy[length] = 0;
-    for (size_t i = 0; i < length; i++)
-        if (copy[i] == 0)
-            copy[i] = ' '; // the text behind a zero belongs to the question too
     WCHAR* w = SplU8ToWAlloc(CSFTPMsgText(copy).Get());
     free(copy);
     WCHAR* out = w != NULL ? (WCHAR*)malloc((maxUnits + 1) * sizeof(WCHAR)) : NULL;
@@ -123,15 +121,15 @@ BOOL CSFTPSession::AnswerKbdQuestions()
         return TRUE; // information only: nothing is asked, an empty answer goes back
     const char* name = Link.GetQuestionsName();
     const char* instruction = Link.GetQuestionsText();
-    WCHAR* wName = CleanServerText(name, strlen(name), 200);
-    WCHAR* wInstruction = CleanServerText(instruction, strlen(instruction), 3000);
+    WCHAR* wName = CleanServerText(name, 200);
+    WCHAR* wInstruction = CleanServerText(instruction, 3000);
     WCHAR* wUser = SplU8ToWAlloc(Params.User);
     BOOL ok = wName != NULL && wInstruction != NULL && wUser != NULL;
     for (int i = 0; ok && i < count; i++)
     {
         BOOL echo = FALSE;
         const char* text = Link.GetQuestion(i, &echo);
-        WCHAR* wPrompt = CleanServerText(text, strlen(text), 1000);
+        WCHAR* wPrompt = CleanServerText(text, 1000);
         if (wPrompt == NULL)
             ok = FALSE;
         else if (SalSshKbdAnswerWithPassword(count, echo, wPrompt, wUser, Params.Password[0] != 0, KbdPasswordUsed))

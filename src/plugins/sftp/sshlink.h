@@ -110,7 +110,7 @@ class CSftpOut;
 class CSshLink
 {
 public:
-    // TRUE = the user wants to stop; asked about ten times a second while the link waits
+    // TRUE = the user wants to stop; asked at most every STOP_POLL ms, while the link waits and between two requests of a transfer
     typedef BOOL (*CStopFunction)(void* context);
 
     struct CParams
@@ -174,7 +174,7 @@ public:
     int ReadDir(CSftpFile* dir, char* name, int nameSize, char* longName, int longNameSize, CSftpAttrs* attrs);
     // Bytes, 0 = the end of the file. Asks ahead, so the line is used although every request waits for its answer.
     int Read(CSftpFile* file, void* buf, int size);
-    // 'size', or an error. The data are on their way then; a refusal of the server comes with a later Write or with Close.
+    // 'size', less (also 0) when the user stops, or an error. The data are on their way then; a refusal of the server comes with a later Write or with Close.
     int Write(CSftpFile* file, const void* buf, int size);
     void Seek(CSftpFile* file, unsigned __int64 offset); // before the first Read / Write
     // Waits for the answers of all writes and of the close: 0 only when the server confirmed every one. 'file' is
@@ -196,6 +196,8 @@ public:
     enum
     {
         CANCEL_GRACE = 700, // ms the server has for its answer after a cancel
+        CANCEL_MOST = 1300, // ms after the cancel: so long a server that goes on answering may take to answer what is on its way
+        CANCEL_ALL = 2000,  // ms after the cancel: the most for everything that is cleaned up, however many requests it takes
         STOP_POLL = 50,     // ms between two questions to the stop function
     };
 
@@ -219,6 +221,7 @@ private:
     unsigned __int64 Progress; // of the library, as it was when Deadline was set
     ULONGLONG StopSeen;        // when the stop function said TRUE first, 0 = it does not
     ULONGLONG StopAsked;
+    ULONGLONG AnswerAt; // when the last answer of SFTP came
     int StopReason; // sleTimeout or sleCancelled once the library was told to end the wait
 
     // SFTP
@@ -233,6 +236,7 @@ private:
     void* Callbacks; // ssh_channel_callbacks_struct
 
     static int OnWait(ssh_session_struct* session, void* context);
+    BOOL Stopping(); // does the user want to stop?
     BOOL Begin();
     BOOL Fail(int error, const char* text);
     BOOL LibraryFailed(); // kills the link with the library's reason; always FALSE

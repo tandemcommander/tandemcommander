@@ -39,7 +39,7 @@
 
 /* Minimum, recommended and maximum size of DH group */
 #define DH_PMIN 2048
-#define DH_PREQ 2048
+#define DH_PREQ 4096 /* Tandem Commander, 10-group: as before with libssh2; a server gives what is asked for, 2048 bits were weaker than its group16 */
 #define DH_PMAX 8192
 
 static SSH_PACKET_CALLBACK(ssh_packet_client_dhgex_group);

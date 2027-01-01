@@ -1371,12 +1371,18 @@ static CXferResult UploadWriteData(COperationCtx* ctx, HANDLE lf, CSftpFile* h, 
             if (w <= 0) // (0: nothing accepted - would spin here forever)
             {
                 res = xrFailed;
-                if (!ctx->Stopped()) // (the user's stop leaves 'why' empty)
+                // (the user's stop leaves 'why' empty; feature 573: a stopped write sends less, or nothing)
+                if (!ctx->Stopped() && !(w == 0 && ctx->CheckCancel()))
                     SplU8CopyTrunc(why, whySize, LoadStrU8(IDS_ERR_WRITEREMOTE));
                 break;
             }
             off += (int)w;
             sent += (unsigned __int64)w;
+            if (off < (int)read && ctx->CheckCancel())
+            {
+                res = xrFailed;
+                break;
+            }
         }
         if (res != xrOk)
             break;

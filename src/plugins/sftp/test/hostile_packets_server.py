@@ -81,6 +81,7 @@ P2 = int('FFFFFFFFFFFFFFFFC90FDAA22168C234C4C6628B80DC1CD129024E088A67CC74020BBE
          'EE386BFB5A899FA5AE9F24117C4B1FE649286651ECE65381FFFFFFFFFFFFFFFF', 16)  # 1024 bits (group 2)
 
 HOST_KEY = ec.generate_private_key(ec.SECP256R1())
+HOST_KEY_RSA = rsa.generate_private_key(65537, 2048)
 HOST_KEY_ED = ed25519.Ed25519PrivateKey.generate()
 HOST_KEY_ED_2 = ed25519.Ed25519PrivateKey.generate()
 
@@ -237,6 +238,7 @@ class Server:
     ed_key = HOST_KEY_ED
     kex_prefix = ''             # put before the key exchange name in KEXINIT
     after_newkeys = None        # f(self): sent right after the server's first NEWKEYS
+    rsa_signs = None            # the host key is an RSA key and signs with this method, whatever was agreed on
     host_key_blob = None        # replaces the host key of the key exchange reply
     make_signature = None       # f(self, r, s) -> the inner signature string
     dh_f, dh_k = None, None     # the server's DH value and the secret it leads to
@@ -355,6 +357,9 @@ class Server:
         ed = common_host_key(theirs, self.host_keys) == 'ssh-ed25519'
         if blob is None and ed:
             blob = st('ssh-ed25519') + st(raw_public(self.ed_key))
+        if blob is None and self.rsa_signs:
+            numbers = HOST_KEY_RSA.public_key().public_numbers()
+            blob = st('ssh-rsa') + mpint(numbers.e) + mpint(numbers.n)
         if blob is None:
             q = HOST_KEY.public_key().public_bytes(serialization.Encoding.X962,
                                                    serialization.PublicFormat.UncompressedPoint)
@@ -399,6 +404,8 @@ class Server:
             if 'exchange' in chosen:
                 request = Reader(self.recv(), 1)
                 sizes = request.raw(12)
+                if sizes != struct.pack('>III', 2048, 4096, 8192): # a smaller group is weaker than with libssh2
+                    self.trouble.append('asks for a group of %d, %d, %d bits' % struct.unpack('>III', sizes))
                 p, g = self.gex
                 self.send(bytes([31]) + mpint(p) + mpint(g))
                 head, number = sizes + mpint(p) + mpint(g), 33
@@ -412,10 +419,12 @@ class Server:
         if ed:
             inner = self.ed_key.sign(h)
             inner = self.make_signature(inner, None) if self.make_signature else inner
+        elif self.rsa_signs:
+            inner = HOST_KEY_RSA.sign(h, padding.PKCS1v15(), hashes.SHA512() if '512' in self.rsa_signs else hashes.SHA256())
         else:
             r, s = utils.decode_dss_signature(HOST_KEY.sign(h, ec.ECDSA(hashes.SHA256())))
             inner = self.make_signature(r, s) if self.make_signature else mpint(r) + mpint(s)
-        reply = bytes([number]) + st(blob) + value + st(st('ssh-ed25519' if ed else 'ecdsa-sha2-nistp256') + st(inner))
+        reply = bytes([number]) + st(blob) + value + st(st('ssh-ed25519' if ed else self.rsa_signs or 'ecdsa-sha2-nistp256') + st(inner))
         self.send(self.kex_reply(reply) if self.kex_reply else reply)
 
         def derive(letter):
@@ -782,13 +791,13 @@ def data_in_messages(self, rid, count):
 
 
 def drained_slowly():
-    """an upload whose first 100 KB are taken in small portions, 4.5 s in all, before anything is answered.
-    The client sees of it only what its own system hands over, in lumps; it ends about 2 s before the server is through."""
+    """an upload of which 80 KB are taken in small portions, 4.5 s in all, before anything more is answered. It happens
+    when many requests are on their way: two of them, as at the start, fit whole into the buffers of the system. The client sees of it only what its own system hands over, in lumps; it ends about 2 s before the server is through."""
     options = transfer((), CHACHA)
     on_sftp = options['on_sftp']
 
     def step(self, kind, rid, r):
-        if kind == FXP_WRITE and not hasattr(self, 'drained'):
+        if kind == FXP_WRITE and getattr(self, 'transfers', 0) == 15 and not hasattr(self, 'drained'):
             self.drained = True
             for _ in range(9):
                 time.sleep(0.5)
@@ -850,11 +859,11 @@ def reset_after(noise):
     return step
 
 
-def transfer(at, before, after=None, noise=None, window=1 << 21, pause=0, **more):
+def transfer(at, before, after=None, noise=None, window=1 << 21, pause=0, every=4, first=0, **more):
     """a correct server that reads slowly; at the requests `at` it starts a key exchange (cipher
     before -> after), at every third one it sends `noise`, a message the client answers or skips. The length of the handle keeps the packets off the block size by itself."""
     def step(self, count):
-        if pause and count % 4 == 0:
+        if pause and count % every == 0 and count >= first:
             time.sleep(pause)
         if noise and count % 3 == 0:
             noise(self)
@@ -1540,6 +1549,12 @@ NEW_ROWS = [
     # the server of today keeps the host key type version 0.8.0 stored
     ('hostkey-order-all', 'login', dict(host_keys='ssh-ed25519,rsa-sha2-512,ecdsa-sha2-nistp256',
                                         agreed='hostkey=ecdsa-sha2-nistp256'), OK),
+    ('hostkey-rsa-512', 'stat', dict(host_keys='rsa-sha2-512', rsa_signs='rsa-sha2-512', agreed='hostkey=ssh-rsa'), OK),
+    ('hostkey-rsa-256', 'stat', dict(host_keys='rsa-sha2-256', rsa_signs='rsa-sha2-256', agreed='hostkey=ssh-rsa'), OK),
+    # a signature that is right in itself, but not made with the method both sides agreed on
+    ('hostkey-rsa-512-signed-256', 'handshake', dict(host_keys='rsa-sha2-512', rsa_signs='rsa-sha2-256'), 'fail handshake'),
+    ('hostkey-rsa-256-signed-512', 'handshake', dict(host_keys='rsa-sha2-256', rsa_signs='rsa-sha2-512'), 'fail handshake'),
+    ('hostkey-rsa-for-ecdsa', 'handshake', dict(rsa_signs='rsa-sha2-512'), 'fail handshake'),
     ('hostkey-ed25519', 'stat', dict(ED, agreed='hostkey=ssh-ed25519'), OK),
     ('hostkey-ed25519-rekey', 'upload', dict(transfer((1, 9), GCM256), **ED), OK),
     ('hostkey-ed25519-wrong-signature', 'handshake', dict(ED, make_signature=lambda self, s, _: s[:-1] + bytes([s[-1] ^ 1])),
@@ -1629,6 +1644,15 @@ STOP_ROWS = [
     ('stop-silent-but-stderr', 'mkdir:stop=300', sftp(FXP_MKDIR, busy_answer(5, stderr_text, None, 0.05)), 'stopped mkdir 950 1500'),
     ('stop-read-trickle', 'read:stop=800', sftp(FXP_READ, trickle), 'stopped read 1300 2100'),
     ('stop-upload-not-read', 'upload:stop=900', dict(slow_reader=True, on_sftp=stops_reading(ignored)), 'stopped upload 1000 2000'),
+    # a slow line: the answers to what is on its way come one after another, and the connection stays
+    ('stop-slow-upload-keeps', 'upload:stop=1000,keeps', transfer((), CHACHA, pause=0.3, every=1), OK),
+    ('stop-slow-download-keeps', 'download:stop=1000,keeps', transfer((), CHACHA, pause=0.3, every=1), OK),
+    # ... but not for ever: twenty answers would take six seconds
+    ('stop-upload-many-answers', 'upload:stop=700,keeps', dict(transfer((), CHACHA, pause=0.3, every=1, first=20), slow_reader=False),
+     'stopped upload/close 500 2250'),
+    # each request is answered within its time, but all of them together have one limit
+    ('stop-many-requests', 'mkdir-many:stop=300', sftp(FXP_MKDIR, lambda self, rid, n: (time.sleep(0.6), self.status(rid))),
+     'stopped mkdir-many 2100 2600'),
     ('stop-in-renewal', 'mkdir:stop=300', dict(answers={FXP_MKDIR: lambda self, rid, n: (self.send(self.kexinit()), time.sleep(5))}),
      'stopped mkdir 950 1500'),
     ('stop-login', 'login:stop-login=300', dict(on_login=lambda self: time.sleep(5)), 'stopped login 250 700'),
@@ -1754,7 +1778,7 @@ def run_row(exe, key_files, row):
         problems.append('%s ended only by the time-out' % failed[1])
     elif expected.startswith(('timeout ', 'stopped ')):
         step, least, most = (expected.split() + [3900, 5500])[1:4]
-        if not failed or failed[1] != step or failed[2] != ('-9' if expected.startswith('timeout') else '-44'):
+        if not failed or failed[1] not in step.split('/') or failed[2] != ('-9' if expected.startswith('timeout') else '-44'):
             problems.append('%s was expected to end with the time-out or the stop' % step)
         elif not int(least) <= int(failed[3]) <= int(most):
             problems.append('%s ended after %s ms' % (step, failed[3]))

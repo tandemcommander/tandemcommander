@@ -4,7 +4,7 @@ Vendored version: release 0.12.2 (28 July 2026)
   archive libssh-0.12.2.tar.xz
   SHA-256 49560f677d96e3706a904ac2de1116e25f3680937d51e5c92198fcba4a1c1e9f
   signature checked: key 88A2 28D8 9B07 C2C7 7D0C 7809 03D5 DF8C FDD3 E8E7 (Jakub Jelen), the one libssh.org names
-License: LGPL version 2.1 or later with an exception for OpenSSL (COPYING); parts under a BSD license (BSD). Notices: doc\third_party.txt,
+License: LGPL version 2.1 (some files: or later) with an exception for OpenSSL (COPYING); parts under a BSD license (BSD). Notices: doc\third_party.txt,
   doc\license\. It is linked into sftp.spl, so its sources are here and with the sources of every release.
 
 Who uses it: the SFTP plug-in (feature 573; libssh2 before), nobody else, and there only sshlink.cpp and sshkey.cpp. The cryptography is
@@ -42,6 +42,8 @@ The patches (lines added / removed), and what fails without them (measured; rows
   08-memory    +21 -9    Places that used a pointer without asking whether there was memory: 140 of the 4,348 refusals (the rows "memory").
 
   09-wipe      +3 -0     The hash of a key's passphrase is cleared from the stack. Nothing fails without it; found by reading.
+  10-group     +1 -1     A server that exchanges a Diffie-Hellman group is asked for 4096 bits, not 2048. Rows: good-gex, *-gex.
+  11-signature +3 -2     The server signs with the method both sides agreed on; any other of the client's list was taken too. Rows: hostkey-rsa-*.
 
 How to update (read https://www.libssh.org/security/ and the release notes; a fix of security soon)
   1. Download libssh-0.12.x.tar.xz and its .asc from https://www.libssh.org/files/0.12/; check the signature; put the version, the date and

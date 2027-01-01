@@ -246,7 +246,8 @@ SSH_PACKET_CALLBACK(ssh_packet_newkeys)
 
             /* Check if signature from server matches user preferences */
             if (session->opts.wanted_methods[SSH_HOSTKEYS]) {
-                rc = match_group(session->opts.wanted_methods[SSH_HOSTKEYS],
+                /* Tandem Commander, 11-signature: the method both sides agreed on, not any of the client's list */
+                rc = match_group(session->next_crypto->kex_methods[SSH_HOSTKEYS],
                                  sig->type_c);
                 if (rc == 0) {
                     ssh_set_error(
@@ -255,7 +256,7 @@ SSH_PACKET_CALLBACK(ssh_packet_newkeys)
                         "Public key from server (%s) doesn't match user "
                         "preference (%s)",
                         sig->type_c,
-                        session->opts.wanted_methods[SSH_HOSTKEYS]);
+                        session->next_crypto->kex_methods[SSH_HOSTKEYS]);
                     goto error;
                 }
             }

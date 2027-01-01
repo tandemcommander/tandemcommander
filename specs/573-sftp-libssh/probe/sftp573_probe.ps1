@@ -244,25 +244,27 @@ try {
         [void][Drv098f]::SetText($e, 'c.txt', 5000); Line 'stall'; Click-Ok $d; $w = Press $id; $s = Settle $id 40 $w
         Check 'CANCEL-RENAME' (Cancelled $w $s) ("{0}; on the server: {1}" -f (Say $s), (In-Box $Box "ls $Home573/ren | tr '\n' ' '"))
     }
-    foreach ($line in 'rate 3000', 'rate 200', 'stall') {
+    # a line that only is slow loses nothing: no message, the same connection afterwards, no temporary file left
+    function Kept([string]$Line, $S, [int]$New, [string]$Left) { return ($Line -eq 'stall' -or (-not $S.Texts.Count -and $New -eq 0 -and $Left -notmatch 'tcpart')) }
+    foreach ($line in 'rate 3000', 'rate 200', 'rate 120', 'rate 60', 'stall') {
         $n = ($line -replace ' ', '-').ToUpper()
         Row "CANCEL-DOWN-$n" { param($id)
             [void](Panels $id "$Via/one" 'down'); Item $id 1; if ($line -ne 'stall') { Line $line }; Copy-Item573 $id; Start-Sleep -Milliseconds 1500; if ($line -eq 'stall') { Line 'stall' }
-            $w = Press $id; $s = Settle $id 40 $w; $f = In-Files
-            Check "CANCEL-DOWN-$n" ((Cancelled $w $s) -and $f -notmatch 'big\.bin \d') ("{0}; local files: {1}" -f (Say $s), $f)
+            $c0 = Relay-Count 'connect'; $w = Press $id; $s = Settle $id 40 $w; $f = In-Files; Line 'pass'; [void](Go $id "$Via/other"); $new = (Relay-Count 'connect') - $c0
+            Check "CANCEL-DOWN-$n" ((Cancelled $w $s) -and $f -notmatch 'big\.bin \d' -and (Kept $line $s $new $f)) ("{0}; local files: {1}; connections made afterwards {2}" -f (Say $s), $f, $new)
         }
         Row "CANCEL-UP-$n" { param($id)
             [void](Panels $id "$Via/up" 'up'); Item $id 1; if ($line -ne 'stall') { Line $line } else { Line 'rate 3000' }; Copy-Item573 $id; Start-Sleep -Milliseconds 1500; if ($line -eq 'stall') { Line 'stall' }
-            $w = Press $id; $s = Settle $id 40 $w; Line 'pass'; $f = Up-Files
-            Check "CANCEL-UP-$n" ((Cancelled $w $s) -and $f -notmatch '(^|, )big\.bin') ("{0}; on the server: {1}" -f (Say $s), $f)
+            $c0 = Relay-Count 'connect'; $w = Press $id; $s = Settle $id 40 $w; Line 'pass'; $f = Up-Files; if ($line -ne 'stall') { Key $id 0x09; [void](Go $id "$Via/other") }; $new = (Relay-Count 'connect') - $c0
+            Check "CANCEL-UP-$n" ((Cancelled $w $s) -and $f -notmatch '(^|, )big\.bin' -and (Kept $line $s $new $f)) ("{0}; on the server: {1}; connections made afterwards {2}" -f (Say $s), $f, $new)
         }
         Row "CANCEL-REPLACE-$n" { param($id)
             [void](Panels $id "$Via/up" 'up'); Item $id 2; if ($line -ne 'stall') { Line $line } else { Line 'rate 3000' }; Copy-Item573 $id; Start-Sleep -Milliseconds 600
             $q = @{ Secrets = 0; Texts = @(); First = -1; Watch = [Diagnostics.Stopwatch]::StartNew() }
             while ($q.Watch.Elapsed.TotalSeconds -lt 3) { foreach ($h in @(Others $id | Where-Object { [Drv098f]::Cls($_) -eq '#32770' -and [Drv098f]::IsWindowEnabled($_) })) { [void](Answer-One $h $q) }; Start-Sleep -Milliseconds 50 }
             if ($line -eq 'stall') { Line 'stall' }
-            $w = Press $id; $s = Settle $id 40 $w; Line 'pass'; $f = Up-Files; $old = In-Box $Box "head -c 20 $Home573/up/old.bin | head -1"
-            Check "CANCEL-REPLACE-$n" ((Cancelled $w $s) -and $old -eq 'OLD-CONTENT' -and $q.Texts.Count -eq 1) ("asked {0}x; {1}; on the server: {2}; the old file is untouched: {3}" -f $q.Texts.Count, (Say $s), $f, ($old -eq 'OLD-CONTENT'))
+            $c0 = Relay-Count 'connect'; $w = Press $id; $s = Settle $id 40 $w; Line 'pass'; $f = Up-Files; $new = (Relay-Count 'connect') - $c0; $old = In-Box $Box "head -c 20 $Home573/up/old.bin | head -1"
+            Check "CANCEL-REPLACE-$n" ((Cancelled $w $s) -and $old -eq 'OLD-CONTENT' -and $q.Texts.Count -eq 1 -and (Kept $line $s $new $f)) ("asked {0}x; {1}; on the server: {2}; the old file is untouched: {3}" -f $q.Texts.Count, (Say $s), $f, ($old -eq 'OLD-CONTENT'))
         }
     }
     # ---- nobody stops it: 10 s

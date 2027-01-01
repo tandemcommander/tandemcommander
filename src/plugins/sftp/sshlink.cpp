@@ -61,7 +61,7 @@ enum
 #define MAX_FORGOTTEN 4096              // requests nobody waits for any more; one file leaves 56 at most
 #define DATA_SIZE 32000                // of one read or write: with its header it fits one packet of SSH
 #define AHEAD_MIN 2                    // data requests on their way at once: the number follows the speed of the line, see NoteSpeed
-#define AHEAD_START 4
+#define AHEAD_START 2
 #define AHEAD_MAX 56 // 1.8 MB, less than the window of a channel (2 MB)
 #define FILL_TIME 20 // ms, how long a read goes on after the first data to fill the buffer
 
@@ -316,7 +316,7 @@ CSshLink::CSshLink()
     Status = 0;
     Started = Deadline = 0;
     Progress = 0;
-    StopSeen = StopAsked = 0;
+    StopSeen = StopAsked = AnswerAt = 0;
     StopReason = sleNone;
     NextId = 1;
     Waiting = NULL;
@@ -328,26 +328,40 @@ CSshLink::CSshLink()
     Callbacks = NULL;
 }
 
+BOOL CSshLink::Stopping()
+{
+    ULONGLONG now = GetTickCount64();
+    if (Params.Stop != NULL && now - StopAsked >= STOP_POLL)
+    {
+        StopAsked = now;
+        if (!Params.Stop(Params.StopContext))
+            StopSeen = 0;
+        else if (StopSeen == 0)
+            StopSeen = now;
+    }
+    return StopSeen != 0;
+}
+
 // called by the library before it waits and at least every 100 ms while it does; not 0 = the session is over
 int CSshLink::OnWait(ssh_session_struct* session, void* context)
 {
     CSshLink* link = (CSshLink*)context;
     link->Waited = TRUE;
     ULONGLONG now = GetTickCount64();
-    if (link->Params.Stop != NULL && now - link->StopAsked >= STOP_POLL)
+    if (link->Stopping())
     {
-        link->StopAsked = now;
-        if (!link->Params.Stop(link->Params.StopContext))
-            link->StopSeen = 0;
-        else if (link->StopSeen == 0)
-            link->StopSeen = now;
-    }
-    // the next request of a stopped operation (the close of its file) has the same time again; while connecting
-    // there is nothing an answer could save
-    if (link->StopSeen != 0 && (!link->Ready || now - max(link->StopSeen, link->Started) >= CANCEL_GRACE))
-    {
-        link->StopReason = sleCancelled;
-        return 1;
+        // The next request of a stopped operation (the close of its file) has the same time again. On a slow line the
+        // answers to the data on their way come one after another: as long as they do, the connection is worth waiting
+        // for, up to CANCEL_MOST. While connecting there is nothing an answer could save.
+        ULONGLONG end = max(link->StopSeen, link->Started) + CANCEL_GRACE;
+        if (link->AnswerAt >= link->StopSeen)
+            end = max(end, min(link->AnswerAt + CANCEL_GRACE, link->StopSeen + CANCEL_MOST));
+        end = min(end, link->StopSeen + CANCEL_ALL);
+        if (!link->Ready || now >= end)
+        {
+            link->StopReason = sleCancelled;
+            return 1;
+        }
     }
     unsigned __int64 progress = ssh_get_progress(session);
     if (progress != link->Progress)
@@ -453,7 +467,7 @@ BOOL CSshLink::Connect(const CParams* params)
     Error = sleNone;
     ErrorText[0] = 0;
     StopReason = sleNone;
-    StopSeen = StopAsked = 0;
+    StopSeen = StopAsked = AnswerAt = 0;
     Session = ssh_new();
     if (Session == NULL)
     {
@@ -812,6 +826,7 @@ BOOL CSshLink::Receive()
     r->NextWaiting = NULL;
     r->Answer = answer;
     r->AnswerSize = size;
+    AnswerAt = GetTickCount64();
     if (r->Type == FXP_READ || r->Type == FXP_WRITE)
         NoteSpeed(r);
     if (r->Forgotten)
@@ -1323,9 +1338,10 @@ int CSshLink::Read(CSftpFile* file, void* buf, int size)
         {
             // while the answers come quickly they fill 'buf': each part is a write to the disk for the caller. A slow
             // line gives what there is, so that a cancel between two calls finds the connection whole
-            if (got > 0 && GetTickCount64() - Started >= FILL_TIME)
+            if (got > 0 && (GetTickCount64() - Started >= FILL_TIME || Stopping()))
                 break;
-            if (!AskAhead(file))
+            // (nothing more is asked for once the user stops: the close would have to wait for it)
+            if ((file->First == NULL || !Stopping()) && !AskAhead(file))
                 return got > 0 ? got : Error;
             r = file->First;
             if (r == NULL)
@@ -1391,7 +1407,7 @@ int CSshLink::Read(CSftpFile* file, void* buf, int size)
             file->Count--;
         FreeRequest(r);
     }
-    if (!AskAhead(file) && got == 0)
+    if (!Stopping() && !AskAhead(file) && got == 0)
         return Error;
     return got; // (a link that died with the last request says so at the next call)
 }
@@ -1437,6 +1453,8 @@ int CSshLink::Write(CSftpFile* file, const void* buf, int size)
         {
             if (TakeWrites(file) != sleNone)
                 return Error;
+            if (Stopping())
+                return done; // what is on its way is answered before the close
             if (file->Count < Ahead)
                 break;
             if (!Receive())

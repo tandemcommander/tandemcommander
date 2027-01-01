@@ -17,7 +17,8 @@
 //                 "refuse=<n>" - the n-th block of memory the library asks for after the SFTP start is refused;
 //                 "no-memory=<n>", "no-openssl-memory=<n>" - the n-th block from the first message on is refused, to the library or
 //                 to OpenSSL;
-//                 "stop=<ms>" - the user stops the operation so long after its start;
+//                 "stop=<ms>" - the user stops the operation so long after its start; with "keeps" a transfer ends
+//                 well then, its close too, and the link has to work after it;
 //                 "macs=<list>" - offers these MACs instead of the plug-in's (feature 564)
 // The variable TC573_WATCH names a file: each file, folder, variable, registry key and program this process asks for is
 // written there (library573.py).
@@ -242,6 +243,7 @@ static void ossl_free(void* p, const char*, int)
 
 static CSshLink g_link;
 static ULONGLONG g_lateFrom, g_stopFrom;
+static BOOL g_keeps;
 static int g_keepalive;
 
 static BOOL stopped(void*)
@@ -324,12 +326,13 @@ static void transfer(BOOL up)
     for (int i = 0; i < TRANSFER_SIZE; i++)
         data[i] = TRANSFER_BYTE(i);
     CSftpFile* f;
+    BOOL keeps = g_keeps;
     begin("open");
     if (end(g_link.Open("/file", up ? SFTP_OPEN_WRITE | SFTP_OPEN_CREATE : SFTP_OPEN_READ, 0644, &f) == sleNone))
     {
         begin(up ? "upload" : "download");
         int total = 0, bad = 0, rc = 1;
-        while (rc > 0 && (!up || total < TRANSFER_SIZE))
+        while (rc > 0 && (!up || total < TRANSFER_SIZE) && !(keeps && stopped(NULL))) // the program asks between two parts
         {
             keepalive();
             rc = up ? g_link.Write(f, data + total, min(TRANSFER_SIZE - total, 200000)) : g_link.Read(f, got, 100000);
@@ -338,9 +341,9 @@ static void transfer(BOOL up)
             if (rc > 0)
                 total += rc;
         }
-        BOOL ok = rc >= 0 && total == TRANSFER_SIZE && bad == 0;
+        BOOL ok = rc >= 0 && bad == 0 && (keeps ? total < TRANSFER_SIZE : total == TRANSFER_SIZE);
         // the writes are confirmed by the close, so it belongs to them
-        if (ok && up)
+        if (ok && up && !keeps)
         {
             rc = g_link.CloseFile(f);
             end(rc == sleNone, rc);
@@ -348,11 +351,17 @@ static void transfer(BOOL up)
         else
             end(ok, rc < 0 ? rc : 0);
         printf("BYTES %d, bad reads %d\n", total, bad);
-        if (!ok || !up)
+        if (!ok || !up || keeps)
         {
             begin("close");
             rc = g_link.CloseFile(f);
             end(rc == sleNone, rc);
+        }
+        if (keeps)
+        {
+            g_stopFrom = 0;
+            begin("again");
+            end(g_link.Mkdir("/new", 0755) == sleNone);
         }
     }
     free(data);
@@ -390,6 +399,14 @@ static void sftp_op(const char* op)
     {
         begin(op);
         end(g_link.Mkdir("/new", 0755) == sleNone);
+    }
+    else if (!strcmp(op, "mkdir-many")) // what follows a stop (close, delete of the rest) has one limit for all of it
+    {
+        begin(op);
+        BOOL ok = TRUE;
+        for (int i = 0; ok && i < 6; i++)
+            ok = g_link.Mkdir("/new", 0755) == sleNone;
+        end(ok);
     }
     else if (!strcmp(op, "mkdir-twice")) // the link goes on after an answer that came late
     {
@@ -626,7 +643,7 @@ int main(int argc, char** argv)
         return 2;
     }
     static const char* const operations[] = {"handshake", "login", "list", "kbdint", "key", "readlink", "realpath", "symlink", "stat",
-                                             "mkdir", "mkdir-twice", "rename", "readdir", "read", "download", "upload"};
+                                             "mkdir", "mkdir-twice", "mkdir-many", "rename", "readdir", "read", "download", "upload"};
     int known = 0;
     while (known < _countof(operations) && strcmp(op, operations[known]) != 0)
         known++;
@@ -708,6 +725,7 @@ int main(int argc, char** argv)
                     g_noMacWait = 1;
                 if (strstr(options, "refuse="))
                     g_refuse = atoi(strstr(options, "refuse=") + 7);
+                g_keeps = strstr(options, "keeps") != NULL;
                 if (strstr(options, "stop="))
                     g_stopFrom = GetTickCount64() + atoi(strstr(options, "stop=") + 5);
                 sftp_op(op);

@@ -1506,6 +1506,11 @@ void WINAPI CPluginFSInterface::ViewFile(const char* fsName, HWND parent,
                     }
                     total += n;
                 }
+                if (ok || cancelled)
+                {
+                    Session.CloseHandle(h); // feature 573: while the window is there, so that a cancel ends this wait too
+                    h = NULL;
+                }
                 SalamanderGeneral->DestroySafeWaitWindow();
                 if (!ok && !cancelled) // a read or a write failed - before the handle is closed (its error)
                 {
@@ -1517,7 +1522,8 @@ void WINAPI CPluginFSInterface::ViewFile(const char* fsName, HWND parent,
                         SalamanderGeneral->SalMessageBox(parent, LoadStrU8(IDS_ERR_READREMOTE),
                                                          LoadStrU8(IDS_SFTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
                 }
-                Session.CloseHandle(h);
+                if (h != NULL)
+                    Session.CloseHandle(h);
                 newFileOK = ok;
                 newFileSize.SetUI64((unsigned __int64)total);
             }

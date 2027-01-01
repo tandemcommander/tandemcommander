@@ -93,6 +93,7 @@ New: 42 rows of the post-quantum exchange (every size of the answer, damaged par
    10.8 s and none.
 2. **A limit that stays:** when the line goes silent after the folder was found and during its listing, the old listing is gone already; the panel then goes to a local drive at
    once, also without waiting.
+   Another one: after a cancel or a time-out in the middle of a move or a delete the panel still shows what is gone already, until the user's next action or Ctrl+R.
 3. **The 0.7 s for the server's last answer make no sense while connecting**: nothing could be saved. 1.3-1.4 s became 0.6 s; three rows `stop-*` of the suite expect that now.
 4. A silent server keeps the temporary file of a cancelled upload. The user is told its name once, and the plug-in offers to delete it at the next connection (105, 139).
 5. **A download was 11 % slower than in 572** (172 against 193 MB/s), though the link alone was as fast (216 against 212-228). `Read` gave each answer of 32 KB by itself, so the
@@ -121,7 +122,7 @@ Codex read the whole diff (13 findings). Each was checked in the code; what is n
 |---|---|---|
 | 1 | empty channel data, CHANNEL_SUCCESS and the like put the time-out off for ever | **corrected** in patch 01: only data for SFTP and the steps of a key exchange count; other messages 32 times at most. Rows `busy-*` |
 | 2 | a refresh at a silent server costs two time-outs | **corrected**: it connects again as before (the core leaves the file system when a refresh fails), but a server that still says nothing gets 1.5 s for the connection and for the handshake. Row `TIMEOUT-REFRESH`: one message after 11.8 s with a time-out of 10 s |
-| 3 | at 600 ms there and back the cleaning up after a cancel takes up to 1.9 s | kept: each request of it has 0.7 s, so that the connection stays and no temporary file is left (FR-008) |
+| 3 | at 600 ms there and back the cleaning up after a cancel takes up to 1.9 s | each request of it has 0.7 s, so that the connection stays and no temporary file is left (FR-008); **since the review** all of it together has 2 s at most (`CANCEL_ALL`) |
 | 4 | requests nobody waits for can pile up at a server that never answers them | **corrected**: above 4,096 the connection ends |
 | 5 | a server that says "end of file" too early: the short copy replaces a whole local file without a word | **corrected**, see below. It was so before this feature, but no specification wanted it (severity 4) |
 | 6 | a target that appears after it was looked for | decided in 139 (`impl-notes.md`, D3 and R2): what is then there is protected by the plain rename, which version 3 of SFTP forbids to replace, and by the exclusive create; only a server without an exclusive create gets a plain one, else it could take no new file. A client cannot close the gap at a server that breaks the protocol |
@@ -154,28 +155,61 @@ The old local file stays. Where there was none, what has come is kept and the sa
 
 | check | result |
 |---|---|
-| `hostile_packets_server.py`, three runs | 757 of 757, 232 of 232, 232 of 232 |
+| `hostile_packets_server.py`, three runs | 766 of 766, 232 of 232, 232 of 232 |
 | the same, every allocation refused once (`memory`) | 4,348 of 4,348 |
 | unit harness | 300 passed |
 | `matrix572.py` (watched by `library573.py`) | 50 of 50; no file but the key file, no variable, no registry key |
 | `library572.py` | all |
 | `openssh573.py` | 18 of 18; 1,504 key exchanges with `mlkem768x25519-sha256`, 0 failed |
 | `openssh564.py` | 101 of 101 |
-| `sftp573_probe.ps1` | 34 rows, all; cancel 0.2-1.2 s, time-out of 10 s: 10.1-11.8 s, one message |
+| `sftp573_probe.ps1` | 40 rows, all; cancel 0.2-1.3 s, time-out of 10 s: 10.1-11.7 s, one message |
 | `sftp572_probe.ps1` | 8 of 8: a server trusted by 0.8.0 is not asked about; unloaded, loaded again; keys; no leak |
 | older probes | see above |
 | `import_libssh.py --check` | 128 files, 0 differences |
 
-**Speed (FR-015, SC-006)**, this plug-in and that of 572 in the same program, by turns, 200 MB, best of 2:
+**Speed (FR-015, SC-006)**, this plug-in and that of 572 in the same program, by turns, 200 MB, one round on the code after the first review (the round before it, best of 2: 156.0 / 156.1, 61.3 / 57.8, 15.9 / 16.0, 22.8 / 3.9):
 
 | line | way | 573 | 572 |
 |---|---|---|---|
-| fast | down | 156.0 MB/s | 156.1 MB/s |
-| fast | up | 61.3 | 57.8 |
-| 60 ms there and back | down | 15.9 | 16.0 |
-| 60 ms there and back | up | 22.8 | 3.9 |
+| fast | down | 186.6 MB/s | 173.0 MB/s |
+| fast | up | 76.5 | 52.0 |
+| 60 ms there and back | down | 15.8 | 16.0 |
+| 60 ms there and back | up | 22.6 | 3.8 |
 
-The machine was slower than at the first measurement for both programs; only the comparison counts.
+The speed of the machine differs between the measurements for both programs; only the comparison counts.
+
+## Review
+
+### Round 1: two MUST, two SHOULD, three NOTE - all corrected
+
+No loss of data, crash, leak or wrong acceptance was found; the decisions of the maintainer are followed.
+
+| finding | what was done | before | after |
+|---|---|---|---|
+| **M1** a cancelled upload on a line of 60-200 kB/s ended a connection that worked and left the temporary file: `Write` did not ask for the stop between its requests, and 0.7 s did not do for what was on its way | `Write` stops between two requests (it says how much it took); a server that goes on answering has up to 1.3 s; a transfer starts with 2 requests on their way, not 4 | `stop-slow-upload-keeps` fails; the probe had no row that looked | `CANCEL-*-RATE-200/120/60`: 0.25-0.85 s, no message, no new connection, no `.tcpart` |
+| **M2** a Diffie-Hellman group was asked for with 2,048 bits, 572 asked for 4,096 | patch 10-group; the server of the suite checks the numbers it is asked for | 3 rows `*gex` fail | pass |
+| S1 `README.md` promised more of ML-KEM than it gives | it says what is protected and that the login is not changed | | |
+| S2 the text behind a zero in a question of the server is not shown any more: the library ends it there | recorded, no change: a server that asks so hides only its own words (severity 2). The dead code for it is gone | | |
+| N1, N3 two old words in `readme.txt` and `architecture/10` | corrected | | |
+| N2 a cancelled move or delete leaves names in the panel | recorded above under the limits | | |
+
+One row of the suite had to change with it: `ka-upload-drained-slowly` holds the line at the 15th request, because two requests fit whole into the buffers of Windows.
+
+### The consultants on these corrections
+
+Both were asked about the small diff alone: does the cleaning end, can a short write be taken for a success, is anything else weaker than in 572.
+
+| finding | by | decision |
+|---|---|---|
+| after the cancel one more piece was written, when it came while `Write` waited | both | **corrected**: asked after each answer. `CANCEL-UP-RATE-60` went from 1.25 to 0.73 s |
+| a read that has data asks for more after the cancel | both | **corrected** |
+| each request of the cleaning has its own 0.7 s, together 2.7 s | both | **corrected**: 2 s for all of it (`CANCEL_ALL`). Row `stop-many-requests` |
+| the view of a file (F3) closes it after its wait window is gone, so a cancel did not reach a server that said nothing to the close | agy | **corrected** (`ViewFile`): closed while the window is there. Read in the code, no row: the moment cannot be hit from outside |
+| the signature of the server may be made with any method of the client's list, not only with the one agreed on | both | **corrected**, patch 11-signature. Never SHA-1, so nothing could be forged; 572 refused it. Rows `hostkey-rsa-*`: 3 accepted before, refused now |
+| a public value of Diffie-Hellman with fewer than four bits set is taken | codex | unchanged: such a value tells the secret only to the server that sent it and knows it anyway; someone in between cannot send it, the host key signs it. 1 and p-1 are refused |
+| the generator p-1 passes the check of the library | agy | unchanged: OpenSSL refuses the secret that follows, the connection ends |
+| RSA host keys from 1,024 bits | agy | unchanged: 572 named no smallest size either |
+| a short write taken for a success | both | not possible: a file is whole only when all its bytes were sent and the close was confirmed |
 
 ## Analysis of spec, plan and tasks
 

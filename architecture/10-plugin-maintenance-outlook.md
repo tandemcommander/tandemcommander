@@ -69,7 +69,7 @@ Legenda verdiktu: ✅ udržovat, ⚠️ udržovat, ale vyžaduje modernizaci,
 | Plugin | K čemu je | Verdikt 2026+ |
 |--------|-----------|---------------|
 | **ftp** | FTP klient jako virtuální FS v panelu (`ftp:`) | ⚠️ FTP upadá, ale žije (embedded zařízení, NAS, legacy servery). FTPS dnes závisí na chybějícím OpenSSL — modernizovat na systémový Schannel. Skutečná mezera je ale SFTP (viz winscp). |
-| **winscp** | SFTP/SCP klient postavený na WinSCP (`winscp:`) | ❌/⚠️ Účel je vysoce relevantní (SFTP je dnešní standard), ale implementace je mrtvá: bez `.vcxproj`, jen x86, vyžaduje Embarcadero RTL. Nemá smysl udržovat v této podobě — buď přepsat (např. nad libssh2), nebo vyřadit. SFTP je největší funkční díra kategorie. |
+| **winscp** | SFTP/SCP klient postavený na WinSCP (`winscp:`) | ❌/⚠️ Účel je vysoce relevantní (SFTP je dnešní standard), ale implementace je mrtvá: bez `.vcxproj`, jen x86, vyžaduje Embarcadero RTL. Nemá smysl udržovat v této podobě — buď přepsat (např. nad libssh), nebo vyřadit. SFTP je největší funkční díra kategorie. |
 | **nethood** | Procházení počítačů v síti / SMB sdílení (`net:`) | ⚠️ SMB sdílení v LAN je stále běžné, ale discovery se změnilo (NetBIOS je mrtvý, dnes WSD/mDNS). Udržovat a modernizovat vyhledávání. |
 
 ## Přenosná zařízení
