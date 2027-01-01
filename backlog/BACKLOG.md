@@ -24,9 +24,9 @@ Go to: [In progress](#in-progress) (0) · [Next](#next) (181) · [Decisions for 
 
 | # | Item | Type | Sev | Area | Who | Effort | Status |
 |---|---|---|---|---|---|---|---|
-| 1 | [SFTP: replace libssh2 with libssh, with the post-quantum key exchange](items/sftp-replace-libssh2-with-libssh-and-post-quantum-exchange/desc.md) | improvement | 6 | sftp | agent | L | open |
-| 2 | [Group Policy foundation: policy reader, settings overlay and a probe seam](items/policy-layer-foundation/desc.md) | feature | 6 | enterprise | agent | L | open |
-| 3 | [SFTP: a window with the progress of a transfer](items/sftp-window-with-the-progress-of-a-transfer/desc.md) | improvement | 6 | sftp | agent | M | open |
+| 1 | [SFTP: a window with the progress of a transfer](items/sftp-window-with-the-progress-of-a-transfer/desc.md) | improvement | 6 | sftp | agent | M | open |
+| 2 | [SFTP: replace libssh2 with libssh, with the post-quantum key exchange](items/sftp-replace-libssh2-with-libssh-and-post-quantum-exchange/desc.md) | improvement | 6 | sftp | agent | L | open |
+| 3 | [Group Policy foundation: policy reader, settings overlay and a probe seam](items/policy-layer-foundation/desc.md) | feature | 6 | enterprise | agent | L | open |
 | 4 | [Group Policy: update control, ADMX/ADML templates and managed settings shown](items/policy-update-check-and-install/desc.md) | feature | 7 | enterprise | agent | L | open |
 | 5 | [Group Policy: plug-ins, credentials, configuration and command execution](items/plugin-governance-enforcement/desc.md) | feature | 6 | enterprise | agent | L | open |
 | 6 | [Explorer policies: HKLM, refresh, NoViewOnDrive and command parsing](items/explorer-policies-hklm-refresh-and-noviewondrive/desc.md) | improvement | 6 | enterprise | agent | L | open |

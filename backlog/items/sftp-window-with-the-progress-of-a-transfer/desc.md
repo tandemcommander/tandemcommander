@@ -78,3 +78,4 @@ By reading at 00472f809 (branch of feature 573); the texts and the window are th
 - 2027-01-01 — created (source manual)
 - 2027-01-01 — moved to Next position 3
 - 2027-01-01 — maintainer decisions of 2027-01-01 recorded
+- 2027-01-01 — moved to Next position 1
