@@ -1245,6 +1245,12 @@ def etm_packet(cipher, length, size, padding=4):
     return both(cipher, on_service=lambda self: self.send_body(body, length))
 
 
+def right_packet_first(self):
+    """one packet whose length is a whole block, to be ignored, then the answer: the length check must let it through"""
+    self.send_body(bytes([4, IGNORE]) + b'z' * 14)
+    Server.on_service(self)
+
+
 def forged(forge):
     """the answer to the service request with another MAC"""
     def on_service(self):
@@ -1501,6 +1507,7 @@ for name, cipher in (('gcm256', GCM256), ('gcm128', GCM128)):
     NEW_ROWS += [('length-%s-%x' % (name, n), 'login', etm_packet(cipher, n, k), 'fail handshake') for n, k in
                  [(n, n) for n in (*range(16), 17, 24, 31, 35, 40000)] +
                  [(n, 64) for n in (1, 11, 12, 0x7fffffff, 0x80000000, BIG, 0xffffffff)]]
+    NEW_ROWS += [('length-%s-10-is-right' % name, 'login', both(cipher, on_service=right_packet_first), OK)]
     NEW_ROWS += [('length-%s-%d' % (name, n), 'login', etm_packet(cipher, n, n), SOUND) for n in (34992, 35008, 39984)]
     NEW_ROWS += [('padding-%s-%d' % (name, n), 'login', etm_packet(cipher, 16, 16, n), 'fail handshake') for n in (16, 17, 255)]
     NEW_ROWS += [('cut-%s-%d' % (name, n), 'login', both(cipher, on_service=cut_off(n)), 'fail handshake')

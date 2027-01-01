@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later
  *
- * Standalone runtime smoke test for the vendored libssh2 (WinCNG backend).
+ * Standalone runtime smoke test for the vendored libssh2 (OpenSSL backend).
  * Exercises the exact API sequence CSFTPSession uses (handshake, host-key
  * hash, password auth, SFTP init, opendir/readdir with permissions, download)
  * against a real OpenSSH server. Proves the SSH/SFTP layer actually works at

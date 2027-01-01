@@ -1,0 +1,41 @@
+# Fix log - 572-sftp-openssl
+
+Backlog item `sftp-with-openssl-ed25519-curve25519-and-aes-gcm`. Base: `main` at 8bb3221e7 (0.8.0 and features 571).
+
+## Before
+
+`probe/matrix572.py` (a paramiko 5.0 server that offers one thing at a time) with the test client built from HEAD with Windows CNG: **12 of 32 rows**. Refused: the
+Ed25519 host key, Curve25519, both AES-GCM ciphers, every Ed25519 key, every PKCS#8 key, every classic PEM ECDSA key, an RSA key at a server that announces nothing.
+The defect is reachable: these are ordinary servers and files of `ssh-keygen` and OpenSSL.
+
+## Attempts that failed, and what they showed
+
+1. **First run of the hostile suite on the new backend: 447 of 454.** The seven rows (`none-kex`, `none-host-key`, `none-cipher`, `none-kex-and-host-key`,
+   `none-kex-but-our-marker`, `renewal-no-host-key`, `renewal-no-kex`) offer a name "the program does not support" and expect that refusal; the names they used
+   were `curve25519-sha256`, `ssh-ed25519`, `aes256-gcm@openssh.com`, supported now. The data of the rows changed to names still unsupported; what they expect did not.
+2. **With the new rows: 667 of 687.** Twenty rows failed:
+   - `sign-not-announced-256`, `sign-not-announced-sha1-only`: **a fault of the code.** The second try with `rsa-sha2-256` ran inside `_libssh2_userauth_publickey`, where
+     the key blob is already released after a wait for the network. The repetition moved to `userauth_publickey_frommemory`, which reads the key again.
+   - `length-gcm{128,256}-{c,d,e,f,11,18,1f,23}` (16 rows): **a fault of the code** (upstream's too). A length that is not a multiple of the block was accepted and the
+     client waited for more. `transport.c` refuses it now before anything is decrypted by it.
+   - `length-gcm128-10`, `length-gcm256-10`: **a wrong expectation.** 0x10 = 16 is a whole block, and the packet sent was right: a good tag, 4 bytes of padding, message
+     IGNORE. The protocol says that it is ignored (RFC 4253, 11.2), and the client did that; then it waited for an answer that the row never sends, until the time-out. The
+     same list for the ETM MACs (564) leaves 16 out for this reason. The two rows were taken out, hence **685**. They are back as `length-gcm128-10-is-right` and
+     `length-gcm256-10-is-right`: the same packet, then the real answer, and the login **must succeed** - a control that the new length check does not refuse too much.
+3. **The leak report of `run_keyauth` and `run_hostile_open` named blocks of OpenSSL.** The clients did not call `OPENSSL_cleanup()`; the plug-in does. Added.
+4. **Two scripts at once** built `openssl.lib` and one failed with LNK1104: `openssl_lib.cmd` tries again.
+5. **The Release plug-in contained paths of the build machine** some hundred times (the file names in OpenSSL's error records): `OPENSSL_NO_FILENAMES`.
+
+## Findings fixed on the way
+
+- `mac.c`: with every AES-GCM exchange the MAC key was lost (never released). One line; the leak counter of the suite shows it.
+- An encrypted key of a kind that cannot be used made the plug-in ask for the passphrase up to five times: it asks only when the passphrase is the trouble.
+- The findings of the two consultants: [research.md](research.md), section 6, each with its result.
+
+## After
+
+(filled in by the final checks)
+
+## Review
+
+(filled in by step 7)
