@@ -1133,6 +1133,9 @@ ROWS_575 = [
     ('endless-not-a-million', 'readdir', sftp(FXP_READDIR, listing(10000, 1000000, 8)), 'ENTRIES 1000000'),
     # the time-out is 1 s: crumbs end the wait after four of them
     ('crumbs-read', 'read:timeout=1000', sftp(FXP_READ, small_parts(1, 0.3)), 'timeout read 3500 6000'),
+    # a quick beginning (30 kB) pays for four of them, not for hours
+    ('crumbs-after-much', 'read:timeout=1000', sftp(FXP_READ, lambda self, rid, n: small_parts(*((30000, 0) if n < 3 else (1, 0.3)))(self, rid, n)),
+     'timeout read 7000 13000'),
     ('crumbs-readdir', 'readdir:timeout=1000', sftp(FXP_READDIR, lambda self, rid, n: (time.sleep(0.8), listing(1, None)(self, rid, n))),
      'timeout readdir 3500 6000'),
     ('crumbs-answer', 'mkdir:timeout=1000', sftp(FXP_MKDIR, in_crumbs('no' * 200, 0.3)), 'timeout mkdir 3500 6000'),
@@ -1140,6 +1143,8 @@ ROWS_575 = [
      'timeout upload 3500 6000'),
     ('crumbs-handshake', 'handshake:timeout=1000', dict(send_body=slow_kexinit), 'timeout handshake 900 2000'),
     ('slow-line-4k', 'read:timeout=1000', sftp(FXP_READ, small_parts(1000, 0.25, 36)), OK),
+    # ... and so does a folder with many entries: ten seconds of waiting in parts of a second
+    ('slow-listing', 'readdir:timeout=1000', sftp(FXP_READDIR, lambda self, rid, n: (time.sleep(0.5), listing(50, 1000, 8)(self, rid, n))), 'ENTRIES 1000'),
     ('upload-date', 'upload:time', with_date(), OK),
     ('upload-date-refused', 'upload:time', dict(with_date(refuse=True), prints='TIME refused'), OK),
     ('upload-date-no-answer', 'upload:time', with_date(silent=True), OK),

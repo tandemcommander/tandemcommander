@@ -16,8 +16,8 @@
 // (specs\573-sftp-libssh\research.md).
 //
 // Waiting: every public call has the time-out of the link for itself. It starts again whenever the exchange
-// goes on (data come, or the server takes ours); messages that say nothing do not count. Crumbs end it too: after
-// CRUMBS_AFTER time-outs the wait (of a file: all its waits together) must have brought CRUMBS_LEAST bytes a second. A cancel gives the
+// goes on (data come, or the server takes ours); messages that say nothing do not count. Crumbs end it too: each
+// CRUMBS_AFTER time-outs of waiting (of a file: all its waits together) must bring CRUMBS_LEAST bytes a second. A cancel gives the
 // server CANCEL_GRACE ms to answer, whatever it sends (none while connecting); then the link is dead. After one such end nothing
 // waits any more: every call on a dead link fails at once, so a silent server costs one time-out, never two.
 //

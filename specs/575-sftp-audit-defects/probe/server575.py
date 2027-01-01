@@ -38,6 +38,8 @@ FAULTS = {
     "early": {},          # {path: n} the file ends after n bytes, its size says more
     "swap": {},           # {folder: [n, target]} after its n-th listing it is a link to target
     "on_open": {},        # {path: [local file, text]} written on this computer while the path is being opened, once
+    "here_at": {},        # {"kind path": [local file, text]} written on this computer when that request comes, once
+    "renew": {},          # {path: text} the file gets this content, and the date of now, when it is closed
     "stall": "",          # requests of this kind wait as long as it is set
     "delay": {},          # {kind: milliseconds}
 }
@@ -132,7 +134,10 @@ class Handle(paramiko.SFTPHandle):
         return change(self.path, self.node, attr)
 
     def close(self):
-        pass
+        with LOCK:
+            if self.path in F["renew"]:
+                self.node.data[:] = F["renew"].pop(self.path).encode()
+                self.node.mtime = int(time.time())
 
 
 def change(path, node, attr):
@@ -151,6 +156,10 @@ def change(path, node, attr):
 def step(kind, path):
     if kind not in ("read", "write"):
         LOG.append(kind + " " + path)
+        if kind + " " + path in F["here_at"]:
+            name, text = F["here_at"].pop(kind + " " + path)
+            with open(name, "w") as f:
+                f.write(text)
     if F["delay"].get(kind):
         time.sleep(F["delay"][kind] / 1000)
     while F["stall"] == kind:

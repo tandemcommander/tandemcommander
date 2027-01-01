@@ -1484,6 +1484,7 @@ int ssh_make_sessionid(ssh_session session)
         ssh_set_error_oom(session);
         return rc;
     }
+    ssh_buffer_set_secure(buf); /* Tandem Commander, 14-secrets: the shared secret comes into it */
 
     rc = ssh_buffer_pack(buf,
                          "ss",

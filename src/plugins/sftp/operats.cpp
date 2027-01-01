@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Pavel Stupka
+﻿// SPDX-FileCopyrightText: 2026 Pavel Stupka
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
@@ -52,7 +52,7 @@ char* SalWToU8Alloc(const WCHAR* src, int)
 static wchar_t* Utf8ToWideAlloc(const char* s)
 {
     wchar_t* w = SplU8ToWAlloc(s);
-    if (w != NULL)
+    if (w != NULL || SplIsWtf8(s)) // feature 575: low memory: never another name instead
         return w;
     int count = MultiByteToWideChar(CP_UTF8, 0, s, -1, NULL, 0);
     w = count > 0 ? (wchar_t*)malloc(count * sizeof(wchar_t)) : NULL;
@@ -156,8 +156,10 @@ public:
     void Note(CSFTPSession* session, const char* path, BOOL isLink)
     {
         Any = TRUE;
+        if (Lost)
+            return;
         char* real = isLink ? session->RealPathAlloc(path) : NULL;
-        if (Lost || isLink && real == NULL)
+        if (isLink && real == NULL)
         {
             Lost = TRUE;
             return;
@@ -898,6 +900,15 @@ static BOOL AskLocalTarget(COperationCtx* ctx, const char* remotePath, const cha
                 return FALSE;
             }
             target->Append = r == IDYES;
+            // once more: the question may have waited for long, and another file may be there now
+            if (target->Append && !LocalPartIsSame(ctx, remotePath, wlocal, target->Size))
+            {
+                if (ctx->SessionLost())
+                    ShowRequestError(ctx, IDS_ERR_DOWNLOAD, remotePath, ctx->Session->GetLastErrorText());
+                else if (!ctx->CheckCancel())
+                    ShowPathError(ctx, IDS_ERR_DOWNLOAD, remotePath, LoadStrU8(IDS_WHY_UPLOADNOTCONFIRMED), logUID);
+                return FALSE;
+            }
         }
         else
             Logs.AppendFmt(logUID, "%s is not the beginning of the file on the server; the transfer cannot be resumed.", localPath);
@@ -925,10 +936,13 @@ static BOOL AskLocalTarget(COperationCtx* ctx, const char* remotePath, const cha
 // so nothing that has taken its name meanwhile goes with it.
 static void CloseAndRemoveMade(HANDLE lf, const wchar_t* wlocal)
 {
+    CSalFileIdentity made, there;
+    BOOL known = SalFileIdentityFromHandle(lf, &made);
     FILE_DISPOSITION_INFO gone = {TRUE};
     BOOL done = SetFileInformationByHandle(lf, FileDispositionInfo, &gone, sizeof(gone));
     ::CloseHandle(lf);
-    if (!done) // (opened without the right to delete, or a file system that does not know it)
+    // (opened without the right to delete, or a file system that does not know it)
+    if (!done && (!known || SalGetFileIdentityW(wlocal, FALSE, &there) && SalFileIdMatch(made, there) != simDifferent)) // plain path: the caller gives CLocalWidePath, the exact form
         DeleteFileW(wlocal); // plain path: the caller gives CLocalWidePath, the exact form
 }
 
@@ -1353,7 +1367,8 @@ static void ReportNotRemoved(COperationCtx* ctx, int fmtID, const char* remotePa
 // (asked again now). Returns FALSE when the source stays (said in a message; the local copy
 // stays too). A move used to remove top-level files without this check, and nothing inside a
 // directory at all - a moved directory stayed on the server whole, without a word.
-static BOOL RemoveMovedFile(COperationCtx* ctx, const char* remotePath, const char* localPath)
+// Feature 575: nor when its date is another one than before the download: a new content can have the length of the old one.
+static BOOL RemoveMovedFile(COperationCtx* ctx, const char* remotePath, const char* localPath, const CDownFile& file)
 {
     // feature 140: nothing is removed once the connection is lost (the close of the downloaded
     // file may have been the request that timed out). The stat below cannot be answered by a
@@ -1374,7 +1389,8 @@ static BOOL RemoveMovedFile(COperationCtx* ctx, const char* remotePath, const ch
     BOOL remoteKnown = ctx->Session->Stat(remotePath, TRUE, &attrs) && (attrs.flags & SFTP_ATTR_SIZE) != 0;
     if (ctx->Stopped() || ctx->CheckCancel()) // feature 575: the source stays because the user has stopped it: no box
         return FALSE;
-    if (!SftpMoveMayRemove(TRUE, localKnown, (unsigned __int64)localSize.QuadPart, remoteKnown, remoteKnown ? attrs.filesize : 0))
+    BOOL changed = file.TimeKnown && (attrs.flags & SFTP_ATTR_ACMODTIME) != 0 && (__int64)attrs.mtime != file.Time;
+    if (changed || !SftpMoveMayRemove(TRUE, localKnown, (unsigned __int64)localSize.QuadPart, remoteKnown, remoteKnown ? attrs.filesize : 0))
     {
         ReportNotRemoved(ctx, IDS_ERR_DELETE, remotePath,
                          LoadStrU8(IDS_WHY_COPYNOTCONFIRMED));
@@ -1387,6 +1403,17 @@ static BOOL RemoveMovedFile(COperationCtx* ctx, const char* remotePath, const ch
         return FALSE;
     }
     return TRUE;
+}
+
+// Before anything of a moved folder is removed: is it still a folder? Through a link that took its place a move would remove
+// files elsewhere. FALSE = no, or not known; said.
+static BOOL IsStillFolder(COperationCtx* ctx, const char* remoteDir)
+{
+    CSftpAttrs now;
+    if (ctx->Session->Stat(remoteDir, FALSE, &now) && (now.flags & SFTP_ATTR_PERMISSIONS) != 0 && SFTP_S_ISDIR(now.permissions))
+        return TRUE;
+    ShowRequestError(ctx, IDS_ERR_LISTDIR, remoteDir, ctx->SessionLost() ? ctx->Session->GetLastErrorText() : LoadStrU8(IDS_ERR_NOTADIR));
+    return FALSE;
 }
 
 static CXferResult DownloadDir(COperationCtx* ctx, const char* remoteDir, const char* localDir, CDownItem* item, int depth,
@@ -1438,19 +1465,10 @@ static CXferResult DownloadDir(COperationCtx* ctx, const char* remoteDir, const 
 
     std::unique_ptr<CDownFolder> folder(item->Folder); // feature 574: freed when this folder is done
     item->Folder = NULL;
-    // Before anything of it is removed: is it still a folder? Through a link that took its place a move would remove files
-    // elsewhere. Feature 575: also before it is listed now; and not for one in which nothing was found - nothing of it is
-    // removed, and the server does not remove a link as a folder.
-    if (move && (folder == NULL || folder->Entries.Count > 0))
-    {
-        CSftpAttrs now;
-        BOOL isDir = ctx->Session->Stat(remoteDir, FALSE, &now) && (now.flags & SFTP_ATTR_PERMISSIONS) != 0 && SFTP_S_ISDIR(now.permissions);
-        if (!isDir)
-        {
-            ShowRequestError(ctx, IDS_ERR_LISTDIR, remoteDir, ctx->SessionLost() ? ctx->Session->GetLastErrorText() : LoadStrU8(IDS_ERR_NOTADIR));
-            return xrFailed;
-        }
-    }
+    // (feature 575: also before it is listed now; and not for one in which nothing was found - nothing of it is removed, and
+    // the server does not remove a link as a folder)
+    if (move && (folder == NULL || folder->Entries.Count > 0) && !IsStillFolder(ctx, remoteDir))
+        return xrFailed;
     if (folder == NULL) // it could not be read before the transfer: now with the reason, if it still cannot
     {
         folder.reset(new CDownFolder);
@@ -1476,6 +1494,8 @@ static CXferResult DownloadDir(COperationCtx* ctx, const char* remoteDir, const 
             return xrFailed;
         }
         ctx->Transfer->Opened(content);
+        if (move && folder->Entries.Count > 0 && !IsStillFolder(ctx, remoteDir)) // (reading what is below it took its time)
+            return xrFailed;
     }
 
     CXferResult agg = xrOk; // xrOk only if every child fully transferred
@@ -1550,7 +1570,7 @@ static CXferResult DownloadItem(COperationCtx* ctx, const char* remotePath, cons
         to.TimeKnown = item->LinkKnown && (attrs.flags & SFTP_ATTR_ACMODTIME) != 0;
         to.Time = (__int64)attrs.mtime;
         CXferResult linkRes = DownloadOneFile(ctx, remotePath, localPath, to, move, linkKind);
-        if (linkRes == xrOk && move && !RemoveMovedFile(ctx, remotePath, localPath))
+        if (linkRes == xrOk && move && !RemoveMovedFile(ctx, remotePath, localPath, to))
             linkRes = xrFailed;
         return linkRes;
     }
@@ -1562,7 +1582,7 @@ static CXferResult DownloadItem(COperationCtx* ctx, const char* remotePath, cons
     // else (a device, a FIFO, a socket, no mode at all) is asked about first
     CDownFile file = {e->HasSize, e->HasSize ? e->Size : 0, e->HasMtime, e->Mtime};
     CXferResult res = DownloadOneFile(ctx, remotePath, localPath, file, move, SFTP_S_ISREG(e->Mode) ? (int)sdkRegular : -1);
-    if (res == xrOk && move && !RemoveMovedFile(ctx, remotePath, localPath))
+    if (res == xrOk && move && !RemoveMovedFile(ctx, remotePath, localPath, file))
         res = xrFailed;
     return res;
 }
@@ -2348,10 +2368,24 @@ static BOOL MayLoseStreams(COperationCtx* ctx, const wchar_t* wpath, const char*
     return may && !ctx->CheckCancel();
 }
 
+// feature 575: is under the name still the file that was sent? ('sent': read while it was open.) Between its close and its
+// removal the server is asked, and the user may be: a file another program has saved there meanwhile is not on the server.
+static BOOL IsStillSent(const wchar_t* wlocal, const BY_HANDLE_FILE_INFORMATION& sent)
+{
+    BY_HANDLE_FILE_INFORMATION now;
+    HANDLE h = CreateFileW(wlocal, FILE_READ_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_EXISTING, 0, NULL); // plain path: the callers give CLocalWidePath, the exact form
+    if (h == INVALID_HANDLE_VALUE)
+        return FALSE;
+    BOOL known = GetFileInformationByHandle(h, &now);
+    ::CloseHandle(h);
+    return known && now.nFileSizeHigh == sent.nFileSizeHigh && now.nFileSizeLow == sent.nFileSizeLow &&
+           CompareFileTime(&now.ftLastWriteTime, &sent.ftLastWriteTime) == 0;
+}
+
 // the end of an upload of one file ('lf' is closed): with 'move', the local source is removed
 // after a confirmed upload; xrOk = uploaded AND removed
 static CXferResult UploadFinishMove(COperationCtx* ctx, const wchar_t* wlocal, const char* localPath, CXferResult res,
-                                    BOOL move)
+                                    BOOL move, const BY_HANDLE_FILE_INFORMATION& sent)
 {
     // feature 140: nothing is removed once the connection is lost - also on this side (the
     // upload is confirmed; a request after it, the removal of a spare temporary file, may be
@@ -2360,6 +2394,11 @@ static CXferResult UploadFinishMove(COperationCtx* ctx, const wchar_t* wlocal, c
         res = xrFailed;
     if (res == xrOk && move && !MayLoseStreams(ctx, wlocal, localPath)) // feature 575: it is on the server, and the source stays
         res = ctx->Cancelled ? xrFailed : xrSkipped;
+    if (res == xrOk && move && !IsStillSent(wlocal, sent))
+    {
+        ReportNotRemoved(ctx, IDS_ERR_DELETE, localPath, LoadStrU8(IDS_WHY_LOCALCHANGED));
+        res = xrFailed;
+    }
     // plain path: the callers give CLocalWidePath, the exact form
     if (res == xrOk && move && !DeleteFileW(wlocal))
     {
@@ -2388,7 +2427,8 @@ static CXferResult UploadOneFileImpl(COperationCtx* ctx, const char* localPath, 
         return xrFailed;
     }
     LARGE_INTEGER localSize;
-    if (!GetFileSizeEx(lf, &localSize))
+    BY_HANDLE_FILE_INFORMATION sent; // (nobody writes into the file while it is open here)
+    if (!GetFileSizeEx(lf, &localSize) || !GetFileInformationByHandle(lf, &sent))
     {
         DWORD sizeErr = GetLastError();
         CloseHandle(lf);
@@ -2411,7 +2451,7 @@ static CXferResult UploadOneFileImpl(COperationCtx* ctx, const char* localPath, 
             ctx->Remote.Note(session, remotePath, FALSE);
         if (note != NULL)
             note->Arrived = dr == xrOk;
-        return UploadFinishMove(ctx, wlocal, localPath, dr, move);
+        return UploadFinishMove(ctx, wlocal, localPath, dr, move, sent);
     }
     if (old == sxError)
     {
@@ -2421,7 +2461,7 @@ static CXferResult UploadOneFileImpl(COperationCtx* ctx, const char* localPath, 
     }
     BOOL existed = old == sxFound;
     BOOL oldHasMode = existed && (oldAttrs.flags & SFTP_ATTR_PERMISSIONS) != 0;
-    BOOL oldIsLink = oldHasMode && SFTP_S_ISLNK(oldAttrs.permissions);
+    BOOL oldIsLink = existed && (!oldHasMode || SFTP_S_ISLNK(oldAttrs.permissions)); // (a server that does not tell: it may be one)
     if (existed)
     {
         if (oldHasMode && SFTP_S_ISDIR(oldAttrs.permissions))
@@ -2607,7 +2647,7 @@ static CXferResult UploadOneFileImpl(COperationCtx* ctx, const char* localPath, 
         note->Arrived = res == xrOk;
     if (res == xrOk)
         ctx->Remote.Note(session, remotePath, oldIsLink);
-    return UploadFinishMove(ctx, wlocal, localPath, res, move);
+    return UploadFinishMove(ctx, wlocal, localPath, res, move, sent);
 }
 
 // feature 574: 'size': as the listing of the local folder has it

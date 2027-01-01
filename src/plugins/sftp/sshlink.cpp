@@ -377,7 +377,16 @@ BOOL CSshLink::Crumbs(ULONGLONG now)
         WaitFile->WaitMs = WaitMs;
     else if (!Ready) // before SFTP: whatever is on the line
         WaitBytes = Line[0] + Line[1] - LineAt;
-    return WaitMs > (ULONGLONG)CRUMBS_AFTER * Params.TimeoutMs && WaitBytes * 1000 < CRUMBS_LEAST * WaitMs;
+    if (WaitMs <= (ULONGLONG)CRUMBS_AFTER * Params.TimeoutMs)
+        return FALSE;
+    if (WaitBytes * 1000 < CRUMBS_LEAST * WaitMs)
+        return TRUE;
+    // enough has come: counted from here again, else a quick beginning would pay for hours of crumbs
+    WaitMs = WaitBytes = 0;
+    LineAt = Line[0] + Line[1];
+    if (WaitFile != NULL)
+        WaitFile->WaitMs = WaitFile->WaitBytes = 0;
+    return FALSE;
 }
 
 // called by the library before it waits and at least every 100 ms while it does; not 0 = the session is over
@@ -1308,6 +1317,7 @@ int CSshLink::ReadDir(CSftpFile* dir, char* name, int nameSize, char* longName, 
                 dir->AtEnd = TRUE;
                 break;
             }
+            Brought(dir->First->AnswerSize); // (else a long listing would end as one that brings nothing)
             *dir->Names = CSftpIn(dir->First->Answer + 5, dir->First->AnswerSize - 5);
             dir->NamesLeft = dir->Names->Number();
             if (dir->NamesLeft == 0 && dir->Names->Good) // some servers end a listing so

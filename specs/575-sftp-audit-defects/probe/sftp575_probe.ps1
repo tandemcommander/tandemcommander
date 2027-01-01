@@ -137,6 +137,17 @@ try {
         $s = Do-All $id '/up' 'up' 728; $left = Text-Of "$OutFiles\two\f.txt"
         Check 'UP-FOLD' ((Node '/up/one/f.txt').sha -eq (Sha-Text 'one') -and $left -eq 'two' -and $s.Texts.Count -ge 1) ("the first file is there: {0}; the second stays here: {1}; {2}" -f ((Node '/up/one/f.txt').sha -eq (Sha-Text 'one')), $left, (Say $s))
     }
+    # the source of a move is another file when it is to be removed: a program here, another user there
+    Row 'UP-CHANGED' { param($id)
+        Put '/up/c.txt' 'old'; [void](Srv @{ do = 'link'; path = '/up/b.txt'; to = 'c.txt' }); [IO.File]::WriteAllText("$OutFiles\b.txt", 'BBB'); Fault @{ here_at = @{ 'realpath /up/b.txt' = @("$OutFiles\b.txt", 'NEW') } }
+        $s = Do-All $id '/up' 'up' 728
+        Check 'UP-CHANGED' ((Node '/up/c.txt').sha -eq (Sha-Text 'BBB') -and (Text-Of "$OutFiles\b.txt") -eq 'NEW' -and $s.Texts.Count -eq 2) ("there: {0}; here: {1}; {2}" -f ((Node '/up/c.txt').sha -eq (Sha-Text 'BBB')), (Text-Of "$OutFiles\b.txt"), (Say $s))
+    }
+    Row 'DOWN-CHANGED' { param($id)
+        Put '/d/a.txt' 'AAA'; Fault @{ renew = @{ '/d/a.txt' = 'NEW' } }
+        $s = Do-All $id '/d' 'down' 728
+        Check 'DOWN-CHANGED' ((Text-Of "$InDir\a.txt") -eq 'AAA' -and (There '/d') -eq '/d/a.txt' -and $s.Texts.Count -eq 1) ("here: {0}; still there: {1}; {2}" -f (Text-Of "$InDir\a.txt"), (There '/d'), (Say $s))
+    }
     # ---- 7: two folders that are one on this computer
     Row 'TWO-DIRS' { param($id)
         Put '/d/Dir/x.txt' 'X'; Put '/d/dir/y.txt' 'Y'

@@ -1,5 +1,5 @@
 diff --git a/src/kex.c b/src/kex.c
-index e32e093..601fed3 100644
+index e18015e..cf09454 100644
 --- a/src/kex.c
 +++ b/src/kex.c
 @@ -569,7 +569,7 @@ SSH_PACKET_CALLBACK(ssh_packet_kexinit)

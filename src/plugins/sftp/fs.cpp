@@ -1660,7 +1660,7 @@ BOOL WINAPI CPluginFSInterface::CopyOrMoveFromFSEx(BOOL copy, int mode, const ch
         // A name without a mask is a folder here: with the end of a folder the core offers to make a missing one.
         size_t len = strlen(targetPath);
         if (len > 2 && len + 1 < (size_t)targetPathSize && strpbrk(targetPath, "*?") == NULL &&
-            (targetPath[1] == ':' || targetPath[0] == '\\' && targetPath[1] == '\\') &&
+            (targetPath[1] == ':' || (targetPath[0] == '\\' || targetPath[0] == '/') && (targetPath[1] == '\\' || targetPath[1] == '/')) &&
             targetPath[len - 1] != '\\' && targetPath[len - 1] != '/')
             strcpy(targetPath + len, "\\");
         cancelOrHandlePath = TRUE;

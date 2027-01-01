@@ -1077,6 +1077,7 @@ ssh_buffer_pack_va(struct ssh_buffer_struct *buffer,
                 break;
             }
             rc = ssh_buffer_add_ssh_string(buffer, o.string);
+            ssh_string_burn(o.string); /* Tandem Commander, 14-secrets */
             SAFE_FREE(o.string);
             break;
         case 't':

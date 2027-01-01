@@ -77,10 +77,10 @@ index eb92185..3552232 100644
  
  static int chacha20_poly1305_aead_decrypt_length(
 diff --git a/src/kex.c b/src/kex.c
-index 601fed3..9ad564d 100644
+index cf09454..4dcd5c7 100644
 --- a/src/kex.c
 +++ b/src/kex.c
-@@ -1739,7 +1739,7 @@ int ssh_make_sessionid(ssh_session session)
+@@ -1740,7 +1740,7 @@ int ssh_make_sessionid(ssh_session session)
              ssh_set_error_oom(session);
              goto error;
          }
@@ -89,7 +89,7 @@ index 601fed3..9ad564d 100644
                                     session->next_crypto->secret_hash);
          break;
      case SSH_KEX_DH_GROUP14_SHA256:
-@@ -1761,7 +1761,7 @@ int ssh_make_sessionid(ssh_session session)
+@@ -1762,7 +1762,7 @@ int ssh_make_sessionid(ssh_session session)
              ssh_set_error_oom(session);
              goto error;
          }
@@ -98,7 +98,7 @@ index 601fed3..9ad564d 100644
                                       session->next_crypto->secret_hash);
          break;
      case SSH_KEX_ECDH_SHA2_NISTP384:
-@@ -1775,7 +1775,7 @@ int ssh_make_sessionid(ssh_session session)
+@@ -1776,7 +1776,7 @@ int ssh_make_sessionid(ssh_session session)
              ssh_set_error_oom(session);
              goto error;
          }
@@ -107,7 +107,7 @@ index 601fed3..9ad564d 100644
                                       session->next_crypto->secret_hash);
          break;
      case SSH_KEX_DH_GROUP16_SHA512:
-@@ -1791,7 +1791,7 @@ int ssh_make_sessionid(ssh_session session)
+@@ -1792,7 +1792,7 @@ int ssh_make_sessionid(ssh_session session)
              ssh_set_error_oom(session);
              goto error;
          }
@@ -116,7 +116,7 @@ index 601fed3..9ad564d 100644
                 ssh_buffer_get_len(buf),
                 session->next_crypto->secret_hash);
          break;
-@@ -1802,6 +1802,12 @@ int ssh_make_sessionid(ssh_session session)
+@@ -1803,6 +1803,12 @@ int ssh_make_sessionid(ssh_session session)
          goto error;
      }
  
