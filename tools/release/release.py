@@ -97,8 +97,11 @@ MONTHS = ["January", "February", "March", "April", "May", "June", "July",
           "August", "September", "October", "November", "December"]
 NOTES_SECTIONS = ["New", "Changed", "Fixed", "Removed"]
 NOTES_FOOTER = ("Install over the previous version — settings are preserved · "
-                "Free software under the GNU GPL v2 or later · <https://tandemcommander.org> "
+                "Free software under the GNU GPL v3 or later · <https://tandemcommander.org> "
                 "· full detail in `CHANGELOG.md`")
+# feature 571: the packages up to 0.8.0 were offered under version 2 or later; their notes keep saying so
+NOTES_FOOTER_GPL2 = NOTES_FOOTER.replace("GPL v3", "GPL v2")
+LAST_GPL2_RELEASE = (0, 8, 0)
 PLACEHOLDER = "TODO"
 SUMMARY_MAX_CHARS = 900   # tools/winget/publish.ps1 $SummaryMaxChars
 SUMMARY_WRAP_COLUMN = 76  # tools/winget/publish.ps1 $SummaryWrapColumn
@@ -1013,13 +1016,18 @@ def plan_release(ctx: Context) -> None:
         rec.text = rec.text[:m.start()] + want + rec.text[m.end():]
 
 
+def notes_footer(ver: str) -> str:
+    """The fixed last line of the release notes of this version (571: another licence after 0.8.0)."""
+    return NOTES_FOOTER_GPL2 if tuple(int(x) for x in ver.split(".")) <= LAST_GPL2_RELEASE else NOTES_FOOTER
+
+
 def notes_skeleton(ctx: Context) -> str:
     parts = [f"# Tandem Commander {ctx.target}", "",
              f"**Released {long_date(ctx.date)} · build {ctx.build} · Windows 11 or newer, 64-bit "
              f"· TODO-KIND**", ""]
     for s in NOTES_SECTIONS:
         parts += [f"## {s}", "", "- TODO", ""]
-    parts += ["---", "", NOTES_FOOTER, ""]
+    parts += ["---", "", notes_footer(ctx.target.text), ""]
     return "\n".join(parts)
 
 
@@ -1100,7 +1108,7 @@ def check_notes(text: str | None, rel: str, ver: str, build: int, date: dt.date,
         if not any(ln.strip() for ln in lines[i + 1:end]):
             f.append(Finding(rel, i + 1, "notes-sections", f"section '{h}' is empty"))
     tail = [ln for ln in lines if ln.strip()]
-    if not tail or tail[-1] != NOTES_FOOTER or len(tail) < 2 or tail[-2].strip() != "---":
+    if not tail or tail[-1] != notes_footer(ver) or len(tail) < 2 or tail[-2].strip() != "---":
         f.append(Finding(rel, len(lines), "notes-footer", "the last lines are not '---' and the fixed footer"))
     have = issue_numbers(text)
     for n in sorted(issues - have):
@@ -1544,14 +1552,14 @@ def cmd_artifacts(args) -> int:
     return 1 if findings else 0
 
 
-def release_body(notes: str, hashes: list[tuple[str, str]]) -> str:
+def release_body(notes: str, hashes: list[tuple[str, str]], footer: str = NOTES_FOOTER) -> str:
     """Feature 535: the notes with a section 'SHA-256' between their last section and the footer."""
     if any(PLACEHOLDER in ln for ln in notes.splitlines()):
         raise UsageError("notes-todo: a TODO placeholder remains in the release notes")
     if "## SHA-256" in notes:
         raise UsageError("notes-hashes: the release notes already have a section 'SHA-256'")
     text = notes.replace("\r\n", "\n").rstrip("\n")
-    tail = "\n---\n\n" + NOTES_FOOTER
+    tail = "\n---\n\n" + footer
     if not text.endswith(tail):
         raise UsageError("notes-footer: the release notes do not end with '---' and the fixed footer")
     block = ["## SHA-256", "", "Check a download with `Get-FileHash <file>` in PowerShell.", "", "```text"]
@@ -1577,7 +1585,7 @@ def cmd_body(args) -> int:
         return 1
     hashes = [(n, hashlib.sha256((args.root / "setup" / "output" / n).read_bytes()).hexdigest())
               for n in ver.attached]
-    out.write_text(release_body(notes.read_text(encoding="utf-8-sig"), hashes), encoding="utf-8", newline="\n")
+    out.write_text(release_body(notes.read_text(encoding="utf-8-sig"), hashes, notes_footer(ver.text)), encoding="utf-8", newline="\n")
     for n, digest in hashes:
         print(f"{digest}  {n}")
     print(f"body {ver.text}: setup/output/{out.name}")

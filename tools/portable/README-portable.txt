@@ -55,5 +55,5 @@ Privacy and licence
 The privacy statement: https://tandemcommander.org (PRIVACY.md in the
 source repository, section "Portable edition").
 Tandem Commander is free software under the GNU General Public License,
-version 2 or later - see LICENSE.txt and the notices in the doc folder.
+version 3 or later - see LICENSE.txt and the notices in the doc folder.
 https://github.com/tandemcommander/tandemcommander

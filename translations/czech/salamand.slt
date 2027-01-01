@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\salamand\salamand.atp"
-TEXTVERSION,"0.7.0 (x64)"
-VERSION,"0,7,0,201"
+TEXTVERSION,"0.8.0 (x64)"
+VERSION,"0,8,0,202"
 
 [TRANSLATION]
 LANGID,1029
@@ -296,7 +296,7 @@ SLGINCOMPLETE,""
 1152,10,96,20,8,1,"Web:"
 272,31,96,82,8,1,"tandemcommander.org"
 1153,10,107,165,8,1,"Tandem Commander je svobodný software"
-1154,10,118,226,8,1,"Licencováno pod GNU General Public License verze 2 nebo novější"
+1154,10,118,226,8,1,"Licencováno pod GNU General Public License verze 3 nebo novější"
 286,2,131,294,1,1,""
 
 [DIALOG 300]

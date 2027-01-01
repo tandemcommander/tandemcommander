@@ -1148,7 +1148,8 @@
       "IDS_PACK_MARKFAILED": "Některé soubory se nepodařilo označit jako soubory z jiného počítače. Windows je budou otevírat bez varování.\\n\\nPočet souborů: %d\\nPrvní z nich: %s\\nDůvod: %s",
       "IDS_PACK_MARKSTOPPED": "Zastavili jste označování rozbalených souborů jako souborů z jiného počítače. Soubory bez označení bude Windows otevírat bez varování.\\n\\nPočet dosud označených souborů: %d",
       "IDS_TREE_NOTSUPPORTED": "Režim Stromový zde není podporován. Je k dispozici pro složky na disku.",
-      "IDS_TREE_NOTSUPPORTED_NOTE": "Režim Stromový zde není podporován, panel je v režimu Podrobný."
+      "IDS_TREE_NOTSUPPORTED_NOTE": "Režim Stromový zde není podporován, panel je v režimu Podrobný.",
+      "#Licensed under GNU General Public License version 3 or later": "Licencováno pod GNU General Public License verze 3 nebo novější"
     },
     "slovak": {
       "IDS_COLUMN_NAME_DOSNAME": "Krátky názov",
@@ -1255,7 +1256,8 @@
       "IDS_PACK_MARKFAILED": "Niektoré súbory sa nepodarilo označiť ako súbory z iného počítača. Windows ich bude otvárať bez varovania.\\n\\nPočet súborov: %d\\nPrvý z nich: %s\\nDôvod: %s",
       "IDS_PACK_MARKSTOPPED": "Zastavili ste označovanie rozbalených súborov ako súborov z iného počítača. Súbory bez označenia bude Windows otvárať bez varovania.\\n\\nPočet doteraz označených súborov: %d",
       "IDS_TREE_NOTSUPPORTED": "Režim Stromový tu nie je podporovaný. Je k dispozícii pre zložky na disku.",
-      "IDS_TREE_NOTSUPPORTED_NOTE": "Režim Stromový tu nie je podporovaný, panel je v režime Podrobný."
+      "IDS_TREE_NOTSUPPORTED_NOTE": "Režim Stromový tu nie je podporovaný, panel je v režime Podrobný.",
+      "#Licensed under GNU General Public License version 3 or later": "Licencované pod licenciou GNU General Public License verzie 3 alebo novšej"
     },
     "german": {
       "IDS_COLUMN_NAME_DOSNAME": "Kurzname",
@@ -1402,7 +1404,8 @@
       "IDS_PACK_MARKFAILED": "Einige Dateien konnten nicht als von einem anderen Computer stammend gekennzeichnet werden. Windows öffnet sie ohne Warnung.\\n\\nAnzahl der Dateien: %d\\nDie erste Datei: %s\\nGrund: %s",
       "IDS_PACK_MARKSTOPPED": "Sie haben die Kennzeichnung der entpackten Dateien als von einem anderen Computer stammend abgebrochen. Windows öffnet die Dateien ohne Kennzeichnung ohne Warnung.\\n\\nAnzahl der bisher gekennzeichneten Dateien: %d",
       "IDS_TREE_NOTSUPPORTED": "Die Baumansicht wird hier nicht unterstützt. Sie ist für Ordner auf einem Datenträger verfügbar.",
-      "IDS_TREE_NOTSUPPORTED_NOTE": "Die Baumansicht wird hier nicht unterstützt, es wird die detaillierte Ansicht angezeigt."
+      "IDS_TREE_NOTSUPPORTED_NOTE": "Die Baumansicht wird hier nicht unterstützt, es wird die detaillierte Ansicht angezeigt.",
+      "#Licensed under GNU General Public License version 3 or later": "Lizenziert unter der GNU General Public License Version 3 oder höher"
     },
     "french": {
       "IDS_COLUMN_NAME_DOSNAME": "Nom court",
@@ -1560,7 +1563,8 @@
       "IDS_PACK_MARKFAILED": "Certains fichiers n'ont pas pu être marqués comme provenant d'un autre ordinateur. Windows les ouvrira sans avertissement.\\n\\nNombre de fichiers : %d\\nLe premier : %s\\nRaison : %s",
       "IDS_PACK_MARKSTOPPED": "Vous avez arrêté le marquage des fichiers décompressés comme provenant d'un autre ordinateur. Windows ouvrira les fichiers non marqués sans avertissement.\\n\\nNombre de fichiers déjà marqués : %d",
       "IDS_TREE_NOTSUPPORTED": "La vue arborescente n’est pas prise en charge ici. Elle est disponible pour les dossiers d’un disque.",
-      "IDS_TREE_NOTSUPPORTED_NOTE": "La vue arborescente n’est pas prise en charge ici, la vue détaillée est affichée."
+      "IDS_TREE_NOTSUPPORTED_NOTE": "La vue arborescente n’est pas prise en charge ici, la vue détaillée est affichée.",
+      "#Licensed under GNU General Public License version 3 or later": "Sous licence GNU General Public License version 3 ou ultérieure"
     },
     "dutch": {
       "IDS_COLUMN_NAME_DOSNAME": "Korte naam",
@@ -1665,7 +1669,8 @@
       "IDS_PACK_MARKFAILED": "Sommige bestanden konden niet worden gemarkeerd als afkomstig van een andere computer. Windows opent ze zonder waarschuwing.\\n\\nAantal bestanden: %d\\nHet eerste bestand: %s\\nReden: %s",
       "IDS_PACK_MARKSTOPPED": "U hebt het markeren van de uitgepakte bestanden als afkomstig van een andere computer gestopt. Windows opent de bestanden zonder markering zonder waarschuwing.\\n\\nAantal tot nu toe gemarkeerde bestanden: %d",
       "IDS_TREE_NOTSUPPORTED": "De boomstructuurweergave wordt hier niet ondersteund. Deze is beschikbaar voor mappen op een schijf.",
-      "IDS_TREE_NOTSUPPORTED_NOTE": "De boomstructuurweergave wordt hier niet ondersteund, de gedetailleerde weergave wordt getoond."
+      "IDS_TREE_NOTSUPPORTED_NOTE": "De boomstructuurweergave wordt hier niet ondersteund, de gedetailleerde weergave wordt getoond.",
+      "#Licensed under GNU General Public License version 3 or later": "Onder de GNU General Public License versie 3 of later"
     },
     "hungarian": {
       "IDS_COLUMN_NAME_DOSNAME": "Rövid név",
@@ -1773,7 +1778,8 @@
       "IDS_PACK_MARKFAILED": "Néhány fájlt nem sikerült másik számítógépről származóként megjelölni. A Windows ezeket figyelmeztetés nélkül nyitja meg.\\n\\nFájlok száma: %d\\nAz első: %s\\nOk: %s",
       "IDS_PACK_MARKSTOPPED": "Leállította a kibontott fájlok másik számítógépről származóként való megjelölését. A megjelöletlen fájlokat a Windows figyelmeztetés nélkül nyitja meg.\\n\\nAz eddig megjelölt fájlok száma: %d",
       "IDS_TREE_NOTSUPPORTED": "A Fa nézet itt nem támogatott. Lemezen lévő mappákhoz érhető el.",
-      "IDS_TREE_NOTSUPPORTED_NOTE": "A Fa nézet itt nem támogatott, a Részletes nézet látható."
+      "IDS_TREE_NOTSUPPORTED_NOTE": "A Fa nézet itt nem támogatott, a Részletes nézet látható.",
+      "#Licensed under GNU General Public License version 3 or later": "A GNU General Public License 3. vagy újabb verziója alapján licencelve"
     },
     "romanian": {
       "IDS_COLUMN_NAME_DOSNAME": "Nume scurt",
@@ -1879,7 +1885,8 @@
       "IDS_PACK_MARKFAILED": "Unele fișiere nu au putut fi marcate ca provenind de la alt computer. Windows le va deschide fără avertizare.\\n\\nNumăr de fișiere: %d\\nPrimul: %s\\nMotiv: %s",
       "IDS_PACK_MARKSTOPPED": "Ați oprit marcarea fișierelor dezarhivate ca provenind de la alt computer. Windows va deschide fișierele nemarcate fără avertizare.\\n\\nNumăr de fișiere marcate până acum: %d",
       "IDS_TREE_NOTSUPPORTED": "Vizualizarea arbore nu este suportată aici. Este disponibilă pentru folderele de pe un disc.",
-      "IDS_TREE_NOTSUPPORTED_NOTE": "Vizualizarea arbore nu este suportată aici, se afișează vizualizarea detaliată."
+      "IDS_TREE_NOTSUPPORTED_NOTE": "Vizualizarea arbore nu este suportată aici, se afișează vizualizarea detaliată.",
+      "#Licensed under GNU General Public License version 3 or later": "Licențiat sub Licența Publică Generală GNU versiunea 3 sau ulterioară"
     },
     "russian": {
       "IDS_COLUMN_NAME_DOSNAME": "Короткое имя",
@@ -2461,7 +2468,8 @@
       "IDS_PACK_MARKFAILED": "Некоторые файлы не удалось пометить как полученные с другого компьютера. Windows будет открывать их без предупреждения.\\n\\nКоличество файлов: %d\\nПервый из них: %s\\nПричина: %s",
       "IDS_PACK_MARKSTOPPED": "Вы остановили пометку распакованных файлов как полученных с другого компьютера. Файлы без пометки Windows будет открывать без предупреждения.\\n\\nКоличество уже помеченных файлов: %d",
       "IDS_TREE_NOTSUPPORTED": "Режим \"Дерево\" здесь не поддерживается. Он доступен для папок на диске.",
-      "IDS_TREE_NOTSUPPORTED_NOTE": "Режим \"Дерево\" здесь не поддерживается, используется режим \"Таблица\"."
+      "IDS_TREE_NOTSUPPORTED_NOTE": "Режим \"Дерево\" здесь не поддерживается, используется режим \"Таблица\".",
+      "#Licensed under GNU General Public License version 3 or later": "Лицензировано в соответствии с Общей публичной лицензией GNU версии 3 или более поздней"
     },
     "ukrainian": {
       "IDS_COLUMN_NAME_DOSNAME": "Коротке ім'я",
@@ -3256,7 +3264,8 @@
       "IDS_PACK_MARKFAILED": "Деякі файли не вдалося позначити як отримані з іншого комп'ютера. Windows відкриватиме їх без попередження.\\n\\nКількість файлів: %d\\nПерший із них: %s\\nПричина: %s",
       "IDS_PACK_MARKSTOPPED": "Ви зупинили позначення розпакованих файлів як отриманих з іншого комп'ютера. Файли без позначки Windows відкриватиме без попередження.\\n\\nКількість уже позначених файлів: %d",
       "IDS_TREE_NOTSUPPORTED": "Деревоподібний вигляд тут не підтримується. Він доступний для папок на диску.",
-      "IDS_TREE_NOTSUPPORTED_NOTE": "Деревоподібний вигляд тут не підтримується, використовується детальний вигляд."
+      "IDS_TREE_NOTSUPPORTED_NOTE": "Деревоподібний вигляд тут не підтримується, використовується детальний вигляд.",
+      "#Licensed under GNU General Public License version 3 or later": "Ліцензовано за Загальною публічною ліцензією GNU версії 3 або пізнішої"
     },
     "chinesesimplified": {
       "IDS_COLUMN_NAME_DOSNAME": "短名称",
@@ -3636,7 +3645,8 @@
       "IDS_PACK_MARKFAILED": "某些文件无法标记为来自其他计算机。Windows 打开这些文件时不会发出警告。\\n\\n文件数: %d\\n第一个文件: %s\\n原因: %s",
       "IDS_PACK_MARKSTOPPED": "您已停止将解压出的文件标记为来自其他计算机。Windows 打开未标记的文件时不会发出警告。\\n\\n目前已标记的文件数: %d",
       "IDS_TREE_NOTSUPPORTED": "此处不支持树形视图。树形视图适用于磁盘上的文件夹。",
-      "IDS_TREE_NOTSUPPORTED_NOTE": "此处不支持树形视图，当前显示的是详细视图。"
+      "IDS_TREE_NOTSUPPORTED_NOTE": "此处不支持树形视图，当前显示的是详细视图。",
+      "#Licensed under GNU General Public License version 3 or later": "根据 GNU 通用公共许可证第 3 版或更高版本授权"
     },
     "spanish": {
       "IDS_COLUMN_NAME_DOSNAME": "Nombre corto",
@@ -3728,7 +3738,8 @@
       "IDS_PACK_MARKFAILED": "Algunos ficheros no se han podido marcar como procedentes de otro equipo. Windows los abrirá sin advertencia.\\n\\nNúmero de ficheros: %d\\nEl primero: %s\\nMotivo: %s",
       "IDS_PACK_MARKSTOPPED": "Ha detenido el marcado de los ficheros descomprimidos como procedentes de otro equipo. Windows abrirá los ficheros sin marcar sin advertencia.\\n\\nNúmero de ficheros marcados hasta ahora: %d",
       "IDS_TREE_NOTSUPPORTED": "La vista en árbol no se admite aquí. Está disponible para las carpetas de un disco.",
-      "IDS_TREE_NOTSUPPORTED_NOTE": "La vista en árbol no se admite aquí; se muestra la vista detallada."
+      "IDS_TREE_NOTSUPPORTED_NOTE": "La vista en árbol no se admite aquí; se muestra la vista detallada.",
+      "#Licensed under GNU General Public License version 3 or later": "Bajo licencia de la Licencia Pública General de GNU, versión 3 o posterior"
     },
     "_feature_078": [
       "Panel tabs (feature 078): the term for a tab follows each language's platform",
@@ -3892,6 +3903,9 @@
     "_feature_557": [
       "The four texts about the marking of unpacked files (Mark of the Web) were written by hand in all languages: the wait window, its note, the message about files without the mark and the one after Cancel say the same words for the same thing, in the formal register.",
       "Feature 558: the note names the target folder - only what is unpacked there gets the mark."
+    ],
+    "_feature_571": [
+      "the sentence about the licence: the translation in use with version 3 in place of 2 (the packages are distributed under the GPL version 3 or later)"
     ]
   },
   "zip": {
@@ -6179,7 +6193,8 @@
       "IDS_PW_PH_LFSCHECKOUT": "Checkout souborů Git LFS",
       "IDS_E_ALTEREDNAME": "Systém Windows a jiné programy, mezi nimi Git, čtou název této položky jako jiný název, takže by tento příkaz mohl použít jinou položku:\\n\\n%s\\n\\nNic nebylo provedeno. Nejprve položku přejmenujte.",
       "IDS_E_ALTEREDTRACKED": "Repozitář obsahuje název, který systém Windows a jiné programy, mezi nimi Git, čtou jako jiný název, takže by tento příkaz mohl použít nebo změnit jinou položku:\\n\\n%s\\n\\nNic nebylo provedeno. Přejmenujte položku ve složce, která má tento název bez tečky nebo mezery na konci, nebo ukončete sledování tohoto názvu.",
-      "IDS_E_NOTFULLPATH": "Zadejte úplnou cestu ke složce, například C:\\\\Projects\\\\Name."
+      "IDS_E_NOTFULLPATH": "Zadejte úplnou cestu ke složce, například C:\\\\Projects\\\\Name.",
+      "IDS_L_LICENSE": "Svobodný software pod licencí GNU General Public License, verze 3 nebo novější."
     },
     "german": {
       "IDS_SI_F_THESERVERMID": "den Server",
@@ -6560,7 +6575,8 @@
       "IDS_E_PUSHTAGSTOOMANY": "Dieser Branch hat %d Tags – zu viele für einen Push. Es wurde nichts gepusht. Pushen Sie ohne die Tag-Option und pushen Sie die benötigten Tags dann mit „Push von Tag“.",
       "IDS_E_ALTEREDNAME": "Windows und andere Programme, darunter Git, lesen den Namen dieses Elements als einen anderen Namen, daher könnte dieser Befehl ein anderes Element verwenden:\\n\\n%s\\n\\nEs wurde nichts ausgeführt. Benennen Sie das Element zuerst um.",
       "IDS_E_ALTEREDTRACKED": "Das Repository enthält einen Namen, den Windows und andere Programme, darunter Git, als einen anderen Namen lesen, daher könnte dieser Befehl ein anderes Element verwenden oder ändern:\\n\\n%s\\n\\nEs wurde nichts ausgeführt. Benennen Sie das Element im Ordner um, das diesen Namen ohne den Punkt oder das Leerzeichen am Ende hat, oder beenden Sie die Verfolgung dieses Namens.",
-      "IDS_E_NOTFULLPATH": "Geben Sie den vollständigen Pfad des Ordners ein, zum Beispiel C:\\\\Projects\\\\Name."
+      "IDS_E_NOTFULLPATH": "Geben Sie den vollständigen Pfad des Ordners ein, zum Beispiel C:\\\\Projects\\\\Name.",
+      "IDS_L_LICENSE": "Freie Software unter der GNU General Public License, Version 3 oder höher."
     },
     "french": {
       "IDS_SI_F_THESERVERMID": "ce serveur",
@@ -6950,7 +6966,8 @@
       "IDS_PW_PH_LFSCHECKOUT": "Checkout des fichiers Git LFS",
       "IDS_E_ALTEREDNAME": "Windows et d’autres programmes, dont Git, lisent le nom de cet élément comme un autre nom ; cette commande pourrait donc utiliser un autre élément :\\n\\n%s\\n\\nRien n’a été effectué. Renommez d’abord l’élément.",
       "IDS_E_ALTEREDTRACKED": "Le dépôt contient un nom que Windows et d’autres programmes, dont Git, lisent comme un autre nom ; cette commande pourrait donc utiliser ou modifier un autre élément :\\n\\n%s\\n\\nRien n’a été effectué. Renommez l’élément du dossier qui porte ce nom sans le point ou l’espace final, ou arrêtez le suivi de ce nom.",
-      "IDS_E_NOTFULLPATH": "Saisissez le chemin complet du dossier, par exemple C:\\\\Projects\\\\Name."
+      "IDS_E_NOTFULLPATH": "Saisissez le chemin complet du dossier, par exemple C:\\\\Projects\\\\Name.",
+      "IDS_L_LICENSE": "Logiciel libre sous licence publique générale GNU, version 3 ou ultérieure."
     },
     "dutch": {
       "IDS_SI_D_TITLE_NOHOST": "Aanmelden",
@@ -7333,7 +7350,8 @@
       "IDS_E_ALTEREDNAME": "Windows en andere programma’s, waaronder Git, lezen de naam van dit item als een andere naam, waardoor deze opdracht een ander item zou kunnen gebruiken:\\n\\n%s\\n\\nEr is niets uitgevoerd. Wijzig eerst de naam van het item.",
       "IDS_E_ALTEREDTRACKED": "De repository bevat een naam die Windows en andere programma’s, waaronder Git, als een andere naam lezen, waardoor deze opdracht een ander item zou kunnen gebruiken of wijzigen:\\n\\n%s\\n\\nEr is niets uitgevoerd. Wijzig de naam van het item in de map dat deze naam zonder de punt of spatie aan het einde heeft, of stop met het volgen van deze naam.",
       "IDS_E_NOTFULLPATH": "Voer het volledige pad van de map in, bijvoorbeeld C:\\\\Projects\\\\Name.",
-      "IDS_PLUGIN_DESCRIPTION": "Een grafische Git-client: geschiedenis met de commitgrafiek, commits, branches, remotes en Git LFS. Gebruikt de in Windows geïnstalleerde Git."
+      "IDS_PLUGIN_DESCRIPTION": "Een grafische Git-client: geschiedenis met de commitgrafiek, commits, branches, remotes en Git LFS. Gebruikt de in Windows geïnstalleerde Git.",
+      "IDS_L_LICENSE": "Vrije software onder de GNU General Public License, versie 3 of later."
     },
     "hungarian": {
       "IDS_SI_F_SSHCHANGED": "Megváltozott az SSH-gazdagép kulcsa ehhez: %s. Ez azt jelentheti, hogy valaki lehallgatja a kapcsolatot.",
@@ -7844,7 +7862,8 @@
       "IDS_PW_PH_LFSCHECKOUT": "Checkout: Git LFS-fájlok",
       "IDS_E_ALTEREDNAME": "A Windows és más programok, köztük a Git, ennek az elemnek a nevét más névként olvassák, ezért ez a parancs egy másik elemet használhatna:\\n\\n%s\\n\\nNem történt semmi. Először nevezze át az elemet.",
       "IDS_E_ALTEREDTRACKED": "A tároló olyan nevet tartalmaz, amelyet a Windows és más programok, köztük a Git, más névként olvasnak, ezért ez a parancs egy másik elemet használhatna vagy módosíthatna:\\n\\n%s\\n\\nNem történt semmi. Nevezze át a mappának azt az elemét, amelynek a neve ugyanez a végén lévő pont vagy szóköz nélkül, vagy szüntesse meg ennek a névnek a követését.",
-      "IDS_E_NOTFULLPATH": "Adja meg a mappa teljes elérési útját, például C:\\\\Projects\\\\Name."
+      "IDS_E_NOTFULLPATH": "Adja meg a mappa teljes elérési útját, például C:\\\\Projects\\\\Name.",
+      "IDS_L_LICENSE": "Szabad szoftver a GNU Általános Nyilvános Licenc 3. vagy újabb verziója alapján."
     },
     "romanian": {
       "IDS_SI_D_TITLE_NOHOST": "Conectați-vă",
@@ -8285,7 +8304,8 @@
       "IDS_PW_PH_LFSCHECKOUT": "Checkout pentru fișierele Git LFS",
       "IDS_E_ALTEREDNAME": "Windows și alte programe, printre care Git, citesc numele acestui element ca pe un alt nume, astfel încât această comandă ar putea folosi un alt element:\\n\\n%s\\n\\nNu s-a efectuat nimic. Redenumiți mai întâi elementul.",
       "IDS_E_ALTEREDTRACKED": "Depozitul conține un nume pe care Windows și alte programe, printre care Git, îl citesc ca pe un alt nume, astfel încât această comandă ar putea folosi sau modifica un alt element:\\n\\n%s\\n\\nNu s-a efectuat nimic. Redenumiți elementul din folder care are acest nume fără punctul sau spațiul de la sfârșit sau opriți urmărirea acestui nume.",
-      "IDS_E_NOTFULLPATH": "Introduceți calea completă a folderului, de exemplu C:\\\\Projects\\\\Name."
+      "IDS_E_NOTFULLPATH": "Introduceți calea completă a folderului, de exemplu C:\\\\Projects\\\\Name.",
+      "IDS_L_LICENSE": "Software liber sub Licența Publică Generală GNU, versiunea 3 sau ulterioară."
     },
     "slovak": {
       "IDS_SI_D_TITLE_NOHOST": "Prihlásenie",
@@ -8683,7 +8703,8 @@
       "IDS_E_ALTEREDNAME": "Systém Windows a iné programy, medzi nimi Git, čítajú názov tejto položky ako iný názov, takže by tento príkaz mohol použiť inú položku:\\n\\n%s\\n\\nNič nebolo vykonané. Najprv položku premenujte.",
       "IDS_E_ALTEREDTRACKED": "Repozitár obsahuje názov, ktorý systém Windows a iné programy, medzi nimi Git, čítajú ako iný názov, takže by tento príkaz mohol použiť alebo zmeniť inú položku:\\n\\n%s\\n\\nNič nebolo vykonané. Premenujte položku v priečinku, ktorá má tento názov bez bodky alebo medzery na konci, alebo ukončite sledovanie tohto názvu.",
       "IDS_E_NOTFULLPATH": "Zadajte úplnú cestu k priečinku, napríklad C:\\\\Projects\\\\Name.",
-      "IDS_PLUGIN_DESCRIPTION": "Grafický klient Git: história s grafom commitov, commity, vetvy, vzdialené repozitáre a Git LFS. Používa Git nainštalovaný v systéme Windows."
+      "IDS_PLUGIN_DESCRIPTION": "Grafický klient Git: história s grafom commitov, commity, vetvy, vzdialené repozitáre a Git LFS. Používa Git nainštalovaný v systéme Windows.",
+      "IDS_L_LICENSE": "Slobodný softvér pod licenciou GNU General Public License, verzia 3 alebo novšia."
     },
     "spanish": {
       "IDS_SI_D_TITLE_NOHOST": "Inicie sesión",
@@ -9065,7 +9086,8 @@
       "IDS_PW_PH_LFSCHECKOUT": "Checkout de archivos Git LFS",
       "IDS_E_ALTEREDNAME": "Windows y otros programas, entre ellos Git, leen el nombre de este elemento como otro nombre, por lo que este comando podría usar otro elemento:\\n\\n%s\\n\\nNo se ha realizado nada. Cambie primero el nombre del elemento.",
       "IDS_E_ALTEREDTRACKED": "El repositorio contiene un nombre que Windows y otros programas, entre ellos Git, leen como otro nombre, por lo que este comando podría usar o modificar otro elemento:\\n\\n%s\\n\\nNo se ha realizado nada. Cambie el nombre del elemento de la carpeta que tiene este nombre sin el punto o el espacio final, o deje de realizar el seguimiento de este nombre.",
-      "IDS_E_NOTFULLPATH": "Escriba la ruta completa de la carpeta, por ejemplo C:\\\\Projects\\\\Name."
+      "IDS_E_NOTFULLPATH": "Escriba la ruta completa de la carpeta, por ejemplo C:\\\\Projects\\\\Name.",
+      "IDS_L_LICENSE": "Software libre bajo la Licencia Pública General de GNU, versión 3 o posterior."
     },
     "_feature_452": [
       "452: 'open in a tab' is a state (the repository is open), not a command - every engine rendered the imperative.",
@@ -9356,7 +9378,8 @@
       "#Stash local changes": "贮藏本地更改",
       "#Apply the stashed changes again": "重新应用已贮藏的更改",
       "IDS_L_TAB_NEW_OPEN": "新标签页已打开",
-      "IDS_PLUGIN_DESCRIPTION": "图形化 Git 客户端: 带提交图的历史记录、提交、分支、远程仓库以及 Git LFS。使用 Windows 中安装的 Git。"
+      "IDS_PLUGIN_DESCRIPTION": "图形化 Git 客户端: 带提交图的历史记录、提交、分支、远程仓库以及 Git LFS。使用 Windows 中安装的 Git。",
+      "IDS_L_LICENSE": "根据 GNU 通用公共许可证第 3 版或更高版本发布的自由软件。"
     },
     "russian": {
       "IDS_D_FILES": "{!}%d файл{ов|0||1|а|4|ов}",
@@ -9732,7 +9755,8 @@
       "#Stash local changes": "Отложить локальные изменения в stash",
       "#Apply the stashed changes again": "Снова применить отложенные изменения",
       "IDS_DF_SIDEBYSIDE": "Бок о бок",
-      "IDS_PLUGIN_DESCRIPTION": "Графический клиент Git: история с графом коммитов, коммиты, ветки, внешние репозитории и Git LFS. Использует Git, установленный в Windows."
+      "IDS_PLUGIN_DESCRIPTION": "Графический клиент Git: история с графом коммитов, коммиты, ветки, внешние репозитории и Git LFS. Использует Git, установленный в Windows.",
+      "IDS_L_LICENSE": "Свободное программное обеспечение, распространяемое в соответствии с Общей публичной лицензией GNU, версии 3 или более поздней."
     },
     "ukrainian": {
       "IDS_D_FILES": "{!}%d файл{ів|0||1|и|4|ів}",
@@ -10190,7 +10214,8 @@
       "IDS_B_CHERRYPICK": "Триває cherry-pick. Розв'яжіть конфлікти, а потім продовжте або перервіть операцію.",
       "IDS_B_REVERT": "Триває скасування змін коміту. Розв'яжіть конфлікти, а потім продовжте або перервіть операцію.",
       "#Binary file: the contents are not shown.": "Двійковий файл: вміст не відображається.",
-      "IDS_PLUGIN_DESCRIPTION": "Графічний клієнт Git: журнал із графом комітів, коміти, гілки, віддалені сховища й Git LFS. Використовує Git, встановлений у Windows."
+      "IDS_PLUGIN_DESCRIPTION": "Графічний клієнт Git: журнал із графом комітів, коміти, гілки, віддалені сховища й Git LFS. Використовує Git, встановлений у Windows.",
+      "IDS_L_LICENSE": "Вільне програмне забезпечення під Загальною публічною ліцензією GNU, версія 3 або пізніша."
     },
     "_feature_549": [
       "Plural texts of the three languages written by hand (contracts/plural-rule.md): Russian and Ukrainian need three forms (21 is one, 22 is few, 25 is many), Chinese one form and its measure word.",
@@ -10201,6 +10226,9 @@
       "Corrected after an independent review (codex): the machine text was wrong or used another term.",
       "Written by hand (Claude): one term for one thing after the review.",
       "Shorter texts that fit the closed lists and their windows."
+    ],
+    "_feature_571": [
+      "the sentence about the licence: the translation in use with version 3 in place of 2 (the packages are distributed under the GPL version 3 or later)"
     ]
   },
   "uncab": {

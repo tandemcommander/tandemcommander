@@ -34,7 +34,7 @@ file managers, this one was meant to serve the user, not command them.
 - **Platform**: Windows 11+ (WinAPI only, no frameworks)
 - **Build System**: MSBuild via `.vcxproj` / `.sln`
 - **Plugin Format**: `.spl` (plugin DLL) + `.slg` (language resource)
-- **License**: GPLv2 or later
+- **License**: the installer and the portable edition GPLv3 or later; our source files GPLv2 or later (feature 571)
 
 The codebase predates modern C++ practices — no smart pointers, no
 RAII, no STL, no C++ Core Guidelines. It uses direct WinAPI calls,

@@ -235,6 +235,16 @@ function Render-Template([string]$Name, [hashtable]$Values) {
     return ([string]::Join("`n", $body) + "`n")
 }
 
+# Feature 571: the packages are offered under the GPL version 3 or later since the
+# release after 0.8.0 - so the template says. An older version that is submitted
+# again keeps the licence it was published under.
+function Set-LicenceOfVersion([string]$Yaml, [string]$ForVersion) {
+    if ([version]$ForVersion -gt [version]'0.8.0') { return $Yaml }
+    $old = $Yaml.Replace('License: GPL-3.0-or-later', 'License: GPL-2.0-or-later').Replace('/blob/main/doc/license/license_gpl3.txt', '/blob/main/LICENSE')
+    if ($old -notmatch '(?m)^License: GPL-2\.0-or-later$' -or $old -match 'gpl3|GPL-3') { Fail "the licence of $ForVersion (GPL-2.0-or-later) could not be written" }
+    return $old
+}
+
 $values = @{
     VERSION         = $Version
     RELEASE_DATE    = $ReleaseDate
@@ -322,7 +332,7 @@ $utf8 = New-Object System.Text.UTF8Encoding($false)
 $written = @(
     @{ File = "$PackageIdentifier.yaml";              Text = (Render-Template -Name 'version.yaml.in' -Values $values) },
     @{ File = "$PackageIdentifier.installer.yaml";    Text = $installerYaml },
-    @{ File = "$PackageIdentifier.locale.en-US.yaml"; Text = (Render-Template -Name 'locale.en-US.yaml.in' -Values $values) }
+    @{ File = "$PackageIdentifier.locale.en-US.yaml"; Text = (Set-LicenceOfVersion -Yaml (Render-Template -Name 'locale.en-US.yaml.in' -Values $values) -ForVersion $Version) }
 )
 foreach ($w in $written) {
     $path = Join-Path $OutDir $w.File

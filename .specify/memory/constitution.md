@@ -1,6 +1,25 @@
 <!--
 Sync Impact Report
 ===================
+Version change: 4.1.0 → 4.2.0 (existing guidance materially changed, no principle redefined)
+Modified sections:
+  - IV. Windows Platform Commitment (feature 571) — third-party dependencies
+    must not conflict with GPLv3, was GPLv2.
+  - Technical Constraints ▸ License (feature 571) — source files GPLv2 or later
+    as before; the installer and the portable edition GPLv3 or later; every
+    dependency GPLv3-compatible, was GPLv2-compatible.
+  Rationale: the maintainer's decision of 2027-01-01: the Code Viewer ships
+  parts under Apache 2.0 and the SFTP plug-in will be built with OpenSSL
+  (Apache 2.0). That licence is compatible with version 3 of the GPL and not
+  with version 2, and a plug-in and the program are one combined program, so
+  the whole package is offered under version 3. "Or any later version" in our
+  source files allows it without asking the other authors. A part that fits
+  version 2 only is no longer possible.
+Templates requiring updates: none (generic Constitution Check gate)
+Follow-up TODOs: none
+
+Prior report (4.0.0 → 4.1.0)
+===================
 Version change: 4.0.0 → 4.1.0 (existing guidance materially changed, no principle redefined)
 Modified sections:
   - Development Workflow ▸ Release Documentation (feature 343) — the last bullet
@@ -175,7 +194,7 @@ Tandem Commander is a pure WinAPI application. All features MUST
 target Windows 11 and newer. No cross-platform abstraction layers
 (Qt, wxWidgets, etc.) are permitted. Third-party dependencies MUST
 be Windows-compatible and MUST NOT introduce licensing conflicts
-with GPLv2. Visual Studio 2022 with the C++ Desktop workload is
+with GPLv3. Visual Studio 2022 with the C++ Desktop workload is
 the required toolchain.
 
 **Rationale**: Tandem Commander's value proposition is deep Windows
@@ -225,8 +244,11 @@ style while the rest of the app stayed classic.
 - **SDK**: Windows 11 SDK (10.0.26100 or newer)
 - **Encoding**: UTF-8-BOM for all source files
 - **Formatting**: `clang-format` as configured in the repository
-- **License**: GPLv2 or later; all dependencies MUST be
-  GPLv2-compatible
+- **License**: our source files are GPLv2 or later; the installer and the
+  portable edition are distributed under GPLv3 or later. All dependencies
+  MUST be GPLv3-compatible: a part under "GPLv2 only" cannot be added, a part
+  under "GPLv3 only" MUST NOT be added either, because the packages are
+  offered under any later version too
 - **Build output**: Controlled by `OPENSAL_BUILD_DIR` environment
   variable; build scripts MUST NOT hardcode absolute paths
 
@@ -308,4 +330,4 @@ versioning rules below.
 changes align with this constitution's principles. Violations
 MUST be flagged and resolved before merge.
 
-**Version**: 4.1.0 | **Ratified**: 2026-03-20 | **Last Amended**: 2026-10-25
+**Version**: 4.2.0 | **Ratified**: 2026-03-20 | **Last Amended**: 2027-01-01

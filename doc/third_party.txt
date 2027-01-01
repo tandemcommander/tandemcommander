@@ -1,10 +1,12 @@
 ﻿Tandem Commander - Third Party Software Notices
 
-Tandem Commander is free software, distributed under the GNU General Public
-License, version 2 or (at your option) any later version (LICENSE.txt; the
-texts are doc\license\license_gpl.txt and doc\license\license_gpl3.txt). It
-is derived from Open Salamander (Copyright (C) the Open Salamander Authors)
-and contains the third-party software listed below. Each entry names what uses
+Tandem Commander is free software. The installer and the portable edition are
+distributed under the GNU General Public License, version 3 or (at your option)
+any later version (LICENSE.txt, the same text as doc\license\license_gpl3.txt).
+The project's own source files stay under version 2 or (at your option) any
+later version (doc\license\license_gpl.txt). The program is derived from Open
+Salamander (Copyright (C) the Open Salamander Authors) and contains the
+third-party software listed below. Each entry names what uses
 it, its licence and its copyright notices; the licence texts are in the
 doc\license\ folder of this installation. The source code of every part listed,
 as used in this version, is part of the source code of Tandem Commander:
@@ -231,7 +233,8 @@ source code is also in src/plugins/codeview/web/shiki/langs of the source code
 of Tandem Commander, and at the upstream addresses given in
 doc\license\codeview_third_party.txt.
 18 grammars and one theme of those collections are deliberately NOT shipped
-because their license is GPL-3.0-only or could not be established: ada, ahk2,
+because their license is GPL-3.0-only (the packages are offered under version 3
+or any later version) or could not be established: ada, ahk2,
 apl, dax, dream-maker, glsl, gnuplot, hurl, kusto, matlab, nginx, org, racket,
 rel, sparql, tcl, ts-tags, turtle, theme aurora-x. Where a shipped grammar
 imports an excluded one, an empty placeholder module is shipped in its place so

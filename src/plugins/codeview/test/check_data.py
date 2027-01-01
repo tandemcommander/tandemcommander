@@ -149,7 +149,7 @@ def main() -> int:
           str(sorted(bad)))
     unlicensed = {n for n, v in lic['shipped'].items() if not v.get('licence')}
     check(not unlicensed, 'every shipped asset has a resolved licence', str(sorted(unlicensed)))
-    print(f'        ({len(lic["or_later_notices"])} assets ship under the "or later" clause; '
+    print(f'        ({len(lic["gplv3_notices"])} assets fit GPL version 3 only, not 2; '
           f'{lic["counts"]["grammars_excluded"]} excluded)')
 
     print('\n[assets]')

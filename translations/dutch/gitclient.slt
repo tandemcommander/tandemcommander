@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\gitclient\gitclient.atp"
 TEXTVERSION,"1.0 (x64)"
-VERSION,"1,0,0,200"
+VERSION,"1,0,0,202"
 
 [TRANSLATION]
 LANGID,1043
@@ -980,7 +980,7 @@ COMMENT,"Nederlandse versie"
 2735,1,"Selecteer een commando om te zien wat Git heeft weergegeven."
 
 [STRINGTABLE 58]
-2736,1,"Vrije software onder de GNU General Public License, versie 2 of later."
+2736,1,"Vrije software onder de GNU General Public License, versie 3 of later."
 2737,1,"%s, vergeleken met de eerste parent %s"
 2738,1,"(geen – de gepushte branch bevat ze)"
 2739,1,"Vr&agen wanneer de branches uiteengelopen zijn"

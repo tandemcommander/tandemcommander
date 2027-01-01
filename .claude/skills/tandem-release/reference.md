@@ -201,13 +201,15 @@ The file is the GitHub release body, published as is. Format (checked by
 
 ---
 
-Install over the previous version — settings are preserved · Free software under the GNU GPL v2 or later · <https://tandemcommander.org> · full detail in `CHANGELOG.md`
+Install over the previous version — settings are preserved · Free software under the GNU GPL v3 or later · <https://tandemcommander.org> · full detail in `CHANGELOG.md`
 ```
 
 - Sections only from New / Changed / Fixed / Removed, in this order, none
   empty (leave a section out instead).
 - `<kind>` lower case: `feature release`, `bug-fix release`,
   `installer fix`, or the phrase of the changelog lead.
+- The last line names the licence of the packages: version 3 or later since
+  the release after 0.8.0 (feature 571); `release.py` writes and checks it.
 - One bullet = one line (do not wrap); bold headline, then the effect.
   Condense: one bullet may cover several changelog entries of one topic.
 - *Fixed* is grouped by bold topic lines (`**Data loss**`, `**Names and

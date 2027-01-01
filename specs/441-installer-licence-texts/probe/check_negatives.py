@@ -5,6 +5,8 @@ Writes variants of setup/tandemcommander.iss into a temporary folder and runs th
   drop    the 7zip_license.txt entry removed             -> exit 1 (in the ZIP, not installed)
   extra   doc\plugin-vnext-migration.md also installed   -> exit 1 (installed, not in the ZIP)
   source  LICENSE.txt taken from setup\license.txt        -> exit 1 (another source)
+  gpl2    LICENSE.txt taken from the repository's LICENSE (version 2, feature 571) -> exit 1
+  both2   (feature 571) both lists naming the version 2 text, license_gpl.txt missing -> 3 problems
   rename  the LGPL text installed under another name     -> exit 1 (both directions)
   order, tasks, ifdef, exclude, keep (review 2): an extra entry written DestDir first; the 7-Zip
           licence entry with Tasks, inside #ifdef SIGN, with uninsneveruninstall; the doc\license
@@ -41,7 +43,7 @@ CHECK = os.path.join(ROOT, "tools", "check_licence_files.py")
 SEVEN = r'Source: "..\src\plugins\7zip\7za\DOC\License.txt"; DestDir: "{app}\doc\license"; DestName: "7zip_license.txt"; Flags: ignoreversion' + "\n"
 NOTICE = r'Source: "..\doc\third_party.txt"'
 EXTRA = r'Source: "..\doc\plugin-vnext-migration.md"; DestDir: "{app}\doc"; Flags: ignoreversion' + "\n"
-LICENSE = r'Source: "..\LICENSE"'
+LICENSE = r'Source: "..\doc\license\license_gpl3.txt"'
 LGPL = r'DestName: "license_lgpl21.txt"'
 
 
@@ -53,6 +55,7 @@ def main():
         ("drop", text.replace(SEVEN, ""), 1),
         ("extra", text.replace(NOTICE, EXTRA + NOTICE), 1),
         ("source", text.replace(LICENSE, r'Source: "license.txt"'), 1),
+        ("gpl2", text.replace(LICENSE, r'Source: "..\LICENSE"'), 1),
         ("rename", text.replace(LGPL, r'DestName: "lgpl.txt"'), 1),
         # review 2 (NOTE 1): entries the first version of the guard did not see or did not question
         ("order", text.replace(NOTICE, r'DestDir: "{app}\doc"; Source: "..\doc\plugin-vnext-migration.md"; Flags: ignoreversion' + "\n" + NOTICE), 1),
@@ -108,6 +111,14 @@ def main():
         good = joined[0] == 'Source: "a"; DestDir: "{app}\\s ub"; Flags: x' and joined[1] == "\\"
         ok = ok and good
         print("%-7s %s logical_lines -> %r" % ("lead", "PASS" if good else "FAIL", joined[:2]))
+        # feature 571: both lists naming the version 2 text agree with each other - the text itself is checked
+        two = os.path.join(ROOT, "LICENSE")
+        both = {"license.txt": two, "doc\\license\\license_gpl3.txt": two}
+        problems = []
+        chk.check_gpl_texts("both", both, problems)
+        good = len(problems) == 3 and not chk.gpl_version(ISS) and chk.gpl_version(two) == "2"
+        ok = ok and good
+        print("%-7s %s %s" % ("both2", "PASS" if good else "FAIL", "; ".join(problems)[:200]))
         sn = chk.short_name(os.path.join(lic, "longname_d.txtold"))
         problems = []
         chk.installer_set(mini, problems, os.path.join(tmp, "setup"))

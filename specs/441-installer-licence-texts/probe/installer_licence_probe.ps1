@@ -80,7 +80,7 @@ $App = Join-Path $Root 'app'
 $keyBefore = Product-Key-Hash
 
 # the expected licence files: installed name -> source in the repository (the contract list, written out)
-$Expected = [ordered]@{ 'LICENSE.txt' = (Join-Path $Repo 'LICENSE'); 'doc\third_party.txt' = (Join-Path $Repo 'doc\third_party.txt') }
+$Expected = [ordered]@{ 'LICENSE.txt' = (Join-Path $Repo 'doc\license\license_gpl3.txt'); 'doc\third_party.txt' = (Join-Path $Repo 'doc\third_party.txt') }
 foreach ($f in (Get-ChildItem -LiteralPath (Join-Path $Repo 'doc\license') -Filter '*.txt' | Sort-Object Name)) { $Expected['doc\license\' + $f.Name] = $f.FullName }
 $Expected['doc\license\license_lgpl21.txt'] = Join-Path $Repo 'src\plugins\7zip\7za\DOC\copying.txt'
 $Expected['doc\license\7zip_license.txt'] = Join-Path $Repo 'src\plugins\7zip\7za\DOC\License.txt'

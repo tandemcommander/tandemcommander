@@ -110,7 +110,7 @@ def fill_texts(root: Path, ver: str, build: int, date: str, issues: str = "(#4)"
     d = dt.date.fromisoformat(date)
     notes = (f"# Tandem Commander {ver}\n\n**Released {release.long_date(d)} · build {build} · Windows 11 or "
              f"newer, 64-bit · bug-fix release**\n\n## Fixed\n\n- A deep folder keeps its last file {issues}.\n"
-             f"- The status bar shows accented names.\n\n---\n\n{release.NOTES_FOOTER}\n")
+             f"- The status bar shows accented names.\n\n---\n\n{release.notes_footer(ver)}\n")
     write(root, f"release_notes/release_notes_v{ver}.md", notes)
     rd = read(root, release.PATH_README)
     if release.README_REVIEW_TODO in rd:
@@ -266,7 +266,7 @@ class Artifacts(unittest.TestCase):
 class Body(unittest.TestCase):
     """Feature 535: the text of the GitHub release carries the SHA-256 of both files."""
 
-    NOTES = "# Tandem Commander 0.4.0\n\n## Fixed\n\n- a fix\n\n---\n\n" + release.NOTES_FOOTER + "\n"
+    NOTES = "# Tandem Commander 0.4.0\n\n## Fixed\n\n- a fix\n\n---\n\n" + release.NOTES_FOOTER_GPL2 + "\n"
 
     def run_body(self, root, findings=(), notes=NOTES):
         import contextlib
@@ -293,7 +293,7 @@ class Body(unittest.TestCase):
                          "tandemcommander-0.4.0-sbom.cdx.json"):
                 self.assertIn(f"\n{hashlib.sha256((out / name).read_bytes()).hexdigest()}  {name}\n", text)
             self.assertLess(text.index("- a fix"), text.index("## SHA-256"))
-            self.assertTrue(text.endswith("```\n\n---\n\n" + release.NOTES_FOOTER + "\n"))
+            self.assertTrue(text.endswith("```\n\n---\n\n" + release.NOTES_FOOTER_GPL2 + "\n"))
             self.assertEqual((root / "release_notes" / "release_notes_v0.4.0.md").read_text(encoding="utf-8"), self.NOTES)
 
     def test_refused_and_no_old_body_left(self):
@@ -386,7 +386,7 @@ class NewVersion(Base):
                       read(self.root, release.PATH_RELEASE))
         notes = read(self.root, "release_notes/release_notes_v0.1.2.md")
         self.assertIn("**Released 2 November 2026 · build 186 · Windows 11 or newer, 64-bit · TODO-KIND**", notes)
-        self.assertTrue(notes.rstrip("\n").endswith(release.NOTES_FOOTER))
+        self.assertTrue(notes.rstrip("\n").endswith(release.NOTES_FOOTER_GPL2))
 
     def test_check_fails_on_placeholders_then_passes(self):
         run(self.root, "stamp", "0.1.2", "--date", D1)
@@ -771,6 +771,22 @@ class Check(Base):
         self.assertEqual(release.feature_range(ns, "x"), "244")
         ns.features = {12, 13}
         self.assertEqual(release.feature_range(ns, "x"), "012–013")
+
+    def test_licence_of_the_notes(self):
+        """Feature 571: the packages are under the GPL v3 or later since the release after 0.8.0."""
+        for ver in ("0.1.9", "0.7.0", "0.8.0"):
+            self.assertIn("GNU GPL v2 or later", release.notes_footer(ver))
+        for ver in ("0.8.1", "0.9.0", "0.10.0", "1.0.0"):
+            self.assertIn("GNU GPL v3 or later", release.notes_footer(ver))
+        body = "# Tandem Commander {0}\n\n## Fixed\n\n- a fix\n\n---\n\n{1}\n"
+        for ver, footer, want in (("0.8.0", release.NOTES_FOOTER_GPL2, 0), ("0.8.0", release.NOTES_FOOTER, 1),
+                                  ("0.9.0", release.NOTES_FOOTER, 0), ("0.9.0", release.NOTES_FOOTER_GPL2, 1)):
+            f = release.check_notes(body.format(ver, footer), "n", ver, 1, dt.date(2027, 1, 1), set())
+            self.assertEqual(len([x for x in f if x.rule == "notes-footer"]), want, (ver, footer))
+        notes = body.format("0.9.0", release.NOTES_FOOTER)
+        self.assertIn("## SHA-256", release.release_body(notes, [("a", "b")]))
+        with self.assertRaises(release.UsageError):
+            release.release_body(body.format("0.9.0", release.NOTES_FOOTER_GPL2), [("a", "b")])
 
     def test_published_notes_of_0_1_9_pass(self):
         notes = REAL_ROOT / "release_notes/release_notes_v0.1.9.md"

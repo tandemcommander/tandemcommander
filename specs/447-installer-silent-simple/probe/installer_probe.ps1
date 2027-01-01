@@ -482,8 +482,8 @@ if (-not $SkipReal -and -not $Before) {
         foreach ($f in (Get-ChildItem -LiteralPath (Join-Path $Root 'doc\license') -Filter '*.txt')) { $need += ('doc\license\' + $f.Name) }
         $missing = @($need | Where-Object { -not (Test-Path -LiteralPath (Join-Path $inst $_)) })
         Row 'R' (V ($missing.Count -eq 0)) ("licence texts installed ({0} files checked): missing {1}" -f $need.Count, $(if ($missing.Count) { $missing -join ', ' } else { 'none' }))
-        $same = (Get-FileHash -LiteralPath (Join-Path $Root 'LICENSE')).Hash -eq (Get-FileHash -LiteralPath (Join-Path $inst 'LICENSE.txt')).Hash
-        Row 'R' (V $same) ("installed LICENSE.txt equals the repository's LICENSE: {0}" -f $same)
+        $same = (Get-FileHash -LiteralPath (Join-Path $Root 'doc\license\license_gpl3.txt')).Hash -eq (Get-FileHash -LiteralPath (Join-Path $inst 'LICENSE.txt')).Hash
+        Row 'R' (V $same) ("installed LICENSE.txt is the GPL version 3 text (doc\license\license_gpl3.txt): {0}" -f $same)
         Uninstall-Probe 'R' $RealGuid
     }
 }

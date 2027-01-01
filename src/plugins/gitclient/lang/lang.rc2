@@ -665,7 +665,7 @@ STRINGTABLE
  IDS_G_O_BGMINUTES,       "Fetch &every (minutes):"
  IDS_G_O_BGFETCHHINT,     "A background fetch never asks for a password and never changes your branches. Off: Git goes to the network only when you fetch, pull, push or clone."
  IDS_D_FILESVSPARENT,     "%s, compared with the first parent %s"
- IDS_L_LICENSE,           "Free software under the GNU General Public License, version 2 or later."
+ IDS_L_LICENSE,           "Free software under the GNU General Public License, version 3 or later."
  IDS_PW_TITLE,             "%s — %s"
  IDS_PW_DONE,              "%s finished."
  IDS_PW_CANCELLING,        "Cancelling..."

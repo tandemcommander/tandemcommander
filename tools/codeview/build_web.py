@@ -11,7 +11,7 @@ What it does, in order:
 1. installs the pinned npm packages from pins.json into a work directory;
 2. runs the LICENCE AUDIT over tm-grammars/tm-themes metadata plus the
    committed manual resolutions (resolved-licences.json) and refuses to ship
-   anything that is not GPLv2-compatible (research D3, spec clarification #2);
+   anything that is not GPLv3-compatible (research D3, spec clarification #2);
 3. bundles the Shiki core + Oniguruma engine into one ESM file with esbuild;
 4. copies the language modules reachable from the shipped languages, writing a
    licence STUB (a module exporting []) in place of every excluded grammar that
@@ -38,9 +38,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, '..', '..'))
 WEB = os.path.join(REPO, 'src', 'plugins', 'codeview', 'web')
 
-# Licences accepted for a shipped asset. GPLv2-or-later is the product licence,
-# so GPL-3.0-only assets are refused (spec clarification 2026-08-26); Apache-2.0
-# is accepted only through the "or later" clause and is flagged in the manifest.
+# Licences accepted for a shipped asset. The packages are distributed under
+# GPLv3-or-later (feature 571), so GPL-3.0-only assets are refused (they would take
+# "or later" away); Apache-2.0 fits GPLv3 but not GPLv2, under which our own source
+# files stay, and is flagged in the manifest.
 COMPATIBLE = {
     'MIT': 'ok',
     'BSD-2-Clause': 'ok',
@@ -49,8 +50,8 @@ COMPATIBLE = {
     'TextMate-permissive': 'ok',
     'Unlicense/PD': 'ok',
     'MPL-2.0': 'ok',
-    'Apache-2.0': 'or-later',       # compatible with GPLv3, i.e. via "or later"
-    'Apache-2.0-LLVM': 'or-later',
+    'Apache-2.0': 'gplv3',          # compatible with GPLv3, not with GPLv2
+    'Apache-2.0-LLVM': 'gplv3',
 }
 
 # The 12 shipped colour schemes (research D16; all MIT in tm-themes metadata).
@@ -119,8 +120,8 @@ def audit(grammars, themes, resolved) -> tuple[dict, dict, list]:
                               'scopeName': g.get('scopeName', ''),
                               'displayName': g.get('displayName', g['name']),
                               'aliases': g.get('aliases', []) or []}
-        if status == 'or-later':
-            notices.append(f"{g['name']}: {lic} (GPLv2-or-later compatible only via the 'or later' clause)")
+        if status == 'gplv3':
+            notices.append(f"{g['name']}: {lic} (compatible with GPLv3, not with GPLv2)")
     tmeta = {t['name']: t for t in themes}
     for name in THEMES:
         t = tmeta.get(name)
@@ -133,8 +134,8 @@ def audit(grammars, themes, resolved) -> tuple[dict, dict, list]:
                              f'-- remove it from THEMES or resolve the licence')
         shipped['theme:' + name] = {'kind': 'theme', 'licence': lic,
                                     'source': t.get('source', ''), 'type': t.get('type', '')}
-        if status == 'or-later':
-            notices.append(f"theme {name}: {lic} (via the 'or later' clause)")
+        if status == 'gplv3':
+            notices.append(f"theme {name}: {lic} (compatible with GPLv3, not with GPLv2)")
     return shipped, excluded, notices
 
 
@@ -291,11 +292,11 @@ def main() -> int:
     manifest = {
         'generated_by': 'tools/codeview/build_web.py',
         'pins': pins['npm'],
-        'policy': 'GPLv2-or-later compatible only; GPL-3.0-only refused (spec clarification 2026-08-26)',
+        'policy': 'GPLv3-or-later compatible only; GPL-3.0-only refused (feature 571)',
         'counts': {'grammars_shipped': n_gram, 'grammars_excluded': len(excluded),
                    'language_modules': len(files), 'licence_stubs': len(stubs),
                    'themes': len(THEMES), 'assets': len(assets)},
-        'or_later_notices': sorted(notices),
+        'gplv3_notices': sorted(notices),
         'shipped': shipped,
         'excluded': excluded,
         'stubs': sorted(stubs),

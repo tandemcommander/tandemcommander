@@ -30,7 +30,7 @@ ArchitecturesInstallIn64BitMode=x64compatible
 DisableProgramGroupPage=yes
 ; Feature 447: no licence page and no Ready to Install page. The licence texts
 ; are installed into the installation folder instead ([Files], feature 441) -
-; GPLv2 asks for a copy of the licence with the program, not for an accepted
+; the GPL asks for a copy of the licence with the program, not for an accepted
 ; wizard page. Without the Ready page Inno Setup does not relabel the last page
 ; before the installation, so CurPageChanged ([Code]) sets the Install caption.
 DisableReadyPage=yes
@@ -102,11 +102,12 @@ Source: "..\build\tandemcommander\Release_x64\{#MyAppExeName}"; DestDir: "{app}"
 ; on its own - this Excludes is an independent safety net).
 Source: "..\build\tandemcommander\Release_x64\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: "*.pdb,*.lib,*.exp"
 ; Feature 441: the licence texts, the same set as the portable ZIP
-; (tools\portable\make_portable_zip.py licence_files()): the GPL text, the
+; (tools\portable\make_portable_zip.py licence_files()): the GPL text (version 3,
+; feature 571 - the repository's LICENSE is the one of our source files), the
 ; third-party notice and every licence it refers to - among them the GNU LGPL 2.1
 ; and 7-Zip's own licence for plugins\7zip\7za.dll. A missing source fails the
 ; compile. The uninstaller removes them like every other installed file.
-Source: "..\LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion
+Source: "..\doc\license\license_gpl3.txt"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion
 Source: "..\doc\third_party.txt"; DestDir: "{app}\doc"; Flags: ignoreversion
 Source: "..\doc\license\*.txt"; DestDir: "{app}\doc\license"; Flags: ignoreversion
 Source: "..\src\plugins\7zip\7za\DOC\copying.txt"; DestDir: "{app}\doc\license"; DestName: "license_lgpl21.txt"; Flags: ignoreversion

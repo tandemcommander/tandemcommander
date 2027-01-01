@@ -435,6 +435,13 @@ array; use `CSalMaxPathBuffer`. For a plugin built for an interface older
 than 107 the two viewer file-name services deliver only names that fit
 `MAX_PATH` (longer ones are stepped over).
 
+**The licence of a plug-in.** A plug-in runs inside the program and shares its data,
+which the FSF treats as one combined program. The program is distributed under the GNU GPL
+version 3 or later since the release after 0.8.0 (feature 571), so a plug-in that is
+distributed for it needs a licence compatible with version 3: "GPL version 2 or later",
+version 3, Apache 2.0, MIT or BSD fit, "GPL version 2 only" does not. The headers of the
+interface (`src/plugins/shared/spl_*.h`) stay "version 2 or later" like all our source files.
+
 ## Plugin Loading Mechanism
 
 Plugin loading is implemented in `src/plugins1.cpp` (`CPluginData::InitDLL`) and `src/plugins2.cpp` (`CPlugins::Load`, `SearchForAddedSPLs`).

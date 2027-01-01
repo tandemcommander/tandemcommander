@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\gitclient\gitclient.atp"
 TEXTVERSION,"1.0 (x64)"
-VERSION,"1,0,0,200"
+VERSION,"1,0,0,202"
 
 [TRANSLATION]
 LANGID,3082
@@ -980,7 +980,7 @@ COMMENT,"Versión en español"
 2735,1,"Seleccione un comando para ver lo que ha mostrado Git."
 
 [STRINGTABLE 58]
-2736,1,"Software libre bajo la Licencia Pública General de GNU, versión 2 o posterior."
+2736,1,"Software libre bajo la Licencia Pública General de GNU, versión 3 o posterior."
 2737,1,"%s, en comparación con el primer padre %s"
 2738,1,"(ninguno: la rama de la que se hace push los contiene)"
 2739,1,"Pregunt&ar cuando las ramas hayan divergido"

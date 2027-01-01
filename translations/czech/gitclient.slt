@@ -1,7 +1,7 @@
 ﻿[EXPORTINFO]
 PROJECTNAME,"translator\projects\_template\gitclient\gitclient.atp"
 TEXTVERSION,"1.0 (x64)"
-VERSION,"1,0,0,200"
+VERSION,"1,0,0,202"
 
 [TRANSLATION]
 LANGID,1029
@@ -980,7 +980,7 @@ COMMENT,"Česká verze"
 2735,1,"Vyberte příkaz a podívejte se, co Git vypsal."
 
 [STRINGTABLE 58]
-2736,1,"Svobodný software pod licencí GNU General Public License, verze 2 nebo novější."
+2736,1,"Svobodný software pod licencí GNU General Public License, verze 3 nebo novější."
 2737,1,"%s, ve srovnání s prvním rodičem %s"
 2738,1,"(žádné – větev, kterou odesíláte, je obsahuje)"
 2739,1,"&Zeptat se, když se větve rozešly"

@@ -43,10 +43,10 @@ PrivacyUrl: https://github.com/tandemcommander/tandemcommander/blob/main/PRIVACY
 Author: Pavel Stupka
 PackageName: Tandem Commander
 PackageUrl: https://tandemcommander.org/
-License: GPL-2.0-or-later
-LicenseUrl: https://github.com/tandemcommander/tandemcommander/blob/main/LICENSE
+License: GPL-3.0-or-later
+LicenseUrl: https://github.com/tandemcommander/tandemcommander/blob/main/doc/license/license_gpl3.txt
 Copyright: Copyright (c) 2026 Pavel Stupka; portions (c) Open Salamander Authors
-CopyrightUrl: https://github.com/tandemcommander/tandemcommander/blob/main/LICENSE
+CopyrightUrl: https://github.com/tandemcommander/tandemcommander/blob/main/doc/license/license_gpl3.txt
 ShortDescription: Fast, keyboard-driven two-panel file manager for Windows with archive browsing, file viewers and plugins.
 Description: |-
   Tandem Commander is an open-source two-panel (dual-pane) file manager for

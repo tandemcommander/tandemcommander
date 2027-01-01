@@ -212,6 +212,8 @@ Each is one line of a longer story; the number is the feature whose entry in
   credentials are protected; a change to crash reporting; a change to what
   the installer or uninstaller writes or removes — and its validity line on
   every release. Claims cite *reachable* code (083).
+- The installer and the portable edition are distributed under the GPL **version 3 or later**, our source files stay `GPL-2.0-or-later` and `LICENSE` stays version 2: a text about the program or a package
+  says version 3, a new part must be GPLv3-compatible (table in `specs/571-packages-gpl3/research.md`); `tools/check_licence_files.py` checks `LICENSE.txt` (571).
 - Installer: keep `PrivilegesRequiredOverridesAllowed=dialog` (winget depends
   on it, 072); never use `[InstallDelete]` (Restart Manager, 080);
   `ProductCode` moves with `AppId`. Shipped Microsoft runtime DLLs are never

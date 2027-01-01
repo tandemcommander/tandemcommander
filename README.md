@@ -342,4 +342,4 @@ Tandem Commander has no accounts, telemetry, analytics or advertising and sends 
 
 ## License
 
-Tandem Commander, like the Open Salamander project it derives from, is open-source software licensed under the [GNU GPL version 2](doc/license/license_gpl.txt) or (at your option) any later version. Individual files and libraries carry other licenses, listed in [doc/third_party.txt](doc/third_party.txt). Contributors are listed in [AUTHORS](AUTHORS).
+Tandem Commander is open-source software. The installer and the portable edition are licensed under the [GNU GPL version 3](doc/license/license_gpl3.txt) or (at your option) any later version. The project's own source files, like those of Open Salamander they derive from, stay under the [GNU GPL version 2](LICENSE) or (at your option) any later version. Individual files and libraries carry other licenses, listed in [doc/third_party.txt](doc/third_party.txt). Contributors are listed in [AUTHORS](AUTHORS).

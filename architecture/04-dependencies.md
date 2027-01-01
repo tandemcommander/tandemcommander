@@ -9,7 +9,7 @@ in the repository or provided as pre-built binaries in
 
 ## Included Third-Party Libraries
 
-| Library | Location | License | GPLv2 OK | Used By |
+| Library | Location | License | GPLv3 OK | Used By |
 |---------|----------|---------|----------|---------|
 | zlib 1.4 | src/common/dep/zlib/ | zlib License | Yes | salamand (service for the ftp and uniso plugins; pnglite), saltests |
 | bzip2 1.0.8 | src/common/dep/bzip2/ | BSD-like | Yes | salamand, tar plugin, saltests (one copy since 471) |
@@ -114,10 +114,27 @@ binary components.
 
 ## License Compatibility Summary
 
-All included libraries are GPLv2-compatible:
+The installer and the portable edition are distributed under the **GNU GPL
+version 3 or later**; our own source files stay "version 2 or later" (feature
+571). The reason: Apache 2.0 (grammars of the Code Viewer, OpenSSL 3) is
+compatible with version 3 of the GPL and not with version 2, and a plug-in and
+the program are one combined program. So every part that is built into or shipped
+with the packages must be GPLv3-compatible:
+
+- fits: public domain, MIT, BSD, zlib, bzip2, ISC, Apache 2.0, MPL 2.0, LGPL 2.1
+  or later, GPL "version 2 or later";
+- does not fit: GPL "version 2 only", and GPL "version 3 only", which would take
+  "or later" away from the packages.
+
+The table of every shipped part with its licence and the reason, and the
+questions that are still open (WTL, the Info-ZIP derived code, MD5, the ISZ SDK,
+the TWAIN header, the unRAR restriction), is in
+`specs/571-packages-gpl3/research.md`.
+
+The libraries of the table above are compatible:
 - Public Domain (SQLite) — no restrictions
 - BSD/MIT/zlib (zlib, bzip2, AES, PNGLite, NanoSVG, fmt, WIL, cmark-gfm) — permissive
 - LGPL 2.1 (libexif, CHMLIB) — compatible when dynamically linked
 
 The missing pvw32cnv.dll is proprietary and cannot be distributed.
-Any replacement must be GPLv2-compatible.
+Any replacement must be GPLv3-compatible.

@@ -13,7 +13,7 @@ procedure: `RELEASE.md`.
 
 Last triaged: 2027-01-01
 
-Go to: [In progress](#in-progress) (1) · [Next](#next) (181) · [Decisions for the maintainer](#decisions-for-the-maintainer) (26) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (99) · [Parked](#parked) (50) · [Rejected](#rejected) (55) · [Legend](#legend)
+Go to: [In progress](#in-progress) (1) · [Next](#next) (181) · [Decisions for the maintainer](#decisions-for-the-maintainer) (26) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (100) · [Parked](#parked) (50) · [Rejected](#rejected) (55) · [Legend](#legend)
 
 ## In progress
 
@@ -449,6 +449,7 @@ Go to: [In progress](#in-progress) (1) · [Next](#next) (181) · [Decisions for 
 | [The full build stops in the menu check when the build folder has a long path](items/the-full-build-stops-in-the-menu-check-when-the-build-folder/desc.md) | bug | 2 | build-release | measure:561 | 2026-12-28 |
 | [The note about the Tree view can stay on the wrong side of a change of tabs in a place without items](items/the-tree-view-note-after-a-change-of-tabs-in-an-empty-place/desc.md) | bug | 2 | panels-ui | review:565 | 2026-12-28 |
 | [Tooltips of open windows do not follow a change of the text size](items/tooltips-of-open-windows-do-not-follow-the-text-size/desc.md) | bug | 3 | panels-ui | review:570 | 2026-12-29 |
+| [Decide about the terms of MD5 by RSA, the ISZ SDK and the TWAIN header](items/decide-the-terms-of-md5-isz-sdk-and-twain-header/desc.md) | decision | 4 | build-release | measure:571 | 2027-01-01 |
 
 ## Parked
 

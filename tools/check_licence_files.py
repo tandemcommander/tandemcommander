@@ -1,7 +1,7 @@
 r"""Feature 441: the installer and the portable ZIP carry the same licence texts.
 
 setup\tandemcommander.iss installs, besides the Release tree, the licence texts that the third-party
-notice (doc\third_party.txt) promises - the GPL text, the notice itself, doc\license\*.txt, the LGPL
+notice (doc\third_party.txt) promises - the GPL version 3 as LICENSE.txt, the notice itself, doc\license\*.txt, the LGPL
 2.1 text and 7-Zip's licence. The portable ZIP takes the same set from
 tools\portable\make_portable_zip.py licence_files(). The two lists are written in two languages; a
 text added to only one of them would ship in one package and not in the other, and nothing else
@@ -18,9 +18,15 @@ MinVersion / OnlyBelowVersion, or with a flag such as uninsneveruninstall, share
 onlyifdoesntexist, skipifsourcedoesntexist). It does not follow #include / #emit (the script uses
 neither).
 
+Feature 571: the packages are offered under the GPL version 3 or later, our source files stay under
+version 2 or later. So LICENSE.txt of both packages must be the version 3 text - not the repository's
+LICENSE, which is version 2 - and both texts must be in doc\license (license_gpl.txt,
+license_gpl3.txt).
+
 Usage: python tools/check_licence_files.py [--iss <installer script>] [--help]
   --iss  check another copy of the script (a negative control); default setup\tandemcommander.iss
-Exit code 0 when the two sets are equal, 1 when they differ (each difference is listed).
+Exit code 0 when the two sets are equal and the GPL texts are right, 1 otherwise (each problem is
+listed).
 """
 
 import fnmatch
@@ -35,6 +41,9 @@ CONDITIONAL_KEYS = ("tasks", "components", "check", "languages", "excludes", "be
                     "minversion", "onlybelowversion")
 REFUSED_FLAGS = {"dontcopy", "external", "skipifsourcedoesntexist", "uninsneveruninstall", "onlyifdestfileexists",
                  "onlyifdoesntexist", "recursesubdirs", "deleteafterinstall", "sharedfile"}
+# the GPL texts of both packages and the version each must be (feature 571)
+GPL_TEXTS = {"license.txt": "3", "doc\\license\\license_gpl3.txt": "3", "doc\\license\\license_gpl.txt": "2"}
+GPL_TITLE = re.compile(r"\s*GNU GENERAL PUBLIC LICENSE\s+Version (\d+), ")
 PP_IF = re.compile(r"#\s*if", re.IGNORECASE)        # #if, #ifdef, #ifndef, "# ifdef" (ISPP allows the space)
 PP_ENDIF = re.compile(r"#\s*endif", re.IGNORECASE)
 CONTINUED = re.compile(r".[\x01- ]\\$")             # ISPP's line continuation, on the raw line (see logical_lines)
@@ -177,6 +186,24 @@ def zip_set():
             for rel, p in make_portable_zip.licence_files()}
 
 
+def gpl_version(path):
+    """'2' / '3' for a file that begins with the title of the GNU GPL, '' for anything else."""
+    with open(path, encoding="utf-8-sig", errors="replace") as f:
+        m = GPL_TITLE.match(f.read(400))
+    return m.group(1) if m else ""
+
+
+def check_gpl_texts(name, files, problems):
+    for rel, want in sorted(GPL_TEXTS.items()):
+        if rel not in files:
+            problems.append("%s: %s is missing (it must be the GPL version %s)" % (name, rel, want))
+        elif os.path.isfile(files[rel]):
+            got = gpl_version(files[rel])
+            if got != want:
+                problems.append("%s: %s must be the GPL version %s, %s is %s" % (
+                    name, rel, want, files[rel], "version " + got if got else "not a GPL text"))
+
+
 def main(argv):
     if len(argv) > 1 and argv[1] in ("--help", "-h", "/?"):
         print(__doc__.strip())
@@ -200,12 +227,14 @@ def main(argv):
     for rel, p in sorted(packed.items()):
         if not os.path.isfile(p):
             problems.append("source of %s is missing: %s" % (rel, p))
+    check_gpl_texts("installer", inst, problems)
+    check_gpl_texts("portable ZIP", packed, problems)
     if problems:
         for p in problems:
             print("check_licence_files: " + p)
-        print("check_licence_files: FAILED - the installer (%s) and the portable ZIP must carry the same licence texts" % iss)
+        print("check_licence_files: FAILED - the installer (%s) and the portable ZIP must carry the same licence texts, LICENSE.txt the GPL version 3" % iss)
         return 1
-    print("check_licence_files: OK - %d licence files, the same in the installer and the portable ZIP" % len(inst))
+    print("check_licence_files: OK - %d licence files, the same in the installer and the portable ZIP; LICENSE.txt is the GPL version 3" % len(inst))
     return 0
 
 

@@ -10,6 +10,13 @@ numbering*): a release with new features raises MINOR, a fixes-only release
 raises PATCH. Each release also carries an internal build number shared by the
 application and every plugin. Versions up to 0.1.10 raised only the third number.
 
+## [Unreleased]
+
+- **The installer and the portable edition are under the GNU GPL version 3 or later** (feature 571): until now it was version 2 or later. Nothing changes for using the program: it stays free, at
+  home and at work, and you need not accept or do anything. Who passes the program on, or distributes a changed version of it, follows version 3 from now on. The reason is that parts under the
+  Apache License 2.0 (some grammars of the Code Viewer now, a newer encryption library for SFTP later) go together with version 3, not with version 2. *About*, `LICENSE.txt` and the notices in the
+  `doc` folder say so. The source files of the project stay under version 2 or later, and versions up to 0.8.0 keep the licence they were published under.
+
 ## [0.8.0] — 2026-12-29
 
 **Build 202.** Feature release. Undelete no longer damages a file after Retry,

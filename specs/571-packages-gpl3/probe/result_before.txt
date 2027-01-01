@@ -1,0 +1,5 @@
+FAIL  english, About: 'Licensed under GNU General Public License version 2 or later'; inside True
+FAIL  english, Git Client's About: 'Free software under the GNU General Public License, version 2 or later.'; inside True
+FAIL  czech, About: 'Licencov\u00E1no pod GNU General Public License verze 2 nebo nov\u011Bj\u0161\u00ED'; inside True
+FAIL  czech, Git Client's About: 'Svobodn\u00FD software pod licenc\u00ED GNU General Public License, verze 2 nebo nov\u011Bj\u0161\u00ED.'; inside True
+== 0 PASS / 4 FAIL

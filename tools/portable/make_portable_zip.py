@@ -12,7 +12,7 @@ package-layout.md):
   - every file of the tree except build byproducts (*.pdb *.lib *.exp *.ilk *.iobj *.ipdb, any
     Intermediate\ or obj\ folder), the shell extension (utils\salext*.dll - the portable edition
     never registers it) and a settings\ folder (a tree that was run);
-  - LICENSE (as LICENSE.txt), doc\third_party.txt, doc\license\*.txt, and 7-Zip's licence and the
+  - the GPL version 3 (as LICENSE.txt), doc\third_party.txt, doc\license\*.txt, and 7-Zip's licence and the
     LGPL text it refers to (doc\license\7zip_license.txt, doc\license\license_lgpl21.txt);
   - tools\portable\README-portable.txt.
 Entries are sorted, every time stamp is the commit time of HEAD (two builds of one commit give the
@@ -134,11 +134,12 @@ def collect(tree):
 
 
 def licence_files():
-    """The licence texts both packages carry, as [(name relative to the package, source path)]: LICENSE
-    as LICENSE.txt, doc/third_party.txt, every doc/license/*.txt, and 7-Zip's licence with the LGPL
-    text it refers to. setup/tandemcommander.iss installs the same set (feature 441; its probe
+    """The licence texts both packages carry, as [(name relative to the package, source path)]: the
+    GPL version 3 as LICENSE.txt (feature 571: the packages are offered under version 3 or later, the
+    repository's LICENSE - version 2 - belongs to our source files), doc/third_party.txt, every
+    doc/license/*.txt, and 7-Zip's licence with the LGPL text it refers to. setup/tandemcommander.iss installs the same set (feature 441; its probe
     specs/441-installer-licence-texts/probe/installer_licence_probe.ps1 compares the two)."""
-    files = [("LICENSE.txt", os.path.join(ROOT, "LICENSE")),
+    files = [("LICENSE.txt", os.path.join(ROOT, "doc", "license", "license_gpl3.txt")),
              ("doc/third_party.txt", os.path.join(ROOT, "doc", "third_party.txt"))]
     for n in sorted(os.listdir(os.path.join(ROOT, "doc", "license"))):
         if n.lower().endswith(".txt"):

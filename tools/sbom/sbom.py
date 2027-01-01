@@ -209,7 +209,7 @@ def generate(root, version):
         "serialNumber": "", "version": 1,
         "metadata": {"component": {
             "type": "application", "bom-ref": "tandemcommander", "name": "Tandem Commander", "version": version,
-            "licenses": [{"license": {"id": "GPL-2.0-or-later"}}],
+            "licenses": [{"license": {"id": "GPL-3.0-or-later"}}],
             "externalReferences": [{"type": "website", "url": "https://tandemcommander.org"},
                                    {"type": "vcs", "url": "https://github.com/tandemcommander/tandemcommander"}]}},
         "components": [bom_component(c) for c in parts],

@@ -57,7 +57,7 @@ Every part of `tools/sbom/components.json` that ships. "Fits" = may be combined 
 
 Parts of the source tree that no package contains (fmt, wil, openssl-headers, unrar, chmlib, sprite-sheet-packer) are not judged.
 
-None of the open rows is made or solved by this change. WTL and Info-ZIP have their items; MD5, ISZ and TWAIN get one together.
+None of the open rows is made or solved by this change. WTL and Info-ZIP have their items; MD5, ISZ and TWAIN have one together since this feature: `decide-the-terms-of-md5-isz-sdk-and-twain-header`.
 
 No source file of ours and no shipped part is "GPL version 2 only".
 

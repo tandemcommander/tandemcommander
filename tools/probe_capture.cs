@@ -489,6 +489,7 @@ public static class TcProbeCapture
                 }
             });
             if (!ok || (flags & 2) == 0 || !Stale(root, r, b)) break;
+            DwmFlush(); // the next composed picture
         }
         if (!ok) { No("the window did not render itself in time"); return null; } // b may still be in use by the thread left behind: not disposed
         // the surface may have been made again while the window was rendering itself
@@ -501,7 +502,9 @@ public static class TcProbeCapture
 
     // With flag 2 PrintWindow gives the last picture Windows composed, which can still be the one from between the grey
     // fill and the repaint (Windows composes an idle screen a few times a second; measured, 543: whole menus came out
-    // grey). True when the picture is grey where the surface no longer is: a newer one is worth waiting for.
+    // grey), or from between the window and its controls (measured, 571: the texts of About missing in 12 of 42 pictures,
+    // in none of the surface). True when the picture differs from what the window painted: a newer one is worth waiting for.
+    // Where the surface is grey the window painted nothing, or its content is only composed (WebView2): not compared.
     static bool Stale(IntPtr root, RECT r, Bitmap b)
     {
         using (Bitmap now = Copy(root, r))
@@ -518,7 +521,7 @@ public static class TcProbeCapture
                     Marshal.Copy(new IntPtr(p.Scan0.ToInt64() + (long)y * p.Stride), a, 0, a.Length);
                     Marshal.Copy(new IntPtr(q.Scan0.ToInt64() + (long)y * q.Stride), c, 0, c.Length);
                     for (int x = 0; x < a.Length; x++)
-                        if ((a[x] & 0xFFFFFF) == Grey && (c[x] & 0xFFFFFF) != Grey) return true;
+                        if ((c[x] & 0xFFFFFF) != Grey && (a[x] & 0xFFFFFF) != (c[x] & 0xFFFFFF)) return true;
                 }
             }
             finally { b.UnlockBits(p); now.UnlockBits(q); }
