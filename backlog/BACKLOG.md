@@ -13,13 +13,12 @@ procedure: `RELEASE.md`.
 
 Last triaged: 2027-01-01
 
-Go to: [In progress](#in-progress) (1) · [Next](#next) (179) · [Decisions for the maintainer](#decisions-for-the-maintainer) (26) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (101) · [Parked](#parked) (50) · [Rejected](#rejected) (56) · [Legend](#legend)
+Go to: [In progress](#in-progress) (0) · [Next](#next) (179) · [Decisions for the maintainer](#decisions-for-the-maintainer) (26) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (101) · [Parked](#parked) (50) · [Rejected](#rejected) (56) · [Legend](#legend)
 
 ## In progress
 
 | # | Item | Type | Sev | Area | Feature |
 |---|---|---|---|---|---|
-| 1 | [SFTP: replace libssh2 with libssh, with the post-quantum key exchange](items/sftp-replace-libssh2-with-libssh-and-post-quantum-exchange/desc.md) | improvement | 6 | sftp | 573 |
 
 ## Next
 

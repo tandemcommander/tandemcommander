@@ -39,7 +39,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | Git Client plug-in (window, Git engine, operations, Undo, LFS, progress window, New Tab page, sidebar, repository lock, tab order and drag) | 449, 451, 452, 455, 457, 458, 459, 460, 461, 462, 463, 466, 483, 503, 504, 507, 508, 510, 545 |
 | WebView2 viewers (Markdown, Code) | 081, 085, 262, 314, 408, 424, 430, 450, 497 |
 | Privacy and security | 083, 085, 086, 090, 123, 420, 421, 422, 467, 473, 495, 533, 534, 543, 554, 555, 557, 558, 560 |
-| FTP / SFTP | 051, 056, 085, 090, 094, 099, 116, 121, 258, 269, 277, 279, 288, 303, 323, 341, 345, 347, 348, 384, 385, 410, 476, 477, 487, 529, 531, 532, 538, 541, 550 (dark wait windows), 564, 572 (OpenSSL) |
+| FTP / SFTP | 051, 056, 085, 090, 094, 099, 116, 121, 258, 269, 277, 279, 288, 303, 323, 341, 345, 347, 348, 384, 385, 410, 476, 477, 487, 529, 531, 532, 538, 541, 550 (dark wait windows), 564, 572 (OpenSSL), 573 (libssh) |
 | PictView | 105, 111, 120, 267, 427, 440, 485, 511, 537, 545 |
 | Undelete | 114, 115, 148, 324, 489, 491, 506, 559 |
 | File Comparator, Renamer, Database Viewer, Checksum, Disk Map, RegEdit | 102, 104, 117, 118, 121, 143, 147, 254, 257, 266, 278, 287, 387, 388, 427, 474, 482, 486, 494, 513, 514, 529, 540, 545 |
@@ -10501,3 +10501,11 @@ a few early ones are out of sequence).
   fails by itself made rows that expect a refusal pass: it fails them now. Not supported: `.ppk`, `sk-*`, DSA, post-quantum exchange (an item of its own). From backlog item
   `sftp-with-openssl-ed25519-curve25519-and-aes-gcm`. Probe `matrix572.py` 12 of 32 -> 50 of 50; hostile suite 689 of 689; in the program 8 of 8; AES-CTR downloads 134 -> 254 MB/s; two rounds of review (one MUST, a
   false number in the log).
+- 573-sftp-libssh: SFTP had no post-quantum key exchange, and libssh2 had none to come - now the plug-in is built on **libssh 0.12.2** (static, the client only, `src/common/dep/libssh`, written by `tools/libssh/import_libssh.py`
+  from the release and eleven small patches, never edited by hand) and agrees on `mlkem768x25519-sha256` where the server has it; libssh2 is gone. The library does the transport and the login, the SFTP client is **our own**
+  (`src/plugins/sftp/sshlink.cpp`, no wait without the user's time-out and *Cancel*). Traps: libssh waits with its own time-outs and looks for the user's `.ssh` and `known_hosts` (patches 01, 05); messages that say nothing put a time-out off
+  for ever; after a cancel the core goes back to the former folder on the same silent server, so the panel stays where it is (`StayInPath`); a cancel has 0.7 s for the next answer, 1.3 s for what is on its way, 2 s for all the cleaning
+  (`CANCEL_*`), and `Write` may take less than it was given; the library asks for a 2,048-bit group and takes a signature of any offered method (patches 10, 11); a row of the hostile suite with an unknown expectation passed silently. Fixed on
+  the way: a file the server ends early replaced a whole local one; a cancelled upload opened *Copy* again. Limits: lines of 40 kB/s and below lose the connection at a cancel; after a cancelled move the panel shows what is gone until the
+  next action. From backlog item `sftp-replace-libssh2-with-libssh-and-post-quantum-exchange`. Hostile suite 772 + 2 x 232, every allocation refused once 4,348, `matrix572.py` 50 of 50, 1,504 key exchanges with OpenSSH 10 without a failure,
+  `sftp573_probe.ps1` 40 rows in the program; as fast as 572, uploads at 60 ms 3.8 -> 22.6 MB/s; two reviews (two MUST, then none).
