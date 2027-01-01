@@ -1,7 +1,7 @@
 ---
 title: SFTP: post-quantum key exchange (mlkem768x25519-sha256)
 type: feature
-status: open
+status: rejected
 severity: 4
 area: sftp
 source: manual
@@ -13,7 +13,7 @@ effort: M
 feature: -
 related: [sftp-key-exchange-soak-1500-connections]
 depends-on: []
-reason: -
+reason: replaced by sftp-replace-libssh2-with-libssh-and-post-quantum-exchange, which brings the post-quantum exchange with libssh; maintainer 2027-01-01
 ---
 
 # SFTP: post-quantum key exchange (mlkem768x25519-sha256)
@@ -71,3 +71,4 @@ By reading at 7aba8553b and upstream, 2027-01-01:
 - 2027-01-01 — maintainer decisions of 2027-01-01 recorded
 - 2027-01-01 — moved to Next position 3
 - 2027-01-01 — dependency sftp-with-openssl-ed25519-curve25519-and-aes-gcm done in feature 572
+- 2027-01-01 — moved to Rejected: replaced by sftp-replace-libssh2-with-libssh-and-post-quantum-exchange, which brings the post-quantum exchange with libssh; maintainer 2027-01-01

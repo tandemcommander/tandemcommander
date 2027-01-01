@@ -13,7 +13,7 @@ procedure: `RELEASE.md`.
 
 Last triaged: 2027-01-01
 
-Go to: [In progress](#in-progress) (0) · [Next](#next) (180) · [Decisions for the maintainer](#decisions-for-the-maintainer) (26) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (100) · [Parked](#parked) (50) · [Rejected](#rejected) (55) · [Legend](#legend)
+Go to: [In progress](#in-progress) (0) · [Next](#next) (180) · [Decisions for the maintainer](#decisions-for-the-maintainer) (26) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (101) · [Parked](#parked) (50) · [Rejected](#rejected) (56) · [Legend](#legend)
 
 ## In progress
 
@@ -24,7 +24,7 @@ Go to: [In progress](#in-progress) (0) · [Next](#next) (180) · [Decisions for 
 
 | # | Item | Type | Sev | Area | Who | Effort | Status |
 |---|---|---|---|---|---|---|---|
-| 1 | [SFTP: post-quantum key exchange (mlkem768x25519-sha256)](items/sftp-post-quantum-key-exchange/desc.md) | feature | 4 | sftp | agent | M | open |
+| 1 | [SFTP: replace libssh2 with libssh, with the post-quantum key exchange](items/sftp-replace-libssh2-with-libssh-and-post-quantum-exchange/desc.md) | improvement | 6 | sftp | agent | L | open |
 | 2 | [Group Policy foundation: policy reader, settings overlay and a probe seam](items/policy-layer-foundation/desc.md) | feature | 6 | enterprise | agent | L | open |
 | 3 | [Group Policy: update control, ADMX/ADML templates and managed settings shown](items/policy-update-check-and-install/desc.md) | feature | 7 | enterprise | agent | L | open |
 | 4 | [Group Policy: plug-ins, credentials, configuration and command execution](items/plugin-governance-enforcement/desc.md) | feature | 6 | enterprise | agent | L | open |
@@ -447,6 +447,7 @@ Go to: [In progress](#in-progress) (0) · [Next](#next) (180) · [Decisions for 
 | [The full build stops in the menu check when the build folder has a long path](items/the-full-build-stops-in-the-menu-check-when-the-build-folder/desc.md) | bug | 2 | build-release | measure:561 | 2026-12-28 |
 | [The note about the Tree view can stay on the wrong side of a change of tabs in a place without items](items/the-tree-view-note-after-a-change-of-tabs-in-an-empty-place/desc.md) | bug | 2 | panels-ui | review:565 | 2026-12-28 |
 | [Tooltips of open windows do not follow a change of the text size](items/tooltips-of-open-windows-do-not-follow-the-text-size/desc.md) | bug | 3 | panels-ui | review:570 | 2026-12-29 |
+| [Backlog app: every change during a run is refused since the folder analysis/](items/backlog-app-refuses-every-change-while-a-run-is-going/desc.md) | bug | 4 | tooling | manual | 2027-01-01 |
 | [Decide about the terms of MD5 by RSA, the ISZ SDK and the TWAIN header](items/decide-the-terms-of-md5-isz-sdk-and-twain-header/desc.md) | decision | 4 | build-release | measure:571 | 2027-01-01 |
 
 ## Parked
@@ -561,6 +562,7 @@ Go to: [In progress](#in-progress) (0) · [Next](#next) (180) · [Decisions for 
 | [Installer update close: some plug-in windows and every dialog still decline](items/update-close-declining-windows-kept/desc.md) | plugin-api | features 118 and 121, 2026-10-06 (listed under NEXT-WORK §C Decided - not to do): a window that holds something the user would lose declines - the Batch Renamer always (masks, Undo), a Checksum Calculate window until every calculated type is saved; dialogs and message boxes always decline, including FTP's Logs / Welcome *Save* dialogs. |
 | [SFTP: a password typed in sftp:user:password@host is not split off](items/sftp-address-password-not-split/desc.md) | sftp | feature 085 (research R1), listed under NEXT-WORK §C Decided - not to do: recorded, not changed - unreachable in practice, because the server rejects such a user name, the session never lists and the path is never recorded; the typed text itself is covered by the history sinks 085 fixed. |
 | [SFTP: a hostile server makes the program read past a reply when it resolves a link](items/sftp-link-length-of-the-reply-is-not-checked/desc.md) | sftp | merged into sftp-libssh2-security-fixes-made-after-1-11-1 to save runs - one run does the work of both; maintainer 2026-12-23 |
+| [SFTP: post-quantum key exchange (mlkem768x25519-sha256)](items/sftp-post-quantum-key-exchange/desc.md) | sftp | replaced by sftp-replace-libssh2-with-libssh-and-post-quantum-exchange, which brings the post-quantum exchange with libssh; maintainer 2027-01-01 |
 | [Two stray files are tracked in the repository root](items/two-stray-files-are-tracked-in-the-repository-root/desc.md) | tooling | merged into ci-builds-only-debug-and-runs-none-of-the-build-checks to save runs - one run does the work of both; maintainer 2026-12-20 |
 | [Translation merge keys by bundle ordinal; removing a bundle needs a re-key](items/translate-merge-bundle-rekey/desc.md) | translations | merged into translated-menus-show-the-last-caption-on-every-popup to save runs - one run does the work of both; maintainer 2026-12-20 |
 
