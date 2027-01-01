@@ -7,8 +7,8 @@ area: sftp
 source: leftover:217
 who: agent
 created: 2026-10-21
-updated: 2026-10-23
-verified: -
+updated: 2027-01-01
+verified: 2027-01-01 5dcad4323879
 effort: S
 feature: -
 related: []
@@ -45,3 +45,4 @@ Needs Docker Desktop running (a run can start it with `docker desktop start`). S
 - 2026-10-21 — created (source leftover:217)
 - 2026-10-21 — moved to Next position 56
 - 2026-10-23 — related item sftp-leaks-and-waits-after-broken-connection closed: split into: sftp-open-handles-of-lost-connection-leak, sftp-session-leak-after-partial-send-or-disconnect, sftp-short-reply-waits-for-timeout, sftp-key-exchange-soak-1500-connections (and the related sftp-a-copy-posted-right-after-a-failed-upload-and-its) - the parts replace it; maintainer 2026-10-23
+- 2027-01-01 — verified at 5dcad4323879: checked at 02d4c3f14: openssh573.py made 1,504 connections to OpenSSH 10 with no failure (fix-log of 573), with the link of the plug-in instead of the whole program; the library of the old failure is gone
