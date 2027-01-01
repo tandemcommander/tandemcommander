@@ -85,6 +85,10 @@ protected:
     // refreshes the panel after an operation - not when the server gave no answer: the refresh would only wait
     // for it again
     void RefreshAfterOperation();
+    // feature 575: a copy of a viewed file is not shown again: called after every operation and every refresh. All connections
+    // to one server have the copies in common.
+    void ForgetViews();
+    static LONG ViewGeneration; // main thread only
 
 public:
     CPluginFSInterface();

@@ -272,7 +272,8 @@ void WINAPI CPluginInterfaceForFS::ExecuteOnFS(int panel, CPluginFSInterfaceAbst
         {
             CSalMaxPathBuffer userPart; // feature 528
             CSalMaxPathBuffer full;
-            if (userPart.Get() == NULL || full.Get() == NULL)
+            const char* realName = SFTPRealName(&file); // feature 575: NULL = not known, never the shown name instead
+            if (userPart.Get() == NULL || full.Get() == NULL || realName == NULL)
             {
                 ShowLowMemory(SalamanderGeneral->GetMsgBoxParent());
                 return;
@@ -281,7 +282,7 @@ void WINAPI CPluginInterfaceForFS::ExecuteOnFS(int panel, CPluginFSInterfaceAbst
             // sanitized display name (which '?'-substitutes invalid UTF-8).
             // feature 131: a path that does not fit is refused - cut, it opened another directory
             if (!fs->GetCurrentPathFull(userPart, userPart.Size()) || // CF-7
-                _snprintf_s(full.Get(), full.Size(), _TRUNCATE, "%s/%s", userPart.Get(), SFTPRealName(&file)) < 0)
+                _snprintf_s(full.Get(), full.Size(), _TRUNCATE, "%s/%s", userPart.Get(), realName) < 0)
             {
                 ShowTooLongPath(SalamanderGeneral->GetMsgBoxParent());
                 return;
@@ -548,7 +549,8 @@ BOOL WINAPI CPluginFSInterface::GetFullName(CFileData& file, int isDir, char* bu
     CSFTPPath full;
     // CF-26: use the real remote name, not the sanitized panel display name.
     // feature 131: no success with a cut name (the core uses it as a path)
-    if (!full.JoinRemote(Path, SFTPRealName(&file)))
+    const char* realName = SFTPRealName(&file); // feature 575: NULL = not known
+    if (realName == NULL || !full.JoinRemote(Path, realName))
     {
         if (bufSize > 0)
             buf[0] = 0;
@@ -670,8 +672,19 @@ BOOL CPluginFSInterface::StayInPath(int mode, BOOL* pathWasCut, char* cutFileNam
     return TRUE;
 }
 
+LONG CPluginFSInterface::ViewGeneration = 0;
+
+void CPluginFSInterface::ForgetViews()
+{
+    ViewGeneration++;
+    char root[MAX_PATH + 600]; // "fs:user@host:port" + the line end of ViewFile's key
+    _snprintf_s(root, _TRUNCATE, "%s:%s@%s:%d\n", AssignedFSName, User, Host, Port);
+    SalamanderGeneral->RemoveFilesFromCache(root);
+}
+
 void CPluginFSInterface::RefreshAfterOperation()
 {
+    ForgetViews(); // feature 575: also after an operation that did not end whole
     if (!Session.StoppedByUser() && !Session.TimedOut())
         SalamanderGeneral->PostRefreshPanelFS(this, FALSE);
 }
@@ -956,7 +969,10 @@ BOOL WINAPI CPluginFSInterface::ListCurrentPath(CSalamanderDirectoryAbstract* di
     LastFailedListPath[0] = 0; // this path listed fine
 
     dir->SetApproximateCount(entries.Count + 1, 4);
+    if (forceRefresh)
+        ForgetViews(); // feature 575: after a refresh F3 reads the file again
 
+    BOOL whole = TRUE; // feature 575: a listing with an item missing is no listing (a mirror would delete by it)
     // add the up-dir ".." (unless at the root) so the user can go up a level;
     // Salamander recognizes a directory named ".." as the up-dir and enables
     // Backspace / the up-dir symbol at the top of the panel
@@ -973,18 +989,26 @@ BOOL WINAPI CPluginFSInterface::ListCurrentPath(CSalamanderDirectoryAbstract* di
             up.Attr = FILE_ATTRIBUTE_DIRECTORY;
             up.PluginData = 0; // no per-row data for the up-dir
             if (!dir->AddDir(NULL, up, NULL))
+            {
                 SalamanderGeneral->Free(up.Name);
+                whole = FALSE;
+            }
         }
+        else
+            whole = FALSE;
     }
 
     CRequestWait linksWait; // feature 573: two requests for every link
-    for (int i = 0; i < entries.Count; i++)
+    for (int i = 0; whole && i < entries.Count; i++)
     {
         CSFTPDirEntry* e = entries[i];
         CFileData fd;
         BOOL isDir = FALSE;
         if (!CSFTPListingData::FillFileData(fd, e, &isDir))
-            continue;
+        {
+            whole = FALSE;
+            break;
+        }
         // fill link target for symlinks (for Info line / navigation)
         if (fd.IsLink && !cancel)
             cancel = SalamanderGeneral->GetSafeWaitWindowClosePressed(); // the links without their targets then
@@ -998,7 +1022,7 @@ BOOL WINAPI CPluginFSInterface::ListCurrentPath(CSalamanderDirectoryAbstract* di
                 CSFTPItemData* d = (CSFTPItemData*)fd.PluginData;
                 if (d != NULL)
                 {
-                    d->LinkTarget = _strdup(target);
+                    d->LinkTarget = SalRemoteTextAlloc(target); // feature 575: only shown (NULL = not shown)
                     CSftpAttrs ta;
                     if (Session.Stat(linkPath.Get(), TRUE, &ta) && (ta.flags & SFTP_ATTR_PERMISSIONS))
                         d->LinkIsDir = SFTP_S_ISDIR(ta.permissions);
@@ -1017,10 +1041,20 @@ BOOL WINAPI CPluginFSInterface::ListCurrentPath(CSalamanderDirectoryAbstract* di
             added = dir->AddFile(NULL, fd, NULL);
         if (!added)
         {
+            DWORD err = GetLastError();
             CSFTPListingData::FreeItemData(fd);
             if (fd.Name != NULL)
                 SalamanderGeneral->Free(fd.Name);
+            whole = err == ERROR_FILENAME_EXCED_RANGE; // (that one is left out by the contract of AddFile)
         }
+    }
+    if (!whole)
+    {
+        dir->Clear(listing); // (the data of the rows go too)
+        delete listing;
+        lstrcpynA(LastFailedListPath, Path, sizeof(LastFailedListPath)); // as above
+        SFTPShowPathError(SalamanderGeneral->GetMsgBoxParent(), IDS_ERR_LISTDIR, Path, LOW_MEMORY);
+        return FALSE;
     }
 
     pluginData = listing;
@@ -1217,9 +1251,15 @@ BOOL WINAPI CPluginFSInterface::QuickRenameEx(const char* fsName, int mode, HWND
     // mode == 2: newName holds the new name
     if (!EnsureConnected(parent))
         return FALSE;
+    const char* oldName = SFTPRealName(&file); // real (unsanitized) remote name; feature 575: NULL = not known
+    if (oldName == NULL)
+    {
+        ShowLowMemory(parent);
+        return FALSE;
+    }
     CSFTPPath fromPath, toPath; // feature 528
     // feature 131: a cut 'from' renamed another item, a cut 'to' gave it another name
-    if (!fromPath.JoinRemote(Path, SFTPRealName(&file)) || // real (unsanitized) remote name
+    if (!fromPath.JoinRemote(Path, oldName) ||
         !toPath.JoinRemote(Path, newName))
     {
         ShowTooLongPath(parent);
@@ -1261,7 +1301,7 @@ BOOL WINAPI CPluginFSInterface::QuickRenameEx(const char* fsName, int mode, HWND
         // the item by itself and so changes the case); a listing that fails or is not
         // complete refuses the rename.
         BOOL sameItem = FALSE;
-        if (QuickRenameOnlyCaseDiffers(SFTPRealName(&file), newName))
+        if (QuickRenameOnlyCaseDiffers(oldName, newName))
         {
             TIndirectArray<CSFTPDirEntry> entries(64, 64);
             volatile BOOL stopped = FALSE;
@@ -1286,7 +1326,6 @@ BOOL WINAPI CPluginFSInterface::QuickRenameEx(const char* fsName, int mode, HWND
             // server would replace (a server that folds case and still lists two spellings).
             // Only when the old name is the sole such entry is the name found the item itself.
             sameItem = TRUE;
-            const char* oldName = SFTPRealName(&file);
             for (int i = 0; i < entries.Count; i++)
             {
                 const char* entryName = entries[i]->Name;
@@ -1381,16 +1420,13 @@ void WINAPI CPluginFSInterface::ViewFile(const char* fsName, HWND parent,
     CSFTPPath remotePath; // feature 528
     CSalMaxPathBuffer uniqueNameBuf;
     char* uniqueName = uniqueNameBuf.Get();
-    if (uniqueName == NULL)
+    const char* realName = SFTPRealName(&file); // feature 575: NULL = not known
+    if (uniqueName == NULL || realName == NULL)
     {
         ShowLowMemory(parent);
         return;
     }
-    // feature 131: a cut remote path showed another file; a cut unique name is the cache key
-    // of another file (its cached copy would be shown)
-    if (!remotePath.JoinRemote(Path, SFTPRealName(&file)) || // real remote name
-        _snprintf_s(uniqueName, uniqueNameBuf.Size(), _TRUNCATE, "%s:%s@%s:%d%s", fsName, User, Host, Port,
-                    remotePath.Get()) < 0)
+    if (!remotePath.JoinRemote(Path, realName)) // feature 131: a cut remote path showed another file
     {
         ShowTooLongPath(parent);
         return;
@@ -1398,13 +1434,12 @@ void WINAPI CPluginFSInterface::ViewFile(const char* fsName, HWND parent,
     const char* remote = remotePath.Get();
 
     // feature 140: only a regular file is read (see DownloadOneFileImpl in operats.cpp): the
-    // view of a device or a FIFO - also behind a link - filled the cache without an end. What
-    // the listing shows as a regular file is not asked about again.
-    CSFTPItemData* itemData = (CSFTPItemData*)file.PluginData;
-    if (itemData == NULL || !itemData->HasMode || !SFTP_S_ISREG(itemData->Mode))
+    // view of a device or a FIFO - also behind a link - filled the cache without an end.
+    // feature 575: asked about every time - the copy in the cache is the file as it is now only when the server says so
+    CSftpAttrs viewAttrs;
+    memset(&viewAttrs, 0, sizeof(viewAttrs));
+    BOOL known;
     {
-        CSftpAttrs viewAttrs;
-        BOOL known;
         {
             CRequestWait wait;
             known = Session.Stat(remote, TRUE, &viewAttrs);
@@ -1421,13 +1456,26 @@ void WINAPI CPluginFSInterface::ViewFile(const char* fsName, HWND parent,
             return;
         }
     }
+    BOOL sizeKnown = known && (viewAttrs.flags & SFTP_ATTR_SIZE) != 0;
+    BOOL timeKnown = known && (viewAttrs.flags & SFTP_ATTR_ACMODTIME) != 0;
+    if (!sizeKnown || !timeKnown)
+        ForgetViews();
+    // feature 575: the key of the copy holds the size, the date and a number that every change made here raises: a changed
+    // file gets a new copy, also while a viewer still has the old one open.
+    // feature 131: a cut unique name is the cache key of another file (its cached copy would be shown)
+    if (_snprintf_s(uniqueName, uniqueNameBuf.Size(), _TRUNCATE, "%s:%s@%s:%d\n%ld,%llu,%lld\n%s", AssignedFSName, User, Host, Port,
+                    ViewGeneration, (unsigned long long)viewAttrs.filesize, (long long)viewAttrs.mtime, remote) < 0)
+    {
+        ShowTooLongPath(parent);
+        return;
+    }
 
     // feature 477: the copy's name in the disk cache is the remote name made one safe local name
     // (the download rule): a hostile server's "x\..\..\Startup\run.bat" - legal on a POSIX server -
     // was joined to the cache folder as it was, and the content written (and later deleted)
     // outside the cache. The remote path, the cache key and the messages keep the real name.
     char cacheFileName[1024]; // feature 528: a name of 255 UTF-16 units has up to 765 bytes
-    if (!SanitizeLocalName(file.Name, cacheFileName, sizeof(cacheFileName)))
+    if (!SalRemoteNameToLocal(realName, cacheFileName, sizeof(cacheFileName)))
     {
         ShowTooLongPath(parent);
         return;
@@ -1452,9 +1500,11 @@ void WINAPI CPluginFSInterface::ViewFile(const char* fsName, HWND parent,
         // nothing at all); a cancel by the user is not a failure
         BOOL cancelled = FALSE;
         DWORD writeErr = NO_ERROR;
+        int why = 0; // feature 575: the reason of this program itself
+        const unsigned __int64 most = SftpMostOfFile(sizeKnown, viewAttrs.filesize);
         if (lf == INVALID_HANDLE_VALUE)
         {
-            SFTPShowPathError(parent, IDS_ERR_DOWNLOAD, file.Name, CSFTPMsgText(SalamanderGeneral->GetErrorText(openErr)).Get());
+            SFTPShowPathError(parent, IDS_ERR_DOWNLOAD, file.Name, CSFTPMsgText(SalamanderGeneral->GetErrorText(openErr), TRUE).Get());
         }
         else
         {
@@ -1510,6 +1560,24 @@ void WINAPI CPluginFSInterface::ViewFile(const char* fsName, HWND parent,
                         break;
                     }
                     total += n;
+                    if ((unsigned __int64)total > most) // feature 575: a file without an end
+                    {
+                        why = IDS_WHY_FILENOEND;
+                        ok = FALSE;
+                        break;
+                    }
+                }
+                // feature 575: the server ended before the size it told: whole only when it tells the smaller size now
+                if (ok && sizeKnown && (unsigned __int64)total < viewAttrs.filesize)
+                {
+                    CSftpAttrs now;
+                    BOOL nowKnown = Session.Stat(remote, TRUE, &now) && (now.flags & SFTP_ATTR_SIZE) != 0;
+                    if (!SftpDownloadWhole((unsigned __int64)total, viewAttrs.filesize, nowKnown, nowKnown ? now.filesize : 0))
+                    {
+                        ok = FALSE;
+                        cancelled = Session.StoppedByUser();
+                        why = IDS_WHY_UPLOADNOTCONFIRMED;
+                    }
                 }
                 if (ok || cancelled)
                 {
@@ -1520,7 +1588,9 @@ void WINAPI CPluginFSInterface::ViewFile(const char* fsName, HWND parent,
                 if (!ok && !cancelled) // a read or a write failed - before the handle is closed (its error)
                 {
                     if (writeErr != NO_ERROR)
-                        SFTPShowPathError(parent, IDS_ERR_DOWNLOAD, file.Name, CSFTPMsgText(SalamanderGeneral->GetErrorText(writeErr)).Get());
+                        SFTPShowPathError(parent, IDS_ERR_DOWNLOAD, file.Name, CSFTPMsgText(SalamanderGeneral->GetErrorText(writeErr), TRUE).Get());
+                    else if (Session.IsConnected() && why != 0)
+                        SFTPShowPathError(parent, IDS_ERR_DOWNLOAD, file.Name, LoadStrU8(why));
                     else if (!Session.IsConnected()) // the session's reason (as the download, operats.cpp)
                         SFTPShowPathError(parent, IDS_ERR_DOWNLOAD, file.Name, Session.GetLastErrorText());
                     else // a live session keeps no reason of a read
@@ -1570,7 +1640,6 @@ BOOL WINAPI CPluginFSInterface::CopyOrMoveFromFS(BOOL copy, int mode, const char
                               2 * MAX_PATH, operationMask, cancelOrHandlePath, dropTarget);
 }
 
-// ('targetPath' is only read)
 BOOL WINAPI CPluginFSInterface::CopyOrMoveFromFSEx(BOOL copy, int mode, const char* fsName, HWND parent,
                                                    int panel, int selectedFiles, int selectedDirs,
                                                    char* targetPath, int targetPathSize, BOOL& operationMask,
@@ -1584,7 +1653,20 @@ BOOL WINAPI CPluginFSInterface::CopyOrMoveFromFSEx(BOOL copy, int mode, const ch
         // suggest the other panel's path if it is a windows path
         return FALSE; // use the standard dialog with the suggested target
     }
-    if (mode != 2 && mode != 3 && mode != 5)
+    if (mode == 2)
+    {
+        // feature 575: the core checks the typed text and calls again with mode 3, or after an error, told by it, with 4. It was
+        // used as it is: a relative name meant some folder of the process, a path of a panel a folder of that name.
+        // A name without a mask is a folder here: with the end of a folder the core offers to make a missing one.
+        size_t len = strlen(targetPath);
+        if (len > 2 && len + 1 < (size_t)targetPathSize && strpbrk(targetPath, "*?") == NULL &&
+            (targetPath[1] == ':' || targetPath[0] == '\\' && targetPath[1] == '\\') &&
+            targetPath[len - 1] != '\\' && targetPath[len - 1] != '/')
+            strcpy(targetPath + len, "\\");
+        cancelOrHandlePath = TRUE;
+        return FALSE;
+    }
+    if (mode != 3 && mode != 5) // 4: the core has told what is wrong - the dialog again, with the text
         return FALSE;
 
     if (!EnsureConnected(parent))

@@ -178,6 +178,7 @@
     </ClInclude>
     <ClInclude Include="..\..\common\salanswer.h">
     </ClInclude>
+    <ClInclude Include="..\..\common\salremotename.h" />
     <ClInclude Include="..\..\common\salxferprogress.h">
     </ClInclude>
     <ClInclude Include="..\..\common\salreopen.h">

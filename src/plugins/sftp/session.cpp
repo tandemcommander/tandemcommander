@@ -200,6 +200,7 @@ CSFTPSession::CSFTPSession()
     LogUID = -1;
     LastErrorText[0] = 0;
     LastSftpStatus = 0;
+    AtomicRename = FALSE;
     Prompt = cpNone;
     memset(&HostKeyInfo, 0, sizeof(HostKeyInfo));
     ApprovedHostKeyB64 = NULL;
@@ -292,6 +293,8 @@ void CSFTPSession::SetLastErrorFromLink(const char* prefix)
         SplU8CopyTrunc(LastErrorText, sizeof(LastErrorText), LoadStrU8(IDS_CANCELLED));
     else if (Link.GetError() == sleTooLong)
         SplU8CopyTrunc(LastErrorText, sizeof(LastErrorText), LoadStrU8(IDS_TOOLONGPATH));
+    else if (Link.GetError() == sleNoEnd)
+        SplU8CopyTrunc(LastErrorText, sizeof(LastErrorText), LoadStrU8(IDS_WHY_LISTNOEND));
     else
         _snprintf_s(LastErrorText, _TRUNCATE, "%s%s%s", prefix != NULL ? prefix : "",
                     (prefix != NULL && prefix[0]) ? ": " : "",
@@ -977,7 +980,9 @@ BOOL CSFTPSession::AuthenticateSteps(CSFTPConnectResult* result)
             // thread what to ask for (D5); only when the passphrase is the trouble (feature 572).
             Log("Private key could not be loaded or unlocked.");
             SplU8CopyTrunc(LastErrorText, sizeof(LastErrorText),
-                           loaded == skrMemory ? LOW_MEMORY : LoadStrU8(loaded == skrUnusable ? IDS_ERR_KEYUNUSABLE : IDS_ERR_KEYUNLOCK));
+                           loaded == skrMemory ? LOW_MEMORY : LoadStrU8(loaded == skrUnusable   ? IDS_ERR_KEYUNUSABLE
+                                                                      : loaded == skrMismatch ? IDS_ERR_KEYMISMATCH
+                                                                                              : IDS_ERR_KEYUNLOCK));
             if (result != NULL)
                 *result = crKeyUnlock;
             if (loaded == skrLocked)
@@ -1034,6 +1039,7 @@ BOOL CSFTPSession::AuthenticateSteps(CSFTPConnectResult* result)
     // also when the server does not set its flag of a partial success. Each method is used once. After
     // a key the questions of the server come first - they say what is wanted.
     BOOL passwordDone = FALSE, kbdDone = FALSE;
+    BOOL expired = FALSE; // feature 575: the server takes the password no more, it wants a new one
     for (;;)
     {
         BOOL usePassword = !passwordDone && (methods & SSH_LOGIN_PASSWORD);
@@ -1064,6 +1070,12 @@ BOOL CSFTPSession::AuthenticateSteps(CSFTPConnectResult* result)
             }
             else
                 got = Link.LoginPassword(Params.User, Params.Password);
+            if (Link.PasswordExpired())
+            {
+                // (the questions of the server, when it offers them, are the way to set a new one)
+                Log("The server says that the password has expired and has to be changed.");
+                expired = TRUE;
+            }
         }
         else
         {
@@ -1091,6 +1103,8 @@ BOOL CSFTPSession::AuthenticateSteps(CSFTPConnectResult* result)
             Log(usePassword ? "Authenticated with password." : "Authenticated with keyboard-interactive.");
             return TRUE;
         }
+        if (got == slrFailed && expired && !IsCancelRequested()) // (many servers close then)
+            break;
         if (got == slrFailed) // after an answer of the user: the server did not wait for it (a login time limit)
             return LoginLost(result, !UserAsked && Params.Password[0] != 0);
         int left = Link.GetLoginMethods();
@@ -1103,8 +1117,10 @@ BOOL CSFTPSession::AuthenticateSteps(CSFTPConnectResult* result)
     }
 
     // a refused answer or a step this program cannot do is not a wrong password
-    BOOL refused = UserAsked || stepAccepted;
-    SplU8CopyTrunc(LastErrorText, sizeof(LastErrorText), LoadStrU8(refused ? IDS_ERR_LOGINREFUSED : IDS_ERR_AUTHPASSWORD));
+    BOOL refused = UserAsked || stepAccepted || expired;
+    SplU8CopyTrunc(LastErrorText, sizeof(LastErrorText),
+                   LoadStrU8(expired ? IDS_ERR_PASSWORDEXPIRED : refused ? IDS_ERR_LOGINREFUSED
+                                                                         : IDS_ERR_AUTHPASSWORD));
     if (result != NULL)
         *result = refused ? crAuthFailed : crAuthPassword;
     return FALSE;
@@ -1356,10 +1372,13 @@ BOOL CSFTPSession::ConnectRounds(HWND parent, const CSFTPConnectParams* params,
                                            HostKeyInfo.Changed ? HostKeyInfo.StoredFingerprint : NULL);
             if (choice == IDB_HOSTKEY_TRUST)
             {
-                trustStore->Trust(Params.Host, Params.Port, HostKeyInfo.TypeName,
-                                  PendingHostKeyB64, HostKeyInfo.Fingerprint);
-                LogFmt("Host key %s (%s) accepted and stored.", HostKeyInfo.TypeName,
-                       HostKeyInfo.Fingerprint);
+                BOOL stored = trustStore->Trust(Params.Host, Params.Port, HostKeyInfo.TypeName,
+                                                PendingHostKeyB64, HostKeyInfo.Fingerprint);
+                LogFmt(stored ? "Host key %s (%s) accepted and stored." : "Host key %s (%s) accepted, but it could not be stored.",
+                       HostKeyInfo.TypeName, HostKeyInfo.Fingerprint);
+                if (!stored) // feature 575: it was told as stored
+                    SalamanderGeneral->SalMessageBox(parent, LoadStrU8(IDS_HOSTKEY_NOTSTORED), LoadStrU8(IDS_SFTPERRORTITLE),
+                                                     MB_OK | MB_ICONWARNING);
             }
             else if (choice != IDB_HOSTKEY_ONCE)
             {
@@ -1449,6 +1468,24 @@ BOOL CSFTPSession::RealPath(const char* path, char* absPath, int absPathSize)
     // fall back to the requested path
     lstrcpynA(absPath, (path != NULL && path[0]) ? path : "/", absPathSize);
     return path != NULL && path[0] != 0;
+}
+
+char* CSFTPSession::RealPathAlloc(const char* path)
+{
+    if (NoRequest(TRUE) || PathTooLong(path, NULL, TRUE))
+        return NULL;
+    const int size = SFTP_REMOTE_PATH_MAX + 1;
+    char* buf = (char*)malloc(size);
+    int len = buf != NULL ? Link.RealPath(path, buf, size) : 0;
+    if (len > 0)
+    {
+        char* real = (char*)realloc(buf, (size_t)len + 1); // (smaller)
+        return real != NULL ? real : buf;
+    }
+    free(buf);
+    if (len < 0)
+        NoteFailure(FALSE);
+    return NULL;
 }
 
 #ifdef _DEBUG
@@ -1634,6 +1671,11 @@ BOOL CSFTPSession::ListDir(const char* path, TIndirectArray<CSFTPDirEntry>* entr
             break;
         }
     }
+    const char* firstBad;
+    int badNames = Link.GetBadNames(&firstBad);
+    if (badNames > 0) // feature 575: such a name would lead out of the folder
+        LogFmt("%d names with a slash in them were left out of the listing of %s; the first one: %s", badNames,
+               CSFTPMsgText(path).Get(), CSFTPMsgText(firstBad).Get());
     // A close that fails changes nothing about the listing - the server has said "no more entries" -
     // but when it is the transport that failed, the session ends here and the caller's next request is
     // not sent (feature 140). A failed listing keeps the reason of its own failure.
@@ -1739,7 +1781,8 @@ BOOL CSFTPSession::Rename(const char* from, const char* to, BOOL replace)
     // PERMISSION_DENIED from the caller. The plain request cannot replace; the caller copes.
     BOOL known = replace && Link.HasPosixRename();
     int rc = known ? Link.PosixRename(from, to) : Link.Rename(from, to);
-    if (known && rc == sleServer && Link.GetStatus() == SFTP_FX_OP_UNSUPPORTED)
+    AtomicRename = known && !(rc == sleServer && Link.GetStatus() == SFTP_FX_OP_UNSUPPORTED);
+    if (known && !AtomicRename)
         rc = Link.Rename(from, to);
     if (rc != sleNone)
     {
@@ -1810,12 +1853,24 @@ BOOL CSFTPSession::SetMTime(const char* path, __int64 mtime)
 {
     if (NoRequest() || PathTooLong(path))
         return FALSE;
+    if (!TimeFits(mtime)) // feature 575: it was cut to 32 bits, another date
+    {
+        SplU8CopyTrunc(LastErrorText, sizeof(LastErrorText), LoadStrU8(IDS_WHY_TIMERANGE));
+        LastSftpStatus = 0;
+        return FALSE;
+    }
     CSftpAttrs attrs;
     memset(&attrs, 0, sizeof(attrs));
     attrs.flags = SFTP_ATTR_ACMODTIME;
     attrs.mtime = (unsigned long)mtime;
     attrs.atime = (unsigned long)mtime;
     return Link.SetStat(path, &attrs) == sleNone || RequestFailed(NULL);
+}
+
+void CSFTPSession::SetTime(CSftpFile* h, __int64 mtime)
+{
+    if (h != NULL && TimeFits(mtime) && !NoRequest(TRUE))
+        Link.SetTime(h, (unsigned long)mtime);
 }
 
 CSftpFile* CSFTPSession::OpenRead(const char* path)

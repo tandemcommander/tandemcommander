@@ -19,10 +19,12 @@ struct CSFTPItemData
     BOOL LinkBroken;
     BOOL HasMode;
     BOOL HasSize; // feature 574: FALSE = the size in the panel is only a 0
+    BOOL HasMtime;
+    __int64 Mtime; // feature 575: as the server sent it
 };
 
-// Returns the true remote name for building server paths: the unsanitized
-// RealName from PluginData when present, else the panel name.
+// Returns the true remote name for building server paths (RealName of PluginData). NULL when there is none: ".." and, feature
+// 575, never the name that is shown instead - it may be another file.
 const char* SFTPRealName(const CFileData* file);
 
 // custom column discriminators (stored in CColumn::CustomData)

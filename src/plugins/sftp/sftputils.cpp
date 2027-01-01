@@ -385,6 +385,15 @@ BOOL SftpDownloadWhole(unsigned __int64 arrived, unsigned __int64 listedSize, BO
     return arrived >= listedSize || sizeNowKnown && arrived >= sizeNow;
 }
 
+unsigned __int64 SftpMostOfFile(BOOL sizeKnown, unsigned __int64 size)
+{
+    const unsigned __int64 GB = 1024 * 1024 * 1024;
+    if (!sizeKnown)
+        return 256 * GB;
+    unsigned __int64 more = max(size, GB);
+    return size <= _UI64_MAX - more ? size + more : _UI64_MAX;
+}
+
 BOOL SftpTempPath(const char* targetPath, unsigned long random, char* buf, int bufSize)
 {
     if (buf == NULL || bufSize <= 0)

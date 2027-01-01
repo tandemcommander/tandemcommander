@@ -36,6 +36,7 @@ CSFTPTransfer::CSFTPTransfer(HWND parent, CSFTPSession* session, BOOL upload, BO
     Name = NULL;
     NameChanged = FALSE;
     Planned = FALSE;
+    FoldersRead = 0;
     Dlg = NULL;
     Count = NameText = Amount = Time = NULL;
     FileBar = TotalBar = NULL;
@@ -347,10 +348,18 @@ BOOL CSFTPTransfer::Run(CWork work, void* param)
 
 BOOL CSFTPTransfer::Show()
 {
-    // keys pressed since the start were meant for the panel, which cannot take them now; here one would press Cancel
+    // keys pressed since the start were meant for the panel, which cannot take them now; here one would press Cancel.
+    // Feature 575: the clicks too - they were made for the main window and would be handed to it, although it is disabled
     MSG msg;
-    while (PeekMessageW(&msg, NULL, WM_KEYFIRST, WM_KEYLAST, PM_REMOVE))
-        ;
+    while (PeekMessageW(&msg, NULL, WM_KEYFIRST, WM_KEYLAST, PM_REMOVE) || PeekMessageW(&msg, NULL, WM_MOUSEFIRST, WM_MOUSELAST, PM_REMOVE) ||
+           PeekMessageW(&msg, NULL, WM_NCMOUSEMOVE, WM_NCXBUTTONDBLCLK, PM_REMOVE))
+    {
+        if (msg.message == WM_QUIT) // (handed out whatever the range is)
+        {
+            PostQuitMessage((int)msg.wParam);
+            break;
+        }
+    }
     Dlg = SalCreateDialogParamU8(HLanguage, IDD_TRANSFER, Parent, DialogProc, (LPARAM)this);
     if (Dlg == NULL)
     {
@@ -404,7 +413,14 @@ void CSFTPTransfer::Refresh()
 
     char a[120], b[120], count[300], amount[300], time[300];
     if (n.File == 0)
+    {
         SplU8CopyTrunc(count, sizeof(count), planned ? "" : LoadStrU8(IDS_XFER_READING)); // (only folders)
+        if (!planned && FoldersRead > 0) // feature 575: how many, a large tree takes minutes
+        {
+            _snprintf_s(a, _TRUNCATE, "%d", (int)FoldersRead);
+            _snprintf_s(count, _TRUNCATE, LoadStrU8(IDS_XFER_READINGNO), a);
+        }
+    }
     else
     {
         _snprintf_s(a, _TRUNCATE, "%I64d", n.File);

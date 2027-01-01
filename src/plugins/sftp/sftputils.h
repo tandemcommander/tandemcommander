@@ -140,6 +140,10 @@ BOOL SftpMoveMayRemove(BOOL transferred, BOOL localSizeKnown, unsigned __int64 l
 // became shorter, or the listing told the length of a link). Not known = no.
 BOOL SftpDownloadWhole(unsigned __int64 arrived, unsigned __int64 listedSize, BOOL sizeNowKnown, unsigned __int64 sizeNow);
 
+// feature 575: a file that has no end on the server would fill the disk: more than this is not read. Far above what a real
+// one grows meanwhile. 'size' is what the server told, if it did.
+unsigned __int64 SftpMostOfFile(BOOL sizeKnown, unsigned __int64 size);
+
 // feature 139: the path of a temporary file in the SAME directory as 'targetPath' (so that the
 // last step of an upload is a rename inside one directory): the last component is replaced by
 // ".tcpart-XXXXXXXX" (8 lower-case hex digits of 'random'). The name does not depend on the

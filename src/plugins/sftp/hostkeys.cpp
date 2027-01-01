@@ -80,26 +80,27 @@ BOOL CSFTPHostKeyList::Trust(const char* host, int port, const char* keyType,
         k->Port = port;
         isNew = TRUE;
     }
-    // replace key material
-    if (k->KeyType != NULL)
-        free(k->KeyType);
-    if (k->KeyBlobB64 != NULL)
-        free(k->KeyBlobB64);
-    if (k->FingerprintSHA256 != NULL)
-        free(k->FingerprintSHA256);
-    k->KeyType = _strdup(keyType != NULL ? keyType : "");
-    k->KeyBlobB64 = _strdup(keyBlobB64 != NULL ? keyBlobB64 : "");
-    k->FingerprintSHA256 = _strdup(fingerprint != NULL ? fingerprint : "");
     // CF-19: never keep a half-populated entry on OOM - a NULL host/blob would be
-    // unmatchable or persisted broken. Fail closed (Match already treats a NULL
-    // stored blob as a mismatch, so the next connect re-verifies).
-    if ((isNew && k->Host == NULL) || k->KeyType == NULL || k->KeyBlobB64 == NULL ||
-        k->FingerprintSHA256 == NULL)
+    // unmatchable or persisted broken. Feature 575: the texts first - the entry that is
+    // there stays whole until they exist.
+    char* type = _strdup(keyType != NULL ? keyType : "");
+    char* blob = _strdup(keyBlobB64 != NULL ? keyBlobB64 : "");
+    char* print = _strdup(fingerprint != NULL ? fingerprint : "");
+    if ((isNew && k->Host == NULL) || type == NULL || blob == NULL || print == NULL)
     {
+        free(type);
+        free(blob);
+        free(print);
         if (isNew)
             delete k; // not yet added to the list
         return FALSE;
     }
+    free(k->KeyType);
+    free(k->KeyBlobB64);
+    free(k->FingerprintSHA256);
+    k->KeyType = type;
+    k->KeyBlobB64 = blob;
+    k->FingerprintSHA256 = print;
     GetSystemTimeAsFileTime(&k->Added);
 
     if (isNew)

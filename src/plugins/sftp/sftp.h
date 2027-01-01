@@ -26,6 +26,7 @@ extern HICON SFTPLogIcon;
 // loads a localized string from the .slg module
 
 #include "splloadstru8.h"
+#include "../../common/salremotename.h" // feature 575
 
 // feature 130: the same text as UTF-8 (valid until the plug-in unloads, any thread). Every
 // sentence that holds a host, user, path, remote name or GetLastErrorText() uses this one:
@@ -38,13 +39,21 @@ const char* LoadStrU8(int resID);
 // server's bytes (UTF-8 by convention, not by guarantee), a library's text. Valid UTF-8 is
 // kept, anything else is read as code-page text (what the code-page fallback of the sinks
 // did with it before). Use as a printf argument: CSFTPMsgText(remotePath).Get()
+// feature 575: control characters and marks that turn the direction of writing are shown as U+FFFD (salremotename.h);
+// 'keepLines': not the ends of lines - for a text of Windows, never for a name
 class CSFTPMsgText
 {
 public:
-    CSFTPMsgText(const char* text)
+    CSFTPMsgText(const char* text, BOOL keepLines = FALSE)
     {
         Src = text != NULL ? text : "";
         Text = SplLegacyToU8Alloc(Src);
+        char* shown = SalRemoteTextAlloc(Text != NULL ? Text : Src, keepLines);
+        if (shown != NULL)
+        {
+            free(Text);
+            Text = shown;
+        }
     }
     ~CSFTPMsgText()
     {
@@ -157,7 +166,7 @@ public:
     int ConnectTimeout;     // seconds
     int OperationTimeout;   // seconds
     int KeepAliveSendEvery; // seconds
-    int KeepAliveStopAfter; // minutes
+    int KeepAliveStopAfter; // minutes; feature 575: nothing has ever used it, its field is gone - kept for the stored value
     int ConnectRetries;
     int RetryDelay; // seconds
 

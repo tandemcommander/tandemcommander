@@ -38,6 +38,7 @@ enum CSshLinkError
     sleLost = -13,      // the server or the line ended the connection, or the server sent something impossible
     sleServer = -31,    // the SERVER refused, see GetStatus(); the link lives
     sleTooLong = -38,   // the answer does not fit the caller's buffer; the link lives
+    sleNoEnd = -40,     // feature 575: a listing without an end was given up; the link lives
     sleBadUse = -39,    // wrong arguments, nothing was sent; the link lives
     sleCancelled = -44, // the stop function said so and the server did not answer in time
 };

@@ -151,6 +151,7 @@
     <ClInclude Include="..\dialogs.h" />
     <ClInclude Include="..\operats.h" />
     <ClInclude Include="..\transfer.h" />
+    <ClInclude Include="..\..\..\common\salremotename.h" />
     <ClInclude Include="..\..\..\common\salxferprogress.h" />
     <ClInclude Include="..\logs.h" />
   </ItemGroup>

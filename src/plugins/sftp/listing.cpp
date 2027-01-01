@@ -104,6 +104,11 @@ BOOL CSFTPListingData::FillFileData(CFileData& file, const CSFTPDirEntry* entry,
     // operation uses RealName)
     SanitizeUTF8(entry->Name, sane, sizeof(sane));
     SplU8TrimTornTail(sane);
+    char* shown = SalRemoteTextAlloc(sane); // feature 575: no control characters, no marks that turn the text
+    if (shown == NULL)
+        return FALSE;
+    SplU8CopyTrunc(sane, sizeof(sane), shown);
+    free(shown);
     int nameLen = (int)strlen(sane);
     file.Name = (char*)SalamanderGeneral->Alloc(nameLen + 1);
     if (file.Name == NULL)
@@ -147,12 +152,21 @@ BOOL CSFTPListingData::FillFileData(CFileData& file, const CSFTPDirEntry* entry,
     d->HasSize = entry->HasSize;
     d->Uid = entry->Uid;
     d->Gid = entry->Gid;
-    d->Owner = entry->Owner != NULL ? _strdup(entry->Owner) : NULL;
-    d->Group = entry->Group != NULL ? _strdup(entry->Group) : NULL;
+    d->HasMtime = entry->HasMtime;
+    d->Mtime = entry->Mtime;
+    d->Owner = entry->Owner != NULL ? _strdup(CSFTPMsgText(entry->Owner).Get()) : NULL;
+    d->Group = entry->Group != NULL ? _strdup(CSFTPMsgText(entry->Group).Get()) : NULL;
     // keep the original (unsanitized) name for all remote-path operations; the
     // panel's file.Name may have had invalid UTF-8 bytes replaced with '?'
     d->RealName = _strdup(entry->Name);
     file.PluginData = (DWORD_PTR)d;
+    if (d->RealName == NULL) // feature 575: without it an operation could reach another file
+    {
+        FreeItemData(file);
+        SalamanderGeneral->Free(file.Name);
+        file.Name = NULL;
+        return FALSE;
+    }
 
     if (outIsDir != NULL)
         *outIsDir = isDir;
@@ -179,12 +193,8 @@ void CSFTPListingData::FreeItemData(CFileData& file)
 
 const char* SFTPRealName(const CFileData* file)
 {
-    if (file == NULL)
-        return "";
-    const CSFTPItemData* d = (const CSFTPItemData*)file->PluginData;
-    if (d != NULL && d->RealName != NULL)
-        return d->RealName;
-    return file->Name;
+    const CSFTPItemData* d = file != NULL ? (const CSFTPItemData*)file->PluginData : NULL;
+    return d != NULL ? d->RealName : NULL;
 }
 
 void WINAPI CSFTPListingData::ReleasePluginData(CFileData& file, BOOL isDir)
@@ -309,7 +319,7 @@ BOOL WINAPI CSFTPListingData::GetInfoLineContent(int panel, const CFileData* fil
     if (d->LinkTarget != NULL)
     {
         size_t l = strlen(line);
-        _snprintf_s(line + l, sizeof(line) - l, _TRUNCATE, " -> %s", d->LinkTarget);
+        _snprintf_s(line + l, sizeof(line) - l, _TRUNCATE, " -> %s", CSFTPMsgText(d->LinkTarget).Get());
     }
     SplU8TrimTornTail(line); // shown only: a long link target is cut at a whole character
     lstrcpynA(buffer, line, 1000);

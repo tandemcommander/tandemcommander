@@ -123,6 +123,7 @@
 #include "salreopen.h"      // feature 559
 #include "salanswer.h"      // feature 559
 #include "salxferprogress.h" // feature 574
+#include "salremotename.h" // feature 575
 #include "saldllpath.h"     // feature 560
 #include "saluifont.h"      // feature 570
 #include "salpackname.h"      // feature 317
@@ -35054,6 +35055,7 @@ static void TestDarkControls512()
 #include "reopen559_tests.inc"     // feature 559: a file opened again after Retry
 #include "answer559_tests.inc"     // feature 559: calls that can be given up
 #include "xfer574_tests.inc"       // feature 574: the numbers of a transfer
+#include "remname575_tests.inc"    // feature 575: a name of a server on the screen and on the disk
 #include "dosvar561_tests.inc"     // feature 561: archiver commands without short names
 #include "stretch569_tests.inc"    // feature 569: the Configuration window follows its width
 #include "dll560_tests.inc"        // feature 560: a library only from a known folder
@@ -36051,6 +36053,7 @@ int main(int argc, char** argv)
     TestReopen559();
     TestAnswer559();
     TestTransferProgress574();
+    TestRemoteName575();
     TestDll560();
     TestUiFont570();
     TestStretchRules569();

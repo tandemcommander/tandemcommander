@@ -389,13 +389,14 @@ int ShowHostKeyDialog(HWND parent, BOOL changed, const char* host, int port,
 
 int ShowResumePrompt(HWND parent, const char* fileName)
 {
-    char msg[1200];
     // feature 130: UTF-8 like the name; the caller passes a remote base name (the server's bytes)
-    _snprintf_s(msg, _TRUNCATE, LoadStrU8(IDS_RESUME_OVERWRITE), CSFTPMsgText(fileName).Get());
-    SplU8TrimTornTail(msg);
-    // Yes = resume, No = overwrite, Cancel = skip
-    return SalamanderGeneral->SalMessageBox(parent, msg, LoadStrU8(IDS_RESUME_TITLE),
-                                            MB_YESNOCANCEL | MB_ICONQUESTION);
+    char* msg = SftpFormatMsgAlloc(LoadStrU8(IDS_RESUME_OVERWRITE), CSFTPMsgText(fileName).Get(), NULL);
+    // Yes = resume, No = overwrite, Cancel = skip; feature 575: the default is the answer that changes nothing
+    int res = msg == NULL ? IDCANCEL
+                          : SalamanderGeneral->SalMessageBox(parent, msg, LoadStrU8(IDS_RESUME_TITLE),
+                                                             MB_YESNOCANCEL | MB_DEFBUTTON3 | MB_ICONQUESTION);
+    free(msg);
+    return res;
 }
 
 // ---------------------------------------------------------------------------
@@ -805,7 +806,6 @@ static INT_PTR CALLBACK ConfigProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lP
         SetDlgItemInt(hwnd, IDE_CONNECTTIMEOUT, Config.ConnectTimeout, FALSE);
         SetDlgItemInt(hwnd, IDE_OPTIMEOUT, Config.OperationTimeout, FALSE);
         SetDlgItemInt(hwnd, IDE_KEEPALIVE, Config.KeepAliveSendEvery, FALSE);
-        SetDlgItemInt(hwnd, IDE_KEEPALIVESTOP, Config.KeepAliveStopAfter, FALSE);
         SetDlgItemInt(hwnd, IDE_CONNRETRIES, Config.ConnectRetries, FALSE);
         SetDlgItemInt(hwnd, IDE_RETRYDELAY, Config.RetryDelay, FALSE);
         SetDlgItemInt(hwnd, IDE_RESUMEOVERLAP, Config.ResumeOverlap, FALSE);
@@ -824,7 +824,6 @@ static INT_PTR CALLBACK ConfigProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lP
             Config.ConnectTimeout = GetDlgItemInt(hwnd, IDE_CONNECTTIMEOUT, NULL, FALSE);
             Config.OperationTimeout = GetDlgItemInt(hwnd, IDE_OPTIMEOUT, NULL, FALSE);
             Config.KeepAliveSendEvery = GetDlgItemInt(hwnd, IDE_KEEPALIVE, NULL, FALSE);
-            Config.KeepAliveStopAfter = GetDlgItemInt(hwnd, IDE_KEEPALIVESTOP, NULL, FALSE);
             Config.ConnectRetries = GetDlgItemInt(hwnd, IDE_CONNRETRIES, NULL, FALSE);
             Config.RetryDelay = GetDlgItemInt(hwnd, IDE_RETRYDELAY, NULL, FALSE);
             Config.ResumeOverlap = GetDlgItemInt(hwnd, IDE_RESUMEOVERLAP, NULL, FALSE);

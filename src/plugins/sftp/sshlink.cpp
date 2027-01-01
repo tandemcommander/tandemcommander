@@ -1330,7 +1330,7 @@ int CSshLink::ReadDir(CSftpFile* dir, char* name, int nameSize, char* longName, 
         dir->EntryBytes += (unsigned __int64)size + longSize;
         if (dir->Entries > LISTING_MOST || dir->EntryBytes > LISTING_MOST_BYTES)
         {
-            Fail(sleTooLong, "The listing of the folder has no end");
+            Fail(sleNoEnd, "The listing of the folder has no end");
             return Error;
         }
         if (size == 0)

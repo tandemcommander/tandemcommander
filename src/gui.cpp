@@ -454,7 +454,11 @@ CProgressBar::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     {
         Width = LOWORD(lParam);
         Height = HIWORD(lParam);
-        Bitmap->Enlarge(Width, Height);
+        if (Bitmap != NULL && !Bitmap->Enlarge(Width, Height)) // feature 575: as the other uses of it: painted without it then
+        {
+            delete Bitmap;
+            Bitmap = NULL;
+        }
         return 0;
     }
 

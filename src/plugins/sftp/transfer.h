@@ -32,6 +32,7 @@ public:
     ~CSFTPTransfer();
 
     // ---- main thread
+    void Cancel(); // the user wants to stop all of it
     // Runs 'work' on the worker and returns when it has ended. FALSE = it could not be started, nothing was done.
     BOOL Run(CWork work, void* param);
     // The file system is closed by force: stops the worker and waits for its end; a question is answered by Cancel.
@@ -41,6 +42,7 @@ public:
     BOOL IsCancelled() const { return Cancelled != 0; }
     int Ask(CAsk ask, void* param); // 'ask' is called in the main thread, 'parent' is the window to be above
     // the numbers, see salxferprogress.h
+    void FolderRead() { InterlockedIncrement(&FoldersRead); } // feature 575: one more folder is known, before Plan
     void Plan(const CSalTransferShare& share);
     CSalTransferShare LeftAfter(const CSalTransferShare& share);
     void Settle(const CSalTransferShare& left);
@@ -86,6 +88,7 @@ private:
     char* Name;       // of the file in work (UTF-8, malloc); NULL = none yet
     BOOL NameChanged; // since the window took it
     BOOL Planned;     // the folders have been read
+    volatile LONG FoldersRead;
 
     // the window
     HWND Dlg;
@@ -98,7 +101,6 @@ private:
     static void Written(void* context, int bytes);
     static INT_PTR CALLBACK DialogProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam);
 
-    void Cancel();
     void Serve();
     BOOL Show();
     void Init();

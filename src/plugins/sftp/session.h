@@ -149,6 +149,7 @@ protected:
     // answered with one; 0 when the failure was not a status (transport, timeout, memory,
     // not connected). Written wherever LastErrorText is written by an SFTP request.
     unsigned long LastSftpStatus;
+    BOOL AtomicRename; // RenameWasAtomic()
 
     // feature 051 connect state (worker thread <-> UI thread)
     CSFTPConnectPrompt Prompt;      // what the last attempt needs from the user
@@ -233,6 +234,8 @@ public:
 
     // Resolves the server's home / a relative path to an absolute one.
     BOOL RealPath(const char* path, char* absPath, int absPathSize);
+    // feature 575: only what the server says, never the path as it was given; free() it, NULL = not known
+    char* RealPathAlloc(const char* path);
 
     // Lists 'path'. Appends heap-owned CSFTPDirEntry* to 'entries'. 'cancel'
     // (if not NULL) is polled to allow the caller to abort a huge listing.
@@ -256,11 +259,19 @@ public:
     // (the caller has the user's consent); FALSE = the request can never replace anything -
     // the server refuses an existing target (Quick Rename, a new file put in place)
     BOOL Rename(const char* from, const char* to, BOOL replace);
+    // feature 575: the last Rename was refused by the request that replaces in one step: nothing has changed on the server,
+    // and the old file need not go to make room
+    BOOL RenameWasAtomic() const { return AtomicRename; }
     BOOL Symlink(const char* target, const char* linkPath);
     BOOL Chmod(const char* path, unsigned long mode);
     // feature 018: change owner (uid) and/or group (gid); an unset field is kept
     BOOL Chown(const char* path, unsigned long uid, unsigned long gid, BOOL setUid, BOOL setGid);
-    BOOL SetMTime(const char* path, __int64 mtime);
+    BOOL SetMTime(const char* path, __int64 mtime); // FALSE also for a date the protocol cannot carry
+    // feature 575: can the protocol carry the date? (seconds in 32 bits: 1970 to 2106)
+    static BOOL TimeFits(__int64 mtime) { return mtime >= 0 && mtime <= 0xFFFFFFFFLL; }
+    // feature 575: the date a written file gets when it is closed (CSshLink::SetTime); one that does not fit is left out
+    void SetTime(CSftpFile* h, __int64 mtime);
+    BOOL TimeRefused() const { return Link.TimeRefused(); } // after the close
 
     // File transfer primitives (blocking). Handles are opaque.
     CSftpFile* OpenRead(const char* path);

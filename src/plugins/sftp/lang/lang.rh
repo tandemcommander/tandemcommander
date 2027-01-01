@@ -109,6 +109,21 @@
 #define IDS_RESUME_OVERWRITE            132
 #define IDS_RESUME_TITLE                133
 
+// feature 575
+#define IDS_WHY_LOCALCHANGED            134
+#define IDS_WHY_SAMELOCALDIR            135
+#define IDS_WHY_SAMEREMOTE              136
+#define IDS_ASK_LOSESTREAMS             137
+#define IDS_WHY_FILENOEND               138
+#define IDS_WHY_LISTNOEND               139
+#define IDS_WHY_LINKNOWHERE             141
+#define IDS_WHY_LOCALPARTIAL            142
+#define IDS_XFER_READINGNO              143
+#define IDS_WHY_TIMERANGE               144
+#define IDS_ERR_KEYMISMATCH             145
+#define IDS_ERR_PASSWORDEXPIRED         146
+#define IDS_HOSTKEY_NOTSTORED           147
+
 // logs
 #define IDS_LOGS_TITLE                  140
 
@@ -282,7 +297,6 @@
 #define IDE_CONNECTTIMEOUT              670
 #define IDE_OPTIMEOUT                   671
 #define IDE_KEEPALIVE                   672
-#define IDE_KEEPALIVESTOP               673
 #define IDE_CONNRETRIES                 674
 #define IDE_RETRYDELAY                  675
 #define IDC_COLVIEW_RIGHTS              676
