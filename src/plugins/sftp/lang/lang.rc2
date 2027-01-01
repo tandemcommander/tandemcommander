@@ -54,8 +54,8 @@ STRINGTABLE
  IDS_ENTERPASSPHRASE, "Enter passphrase for key %s:"
  IDS_ERR_KEYPUTTY, "PuTTY private keys (.ppk) are not supported. Convert the key to OpenSSH format first (in PuTTYgen: Conversions > Export OpenSSH key)."
  IDS_ERR_TOODEEP, "The directory tree is too deeply nested to process safely; the operation was stopped."
- IDS_ERR_KEYPKCS8, "PKCS#8 private keys (""BEGIN PRIVATE KEY"") are not supported by this build. Convert the key to OpenSSH or classic PEM format first, e.g.: ssh-keygen -p -m PEM -f <keyfile>"
- IDS_ERR_KEYTYPEUNSUP, "The private key uses the %s algorithm, which this build does not support (only RSA and ECDSA keys can be used). Use an RSA or ECDSA key instead."
+ IDS_ERR_KEYSHA1, "The server accepts RSA keys only with SHA-1 signatures, which are no longer secure and are never used here. Use an Ed25519 or ECDSA key, or have the server updated."
+ IDS_ERR_KEYTYPEUNSUP, "The private key is of the type %s, which is not supported. Use an Ed25519, ECDSA or RSA key that is stored in the file itself, not on a security key."
  IDS_ENTERPASSPHRASE_RETRY, "The passphrase did not unlock the key %s.\nEnter the passphrase again:"
 
  IDS_HOSTKEY_NEWTITLE, "Unknown Server - Verify Host Key"
@@ -70,6 +70,7 @@ STRINGTABLE
  IDS_KBD_SERVERASKS, "The server %s asks for more information to log in as %s. The text below was sent by the server."
  IDS_ERR_LOGINREFUSED, "Authentication failed: the server did not accept the login."
  IDS_PASSWORD_NOTPROTECTED, "Windows cannot protect the password. It will be used now, but it will not be saved."
+ IDS_ERR_KEYSHA1MAYBE, "Authentication failed: the server rejected the private key.\nAn old server may accept RSA keys only with SHA-1 signatures, which are no longer secure and are never used here. In that case use an ECDSA or Ed25519 key, or have the server updated."
  IDS_ERR_LISTDIR, "Cannot list directory ""%s"": %s"
  IDS_ERR_PERMDENIED, "Permission denied."
  IDS_ERR_DISKFULL, "There is not enough space to complete the operation."

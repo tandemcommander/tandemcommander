@@ -158,6 +158,7 @@ protected:
     char ApprovedHostKeyFingerprint[128];  // for the log and the warning variant of the question
     char* PendingHostKeyB64;               // owned: the whole blob the last cpHostKey prompt is about
     BOOL ServerOffersPassword;      // password auth available as a fallback
+    BOOL TellKeyError; // feature 572: LastErrorText says why a key that worked before is refused; shown before the question for a password
     volatile LONG CancelRequested;  // set by the UI thread; polled by waits
     // Guards 'Socket' only: the UI thread shuts the socket down to abort a wait
     // while the connect worker may be creating or closing it.

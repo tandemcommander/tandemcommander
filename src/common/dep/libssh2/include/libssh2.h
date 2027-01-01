@@ -787,6 +787,12 @@ libssh2_userauth_publickey_frommemory(LIBSSH2_SESSION *session,
                                       size_t privatekeyfiledata_len,
                                       const char *passphrase);
 
+/* Tandem Commander local patch (feature 572): the last login was one with an
+   RSA key, and a server that did not say which signatures it knows refused it
+   with both SHA-2 ones */
+LIBSSH2_API int
+libssh2_userauth_publickey_sha2_refused(LIBSSH2_SESSION *session);
+
 /*
  * response_callback is provided with filled by library prompts array,
  * but client must allocate and fill individual responses. Responses

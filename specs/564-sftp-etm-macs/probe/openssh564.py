@@ -6,9 +6,10 @@
 Needs Docker and the image tandem-sftp-test (user tctest). Own containers (tc564-*, --rm) on 127.0.0.1 only.
 The client is hostile_packets.c built by run_hostile_packets.cmd, so heap damage and leaks count too.
   transfer  the MACs of the issue, and each ETM MAC alone, with AES-CTR and chacha20-poly1305: upload (SHA-256 on the
-            server) and download (compared by the client) by password, ECDSA key and RSA key; RekeyLimit 1M 10s
+            server) and download (compared by the client) by password, ECDSA, RSA and Ed25519 key; RekeyLimit 1M 10s
   same      servers that have an ordinary MAC: the two MACs of 0.7.0 and today's four agree on the same algorithms
   message   a server with nothing in common in one kind: the text that is shown
+  openssl   (feature 572) the host key types, the key files and the signatures the library can do since it is built with OpenSSL
 --image: another image with sshd, sftp and the user tctest / tandem123, for example of a newer OpenSSH.
 --macs gives the client another list for the transfers (the negative control: hmac-sha2-256,hmac-sha2-512).
 Exit code = failed rows.
@@ -26,18 +27,34 @@ import time
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..'))
 IMAGE = 'tandem-sftp-test'
 CHACHA = 'chacha20-poly1305@openssh.com'
+GCM256, GCM128 = 'aes256-gcm@openssh.com', 'aes128-gcm@openssh.com'
 E256, E512, UMAC = 'hmac-sha2-256-etm@openssh.com', 'hmac-sha2-512-etm@openssh.com', 'umac-128-etm@openssh.com'
 ISSUE, OLD = ','.join((E256, E512, UMAC)), 'hmac-sha2-256,hmac-sha2-512'
 TRANSFERS = [('aes256-ctr', ISSUE), ('aes192-ctr', ISSUE), ('aes128-ctr', ISSUE), (CHACHA, ISSUE),
-             ('aes256-ctr', E512), ('aes128-ctr', E512), ('aes256-ctr', E256), (CHACHA, E512)]
+             ('aes256-ctr', E512), ('aes128-ctr', E512), ('aes256-ctr', E256), (CHACHA, E512),
+             (GCM256, OLD), (GCM128, ISSUE)]
 SAME = [('the defaults of sshd', []), ('ETM first', ['MACs=%s,%s,%s' % (E512, E256, OLD), 'Ciphers=aes256-ctr']),
         ('ETM and SHA-512', ['MACs=%s,hmac-sha2-512' % ISSUE, 'Ciphers=aes128-ctr']),
         ('ordinary only', ['MACs=' + OLD, 'Ciphers=aes256-ctr'])]
 WANT = 'The server offers no %s this program supports'
-MESSAGES = [('key exchange method', ['KexAlgorithms=curve25519-sha256']), ('host key type', ['HostKeyAlgorithms=ssh-ed25519']),
-            ('cipher', ['Ciphers=aes256-gcm@openssh.com']),
+MESSAGES = [('key exchange method', ['KexAlgorithms=sntrup761x25519-sha512@openssh.com']), ('host key type', ['HostKeyAlgorithms=ssh-rsa']),
+            ('cipher', ['Ciphers=aes256-cbc,3des-cbc']),
             ('message authentication code (MAC)', ['MACs=' + UMAC, 'Ciphers=aes256-ctr']),
             ('message authentication code (MAC)', ['MACs=' + UMAC, 'Ciphers=' + CHACHA])]
+SHA1 = ['PubkeyAcceptedAlgorithms=ssh-rsa', 'PasswordAuthentication=yes']
+# name, options of sshd, the key file (its ssh-keygen arguments; None: by password), what the client has to say
+OPENSSL = [('the host key of 0.8.0 stays', [], None, 'hostkey=ecdsa-sha2-nistp256'),
+           ('only an Ed25519 host key', ['HostKeyAlgorithms=ssh-ed25519'], None, 'hostkey=ssh-ed25519'),
+           ('RSA and Ed25519 host keys', ['HostKeyAlgorithms=ssh-ed25519,rsa-sha2-256,rsa-sha2-512'], None, 'hostkey=rsa-sha2-256'),
+           ('Curve25519 is agreed on', [], None, 'kex=curve25519-sha256 '),
+           ('Curve25519 by its old name', ['KexAlgorithms=curve25519-sha256@libssh.org'], None, 'kex=curve25519-sha256@libssh.org '),
+           ('an RSA key, rsa-sha2-256 only', ['PubkeyAcceptedAlgorithms=rsa-sha2-256'], '-t rsa', 'STAGE login ok'),
+           ('an RSA key, SHA-1 only', SHA1, '-t rsa', 'STAGE login fail -51 '),
+           ('a classic PEM RSA key with a passphrase', [], '-t rsa -m PEM', 'STAGE login ok'),
+           ('a PKCS#8 RSA key with a passphrase', [], '-t rsa -m PKCS8', 'STAGE login ok'),
+           ('a classic PEM ECDSA key with a passphrase', [], '-t ecdsa -m PEM', 'STAGE login ok'),
+           ('a PKCS#8 ECDSA key with a passphrase', [], '-t ecdsa -b 521 -m PKCS8', 'STAGE login ok'),
+           ('an Ed25519 key with a passphrase', [], '-t ed25519', 'STAGE login ok')]
 
 
 def docker(*args):
@@ -83,10 +100,10 @@ def transfers(number, exe, size, want, folder, macs):
         docker('exec', sshd.name, 'sh', '-c',
                'touch /file; chmod 666 /file; mkdir -p /home/tctest/.ssh; cd /tmp; '
                'ssh-keygen -q -t ecdsa -N "" -f ec; ssh-keygen -q -t rsa -b 3072 -N "" -f rsa; '
-               'cat ec.pub rsa.pub > /home/tctest/.ssh/authorized_keys; chown -R tctest /home/tctest/.ssh; '
+               'ssh-keygen -q -t ed25519 -N "" -f ed; cat ec.pub rsa.pub ed.pub > /home/tctest/.ssh/authorized_keys; chown -R tctest /home/tctest/.ssh; '
                'chmod 700 /home/tctest/.ssh; chmod 600 /home/tctest/.ssh/authorized_keys')
         logins = [('password', [])]
-        for kind in ('ec', 'rsa'):
+        for kind in ('ec', 'rsa', 'ed'):
             file = os.path.join(folder, '%s-%d' % (kind, number))
             with open(file, 'w', newline='\n') as f:
                 f.write(docker('exec', sshd.name, 'cat', '/tmp/' + kind).stdout)
@@ -131,6 +148,25 @@ def message(number, exe):
     return ['%s  message   %s: "%s"%s' % ('FAIL' if bad else 'PASS', options[-1], text, ' | sshd: ' + log[0].split('port')[-1] if log else '')]
 
 
+def openssl(number, exe, folder):
+    name, options, key, want = OPENSSL[number]
+    with Sshd('openssl-%d' % number, options) as sshd:
+        args = ['stat']
+        if key:
+            docker('exec', sshd.name, 'sh', '-c',
+                   'mkdir -p /home/tctest/.ssh; cd /tmp; ssh-keygen -q %s -N tandem123 -f k; '
+                   'cat k.pub > /home/tctest/.ssh/authorized_keys; chown -R tctest /home/tctest/.ssh; '
+                   'chmod 700 /home/tctest/.ssh; chmod 600 /home/tctest/.ssh/authorized_keys' % key)
+            file = os.path.join(folder, 'openssl-%d' % number)
+            with open(file, 'w', newline='\n') as f:
+                f.write(docker('exec', sshd.name, 'cat', '/tmp/k').stdout)
+            args = ['key', file, 'tandem123']
+        done = client(exe, sshd.port, *args)
+    problems = broken(done) + ([] if want in done.stdout else ['"%s" is missing' % want])
+    told = [x for x in done.stdout.splitlines() if want in x] or [done.stdout[:300]]
+    return ['%s  openssl   %s: %s%s' % ('FAIL' if problems else 'PASS', name, told[0], ''.join(' | ' + p for p in problems))]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--mb', type=int, default=50)
@@ -154,6 +190,7 @@ def main():
             jobs = [pool.submit(transfers, n, exe, size, want, folder, args.macs) for n in range(len(TRANSFERS))]
             jobs += [pool.submit(same, n, exe) for n in range(len(SAME))]
             jobs += [pool.submit(message, n, exe) for n in range(len(MESSAGES))]
+            jobs += [pool.submit(openssl, n, exe, folder) for n in range(len(OPENSSL))]
             lines = [line for job in jobs for line in job.result()]
     text = ['%s, libssh2 %s, %d MB' % (docker('run', '--rm', IMAGE, 'sshd', '-V').stderr.strip(), name, args.mb), *lines]
     rows = [x for x in lines if x.startswith(('PASS', 'FAIL'))]

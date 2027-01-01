@@ -866,6 +866,10 @@ struct _LIBSSH2_SESSION
     unsigned char *userauth_pblc_s;
     unsigned char *userauth_pblc_b;
     packet_requirev_state_t userauth_pblc_packet_requirev_state;
+    /* Tandem Commander local patch (feature 572): how many algorithms an RSA
+       key was offered with; 0 when the server announced what it knows */
+    int userauth_pblc_rsa_attempts;
+    int userauth_pblc_rsa_retry; /* this one is the second */
 
     /* State variables used in libssh2_userauth_keyboard_interactive_ex() */
     libssh2_nonblocking_states userauth_kybd_state;

@@ -52,7 +52,7 @@
 #define IDS_ENTERPASSPHRASE             54
 #define IDS_ERR_KEYPUTTY                55
 #define IDS_ERR_TOODEEP                 56
-#define IDS_ERR_KEYPKCS8                57
+#define IDS_ERR_KEYSHA1                 57 // feature 572
 #define IDS_ERR_KEYTYPEUNSUP            58
 #define IDS_ENTERPASSPHRASE_RETRY       59
 
@@ -68,6 +68,7 @@
 #define IDS_KBD_SERVERASKS              68 // feature 531
 #define IDS_ERR_LOGINREFUSED            69
 #define IDS_PASSWORD_NOTPROTECTED       70
+#define IDS_ERR_KEYSHA1MAYBE            71 // feature 572
 
 // listing / operations
 #define IDS_ERR_LISTDIR                 80

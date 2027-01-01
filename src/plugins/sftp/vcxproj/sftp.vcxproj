@@ -340,6 +340,11 @@
       <Project>{c8b4a2d1-6f53-4b29-8d7e-2a3f4b5c6d71}</Project>
       <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
     </ProjectReference>
+    <!-- feature 572: linked into the plug-in -->
+    <ProjectReference Include="..\..\..\common\dep\openssl\vcxproj\openssl.vcxproj">
+      <Project>{5c1e7b52-572a-4d0b-9e57-2a35100572aa}</Project>
+      <LinkLibraryDependencies>true</LinkLibraryDependencies>
+    </ProjectReference>
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

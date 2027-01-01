@@ -27,11 +27,11 @@
 #include <winsock2.h>
 #include <ws2tcpip.h>
 #include <windows.h>
-#include <bcrypt.h>
 #include <crtdbg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <openssl/crypto.h>
 #include <libssh2.h>
 #include <libssh2_sftp.h>
 #include "../sshalgs.h" /* what the plug-in offers */
@@ -367,9 +367,8 @@ static LIBSSH2_RECV_FUNC(recv_late)
     return -EAGAIN;
 }
 
-/* feature 564: no memory for the MAC of a received packet. The library's Windows backend takes the memory for
-   it from the heap of the C runtime, whose hook refuses the first block of that size after data have arrived. */
-static ULONG g_macObject[2];
+/* feature 564: no memory for the MAC of a received packet. OpenSSL names the source file that asks for memory
+   (feature 572): the first block hmac_prov.c asks for after data have arrived is refused. */
 static int g_noMac, g_noMacDone;
 static LIBSSH2_RECV_FUNC(recv_before_no_mac)
 {
@@ -380,31 +379,45 @@ static LIBSSH2_RECV_FUNC(recv_before_no_mac)
     return n >= 0 ? n : WSAGetLastError() == WSAEWOULDBLOCK ? -EAGAIN : -EIO;
 }
 
-static int __cdecl refuse_mac(int type, void* data, size_t size, int use, long request, const unsigned char* file,
-                              int line)
+static int mac_refused(const char* file)
 {
-    (void)data, (void)use, (void)request, (void)file, (void)line;
-    if (type != _HOOK_ALLOC || !g_noMac || (size != g_macObject[0] && size != g_macObject[1]))
-        return TRUE;
+    if (!g_noMac || file == NULL || strstr(file, "hmac_prov.c") == NULL)
+        return FALSE;
     g_noMac = 0;
     g_noMacDone = 1;
-    return FALSE;
+    return TRUE;
+}
+
+static volatile LONG g_osslLive; /* blocks OpenSSL holds; after OPENSSL_cleanup() there is none */
+
+static void* ossl_malloc(size_t size, const char* file, int line)
+{
+    (void)line;
+    void* p = mac_refused(file) ? NULL : malloc(size);
+    if (p != NULL)
+        InterlockedIncrement(&g_osslLive);
+    return p;
+}
+
+static void* ossl_realloc(void* p, size_t size, const char* file, int line)
+{
+    (void)file, (void)line;
+    void* n = realloc(p, size);
+    if (p == NULL && n != NULL)
+        InterlockedIncrement(&g_osslLive);
+    return n;
+}
+
+static void ossl_free(void* p, const char* file, int line)
+{
+    (void)file, (void)line;
+    if (p != NULL)
+        InterlockedDecrement(&g_osslLive);
+    free(p);
 }
 
 static void prepare_no_mac(LIBSSH2_SESSION* ses, int sending)
 {
-    LPCWSTR names[2] = {BCRYPT_SHA256_ALGORITHM, BCRYPT_SHA512_ALGORITHM};
-    for (int i = 0; i < 2; i++)
-    {
-        BCRYPT_ALG_HANDLE alg;
-        ULONG got;
-        if (BCryptOpenAlgorithmProvider(&alg, names[i], NULL, BCRYPT_ALG_HANDLE_HMAC_FLAG) == 0)
-        {
-            BCryptGetProperty(alg, BCRYPT_OBJECT_LENGTH, (PUCHAR)&g_macObject[i], sizeof(ULONG), &got, 0);
-            BCryptCloseAlgorithmProvider(alg, 0);
-        }
-    }
-    _CrtSetAllocHook(refuse_mac);
     g_noMac = sending;
     if (!sending)
         libssh2_session_callback_set2(ses, LIBSSH2_CALLBACK_RECV, (libssh2_cb_generic*)recv_before_no_mac);
@@ -437,7 +450,8 @@ int main(int argc, char** argv)
     CloseHandle(CreateThread(NULL, 0, watchdog, NULL, 0, NULL));
 
     WSADATA wsa;
-    if (WSAStartup(MAKEWORD(2, 2), &wsa) != 0 || libssh2_init(0) != 0)
+    if (WSAStartup(MAKEWORD(2, 2), &wsa) != 0 || CRYPTO_set_mem_functions(ossl_malloc, ossl_realloc, ossl_free) != 1 ||
+        libssh2_init(0) != 0)
         return 2;
     struct sockaddr_in a;
     memset(&a, 0, sizeof(a));
@@ -564,6 +578,7 @@ int main(int argc, char** argv)
         Sleep(10);
     closesocket(s);
     libssh2_exit();
+    OPENSSL_cleanup(); /* as the plug-in when it is unloaded */
     WSACleanup();
 
     int crt = _CrtCheckMemory();
@@ -574,10 +589,10 @@ int main(int argc, char** argv)
         if (i < 5)
             printf("[BAD] a block of %zu bytes was never freed\n", g_live[i].size);
     }
-    printf("HEAP bad-frees=%d never-freed=%d (%zu bytes) big-blocks=%d crt=%s\n", g_badFrees, g_liveCount,
-           leaked, g_bigBlocks, crt ? "sound" : "DAMAGED");
+    printf("HEAP bad-frees=%d never-freed=%d (%zu bytes) big-blocks=%d openssl=%ld crt=%s\n", g_badFrees,
+           g_liveCount, leaked, g_bigBlocks, g_osslLive, crt ? "sound" : "DAMAGED");
     fflush(stdout);
     /* not a return: a damaged CRT heap must not turn the verdict into a crash */
-    TerminateProcess(GetCurrentProcess(), (g_badFrees || g_liveCount || g_bigBlocks || !crt) ? 1 : 0);
+    TerminateProcess(GetCurrentProcess(), (g_badFrees || g_liveCount || g_bigBlocks || g_osslLive || !crt) ? 1 : 0);
     return 1;
 }

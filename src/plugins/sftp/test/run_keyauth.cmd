@@ -2,7 +2,7 @@
 :: SPDX-License-Identifier: GPL-2.0-or-later
 :: Builds and runs the SFTP key-authentication regression harness (feature 051)
 :: against the local reference server. Compiles key_auth.c together with the
-:: vendored libssh2 sources (WinCNG backend), mirroring the plugin's own
+:: vendored libssh2 sources (OpenSSL backend), mirroring the plugin's own
 :: compile settings from sftp.vcxproj: /RTCc and /RTC1 MUST stay off (see
 :: src\common\dep\libssh2\readme.txt).
 ::
@@ -32,8 +32,10 @@ if not defined VSINSTALL (
 )
 call "%VSINSTALL%\VC\Auxiliary\Build\vcvars64.bat" >nul
 if errorlevel 1 exit /b 2
+call "%HERE%openssl_lib.cmd"
+if errorlevel 1 exit /b 2
 
-:: libssh2 translation units (crypto.c #includes the WinCNG backend, so
+:: libssh2 translation units (crypto.c #includes the OpenSSL backend, so
 :: wincng.c/openssl.c/mbedtls.c/libgcrypt.c/os400qc3.c are NOT compiled here)
 setlocal enabledelayedexpansion
 set "L2SRC="
@@ -44,10 +46,10 @@ pushd "%WORK%"
 :: file/line at exit, matching the plugin's Debug build (feature 051).
 :: /RTC must stay OFF for the libssh2 sources - see libssh2\readme.txt.
 cl /nologo /W3 /MDd /Od /Zi /D_DEBUG /D_CRT_SECURE_NO_WARNINGS /DWIN32 /D_WINDOWS ^
-   /DLIBSSH2_WINCNG /DLIBSSH2_ECDSA_WINCNG /DLIBSSH2_API= ^
-   /I"%LIBSSH2%\include" /I"%LIBSSH2%\src" ^
+   /DLIBSSH2_OPENSSL /DLIBSSH2_API= ^
+   /I"%LIBSSH2%\include" /I"%LIBSSH2%\src" /I"%OPENSSL_INC%" ^
    "%HERE%key_auth.c" !L2SRC! ^
-   /Fe:key_auth.exe /link ws2_32.lib bcrypt.lib crypt32.lib user32.lib advapi32.lib
+   /Fe:key_auth.exe /link %OPENSSL_LIB%
 set "CLEXIT=%errorlevel%"
 if %CLEXIT% neq 0 ( popd & echo COMPILE FAILED & exit /b 2 )
 

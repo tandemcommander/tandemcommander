@@ -10,6 +10,7 @@
 #include "keyload.h"
 #include "session.h"
 #include "sshalgs.h"
+#include <openssl/crypto.h>
 #include "../../common/salsshhostkey.h" // feature 487
 #include "../../common/salsshkbdint.h"  // feature 531
 
@@ -27,7 +28,8 @@ BOOL InitSSH()
         return FALSE;
     WinsockInitialized = TRUE;
 
-    if (libssh2_init(0) != 0)
+    // feature 572: after OPENSSL_cleanup() this fails until the module is loaded again
+    if (OPENSSL_init_crypto(0, NULL) != 1 || libssh2_init(0) != 0)
     {
         WSACleanup();
         WinsockInitialized = FALSE;
@@ -42,6 +44,10 @@ void ReleaseSSH()
     if (SSHInitialized)
     {
         libssh2_exit();
+        // feature 572: frees all that OpenSSL holds; the library has no exit handler of its own (built
+        // with no-atexit), so nothing of it runs in DllMain. The sessions and the connect threads are
+        // gone here, the plug-in is unloaded next.
+        OPENSSL_cleanup();
         SSHInitialized = FALSE;
     }
     if (WinsockInitialized)
@@ -277,6 +283,7 @@ CSFTPSession::CSFTPSession()
     ApprovedHostKeyFingerprint[0] = 0;
     PendingHostKeyB64 = NULL;
     ServerOffersPassword = FALSE;
+    TellKeyError = FALSE;
     CancelRequested = 0;
     InitializeCriticalSection(&SocketLock);
     LeftTempCount = 0;
@@ -979,6 +986,7 @@ enum CSFTPAuthFailure
     afKeySide,    // key could not be read/parsed/decrypted - our side
     afServerSide, // the key was sent and the server refused it
     afTransport,  // connection-level problem
+    afSha1Only,   // feature 572: an RSA key and a server that knows no SHA-2 signature; nothing was sent
 };
 
 // feature 564: the keys could not be renewed during the login - the session is over, nothing was refused
@@ -999,7 +1007,10 @@ static CSFTPAuthFailure ClassifyAuthFailure(int rc, int lastErrno)
     case LIBSSH2_ERROR_METHOD_NOT_SUPPORTED:
     case LIBSSH2_ERROR_DECRYPT:
     case LIBSSH2_ERROR_ALLOC:
+    case LIBSSH2_ERROR_METHOD_NONE: // a key of a type the library does not know
         return afKeySide;
+    case LIBSSH2_ERROR_ALGO_UNSUPPORTED:
+        return afSha1Only;
     case LIBSSH2_ERROR_SOCKET_SEND:
     case LIBSSH2_ERROR_SOCKET_RECV:
     case LIBSSH2_ERROR_SOCKET_TIMEOUT:
@@ -1129,6 +1140,9 @@ BOOL CSFTPSession::AuthenticateSteps(CSFTPConnectResult* result)
             return TRUE;
         }
 
+        // feature 572: a server that does not say which signatures it knows was asked with both SHA-2 ones
+        BOOL maybeSha1Only = libssh2_userauth_publickey_sha2_refused(Ssh) != 0;
+
         // feature 051: this runs on the connect worker, so it never prompts - it
         // classifies the failure and tells the UI thread what to ask for (D5).
         CSFTPAuthFailure failure = ClassifyAuthFailure(rc, libssh2_session_last_errno(Ssh));
@@ -1139,7 +1153,9 @@ BOOL CSFTPSession::AuthenticateSteps(CSFTPConnectResult* result)
             SplU8CopyTrunc(LastErrorText, sizeof(LastErrorText), LoadStrU8(IDS_ERR_KEYUNLOCK));
             if (result != NULL)
                 *result = crKeyUnlock;
-            if (KeyFileLooksEncrypted(Params.KeyFile))
+            // feature 572: only when the passphrase is the trouble; an encrypted key of a kind that
+            // cannot be used was asked about again and again
+            if (rc == LIBSSH2_ERROR_KEYFILE_AUTH_FAILED && KeyFileLooksEncrypted(Params.KeyFile))
                 Prompt = cpPassphrase; // ask for the passphrase and retry
             return FALSE;
         }
@@ -1154,7 +1170,10 @@ BOOL CSFTPSession::AuthenticateSteps(CSFTPConnectResult* result)
         // feature 531: a server that wants a second step answers an accepted key with a "failure"
         // too and names the methods that are left: the key is not among them any more
         CSFTPAuthMethods left;
-        QueryAuthMethods(Ssh, Params.User, &left);
+        if (failure == afSha1Only)
+            left = methods; // the key was not sent: nothing was accepted or refused
+        else
+            QueryAuthMethods(Ssh, Params.User, &left);
         if (left.Known && !left.PublicKey)
         {
             Log("The server accepted the private key and asks for another step.");
@@ -1166,8 +1185,12 @@ BOOL CSFTPSession::AuthenticateSteps(CSFTPConnectResult* result)
             // FR-006: the server refused the key. When it also offers password
             // authentication, the UI thread offers that instead of sending the user
             // back into the connection profile.
-            Log("Server rejected the private key.");
-            SplU8CopyTrunc(LastErrorText, sizeof(LastErrorText), LoadStrU8(IDS_ERR_AUTHKEY));
+            int reason = failure == afSha1Only ? IDS_ERR_KEYSHA1 : maybeSha1Only ? IDS_ERR_KEYSHA1MAYBE
+                                                                                 : IDS_ERR_AUTHKEY;
+            Log(failure == afSha1Only ? "The server knows only SHA-1 signatures for an RSA key, which are not used."
+                                      : "Server rejected the private key.");
+            SplU8CopyTrunc(LastErrorText, sizeof(LastErrorText), LoadStrU8(reason));
+            TellKeyError = reason != IDS_ERR_AUTHKEY;
             if (result != NULL)
                 *result = crAuthKey;
             if (methods.Password)
@@ -1284,6 +1307,7 @@ BOOL CSFTPSession::ConnectAttempt(CSFTPHostKeyList* trustStore, CSFTPConnectResu
         *result = crOk;
     Prompt = cpNone;
     ServerOffersPassword = FALSE;
+    TellKeyError = FALSE;
 
     LogFmt("Connecting to %s:%d as %s ...", Params.Host, Params.Port, Params.User);
 
@@ -1371,6 +1395,7 @@ unsigned __stdcall SFTPConnectThreadProc(void* param)
     CSFTPConnectThreadCtx* ctx = (CSFTPConnectThreadCtx*)param;
     CALL_STACK_MESSAGE_NONE
     ctx->Ok = ctx->Session->ConnectAttempt(ctx->TrustStore, &ctx->Result);
+    OPENSSL_thread_stop(); // feature 572: what OpenSSL keeps for this thread; the library has no DllMain that would do it
     return 0;
 }
 
@@ -1566,6 +1591,10 @@ BOOL CSFTPSession::ConnectRounds(HWND parent, const CSFTPConnectParams* params,
         if (Prompt == cpPassword)
         {
             // FR-006: the server refused the key but offers password auth.
+            // feature 572: a key that worked before is refused because of SHA-1 - say so, the question
+            // for a password alone would not
+            if (TellKeyError)
+                SalamanderGeneral->SalMessageBox(parent, LastErrorText, LoadStrU8(IDS_SFTPERRORTITLE), MB_OK | MB_ICONWARNING);
             char prompt[512];
             _snprintf_s(prompt, _TRUNCATE, LoadStrU8(IDS_ENTERPASSWORD), Params.User);
             SplU8TrimTornTail(prompt);

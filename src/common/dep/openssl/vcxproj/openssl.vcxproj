@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Feature 572: OpenSSL (libcrypto and its default provider) as a static library, linked into the SFTP plug-in. No other project uses it.
+
+  Not with the property sheets of the plug-ins: OpenSSL is C, without a precompiled header, needs its own definitions, and is optimized
+  in Debug too (an exchange of keys in code that is not optimized takes seconds). The protections of Release come from
+  src\Directory.Build.targets like for every other project.
+-->
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>17.0</VCProjectVersion>
+    <ProjectGuid>{5C1E7B52-572A-4D0B-9E57-2A35100572AA}</ProjectGuid>
+    <RootNamespace>openssl</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>StaticLibrary</ConfigurationType>
+    <PlatformToolset>v143</PlatformToolset>
+    <UseDebugLibraries Condition="'$(Configuration)'=='Debug'">true</UseDebugLibraries>
+    <UseDebugLibraries Condition="'$(Configuration)'!='Debug'">false</UseDebugLibraries>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="ExtensionSettings">
+    <Import Project="$(VCTargetsPath)\BuildCustomizations\masm.props" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets">
+    <Import Project="openssl_files.props" />
+  </ImportGroup>
+  <PropertyGroup>
+    <!-- not below the tree that is shipped: a library is of no use there -->
+    <OutDir>$(OPENSAL_BUILD_DIR)obj\$(Configuration)_x64$(TcOutSuffix)\openssl\</OutDir>
+    <IntDir>$(OutDir)</IntDir>
+    <TargetName>openssl</TargetName>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+      <!-- C4090 is OpenSSL's own choice; C4133 is its choice by sizeof in tsan_assist.h; C4018, C4244 and C4267 (sizes) are not reviewed in code that is not ours -->
+      <WarningLevel>Level3</WarningLevel>
+      <DisableSpecificWarnings>4018;4090;4133;4244;4267;%(DisableSpecificWarnings)</DisableSpecificWarnings>
+      <SDLCheck>false</SDLCheck>
+      <Optimization>MaxSpeed</Optimization>
+      <BasicRuntimeChecks>Default</BasicRuntimeChecks>
+      <StringPooling>true</StringPooling>
+      <FunctionLevelLinking>true</FunctionLevelLinking>
+      <DebugInformationFormat>OldStyle</DebugInformationFormat>
+      <AdditionalIncludeDirectories>$(OpenSslIncludes)</AdditionalIncludeDirectories>
+      <!-- *none: no configuration file, certificate or module is read (see readme.txt), and no file can have this name -->
+      <PreprocessorDefinitions>L_ENDIAN;OPENSSL_PIC;OPENSSLDIR="*none";ENGINESDIR="*none";MODULESDIR="*none";OPENSSL_BUILDING_OPENSSL;OPENSSL_SYS_WIN32;WIN32_LEAN_AND_MEAN;UNICODE;_UNICODE;_CRT_SECURE_NO_DEPRECATE;_WINSOCK_DEPRECATED_NO_WARNINGS;NDEBUG;$(OpenSslDefines)</PreprocessorDefinitions>
+    </ClCompile>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)'=='Debug'">
+    <ClCompile>
+      <RuntimeLibrary>MultiThreadedDebugDLL</RuntimeLibrary>
+    </ClCompile>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)'!='Debug'">
+    <ClCompile>
+      <RuntimeLibrary>MultiThreadedDLL</RuntimeLibrary>
+      <!-- else the folder of the machine it was built on is in the plug-in hundreds of times; Debug keeps the names for the tests -->
+      <PreprocessorDefinitions>OPENSSL_NO_FILENAMES;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+  </ItemDefinitionGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <ImportGroup Label="ExtensionTargets">
+    <Import Project="$(VCTargetsPath)\BuildCustomizations\masm.targets" />
+  </ImportGroup>
+</Project>

@@ -29,6 +29,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <libssh2.h>
+#include <openssl/crypto.h>
 #ifdef _DEBUG
 #include <crtdbg.h> /* leak check: the plugin ships in a Debug build that
                        reports leaks on exit, so the harness must catch a
@@ -167,7 +168,7 @@ static AuthResult TryKeyAuth(const char* keyFile, const char* passphrase)
     {
         r.connected = 1;
         /* pubkey == NULL: libssh2 derives it from the private key - the path
-           that used to spin forever on OpenSSH-container keys (WinCNG). */
+           that used to spin forever on OpenSSH-container keys (feature 051). */
         r.rc = libssh2_userauth_publickey_frommemory(
             ses, g_user, strlen(g_user), NULL, 0, keyData, keyLen,
             (passphrase != NULL && *passphrase) ? passphrase : NULL);
@@ -288,8 +289,9 @@ static int Scn_KeyUnauthorized(char* d, size_t n)
 
 static int Scn_KeyUnsupported(char* d, size_t n)
 {
-    /* ed25519 is not available on the WinCNG backend, and a PuTTY .ppk is not a
-       key libssh2 can parse. Both must fail promptly and cleanly. */
+    /* An ed25519 key is loaded since feature 572, so the refusal has to come from the
+       server, which does not know this one. A PuTTY .ppk is not a key libssh2 can
+       parse: it must fail promptly and cleanly, before anything is sent. */
     char key[MAX_PATH], pub[MAX_PATH], ppk[MAX_PATH];
     TempPath(key, sizeof(key), "tc_harness_ed25519_key");
     if (GenerateKey("ed25519", NULL, key) != 0)
@@ -322,13 +324,13 @@ static int Scn_KeyUnsupported(char* d, size_t n)
         return 0;
     }
 
-    if (r1.rc == 0 || !r2ok)
+    if (r1.errcode != LIBSSH2_ERROR_AUTHENTICATION_FAILED || !r2ok)
     {
-        _snprintf_s(d, n, _TRUNCATE, "unsupported key accepted (ed25519 rc=%d, ppk ok=%d)",
-                    r1.rc, r2ok);
+        _snprintf_s(d, n, _TRUNCATE, "ed25519 rc=%d err=%d (the server's refusal expected), ppk refused=%d",
+                    r1.rc, r1.errcode, r2ok);
         return 0;
     }
-    _snprintf_s(d, n, _TRUNCATE, "both rejected (ed25519 err=%d)", r1.errcode);
+    _snprintf_s(d, n, _TRUNCATE, "ed25519 refused by the server, .ppk by the library");
     return 1;
 }
 
@@ -542,6 +544,7 @@ int main(int argc, char** argv)
     }
 
     libssh2_exit();
+    OPENSSL_cleanup(); /* as the plug-in when it is unloaded */
     WSACleanup();
 
     if (matched == 0)

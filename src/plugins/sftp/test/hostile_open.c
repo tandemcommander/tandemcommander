@@ -27,6 +27,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <libssh2.h>
+#include <openssl/crypto.h>
 #include <libssh2_sftp.h>
 
 #define MAX_LIVE 65536
@@ -207,6 +208,7 @@ int main(int argc, char** argv)
     libssh2_session_free(ses);
     closesocket(s);
     libssh2_exit();
+    OPENSSL_cleanup(); /* as the plug-in when it is unloaded */
     WSACleanup();
 
     if (g_badFrees)

@@ -5,10 +5,11 @@
 
 // ****************************************************************************
 // Private-key loading helpers (FR-003). Authentication goes through libssh2's
-// publickey_frommemory path on the WinCNG crypto backend, which supports
-// classic PEM (RSA, encrypted or not) and OpenSSH-container keys holding an
-// RSA or ECDSA key. PKCS#8, PuTTY ".ppk" and ed25519 keys cannot be used and
-// are rejected here, before any connection attempt (feature 051).
+// publickey_frommemory path on the OpenSSL crypto backend (feature 572), which
+// reads classic PEM, PKCS#8 and OpenSSH-container files, encrypted or not, with
+// an RSA, ECDSA or Ed25519 key. PuTTY ".ppk" files, DSA keys and the "sk-" keys
+// of a security key cannot be used and are rejected here, before any
+// connection attempt (feature 051).
 // ****************************************************************************
 
 enum CSFTPKeyFormat
@@ -26,11 +27,11 @@ CSFTPKeyFormat DetectKeyFormat(const char* keyFilePath);
 
 // Returns TRUE if the plugin can authenticate with the given key format. When
 // it returns FALSE, '*reasonStrId' is set to a resource id naming the problem
-// and the remedy (used to reject .ppk, PKCS#8 - FR-003, feature 051).
+// and the remedy (used to reject .ppk - FR-003, feature 051).
 BOOL KeyFormatSupported(CSFTPKeyFormat fmt, int* reasonStrId);
 
-// Full up-front check of a key file: format plus, for OpenSSH-container keys,
-// the algorithm inside (ed25519 is not available on the WinCNG backend).
+// Full up-front check of a key file: format plus, where the file names it
+// without a passphrase, the algorithm inside.
 // FALSE => '*reasonStrId' names the reason; when it is IDS_ERR_KEYTYPEUNSUP,
 // 'typeOut' receives the offending algorithm name for the message (feature 051,
 // FR-007). 'typeOut' may be NULL.

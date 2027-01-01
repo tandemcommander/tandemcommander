@@ -194,19 +194,10 @@ BOOL KeyFormatSupported(CSFTPKeyFormat fmt, int* reasonStrId)
     switch (fmt)
     {
     case kfPEM:
-        // classic PEM, encrypted or not (the WinCNG memory loader decrypts
-        // Proc-Type/DEK-Info keys since feature 051)
+    case kfPKCS8:   // feature 572: read by OpenSSL
+    case kfOpenSSH: // openssh-key-v1 container
+        // encrypted or not; the algorithm inside is checked by KeyFileSupported
         return TRUE;
-    case kfOpenSSH:
-        // openssh-key-v1 container holding RSA or ECDSA; the algorithm itself is
-        // checked by KeyFileSupported (ed25519 is not available on WinCNG)
-        return TRUE;
-    case kfPKCS8:
-        // feature 051: the WinCNG key loader has no PKCS#8 path, so accepting
-        // these here only deferred the failure to a cryptic low-level error.
-        if (reasonStrId != NULL)
-            *reasonStrId = IDS_ERR_KEYPKCS8;
-        return FALSE;
     case kfPuTTY:
         // CF-10: libssh2 cannot parse PuTTY .ppk keys and the plugin has no .ppk
         // loader, so accepting them here only defers the failure to a cryptic
@@ -231,12 +222,19 @@ BOOL KeyFileSupported(const char* keyFilePath, int* reasonStrId,
     if (!KeyFormatSupported(fmt, reasonStrId))
         return FALSE;
 
-    if (fmt == kfOpenSSH)
+    // FR-007: reject an algorithm this build cannot use before connecting.
+    char type[64] = "";
+    if (fmt == kfPEM)
     {
-        // FR-007: reject an algorithm this build cannot use before connecting.
-        char type[64] = "";
-        if (ReadOpenSSHKeyType(keyFilePath, type, sizeof(type)) &&
-            strcmp(type, "ssh-rsa") != 0 && strncmp(type, "ecdsa-sha2-", 11) != 0)
+        char head[256];
+        if (ReadKeyHead(keyFilePath, head, sizeof(head)) > 0 && strstr(head, "BEGIN DSA PRIVATE KEY") != NULL)
+            lstrcpynA(type, "ssh-dss", sizeof(type));
+        SecureZeroMemory(head, sizeof(head));
+    }
+    if (type[0] != 0 || fmt == kfOpenSSH && ReadOpenSSHKeyType(keyFilePath, type, sizeof(type)))
+    {
+        // the "sk-" types need the security key itself, the file holds no private key
+        if (strcmp(type, "ssh-rsa") != 0 && strncmp(type, "ecdsa-sha2-", 11) != 0 && strcmp(type, "ssh-ed25519") != 0)
         {
             if (reasonStrId != NULL)
                 *reasonStrId = IDS_ERR_KEYTYPEUNSUP;

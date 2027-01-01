@@ -11,6 +11,7 @@
 #include <stdio.h>
 #include "sftputils.h"
 #include "keyload.h"
+#include "precomp.h" // the resource ids
 
 static int g_fail = 0;
 static int g_pass = 0;
@@ -487,9 +488,26 @@ static void TestKeyFormats()
     p = WriteFixture("tc_fx_pkcs8.pem",
                      "-----BEGIN PRIVATE KEY-----\nMIIB\n-----END PRIVATE KEY-----\n");
     CHECK(DetectKeyFormat(p) == kfPKCS8);
-    reason = 0;
-    CHECK(!KeyFormatSupported(kfPKCS8, &reason)); // no PKCS#8 path in WinCNG
-    CHECK(reason != 0);
+    CHECK(KeyFormatSupported(kfPKCS8, &reason)); // feature 572
+    CHECK(KeyFileSupported(p, &reason, NULL, 0));
+    CHECK(!KeyFileLooksEncrypted(p));
+    DeleteFileA(p);
+
+    p = WriteFixture("tc_fx_pkcs8_enc.pem",
+                     "-----BEGIN ENCRYPTED PRIVATE KEY-----\nMIIB\n-----END ENCRYPTED PRIVATE KEY-----\n");
+    CHECK(DetectKeyFormat(p) == kfPKCS8);
+    CHECK(KeyFileSupported(p, &reason, NULL, 0));
+    CHECK(KeyFileLooksEncrypted(p)); // leads to the question for the passphrase
+    DeleteFileA(p);
+
+    p = WriteFixture("tc_fx_dsa.pem",
+                     "-----BEGIN DSA PRIVATE KEY-----\nMIIB\n-----END DSA PRIVATE KEY-----\n");
+    {
+        char dsaType[64] = "";
+        reason = 0;
+        CHECK(!KeyFileSupported(p, &reason, dsaType, sizeof(dsaType)));
+        CHECK(reason == IDS_ERR_KEYTYPEUNSUP && strcmp(dsaType, "ssh-dss") == 0);
+    }
     DeleteFileA(p);
 
     p = WriteFixture("tc_fx.ppk", "PuTTY-User-Key-File-3: ssh-rsa\nEncryption: none\n");
@@ -508,8 +526,10 @@ static void TestKeyFormats()
 
     // OpenSSH container: base64 of "openssh-key-v1\0" + string "none" (cipher) +
     // string "none" (kdf) + string "" (kdfoptions) + u32 1 + pubkey blob whose
-    // first field is the algorithm name. Built here for "ssh-ed25519", the type
-    // that must be rejected up front (WinCNG has no ed25519).
+    // first field is the algorithm name. Built here for "ssh-ed25519" (usable since
+    // feature 572) and for the types that must be rejected up front.
+    const char* types[] = {"ssh-ed25519", "sk-ssh-ed25519@openssh.com", "sk-ecdsa-sha2-nistp256@openssh.com", "ssh-dss"};
+    for (const char* type : types)
     {
         unsigned char raw[128];
         int n = 0;
@@ -530,7 +550,6 @@ static void TestKeyFormats()
         raw[n++] = 0;
         raw[n++] = 0;
         raw[n++] = 1; // one key
-        const char* type = "ssh-ed25519";
         int tlen = (int)strlen(type);
         int blobLen = 4 + tlen;
         raw[n++] = 0;
@@ -561,13 +580,18 @@ static void TestKeyFormats()
             CHECK(!KeyFileLooksEncrypted(p)); // ciphername is "none"
             char type2[64] = "";
             CHECK(ReadOpenSSHKeyType(p, type2, sizeof(type2)));
-            CHECK_STR(type2, "ssh-ed25519");
+            CHECK_STR(type2, type);
             reason = 0;
             char offending[64] = "";
-            // format alone is acceptable, the algorithm is not
             CHECK(KeyFormatSupported(kfOpenSSH, &reason));
-            CHECK(!KeyFileSupported(p, &reason, offending, sizeof(offending)));
-            CHECK_STR(offending, "ssh-ed25519");
+            if (strcmp(type, "ssh-ed25519") == 0)
+                CHECK(KeyFileSupported(p, &reason, offending, sizeof(offending)));
+            else // format alone is acceptable, the algorithm is not
+            {
+                CHECK(!KeyFileSupported(p, &reason, offending, sizeof(offending)));
+                CHECK(reason == IDS_ERR_KEYTYPEUNSUP);
+                CHECK_STR(offending, type);
+            }
             DeleteFileA(p);
         }
         if (b64 != NULL)

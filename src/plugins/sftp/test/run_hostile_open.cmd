@@ -1,7 +1,7 @@
 @echo off
 :: SPDX-License-Identifier: GPL-2.0-or-later
 :: Builds and runs the CVE-2026-66032 regression (feature 476): hostile_open.c
-:: compiled together with the vendored libssh2 sources (WinCNG backend, the
+:: compiled together with the vendored libssh2 sources (OpenSSL backend, the
 :: plugin's own settings: /RTCc and /RTC1 stay off - see
 :: src\common\dep\libssh2\readme.txt), driven by hostile_open_server.py (a
 :: paramiko SFTP server; row okbad answers OPEN / OPENDIR with STATUS FX_OK and
@@ -36,8 +36,10 @@ if not defined VSINSTALL (
 )
 call "%VSINSTALL%\VC\Auxiliary\Build\vcvars64.bat" >nul
 if errorlevel 1 exit /b 2
+call "%HERE%openssl_lib.cmd"
+if errorlevel 1 exit /b 2
 
-:: libssh2 translation units (crypto.c #includes the WinCNG backend)
+:: libssh2 translation units (crypto.c #includes the OpenSSL backend)
 setlocal enabledelayedexpansion
 set "L2SRC="
 for %%f in (agent bcrypt_pbkdf channel comp chacha cipher-chachapoly crypt crypto global hostkey keepalive kex knownhost mac misc packet pem poly1305 publickey scp session sftp transport userauth userauth_kbd_packet version) do set "L2SRC=!L2SRC! "%LIBSSH2%\src\%%f.c""
@@ -45,10 +47,10 @@ for %%f in (agent bcrypt_pbkdf channel comp chacha cipher-chachapoly crypt crypt
 pushd "%WORK%"
 :: Debug CRT (/MDd + _DEBUG): _CrtCheckMemory at the end of every row.
 cl /nologo /W3 /MDd /Od /Zi /D_DEBUG /D_CRT_SECURE_NO_WARNINGS /DWIN32 /D_WINDOWS ^
-   /DLIBSSH2_WINCNG /DLIBSSH2_ECDSA_WINCNG /DLIBSSH2_API= ^
-   /I"%LIBSSH2%\include" /I"%LIBSSH2%\src" ^
+   /DLIBSSH2_OPENSSL /DLIBSSH2_API= ^
+   /I"%LIBSSH2%\include" /I"%LIBSSH2%\src" /I"%OPENSSL_INC%" ^
    "%HERE%hostile_open.c" !L2SRC! ^
-   /Fe:hostile_open.exe /link ws2_32.lib bcrypt.lib crypt32.lib user32.lib advapi32.lib > "%WORK%\cl.txt" 2>&1
+   /Fe:hostile_open.exe /link %OPENSSL_LIB% > "%WORK%\cl.txt" 2>&1
 set "CLEXIT=%errorlevel%"
 if %CLEXIT% neq 0 ( type "%WORK%\cl.txt" & popd & rmdir /s /q "%WORK%" 2>nul & echo COMPILE FAILED & exit /b 2 )
 popd

@@ -22,7 +22,7 @@ and what a row asks for besides (feature 564): `agreed` - this text in the clien
 algorithms it agreed on; `says` - the message of the failed step is exactly this one.
 
 --macs: the server offers these MACs in every row that does not name its own ones, so one name runs
-the whole suite with it; the rows that do (ETM_ROWS) are left out then.
+the whole suite with it; the rows that do (ETM_ROWS, NEW_ROWS) are left out then.
 
 No step may take more than MAX_CPU ms of processor time.
 
@@ -43,7 +43,7 @@ import threading
 import time
 
 from cryptography.hazmat.primitives import hashes, serialization
-from cryptography.hazmat.primitives.asymmetric import ec, rsa, utils
+from cryptography.hazmat.primitives.asymmetric import ec, ed25519, padding, rsa, utils, x25519
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 from cryptography.hazmat.primitives.poly1305 import Poly1305
 
@@ -60,6 +60,8 @@ FXP_OPENDIR, FXP_READDIR, FXP_MKDIR, FXP_REALPATH, FXP_READLINK, FXP_SYMLINK = 1
 FXP_STATUS, FXP_HANDLE, FXP_DATA, FXP_NAME, FXP_ATTRS, FXP_EXTENDED = 101, 102, 103, 104, 105, 200
 
 CHACHA, CTR = 'chacha20-poly1305@openssh.com', 'aes256-ctr'
+GCM256, GCM128 = 'aes256-gcm@openssh.com', 'aes128-gcm@openssh.com'
+X25519, X25519_OLD = 'curve25519-sha256', 'curve25519-sha256@libssh.org'
 TRANSFER_SIZE = 1000000
 P14 = int('FFFFFFFFFFFFFFFFC90FDAA22168C234C4C6628B80DC1CD129024E088A67CC74020BBEA63B139B22514A08798E3404DD'
           'EF9519B3CD3A431B302B0A6DF25F14374FE1356D6D51C245E485B576625E7EC6F44C42E9A637ED6B0BFF5CB6F406B7ED'
@@ -72,6 +74,7 @@ P2 = int('FFFFFFFFFFFFFFFFC90FDAA22168C234C4C6628B80DC1CD129024E088A67CC74020BBE
          'EE386BFB5A899FA5AE9F24117C4B1FE649286651ECE65381FFFFFFFFFFFFFFFF', 16)  # 1024 bits (group 2)
 
 HOST_KEY = ec.generate_private_key(ec.SECP256R1())
+HOST_KEY_ED = ed25519.Ed25519PrivateKey.generate()
 
 
 def u32(n):
@@ -162,6 +165,36 @@ class Ctr:
         return plain[4:]
 
 
+class Gcm:
+    """AES-GCM of RFC 5647: the length in the clear, a tag of 16 bytes, no MAC (feature 572)"""
+    block, clear_length, mac_len = 16, True, 16
+    forge = None
+
+    def __init__(self, key, iv, mac_key, bits):
+        self.key, self.fixed, self.count = key[:bits // 8], iv[:4], int.from_bytes(iv[4:12], 'big')
+
+    def nonce(self):
+        out = self.fixed + self.count.to_bytes(8, 'big')
+        self.count = (self.count + 1) % 2 ** 64
+        return out
+
+    def seal(self, seq, length, body):
+        c = Cipher(algorithms.AES(self.key), modes.GCM(self.nonce())).encryptor()
+        c.authenticate_additional_data(u32(length))
+        data = u32(length) + c.update(body)
+        c.finalize()
+        return data + (self.forge(c.tag) if self.forge else c.tag)
+
+    def open(self, seq, read):
+        head = read(4)
+        length = struct.unpack('>I', head)[0]
+        assert length % 16 == 0 and 16 <= length <= 40000, 'the client sent the length %d' % length
+        data = read(length)
+        c = Cipher(algorithms.AES(self.key), modes.GCM(self.nonce(), read(16))).decryptor()
+        c.authenticate_additional_data(head)
+        return c.update(data) + c.finalize()
+
+
 SHA256, SHA512 = 'hmac-sha2-256', 'hmac-sha2-512'
 E256, E512, UMAC = 'hmac-sha2-256-etm@openssh.com', 'hmac-sha2-512-etm@openssh.com', 'umac-128-etm@openssh.com'
 MACS = {SHA256: ('sha256', False), SHA512: ('sha512', False), E256: ('sha256', True), E512: ('sha512', True)}
@@ -169,6 +202,16 @@ MACS = {SHA256: ('sha256', False), SHA512: ('sha512', False), E256: ('sha256', T
 
 class Closed(Exception):
     pass
+
+
+def raw_public(key):
+    return key.public_key().public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw)
+
+
+def common_host_key(theirs, ours):
+    r = Reader(theirs, 17)
+    r.s()
+    return next((n for n in r.s().decode().split(',') if n in ours.split(',')), None)
 
 
 class Server:
@@ -182,6 +225,9 @@ class Server:
     host_key_blob = None        # replaces the host key of the key exchange reply
     make_signature = None       # f(self, r, s) -> the inner signature string
     dh_f, dh_k = None, None     # the server's DH value and the secret it leads to
+    point = None                # the server's Curve25519 value instead of a right one
+    accepts = None              # the signature algorithms a login key is accepted with; None = all
+    sign_algorithms = None      # the list the client has to have asked about, in this order
     gex = (P14, 2)
     kex_reply = None            # f(self, reply) -> the reply to send
     service_accept = u32(12) + b'ssh-userauth'
@@ -196,6 +242,7 @@ class Server:
         self.handles = 0
         self.waiting = []           # what the client sent before its KEXINIT
         self.trouble = []           # what a correct client would not have done
+        self.asked = []             # the signature algorithms of the login keys
         for name, value in options.items():
             setattr(self, name, value.__get__(self) if callable(value) else value)
 
@@ -257,12 +304,17 @@ class Server:
         (c2s, c2s_macs), (s2c, s2c_macs) = self.offer(self.c2s), self.offer(self.s2c)
         offers = [self.kex, self.host_keys, c2s, s2c, c2s_macs, s2c_macs, self.compression, self.compression]
         common = [next((n for n in theirs if n in ours.split(',')), None) for theirs, ours in zip(lists, offers)]
+        for i, cipher in ((4, common[2]), (5, common[3])):
+            if cipher and 'gcm' in cipher and 'aes' in str(lists[i]):
+                self.trouble.append('a MAC is offered as a cipher')
         if None in common:      # the client has to find that out as well, and to say it
             while self.conn.recv(65536):
                 pass
             raise Closed()
 
         def make(cipher, mac):
+            if 'gcm' in cipher:
+                return lambda key, iv, mac_key: Gcm(key, iv, mac_key, int(cipher[3:6]))
             return ChaCha if cipher == CHACHA else lambda key, iv, mac_key: Ctr(key, iv, mac_key, int(cipher[3:6]), mac)
         return make(common[2], common[4]), make(common[3], common[5])
 
@@ -282,6 +334,9 @@ class Server:
             theirs = self.recv()
         rx, tx = self.agree(theirs)
         blob = self.host_key_blob
+        ed = common_host_key(theirs, self.host_keys) == 'ssh-ed25519'
+        if blob is None and ed:
+            blob = st('ssh-ed25519') + st(raw_public(HOST_KEY_ED))
         if blob is None:
             q = HOST_KEY.public_key().public_bytes(serialization.Encoding.X962,
                                                    serialization.PublicFormat.UncompressedPoint)
@@ -295,6 +350,15 @@ class Server:
                                                 serialization.PublicFormat.UncompressedPoint)
             k = int.from_bytes(key.exchange(ec.ECDH(), ec.EllipticCurvePublicKey.from_encoded_point(
                 ec.SECP256R1(), q_c)), 'big')
+            middle, value, number = st(q_c) + st(q_s), st(q_s), 31
+        elif self.kex.startswith('curve25519'):
+            q_c = Reader(self.recv(), 1).s()
+            key = x25519.X25519PrivateKey.generate()
+            q_s, k = raw_public(key), 1
+            if self.point is None:
+                k = int.from_bytes(key.exchange(x25519.X25519PublicKey.from_public_bytes(q_c)), 'big')
+            else:
+                q_s = self.point
             middle, value, number = st(q_c) + st(q_s), st(q_s), 31
         else:
             head, number, (p, g) = b'', 31, (P14, 2)
@@ -310,9 +374,13 @@ class Server:
             middle, value = head + mpint(e) + mpint(f), mpint(f)
         h = name(prefix + middle + mpint(k)).digest()
         self.session_id = self.session_id or h
-        r, s = utils.decode_dss_signature(HOST_KEY.sign(h, ec.ECDSA(hashes.SHA256())))
-        inner = self.make_signature(r, s) if self.make_signature else mpint(r) + mpint(s)
-        reply = bytes([number]) + st(blob) + value + st(st('ecdsa-sha2-nistp256') + st(inner))
+        if ed:
+            inner = HOST_KEY_ED.sign(h)
+            inner = self.make_signature(inner, None) if self.make_signature else inner
+        else:
+            r, s = utils.decode_dss_signature(HOST_KEY.sign(h, ec.ECDSA(hashes.SHA256())))
+            inner = self.make_signature(r, s) if self.make_signature else mpint(r) + mpint(s)
+        reply = bytes([number]) + st(blob) + value + st(st('ssh-ed25519' if ed else 'ecdsa-sha2-nistp256') + st(inner))
         self.send(self.kex_reply(reply) if self.kex_reply else reply)
 
         def derive(letter):
@@ -375,12 +443,42 @@ class Server:
             method = r.s()
         if method == b'none':
             self.send(bytes([UA_FAILURE]) + st(self.methods) + b'\0')
-        elif method == b'publickey' and r.raw(1) == b'\0':
-            self.on_probe(r.s(), r.s())
+        elif method == b'publickey':
+            signed, algorithm, key = r.raw(1) != b'\0', r.s(), r.s()
+            if not signed:
+                self.asked.append(algorithm.decode())
+            if not self.login_key(algorithm.decode(), key, p[:r.p], r.s() if signed else None):
+                self.send(bytes([UA_FAILURE]) + st(self.methods) + b'\0')
+            elif signed:
+                self.on_login()
+            else:
+                self.on_probe(algorithm, key)
         elif method == b'keyboard-interactive':
             self.on_kbdint()
         else:
             self.on_login()
+
+    def login_key(self, algorithm, key, request, signature):
+        """FALSE: refused. A SHA-1 signature, asked for or sent, is a mistake of the client in every row."""
+        if algorithm == 'ssh-rsa' or signature and b'ssh-rsa' in signature[:11]:
+            self.trouble.append('SHA-1: the client uses %s' % algorithm)
+        if signature is not None:
+            r, k = Reader(signature), Reader(key)
+            name, value, kind = r.s().decode(), r.s(), k.s().decode()
+            data = st(self.session_id) + request
+            assert name == algorithm, 'a signature %s for %s' % (name, algorithm)
+            if kind == 'ssh-rsa':
+                e, n = int.from_bytes(k.s(), 'big'), int.from_bytes(k.s(), 'big')
+                rsa.RSAPublicNumbers(e, n).public_key().verify(value, data, padding.PKCS1v15(), {
+                    'rsa-sha2-256': hashes.SHA256, 'rsa-sha2-512': hashes.SHA512}[name]())
+            elif kind == 'ssh-ed25519':
+                ed25519.Ed25519PublicKey.from_public_bytes(k.s()).verify(value, data)
+            else:
+                k.s()
+                v = Reader(value)
+                ec.EllipticCurvePublicKey.from_encoded_point(ec.SECP256R1(), k.s()).verify(utils.encode_dss_signature(
+                    int.from_bytes(v.s(), 'big'), int.from_bytes(v.s(), 'big')), data, ec.ECDSA(hashes.SHA256()))
+        return self.accepts is None or algorithm in self.accepts
 
     def on_probe(self, algorithm, key):
         self.send(bytes([UA_60]) + st(algorithm) + st(key))
@@ -1127,10 +1225,12 @@ ISSUE = ','.join((E256, E512, UMAC))            # GitHub issue #46: exactly what
 ALL_MACS = ','.join((E512, E256, SHA512, SHA256))
 CE256, CE512 = CTR + '|' + E256, CTR + '|' + E512
 STRICT = dict(strict=True, kex_prefix='kex-strict-s-v00@openssh.com,')
+OTHER_KEX = 'diffie-hellman-group1-sha1,diffie-hellman-group14-sha1,sntrup761x25519-sha512'
 NO_KEX = 'The server offers no key exchange method this program supports'
 NO_HOST_KEY = 'The server offers no host key type this program supports'
 NO_CIPHER = 'The server offers no cipher this program supports'
 NO_MAC = 'The server offers no message authentication code (MAC) this program supports'
+NO_SIGNATURE = 'No signing signature matched'
 NO_COMPRESSION = 'The server offers no compression method this program supports'
 GENERAL = 'Unable to exchange encryption keys'
 
@@ -1235,18 +1335,18 @@ ETM_ROWS = [
     ('order-each-direction', 'readdir', dict(c2s=CTR + '|' + ALL_MACS, s2c=CE512,
                                              agreed='mac=%s/%s' % (SHA256, E512)), OK),
     # nothing in common: the message names the first kind, in words of its own
-    ('none-kex', 'handshake', dict(kex='curve25519-sha256', says=NO_KEX), 'fail handshake -5'),
-    ('none-host-key', 'handshake', dict(host_keys='ssh-ed25519,ssh-rsa', says=NO_HOST_KEY), 'fail handshake -5'),
-    ('none-cipher', 'handshake', both('aes256-gcm@openssh.com', says=NO_CIPHER), 'fail handshake -5'),
+    ('none-kex', 'handshake', dict(kex=OTHER_KEX, says=NO_KEX), 'fail handshake -5'),
+    ('none-host-key', 'handshake', dict(host_keys='ssh-rsa,ssh-dss', says=NO_HOST_KEY), 'fail handshake -5'),
+    ('none-cipher', 'handshake', both('aes256-cbc,3des-cbc,arcfour', says=NO_CIPHER), 'fail handshake -5'),
     ('none-cipher-to-client', 'handshake', dict(s2c='aes256-cbc', says=NO_CIPHER), 'fail handshake -5'),
     ('none-mac', 'handshake', both(CTR + '|' + UMAC, says=NO_MAC), 'fail handshake -5'),
     ('none-mac-to-client', 'handshake', dict(c2s=CTR, s2c=CTR + '|' + UMAC, says=NO_MAC), 'fail handshake -5'),
     ('none-compression', 'handshake', dict(compression='zlib', says=NO_COMPRESSION), 'fail handshake -5'),
-    ('none-kex-and-host-key', 'handshake', dict(kex='curve25519-sha256', host_keys='ssh-ed25519', says=NO_KEX),
+    ('none-kex-and-host-key', 'handshake', dict(kex=OTHER_KEX, host_keys='ssh-rsa', says=NO_KEX),
      'fail handshake -5'),
     ('none-of-all', 'handshake', dict(both('x|y'), kex='a', host_keys='b', compression='c', says=NO_KEX),
      'fail handshake -5'),
-    ('none-kex-but-our-marker', 'handshake', dict(kex='curve25519-sha256,kex-strict-c-v00@openssh.com,ext-info-c',
+    ('none-kex-but-our-marker', 'handshake', dict(kex=OTHER_KEX + ',kex-strict-c-v00@openssh.com,ext-info-c',
                                                   says=NO_KEX), 'fail handshake -5'),
     ('none-text-of-the-server', 'handshake', both(CTR + '|%s%n%s\x1b[31mCall 555-hostile\r\n', says=NO_MAC),
      'fail handshake -5'),
@@ -1257,9 +1357,9 @@ ETM_ROWS = [
     ('renewal-no-mac', 'mkdir', both(CE256, answers=refused_renewal(c2s=CTR + '|' + UMAC, s2c=CTR + '|' + UMAC),
                                      says=NO_MAC), 'fail mkdir -5'),
     ('renewal-no-mac-chacha', 'mkdir', dict(answers=refused_renewal(macs=UMAC), says=NO_MAC), 'fail mkdir -5'),
-    ('renewal-no-host-key', 'mkdir', both(CTR + '|' + SHA256, answers=refused_renewal(host_keys='ssh-ed25519'),
+    ('renewal-no-host-key', 'mkdir', both(CTR + '|' + SHA256, answers=refused_renewal(host_keys='ssh-rsa'),
                                           says=NO_HOST_KEY), 'fail mkdir -5'),
-    ('renewal-no-kex', 'mkdir', both(CE256, answers=refused_renewal(kex='curve25519-sha256'), says=NO_KEX),
+    ('renewal-no-kex', 'mkdir', both(CE256, answers=refused_renewal(kex=OTHER_KEX), says=NO_KEX),
      'fail mkdir -5'),
     ('renewal-no-mac-upload', 'upload', transfer((9,), CE256, CTR + '|' + UMAC, says=NO_MAC), 'fail upload'),
     ('renewal-no-mac-download', 'download', transfer((9,), CE512, CTR + '|' + UMAC, says=NO_MAC), 'fail download'),
@@ -1319,6 +1419,96 @@ for mac in MACS:
                  ('zeros-as-mac-%s' % mac.split('@')[0], 'mkdir', answer, 'fail mkdir')]
 
 
+# ---- what OpenSSL brought (feature 572): AES-GCM, Curve25519, Ed25519, and no SHA-1 signature
+
+def sig_algs(names):
+    return early(msg(bytes([EXT_INFO]), u32(1), st(ALGS), st(names)))
+
+
+TWO = ['rsa-sha2-512', 'rsa-sha2-256']
+ED = dict(host_keys='ssh-ed25519')
+NEW_ROWS = [
+    # the server of today keeps the host key type version 0.8.0 stored
+    ('hostkey-order-all', 'login', dict(host_keys='ssh-ed25519,rsa-sha2-512,ecdsa-sha2-nistp256',
+                                        agreed='hostkey=ecdsa-sha2-nistp256'), OK),
+    ('hostkey-ed25519', 'stat', dict(ED, agreed='hostkey=ssh-ed25519'), OK),
+    ('hostkey-ed25519-rekey', 'upload', dict(transfer((1, 9), GCM256), **ED), OK),
+    ('hostkey-ed25519-wrong-signature', 'handshake', dict(ED, make_signature=lambda self, s, _: s[:-1] + bytes([s[-1] ^ 1])),
+     'fail handshake'),
+    ('hostkey-ed25519-blob-cut', 'handshake', dict(ED, host_key_blob=st('ssh-ed25519')), 'fail handshake'),
+    ('hostkey-ed25519-blob-false-length', 'handshake', dict(ED, host_key_blob=st('ssh-ed25519') + u32(BIG) + bytes(32)),
+     'fail handshake'),
+    ('hostkey-of-another-type', 'handshake', dict(ED, host_key_blob=st('ecdsa-sha2-nistp256') + st('nistp256') + st(
+        b'\4' + bytes(64))), 'fail handshake'),
+    ('kex-curve25519', 'stat', dict(kex=X25519, agreed='kex=%s ' % X25519), OK),
+    ('kex-curve25519-old-name', 'stat', dict(kex=X25519_OLD, agreed='kex=%s ' % X25519_OLD), OK),
+    ('kex-curve25519-first', 'stat', dict(kex=','.join((X25519, 'ecdh-sha2-nistp256', G14)), agreed='kex=%s ' % X25519), OK),
+    ('kex-curve25519-zeros', 'handshake', dict(kex=X25519, point=bytes(32)), 'fail handshake'),
+    ('kex-curve25519-order-1', 'handshake', dict(kex=X25519, point=b'\1' + bytes(31)), 'fail handshake'),
+    ('kex-curve25519-order-8', 'handshake', dict(kex=X25519, point=bytes.fromhex(
+        'e0eb7a7c3b41b8ae1656e3faf19fc46ada098deb9c32b1fd866205165f49b800')), 'fail handshake'),
+    ('kex-curve25519-rekey', 'upload', dict(transfer((1, 9), GCM256), kex=X25519), OK),
+    # an RSA key: only SHA-2, whatever the server says; `trouble` says so in every other row too
+    ('sign-announced-both', 'key', dict(sig_algs('ssh-rsa,rsa-sha2-256,rsa-sha2-512'), sign_algorithms=TWO[:1]), OK),
+    ('sign-announced-256', 'key', dict(sig_algs('ssh-rsa,rsa-sha2-256'), sign_algorithms=TWO[1:]), OK),
+    ('sign-announced-sha1-only', 'key', dict(sig_algs('ssh-rsa,ssh-dss'), sign_algorithms=[], says=NO_SIGNATURE),
+     'fail login -51'),
+    ('sign-announced-nothing-in-list', 'key', dict(sig_algs(''), sign_algorithms=[]), 'fail login'),
+    ('sign-announced-ed25519-only', 'key', dict(sig_algs('ssh-ed25519'), sign_algorithms=[], says=NO_SIGNATURE), 'fail login -51'),
+    ('sign-not-announced', 'key', dict(sign_algorithms=TWO[:1]), OK),
+    ('sign-not-announced-256', 'key', dict(accepts=TWO[1:], sign_algorithms=TWO), OK),
+    ('sign-not-announced-sha1-only', 'key', dict(accepts=['ssh-rsa'], sign_algorithms=TWO), 'fail login -18'),
+    ('sign-announced-refused', 'key', dict(sig_algs('rsa-sha2-256,rsa-sha2-512'), accepts=[], sign_algorithms=TWO[:1]),
+     'fail login -18'),
+    # the server accepts the key and wants a second step: that is not a refused algorithm
+    ('sign-first-step', 'key', dict(sign_algorithms=TWO[:1], on_login=msg(
+        bytes([UA_FAILURE]), st('password'), b'\1')), 'fail login -19'),
+    ('sign-ecdsa-refused-once', 'key-ec', dict(accepts=[], sign_algorithms=['ecdsa-sha2-nistp256']), 'fail login -18'),
+    ('sign-ed25519', 'key-ed', dict(sign_algorithms=['ssh-ed25519']), OK),
+    ('sign-ed25519-old-list', 'key-ed', dict(sig_algs('rsa-sha2-256'), sign_algorithms=['ssh-ed25519']), OK),
+    ('sign-ed25519-refused', 'key-ed', dict(accepts=[], sign_algorithms=['ssh-ed25519']), 'fail login -18'),
+]
+for name, size in (('31', 31), ('33', 33), ('0', 0), ('1000', 1000)):
+    NEW_ROWS += [('kex-curve25519-size-' + name, 'handshake', dict(kex=X25519, point=b'\x09' * size), 'fail handshake'),
+                 ('hostkey-ed25519-key-size-' + name, 'handshake', dict(ED, host_key_blob=st('ssh-ed25519') + st(b'k' * size)),
+                  'fail handshake'),
+                 ('hostkey-ed25519-signature-size-' + name, 'handshake', dict(
+                     ED, make_signature=lambda self, s, _, size=size: (s * 20)[:size]), 'fail handshake')]
+GCM_CHANGES = {'gcm256': GCM256, 'gcm128': GCM128, 'chacha': CHACHA, 'ctr': CTR + '|' + SHA256, 'etm512': CE512}
+for a, before in GCM_CHANGES.items():
+    for b, after in GCM_CHANGES.items():
+        if a != b and 'gcm' in a + b:
+            NEW_ROWS += [('up-%s-to-%s' % (a, b), 'upload', transfer((2, 9), before, after), OK),
+                         ('down-%s-to-%s' % (a, b), 'download', transfer((2, 9), before, after), OK),
+                         ('slow-%s-to-%s' % (a, b), 'mkdir', slow_rekey(before, after, 40), OK),
+                         ('mixed-%s-%s' % (a, b), 'readdir', dict(c2s=before, s2c=after), OK)]
+for name, cipher in (('gcm256', GCM256), ('gcm128', GCM128)):
+    NEW_ROWS += [('agree-%s' % name, 'readdir', both(cipher, agreed='cipher=%s/%s' % (cipher, cipher)), OK),
+                 ('up-%s' % name, 'upload', transfer((), cipher), OK),
+                 ('down-%s' % name, 'download', transfer((), cipher), OK),
+                 ('up-rekey-%s' % name, 'upload', transfer((1, 9), cipher), OK),
+                 ('down-rekey-%s' % name, 'download', transfer((1, 9), cipher), OK),
+                 ('strict-%s' % name, 'readdir', both(cipher, **STRICT), OK),
+                 ('strict-down-rekey-%s' % name, 'download', dict(transfer((1, 9), cipher), **STRICT), OK),
+                 ('dribble-%s' % name, 'readdir', both(cipher, send_body=dribble), OK),
+                 ('half-packet-%s' % name, 'mkdir', both(cipher, answers={FXP_MKDIR: rekey_with_half_packet}), OK),
+                 ('bad-tag-%s' % name, 'login', both(cipher, on_service=forged(lambda tag: bytes([tag[0] ^ 1]) + tag[1:])),
+                  'fail handshake'),
+                 ('bad-tag-end-%s' % name, 'login', both(cipher, on_service=forged(lambda tag: tag[:-1] + bytes([tag[-1] ^ 1]))),
+                  'fail handshake'),
+                 ('zero-tag-%s' % name, 'mkdir', both(cipher, answers={FXP_MKDIR: forged_status}), 'fail mkdir'),
+                 ('empty-payload-%s' % name, 'login', etm_packet(cipher, 16, 16, 15), 'fail handshake')]
+    NEW_ROWS += [('length-%s-%x' % (name, n), 'login', etm_packet(cipher, n, k), 'fail handshake') for n, k in
+                 [(n, n) for n in (*range(16), 17, 24, 31, 35, 40000)] +
+                 [(n, 64) for n in (1, 11, 12, 0x7fffffff, 0x80000000, BIG, 0xffffffff)]]
+    NEW_ROWS += [('length-%s-%d' % (name, n), 'login', etm_packet(cipher, n, n), SOUND) for n in (34992, 35008, 39984)]
+    NEW_ROWS += [('padding-%s-%d' % (name, n), 'login', etm_packet(cipher, 16, 16, n), 'fail handshake') for n in (16, 17, 255)]
+    NEW_ROWS += [('cut-%s-%d' % (name, n), 'login', both(cipher, on_service=cut_off(n)), 'fail handshake')
+                 for n in (1, 3, 4, 5, 15, 16, 19, 20, 35, 36, 51)]
+NEW_ROWS += [('renewal-no-memory-new-%02d' % n, 'mkdir:refuse=%d' % n, both(GCM256, kex=X25519, **ED, answers={
+    FXP_MKDIR: lambda self, rid, count: (self.exchange(), self.status(rid))}), SOUND) for n in range(5, 24)]
+
+
 MAX_CPU = 1000  # ms for one step: a wait must not be a busy loop
 
 
@@ -1347,6 +1537,8 @@ def run_row(exe, key_files, row):
                     server.run()
                 finally:
                     trouble.extend(server.trouble[:3])
+                    if server.sign_algorithms is not None and server.asked != server.sign_algorithms:
+                        trouble.append('SHA-1 rule: the client asked about %s' % server.asked)
             except (Closed, OSError):
                 pass
             except Exception as e:  # a mistake of this script must not pass for a refusal
@@ -1394,8 +1586,7 @@ def run_row(exe, key_files, row):
         elif code and failed[2] != code:
             problems.append('%s ended with %s, not %s' % (step, failed[2], code))
     detail = ' | '.join(line for line in out.splitlines() if line.startswith('[') or ' fail ' in line)
-    if expected == 'ok':
-        problems += trouble
+    problems += trouble if expected == 'ok' else [t for t in trouble if t.startswith('SHA-1')]
     return not problems, name, expected, problems, detail + ''.join(' | ' + t for t in trouble)
 
 
@@ -1410,12 +1601,13 @@ def main():
         print(__doc__)
         return 2
     part = args[1] if len(args) > 1 else ''
-    rows = [r for r in ROWS + ([] if macs else ETM_ROWS) if part in r[0]]
+    rows = [r for r in ROWS + ([] if macs else ETM_ROWS + NEW_ROWS) if part in r[0]]
     passed = 0
     with tempfile.TemporaryDirectory(prefix='tc_hostile_') as folder:
         key_files = {}
         for name, key in (('key', rsa.generate_private_key(65537, 2048)),
-                          ('key-ec', ec.generate_private_key(ec.SECP256R1()))):
+                          ('key-ec', ec.generate_private_key(ec.SECP256R1())),
+                          ('key-ed', ed25519.Ed25519PrivateKey.generate())):
             key_files[name] = os.path.join(folder, name)
             with open(key_files[name], 'wb') as f:
                 f.write(key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.OpenSSH,

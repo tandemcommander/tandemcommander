@@ -1,0 +1,2212 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by tools\openssl\import_openssl.py - do not edit. -->
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <OpenSslDefines>AES_ASM;BSAES_ASM;ECP_NISTZ256_ASM;GHASH_ASM;KECCAK1600_ASM;MD5_ASM;OPENSSL_BN_ASM_GF2m;OPENSSL_BN_ASM_MONT;OPENSSL_BN_ASM_MONT5;OPENSSL_CPUID_OBJ;OPENSSL_IA32_SSE2;SHA1_ASM;SHA256_ASM;SHA512_ASM;VPAES_ASM;X25519_ASM</OpenSslDefines>
+    <OpenSslIncludes>$(MSBuildThisFileDirectory)..;$(MSBuildThisFileDirectory)..\include;$(MSBuildThisFileDirectory)..\crypto;$(MSBuildThisFileDirectory)..\crypto\modes;$(MSBuildThisFileDirectory)..\providers\common\include;$(MSBuildThisFileDirectory)..\providers\common\include\prov;$(MSBuildThisFileDirectory)..\providers\implementations\include;$(MSBuildThisFileDirectory)..\providers\fips\include</OpenSslIncludes>
+  </PropertyGroup>
+  <ItemGroup>
+    <MASM Include="$(MSBuildThisFileDirectory)..\crypto\aes\aes-x86_64.asm" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\aes\aes_cfb.c">
+      <ObjectFileName>$(IntDir)crypto\aes\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\aes\aes_ecb.c">
+      <ObjectFileName>$(IntDir)crypto\aes\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\aes\aes_misc.c">
+      <ObjectFileName>$(IntDir)crypto\aes\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\aes\aes_ofb.c">
+      <ObjectFileName>$(IntDir)crypto\aes\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\aes\aes_wrap.c">
+      <ObjectFileName>$(IntDir)crypto\aes\</ObjectFileName>
+    </ClCompile>
+    <MASM Include="$(MSBuildThisFileDirectory)..\crypto\aes\aesni-mb-x86_64.asm" />
+    <MASM Include="$(MSBuildThisFileDirectory)..\crypto\aes\aesni-sha1-x86_64.asm" />
+    <MASM Include="$(MSBuildThisFileDirectory)..\crypto\aes\aesni-sha256-x86_64.asm" />
+    <MASM Include="$(MSBuildThisFileDirectory)..\crypto\aes\aesni-x86_64.asm" />
+    <MASM Include="$(MSBuildThisFileDirectory)..\crypto\aes\aesni-xts-avx512.asm" />
+    <MASM Include="$(MSBuildThisFileDirectory)..\crypto\aes\bsaes-x86_64.asm" />
+    <MASM Include="$(MSBuildThisFileDirectory)..\crypto\aes\vpaes-x86_64.asm" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\asn1\a_bitstr.c">
+      <ObjectFileName>$(IntDir)crypto\asn1\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\asn1\a_d2i_fp.c">
+      <ObjectFileName>$(IntDir)crypto\asn1\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\asn1\a_digest.c">
+      <ObjectFileName>$(IntDir)crypto\asn1\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\asn1\a_dup.c">
+      <ObjectFileName>$(IntDir)crypto\asn1\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\asn1\a_gentm.c">
+      <ObjectFileName>$(IntDir)crypto\asn1\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\asn1\a_i2d_fp.c">
+      <ObjectFileName>$(IntDir)crypto\asn1\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\asn1\a_int.c">
+      <ObjectFileName>$(IntDir)crypto\asn1\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\asn1\a_mbstr.c">
+      <ObjectFileName>$(IntDir)crypto\asn1\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\asn1\a_object.c">
+      <ObjectFileName>$(IntDir)crypto\asn1\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\asn1\a_octet.c">
+      <ObjectFileName>$(IntDir)crypto\asn1\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\asn1\a_print.c">
+      <ObjectFileName>$(IntDir)crypto\asn1\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\asn1\a_sign.c">
+      <ObjectFileName>$(IntDir)crypto\asn1\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\asn1\a_strex.c">
+      <ObjectFileName>$(IntDir)crypto\asn1\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\asn1\a_strnid.c">
+      <ObjectFileName>$(IntDir)crypto\asn1\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\asn1\a_time.c">
+      <ObjectFileName>$(IntDir)crypto\asn1\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\asn1\a_type.c">
+      <ObjectFileName>$(IntDir)crypto\asn1\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\asn1\a_utctm.c">
+      <ObjectFileName>$(IntDir)crypto\asn1\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\asn1\a_utf8.c">
+      <ObjectFileName>$(IntDir)crypto\asn1\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\asn1\a_verify.c">
+      <ObjectFileName>$(IntDir)crypto\asn1\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\asn1\ameth_lib.c">
+      <ObjectFileName>$(IntDir)crypto\asn1\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\asn1\asn1_err.c">
+      <ObjectFileName>$(IntDir)crypto\asn1\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\asn1\asn1_gen.c">
+      <ObjectFileName>$(IntDir)crypto\asn1\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\asn1\asn1_item_list.c">
+      <ObjectFileName>$(IntDir)crypto\asn1\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\asn1\asn1_lib.c">
+      <ObjectFileName>$(IntDir)crypto\asn1\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\asn1\asn1_parse.c">
+      <ObjectFileName>$(IntDir)crypto\asn1\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\asn1\asn_mime.c">
+      <ObjectFileName>$(IntDir)crypto\asn1\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\asn1\asn_moid.c">
+      <ObjectFileName>$(IntDir)crypto\asn1\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\asn1\asn_mstbl.c">
+      <ObjectFileName>$(IntDir)crypto\asn1\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\asn1\asn_pack.c">
+      <ObjectFileName>$(IntDir)crypto\asn1\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\asn1\bio_asn1.c">
+      <ObjectFileName>$(IntDir)crypto\asn1\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\asn1\bio_ndef.c">
+      <ObjectFileName>$(IntDir)crypto\asn1\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\asn1\d2i_param.c">
+      <ObjectFileName>$(IntDir)crypto\asn1\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\asn1\d2i_pr.c">
+      <ObjectFileName>$(IntDir)crypto\asn1\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\asn1\d2i_pu.c">
+      <ObjectFileName>$(IntDir)crypto\asn1\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\asn1\evp_asn1.c">
+      <ObjectFileName>$(IntDir)crypto\asn1\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\asn1\f_int.c">
+      <ObjectFileName>$(IntDir)crypto\asn1\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\asn1\f_string.c">
+      <ObjectFileName>$(IntDir)crypto\asn1\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\asn1\i2d_evp.c">
+      <ObjectFileName>$(IntDir)crypto\asn1\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\asn1\nsseq.c">
+      <ObjectFileName>$(IntDir)crypto\asn1\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\asn1\p5_pbe.c">
+      <ObjectFileName>$(IntDir)crypto\asn1\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\asn1\p5_pbev2.c">
+      <ObjectFileName>$(IntDir)crypto\asn1\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\asn1\p5_scrypt.c">
+      <ObjectFileName>$(IntDir)crypto\asn1\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\asn1\p8_pkey.c">
+      <ObjectFileName>$(IntDir)crypto\asn1\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\asn1\t_bitst.c">
+      <ObjectFileName>$(IntDir)crypto\asn1\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\asn1\t_pkey.c">
+      <ObjectFileName>$(IntDir)crypto\asn1\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\asn1\t_spki.c">
+      <ObjectFileName>$(IntDir)crypto\asn1\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\asn1\tasn_dec.c">
+      <ObjectFileName>$(IntDir)crypto\asn1\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\asn1\tasn_enc.c">
+      <ObjectFileName>$(IntDir)crypto\asn1\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\asn1\tasn_fre.c">
+      <ObjectFileName>$(IntDir)crypto\asn1\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\asn1\tasn_new.c">
+      <ObjectFileName>$(IntDir)crypto\asn1\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\asn1\tasn_prn.c">
+      <ObjectFileName>$(IntDir)crypto\asn1\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\asn1\tasn_scn.c">
+      <ObjectFileName>$(IntDir)crypto\asn1\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\asn1\tasn_typ.c">
+      <ObjectFileName>$(IntDir)crypto\asn1\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\asn1\tasn_utl.c">
+      <ObjectFileName>$(IntDir)crypto\asn1\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\asn1\x_algor.c">
+      <ObjectFileName>$(IntDir)crypto\asn1\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\asn1\x_bignum.c">
+      <ObjectFileName>$(IntDir)crypto\asn1\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\asn1\x_info.c">
+      <ObjectFileName>$(IntDir)crypto\asn1\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\asn1\x_int64.c">
+      <ObjectFileName>$(IntDir)crypto\asn1\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\asn1\x_pkey.c">
+      <ObjectFileName>$(IntDir)crypto\asn1\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\asn1\x_sig.c">
+      <ObjectFileName>$(IntDir)crypto\asn1\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\asn1\x_spki.c">
+      <ObjectFileName>$(IntDir)crypto\asn1\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\asn1\x_val.c">
+      <ObjectFileName>$(IntDir)crypto\asn1\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\asn1_dsa.c">
+      <ObjectFileName>$(IntDir)crypto\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\async\arch\async_null.c">
+      <ObjectFileName>$(IntDir)crypto\async\arch\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\async\arch\async_posix.c">
+      <ObjectFileName>$(IntDir)crypto\async\arch\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\async\arch\async_win.c">
+      <ObjectFileName>$(IntDir)crypto\async\arch\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\async\async.c">
+      <ObjectFileName>$(IntDir)crypto\async\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\async\async_err.c">
+      <ObjectFileName>$(IntDir)crypto\async\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\async\async_wait.c">
+      <ObjectFileName>$(IntDir)crypto\async\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\bio\bf_buff.c">
+      <ObjectFileName>$(IntDir)crypto\bio\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\bio\bf_lbuf.c">
+      <ObjectFileName>$(IntDir)crypto\bio\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\bio\bf_nbio.c">
+      <ObjectFileName>$(IntDir)crypto\bio\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\bio\bf_null.c">
+      <ObjectFileName>$(IntDir)crypto\bio\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\bio\bf_prefix.c">
+      <ObjectFileName>$(IntDir)crypto\bio\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\bio\bf_readbuff.c">
+      <ObjectFileName>$(IntDir)crypto\bio\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\bio\bio_addr.c">
+      <ObjectFileName>$(IntDir)crypto\bio\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\bio\bio_cb.c">
+      <ObjectFileName>$(IntDir)crypto\bio\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\bio\bio_dump.c">
+      <ObjectFileName>$(IntDir)crypto\bio\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\bio\bio_err.c">
+      <ObjectFileName>$(IntDir)crypto\bio\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\bio\bio_lib.c">
+      <ObjectFileName>$(IntDir)crypto\bio\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\bio\bio_meth.c">
+      <ObjectFileName>$(IntDir)crypto\bio\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\bio\bio_print.c">
+      <ObjectFileName>$(IntDir)crypto\bio\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\bio\bio_sock.c">
+      <ObjectFileName>$(IntDir)crypto\bio\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\bio\bio_sock2.c">
+      <ObjectFileName>$(IntDir)crypto\bio\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\bio\bss_acpt.c">
+      <ObjectFileName>$(IntDir)crypto\bio\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\bio\bss_bio.c">
+      <ObjectFileName>$(IntDir)crypto\bio\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\bio\bss_conn.c">
+      <ObjectFileName>$(IntDir)crypto\bio\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\bio\bss_core.c">
+      <ObjectFileName>$(IntDir)crypto\bio\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\bio\bss_dgram.c">
+      <ObjectFileName>$(IntDir)crypto\bio\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\bio\bss_dgram_pair.c">
+      <ObjectFileName>$(IntDir)crypto\bio\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\bio\bss_fd.c">
+      <ObjectFileName>$(IntDir)crypto\bio\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\bio\bss_file.c">
+      <ObjectFileName>$(IntDir)crypto\bio\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\bio\bss_log.c">
+      <ObjectFileName>$(IntDir)crypto\bio\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\bio\bss_mem.c">
+      <ObjectFileName>$(IntDir)crypto\bio\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\bio\bss_null.c">
+      <ObjectFileName>$(IntDir)crypto\bio\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\bio\bss_sock.c">
+      <ObjectFileName>$(IntDir)crypto\bio\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\bio\ossl_core_bio.c">
+      <ObjectFileName>$(IntDir)crypto\bio\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\bn\bn_add.c">
+      <ObjectFileName>$(IntDir)crypto\bn\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\bn\bn_asm.c">
+      <ObjectFileName>$(IntDir)crypto\bn\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\bn\bn_blind.c">
+      <ObjectFileName>$(IntDir)crypto\bn\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\bn\bn_const.c">
+      <ObjectFileName>$(IntDir)crypto\bn\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\bn\bn_conv.c">
+      <ObjectFileName>$(IntDir)crypto\bn\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\bn\bn_ctx.c">
+      <ObjectFileName>$(IntDir)crypto\bn\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\bn\bn_dh.c">
+      <ObjectFileName>$(IntDir)crypto\bn\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\bn\bn_div.c">
+      <ObjectFileName>$(IntDir)crypto\bn\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\bn\bn_err.c">
+      <ObjectFileName>$(IntDir)crypto\bn\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\bn\bn_exp.c">
+      <ObjectFileName>$(IntDir)crypto\bn\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\bn\bn_exp2.c">
+      <ObjectFileName>$(IntDir)crypto\bn\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\bn\bn_gcd.c">
+      <ObjectFileName>$(IntDir)crypto\bn\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\bn\bn_gf2m.c">
+      <ObjectFileName>$(IntDir)crypto\bn\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\bn\bn_intern.c">
+      <ObjectFileName>$(IntDir)crypto\bn\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\bn\bn_kron.c">
+      <ObjectFileName>$(IntDir)crypto\bn\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\bn\bn_lib.c">
+      <ObjectFileName>$(IntDir)crypto\bn\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\bn\bn_mod.c">
+      <ObjectFileName>$(IntDir)crypto\bn\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\bn\bn_mont.c">
+      <ObjectFileName>$(IntDir)crypto\bn\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\bn\bn_mpi.c">
+      <ObjectFileName>$(IntDir)crypto\bn\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\bn\bn_mul.c">
+      <ObjectFileName>$(IntDir)crypto\bn\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\bn\bn_nist.c">
+      <ObjectFileName>$(IntDir)crypto\bn\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\bn\bn_prime.c">
+      <ObjectFileName>$(IntDir)crypto\bn\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\bn\bn_print.c">
+      <ObjectFileName>$(IntDir)crypto\bn\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\bn\bn_rand.c">
+      <ObjectFileName>$(IntDir)crypto\bn\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\bn\bn_recp.c">
+      <ObjectFileName>$(IntDir)crypto\bn\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\bn\bn_rsa_fips186_4.c">
+      <ObjectFileName>$(IntDir)crypto\bn\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\bn\bn_shift.c">
+      <ObjectFileName>$(IntDir)crypto\bn\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\bn\bn_sqr.c">
+      <ObjectFileName>$(IntDir)crypto\bn\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\bn\bn_sqrt.c">
+      <ObjectFileName>$(IntDir)crypto\bn\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\bn\bn_srp.c">
+      <ObjectFileName>$(IntDir)crypto\bn\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\bn\bn_word.c">
+      <ObjectFileName>$(IntDir)crypto\bn\</ObjectFileName>
+    </ClCompile>
+    <MASM Include="$(MSBuildThisFileDirectory)..\crypto\bn\rsaz-2k-avx512.asm" />
+    <MASM Include="$(MSBuildThisFileDirectory)..\crypto\bn\rsaz-2k-avxifma.asm" />
+    <MASM Include="$(MSBuildThisFileDirectory)..\crypto\bn\rsaz-3k-avx512.asm" />
+    <MASM Include="$(MSBuildThisFileDirectory)..\crypto\bn\rsaz-3k-avxifma.asm" />
+    <MASM Include="$(MSBuildThisFileDirectory)..\crypto\bn\rsaz-4k-avx512.asm" />
+    <MASM Include="$(MSBuildThisFileDirectory)..\crypto\bn\rsaz-4k-avxifma.asm" />
+    <MASM Include="$(MSBuildThisFileDirectory)..\crypto\bn\rsaz-avx2.asm" />
+    <MASM Include="$(MSBuildThisFileDirectory)..\crypto\bn\rsaz-x86_64.asm" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\bn\rsaz_exp.c">
+      <ObjectFileName>$(IntDir)crypto\bn\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\bn\rsaz_exp_x2.c">
+      <ObjectFileName>$(IntDir)crypto\bn\</ObjectFileName>
+    </ClCompile>
+    <MASM Include="$(MSBuildThisFileDirectory)..\crypto\bn\x86_64-gf2m.asm" />
+    <MASM Include="$(MSBuildThisFileDirectory)..\crypto\bn\x86_64-mont.asm" />
+    <MASM Include="$(MSBuildThisFileDirectory)..\crypto\bn\x86_64-mont5.asm" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\bsearch.c">
+      <ObjectFileName>$(IntDir)crypto\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\buffer\buf_err.c">
+      <ObjectFileName>$(IntDir)crypto\buffer\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\buffer\buffer.c">
+      <ObjectFileName>$(IntDir)crypto\buffer\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\comp_methods.c">
+      <ObjectFileName>$(IntDir)crypto\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\conf\conf_api.c">
+      <ObjectFileName>$(IntDir)crypto\conf\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\conf\conf_def.c">
+      <ObjectFileName>$(IntDir)crypto\conf\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\conf\conf_err.c">
+      <ObjectFileName>$(IntDir)crypto\conf\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\conf\conf_lib.c">
+      <ObjectFileName>$(IntDir)crypto\conf\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\conf\conf_mall.c">
+      <ObjectFileName>$(IntDir)crypto\conf\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\conf\conf_mod.c">
+      <ObjectFileName>$(IntDir)crypto\conf\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\conf\conf_sap.c">
+      <ObjectFileName>$(IntDir)crypto\conf\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\conf\conf_ssl.c">
+      <ObjectFileName>$(IntDir)crypto\conf\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\context.c">
+      <ObjectFileName>$(IntDir)crypto\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\core_algorithm.c">
+      <ObjectFileName>$(IntDir)crypto\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\core_fetch.c">
+      <ObjectFileName>$(IntDir)crypto\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\core_namemap.c">
+      <ObjectFileName>$(IntDir)crypto\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\cpt_err.c">
+      <ObjectFileName>$(IntDir)crypto\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\cpuid.c">
+      <ObjectFileName>$(IntDir)crypto\</ObjectFileName>
+      <ForcedIncludeFiles>$(MSBuildThisFileDirectory)tc_openssl_env.h</ForcedIncludeFiles>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\cryptlib.c">
+      <ObjectFileName>$(IntDir)crypto\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\ctype.c">
+      <ObjectFileName>$(IntDir)crypto\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\cversion.c">
+      <ObjectFileName>$(IntDir)crypto\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\defaults.c">
+      <ObjectFileName>$(IntDir)crypto\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\der_writer.c">
+      <ObjectFileName>$(IntDir)crypto\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\des\cbc_cksm.c">
+      <ObjectFileName>$(IntDir)crypto\des\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\des\cbc_enc.c">
+      <ObjectFileName>$(IntDir)crypto\des\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\des\cfb64ede.c">
+      <ObjectFileName>$(IntDir)crypto\des\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\des\cfb64enc.c">
+      <ObjectFileName>$(IntDir)crypto\des\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\des\cfb_enc.c">
+      <ObjectFileName>$(IntDir)crypto\des\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\des\des_enc.c">
+      <ObjectFileName>$(IntDir)crypto\des\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\des\ecb3_enc.c">
+      <ObjectFileName>$(IntDir)crypto\des\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\des\ecb_enc.c">
+      <ObjectFileName>$(IntDir)crypto\des\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\des\fcrypt.c">
+      <ObjectFileName>$(IntDir)crypto\des\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\des\fcrypt_b.c">
+      <ObjectFileName>$(IntDir)crypto\des\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\des\ofb64ede.c">
+      <ObjectFileName>$(IntDir)crypto\des\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\des\ofb64enc.c">
+      <ObjectFileName>$(IntDir)crypto\des\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\des\ofb_enc.c">
+      <ObjectFileName>$(IntDir)crypto\des\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\des\pcbc_enc.c">
+      <ObjectFileName>$(IntDir)crypto\des\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\des\qud_cksm.c">
+      <ObjectFileName>$(IntDir)crypto\des\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\des\rand_key.c">
+      <ObjectFileName>$(IntDir)crypto\des\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\des\set_key.c">
+      <ObjectFileName>$(IntDir)crypto\des\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\des\str2key.c">
+      <ObjectFileName>$(IntDir)crypto\des\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\des\xcbc_enc.c">
+      <ObjectFileName>$(IntDir)crypto\des\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\deterministic_nonce.c">
+      <ObjectFileName>$(IntDir)crypto\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\dh\dh_ameth.c">
+      <ObjectFileName>$(IntDir)crypto\dh\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\dh\dh_asn1.c">
+      <ObjectFileName>$(IntDir)crypto\dh\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\dh\dh_backend.c">
+      <ObjectFileName>$(IntDir)crypto\dh\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\dh\dh_check.c">
+      <ObjectFileName>$(IntDir)crypto\dh\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\dh\dh_err.c">
+      <ObjectFileName>$(IntDir)crypto\dh\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\dh\dh_gen.c">
+      <ObjectFileName>$(IntDir)crypto\dh\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\dh\dh_group_params.c">
+      <ObjectFileName>$(IntDir)crypto\dh\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\dh\dh_kdf.c">
+      <ObjectFileName>$(IntDir)crypto\dh\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\dh\dh_key.c">
+      <ObjectFileName>$(IntDir)crypto\dh\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\dh\dh_lib.c">
+      <ObjectFileName>$(IntDir)crypto\dh\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\dh\dh_meth.c">
+      <ObjectFileName>$(IntDir)crypto\dh\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\dh\dh_pmeth.c">
+      <ObjectFileName>$(IntDir)crypto\dh\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\dh\dh_prn.c">
+      <ObjectFileName>$(IntDir)crypto\dh\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\dh\dh_rfc5114.c">
+      <ObjectFileName>$(IntDir)crypto\dh\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\dso\dso_dl.c">
+      <ObjectFileName>$(IntDir)crypto\dso\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\dso\dso_dlfcn.c">
+      <ObjectFileName>$(IntDir)crypto\dso\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\dso\dso_err.c">
+      <ObjectFileName>$(IntDir)crypto\dso\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\dso\dso_lib.c">
+      <ObjectFileName>$(IntDir)crypto\dso\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\dso\dso_openssl.c">
+      <ObjectFileName>$(IntDir)crypto\dso\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\dso\dso_vms.c">
+      <ObjectFileName>$(IntDir)crypto\dso\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\dso\dso_win32.c">
+      <ObjectFileName>$(IntDir)crypto\dso\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\ebcdic.c">
+      <ObjectFileName>$(IntDir)crypto\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\ec\curve25519.c">
+      <ObjectFileName>$(IntDir)crypto\ec\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\ec\curve448\arch_32\f_impl32.c">
+      <ObjectFileName>$(IntDir)crypto\ec\curve448\arch_32\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\ec\curve448\arch_64\f_impl64.c">
+      <ObjectFileName>$(IntDir)crypto\ec\curve448\arch_64\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\ec\curve448\curve448.c">
+      <ObjectFileName>$(IntDir)crypto\ec\curve448\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\ec\curve448\curve448_tables.c">
+      <ObjectFileName>$(IntDir)crypto\ec\curve448\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\ec\curve448\eddsa.c">
+      <ObjectFileName>$(IntDir)crypto\ec\curve448\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\ec\curve448\f_generic.c">
+      <ObjectFileName>$(IntDir)crypto\ec\curve448\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\ec\curve448\scalar.c">
+      <ObjectFileName>$(IntDir)crypto\ec\curve448\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\ec\ec2_oct.c">
+      <ObjectFileName>$(IntDir)crypto\ec\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\ec\ec2_smpl.c">
+      <ObjectFileName>$(IntDir)crypto\ec\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\ec\ec_ameth.c">
+      <ObjectFileName>$(IntDir)crypto\ec\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\ec\ec_asn1.c">
+      <ObjectFileName>$(IntDir)crypto\ec\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\ec\ec_backend.c">
+      <ObjectFileName>$(IntDir)crypto\ec\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\ec\ec_check.c">
+      <ObjectFileName>$(IntDir)crypto\ec\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\ec\ec_curve.c">
+      <ObjectFileName>$(IntDir)crypto\ec\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\ec\ec_cvt.c">
+      <ObjectFileName>$(IntDir)crypto\ec\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\ec\ec_deprecated.c">
+      <ObjectFileName>$(IntDir)crypto\ec\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\ec\ec_err.c">
+      <ObjectFileName>$(IntDir)crypto\ec\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\ec\ec_key.c">
+      <ObjectFileName>$(IntDir)crypto\ec\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\ec\ec_kmeth.c">
+      <ObjectFileName>$(IntDir)crypto\ec\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\ec\ec_lib.c">
+      <ObjectFileName>$(IntDir)crypto\ec\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\ec\ec_mult.c">
+      <ObjectFileName>$(IntDir)crypto\ec\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\ec\ec_oct.c">
+      <ObjectFileName>$(IntDir)crypto\ec\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\ec\ec_pmeth.c">
+      <ObjectFileName>$(IntDir)crypto\ec\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\ec\ec_print.c">
+      <ObjectFileName>$(IntDir)crypto\ec\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\ec\ecdh_kdf.c">
+      <ObjectFileName>$(IntDir)crypto\ec\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\ec\ecdh_ossl.c">
+      <ObjectFileName>$(IntDir)crypto\ec\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\ec\ecdsa_ossl.c">
+      <ObjectFileName>$(IntDir)crypto\ec\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\ec\ecdsa_sign.c">
+      <ObjectFileName>$(IntDir)crypto\ec\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\ec\ecdsa_vrf.c">
+      <ObjectFileName>$(IntDir)crypto\ec\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\ec\eck_prn.c">
+      <ObjectFileName>$(IntDir)crypto\ec\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\ec\ecp_mont.c">
+      <ObjectFileName>$(IntDir)crypto\ec\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\ec\ecp_nist.c">
+      <ObjectFileName>$(IntDir)crypto\ec\</ObjectFileName>
+    </ClCompile>
+    <MASM Include="$(MSBuildThisFileDirectory)..\crypto\ec\ecp_nistz256-x86_64.asm" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\ec\ecp_nistz256.c">
+      <ObjectFileName>$(IntDir)crypto\ec\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\ec\ecp_oct.c">
+      <ObjectFileName>$(IntDir)crypto\ec\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\ec\ecp_smpl.c">
+      <ObjectFileName>$(IntDir)crypto\ec\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\ec\ecx_backend.c">
+      <ObjectFileName>$(IntDir)crypto\ec\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\ec\ecx_key.c">
+      <ObjectFileName>$(IntDir)crypto\ec\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\ec\ecx_meth.c">
+      <ObjectFileName>$(IntDir)crypto\ec\</ObjectFileName>
+    </ClCompile>
+    <MASM Include="$(MSBuildThisFileDirectory)..\crypto\ec\x25519-x86_64.asm" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\encode_decode\decoder_err.c">
+      <ObjectFileName>$(IntDir)crypto\encode_decode\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\encode_decode\decoder_lib.c">
+      <ObjectFileName>$(IntDir)crypto\encode_decode\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\encode_decode\decoder_meth.c">
+      <ObjectFileName>$(IntDir)crypto\encode_decode\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\encode_decode\decoder_pkey.c">
+      <ObjectFileName>$(IntDir)crypto\encode_decode\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\encode_decode\encoder_err.c">
+      <ObjectFileName>$(IntDir)crypto\encode_decode\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\encode_decode\encoder_lib.c">
+      <ObjectFileName>$(IntDir)crypto\encode_decode\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\encode_decode\encoder_meth.c">
+      <ObjectFileName>$(IntDir)crypto\encode_decode\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\encode_decode\encoder_pkey.c">
+      <ObjectFileName>$(IntDir)crypto\encode_decode\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\err\err.c">
+      <ObjectFileName>$(IntDir)crypto\err\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\err\err_all.c">
+      <ObjectFileName>$(IntDir)crypto\err\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\err\err_all_legacy.c">
+      <ObjectFileName>$(IntDir)crypto\err\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\err\err_blocks.c">
+      <ObjectFileName>$(IntDir)crypto\err\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\err\err_mark.c">
+      <ObjectFileName>$(IntDir)crypto\err\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\err\err_prn.c">
+      <ObjectFileName>$(IntDir)crypto\err\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\err\err_save.c">
+      <ObjectFileName>$(IntDir)crypto\err\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\ess\ess_asn1.c">
+      <ObjectFileName>$(IntDir)crypto\ess\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\ess\ess_err.c">
+      <ObjectFileName>$(IntDir)crypto\ess\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\ess\ess_lib.c">
+      <ObjectFileName>$(IntDir)crypto\ess\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\evp\asymcipher.c">
+      <ObjectFileName>$(IntDir)crypto\evp\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\evp\bio_b64.c">
+      <ObjectFileName>$(IntDir)crypto\evp\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\evp\bio_enc.c">
+      <ObjectFileName>$(IntDir)crypto\evp\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\evp\bio_md.c">
+      <ObjectFileName>$(IntDir)crypto\evp\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\evp\bio_ok.c">
+      <ObjectFileName>$(IntDir)crypto\evp\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\evp\c_allc.c">
+      <ObjectFileName>$(IntDir)crypto\evp\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\evp\c_alld.c">
+      <ObjectFileName>$(IntDir)crypto\evp\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\evp\cmeth_lib.c">
+      <ObjectFileName>$(IntDir)crypto\evp\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\evp\ctrl_params_translate.c">
+      <ObjectFileName>$(IntDir)crypto\evp\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\evp\dh_ctrl.c">
+      <ObjectFileName>$(IntDir)crypto\evp\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\evp\dh_support.c">
+      <ObjectFileName>$(IntDir)crypto\evp\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\evp\digest.c">
+      <ObjectFileName>$(IntDir)crypto\evp\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\evp\dsa_ctrl.c">
+      <ObjectFileName>$(IntDir)crypto\evp\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\evp\e_aes.c">
+      <ObjectFileName>$(IntDir)crypto\evp\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\evp\e_aes_cbc_hmac_sha1.c">
+      <ObjectFileName>$(IntDir)crypto\evp\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\evp\e_aes_cbc_hmac_sha256.c">
+      <ObjectFileName>$(IntDir)crypto\evp\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\evp\e_aria.c">
+      <ObjectFileName>$(IntDir)crypto\evp\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\evp\e_bf.c">
+      <ObjectFileName>$(IntDir)crypto\evp\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\evp\e_cast.c">
+      <ObjectFileName>$(IntDir)crypto\evp\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\evp\e_chacha20_poly1305.c">
+      <ObjectFileName>$(IntDir)crypto\evp\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\evp\e_des.c">
+      <ObjectFileName>$(IntDir)crypto\evp\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\evp\e_des3.c">
+      <ObjectFileName>$(IntDir)crypto\evp\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\evp\e_idea.c">
+      <ObjectFileName>$(IntDir)crypto\evp\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\evp\e_null.c">
+      <ObjectFileName>$(IntDir)crypto\evp\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\evp\e_rc2.c">
+      <ObjectFileName>$(IntDir)crypto\evp\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\evp\e_rc4.c">
+      <ObjectFileName>$(IntDir)crypto\evp\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\evp\e_rc4_hmac_md5.c">
+      <ObjectFileName>$(IntDir)crypto\evp\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\evp\e_rc5.c">
+      <ObjectFileName>$(IntDir)crypto\evp\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\evp\e_sm4.c">
+      <ObjectFileName>$(IntDir)crypto\evp\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\evp\e_xcbc_d.c">
+      <ObjectFileName>$(IntDir)crypto\evp\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\evp\ec_ctrl.c">
+      <ObjectFileName>$(IntDir)crypto\evp\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\evp\ec_support.c">
+      <ObjectFileName>$(IntDir)crypto\evp\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\evp\encode.c">
+      <ObjectFileName>$(IntDir)crypto\evp\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\evp\evp_cnf.c">
+      <ObjectFileName>$(IntDir)crypto\evp\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\evp\evp_enc.c">
+      <ObjectFileName>$(IntDir)crypto\evp\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\evp\evp_err.c">
+      <ObjectFileName>$(IntDir)crypto\evp\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\evp\evp_fetch.c">
+      <ObjectFileName>$(IntDir)crypto\evp\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\evp\evp_key.c">
+      <ObjectFileName>$(IntDir)crypto\evp\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\evp\evp_lib.c">
+      <ObjectFileName>$(IntDir)crypto\evp\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\evp\evp_pbe.c">
+      <ObjectFileName>$(IntDir)crypto\evp\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\evp\evp_pkey.c">
+      <ObjectFileName>$(IntDir)crypto\evp\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\evp\evp_rand.c">
+      <ObjectFileName>$(IntDir)crypto\evp\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\evp\evp_utils.c">
+      <ObjectFileName>$(IntDir)crypto\evp\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\evp\exchange.c">
+      <ObjectFileName>$(IntDir)crypto\evp\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\evp\kdf_lib.c">
+      <ObjectFileName>$(IntDir)crypto\evp\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\evp\kdf_meth.c">
+      <ObjectFileName>$(IntDir)crypto\evp\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\evp\kem.c">
+      <ObjectFileName>$(IntDir)crypto\evp\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\evp\keymgmt_lib.c">
+      <ObjectFileName>$(IntDir)crypto\evp\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\evp\keymgmt_meth.c">
+      <ObjectFileName>$(IntDir)crypto\evp\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\evp\legacy_md5.c">
+      <ObjectFileName>$(IntDir)crypto\evp\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\evp\legacy_md5_sha1.c">
+      <ObjectFileName>$(IntDir)crypto\evp\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\evp\legacy_sha.c">
+      <ObjectFileName>$(IntDir)crypto\evp\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\evp\m_null.c">
+      <ObjectFileName>$(IntDir)crypto\evp\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\evp\m_sigver.c">
+      <ObjectFileName>$(IntDir)crypto\evp\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\evp\mac_lib.c">
+      <ObjectFileName>$(IntDir)crypto\evp\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\evp\mac_meth.c">
+      <ObjectFileName>$(IntDir)crypto\evp\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\evp\names.c">
+      <ObjectFileName>$(IntDir)crypto\evp\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\evp\p5_crpt.c">
+      <ObjectFileName>$(IntDir)crypto\evp\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\evp\p5_crpt2.c">
+      <ObjectFileName>$(IntDir)crypto\evp\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\evp\p_legacy.c">
+      <ObjectFileName>$(IntDir)crypto\evp\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\evp\p_lib.c">
+      <ObjectFileName>$(IntDir)crypto\evp\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\evp\p_open.c">
+      <ObjectFileName>$(IntDir)crypto\evp\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\evp\p_seal.c">
+      <ObjectFileName>$(IntDir)crypto\evp\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\evp\p_sign.c">
+      <ObjectFileName>$(IntDir)crypto\evp\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\evp\p_verify.c">
+      <ObjectFileName>$(IntDir)crypto\evp\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\evp\pbe_scrypt.c">
+      <ObjectFileName>$(IntDir)crypto\evp\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\evp\pmeth_check.c">
+      <ObjectFileName>$(IntDir)crypto\evp\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\evp\pmeth_gn.c">
+      <ObjectFileName>$(IntDir)crypto\evp\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\evp\pmeth_lib.c">
+      <ObjectFileName>$(IntDir)crypto\evp\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\evp\s_lib.c">
+      <ObjectFileName>$(IntDir)crypto\evp\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\evp\signature.c">
+      <ObjectFileName>$(IntDir)crypto\evp\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\evp\skeymgmt_meth.c">
+      <ObjectFileName>$(IntDir)crypto\evp\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\ex_data.c">
+      <ObjectFileName>$(IntDir)crypto\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\ffc\ffc_backend.c">
+      <ObjectFileName>$(IntDir)crypto\ffc\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\ffc\ffc_dh.c">
+      <ObjectFileName>$(IntDir)crypto\ffc\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\ffc\ffc_key_generate.c">
+      <ObjectFileName>$(IntDir)crypto\ffc\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\ffc\ffc_key_validate.c">
+      <ObjectFileName>$(IntDir)crypto\ffc\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\ffc\ffc_params.c">
+      <ObjectFileName>$(IntDir)crypto\ffc\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\ffc\ffc_params_generate.c">
+      <ObjectFileName>$(IntDir)crypto\ffc\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\ffc\ffc_params_validate.c">
+      <ObjectFileName>$(IntDir)crypto\ffc\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\getenv.c">
+      <ObjectFileName>$(IntDir)crypto\</ObjectFileName>
+      <ForcedIncludeFiles>$(MSBuildThisFileDirectory)tc_openssl_env.h</ForcedIncludeFiles>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\hashtable\hashfunc.c">
+      <ObjectFileName>$(IntDir)crypto\hashtable\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\hashtable\hashtable.c">
+      <ObjectFileName>$(IntDir)crypto\hashtable\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\hmac\hmac.c">
+      <ObjectFileName>$(IntDir)crypto\hmac\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\hpke\hpke.c">
+      <ObjectFileName>$(IntDir)crypto\hpke\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\hpke\hpke_util.c">
+      <ObjectFileName>$(IntDir)crypto\hpke\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\http\http_lib.c">
+      <ObjectFileName>$(IntDir)crypto\http\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\indicator_core.c">
+      <ObjectFileName>$(IntDir)crypto\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\info.c">
+      <ObjectFileName>$(IntDir)crypto\</ObjectFileName>
+      <ForcedIncludeFiles>$(MSBuildThisFileDirectory)tc_openssl_env.h</ForcedIncludeFiles>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\init.c">
+      <ObjectFileName>$(IntDir)crypto\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\initthread.c">
+      <ObjectFileName>$(IntDir)crypto\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\kdf\kdf_err.c">
+      <ObjectFileName>$(IntDir)crypto\kdf\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\lhash\lh_stats.c">
+      <ObjectFileName>$(IntDir)crypto\lhash\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\lhash\lhash.c">
+      <ObjectFileName>$(IntDir)crypto\lhash\</ObjectFileName>
+    </ClCompile>
+    <MASM Include="$(MSBuildThisFileDirectory)..\crypto\md5\md5-x86_64.asm" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\md5\md5_dgst.c">
+      <ObjectFileName>$(IntDir)crypto\md5\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\md5\md5_one.c">
+      <ObjectFileName>$(IntDir)crypto\md5\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\md5\md5_sha1.c">
+      <ObjectFileName>$(IntDir)crypto\md5\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\mem.c">
+      <ObjectFileName>$(IntDir)crypto\</ObjectFileName>
+      <ForcedIncludeFiles>$(MSBuildThisFileDirectory)tc_openssl_env.h</ForcedIncludeFiles>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\mem_sec.c">
+      <ObjectFileName>$(IntDir)crypto\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\ml_kem\ml_kem.c">
+      <ObjectFileName>$(IntDir)crypto\ml_kem\</ObjectFileName>
+    </ClCompile>
+    <MASM Include="$(MSBuildThisFileDirectory)..\crypto\modes\aes-gcm-avx512.asm" />
+    <MASM Include="$(MSBuildThisFileDirectory)..\crypto\modes\aesni-gcm-x86_64.asm" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\modes\cbc128.c">
+      <ObjectFileName>$(IntDir)crypto\modes\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\modes\ccm128.c">
+      <ObjectFileName>$(IntDir)crypto\modes\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\modes\cfb128.c">
+      <ObjectFileName>$(IntDir)crypto\modes\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\modes\ctr128.c">
+      <ObjectFileName>$(IntDir)crypto\modes\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\modes\cts128.c">
+      <ObjectFileName>$(IntDir)crypto\modes\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\modes\gcm128.c">
+      <ObjectFileName>$(IntDir)crypto\modes\</ObjectFileName>
+    </ClCompile>
+    <MASM Include="$(MSBuildThisFileDirectory)..\crypto\modes\ghash-x86_64.asm" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\modes\ocb128.c">
+      <ObjectFileName>$(IntDir)crypto\modes\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\modes\ofb128.c">
+      <ObjectFileName>$(IntDir)crypto\modes\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\modes\siv128.c">
+      <ObjectFileName>$(IntDir)crypto\modes\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\modes\wrap128.c">
+      <ObjectFileName>$(IntDir)crypto\modes\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\modes\xts128.c">
+      <ObjectFileName>$(IntDir)crypto\modes\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\modes\xts128gb.c">
+      <ObjectFileName>$(IntDir)crypto\modes\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\o_dir.c">
+      <ObjectFileName>$(IntDir)crypto\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\o_fopen.c">
+      <ObjectFileName>$(IntDir)crypto\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\o_init.c">
+      <ObjectFileName>$(IntDir)crypto\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\o_str.c">
+      <ObjectFileName>$(IntDir)crypto\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\o_time.c">
+      <ObjectFileName>$(IntDir)crypto\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\objects\o_names.c">
+      <ObjectFileName>$(IntDir)crypto\objects\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\objects\obj_dat.c">
+      <ObjectFileName>$(IntDir)crypto\objects\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\objects\obj_err.c">
+      <ObjectFileName>$(IntDir)crypto\objects\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\objects\obj_lib.c">
+      <ObjectFileName>$(IntDir)crypto\objects\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\objects\obj_xref.c">
+      <ObjectFileName>$(IntDir)crypto\objects\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\packet.c">
+      <ObjectFileName>$(IntDir)crypto\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\param_build.c">
+      <ObjectFileName>$(IntDir)crypto\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\param_build_set.c">
+      <ObjectFileName>$(IntDir)crypto\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\params.c">
+      <ObjectFileName>$(IntDir)crypto\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\params_dup.c">
+      <ObjectFileName>$(IntDir)crypto\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\params_from_text.c">
+      <ObjectFileName>$(IntDir)crypto\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\params_idx.c">
+      <ObjectFileName>$(IntDir)crypto\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\passphrase.c">
+      <ObjectFileName>$(IntDir)crypto\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\pem\pem_all.c">
+      <ObjectFileName>$(IntDir)crypto\pem\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\pem\pem_err.c">
+      <ObjectFileName>$(IntDir)crypto\pem\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\pem\pem_info.c">
+      <ObjectFileName>$(IntDir)crypto\pem\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\pem\pem_lib.c">
+      <ObjectFileName>$(IntDir)crypto\pem\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\pem\pem_oth.c">
+      <ObjectFileName>$(IntDir)crypto\pem\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\pem\pem_pk8.c">
+      <ObjectFileName>$(IntDir)crypto\pem\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\pem\pem_pkey.c">
+      <ObjectFileName>$(IntDir)crypto\pem\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\pem\pem_sign.c">
+      <ObjectFileName>$(IntDir)crypto\pem\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\pem\pem_x509.c">
+      <ObjectFileName>$(IntDir)crypto\pem\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\pem\pem_xaux.c">
+      <ObjectFileName>$(IntDir)crypto\pem\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\pem\pvkfmt.c">
+      <ObjectFileName>$(IntDir)crypto\pem\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\pkcs12\p12_add.c">
+      <ObjectFileName>$(IntDir)crypto\pkcs12\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\pkcs12\p12_asn.c">
+      <ObjectFileName>$(IntDir)crypto\pkcs12\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\pkcs12\p12_attr.c">
+      <ObjectFileName>$(IntDir)crypto\pkcs12\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\pkcs12\p12_crpt.c">
+      <ObjectFileName>$(IntDir)crypto\pkcs12\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\pkcs12\p12_crt.c">
+      <ObjectFileName>$(IntDir)crypto\pkcs12\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\pkcs12\p12_decr.c">
+      <ObjectFileName>$(IntDir)crypto\pkcs12\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\pkcs12\p12_init.c">
+      <ObjectFileName>$(IntDir)crypto\pkcs12\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\pkcs12\p12_key.c">
+      <ObjectFileName>$(IntDir)crypto\pkcs12\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\pkcs12\p12_kiss.c">
+      <ObjectFileName>$(IntDir)crypto\pkcs12\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\pkcs12\p12_mutl.c">
+      <ObjectFileName>$(IntDir)crypto\pkcs12\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\pkcs12\p12_npas.c">
+      <ObjectFileName>$(IntDir)crypto\pkcs12\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\pkcs12\p12_p8d.c">
+      <ObjectFileName>$(IntDir)crypto\pkcs12\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\pkcs12\p12_p8e.c">
+      <ObjectFileName>$(IntDir)crypto\pkcs12\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\pkcs12\p12_sbag.c">
+      <ObjectFileName>$(IntDir)crypto\pkcs12\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\pkcs12\p12_utl.c">
+      <ObjectFileName>$(IntDir)crypto\pkcs12\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\pkcs12\pk12err.c">
+      <ObjectFileName>$(IntDir)crypto\pkcs12\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\pkcs7\bio_pk7.c">
+      <ObjectFileName>$(IntDir)crypto\pkcs7\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\pkcs7\pk7_asn1.c">
+      <ObjectFileName>$(IntDir)crypto\pkcs7\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\pkcs7\pk7_attr.c">
+      <ObjectFileName>$(IntDir)crypto\pkcs7\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\pkcs7\pk7_doit.c">
+      <ObjectFileName>$(IntDir)crypto\pkcs7\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\pkcs7\pk7_lib.c">
+      <ObjectFileName>$(IntDir)crypto\pkcs7\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\pkcs7\pk7_mime.c">
+      <ObjectFileName>$(IntDir)crypto\pkcs7\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\pkcs7\pk7_smime.c">
+      <ObjectFileName>$(IntDir)crypto\pkcs7\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\pkcs7\pkcs7err.c">
+      <ObjectFileName>$(IntDir)crypto\pkcs7\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\property\defn_cache.c">
+      <ObjectFileName>$(IntDir)crypto\property\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\property\property.c">
+      <ObjectFileName>$(IntDir)crypto\property\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\property\property_err.c">
+      <ObjectFileName>$(IntDir)crypto\property\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\property\property_parse.c">
+      <ObjectFileName>$(IntDir)crypto\property\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\property\property_query.c">
+      <ObjectFileName>$(IntDir)crypto\property\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\property\property_string.c">
+      <ObjectFileName>$(IntDir)crypto\property\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\provider.c">
+      <ObjectFileName>$(IntDir)crypto\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\provider_child.c">
+      <ObjectFileName>$(IntDir)crypto\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\provider_conf.c">
+      <ObjectFileName>$(IntDir)crypto\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\provider_core.c">
+      <ObjectFileName>$(IntDir)crypto\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\provider_predefined.c">
+      <ObjectFileName>$(IntDir)crypto\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\punycode.c">
+      <ObjectFileName>$(IntDir)crypto\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\quic_vlint.c">
+      <ObjectFileName>$(IntDir)crypto\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\rand\prov_seed.c">
+      <ObjectFileName>$(IntDir)crypto\rand\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\rand\rand_deprecated.c">
+      <ObjectFileName>$(IntDir)crypto\rand\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\rand\rand_err.c">
+      <ObjectFileName>$(IntDir)crypto\rand\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\rand\rand_lib.c">
+      <ObjectFileName>$(IntDir)crypto\rand\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\rand\rand_pool.c">
+      <ObjectFileName>$(IntDir)crypto\rand\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\rand\rand_uniform.c">
+      <ObjectFileName>$(IntDir)crypto\rand\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\rand\randfile.c">
+      <ObjectFileName>$(IntDir)crypto\rand\</ObjectFileName>
+      <ForcedIncludeFiles>$(MSBuildThisFileDirectory)tc_openssl_env.h</ForcedIncludeFiles>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\rbtree\rbtree.c">
+      <ObjectFileName>$(IntDir)crypto\rbtree\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\rsa\rsa_ameth.c">
+      <ObjectFileName>$(IntDir)crypto\rsa\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\rsa\rsa_asn1.c">
+      <ObjectFileName>$(IntDir)crypto\rsa\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\rsa\rsa_backend.c">
+      <ObjectFileName>$(IntDir)crypto\rsa\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\rsa\rsa_chk.c">
+      <ObjectFileName>$(IntDir)crypto\rsa\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\rsa\rsa_crpt.c">
+      <ObjectFileName>$(IntDir)crypto\rsa\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\rsa\rsa_err.c">
+      <ObjectFileName>$(IntDir)crypto\rsa\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\rsa\rsa_gen.c">
+      <ObjectFileName>$(IntDir)crypto\rsa\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\rsa\rsa_lib.c">
+      <ObjectFileName>$(IntDir)crypto\rsa\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\rsa\rsa_meth.c">
+      <ObjectFileName>$(IntDir)crypto\rsa\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\rsa\rsa_mp.c">
+      <ObjectFileName>$(IntDir)crypto\rsa\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\rsa\rsa_mp_names.c">
+      <ObjectFileName>$(IntDir)crypto\rsa\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\rsa\rsa_none.c">
+      <ObjectFileName>$(IntDir)crypto\rsa\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\rsa\rsa_oaep.c">
+      <ObjectFileName>$(IntDir)crypto\rsa\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\rsa\rsa_ossl.c">
+      <ObjectFileName>$(IntDir)crypto\rsa\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\rsa\rsa_pk1.c">
+      <ObjectFileName>$(IntDir)crypto\rsa\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\rsa\rsa_pmeth.c">
+      <ObjectFileName>$(IntDir)crypto\rsa\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\rsa\rsa_prn.c">
+      <ObjectFileName>$(IntDir)crypto\rsa\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\rsa\rsa_pss.c">
+      <ObjectFileName>$(IntDir)crypto\rsa\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\rsa\rsa_saos.c">
+      <ObjectFileName>$(IntDir)crypto\rsa\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\rsa\rsa_schemes.c">
+      <ObjectFileName>$(IntDir)crypto\rsa\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\rsa\rsa_sign.c">
+      <ObjectFileName>$(IntDir)crypto\rsa\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\rsa\rsa_sp800_56b_check.c">
+      <ObjectFileName>$(IntDir)crypto\rsa\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\rsa\rsa_sp800_56b_gen.c">
+      <ObjectFileName>$(IntDir)crypto\rsa\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\rsa\rsa_x931.c">
+      <ObjectFileName>$(IntDir)crypto\rsa\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\self_test_core.c">
+      <ObjectFileName>$(IntDir)crypto\</ObjectFileName>
+    </ClCompile>
+    <MASM Include="$(MSBuildThisFileDirectory)..\crypto\sha\keccak1600-x86_64.asm" />
+    <MASM Include="$(MSBuildThisFileDirectory)..\crypto\sha\sha1-mb-x86_64.asm" />
+    <MASM Include="$(MSBuildThisFileDirectory)..\crypto\sha\sha1-x86_64.asm" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\sha\sha1_one.c">
+      <ObjectFileName>$(IntDir)crypto\sha\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\sha\sha1dgst.c">
+      <ObjectFileName>$(IntDir)crypto\sha\</ObjectFileName>
+    </ClCompile>
+    <MASM Include="$(MSBuildThisFileDirectory)..\crypto\sha\sha256-mb-x86_64.asm" />
+    <MASM Include="$(MSBuildThisFileDirectory)..\crypto\sha\sha256-x86_64.asm" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\sha\sha256.c">
+      <ObjectFileName>$(IntDir)crypto\sha\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\sha\sha3.c">
+      <ObjectFileName>$(IntDir)crypto\sha\</ObjectFileName>
+    </ClCompile>
+    <MASM Include="$(MSBuildThisFileDirectory)..\crypto\sha\sha512-x86_64.asm" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\sha\sha512.c">
+      <ObjectFileName>$(IntDir)crypto\sha\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\sleep.c">
+      <ObjectFileName>$(IntDir)crypto\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\sparse_array.c">
+      <ObjectFileName>$(IntDir)crypto\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\ssl_err.c">
+      <ObjectFileName>$(IntDir)crypto\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\stack\stack.c">
+      <ObjectFileName>$(IntDir)crypto\stack\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\store\store_err.c">
+      <ObjectFileName>$(IntDir)crypto\store\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\store\store_lib.c">
+      <ObjectFileName>$(IntDir)crypto\store\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\store\store_meth.c">
+      <ObjectFileName>$(IntDir)crypto\store\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\store\store_result.c">
+      <ObjectFileName>$(IntDir)crypto\store\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\store\store_strings.c">
+      <ObjectFileName>$(IntDir)crypto\store\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\thread\api.c">
+      <ObjectFileName>$(IntDir)crypto\thread\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\thread\arch\thread_win.c">
+      <ObjectFileName>$(IntDir)crypto\thread\arch\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\threads_lib.c">
+      <ObjectFileName>$(IntDir)crypto\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\threads_none.c">
+      <ObjectFileName>$(IntDir)crypto\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\threads_pthread.c">
+      <ObjectFileName>$(IntDir)crypto\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\threads_win.c">
+      <ObjectFileName>$(IntDir)crypto\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\time.c">
+      <ObjectFileName>$(IntDir)crypto\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\trace.c">
+      <ObjectFileName>$(IntDir)crypto\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\txt_db\txt_db.c">
+      <ObjectFileName>$(IntDir)crypto\txt_db\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\ui\ui_err.c">
+      <ObjectFileName>$(IntDir)crypto\ui\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\ui\ui_lib.c">
+      <ObjectFileName>$(IntDir)crypto\ui\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\ui\ui_null.c">
+      <ObjectFileName>$(IntDir)crypto\ui\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\ui\ui_openssl.c">
+      <ObjectFileName>$(IntDir)crypto\ui\</ObjectFileName>
+      <ForcedIncludeFiles>$(MSBuildThisFileDirectory)tc_openssl_env.h</ForcedIncludeFiles>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\ui\ui_util.c">
+      <ObjectFileName>$(IntDir)crypto\ui\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\uid.c">
+      <ObjectFileName>$(IntDir)crypto\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\by_dir.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\by_file.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\by_store.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\pcy_cache.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\pcy_data.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\pcy_lib.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\pcy_map.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\pcy_node.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\pcy_tree.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\t_acert.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\t_crl.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\t_req.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\t_x509.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\v3_aaa.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\v3_ac_tgt.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\v3_addr.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\v3_admis.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\v3_akeya.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\v3_akid.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\v3_asid.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\v3_attrdesc.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\v3_attrmap.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\v3_audit_id.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\v3_authattid.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\v3_battcons.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\v3_bcons.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\v3_bitst.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\v3_conf.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\v3_cpols.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\v3_crld.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\v3_enum.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\v3_extku.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\v3_genn.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\v3_group_ac.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\v3_ia5.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\v3_ind_iss.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\v3_info.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\v3_int.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\v3_iobo.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\v3_ist.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\v3_lib.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\v3_ncons.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\v3_no_ass.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\v3_no_rev_avail.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\v3_pci.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\v3_pcia.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\v3_pcons.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\v3_pku.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\v3_pmaps.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\v3_prn.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\v3_purp.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\v3_rolespec.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\v3_san.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\v3_sda.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\v3_single_use.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\v3_skid.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\v3_soa_id.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\v3_sxnet.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\v3_timespec.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\v3_tlsf.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\v3_usernotice.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\v3_utf8.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\v3_utl.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\v3err.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\x509_acert.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\x509_att.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\x509_cmp.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\x509_d2.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\x509_def.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\x509_err.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\x509_ext.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\x509_lu.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\x509_meth.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\x509_obj.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\x509_r2x.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\x509_req.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\x509_set.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\x509_trust.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\x509_txt.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\x509_v3.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\x509_vfy.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\x509_vpm.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\x509aset.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\x509cset.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\x509name.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\x509rset.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\x509spki.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\x_all.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\x_attrib.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\x_crl.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\x_exten.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\x_ietfatt.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\x_name.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\x_pubkey.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\x_req.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\x_x509.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\crypto\x509\x_x509a.c">
+      <ObjectFileName>$(IntDir)crypto\x509\</ObjectFileName>
+    </ClCompile>
+    <MASM Include="$(MSBuildThisFileDirectory)..\crypto\x86_64cpuid.asm" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\baseprov.c">
+      <ObjectFileName>$(IntDir)providers\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\common\bio_prov.c">
+      <ObjectFileName>$(IntDir)providers\common\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\common\capabilities.c">
+      <ObjectFileName>$(IntDir)providers\common\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\common\der\der_digests_gen.c">
+      <ObjectFileName>$(IntDir)providers\common\der\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\common\der\der_ec_gen.c">
+      <ObjectFileName>$(IntDir)providers\common\der\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\common\der\der_ec_key.c">
+      <ObjectFileName>$(IntDir)providers\common\der\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\common\der\der_ec_sig.c">
+      <ObjectFileName>$(IntDir)providers\common\der\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\common\der\der_ecx_gen.c">
+      <ObjectFileName>$(IntDir)providers\common\der\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\common\der\der_ecx_key.c">
+      <ObjectFileName>$(IntDir)providers\common\der\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\common\der\der_rsa_gen.c">
+      <ObjectFileName>$(IntDir)providers\common\der\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\common\der\der_rsa_key.c">
+      <ObjectFileName>$(IntDir)providers\common\der\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\common\der\der_rsa_sig.c">
+      <ObjectFileName>$(IntDir)providers\common\der\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\common\der\der_wrap_gen.c">
+      <ObjectFileName>$(IntDir)providers\common\der\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\common\digest_to_nid.c">
+      <ObjectFileName>$(IntDir)providers\common\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\common\provider_ctx.c">
+      <ObjectFileName>$(IntDir)providers\common\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\common\provider_err.c">
+      <ObjectFileName>$(IntDir)providers\common\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\common\provider_seeding.c">
+      <ObjectFileName>$(IntDir)providers\common\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\common\provider_util.c">
+      <ObjectFileName>$(IntDir)providers\common\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\common\securitycheck.c">
+      <ObjectFileName>$(IntDir)providers\common\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\common\securitycheck_default.c">
+      <ObjectFileName>$(IntDir)providers\common\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\defltprov.c">
+      <ObjectFileName>$(IntDir)providers\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\asymciphers\rsa_enc.c">
+      <ObjectFileName>$(IntDir)providers\implementations\asymciphers\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\ciphers\cipher_aes.c">
+      <ObjectFileName>$(IntDir)providers\implementations\ciphers\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\ciphers\cipher_aes_cbc_hmac_sha.c">
+      <ObjectFileName>$(IntDir)providers\implementations\ciphers\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\ciphers\cipher_aes_cbc_hmac_sha1_hw.c">
+      <ObjectFileName>$(IntDir)providers\implementations\ciphers\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\ciphers\cipher_aes_cbc_hmac_sha256_hw.c">
+      <ObjectFileName>$(IntDir)providers\implementations\ciphers\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\ciphers\cipher_aes_ccm.c">
+      <ObjectFileName>$(IntDir)providers\implementations\ciphers\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\ciphers\cipher_aes_ccm_hw.c">
+      <ObjectFileName>$(IntDir)providers\implementations\ciphers\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\ciphers\cipher_aes_gcm.c">
+      <ObjectFileName>$(IntDir)providers\implementations\ciphers\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\ciphers\cipher_aes_gcm_hw.c">
+      <ObjectFileName>$(IntDir)providers\implementations\ciphers\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\ciphers\cipher_aes_hw.c">
+      <ObjectFileName>$(IntDir)providers\implementations\ciphers\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\ciphers\cipher_aes_wrp.c">
+      <ObjectFileName>$(IntDir)providers\implementations\ciphers\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\ciphers\cipher_aes_xts.c">
+      <ObjectFileName>$(IntDir)providers\implementations\ciphers\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\ciphers\cipher_aes_xts_fips.c">
+      <ObjectFileName>$(IntDir)providers\implementations\ciphers\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\ciphers\cipher_aes_xts_hw.c">
+      <ObjectFileName>$(IntDir)providers\implementations\ciphers\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\ciphers\cipher_cts.c">
+      <ObjectFileName>$(IntDir)providers\implementations\ciphers\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\ciphers\cipher_null.c">
+      <ObjectFileName>$(IntDir)providers\implementations\ciphers\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\ciphers\cipher_tdes.c">
+      <ObjectFileName>$(IntDir)providers\implementations\ciphers\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\ciphers\cipher_tdes_common.c">
+      <ObjectFileName>$(IntDir)providers\implementations\ciphers\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\ciphers\cipher_tdes_default.c">
+      <ObjectFileName>$(IntDir)providers\implementations\ciphers\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\ciphers\cipher_tdes_default_hw.c">
+      <ObjectFileName>$(IntDir)providers\implementations\ciphers\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\ciphers\cipher_tdes_hw.c">
+      <ObjectFileName>$(IntDir)providers\implementations\ciphers\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\ciphers\cipher_tdes_wrap.c">
+      <ObjectFileName>$(IntDir)providers\implementations\ciphers\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\ciphers\cipher_tdes_wrap_hw.c">
+      <ObjectFileName>$(IntDir)providers\implementations\ciphers\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\ciphers\ciphercommon.c">
+      <ObjectFileName>$(IntDir)providers\implementations\ciphers\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\ciphers\ciphercommon_block.c">
+      <ObjectFileName>$(IntDir)providers\implementations\ciphers\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\ciphers\ciphercommon_ccm.c">
+      <ObjectFileName>$(IntDir)providers\implementations\ciphers\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\ciphers\ciphercommon_ccm_hw.c">
+      <ObjectFileName>$(IntDir)providers\implementations\ciphers\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\ciphers\ciphercommon_gcm.c">
+      <ObjectFileName>$(IntDir)providers\implementations\ciphers\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\ciphers\ciphercommon_gcm_hw.c">
+      <ObjectFileName>$(IntDir)providers\implementations\ciphers\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\ciphers\ciphercommon_hw.c">
+      <ObjectFileName>$(IntDir)providers\implementations\ciphers\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\digests\digestcommon.c">
+      <ObjectFileName>$(IntDir)providers\implementations\digests\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\digests\md5_prov.c">
+      <ObjectFileName>$(IntDir)providers\implementations\digests\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\digests\md5_sha1_prov.c">
+      <ObjectFileName>$(IntDir)providers\implementations\digests\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\digests\null_prov.c">
+      <ObjectFileName>$(IntDir)providers\implementations\digests\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\digests\sha2_prov.c">
+      <ObjectFileName>$(IntDir)providers\implementations\digests\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\digests\sha3_prov.c">
+      <ObjectFileName>$(IntDir)providers\implementations\digests\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\encode_decode\decode_der2key.c">
+      <ObjectFileName>$(IntDir)providers\implementations\encode_decode\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\encode_decode\decode_epki2pki.c">
+      <ObjectFileName>$(IntDir)providers\implementations\encode_decode\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\encode_decode\decode_msblob2key.c">
+      <ObjectFileName>$(IntDir)providers\implementations\encode_decode\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\encode_decode\decode_pem2der.c">
+      <ObjectFileName>$(IntDir)providers\implementations\encode_decode\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\encode_decode\decode_pvk2key.c">
+      <ObjectFileName>$(IntDir)providers\implementations\encode_decode\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\encode_decode\decode_spki2typespki.c">
+      <ObjectFileName>$(IntDir)providers\implementations\encode_decode\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\encode_decode\encode_key2any.c">
+      <ObjectFileName>$(IntDir)providers\implementations\encode_decode\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\encode_decode\encode_key2blob.c">
+      <ObjectFileName>$(IntDir)providers\implementations\encode_decode\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\encode_decode\encode_key2ms.c">
+      <ObjectFileName>$(IntDir)providers\implementations\encode_decode\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\encode_decode\encode_key2text.c">
+      <ObjectFileName>$(IntDir)providers\implementations\encode_decode\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\encode_decode\endecoder_common.c">
+      <ObjectFileName>$(IntDir)providers\implementations\encode_decode\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\encode_decode\ml_common_codecs.c">
+      <ObjectFileName>$(IntDir)providers\implementations\encode_decode\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\encode_decode\ml_kem_codecs.c">
+      <ObjectFileName>$(IntDir)providers\implementations\encode_decode\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\exchange\dh_exch.c">
+      <ObjectFileName>$(IntDir)providers\implementations\exchange\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\exchange\ecdh_exch.c">
+      <ObjectFileName>$(IntDir)providers\implementations\exchange\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\exchange\ecx_exch.c">
+      <ObjectFileName>$(IntDir)providers\implementations\exchange\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\exchange\kdf_exch.c">
+      <ObjectFileName>$(IntDir)providers\implementations\exchange\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\kdfs\argon2.c">
+      <ObjectFileName>$(IntDir)providers\implementations\kdfs\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\kdfs\hkdf.c">
+      <ObjectFileName>$(IntDir)providers\implementations\kdfs\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\kdfs\hmacdrbg_kdf.c">
+      <ObjectFileName>$(IntDir)providers\implementations\kdfs\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\kdfs\kbkdf.c">
+      <ObjectFileName>$(IntDir)providers\implementations\kdfs\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\kdfs\krb5kdf.c">
+      <ObjectFileName>$(IntDir)providers\implementations\kdfs\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\kdfs\pbkdf2.c">
+      <ObjectFileName>$(IntDir)providers\implementations\kdfs\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\kdfs\pbkdf2_fips.c">
+      <ObjectFileName>$(IntDir)providers\implementations\kdfs\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\kdfs\pkcs12kdf.c">
+      <ObjectFileName>$(IntDir)providers\implementations\kdfs\</ObjectFileName>
+      <ForcedIncludeFiles>$(MSBuildThisFileDirectory)tc_openssl_env.h</ForcedIncludeFiles>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\kdfs\scrypt.c">
+      <ObjectFileName>$(IntDir)providers\implementations\kdfs\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\kdfs\sshkdf.c">
+      <ObjectFileName>$(IntDir)providers\implementations\kdfs\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\kdfs\sskdf.c">
+      <ObjectFileName>$(IntDir)providers\implementations\kdfs\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\kdfs\tls1_prf.c">
+      <ObjectFileName>$(IntDir)providers\implementations\kdfs\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\kdfs\x942kdf.c">
+      <ObjectFileName>$(IntDir)providers\implementations\kdfs\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\kem\ec_kem.c">
+      <ObjectFileName>$(IntDir)providers\implementations\kem\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\kem\ecx_kem.c">
+      <ObjectFileName>$(IntDir)providers\implementations\kem\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\kem\kem_util.c">
+      <ObjectFileName>$(IntDir)providers\implementations\kem\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\kem\ml_kem_kem.c">
+      <ObjectFileName>$(IntDir)providers\implementations\kem\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\kem\mlx_kem.c">
+      <ObjectFileName>$(IntDir)providers\implementations\kem\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\kem\rsa_kem.c">
+      <ObjectFileName>$(IntDir)providers\implementations\kem\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\keymgmt\dh_kmgmt.c">
+      <ObjectFileName>$(IntDir)providers\implementations\keymgmt\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\keymgmt\ec_kmgmt.c">
+      <ObjectFileName>$(IntDir)providers\implementations\keymgmt\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\keymgmt\ecx_kmgmt.c">
+      <ObjectFileName>$(IntDir)providers\implementations\keymgmt\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\keymgmt\kdf_legacy_kmgmt.c">
+      <ObjectFileName>$(IntDir)providers\implementations\keymgmt\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\keymgmt\mac_legacy_kmgmt.c">
+      <ObjectFileName>$(IntDir)providers\implementations\keymgmt\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\keymgmt\ml_kem_kmgmt.c">
+      <ObjectFileName>$(IntDir)providers\implementations\keymgmt\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\keymgmt\mlx_kmgmt.c">
+      <ObjectFileName>$(IntDir)providers\implementations\keymgmt\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\keymgmt\rsa_kmgmt.c">
+      <ObjectFileName>$(IntDir)providers\implementations\keymgmt\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\macs\gmac_prov.c">
+      <ObjectFileName>$(IntDir)providers\implementations\macs\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\macs\hmac_prov.c">
+      <ObjectFileName>$(IntDir)providers\implementations\macs\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\macs\kmac_prov.c">
+      <ObjectFileName>$(IntDir)providers\implementations\macs\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\rands\drbg.c">
+      <ObjectFileName>$(IntDir)providers\implementations\rands\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\rands\drbg_ctr.c">
+      <ObjectFileName>$(IntDir)providers\implementations\rands\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\rands\drbg_hash.c">
+      <ObjectFileName>$(IntDir)providers\implementations\rands\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\rands\drbg_hmac.c">
+      <ObjectFileName>$(IntDir)providers\implementations\rands\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\rands\seed_src.c">
+      <ObjectFileName>$(IntDir)providers\implementations\rands\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\rands\seed_src_jitter.c">
+      <ObjectFileName>$(IntDir)providers\implementations\rands\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\rands\seeding\rand_cpu_x86.c">
+      <ObjectFileName>$(IntDir)providers\implementations\rands\seeding\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\rands\seeding\rand_tsc.c">
+      <ObjectFileName>$(IntDir)providers\implementations\rands\seeding\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\rands\seeding\rand_unix.c">
+      <ObjectFileName>$(IntDir)providers\implementations\rands\seeding\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\rands\seeding\rand_win.c">
+      <ObjectFileName>$(IntDir)providers\implementations\rands\seeding\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\rands\test_rng.c">
+      <ObjectFileName>$(IntDir)providers\implementations\rands\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\signature\ecdsa_sig.c">
+      <ObjectFileName>$(IntDir)providers\implementations\signature\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\signature\eddsa_sig.c">
+      <ObjectFileName>$(IntDir)providers\implementations\signature\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\signature\mac_legacy_sig.c">
+      <ObjectFileName>$(IntDir)providers\implementations\signature\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\signature\rsa_sig.c">
+      <ObjectFileName>$(IntDir)providers\implementations\signature\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\skeymgmt\aes_skmgmt.c">
+      <ObjectFileName>$(IntDir)providers\implementations\skeymgmt\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\skeymgmt\generic.c">
+      <ObjectFileName>$(IntDir)providers\implementations\skeymgmt\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\storemgmt\file_store.c">
+      <ObjectFileName>$(IntDir)providers\implementations\storemgmt\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\implementations\storemgmt\file_store_any2obj.c">
+      <ObjectFileName>$(IntDir)providers\implementations\storemgmt\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\nullprov.c">
+      <ObjectFileName>$(IntDir)providers\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\providers\prov_running.c">
+      <ObjectFileName>$(IntDir)providers\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\ssl\record\methods\ssl3_cbc.c">
+      <ObjectFileName>$(IntDir)ssl\record\methods\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\ssl\record\methods\tls_pad.c">
+      <ObjectFileName>$(IntDir)ssl\record\methods\</ObjectFileName>
+    </ClCompile>
+  </ItemGroup>
+</Project>

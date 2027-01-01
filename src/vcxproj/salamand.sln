@@ -97,6 +97,8 @@ Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "sftp", "..\plugins\sftp\vcx
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "lang_sftp", "..\plugins\sftp\vcxproj\lang_sftp.vcxproj", "{C8B4A2D1-6F53-4B29-8D7E-2A3F4B5C6D71}"
 EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "openssl", "..\common\dep\openssl\vcxproj\openssl.vcxproj", "{5C1E7B52-572A-4D0B-9E57-2A35100572AA}"
+EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "mdview", "..\plugins\mdview\vcxproj\mdview.vcxproj", "{D1E2F3A4-B5C6-4D70-8E90-1A2B3C4D5E6F}"
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "lang_mdview", "..\plugins\mdview\vcxproj\lang_mdview.vcxproj", "{E2F3A4B5-C6D7-4E80-9F01-2B3C4D5E6F70}"
@@ -202,6 +204,14 @@ Global
 		{C8B4A2D1-6F53-4B29-8D7E-2A3F4B5C6D71}.Release|x64.Build.0 = Release|x64
 		{C8B4A2D1-6F53-4B29-8D7E-2A3F4B5C6D71}.Utils (Release)|Win32.ActiveCfg = Release|Win32
 		{C8B4A2D1-6F53-4B29-8D7E-2A3F4B5C6D71}.Utils (Release)|x64.ActiveCfg = Release|x64
+		{5C1E7B52-572A-4D0B-9E57-2A35100572AA}.Debug|Win32.ActiveCfg = Debug|x64
+		{5C1E7B52-572A-4D0B-9E57-2A35100572AA}.Debug|x64.ActiveCfg = Debug|x64
+		{5C1E7B52-572A-4D0B-9E57-2A35100572AA}.Debug|x64.Build.0 = Debug|x64
+		{5C1E7B52-572A-4D0B-9E57-2A35100572AA}.Release|Win32.ActiveCfg = Release|x64
+		{5C1E7B52-572A-4D0B-9E57-2A35100572AA}.Release|x64.ActiveCfg = Release|x64
+		{5C1E7B52-572A-4D0B-9E57-2A35100572AA}.Release|x64.Build.0 = Release|x64
+		{5C1E7B52-572A-4D0B-9E57-2A35100572AA}.Utils (Release)|Win32.ActiveCfg = Release|x64
+		{5C1E7B52-572A-4D0B-9E57-2A35100572AA}.Utils (Release)|x64.ActiveCfg = Release|x64
 		{D1E2F3A4-B5C6-4D70-8E90-1A2B3C4D5E6F}.Debug|Win32.ActiveCfg = Debug|Win32
 		{D1E2F3A4-B5C6-4D70-8E90-1A2B3C4D5E6F}.Debug|Win32.Build.0 = Debug|Win32
 		{D1E2F3A4-B5C6-4D70-8E90-1A2B3C4D5E6F}.Debug|x64.ActiveCfg = Debug|x64

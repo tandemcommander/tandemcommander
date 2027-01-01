@@ -1337,34 +1337,14 @@ size_t plain_method(char *method, size_t method_len)
     return method_len;
 }
 
-/* Function to check if the given version is less than pattern (OpenSSH 7.8)
- * This function expects the input version in x.y* format
- * (x being openssh major and y being openssh minor version)
- * Returns 1 if the version is less than OpenSSH_7.8, 0 otherwise
- */
-static int is_version_less_than_78(const char *version)
+/* Tandem Commander local patch (feature 572): TRUE when the last login with a
+   key was one with an RSA key, the server did not say which signatures it
+   knows (RFC 8308) and refused the key with both SHA-2 ones: either the key is
+   not allowed, or the server knows SHA-1 only. */
+LIBSSH2_API int
+libssh2_userauth_publickey_sha2_refused(LIBSSH2_SESSION *session)
 {
-    char *major_end = NULL;
-    char *minor_end = NULL;
-    long major = 0;
-    long minor = 0;
-
-    if(!version)
-        return 0;
-
-    major = strtol(version, &major_end, 10);
-    if(!major_end || *major_end != '.')
-        return 0; /* Not a valid number */
-
-    minor = strtol(major_end + 1, &minor_end, 10);
-    if(!minor_end || minor_end == major_end + 1)
-        return 0; /* Not a valid number */
-
-    if((major >= 1 && major <= 6) ||
-       (major == 7 && minor >= 0 && minor <= 7)) {
-        return 1; /* Version is in the specified range */
-    }
-    return 0;
+    return session && session->userauth_pblc_rsa_attempts > 1;
 }
 
 /**
@@ -1398,46 +1378,39 @@ _libssh2_key_sign_algorithm(LIBSSH2_SESSION *session,
     const char * const suffix = "-cert-v01@openssh.com";
     const size_t method_len = sizeof("ssh-rsa-cert-v01@openssh.com") - 1;
     const char * const method = "ssh-rsa-cert-v01@openssh.com";
-    const char *remote_banner = NULL;
-    const char * const remote_ver_pre = "OpenSSH_";
+    const char *server_algs = session->server_sign_algorithms;
 
     const char *supported_algs =
         _libssh2_supported_key_sign_algorithms(session,
                                                *key_method, *key_method_len);
 
-    if(!supported_algs || !session->server_sign_algorithms) {
+    session->userauth_pblc_rsa_attempts = 0;
+
+    if(!supported_algs) {
         /* no upgrading key algorithm supported, do nothing */
         return LIBSSH2_ERROR_NONE;
     }
 
-    /* Set "SSH_BUG_SIGTYPE" flag when the remote server version is OpenSSH 7.7
-       or lower and when the RSA key in question is a certificate to ignore
-       "server-sig-algs" and only offer ssh-rsa signature algorithm for
-       RSA certs */
-    remote_banner = libssh2_session_banner_get(session);
-    /* Extract version information from the banner */
-    if(remote_banner) {
-        const char *remote_ver_start = strstr(remote_banner, remote_ver_pre);
-        if(remote_ver_start) {
-            const char *remote_ver = remote_ver_start + strlen(remote_ver_pre);
-            int SSH_BUG_SIGTYPE = is_version_less_than_78(remote_ver);
-            if(SSH_BUG_SIGTYPE &&
-               *key_method && *key_method_len == method_len &&
-               memcmp(*key_method, method, method_len) == 0) {
-                return LIBSSH2_ERROR_NONE;
-            }
-        }
+    /* Tandem Commander local patch (feature 572): an RSA key never signs with
+       SHA-1. A server that announces nothing (RFC 8308) is offered
+       rsa-sha2-512 and, when it refuses the key, rsa-sha2-256; upstream
+       leaves "ssh-rsa" there. The exception for RSA certificates and OpenSSH
+       before 7.8 is gone too. */
+    if(!server_algs) {
+        server_algs = session->userauth_pblc_rsa_retry ?
+            "rsa-sha2-256" : supported_algs;
+        session->userauth_pblc_rsa_attempts =
+            session->userauth_pblc_rsa_retry ? 2 : 1;
     }
 
-    filtered_algs = LIBSSH2_ALLOC(session,
-                                  strlen(session->server_sign_algorithms) + 1);
+    filtered_algs = LIBSSH2_ALLOC(session, strlen(server_algs) + 1);
     if(!filtered_algs) {
         rc = _libssh2_error(session, LIBSSH2_ERROR_ALLOC,
                             "Unable to allocate filtered algs");
         return rc;
     }
 
-    s = session->server_sign_algorithms;
+    s = server_algs;
     i = filtered_algs;
 
     /* this walks the server algo list and the supported algo list and creates
@@ -1525,8 +1498,9 @@ _libssh2_key_sign_algorithm(LIBSSH2_SESSION *session,
         }
     }
     else {
-        /* no match was found */
-        rc = _libssh2_error(session, LIBSSH2_ERROR_METHOD_NONE,
+        /* no match was found (feature 572: a code of its own, upstream has
+           LIBSSH2_ERROR_METHOD_NONE, which a key of an unknown type gets) */
+        rc = _libssh2_error(session, LIBSSH2_ERROR_ALGO_UNSUPPORTED,
                             "No signing signature matched");
     }
 
@@ -1551,10 +1525,6 @@ _libssh2_userauth_publickey(LIBSSH2_SESSION *session,
         };
     int rc;
     unsigned char *s;
-    int auth_attempts = 0;
-
-retry_auth:
-    auth_attempts++;
 
     if(session->userauth_pblc_state == libssh2_NB_state_idle) {
 
@@ -1597,18 +1567,14 @@ retry_auth:
                    session->userauth_pblc_method_len);
         }
 
-        /* upgrade key signing algo if it is supported and
-         * it is our first auth attempt, otherwise fallback to
-         * the key default algo */
-        if(auth_attempts == 1) {
-            rc = _libssh2_key_sign_algorithm(session,
-                                           &session->userauth_pblc_method,
-                                           &session->userauth_pblc_method_len);
+        /* upgrade key signing algo if it is supported */
+        rc = _libssh2_key_sign_algorithm(session,
+                                         &session->userauth_pblc_method,
+                                         &session->userauth_pblc_method_len);
 
-            if(rc) {
-                SSH2_SAFEFREE(session, session->userauth_pblc_method);
-                return rc;
-            }
+        if(rc) {
+            SSH2_SAFEFREE(session, session->userauth_pblc_method);
+            return rc;
         }
 
         if(session->userauth_pblc_method_len &&
@@ -1776,17 +1742,6 @@ retry_auth:
             return _libssh2_error(session, LIBSSH2_ERROR_EAGAIN,
                                   "Would block");
         }
-        else if(rc == LIBSSH2_ERROR_ALGO_UNSUPPORTED && auth_attempts == 1) {
-            /* try again with the default key algo */
-            LIBSSH2_FREE(session, session->userauth_pblc_method);
-            session->userauth_pblc_method = NULL;
-            LIBSSH2_FREE(session, session->userauth_pblc_packet);
-            session->userauth_pblc_packet = NULL;
-            session->userauth_pblc_state = libssh2_NB_state_idle;
-
-            rc = LIBSSH2_ERROR_NONE;
-            goto retry_auth;
-        }
         else if(rc) {
             LIBSSH2_FREE(session, session->userauth_pblc_method);
             session->userauth_pblc_method = NULL;
@@ -1942,12 +1897,14 @@ userauth_publickey_frommemory(LIBSSH2_SESSION *session,
     size_t pubkeydata_len = 0;
     struct privkey_mem privkey_mem;
     void *abstract = &privkey_mem;
+    int retry = 0;
     int rc;
 
     privkey_mem.data = privatekeydata;
     privkey_mem.data_len = privatekeydata_len;
     privkey_mem.passphrase = passphrase;
 
+retry_auth:
     if(session->userauth_pblc_state == libssh2_NB_state_idle) {
         if(publickeydata_len && publickeydata) {
             rc = memory_read_publickey(session, &session->userauth_pblc_method,
@@ -1974,11 +1931,25 @@ userauth_publickey_frommemory(LIBSSH2_SESSION *session,
         }
     }
 
+    session->userauth_pblc_rsa_retry = retry;
     rc = _libssh2_userauth_publickey(session, username, username_len,
                                      pubkeydata, pubkeydata_len,
                                      sign_frommemory, &abstract);
+    session->userauth_pblc_rsa_retry = 0;
     if(pubkeydata)
         LIBSSH2_FREE(session, pubkeydata);
+
+    /* Tandem Commander local patch (feature 572): the other SHA-2 algorithm,
+       see _libssh2_key_sign_algorithm(). This code is the answer to the
+       question about the key only; a refused signature, which can also be an
+       accepted first step of the login, has another one. */
+    if(rc == LIBSSH2_ERROR_AUTHENTICATION_FAILED && !retry &&
+       session->userauth_pblc_rsa_attempts == 1) {
+        retry = 1;
+        pubkeydata = NULL;
+        pubkeydata_len = 0;
+        goto retry_auth;
+    }
 
     return rc;
 }

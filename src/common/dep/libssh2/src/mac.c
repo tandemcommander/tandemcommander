@@ -491,8 +491,10 @@ mac_method_none_init(LIBSSH2_SESSION * session, unsigned char *key,
 {
     (void)session;
     (void)key;
-    (void)free_key;
     (void)abstract;
+    /* Tandem Commander local patch (feature 572): the key is not kept, so
+       the key exchange frees it; it was lost with every exchange */
+    *free_key = 1;
     return 0;
 }
 
