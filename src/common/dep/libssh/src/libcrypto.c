@@ -519,10 +519,10 @@ static int evp_cipher_set_decrypt_key(struct ssh_cipher_struct *cipher,
 }
 
 /* EVP wrapper function for encrypt/decrypt */
-static void evp_cipher_encrypt(struct ssh_cipher_struct *cipher,
-                               void *in,
-                               void *out,
-                               size_t len)
+static int evp_cipher_encrypt(struct ssh_cipher_struct *cipher,
+                              void *in,
+                              void *out,
+                              size_t len)
 {
     int outlen = 0;
     int rc = 0;
@@ -534,21 +534,23 @@ static void evp_cipher_encrypt(struct ssh_cipher_struct *cipher,
                            (int)len);
     if (rc != 1){
         SSH_LOG(SSH_LOG_TRACE, "EVP_EncryptUpdate failed");
-        return;
+        return SSH_ERROR;
     }
     if (outlen != (int)len){
         SSH_LOG(SSH_LOG_DEBUG,
                 "EVP_EncryptUpdate: output size %d for %zu in",
                 outlen,
                 len);
-        return;
+        return SSH_ERROR;
     }
+
+    return SSH_OK;
 }
 
-static void evp_cipher_decrypt(struct ssh_cipher_struct *cipher,
-                               void *in,
-                               void *out,
-                               size_t len)
+static int evp_cipher_decrypt(struct ssh_cipher_struct *cipher,
+                              void *in,
+                              void *out,
+                              size_t len)
 {
     int outlen = 0;
     int rc = 0;
@@ -560,15 +562,17 @@ static void evp_cipher_decrypt(struct ssh_cipher_struct *cipher,
                            (int)len);
     if (rc != 1){
         SSH_LOG(SSH_LOG_TRACE, "EVP_DecryptUpdate failed");
-        return;
+        return SSH_ERROR;
     }
     if (outlen != (int)len){
         SSH_LOG(SSH_LOG_DEBUG,
                 "EVP_DecryptUpdate: output size %d for %zu in",
                 outlen,
                 len);
-        return;
+        return SSH_ERROR;
     }
+
+    return SSH_OK;
 }
 
 static void evp_cipher_cleanup(struct ssh_cipher_struct *cipher) {
@@ -592,12 +596,12 @@ static int evp_cipher_aead_get_length(struct ssh_cipher_struct *cipher,
     return SSH_OK;
 }
 
-static void evp_cipher_aead_encrypt(struct ssh_cipher_struct *cipher,
-                                    void *in,
-                                    void *out,
-                                    size_t len,
-                                    uint8_t *tag,
-                                    uint64_t seq)
+static int evp_cipher_aead_encrypt(struct ssh_cipher_struct *cipher,
+                                   void *in,
+                                   void *out,
+                                   size_t len,
+                                   uint8_t *tag,
+                                   uint64_t seq)
 {
     size_t authlen, aadlen;
     uint8_t lastiv[1];
@@ -614,7 +618,7 @@ static void evp_cipher_aead_encrypt(struct ssh_cipher_struct *cipher,
     rc = EVP_CIPHER_CTX_ctrl(cipher->ctx, EVP_CTRL_GCM_IV_GEN, 1, lastiv);
     if (rc == 0) {
         SSH_LOG(SSH_LOG_TRACE, "EVP_CTRL_GCM_IV_GEN failed");
-        return;
+        return SSH_ERROR;
     }
 
     /* Pass over the authenticated data (not encrypted) */
@@ -626,7 +630,7 @@ static void evp_cipher_aead_encrypt(struct ssh_cipher_struct *cipher,
     outlen = tmplen;
     if (rc == 0 || outlen != aadlen) {
         SSH_LOG(SSH_LOG_TRACE, "Failed to pass authenticated data");
-        return;
+        return SSH_ERROR;
     }
     memcpy(out, in, aadlen);
 
@@ -639,14 +643,14 @@ static void evp_cipher_aead_encrypt(struct ssh_cipher_struct *cipher,
     outlen = tmplen;
     if (rc != 1 || outlen != (int)len - aadlen) {
         SSH_LOG(SSH_LOG_TRACE, "EVP_EncryptUpdate failed");
-        return;
+        return SSH_ERROR;
     }
 
     /* compute tag */
     rc = EVP_EncryptFinal(cipher->ctx, NULL, &tmplen);
     if (rc != 1) {
         SSH_LOG(SSH_LOG_TRACE, "EVP_EncryptFinal failed: Failed to create a tag");
-        return;
+        return SSH_ERROR;
     }
 
     rc = EVP_CIPHER_CTX_ctrl(cipher->ctx,
@@ -655,8 +659,10 @@ static void evp_cipher_aead_encrypt(struct ssh_cipher_struct *cipher,
                              (unsigned char *)tag);
     if (rc != 1) {
         SSH_LOG(SSH_LOG_TRACE, "EVP_CTRL_GCM_GET_TAG failed");
-        return;
+        return SSH_ERROR;
     }
+
+    return SSH_OK;
 }
 
 static int evp_cipher_aead_decrypt(struct ssh_cipher_struct *cipher,
@@ -1119,12 +1125,12 @@ out:
     return ret;
 }
 
-static void chacha20_poly1305_aead_encrypt(struct ssh_cipher_struct *cipher,
-                                           void *in,
-                                           void *out,
-                                           size_t len,
-                                           uint8_t *tag,
-                                           uint64_t seq)
+static int chacha20_poly1305_aead_encrypt(struct ssh_cipher_struct *cipher,
+                                          void *in,
+                                          void *out,
+                                          size_t len,
+                                          uint8_t *tag,
+                                          uint64_t seq)
 {
     struct ssh_packet_header *in_packet = in, *out_packet = out;
     struct chacha20_poly1305_keysched *ctx = cipher->chacha20_schedule;
@@ -1137,7 +1143,7 @@ static void chacha20_poly1305_aead_encrypt(struct ssh_cipher_struct *cipher,
     ret = chacha20_poly1305_packet_setup(cipher, seq, 1);
     if (ret != SSH_OK) {
         SSH_LOG(SSH_LOG_TRACE, "Failed to setup packet");
-        return;
+        return SSH_ERROR;
     }
 
 #ifdef DEBUG_CRYPTO
@@ -1153,7 +1159,7 @@ static void chacha20_poly1305_aead_encrypt(struct ssh_cipher_struct *cipher,
                            sizeof(uint32_t));
     if (ret != 1 || outlen != sizeof(uint32_t)) {
         SSH_LOG(SSH_LOG_TRACE, "EVP_CipherUpdate failed");
-        return;
+        return SSH_ERROR;
     }
 #ifdef DEBUG_CRYPTO
     ssh_log_hexdump("encrypted length",
@@ -1163,7 +1169,7 @@ static void chacha20_poly1305_aead_encrypt(struct ssh_cipher_struct *cipher,
     ret = EVP_CipherFinal_ex(ctx->header_evp, (uint8_t *)out + outlen, &outlen);
     if (ret != 1 || outlen != 0) {
         SSH_LOG(SSH_LOG_TRACE, "EVP_EncryptFinal_ex failed");
-        return;
+        return SSH_ERROR;
     }
 
     /* step 3, encrypt packet payload (main_evp counter == 1) */
@@ -1175,7 +1181,7 @@ static void chacha20_poly1305_aead_encrypt(struct ssh_cipher_struct *cipher,
                            (int)(len - sizeof(uint32_t)));
     if (ret != 1) {
         SSH_LOG(SSH_LOG_TRACE, "EVP_CipherUpdate failed");
-        return;
+        return SSH_ERROR;
     }
 
     /* step 4, compute the MAC */
@@ -1189,26 +1195,28 @@ static void chacha20_poly1305_aead_encrypt(struct ssh_cipher_struct *cipher,
     ret = EVP_DigestSignUpdate(ctx->mctx, out_packet, len);
     if (ret <= 0) {
         SSH_LOG(SSH_LOG_TRACE, "EVP_DigestSignUpdate failed");
-        return;
+        return SSH_ERROR;
     }
     ret = EVP_DigestSignFinal(ctx->mctx, tag, &taglen);
     if (ret <= 0) {
         SSH_LOG(SSH_LOG_TRACE, "EVP_DigestSignFinal failed");
-        return;
+        return SSH_ERROR;
     }
 #else
     ret = EVP_MAC_update(ctx->mctx, (void *)out_packet, len);
     if (ret != 1) {
         SSH_LOG(SSH_LOG_TRACE, "EVP_MAC_update failed");
-        return;
+        return SSH_ERROR;
     }
 
     ret = EVP_MAC_final(ctx->mctx, tag, &taglen, POLY1305_TAGLEN);
     if (ret != 1) {
         SSH_LOG(SSH_LOG_TRACE, "EVP_MAC_final failed");
-        return;
+        return SSH_ERROR;
     }
 #endif /* OPENSSL_VERSION_NUMBER */
+
+    return SSH_OK;
 }
 #endif /* HAVE_OPENSSL_EVP_CHACHA20 */
 
@@ -1470,6 +1478,22 @@ void ssh_crypto_finalize(void)
 }
 
 #if OPENSSL_VERSION_NUMBER >= 0x30000000L
+/* Tandem Commander, 14-secrets: OSSL_PARAM_free() clears only what lies in the secure heap, and there is none */
+static void evp_params_clear_free(OSSL_PARAM *params)
+{
+    OSSL_PARAM *p = NULL;
+
+    if (params == NULL) {
+        return;
+    }
+    for (p = params; p->key != NULL; p++) {
+        if (p->data != NULL) {
+            OPENSSL_cleanse(p->data, p->data_size);
+        }
+    }
+    OSSL_PARAM_free(params);
+}
+
 /**
  * @internal
  * @brief Create EVP_PKEY from parameters
@@ -1506,7 +1530,7 @@ int evp_build_pkey(const char *name,
 
     rc = EVP_PKEY_fromdata_init(ctx);
     if (rc != 1) {
-        OSSL_PARAM_free(params);
+        evp_params_clear_free(params);
         EVP_PKEY_CTX_free(ctx);
         return -1;
     }
@@ -1516,12 +1540,12 @@ int evp_build_pkey(const char *name,
         SSH_LOG(SSH_LOG_WARNING,
                 "Failed to import private key: %s\n",
                 ERR_error_string(ERR_get_error(), NULL));
-        OSSL_PARAM_free(params);
+        evp_params_clear_free(params);
         EVP_PKEY_CTX_free(ctx);
         return -1;
     }
 
-    OSSL_PARAM_free(params);
+    evp_params_clear_free(params);
     EVP_PKEY_CTX_free(ctx);
 
     return SSH_OK;

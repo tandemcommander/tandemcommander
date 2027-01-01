@@ -101,6 +101,21 @@ bcrypt_hash(ssh_blf_ctx *state, uint8_t *sha2pass, uint8_t *sha2salt, uint8_t *o
         ssh_burn(cdata, sizeof(cdata));
 }
 
+/* Tandem Commander, 13-bcrypt: 0, or -1 when there was no memory for the hash; 'md' is then not set */
+static int
+bcrypt_sha512(const void *data, size_t len, uint8_t *md)
+{
+	SHA512CTX ctx = sha512_init();
+
+	if (ctx == NULL)
+		return -1;
+	if (sha512_update(ctx, data, len) != SSH_OK) {
+		sha512_ctx_free(ctx);
+		return -1;
+	}
+	return sha512_final(md, ctx) == SSH_OK ? 0 : -1;
+}
+
 int
 bcrypt_pbkdf(const char *pass, size_t passlen, const uint8_t *salt, size_t saltlen,
     uint8_t *key, size_t keylen, unsigned int rounds)
@@ -114,7 +129,7 @@ bcrypt_pbkdf(const char *pass, size_t passlen, const uint8_t *salt, size_t saltl
 	uint32_t count;
 	size_t origkeylen = keylen;
 	ssh_blf_ctx *state;
-	SHA512CTX ctx;
+	int rc = -1;
 
 	/* nothing crazy */
 	if (rounds < 1)
@@ -136,9 +151,8 @@ bcrypt_pbkdf(const char *pass, size_t passlen, const uint8_t *salt, size_t saltl
 	}
 
 	/* collapse password */
-	ctx = sha512_init();
-	sha512_update(ctx, pass, passlen);
-	sha512_final(sha2pass, ctx);
+	if (bcrypt_sha512(pass, passlen, sha2pass) != 0)
+		goto out;
 
 	/* generate key, sizeof(out) at a time */
 	for (count = 1; keylen > 0; count++) {
@@ -148,18 +162,16 @@ bcrypt_pbkdf(const char *pass, size_t passlen, const uint8_t *salt, size_t saltl
 		countsalt[saltlen + 3] = count & 0xff;
 
 		/* first round, salt is salt */
-		ctx = sha512_init();
-		sha512_update(ctx, countsalt, saltlen + 4);
-		sha512_final(sha2salt, ctx);
+		if (bcrypt_sha512(countsalt, saltlen + 4, sha2salt) != 0)
+			goto out;
 
 		bcrypt_hash(state, sha2pass, sha2salt, tmpout);
 		memcpy(out, tmpout, sizeof(out));
 
 		for (i = 1; i < rounds; i++) {
 			/* subsequent rounds, salt is previous output */
-			ctx = sha512_init();
-			sha512_update(ctx, tmpout, sizeof(tmpout));
-			sha512_final(sha2salt, ctx);
+			if (bcrypt_sha512(tmpout, sizeof(tmpout), sha2salt) != 0)
+				goto out;
 			bcrypt_hash(state, sha2pass, sha2salt, tmpout);
 			for (j = 0; j < sizeof(out); j++)
 				out[j] ^= tmpout[j];
@@ -178,7 +190,9 @@ bcrypt_pbkdf(const char *pass, size_t passlen, const uint8_t *salt, size_t saltl
 		}
 		keylen -= i;
 	}
+	rc = 0;
 
+out:
 	/* zap */
         ssh_burn(out, sizeof(out));
         ssh_burn(tmpout, sizeof(tmpout)); /* Tandem Commander, 09-wipe: the passphrase and the key can be made from these too */
@@ -189,6 +203,6 @@ bcrypt_pbkdf(const char *pass, size_t passlen, const uint8_t *salt, size_t saltl
         free(state);
         free(countsalt);
 
-        return 0;
+        return rc;
 }
 #endif /* HAVE_BCRYPT_PBKDF */

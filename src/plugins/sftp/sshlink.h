@@ -16,7 +16,8 @@
 // (specs\573-sftp-libssh\research.md).
 //
 // Waiting: every public call has the time-out of the link for itself. It starts again whenever the exchange
-// goes on (data come, or the server takes ours); messages that say nothing do not count. A cancel gives the
+// goes on (data come, or the server takes ours); messages that say nothing do not count, and neither do crumbs: after
+// CRUMBS_AFTER time-outs the wait (of a file: all its waits together) must have brought CRUMBS_LEAST bytes a second. A cancel gives the
 // server CANCEL_GRACE ms to answer, whatever it sends (none while connecting); then the link is dead. After one such end nothing
 // waits any more: every call on a dead link fails at once, so a silent server costs one time-out, never two.
 //
@@ -150,6 +151,8 @@ public:
     CSshLoginResult LoginStart(const char* user); // asks for the methods ("none"); slrOk = the server wants no login
     int GetLoginMethods();                        // SSH_LOGIN_...
     CSshLoginResult LoginPassword(const char* user, const char* password);
+    // the last LoginPassword was refused because the server wants the password to be changed; other methods may follow
+    BOOL PasswordExpired() const { return Expired; }
     // RSA signs with SHA-2 only. 'guessed' (may be NULL): SHA-1 is perhaps the trouble - the server did not say which
     // signatures it knows and refused both, or what it said names none for RSA
     CSshLoginResult LoginKey(const char* user, ssh_key_struct* key, BOOL* guessed);
@@ -177,13 +180,23 @@ public:
     int Symlink(const char* target, const char* linkPath);
 
     int Open(const char* path, unsigned long flags, unsigned long mode, CSftpFile** file);
-    // 1 = an entry, 0 = the end. 'longName' is the line of "ls -l" the server sent, or ""
+    // 1 = an entry, 0 = the end. 'longName' is the line of "ls -l" the server sent, or "". An entry whose name has a slash in
+    // it is not given: it would lead out of the folder (feature 575); GetBadName() says how many there were
     int ReadDir(CSftpFile* dir, char* name, int nameSize, char* longName, int longNameSize, CSftpAttrs* attrs);
+    int GetBadNames(const char** first) const // since the last Open of a folder
+    {
+        *first = BadName;
+        return BadNames;
+    }
     // Bytes, 0 = the end of the file. Asks ahead, so the line is used although every request waits for its answer.
     int Read(CSftpFile* file, void* buf, int size);
     // 'size', less (also 0) when the user stops, or an error. The data are on their way then; a refusal of the server comes with a later Write or with Close.
     int Write(CSftpFile* file, const void* buf, int size);
     void Seek(CSftpFile* file, unsigned __int64 offset); // before the first Read / Write
+    // The file gets this date when it is closed: the request goes out in front of the close and is answered with it, so it
+    // costs no time. A refusal is no error of the close; TimeRefused() says so afterwards.
+    void SetTime(CSftpFile* file, unsigned long mtime);
+    BOOL TimeRefused() const { return TimeNotSet; }
     // Waits for the answers of all writes and of the close: 0 only when the server confirmed every one. 'file' is
     // gone in every case.
     int CloseFile(CSftpFile* file);
@@ -206,6 +219,8 @@ public:
         CANCEL_MOST = 1300, // ms after the cancel: so long a server that goes on answering may take to answer what is on its way
         CANCEL_ALL = 2000,  // ms after the cancel: the most for everything that is cleaned up, however many requests it takes
         STOP_POLL = 50,     // ms between two questions to the stop function
+        CRUMBS_AFTER = 4,   // feature 575: see "Waiting" above
+        CRUMBS_LEAST = 100, // (a line of 4 kB/s is forty times above it)
     };
 
 private:
@@ -217,6 +232,10 @@ private:
     CParams Params;
     BOOL Dead;
     BOOL PosixRenameKnown;
+    BOOL Expired;
+    BOOL TimeNotSet;
+    int BadNames;
+    char BadName[200]; // the beginning of the first one
 
     int Error;
     char ErrorText[300];
@@ -229,6 +248,12 @@ private:
     ULONGLONG StopSeen;        // when the stop function said TRUE first, 0 = it does not
     ULONGLONG StopAsked;
     ULONGLONG AnswerAt; // when the last answer of SFTP came
+    ULONGLONG LookedAt;          // the last OnWait
+    unsigned __int64 BytesAt;    // on the line till then, both ways
+    ULONGLONG WaitMs;            // how long this call (a file: all calls with it) has waited
+    unsigned __int64 WaitBytes;  // and what came and went meanwhile
+    CSftpFile* WaitFile;         // the two belong to this file, NULL = to the call
+    unsigned __int64 Line[4];    // ssh_counter_struct: bytes in, out, packets in, out
     int StopReason; // sleTimeout or sleCancelled once the library was told to end the wait
 
     // SFTP
@@ -246,7 +271,8 @@ private:
 
     static int OnWait(ssh_session_struct* session, void* context);
     BOOL Stopping(); // does the user want to stop?
-    BOOL Begin();
+    BOOL Begin(CSftpFile* file = NULL);
+    BOOL Crumbs(ULONGLONG now); // has the exchange brought so little that it does not count?
     BOOL Fail(int error, const char* text);
     BOOL LibraryFailed(); // kills the link with the library's reason; always FALSE
     BOOL LibraryDead();

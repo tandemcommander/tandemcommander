@@ -1,0 +1,472 @@
+diff --git a/include/libssh/crypto.h b/include/libssh/crypto.h
+index dd7fa2e..1baf040 100644
+--- a/include/libssh/crypto.h
++++ b/include/libssh/crypto.h
+@@ -238,15 +238,16 @@ struct ssh_cipher_struct {
+     /* sets the new key for immediate use */
+     int (*set_encrypt_key)(struct ssh_cipher_struct *cipher, void *key, void *IV);
+     int (*set_decrypt_key)(struct ssh_cipher_struct *cipher, void *key, void *IV);
+-    void (*encrypt)(struct ssh_cipher_struct *cipher,
+-                    void *in,
+-                    void *out,
+-                    size_t len);
+-    void (*decrypt)(struct ssh_cipher_struct *cipher,
+-                    void *in,
+-                    void *out,
+-                    size_t len);
+-    void (*aead_encrypt)(struct ssh_cipher_struct *cipher, void *in, void *out,
++    /* Tandem Commander, 19-results: these three say whether it was done (SSH_OK) */
++    int (*encrypt)(struct ssh_cipher_struct *cipher,
++                   void *in,
++                   void *out,
++                   size_t len);
++    int (*decrypt)(struct ssh_cipher_struct *cipher,
++                   void *in,
++                   void *out,
++                   size_t len);
++    int (*aead_encrypt)(struct ssh_cipher_struct *cipher, void *in, void *out,
+         size_t len, uint8_t *mac, uint64_t seq);
+     int (*aead_decrypt_length)(struct ssh_cipher_struct *cipher, void *in,
+         uint8_t *out, size_t len, uint64_t seq);
+diff --git a/include/libssh/libcrypto.h b/include/libssh/libcrypto.h
+index b336651..ae3c6cf 100644
+--- a/include/libssh/libcrypto.h
++++ b/include/libssh/libcrypto.h
+@@ -78,8 +78,10 @@ typedef BN_CTX* bignum_CTX;
+ #define bignum_bin2bn(data, datalen, dest)   \
+     do {                                     \
+         (*dest) = BN_new();                  \
+-        if ((*dest) != NULL) {               \
+-            BN_bin2bn(data,datalen,(*dest)); \
++        if ((*dest) != NULL && /* Tandem Commander, 19-results: not a zero when there is no memory */ \
++            BN_bin2bn(data,datalen,(*dest)) == NULL) { \
++            BN_clear_free(*dest);            \
++            (*dest) = NULL;                  \
+         }                                    \
+     } while(0)
+ #define bignum_bn2dec(num) BN_bn2dec(num)
+diff --git a/src/chachapoly.c b/src/chachapoly.c
+index eb92185..3552232 100644
+--- a/src/chachapoly.c
++++ b/src/chachapoly.c
+@@ -68,12 +68,12 @@ static int chacha20_set_encrypt_key(struct ssh_cipher_struct *cipher,
+  * @brief encrypts an outgoing packet with chacha20 and authenticates it
+  * with poly1305.
+  */
+-static void chacha20_poly1305_aead_encrypt(struct ssh_cipher_struct *cipher,
+-                                           void *in,
+-                                           void *out,
+-                                           size_t len,
+-                                           uint8_t *tag,
+-                                           uint64_t seq)
++static int chacha20_poly1305_aead_encrypt(struct ssh_cipher_struct *cipher,
++                                          void *in,
++                                          void *out,
++                                          size_t len,
++                                          uint8_t *tag,
++                                          uint64_t seq)
+ {
+     struct ssh_packet_header *in_packet = in, *out_packet = out;
+     uint8_t poly1305_ctx[POLY1305_KEYLEN] = {0};
+@@ -107,6 +107,7 @@ static void chacha20_poly1305_aead_encrypt(struct ssh_cipher_struct *cipher,
+     ssh_burn(poly1305_ctx, sizeof(poly1305_ctx)); /* Tandem Commander, 14-secrets: the key of this packet */
+     /* ssh_log_hexdump("poly1305 src", (uint8_t *)out_packet, len);
+     ssh_log_hexdump("poly1305 tag", tag, POLY1305_TAGLEN); */
++    return SSH_OK;
+ }
+ 
+ static int chacha20_poly1305_aead_decrypt_length(
+diff --git a/src/kex.c b/src/kex.c
+index 601fed3..9ad564d 100644
+--- a/src/kex.c
++++ b/src/kex.c
+@@ -1739,7 +1739,7 @@ int ssh_make_sessionid(ssh_session session)
+             ssh_set_error_oom(session);
+             goto error;
+         }
+-        sha1(ssh_buffer_get(buf), ssh_buffer_get_len(buf),
++        rc = sha1(ssh_buffer_get(buf), ssh_buffer_get_len(buf),
+                                    session->next_crypto->secret_hash);
+         break;
+     case SSH_KEX_DH_GROUP14_SHA256:
+@@ -1761,7 +1761,7 @@ int ssh_make_sessionid(ssh_session session)
+             ssh_set_error_oom(session);
+             goto error;
+         }
+-        sha256(ssh_buffer_get(buf), ssh_buffer_get_len(buf),
++        rc = sha256(ssh_buffer_get(buf), ssh_buffer_get_len(buf),
+                                      session->next_crypto->secret_hash);
+         break;
+     case SSH_KEX_ECDH_SHA2_NISTP384:
+@@ -1775,7 +1775,7 @@ int ssh_make_sessionid(ssh_session session)
+             ssh_set_error_oom(session);
+             goto error;
+         }
+-        sha384(ssh_buffer_get(buf), ssh_buffer_get_len(buf),
++        rc = sha384(ssh_buffer_get(buf), ssh_buffer_get_len(buf),
+                                      session->next_crypto->secret_hash);
+         break;
+     case SSH_KEX_DH_GROUP16_SHA512:
+@@ -1791,7 +1791,7 @@ int ssh_make_sessionid(ssh_session session)
+             ssh_set_error_oom(session);
+             goto error;
+         }
+-        sha512(ssh_buffer_get(buf),
++        rc = sha512(ssh_buffer_get(buf),
+                ssh_buffer_get_len(buf),
+                session->next_crypto->secret_hash);
+         break;
+@@ -1802,6 +1802,12 @@ int ssh_make_sessionid(ssh_session session)
+         goto error;
+     }
+ 
++    if (rc != SSH_OK) { /* Tandem Commander, 19-results: the hash is not there */
++        ssh_set_error_oom(session);
++        rc = SSH_ERROR;
++        goto error;
++    }
++
+     /* During the first kex, secret hash and session ID are equal. However, after
+      * a key re-exchange, a new secret hash is calculated. This hash will not replace
+      * but complement existing session id.
+diff --git a/src/libcrypto.c b/src/libcrypto.c
+index 4742250..82d0667 100644
+--- a/src/libcrypto.c
++++ b/src/libcrypto.c
+@@ -519,10 +519,10 @@ static int evp_cipher_set_decrypt_key(struct ssh_cipher_struct *cipher,
+ }
+ 
+ /* EVP wrapper function for encrypt/decrypt */
+-static void evp_cipher_encrypt(struct ssh_cipher_struct *cipher,
+-                               void *in,
+-                               void *out,
+-                               size_t len)
++static int evp_cipher_encrypt(struct ssh_cipher_struct *cipher,
++                              void *in,
++                              void *out,
++                              size_t len)
+ {
+     int outlen = 0;
+     int rc = 0;
+@@ -534,21 +534,23 @@ static void evp_cipher_encrypt(struct ssh_cipher_struct *cipher,
+                            (int)len);
+     if (rc != 1){
+         SSH_LOG(SSH_LOG_TRACE, "EVP_EncryptUpdate failed");
+-        return;
++        return SSH_ERROR;
+     }
+     if (outlen != (int)len){
+         SSH_LOG(SSH_LOG_DEBUG,
+                 "EVP_EncryptUpdate: output size %d for %zu in",
+                 outlen,
+                 len);
+-        return;
++        return SSH_ERROR;
+     }
++
++    return SSH_OK;
+ }
+ 
+-static void evp_cipher_decrypt(struct ssh_cipher_struct *cipher,
+-                               void *in,
+-                               void *out,
+-                               size_t len)
++static int evp_cipher_decrypt(struct ssh_cipher_struct *cipher,
++                              void *in,
++                              void *out,
++                              size_t len)
+ {
+     int outlen = 0;
+     int rc = 0;
+@@ -560,15 +562,17 @@ static void evp_cipher_decrypt(struct ssh_cipher_struct *cipher,
+                            (int)len);
+     if (rc != 1){
+         SSH_LOG(SSH_LOG_TRACE, "EVP_DecryptUpdate failed");
+-        return;
++        return SSH_ERROR;
+     }
+     if (outlen != (int)len){
+         SSH_LOG(SSH_LOG_DEBUG,
+                 "EVP_DecryptUpdate: output size %d for %zu in",
+                 outlen,
+                 len);
+-        return;
++        return SSH_ERROR;
+     }
++
++    return SSH_OK;
+ }
+ 
+ static void evp_cipher_cleanup(struct ssh_cipher_struct *cipher) {
+@@ -592,12 +596,12 @@ static int evp_cipher_aead_get_length(struct ssh_cipher_struct *cipher,
+     return SSH_OK;
+ }
+ 
+-static void evp_cipher_aead_encrypt(struct ssh_cipher_struct *cipher,
+-                                    void *in,
+-                                    void *out,
+-                                    size_t len,
+-                                    uint8_t *tag,
+-                                    uint64_t seq)
++static int evp_cipher_aead_encrypt(struct ssh_cipher_struct *cipher,
++                                   void *in,
++                                   void *out,
++                                   size_t len,
++                                   uint8_t *tag,
++                                   uint64_t seq)
+ {
+     size_t authlen, aadlen;
+     uint8_t lastiv[1];
+@@ -614,7 +618,7 @@ static void evp_cipher_aead_encrypt(struct ssh_cipher_struct *cipher,
+     rc = EVP_CIPHER_CTX_ctrl(cipher->ctx, EVP_CTRL_GCM_IV_GEN, 1, lastiv);
+     if (rc == 0) {
+         SSH_LOG(SSH_LOG_TRACE, "EVP_CTRL_GCM_IV_GEN failed");
+-        return;
++        return SSH_ERROR;
+     }
+ 
+     /* Pass over the authenticated data (not encrypted) */
+@@ -626,7 +630,7 @@ static void evp_cipher_aead_encrypt(struct ssh_cipher_struct *cipher,
+     outlen = tmplen;
+     if (rc == 0 || outlen != aadlen) {
+         SSH_LOG(SSH_LOG_TRACE, "Failed to pass authenticated data");
+-        return;
++        return SSH_ERROR;
+     }
+     memcpy(out, in, aadlen);
+ 
+@@ -639,14 +643,14 @@ static void evp_cipher_aead_encrypt(struct ssh_cipher_struct *cipher,
+     outlen = tmplen;
+     if (rc != 1 || outlen != (int)len - aadlen) {
+         SSH_LOG(SSH_LOG_TRACE, "EVP_EncryptUpdate failed");
+-        return;
++        return SSH_ERROR;
+     }
+ 
+     /* compute tag */
+     rc = EVP_EncryptFinal(cipher->ctx, NULL, &tmplen);
+     if (rc != 1) {
+         SSH_LOG(SSH_LOG_TRACE, "EVP_EncryptFinal failed: Failed to create a tag");
+-        return;
++        return SSH_ERROR;
+     }
+ 
+     rc = EVP_CIPHER_CTX_ctrl(cipher->ctx,
+@@ -655,8 +659,10 @@ static void evp_cipher_aead_encrypt(struct ssh_cipher_struct *cipher,
+                              (unsigned char *)tag);
+     if (rc != 1) {
+         SSH_LOG(SSH_LOG_TRACE, "EVP_CTRL_GCM_GET_TAG failed");
+-        return;
++        return SSH_ERROR;
+     }
++
++    return SSH_OK;
+ }
+ 
+ static int evp_cipher_aead_decrypt(struct ssh_cipher_struct *cipher,
+@@ -1119,12 +1125,12 @@ out:
+     return ret;
+ }
+ 
+-static void chacha20_poly1305_aead_encrypt(struct ssh_cipher_struct *cipher,
+-                                           void *in,
+-                                           void *out,
+-                                           size_t len,
+-                                           uint8_t *tag,
+-                                           uint64_t seq)
++static int chacha20_poly1305_aead_encrypt(struct ssh_cipher_struct *cipher,
++                                          void *in,
++                                          void *out,
++                                          size_t len,
++                                          uint8_t *tag,
++                                          uint64_t seq)
+ {
+     struct ssh_packet_header *in_packet = in, *out_packet = out;
+     struct chacha20_poly1305_keysched *ctx = cipher->chacha20_schedule;
+@@ -1137,7 +1143,7 @@ static void chacha20_poly1305_aead_encrypt(struct ssh_cipher_struct *cipher,
+     ret = chacha20_poly1305_packet_setup(cipher, seq, 1);
+     if (ret != SSH_OK) {
+         SSH_LOG(SSH_LOG_TRACE, "Failed to setup packet");
+-        return;
++        return SSH_ERROR;
+     }
+ 
+ #ifdef DEBUG_CRYPTO
+@@ -1153,7 +1159,7 @@ static void chacha20_poly1305_aead_encrypt(struct ssh_cipher_struct *cipher,
+                            sizeof(uint32_t));
+     if (ret != 1 || outlen != sizeof(uint32_t)) {
+         SSH_LOG(SSH_LOG_TRACE, "EVP_CipherUpdate failed");
+-        return;
++        return SSH_ERROR;
+     }
+ #ifdef DEBUG_CRYPTO
+     ssh_log_hexdump("encrypted length",
+@@ -1163,7 +1169,7 @@ static void chacha20_poly1305_aead_encrypt(struct ssh_cipher_struct *cipher,
+     ret = EVP_CipherFinal_ex(ctx->header_evp, (uint8_t *)out + outlen, &outlen);
+     if (ret != 1 || outlen != 0) {
+         SSH_LOG(SSH_LOG_TRACE, "EVP_EncryptFinal_ex failed");
+-        return;
++        return SSH_ERROR;
+     }
+ 
+     /* step 3, encrypt packet payload (main_evp counter == 1) */
+@@ -1175,7 +1181,7 @@ static void chacha20_poly1305_aead_encrypt(struct ssh_cipher_struct *cipher,
+                            (int)(len - sizeof(uint32_t)));
+     if (ret != 1) {
+         SSH_LOG(SSH_LOG_TRACE, "EVP_CipherUpdate failed");
+-        return;
++        return SSH_ERROR;
+     }
+ 
+     /* step 4, compute the MAC */
+@@ -1189,26 +1195,28 @@ static void chacha20_poly1305_aead_encrypt(struct ssh_cipher_struct *cipher,
+     ret = EVP_DigestSignUpdate(ctx->mctx, out_packet, len);
+     if (ret <= 0) {
+         SSH_LOG(SSH_LOG_TRACE, "EVP_DigestSignUpdate failed");
+-        return;
++        return SSH_ERROR;
+     }
+     ret = EVP_DigestSignFinal(ctx->mctx, tag, &taglen);
+     if (ret <= 0) {
+         SSH_LOG(SSH_LOG_TRACE, "EVP_DigestSignFinal failed");
+-        return;
++        return SSH_ERROR;
+     }
+ #else
+     ret = EVP_MAC_update(ctx->mctx, (void *)out_packet, len);
+     if (ret != 1) {
+         SSH_LOG(SSH_LOG_TRACE, "EVP_MAC_update failed");
+-        return;
++        return SSH_ERROR;
+     }
+ 
+     ret = EVP_MAC_final(ctx->mctx, tag, &taglen, POLY1305_TAGLEN);
+     if (ret != 1) {
+         SSH_LOG(SSH_LOG_TRACE, "EVP_MAC_final failed");
+-        return;
++        return SSH_ERROR;
+     }
+ #endif /* OPENSSL_VERSION_NUMBER */
++
++    return SSH_OK;
+ }
+ #endif /* HAVE_OPENSSL_EVP_CHACHA20 */
+ 
+diff --git a/src/packet_crypt.c b/src/packet_crypt.c
+index 12846fe..3aa1e4d 100644
+--- a/src/packet_crypt.c
++++ b/src/packet_crypt.c
+@@ -124,7 +124,7 @@ int ssh_packet_decrypt(ssh_session session,
+                                     encrypted_size,
+                                     session->recv_seq);
+     } else {
+-        cipher->decrypt(cipher, source + start, destination, encrypted_size);
++        return cipher->decrypt(cipher, source + start, destination, encrypted_size);
+     }
+ 
+     return 0;
+@@ -174,37 +174,40 @@ unsigned char *ssh_packet_encrypt(ssh_session session, void *data, size_t len)
+   cipher = crypto->out_cipher;
+ 
+   if (cipher->aead_encrypt != NULL) {
+-      cipher->aead_encrypt(cipher, data, out, len,
++      rc = cipher->aead_encrypt(cipher, data, out, len,
+             crypto->hmacbuf, session->send_seq);
++      if (rc != SSH_OK) {
++          goto error;
++      }
+       memcpy(data, out, len);
+   } else {
+       if (type != SSH_HMAC_NONE) {
+           ctx = hmac_init(crypto->encryptMAC, hmac_digest_len(type), type);
+           if (ctx == NULL) {
+-              SAFE_FREE(out);
+-              return NULL;
++              goto error;
+           }
+ 
+           if (!etm) {
+               rc = hmac_update(ctx, (unsigned char *)&seq, sizeof(uint32_t));
+               if (rc != 1) {
+-                  SAFE_FREE(out);
+-                  return NULL;
++                  goto error;
+               }
+               rc = hmac_update(ctx, data, len);
+               if (rc != 1) {
+-                  SAFE_FREE(out);
+-                  return NULL;
++                  goto error;
+               }
+               rc = hmac_final(ctx, crypto->hmacbuf, &finallen);
++              ctx = NULL;
+               if (rc != 1) {
+-                  SAFE_FREE(out);
+-                  return NULL;
++                  goto error;
+               }
+           }
+       }
+ 
+-      cipher->encrypt(cipher, (uint8_t*)data + etm_packet_offset, out, len - etm_packet_offset);
++      rc = cipher->encrypt(cipher, (uint8_t*)data + etm_packet_offset, out, len - etm_packet_offset);
++      if (rc != SSH_OK) {
++          goto error;
++      }
+       memcpy((uint8_t*)data + etm_packet_offset, out, len - etm_packet_offset);
+ 
+       if (type != SSH_HMAC_NONE) {
+@@ -212,18 +215,16 @@ unsigned char *ssh_packet_encrypt(ssh_session session, void *data, size_t len)
+               PUSH_BE_U32(data, 0, len - etm_packet_offset);
+               rc = hmac_update(ctx, (unsigned char *)&seq, sizeof(uint32_t));
+               if (rc != 1) {
+-                  SAFE_FREE(out);
+-                  return NULL;
++                  goto error;
+               }
+               rc = hmac_update(ctx, data, len);
+               if (rc != 1) {
+-                  SAFE_FREE(out);
+-                  return NULL;
++                  goto error;
+               }
+               rc = hmac_final(ctx, crypto->hmacbuf, &finallen);
++              ctx = NULL;
+               if (rc != 1) {
+-                  SAFE_FREE(out);
+-                  return NULL;
++                  goto error;
+               }
+           }
+ #ifdef DEBUG_CRYPTO
+@@ -239,6 +240,15 @@ unsigned char *ssh_packet_encrypt(ssh_session session, void *data, size_t len)
+   SAFE_FREE(out);
+ 
+   return crypto->hmacbuf;
++
++error: /* Tandem Commander, 19-results: nothing was encrypted, and no context with the key stays */
++  if (ctx != NULL) {
++      hmac_final(ctx, crypto->hmacbuf, &finallen);
++  }
++  ssh_burn(out, len);
++  SAFE_FREE(out);
++
++  return NULL;
+ }
+ 
+ /**
+@@ -293,12 +303,14 @@ int ssh_packet_hmac_verify(ssh_session session,
+                      (unsigned char *) &seq,
+                      sizeof(uint32_t));
+     if (rc != 1) {
++        hmac_final(ctx, hmacbuf, &hmaclen); /* Tandem Commander, 19-results: frees it */
+         return SSH_ERROR;
+     }
+     rc = hmac_update(ctx,
+                      data,
+                      len);
+     if (rc != 1) {
++        hmac_final(ctx, hmacbuf, &hmaclen);
+         return SSH_ERROR;
+     }
+     rc = hmac_final(ctx,

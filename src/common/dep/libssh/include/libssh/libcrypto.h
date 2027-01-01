@@ -78,8 +78,10 @@ typedef BN_CTX* bignum_CTX;
 #define bignum_bin2bn(data, datalen, dest)   \
     do {                                     \
         (*dest) = BN_new();                  \
-        if ((*dest) != NULL) {               \
-            BN_bin2bn(data,datalen,(*dest)); \
+        if ((*dest) != NULL && /* Tandem Commander, 19-results: not a zero when there is no memory */ \
+            BN_bin2bn(data,datalen,(*dest)) == NULL) { \
+            BN_clear_free(*dest);            \
+            (*dest) = NULL;                  \
         }                                    \
     } while(0)
 #define bignum_bn2dec(num) BN_bn2dec(num)

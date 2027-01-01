@@ -1,0 +1,14 @@
+diff --git a/src/match.c b/src/match.c
+index 40b9c0f..4b0d07e 100644
+--- a/src/match.c
++++ b/src/match.c
+@@ -603,7 +603,8 @@ int match_group(const char *group, const char *object)
+             }
+             return 0;
+         } else {
+-            if (strncmp(z, object, a - z) == 0) {
++            if (strlen(object) == (size_t)(a - z) && /* Tandem Commander, 17-match: the whole word, not its beginning */
++                strncmp(z, object, a - z) == 0) {
+                 return 1;
+             }
+         }

@@ -68,12 +68,12 @@ static int chacha20_set_encrypt_key(struct ssh_cipher_struct *cipher,
  * @brief encrypts an outgoing packet with chacha20 and authenticates it
  * with poly1305.
  */
-static void chacha20_poly1305_aead_encrypt(struct ssh_cipher_struct *cipher,
-                                           void *in,
-                                           void *out,
-                                           size_t len,
-                                           uint8_t *tag,
-                                           uint64_t seq)
+static int chacha20_poly1305_aead_encrypt(struct ssh_cipher_struct *cipher,
+                                          void *in,
+                                          void *out,
+                                          size_t len,
+                                          uint8_t *tag,
+                                          uint64_t seq)
 {
     struct ssh_packet_header *in_packet = in, *out_packet = out;
     uint8_t poly1305_ctx[POLY1305_KEYLEN] = {0};
@@ -104,8 +104,10 @@ static void chacha20_poly1305_aead_encrypt(struct ssh_cipher_struct *cipher,
     /* ssh_log_hexdump("poly1305_ctx", poly1305_ctx, sizeof(poly1305_ctx)); */
     /* step 4, compute the MAC */
     poly1305_auth(tag, (uint8_t *)out_packet, len, poly1305_ctx);
+    ssh_burn(poly1305_ctx, sizeof(poly1305_ctx)); /* Tandem Commander, 14-secrets: the key of this packet */
     /* ssh_log_hexdump("poly1305 src", (uint8_t *)out_packet, len);
     ssh_log_hexdump("poly1305 tag", tag, POLY1305_TAGLEN); */
+    return SSH_OK;
 }
 
 static int chacha20_poly1305_aead_decrypt_length(
@@ -156,6 +158,7 @@ static int chacha20_poly1305_aead_decrypt(struct ssh_cipher_struct *cipher,
 
     poly1305_auth(tag, (uint8_t *)complete_packet, encrypted_size +
             sizeof(uint32_t), poly1305_ctx);
+    ssh_burn(poly1305_ctx, sizeof(poly1305_ctx)); /* Tandem Commander, 14-secrets: the key of this packet */
 #if 0
     ssh_log_hexdump("poly1305 src",
                    (uint8_t*)complete_packet,

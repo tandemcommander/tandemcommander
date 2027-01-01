@@ -39,6 +39,7 @@ enum
     FXP_WRITE = 6,
     FXP_LSTAT = 7,
     FXP_SETSTAT = 9,
+    FXP_FSETSTAT = 10,
     FXP_OPENDIR = 11,
     FXP_READDIR = 12,
     FXP_REMOVE = 13,
@@ -283,6 +284,10 @@ struct CSftpFile
     int Ramp;           // how many this file may have on its way: a small file is not asked for fifty times
     CSftpIn* Names;     // of a folder: the rest of First->Answer
     DWORD NamesLeft;    // the names in it
+    BOOL HasTime;       // SetTime
+    unsigned long Time;
+    ULONGLONG WaitMs;   // see CSshLink::Crumbs
+    unsigned __int64 WaitBytes;
     int WriteError;     // what came back for a write already told as done
     unsigned long WriteStatus;
     CSftpFile* Next;
@@ -311,6 +316,14 @@ CSshLink::CSshLink()
     memset(&Params, 0, sizeof(Params));
     Dead = TRUE; // until Connect
     PosixRenameKnown = FALSE;
+    Expired = FALSE;
+    TimeNotSet = FALSE;
+    BadNames = 0;
+    BadName[0] = 0;
+    LookedAt = WaitMs = 0;
+    BytesAt = WaitBytes = 0;
+    WaitFile = NULL;
+    memset(Line, 0, sizeof(Line));
     Error = sleNone;
     ErrorText[0] = 0;
     Status = 0;
@@ -344,6 +357,23 @@ BOOL CSshLink::Stopping()
     return StopSeen != 0;
 }
 
+BOOL CSshLink::Crumbs(ULONGLONG now)
+{
+    // (the library calls every 100 ms: a longer time between two looks is the sleep of the computer)
+    ULONGLONG ms = min(now - LookedAt, 1000);
+    unsigned __int64 bytes = Line[0] + Line[1];
+    LookedAt = now;
+    WaitMs += ms;
+    WaitBytes += bytes - BytesAt;
+    BytesAt = bytes;
+    if (WaitFile != NULL)
+    {
+        WaitFile->WaitMs = WaitMs;
+        WaitFile->WaitBytes = WaitBytes;
+    }
+    return WaitMs > (ULONGLONG)CRUMBS_AFTER * Params.TimeoutMs && WaitBytes * 1000 < CRUMBS_LEAST * WaitMs;
+}
+
 // called by the library before it waits and at least every 100 ms while it does; not 0 = the session is over
 int CSshLink::OnWait(ssh_session_struct* session, void* context)
 {
@@ -366,10 +396,12 @@ int CSshLink::OnWait(ssh_session_struct* session, void* context)
         }
     }
     unsigned __int64 progress = ssh_get_progress(session);
+    BOOL crumbs = link->Crumbs(now);
     if (progress != link->Progress)
     {
         link->Progress = progress;
-        link->Deadline = now + link->Params.TimeoutMs;
+        if (!crumbs)
+            link->Deadline = now + link->Params.TimeoutMs;
     }
     if (now >= link->Deadline)
     {
@@ -380,7 +412,7 @@ int CSshLink::OnWait(ssh_session_struct* session, void* context)
 }
 
 // the start of every public call that talks to the server; FALSE = the link is dead, its reason stays
-BOOL CSshLink::Begin()
+BOOL CSshLink::Begin(CSftpFile* file)
 {
     if (Dead)
         return FALSE;
@@ -390,6 +422,11 @@ BOOL CSshLink::Begin()
     Started = GetTickCount64();
     Deadline = Started + Params.TimeoutMs;
     Progress = ssh_get_progress(Session);
+    LookedAt = Started;
+    BytesAt = Line[0] + Line[1];
+    WaitFile = file;
+    WaitMs = file != NULL ? file->WaitMs : 0;
+    WaitBytes = file != NULL ? file->WaitBytes : 0;
     return TRUE;
 }
 
@@ -506,6 +543,9 @@ BOOL CSshLink::Connect(const CParams* params)
 
     ssh_set_blocking(Session, 1);
     ssh_set_wait_callback(Session, OnWait, this);
+    static_assert(sizeof(ssh_counter_struct) == sizeof(Line), "Line");
+    memset(Line, 0, sizeof(Line));
+    ssh_set_counters(Session, (ssh_counter)Line, NULL);
     Begin();
     Waited = FALSE;
     rc = ssh_connect(Session);
@@ -618,7 +658,7 @@ CSshLoginResult CSshLink::LoginAnswer(int rc)
     case SSH_AUTH_INFO:
         return slrQuestions;
     }
-    // an answer nobody can use (a request to change the password) is a refusal too, the connection goes on
+    // a request to change the password is a refusal too, the connection goes on: PasswordExpired()
     if (LibraryDead() || rc != SSH_AUTH_DENIED && strstr(ssh_get_error(Session), ": Out of memory") != NULL)
     {
         LibraryFailed();
@@ -642,7 +682,12 @@ int CSshLink::GetLoginMethods()
 
 CSshLoginResult CSshLink::LoginPassword(const char* user, const char* password)
 {
-    return Begin() ? LoginAnswer(ssh_userauth_password(Session, user, password)) : slrFailed;
+    Expired = FALSE;
+    if (!Begin())
+        return slrFailed;
+    CSshLoginResult res = LoginAnswer(ssh_userauth_password(Session, user, password));
+    Expired = res == slrRefused && ssh_userauth_password_expired(Session);
+    return res;
 }
 
 CSshLoginResult CSshLink::LoginKey(const char* user, ssh_key_struct* key, BOOL* guessed)
@@ -1145,6 +1190,8 @@ int CSshLink::Open(const char* path, unsigned long flags, unsigned long mode, CS
     if (!Begin())
         return Error;
     BOOL directory = (flags & SFTP_OPEN_DIRECTORY) != 0;
+    if (directory)
+        BadNames = 0;
     CSftpOut out(directory ? FXP_OPENDIR : FXP_OPEN, strlen(path));
     out.Text(path);
     if (!directory)
@@ -1208,6 +1255,8 @@ void CSshLink::FreeFile(CSftpFile* file)
             *p = file->Next;
             break;
         }
+    if (WaitFile == file)
+        WaitFile = NULL;
     while (file->First != NULL)
     {
         CSftpRequest* next = file->First->NextOfFile;
@@ -1222,7 +1271,7 @@ int CSshLink::ReadDir(CSftpFile* dir, char* name, int nameSize, char* longName, 
 {
     name[0] = longName[0] = 0;
     memset(attrs, 0, sizeof(*attrs));
-    if (!Begin())
+    if (!Begin(dir))
         return Error;
     if (!dir->IsDirectory)
     {
@@ -1275,6 +1324,16 @@ int CSshLink::ReadDir(CSftpFile* dir, char* name, int nameSize, char* longName, 
         dir->NamesLeft--;
         if (size == 0)
             continue; // an entry without a name is none
+        if (memchr(n, '/', size) != NULL) // "../other": every operation with it would reach another place of the server
+        {
+            if (BadNames++ == 0)
+            {
+                DWORD shown = min(size, (DWORD)sizeof(BadName) - 1);
+                memcpy(BadName, n, shown);
+                BadName[shown] = 0;
+            }
+            continue;
+        }
         if (size >= (DWORD)nameSize || memchr(n, 0, size) != NULL)
         {
             Fail(sleTooLong, "The name of a file is too long");
@@ -1330,7 +1389,7 @@ BOOL CSshLink::AskAhead(CSftpFile* file)
 
 int CSshLink::Read(CSftpFile* file, void* buf, int size)
 {
-    if (!Begin())
+    if (!Begin(file))
         return Error;
     int got = 0;
     while (got < size)
@@ -1360,11 +1419,11 @@ int CSshLink::Read(CSftpFile* file, void* buf, int size)
             {
                 if (got == 0)
                     return rc;
-                Begin(); // the data before the refusal first, the refusal stays for the next call
+                Begin(file); // the data before the refusal first, the refusal stays for the next call
                 break;
             }
             // nothing is behind the end: the requests for it are given up
-            Begin();
+            Begin(file);
             file->AtEnd = TRUE;
             while (file->First != NULL)
             {
@@ -1449,7 +1508,7 @@ int CSshLink::TakeWrites(CSftpFile* file)
 
 int CSshLink::Write(CSftpFile* file, const void* buf, int size)
 {
-    if (!Begin())
+    if (!Begin(file))
         return Error;
     for (int done = 0; done < size;)
     {
@@ -1485,12 +1544,36 @@ int CSshLink::Write(CSftpFile* file, const void* buf, int size)
     return size;
 }
 
+void CSshLink::SetTime(CSftpFile* file, unsigned long mtime)
+{
+    file->HasTime = TRUE;
+    file->Time = mtime;
+}
+
 int CSshLink::CloseFile(CSftpFile* file)
 {
-    if (!Begin())
+    TimeNotSet = FALSE;
+    if (!Begin(file))
     {
         FreeFile(file);
         return Error;
+    }
+    CSftpRequest* setTime = NULL;
+    if (file->HasTime)
+    {
+        CSftpOut times(FXP_FSETSTAT, file->HandleSize);
+        CSftpAttrs attrs;
+        memset(&attrs, 0, sizeof(attrs));
+        attrs.flags = SFTP_ATTR_ACMODTIME;
+        attrs.atime = (unsigned long)min(_time64(NULL), (__time64_t)MAXDWORD); // read just now
+        attrs.mtime = file->Time;
+        times.String(file->Handle, file->HandleSize);
+        times.Attrs(&attrs);
+        if (!Send(&times, FXP_FSETSTAT, &setTime))
+        {
+            FreeFile(file);
+            return Error;
+        }
     }
     // the close goes out behind the writes at once: the server takes the requests in their order
     CSftpOut out(FXP_CLOSE, file->HandleSize);
@@ -1514,10 +1597,16 @@ int CSshLink::CloseFile(CSftpFile* file)
                 }
             }
         }
+        if (setTime != NULL && setTime->Answer != NULL) // (it comes before the one of the close; a server that owes it is not waited for)
+        {
+            CSftpIn in(setTime->Answer + 5, setTime->AnswerSize - 5);
+            TimeNotSet = setTime->Answer[0] != FXP_STATUS || in.Number() != SFTP_FX_OK || !in.Good;
+        }
         if (rc == sleNone)
             rc = StatusOf(close, FALSE);
         FreeRequest(close);
     }
+    Forget(setTime);
     FreeFile(file);
     return rc;
 }

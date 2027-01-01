@@ -187,6 +187,7 @@ struct ssh_session_struct {
         enum ssh_auth_state_e state;
         uint32_t supported_methods;
         uint32_t current_method;
+        bool password_expired; /* Tandem Commander, 16-password */
     } auth;
 
     /* Sending this flag before key exchange to save one round trip during the

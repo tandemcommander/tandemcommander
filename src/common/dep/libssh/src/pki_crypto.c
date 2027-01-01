@@ -321,7 +321,7 @@ cleanup:
 
 cleanup:
     OSSL_PARAM_BLD_free(param_bld);
-    BN_free(bexp);
+    BN_clear_free(bexp); /* Tandem Commander, 14-secrets: the private number of the key */
     return rc;
 #endif /* OPENSSL_VERSION_NUMBER */
 }
@@ -417,6 +417,8 @@ int pki_privkey_build_ed25519(ssh_key key,
                               ssh_string privkey)
 {
     EVP_PKEY *pkey = NULL;
+    uint8_t made[ED25519_KEY_LEN];
+    size_t made_len = sizeof(made);
 
     if (ssh_string_len(pubkey) != ED25519_KEY_LEN ||
         ssh_string_len(privkey) != (2 * ED25519_KEY_LEN)) {
@@ -432,6 +434,18 @@ int pki_privkey_build_ed25519(ssh_key key,
         SSH_LOG(SSH_LOG_TRACE,
                 "Failed to create ed25519 EVP_PKEY: %s",
                 ERR_error_string(ERR_get_error(), NULL));
+        return SSH_ERROR;
+    }
+
+    /* Tandem Commander, 15-ed25519: the public half stands twice in the file; both have to belong to the private one */
+    if (EVP_PKEY_get_raw_public_key(pkey, made, &made_len) != 1 ||
+        made_len != ED25519_KEY_LEN ||
+        memcmp(made, ssh_string_data(pubkey), ED25519_KEY_LEN) != 0 ||
+        memcmp(made,
+               (const uint8_t *)ssh_string_data(privkey) + ED25519_KEY_LEN,
+               ED25519_KEY_LEN) != 0) {
+        SSH_LOG(SSH_LOG_TRACE, "The halves of the ed25519 key do not match");
+        EVP_PKEY_free(pkey);
         return SSH_ERROR;
     }
 

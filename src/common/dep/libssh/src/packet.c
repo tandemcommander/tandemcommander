@@ -713,6 +713,7 @@ static enum ssh_packet_filter_result_e ssh_packet_incoming_filter(ssh_session se
 
         if ((session->auth.state != SSH_AUTH_STATE_KBDINT_SENT) &&
             (session->auth.state != SSH_AUTH_STATE_PUBKEY_OFFER_SENT) &&
+            (session->auth.state != SSH_AUTH_STATE_PASSWORD_AUTH_SENT) && /* Tandem Commander, 16-password */
             (session->auth.state != SSH_AUTH_STATE_GSSAPI_REQUEST_SENT))
         {
             rc = SSH_PACKET_DENIED;

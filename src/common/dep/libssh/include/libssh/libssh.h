@@ -825,6 +825,9 @@ LIBSSH_API void ssh_set_wait_callback(ssh_session session, ssh_wait_callback cb,
 /* A number that grows when the exchange with the server goes on: an answer that moves it forward came, a further part of a packet
    came, or data of a channel left the program. Messages that say nothing (ignore, debug, ...) do not count. */
 LIBSSH_API uint64_t ssh_get_progress(ssh_session session);
+/* Tandem Commander, 16-password: 1 when the server answered the last ssh_userauth_password() (SSH_AUTH_DENIED) with a request to change it. */
+LIBSSH_API int ssh_userauth_password_expired(ssh_session session);
+
 /* Tandem Commander, 04-rsa: a server that does not say which signatures it takes (no server-sig-algs) gets rsa-sha2-512 from an RSA key, or
    rsa-sha2-256 after ssh_set_rsa_sha256(session, 1). ssh_get_sig_algs_known(): 0 = the server has not said it, 1 = it has, 2 = it has and
    SHA-1 for RSA is among them. */

@@ -603,7 +603,8 @@ int match_group(const char *group, const char *object)
             }
             return 0;
         } else {
-            if (strncmp(z, object, a - z) == 0) {
+            if (strlen(object) == (size_t)(a - z) && /* Tandem Commander, 17-match: the whole word, not its beginning */
+                strncmp(z, object, a - z) == 0) {
                 return 1;
             }
         }

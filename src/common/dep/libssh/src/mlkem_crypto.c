@@ -48,14 +48,14 @@ static const char *ssh_mlkem_get_propq(const struct mlkem_type_info *mlkem_info)
     static bool is_cached = false;
     EVP_KEM *kem = NULL;
 
+    if (!ssh_fips_mode()) { /* Tandem Commander, 20-small: nothing static is written by two threads */
+        return NULL;
+    }
+
     if (is_cached) {
         return propq;
     }
     is_cached = true;
-
-    if (!ssh_fips_mode()) {
-        return propq;
-    }
 
     kem = EVP_KEM_fetch(NULL, mlkem_info->name, NULL);
     if (kem != NULL) {

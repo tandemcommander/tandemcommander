@@ -359,6 +359,14 @@ SSH_PACKET_CALLBACK(ssh_packet_userauth_pk_ok) {
         session->auth.state = SSH_AUTH_STATE_PK_OK;
         SSH_LOG(SSH_LOG_TRACE, "Assuming SSH_USERAUTH_PK_OK");
         rc = SSH_PACKET_USED;
+    } else if (session->auth.state == SSH_AUTH_STATE_PASSWORD_AUTH_SENT) {
+        /* Tandem Commander, 16-password: SSH_MSG_USERAUTH_PASSWD_CHANGEREQ. The password is right and may not be used any more; a
+         * new one is not sent from here, and the caller may try another method (RFC 4252, 8) */
+        session->auth.password_expired = true;
+        session->auth.state = SSH_AUTH_STATE_FAILED;
+        session->auth.current_method = SSH_AUTH_METHOD_UNKNOWN;
+        ssh_set_error(session, SSH_REQUEST_DENIED, "The password has expired");
+        rc = SSH_PACKET_USED;
     } else {
         session->auth.state = SSH_AUTH_STATE_ERROR;
         SSH_LOG(SSH_LOG_TRACE, "SSH_USERAUTH_PK_OK received in wrong state");
@@ -1781,6 +1789,7 @@ int ssh_userauth_password(ssh_session session,
 
     session->auth.current_method = SSH_AUTH_METHOD_PASSWORD;
     session->auth.state = SSH_AUTH_STATE_PASSWORD_AUTH_SENT;
+    session->auth.password_expired = false; /* Tandem Commander, 16-password */
     session->pending_call_state = SSH_PENDING_CALL_AUTH_PASSWORD;
     rc = ssh_packet_send(session);
     if (rc == SSH_ERROR) {
@@ -1799,6 +1808,12 @@ fail:
     ssh_buffer_reinit(session->out_buffer);
 
     return SSH_AUTH_ERROR;
+}
+
+/* Tandem Commander, 16-password: the server answered the last password with "it has to be changed" */
+int ssh_userauth_password_expired(ssh_session session)
+{
+    return session != NULL && session->auth.password_expired;
 }
 
 /* LEGACY */

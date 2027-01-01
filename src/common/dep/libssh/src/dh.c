@@ -367,7 +367,7 @@ void ssh_client_dh_remove_callbacks(ssh_session session)
 SSH_PACKET_CALLBACK(ssh_packet_client_dh_reply){
   struct ssh_crypto_struct *crypto=session->next_crypto;
   ssh_string pubkey_blob = NULL;
-  bignum server_pubkey;
+  bignum server_pubkey = NULL; /* Tandem Commander, 12-dh */
   int rc;
 
   (void)type;

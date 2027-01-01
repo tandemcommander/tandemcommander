@@ -569,7 +569,7 @@ SSH_PACKET_CALLBACK(ssh_packet_kexinit)
         /* client kex */
         ok = match_group(crypto->server_kex.methods[SSH_KEX],
                          KEX_STRICT_SERVER);
-        if (ok) {
+        if (ok && !session->connected) { /* Tandem Commander, 18-first-kex: the word counts only in the first exchange */
             SSH_LOG(SSH_LOG_DEBUG, "Server supports strict kex, enabling.");
             session->flags |= SSH_SESSION_FLAG_KEX_STRICT;
         }
@@ -898,7 +898,7 @@ int ssh_set_client_kex(ssh_session session)
     }
 
     /* For rekeying, skip the extension negotiation */
-    if (session->flags & SSH_SESSION_FLAG_AUTHENTICATED) {
+    if (session->connected) { /* Tandem Commander, 18-first-kex: a renewal may come during the login too */
         return SSH_OK;
     }
 
@@ -1739,7 +1739,7 @@ int ssh_make_sessionid(ssh_session session)
             ssh_set_error_oom(session);
             goto error;
         }
-        sha1(ssh_buffer_get(buf), ssh_buffer_get_len(buf),
+        rc = sha1(ssh_buffer_get(buf), ssh_buffer_get_len(buf),
                                    session->next_crypto->secret_hash);
         break;
     case SSH_KEX_DH_GROUP14_SHA256:
@@ -1761,7 +1761,7 @@ int ssh_make_sessionid(ssh_session session)
             ssh_set_error_oom(session);
             goto error;
         }
-        sha256(ssh_buffer_get(buf), ssh_buffer_get_len(buf),
+        rc = sha256(ssh_buffer_get(buf), ssh_buffer_get_len(buf),
                                      session->next_crypto->secret_hash);
         break;
     case SSH_KEX_ECDH_SHA2_NISTP384:
@@ -1775,7 +1775,7 @@ int ssh_make_sessionid(ssh_session session)
             ssh_set_error_oom(session);
             goto error;
         }
-        sha384(ssh_buffer_get(buf), ssh_buffer_get_len(buf),
+        rc = sha384(ssh_buffer_get(buf), ssh_buffer_get_len(buf),
                                      session->next_crypto->secret_hash);
         break;
     case SSH_KEX_DH_GROUP16_SHA512:
@@ -1791,13 +1791,19 @@ int ssh_make_sessionid(ssh_session session)
             ssh_set_error_oom(session);
             goto error;
         }
-        sha512(ssh_buffer_get(buf),
+        rc = sha512(ssh_buffer_get(buf),
                ssh_buffer_get_len(buf),
                session->next_crypto->secret_hash);
         break;
     default:
         /* Handle unsupported kex types - this should not happen in normal operation */
         ssh_set_error(session, SSH_FATAL, "Unsupported KEX algorithm for hash computation");
+        rc = SSH_ERROR;
+        goto error;
+    }
+
+    if (rc != SSH_OK) { /* Tandem Commander, 19-results: the hash is not there */
+        ssh_set_error_oom(session);
         rc = SSH_ERROR;
         goto error;
     }

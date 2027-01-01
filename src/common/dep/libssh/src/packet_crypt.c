@@ -124,7 +124,7 @@ int ssh_packet_decrypt(ssh_session session,
                                     encrypted_size,
                                     session->recv_seq);
     } else {
-        cipher->decrypt(cipher, source + start, destination, encrypted_size);
+        return cipher->decrypt(cipher, source + start, destination, encrypted_size);
     }
 
     return 0;
@@ -174,37 +174,40 @@ unsigned char *ssh_packet_encrypt(ssh_session session, void *data, size_t len)
   cipher = crypto->out_cipher;
 
   if (cipher->aead_encrypt != NULL) {
-      cipher->aead_encrypt(cipher, data, out, len,
+      rc = cipher->aead_encrypt(cipher, data, out, len,
             crypto->hmacbuf, session->send_seq);
+      if (rc != SSH_OK) {
+          goto error;
+      }
       memcpy(data, out, len);
   } else {
       if (type != SSH_HMAC_NONE) {
           ctx = hmac_init(crypto->encryptMAC, hmac_digest_len(type), type);
           if (ctx == NULL) {
-              SAFE_FREE(out);
-              return NULL;
+              goto error;
           }
 
           if (!etm) {
               rc = hmac_update(ctx, (unsigned char *)&seq, sizeof(uint32_t));
               if (rc != 1) {
-                  SAFE_FREE(out);
-                  return NULL;
+                  goto error;
               }
               rc = hmac_update(ctx, data, len);
               if (rc != 1) {
-                  SAFE_FREE(out);
-                  return NULL;
+                  goto error;
               }
               rc = hmac_final(ctx, crypto->hmacbuf, &finallen);
+              ctx = NULL;
               if (rc != 1) {
-                  SAFE_FREE(out);
-                  return NULL;
+                  goto error;
               }
           }
       }
 
-      cipher->encrypt(cipher, (uint8_t*)data + etm_packet_offset, out, len - etm_packet_offset);
+      rc = cipher->encrypt(cipher, (uint8_t*)data + etm_packet_offset, out, len - etm_packet_offset);
+      if (rc != SSH_OK) {
+          goto error;
+      }
       memcpy((uint8_t*)data + etm_packet_offset, out, len - etm_packet_offset);
 
       if (type != SSH_HMAC_NONE) {
@@ -212,18 +215,16 @@ unsigned char *ssh_packet_encrypt(ssh_session session, void *data, size_t len)
               PUSH_BE_U32(data, 0, len - etm_packet_offset);
               rc = hmac_update(ctx, (unsigned char *)&seq, sizeof(uint32_t));
               if (rc != 1) {
-                  SAFE_FREE(out);
-                  return NULL;
+                  goto error;
               }
               rc = hmac_update(ctx, data, len);
               if (rc != 1) {
-                  SAFE_FREE(out);
-                  return NULL;
+                  goto error;
               }
               rc = hmac_final(ctx, crypto->hmacbuf, &finallen);
+              ctx = NULL;
               if (rc != 1) {
-                  SAFE_FREE(out);
-                  return NULL;
+                  goto error;
               }
           }
 #ifdef DEBUG_CRYPTO
@@ -239,6 +240,15 @@ unsigned char *ssh_packet_encrypt(ssh_session session, void *data, size_t len)
   SAFE_FREE(out);
 
   return crypto->hmacbuf;
+
+error: /* Tandem Commander, 19-results: nothing was encrypted, and no context with the key stays */
+  if (ctx != NULL) {
+      hmac_final(ctx, crypto->hmacbuf, &finallen);
+  }
+  ssh_burn(out, len);
+  SAFE_FREE(out);
+
+  return NULL;
 }
 
 /**
@@ -293,12 +303,14 @@ int ssh_packet_hmac_verify(ssh_session session,
                      (unsigned char *) &seq,
                      sizeof(uint32_t));
     if (rc != 1) {
+        hmac_final(ctx, hmacbuf, &hmaclen); /* Tandem Commander, 19-results: frees it */
         return SSH_ERROR;
     }
     rc = hmac_update(ctx,
                      data,
                      len);
     if (rc != 1) {
+        hmac_final(ctx, hmacbuf, &hmaclen);
         return SSH_ERROR;
     }
     rc = hmac_final(ctx,

@@ -1,0 +1,22 @@
+diff --git a/src/kex.c b/src/kex.c
+index e32e093..601fed3 100644
+--- a/src/kex.c
++++ b/src/kex.c
+@@ -569,7 +569,7 @@ SSH_PACKET_CALLBACK(ssh_packet_kexinit)
+         /* client kex */
+         ok = match_group(crypto->server_kex.methods[SSH_KEX],
+                          KEX_STRICT_SERVER);
+-        if (ok) {
++        if (ok && !session->connected) { /* Tandem Commander, 18-first-kex: the word counts only in the first exchange */
+             SSH_LOG(SSH_LOG_DEBUG, "Server supports strict kex, enabling.");
+             session->flags |= SSH_SESSION_FLAG_KEX_STRICT;
+         }
+@@ -898,7 +898,7 @@ int ssh_set_client_kex(ssh_session session)
+     }
+ 
+     /* For rekeying, skip the extension negotiation */
+-    if (session->flags & SSH_SESSION_FLAG_AUTHENTICATED) {
++    if (session->connected) { /* Tandem Commander, 18-first-kex: a renewal may come during the login too */
+         return SSH_OK;
+     }
+ 

@@ -950,6 +950,9 @@ SSH_PACKET_CALLBACK(channel_rcv_request)
     }
     if (strcmp(request, "keepalive@openssh.com") == 0) {
         SAFE_FREE(request);
+        if (!want_reply) { /* Tandem Commander, 20-small: an answer nobody waits for would be taken for the answer to another request */
+            return SSH_PACKET_USED;
+        }
         SSH_LOG(SSH_LOG_DEBUG, "Responding to Openssh's keepalive");
 
         rc = ssh_buffer_pack(session->out_buffer,

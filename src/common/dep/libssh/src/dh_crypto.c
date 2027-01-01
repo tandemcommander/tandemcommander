@@ -217,7 +217,6 @@ int ssh_dh_keypair_set_keys(struct dh_ctx *ctx, int peer,
         rc = SSH_ERROR;
         goto out;
     }
-    OSSL_PARAM_BLD_free(param_bld);
 
     merged_params = OSSL_PARAM_merge(out_params, params);
     if (merged_params == NULL) {
@@ -236,8 +235,11 @@ int ssh_dh_keypair_set_keys(struct dh_ctx *ctx, int peer,
 
     rc = SSH_OK;
 out:
-    bignum_safe_free(priv);
-    bignum_safe_free(pub);
+    if (rc == SSH_OK) { /* Tandem Commander, 12-dh: after an error they still belong to the caller, who frees them */
+        bignum_safe_free(priv);
+        bignum_safe_free(pub);
+    }
+    OSSL_PARAM_BLD_free(param_bld);
     EVP_PKEY_CTX_free(evp_ctx);
     OSSL_PARAM_free(out_params);
     OSSL_PARAM_free(params);
@@ -298,6 +300,10 @@ int ssh_dh_set_parameters(struct dh_ctx *ctx,
 
 #if OPENSSL_VERSION_NUMBER >= 0x30000000L
     evp_ctx = EVP_PKEY_CTX_new_from_name(NULL, "DHX", NULL);
+    if (evp_ctx == NULL) { /* Tandem Commander, 12-dh */
+        rc = SSH_ERROR;
+        goto done;
+    }
 #endif
 
     for (i = 0; i < 2; i++) {
@@ -333,11 +339,13 @@ int ssh_dh_set_parameters(struct dh_ctx *ctx,
 
         rc = OSSL_PARAM_BLD_push_BN(param_bld, OSSL_PKEY_PARAM_FFC_P, modulus);
         if (rc != 1) {
+            OSSL_PARAM_BLD_free(param_bld); /* Tandem Commander, 12-dh */
             rc = SSH_ERROR;
             goto done;
         }
         rc = OSSL_PARAM_BLD_push_BN(param_bld, OSSL_PKEY_PARAM_FFC_G, generator);
         if (rc != 1) {
+            OSSL_PARAM_BLD_free(param_bld); /* Tandem Commander, 12-dh */
             rc = SSH_ERROR;
             goto done;
         }
@@ -563,6 +571,10 @@ int ssh_dh_compute_shared_secret(struct dh_ctx *dh_ctx, int local, int remote,
     }
 #else
     evp_ctx = EVP_PKEY_CTX_new_from_pkey(NULL, dh_ctx->keypair[local], NULL);
+    if (evp_ctx == NULL) { /* Tandem Commander, 12-dh */
+        rc = SSH_ERROR;
+        goto done;
+    }
 
     rc = EVP_PKEY_derive_init(evp_ctx);
     if (rc != 1) {

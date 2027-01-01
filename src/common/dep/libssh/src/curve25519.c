@@ -108,12 +108,14 @@ int ssh_curve25519_build_k(ssh_session session)
 
     rc = ssh_curve25519_create_k(session, k);
     if (rc != SSH_OK) {
+        ssh_burn(k, sizeof(k));
         return rc;
     }
 
     bignum_bin2bn(k,
                   CURVE25519_PUBKEY_SIZE,
                   &session->next_crypto->shared_secret);
+    ssh_burn(k, sizeof(k)); /* Tandem Commander, 14-secrets */
     if (session->next_crypto->shared_secret == NULL) {
         return SSH_ERROR;
     }
