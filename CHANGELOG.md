@@ -18,6 +18,7 @@ application and every plugin. Versions up to 0.1.10 raised only the third number
   - *Cancel* works at once: the program is free again within about a second while connecting, listing and transferring, also when the server has stopped answering. The panel stays in its folder.
   - A server that stops answering costs one time-out (*Operation timeout* in the plugin's configuration), not several in a row.
   - A cancelled upload does not open the *Copy* dialog again.
+  - When a server ends a file before its full size, the download is reported as incomplete and your older local copy stays. It was replaced without a word.
   - Uploads to distant servers are several times faster (with 60 ms there and back 23 MB/s instead of 4 MB/s).
   - The plugin is built on the library libssh instead of libssh2. Servers you already trust are not asked about again.
 - **SFTP connects to servers that allow only modern algorithms, and takes Ed25519 keys** (feature 572): a server with an Ed25519 host key only, or one that allows only the Curve25519 key exchange or

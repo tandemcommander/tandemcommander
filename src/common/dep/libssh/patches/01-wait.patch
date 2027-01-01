@@ -18,25 +18,43 @@ index 190002b..58aec9f 100644
                                   ssh_counter rcounter);
  LIBSSH_API void ssh_set_fd_except(ssh_session session);
 diff --git a/include/libssh/session.h b/include/libssh/session.h
-index da39df2..a52da1c 100644
+index da39df2..7d80337 100644
 --- a/include/libssh/session.h
 +++ b/include/libssh/session.h
-@@ -298,6 +298,15 @@ struct ssh_session_struct {
+@@ -298,6 +298,17 @@ struct ssh_session_struct {
      ssh_counter socket_counter;
      ssh_counter raw_counter;
  
 +    /* Tandem Commander, 01-wait */
 +#define PARTIAL_COUNT 512 /* see partial_rest */
++#define STEP_COUNT 32     /* see steps_rest */
 +    ssh_wait_callback wait_callback;
 +    void *wait_userdata;
 +    uint64_t progress;     /* see ssh_get_progress() */
 +    size_t partial_seen;   /* bytes of the packet that is not complete yet, as they were counted last */
 +    uint32_t partial_rest; /* how many more parts of packets may count before a packet that means something comes */
++    uint32_t steps_rest;   /* how many more messages that carry no data may count before data come */
 +    size_t out_data_end;   /* where in the output buffer of the socket the last data of a channel end, 0 = no data there */
 +
      /* PKI context structure containing various parameters to configure PKI
       * operations */
      struct ssh_pki_ctx_struct *pki_context;
+diff --git a/src/channels.c b/src/channels.c
+index 8f68257..60318f1 100644
+--- a/src/channels.c
++++ b/src/channels.c
+@@ -688,6 +688,11 @@ SSH_PACKET_CALLBACK(channel_rcv_data)
+     }
+ 
+     channel->local_window -= len;
++    if (!is_stderr && len > 0) { /* Tandem Commander, 01-wait */
++        session->progress++;
++        session->partial_rest = PARTIAL_COUNT;
++        session->steps_rest = STEP_COUNT;
++    }
+ 
+     SSH_LOG(SSH_LOG_PACKET,
+             "Channel windows are now (local win=%" PRIu32 " remote win=%" PRIu32 ")",
 diff --git a/src/client.c b/src/client.c
 index 0d01d37..7b575ba 100644
 --- a/src/client.c
@@ -53,14 +71,15 @@ index 0d01d37..7b575ba 100644
          }
          SSH_LOG(SSH_LOG_PACKET, "Actual timeout : %d", timeout);
 diff --git a/src/packet.c b/src/packet.c
-index e6f8e57..f4a5839 100644
+index e6f8e57..5c0655d 100644
 --- a/src/packet.c
 +++ b/src/packet.c
 @@ -1246,6 +1246,29 @@ static bool ssh_packet_need_rekey(ssh_session session,
  /* SSH_OK if it has read at least len bytes, otherwise, SSH_AGAIN. */
  /* in blocking mode, it will read at least len bytes and will block until it's ok. */
  
-+/* Is a packet of this type a step forward in the exchange with the server? (Tandem Commander, 01-wait) */
++/* Is a packet of this type a step forward in the exchange with the server? Data of a channel are counted in channel_rcv_data().
++ * (Tandem Commander, 01-wait) */
 +static bool ssh_packet_moves_on(uint8_t type)
 +{
 +    switch (type) {
@@ -72,7 +91,6 @@ index e6f8e57..f4a5839 100644
 +    case SSH2_MSG_USERAUTH_PK_OK: /* and the other answers with the number 60 */
 +    case SSH2_MSG_CHANNEL_OPEN_CONFIRMATION:
 +    case SSH2_MSG_CHANNEL_OPEN_FAILURE:
-+    case SSH2_MSG_CHANNEL_DATA:
 +    case SSH2_MSG_CHANNEL_EOF:
 +    case SSH2_MSG_CHANNEL_CLOSE:
 +    case SSH2_MSG_CHANNEL_SUCCESS:
@@ -110,18 +128,19 @@ index e6f8e57..f4a5839 100644
              ssh_packet_parse_type(session);
              SSH_LOG(SSH_LOG_PACKET,
                      "packet: read type %hhd [len=%" PRIu32 ",padding=%hhd,"
-@@ -1578,6 +1611,10 @@ ssh_packet_socket_callback(const void *data, size_t receivedlen, void *user)
+@@ -1578,6 +1611,11 @@ ssh_packet_socket_callback(const void *data, size_t receivedlen, void *user)
              switch (filter_result) {
              case SSH_PACKET_ALLOWED:
                  /* Execute callbacks */
-+                if (ssh_packet_moves_on(session->in_packet.type)) {
++                if (session->steps_rest > 0 && ssh_packet_moves_on(session->in_packet.type)) {
++                    session->steps_rest--; /* else the same message again and again would hold the program for ever */
 +                    session->progress++;
 +                    session->partial_rest = PARTIAL_COUNT;
 +                }
                  ssh_packet_process(session, session->in_packet.type);
                  break;
              case SSH_PACKET_DENIED:
-@@ -1975,6 +2012,9 @@ static int packet_send2(ssh_session session)
+@@ -1975,6 +2013,9 @@ static int packet_send2(ssh_session session)
          }
      }
  
@@ -147,7 +166,7 @@ index 23d1825..dd735f9 100644
          errno = sock_errno;
          revents = POLLHUP;
 diff --git a/src/session.c b/src/session.c
-index e9e91f5..385359f 100644
+index e9e91f5..3dfd47b 100644
 --- a/src/session.c
 +++ b/src/session.c
 @@ -48,6 +48,9 @@
@@ -160,15 +179,16 @@ index e9e91f5..385359f 100644
  /**
   * @defgroup libssh_session The SSH session functions
   * @ingroup libssh
-@@ -102,6 +105,7 @@ ssh_session ssh_new(void)
+@@ -102,6 +105,8 @@ ssh_session ssh_new(void)
      session->auth.supported_methods = 0;
      ssh_set_blocking(session, 1);
      session->maxchannel = FIRST_CHANNEL;
 +    session->partial_rest = PARTIAL_COUNT;
++    session->steps_rest = STEP_COUNT;
      session->proxy_root = true;
  
      session->agent = ssh_agent_new(session);
-@@ -806,6 +810,10 @@ int ssh_handle_packets(ssh_session session, int timeout)
+@@ -806,6 +811,10 @@ int ssh_handle_packets(ssh_session session, int timeout)
      if (session == NULL || session->socket == NULL) {
          return SSH_ERROR;
      }
@@ -179,7 +199,7 @@ index e9e91f5..385359f 100644
  
      spoll = ssh_socket_get_poll_handle(session->socket);
      if (spoll == NULL) {
-@@ -835,14 +843,48 @@ int ssh_handle_packets(ssh_session session, int timeout)
+@@ -835,14 +844,48 @@ int ssh_handle_packets(ssh_session session, int timeout)
              tm = 0;
          }
      }

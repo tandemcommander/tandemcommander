@@ -10,7 +10,7 @@ The SFTP plug-in gets another SSH library: libssh 0.12.2, its client only, as so
 
 **Maintainer decisions followed**: libssh instead of libssh2; the post-quantum exchange is part of this change; done directly after 572.
 
-The risk check of the item (its Approach, step 1) came before this plan: [fix-log.md](fix-log.md). Result: eight patches, 383 lines added, none deep; every suite passes. The design questions,
+The risk check of the item (its Approach, step 1) came before this plan: [fix-log.md](fix-log.md). Result: eight patches, 383 lines added, none deep (a ninth, three lines, came with the review of the finished diff); every suite passes. The design questions,
 among them **why the SFTP client is our own and not the library's**, its size, the patches with their lines and the cost of the next update: [research.md](research.md).
 
 ## Technical Context

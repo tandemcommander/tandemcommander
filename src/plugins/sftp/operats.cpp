@@ -697,6 +697,7 @@ static CXferResult DownloadOneFileImpl(COperationCtx* ctx, const char* remotePat
     __int64 probeFailAfter = ProbeXferFailAfter(remotePath);
     unsigned __int64 probeGot = 0; // bytes read from the server in this call
 #endif
+    unsigned __int64 arrived = startOffset; // bytes of the file that are here
     for (;;)
     {
         if (ctx->CheckCancel())
@@ -740,6 +741,31 @@ static CXferResult DownloadOneFileImpl(COperationCtx* ctx, const char* remotePat
             SalamanderGeneral->SalMessageBox(ctx->Parent, LoadStrU8(IDS_ERR_DISKFULL),
                                              LoadStrU8(IDS_SFTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
             break;
+        }
+        arrived += (unsigned __int64)n;
+    }
+    // feature 573: "end of file" before the size the server told. It counted as complete and replaced the user's whole
+    // file without a word. Now it is said, and nothing is replaced; without an old file (and after "resume") what has
+    // come is kept: the files of /sys are always shorter than their size.
+    BOOL endedEarly = FALSE;
+    if (res == xrOk && arrived < remoteSize)
+    {
+        CSftpAttrs now;
+        BOOL known = ctx->Session->Stat(remotePath, TRUE, &now) && (now.flags & SFTP_ATTR_SIZE) != 0;
+        if (ctx->SessionLost())
+        {
+            res = xrFailed;
+            ShowRequestError(ctx, IDS_ERR_DOWNLOAD, remotePath, ctx->Session->GetLastErrorText());
+        }
+        else if (!SftpDownloadWhole(arrived, remoteSize, known, known ? now.filesize : 0))
+        {
+            endedEarly = TRUE;
+            if (tempPath != NULL)
+                res = xrFailed;
+            Logs.AppendFmt(ctx->Session->GetLogUID(), "The server ended the file after %I64u of %I64u bytes.",
+                           arrived, known ? now.filesize : remoteSize);
+            SFTPShowPathError(ctx->Parent, IDS_ERR_DOWNLOAD, remotePath, LoadStrU8(IDS_WHY_UPLOADNOTCONFIRMED),
+                              ctx->Session->GetLogUID());
         }
     }
     DWORD writeErr = ERROR_SUCCESS;
@@ -811,7 +837,7 @@ static CXferResult DownloadOneFileImpl(COperationCtx* ctx, const char* remotePat
     }
     if (res == xrOk)
         ctx->NoteWritten(wlocal, writtenId); // the FINAL file
-    return res;
+    return endedEarly ? xrFailed : res;      // (a moved file stays on the server)
 }
 
 static CXferResult DownloadRecursive(COperationCtx* ctx, const char* remotePath, const char* localPath,

@@ -25,9 +25,9 @@ Not compiled: the SFTP client of the library (sftp.c, sftp_aio.c, sftp_common.c;
   specs\573-sftp-libssh\research.md), scp, the server, GSSAPI, FIDO2, PKCS#11, zlib, the starting of programs.
 
 The patches (lines added / removed), and what fails without them (measured; rows of src\plugins\sftp\test\hostile_packets_server.py)
-  01-wait      +139 -6   A wait is done in short pieces on a socket that never blocks, and asks the plug-in in between: cancel, time-out.
-                         Counts what brings an operation forward (ssh_get_progress). sshlink.cpp is built on it. Rows: stop-*, *-silent, *-busy,
-                         *-trickle, *-slow*.
+  01-wait      +148 -6   A wait is done in short pieces on a socket that never blocks, and asks the plug-in in between: cancel, time-out.
+                         Counts what brings an operation forward (ssh_get_progress): messages that bring nothing only 32 times. sshlink.cpp is
+                         built on it. Rows: stop-*, busy-*, *-silent, *-busy, *-trickle, *-slow*.
   02-errors    +169 -18  What is impossible in the protocol ends the connection instead of a line in a log; after an error nothing more is
                          sent; requests of the server are refused; queues are limited; a renewal cannot bring another host key.
                          21 rows, among them renewal-with-another-host-key, *-empty-payload, service-accept-*, kbdint-*, channel-*-short,
@@ -40,6 +40,8 @@ The patches (lines added / removed), and what fails without them (measured; rows
   07-renewal   +5 -3     A server may renew the keys during the login; a request made during a renewal waits for its end.
                          7 rows: renewal-in-*, renewal-while-user-thinks, renewal-no-mac-in-*, kex-mlkem-in-login.
   08-memory    +21 -9    Places that used a pointer without asking whether there was memory: 140 of the 4,348 refusals (the rows "memory").
+
+  09-wipe      +3 -0     The hash of a key's passphrase is cleared from the stack. Nothing fails without it; found by reading.
 
 How to update (read https://www.libssh.org/security/ and the release notes; a fix of security soon)
   1. Download libssh-0.12.x.tar.xz and its .asc from https://www.libssh.org/files/0.12/; check the signature; put the version, the date and

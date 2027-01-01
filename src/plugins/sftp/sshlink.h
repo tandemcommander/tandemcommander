@@ -131,6 +131,7 @@ public:
     // Says goodbye when the link lives, closes the socket and frees everything, open files too. Never waits.
     void Close();
     BOOL IsDead() const { return Dead; }
+    void SetTimeout(int ms) { Params.TimeoutMs = ms; } // from the next call on
 
     // The server's key: 'base64' (free() it) is its public part as known_hosts has it, 'sha256' its 32 bytes of
     // fingerprint, 'type' its name ("ssh-ed25519", "ecdsa-sha2-nistp256", "ssh-rsa" for every RSA key)
@@ -223,6 +224,7 @@ private:
     // SFTP
     unsigned long NextId;
     CSftpRequest* Waiting; // the requests without an answer
+    int ForgottenCount;    // those of them nobody waits for
     CSftpFile* Files;      // the open ones
     int Ahead;             // how many data requests may be on their way
     ULONGLONG BestAnswer;  // ms, the fastest answer to a data request

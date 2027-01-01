@@ -21,6 +21,7 @@
 extern "C" int ssh_global_request(ssh_session session, const char* request, ssh_buffer buffer, int reply);
 extern "C" int ssh_handle_packets(ssh_session session, int timeout);
 extern "C" const char* ssh_key_get_signature_algorithm(ssh_session session, enum ssh_keytypes_e type);
+extern "C" void ssh_reset_error(void* session);
 
 // The memory of the library (src\common\dep\libssh\vcxproj\tc_libssh_memory.c): wiped when it is freed, and the test
 // programs put their own functions there, so they watch over this file too.
@@ -57,6 +58,7 @@ enum
 };
 
 #define MAX_ANSWER (256 * 1024 + 1024) // no answer of a server is longer
+#define MAX_FORGOTTEN 4096              // requests nobody waits for any more; one file leaves 56 at most
 #define DATA_SIZE 32000                // of one read or write: with its header it fits one packet of SSH
 #define AHEAD_MIN 2                    // data requests on their way at once: the number follows the speed of the line, see NoteSpeed
 #define AHEAD_START 4
@@ -318,6 +320,7 @@ CSshLink::CSshLink()
     StopReason = sleNone;
     NextId = 1;
     Waiting = NULL;
+    ForgottenCount = 0;
     Files = NULL;
     Ahead = AHEAD_START;
     BestAnswer = MAXDWORD;
@@ -496,7 +499,10 @@ BOOL CSshLink::Connect(const CParams* params)
         // number closed twice can be the socket of another connection by then.
         Socket = INVALID_SOCKET;
         if (rc == SSH_OK) // else ssh_disconnect() would leave it open; after an error only ssh_free() comes
+        {
             ssh_options_set(Session, SSH_OPTIONS_FD, &Socket);
+            ssh_reset_error(Session); // the library notes "Invalid argument"; a later failure without a text would show it
+        }
     }
     // the login is asked for at once: its answer comes behind what the server announces (the signatures it knows), so
     // the first login step sees that already
@@ -516,6 +522,7 @@ void CSshLink::Close()
         FreeRequest(Waiting);
         Waiting = next;
     }
+    ForgottenCount = 0;
     if (Session != NULL)
     {
         ssh_set_wait_callback(Session, NULL, NULL);
@@ -706,6 +713,11 @@ BOOL CSshLink::SetAnswer(int index, const char* answer)
 BOOL CSshLink::Send(CSftpOut* out, int kind, CSftpRequest** request)
 {
     CSftpRequest* r = NULL;
+    if (ForgottenCount > MAX_FORGOTTEN) // a server that answers only what it likes would fill the memory
+    {
+        Kill(sleLost, "The server leaves requests without an answer");
+        return FALSE;
+    }
     if (request != NULL)
     {
         *request = NULL;
@@ -803,7 +815,10 @@ BOOL CSshLink::Receive()
     if (r->Type == FXP_READ || r->Type == FXP_WRITE)
         NoteSpeed(r);
     if (r->Forgotten)
+    {
+        ForgottenCount--;
         FreeRequest(r);
+    }
     return TRUE;
 }
 
@@ -823,7 +838,10 @@ void CSshLink::Forget(CSftpRequest* request)
     if (request->Answer != NULL)
         FreeRequest(request);
     else
+    {
         request->Forgotten = TRUE;
+        ForgottenCount++;
+    }
 }
 
 // As many data requests are on their way as the line carries in about a third of a second more than its own delay: a

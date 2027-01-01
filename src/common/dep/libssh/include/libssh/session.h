@@ -305,11 +305,13 @@ struct ssh_session_struct {
 
     /* Tandem Commander, 01-wait */
 #define PARTIAL_COUNT 512 /* see partial_rest */
+#define STEP_COUNT 32     /* see steps_rest */
     ssh_wait_callback wait_callback;
     void *wait_userdata;
     uint64_t progress;     /* see ssh_get_progress() */
     size_t partial_seen;   /* bytes of the packet that is not complete yet, as they were counted last */
     uint32_t partial_rest; /* how many more parts of packets may count before a packet that means something comes */
+    uint32_t steps_rest;   /* how many more messages that carry no data may count before data come */
     size_t out_data_end;   /* where in the output buffer of the socket the last data of a channel end, 0 = no data there */
 
     /* PKI context structure containing various parameters to configure PKI

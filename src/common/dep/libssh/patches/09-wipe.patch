@@ -1,0 +1,14 @@
+diff --git a/src/external/bcrypt_pbkdf.c b/src/external/bcrypt_pbkdf.c
+index d29af46..3642b73 100644
+--- a/src/external/bcrypt_pbkdf.c
++++ b/src/external/bcrypt_pbkdf.c
+@@ -181,6 +181,9 @@ bcrypt_pbkdf(const char *pass, size_t passlen, const uint8_t *salt, size_t saltl
+ 
+ 	/* zap */
+         ssh_burn(out, sizeof(out));
++        ssh_burn(tmpout, sizeof(tmpout)); /* Tandem Commander, 09-wipe: the passphrase and the key can be made from these too */
++        ssh_burn(sha2pass, sizeof(sha2pass));
++        ssh_burn(sha2salt, sizeof(sha2salt));
+         ssh_burn(state, sizeof(*state));
+ 
+         free(state);

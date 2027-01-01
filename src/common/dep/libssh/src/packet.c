@@ -1247,7 +1247,8 @@ static bool ssh_packet_need_rekey(ssh_session session,
 /* SSH_OK if it has read at least len bytes, otherwise, SSH_AGAIN. */
 /* in blocking mode, it will read at least len bytes and will block until it's ok. */
 
-/* Is a packet of this type a step forward in the exchange with the server? (Tandem Commander, 01-wait) */
+/* Is a packet of this type a step forward in the exchange with the server? Data of a channel are counted in channel_rcv_data().
+ * (Tandem Commander, 01-wait) */
 static bool ssh_packet_moves_on(uint8_t type)
 {
     switch (type) {
@@ -1259,7 +1260,6 @@ static bool ssh_packet_moves_on(uint8_t type)
     case SSH2_MSG_USERAUTH_PK_OK: /* and the other answers with the number 60 */
     case SSH2_MSG_CHANNEL_OPEN_CONFIRMATION:
     case SSH2_MSG_CHANNEL_OPEN_FAILURE:
-    case SSH2_MSG_CHANNEL_DATA:
     case SSH2_MSG_CHANNEL_EOF:
     case SSH2_MSG_CHANNEL_CLOSE:
     case SSH2_MSG_CHANNEL_SUCCESS:
@@ -1615,7 +1615,8 @@ ssh_packet_socket_callback(const void *data, size_t receivedlen, void *user)
             switch (filter_result) {
             case SSH_PACKET_ALLOWED:
                 /* Execute callbacks */
-                if (ssh_packet_moves_on(session->in_packet.type)) {
+                if (session->steps_rest > 0 && ssh_packet_moves_on(session->in_packet.type)) {
+                    session->steps_rest--; /* else the same message again and again would hold the program for ever */
                     session->progress++;
                     session->partial_rest = PARTIAL_COUNT;
                 }

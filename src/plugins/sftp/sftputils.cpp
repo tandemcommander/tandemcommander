@@ -380,6 +380,11 @@ BOOL SftpMoveMayRemove(BOOL transferred, BOOL localSizeKnown, unsigned __int64 l
     return transferred && localSizeKnown && remoteSizeKnown && localSize == remoteSize;
 }
 
+BOOL SftpDownloadWhole(unsigned __int64 arrived, unsigned __int64 listedSize, BOOL sizeNowKnown, unsigned __int64 sizeNow)
+{
+    return arrived >= listedSize || sizeNowKnown && arrived >= sizeNow;
+}
+
 BOOL SftpTempPath(const char* targetPath, unsigned long random, char* buf, int bufSize)
 {
     if (buf == NULL || bufSize <= 0)

@@ -148,7 +148,7 @@ with extra weight.
 Only relevant for the WinSCP plugin dependency (not in the repository).
 Expensive ($1,500+), uses its own VCL/RTL (different ABI), cannot
 compile the main codebase. **Recommendation**: Replace the WinSCP
-dependency with libssh2 for SFTP support.
+dependency with libssh for SFTP support (done: the SFTP plugin, feature 573).
 
 ## Comparison Matrix
 

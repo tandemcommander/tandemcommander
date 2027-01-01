@@ -75,6 +75,13 @@ struct CSFTPConnectParams
     int ConnectTimeoutSec;
     int OperationTimeoutSec;
     int KeepAliveSec;
+    // feature 573: the user has just waited out the time-out at this server; connecting again may take HURRY_MS
+    // until the server answers, not the whole time again
+    BOOL Hurry;
+    enum
+    {
+        HURRY_MS = 1500
+    };
 
     CSFTPConnectParams()
     {

@@ -40,7 +40,8 @@ WANT = 'The server offers no %s this program supports'
 MESSAGES = [('key exchange method', ['KexAlgorithms=sntrup761x25519-sha512@openssh.com']), ('host key type', ['HostKeyAlgorithms=ssh-rsa']),
             ('cipher', ['Ciphers=aes256-cbc,3des-cbc']),
             ('message authentication code (MAC)', ['MACs=' + UMAC, 'Ciphers=aes256-ctr']),
-            ('message authentication code (MAC)', ['MACs=' + UMAC, 'Ciphers=' + CHACHA])]
+            # a cipher with its own tag needs none: refused by libssh2, connects since 573, as sshd itself has it
+            (None, ['MACs=' + UMAC, 'Ciphers=' + CHACHA])]
 SHA1 = ['PubkeyAcceptedAlgorithms=ssh-rsa', 'PasswordAuthentication=yes']
 # name, options of sshd, the key file (its ssh-keygen arguments; None: by password), what the client has to say
 OPENSSL = [('the host key of 0.8.0 stays', [], None, 'hostkey=ecdsa-sha2-nistp256'),
@@ -144,7 +145,7 @@ def message(number, exe):
         done = client(exe, sshd.port, 'handshake')
         log = [x.strip() for x in sshd.log().splitlines() if 'Unable to negotiate' in x]
     text = ''.join(re.findall(r'^STAGE handshake fail -5 \d+ (.*) \(last -5, status 0\)', done.stdout, re.M))
-    bad = text != WANT % kind or broken(done)
+    bad = broken(done) or (text != WANT % kind if kind else 'STAGE handshake ok' not in done.stdout)
     return ['%s  message   %s: "%s"%s' % ('FAIL' if bad else 'PASS', options[-1], text, ' | sshd: ' + log[0].split('port')[-1] if log else '')]
 
 

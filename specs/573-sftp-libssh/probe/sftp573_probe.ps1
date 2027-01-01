@@ -131,7 +131,8 @@ function Start-Row([int]$TimeOut = 30, [string]$More = '') {
     $b = "$K\Plugins Configuration\SFTP"
     $keep = $script:Master
     $script:Master = $keep.TrimEnd() + ("`r`n`r`n[$b]`r`n`"Version`"=dword:00000002`r`n`"Operation Timeout`"=dword:{0:x8}`r`n{1}`r`n" -f $TimeOut, $More) + $script:Trusted
-    try { $id = Start-With @{} $StartDir } finally { $script:Master = $keep }
+    # where the program goes when a refresh fails; the settings of the probe have no such folder, and the program would ask for one
+    try { $id = Start-With @{ 'If Path Is Inaccessible Go To My Docs' = 'dword:00000000'; 'If Path Is Inaccessible Go To' = ('"{0}"' -f $StartDir.Replace('\', '\\')) } $StartDir } finally { $script:Master = $keep }
     return $id
 }
 $script:Trusted = ''
@@ -271,6 +272,10 @@ try {
         $new = (Relay-Count 'connect') - $n; Line 'pass'; $loc = Get-Loc $id; $again = Go $id "$Via/other"
         Check 'TIMEOUT-LIST' ($s.First -ge 0 -and $s.First -le 12000 -and $s.Ms -ge 0 -and $s.Ms -le $s.First + 4000 -and $s.Texts.Count -eq 1 -and $new -eq 0 -and $loc -like '*/one' -and (Get-Loc $id) -like '*/other') ("first message after {0} ms, usable after {1} ms; new connections tried {2}; the panel stays in {3}; boxes: {4}" -f $s.First, $s.Ms, $new, $loc, ($s.Texts -join ' || '))
     } 10
+    Row 'TIMEOUT-REFRESH' { param($id) # the panel cannot keep its listing: it connects again, but the silent server has 1.5 s for that
+        [void](Go $id "$Via/other"); $n = Relay-Count 'connect'; Line 'stall'; $w = [Diagnostics.Stopwatch]::StartNew(); Post-Cmd (Get-Main $id) 740; $s = Settle $id 90 $w; $new = (Relay-Count 'connect') - $n
+        Check 'TIMEOUT-REFRESH' ($s.First -ge 9000 -and $s.First -le 12000 -and $s.Ms -ge 0 -and $s.Ms -le $s.First + 4000 -and $s.Texts.Count -eq 1) ("first message after {0} ms, usable after {1} ms; new connections tried {2}; the panel is in {3}; boxes: {4}" -f $s.First, $s.Ms, $new, (Get-Loc $id), ($s.Texts -join ' || '))
+    } 10
     Row 'TIMEOUT-VIEW' { param($id)
         [void](Go $id "$Via/other"); Item $id 1; Line 'rate 400'; Post-Cmd (Get-Main $id) 742; Start-Sleep -Milliseconds 2000; Line 'stall'; $w = [Diagnostics.Stopwatch]::StartNew(); $s = Settle $id 90 $w; Silent 'TIMEOUT-VIEW' $s ''
     } 10
@@ -301,6 +306,18 @@ try {
                 [void](Panels $id "$addr/up" 'up'); Item $id 2; $script:Pick = $(if ($yes) { @(6) } else { @(7) }); Copy-Item573 $id; $s = Settle $id 90; $f = Up-Files $srv; $old = In-Box $srv "head -c 12 $Home573/up/old.bin | head -1 | tr -cd 'A-Z-'"
                 $good = $(if ($yes) { $f -match 'old\.bin 209715200' } else { $old -eq 'OLD-CONTENT' })
                 Check $n ($good -and $f -notmatch 'tcpart' -and $s.Texts.Count -ge 1) ("{0}; on the server: {1}" -f (Say $s), $f)
+            }
+        }
+        # a real server that ends a file early: a file of /sys says 4096 bytes and has 6. 'small' is a link longer than its file: that is no early end
+        foreach ($old in $(if ($name -eq 'POSIX') { $false, $true })) {
+            $n = 'SHORT-' + $(if ($old) { 'REPLACE' } else { 'NEW' })
+            Row $n { param($id)
+                [void](In-Box $srv "rm -rf $Home573/short; mkdir $Home573/short; cd $Home573/short; echo abc > ../small.txt; ln -s ../small.txt small; ln -s /sys/class/net/lo/mtu mtu; chown -h tctest: . *")
+                if ($old) { [IO.File]::WriteAllText("$InDir\mtu", 'LOCAL-WHOLE-FILE') }
+                [void](Panels $id "$addr/short" 'down'); Post-Cmd (Get-Main $id) 842; Start-Sleep -Milliseconds 300; Copy-Item573 $id; $s = Settle $id 90
+                $has = @('mtu', 'small' | ForEach-Object { $f = "$InDir\$_"; if ([IO.File]::Exists($f)) { [IO.File]::ReadAllText($f).Trim() } else { 'NOTHING' } }) -join ' / '
+                $told = @($s.Texts | Where-Object { $_ -match 'confirmed complete' })
+                Check $n ($has -eq $(if ($old) { 'LOCAL-WHOLE-FILE / abc' } else { '65536 / abc' }) -and $told.Count -eq 1 -and $told[0] -match 'mtu') ("the local files hold: {0}; {1}; local files: {2}" -f $has, (Say $s), (In-Files))
             }
         }
         $n = "RENAME-$name"

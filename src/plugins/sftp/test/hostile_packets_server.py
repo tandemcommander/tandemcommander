@@ -737,6 +737,14 @@ def ignored(self):
     self.send(bytes([IGNORE]) + st(b'i' * 40))
 
 
+def empty_data(self):
+    self.send(bytes([CH_DATA]) + u32(self.peer) + u32(0))
+
+
+def channel_success(self):
+    self.send(bytes([CH_SUCCESS]) + u32(self.peer))
+
+
 def in_pieces(self, rid, size, pieces, pause):
     """one DATA message in small pieces"""
     raw, send_body = [], self.send_body
@@ -1628,6 +1636,9 @@ STOP_ROWS = [
     ('stop-handshake-no-banner', 'handshake:stop-login=300', dict(run=lambda self: time.sleep(5)), 'stopped handshake 250 700'),
 ]
 NEW_ROWS += STOP_ROWS
+# messages that bring nothing, one after another: they must not put the time-out off for ever
+NEW_ROWS += [('busy-%s-%s' % (name, step), step, sftp(FXP_MKDIR if step == 'mkdir' else FXP_LSTAT, busy_answer(9, f, None, 0.05)), 'timeout %s 3900 7000' % step)
+             for name, f in (('empty-data', empty_data), ('channel-success', channel_success), ('ignore', ignored), ('global-request', global_request)) for step in ('mkdir', 'stat')]
 GCM_CHANGES = {'gcm256': GCM256, 'gcm128': GCM128, 'chacha': CHACHA, 'ctr': CTR + '|' + SHA256, 'etm512': CE512}
 for a, before in GCM_CHANGES.items():
     for b, after in GCM_CHANGES.items():

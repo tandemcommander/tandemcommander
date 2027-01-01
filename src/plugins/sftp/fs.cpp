@@ -449,7 +449,7 @@ BOOL CPluginFSInterface::ParseUserPart(const char* userPart, char* host, int* po
     return TRUE;
 }
 
-BOOL CPluginFSInterface::EnsureConnected(HWND parent)
+BOOL CPluginFSInterface::EnsureConnected(HWND parent, BOOL hurry)
 {
     if (Session.IsConnected())
         return TRUE;
@@ -472,6 +472,7 @@ BOOL CPluginFSInterface::EnsureConnected(HWND parent)
 
     Params.ConnectTimeoutSec = Config.ConnectTimeout;
     Params.OperationTimeoutSec = Config.OperationTimeout;
+    Params.Hurry = hurry;
     if (Params.KeepAliveSec == 0)
         Params.KeepAliveSec = Config.KeepAliveSendEvery;
 
@@ -637,7 +638,9 @@ public:
 // fails: the reconnect failed or was stopped (EnsureConnected has shown why), or this is the
 // second loss in one call (shown here).
 // Feature 573: nor does it connect again when the user has waited out the time-out and the
-// panel can stay where it is - one time-out is enough, and nothing is lost by it.
+// panel can stay where it is - one time-out is enough, and nothing is lost by it. A refresh
+// cannot stay (the core would leave the file system): it connects again, but a server that
+// still says nothing gets 1.5 seconds, not the whole time once more.
 BOOL CPluginFSInterface::ReconnectLostInChangePath(BOOL* reconnected, int mode)
 {
     HWND parent = SalamanderGeneral->GetMsgBoxParent();
@@ -650,15 +653,17 @@ BOOL CPluginFSInterface::ReconnectLostInChangePath(BOOL* reconnected, int mode)
         return GaveUp();
     }
     *reconnected = TRUE;
-    return EnsureConnected(parent);
+    return EnsureConnected(parent, Session.TimedOut());
 }
 
-BOOL CPluginFSInterface::StayInPath(int mode, BOOL* pathWasCut)
+BOOL CPluginFSInterface::StayInPath(int mode, BOOL* pathWasCut, char* cutFileName)
 {
     if (!PathShown || mode == 1) // (a refresh: the core has asked for a new listing)
         return FALSE;
     if (pathWasCut != NULL)
         *pathWasCut = TRUE;
+    if (cutFileName != NULL)
+        cutFileName[0] = 0;
     return TRUE;
 }
 
@@ -784,7 +789,7 @@ BOOL CPluginFSInterface::ChangePathInt(const char* userPart, char* cutFileName, 
     }
 
     if (!EnsureConnected(SalamanderGeneral->GetMsgBoxParent()))
-        return StayInPath(mode, pathWasCut);
+        return StayInPath(mode, pathWasCut, cutFileName);
 
     // resolve and verify the requested path exists (and is a directory)
     // feature 140: a request that times out (or breaks the transport) ends the session; what
@@ -820,7 +825,7 @@ RESOLVE_PATH:
     if (!Session.IsConnected())
     {
         if (!ReconnectLostInChangePath(&reconnected, mode))
-            return StayInPath(mode, pathWasCut);
+            return StayInPath(mode, pathWasCut, cutFileName);
         goto RESOLVE_PATH;
     }
 
@@ -878,7 +883,7 @@ RESOLVE_PATH:
         if (!Session.IsConnected()) // feature 140: not answered - not "does not exist" (see above)
         {
             if (!ReconnectLostInChangePath(&reconnected, mode))
-                return StayInPath(mode, pathWasCut);
+                return StayInPath(mode, pathWasCut, cutFileName);
             goto RESOLVE_PATH;
         }
         // path does not exist: cut last component and retry (modes 1/2/3)

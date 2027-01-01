@@ -135,6 +135,11 @@ CSftpReadDirStep SftpReadDirStep(int rc);
 BOOL SftpMoveMayRemove(BOOL transferred, BOOL localSizeKnown, unsigned __int64 localSize,
                        BOOL remoteSizeKnown, unsigned __int64 remoteSize);
 
+// feature 573: has a download that the server ended with "end of file" brought the whole file? 'arrived' bytes are here,
+// 'listedSize' is what the listing said; fewer are enough only when the server, asked again, now says so too (the file
+// became shorter, or the listing told the length of a link). Not known = no.
+BOOL SftpDownloadWhole(unsigned __int64 arrived, unsigned __int64 listedSize, BOOL sizeNowKnown, unsigned __int64 sizeNow);
+
 // feature 139: the path of a temporary file in the SAME directory as 'targetPath' (so that the
 // last step of an upload is a rename inside one directory): the last component is replaced by
 // ".tcpart-XXXXXXXX" (8 lower-case hex digits of 'random'). The name does not depend on the

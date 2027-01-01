@@ -81,7 +81,7 @@ protected:
     BOOL JustGaveUp() const { return GaveUpAt != 0 && GetTickCount64() - GaveUpAt < 500; }
     // feature 573: the change of path ended without an answer of the server. TRUE = the panel keeps the folder
     // and the listing it has ("the path was shortened to the former one": the core asks for nothing then).
-    BOOL StayInPath(int mode, BOOL* pathWasCut);
+    BOOL StayInPath(int mode, BOOL* pathWasCut, char* cutFileName);
     // refreshes the panel after an operation - not when the server gave no answer: the refresh would only wait
     // for it again
     void RefreshAfterOperation();
@@ -107,7 +107,7 @@ public:
     // pointer into 'userPart', or "/"; returns FALSE on syntax error
     static BOOL ParseUserPart(const char* userPart, char* host, int* port, char* user, const char** path);
 
-    BOOL EnsureConnected(HWND parent);
+    BOOL EnsureConnected(HWND parent, BOOL hurry = FALSE); // 'hurry': CSFTPConnectParams::Hurry
     // feature 140: ChangePath found the session lost - connects again, once per call
     BOOL ReconnectLostInChangePath(BOOL* reconnected, int mode);
     // feature 528: ChangePath / ChangePathEx; the new path fits 'pathBufSize' (GetCurrentPath(Ex))

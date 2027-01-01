@@ -113,6 +113,70 @@ The fast rows are from the final code; the others were measured before the chang
 - **A row of the hostile suite with an expectation the runner does not know passed silently.** Such a row fails now. Four rows for names of a listing (empty, not UTF-8, too long,
   with a zero) are new.
 
+## What the outside consultants said about the finished diff
+
+Codex read the whole diff (13 findings). Each was checked in the code; what is not listed as corrected stays as it is, for the reason given.
+
+| # | finding | decision |
+|---|---|---|
+| 1 | empty channel data, CHANNEL_SUCCESS and the like put the time-out off for ever | **corrected** in patch 01: only data for SFTP and the steps of a key exchange count; other messages 32 times at most. Rows `busy-*` |
+| 2 | a refresh at a silent server costs two time-outs | **corrected**: it connects again as before (the core leaves the file system when a refresh fails), but a server that still says nothing gets 1.5 s for the connection and for the handshake. Row `TIMEOUT-REFRESH`: one message after 11.8 s with a time-out of 10 s |
+| 3 | at 600 ms there and back the cleaning up after a cancel takes up to 1.9 s | kept: each request of it has 0.7 s, so that the connection stays and no temporary file is left (FR-008) |
+| 4 | requests nobody waits for can pile up at a server that never answers them | **corrected**: above 4,096 the connection ends |
+| 5 | a server that says "end of file" too early: the short copy replaces a whole local file without a word | **corrected**, see below. It was so before this feature, but no specification wanted it (severity 4) |
+| 6 | a target that appears after it was looked for | decided in 139 (`impl-notes.md`, D3 and R2): what is then there is protected by the plain rename, which version 3 of SFTP forbids to replace, and by the exclusive create; only a server without an exclusive create gets a plain one, else it could take no new file. A client cannot close the gap at a server that breaks the protocol |
+| 7 | a local file is written in place where no temporary file can be made beside it | decided in 139 (`impl-notes.md`, D6; `spec.md`, FR-002), with a line in the log |
+| 8 | the listing of a stopped read is shown as the folder | decided in 133; the backlog item `sftp-listing-end-ambiguities` has it |
+| 9 | the name to focus is not cleared when the panel stays where it is | **corrected** (`StayInPath`) |
+| 12 | the hash of the passphrase stays on the stack in `bcrypt_pbkdf` | **corrected**, patch 09 |
+| 10 | extra bytes after a USERAUTH_SUCCESS are not refused | unchanged: the message is authenticated and has no content, nothing reads the bytes |
+| 11 | a server can send the password back in its farewell text, which the log shows | unchanged: the server knows the password anyway, and the log is a window of the user, not a file |
+| 13 | a server that says a version of SFTP above 3 is accepted | unchanged, as in 572: the client asked for 3; an answer that is not of version 3 ends the connection |
+
+Agy read the diff while these corrections were written. It found 2, 8 and 9 again, and:
+
+| finding | decision |
+|---|---|
+| the sources of libssh differ from patch 01 | not so: `import_libssh.py --check` compares 128 files, 0 differences (it read the patch before it was written again) |
+| after every connection the library has "Invalid argument" noted as its error; a later failure without a text would show it | **corrected** (`ssh_reset_error` in `CSshLink::Connect`) |
+| at a renewal waiting messages are sent with the new keys before the host key is compared | unchanged: only who holds the keys of the running connection can take part in a renewal |
+
+Five rows of older probes fail on this branch: P1, P5, P5M and QRLONG of 133, DROPDIR2 of 258. **The same five fail on the plug-in of 572** (built from `main`, put into the same
+program), with the same facts: they expect limits of path lengths and a refusal that features after them changed. Nothing of it comes from the library; the rows are left as they are.
+All other rows of the old probes pass: 133 72, 217 18, 220 6 + 4, 258 19, 531 39.
+
+**Finding 5 in detail.** The size was compared for a move only (138). Now `DownloadOneFileImpl` counts what has come; when it is less than the listing said, the server is asked
+for the size once more (`SftpDownloadWhole`, 9 checks of the harness), and when that is more too, the download has failed: "the file on the server could not be confirmed complete".
+The old local file stays. Where there was none, what has come is kept and the same is said: every file of `/sys` says 4,096 bytes and has fewer, and such a copy worked before. Rows
+`SHORT-NEW` and `SHORT-REPLACE` of the probe do it with a file of `/sys` at a real server. Limit: to replace an older copy of such a file, delete it first.
+
+## After (the code with every correction above)
+
+| check | result |
+|---|---|
+| `hostile_packets_server.py`, three runs | 757 of 757, 232 of 232, 232 of 232 |
+| the same, every allocation refused once (`memory`) | 4,348 of 4,348 |
+| unit harness | 300 passed |
+| `matrix572.py` (watched by `library573.py`) | 50 of 50; no file but the key file, no variable, no registry key |
+| `library572.py` | all |
+| `openssh573.py` | 18 of 18; 1,504 key exchanges with `mlkem768x25519-sha256`, 0 failed |
+| `openssh564.py` | 101 of 101 |
+| `sftp573_probe.ps1` | 34 rows, all; cancel 0.2-1.2 s, time-out of 10 s: 10.1-11.8 s, one message |
+| `sftp572_probe.ps1` | 8 of 8: a server trusted by 0.8.0 is not asked about; unloaded, loaded again; keys; no leak |
+| older probes | see above |
+| `import_libssh.py --check` | 128 files, 0 differences |
+
+**Speed (FR-015, SC-006)**, this plug-in and that of 572 in the same program, by turns, 200 MB, best of 2:
+
+| line | way | 573 | 572 |
+|---|---|---|---|
+| fast | down | 156.0 MB/s | 156.1 MB/s |
+| fast | up | 61.3 | 57.8 |
+| 60 ms there and back | down | 15.9 | 16.0 |
+| 60 ms there and back | up | 22.8 | 3.9 |
+
+The machine was slower than at the first measurement for both programs; only the comparison counts.
+
 ## Analysis of spec, plan and tasks
 
 First run: 1 HIGH (FR-015 and SC-006 gave two measures of "not slower"), 1 MEDIUM, 1 LOW, all corrected in `spec.md`. Second run: nothing left; every requirement has a task.

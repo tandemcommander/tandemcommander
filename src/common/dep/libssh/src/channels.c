@@ -686,6 +686,11 @@ SSH_PACKET_CALLBACK(channel_rcv_data)
     }
 
     channel->local_window -= len;
+    if (!is_stderr && len > 0) { /* Tandem Commander, 01-wait */
+        session->progress++;
+        session->partial_rest = PARTIAL_COUNT;
+        session->steps_rest = STEP_COUNT;
+    }
 
     SSH_LOG(SSH_LOG_PACKET,
             "Channel windows are now (local win=%" PRIu32 " remote win=%" PRIu32 ")",

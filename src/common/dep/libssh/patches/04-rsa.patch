@@ -15,7 +15,7 @@ index 58aec9f..12744b2 100644
                                   ssh_counter rcounter);
  LIBSSH_API void ssh_set_fd_except(ssh_session session);
 diff --git a/include/libssh/session.h b/include/libssh/session.h
-index a52da1c..987fbfc 100644
+index 7d80337..9dfb23c 100644
 --- a/include/libssh/session.h
 +++ b/include/libssh/session.h
 @@ -126,6 +126,9 @@ enum ssh_pending_call_e {
@@ -36,7 +36,7 @@ index a52da1c..987fbfc 100644
 +
      /* Tandem Commander, 01-wait */
  #define PARTIAL_COUNT 512 /* see partial_rest */
-     ssh_wait_callback wait_callback;
+ #define STEP_COUNT 32     /* see steps_rest */
 diff --git a/src/packet_cb.c b/src/packet_cb.c
 index 3cbf9b0..7426043 100644
 --- a/src/packet_cb.c

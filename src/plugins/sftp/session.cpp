@@ -532,7 +532,8 @@ BOOL CSFTPSession::OpenSocket(SOCKET* connected, CSFTPConnectResult* result)
     // Eyeballs", which is what browsers do with dual-stack hosts). The budget
     // is still shared, so a host where every address is dead fails in the same
     // bounded time as before.
-    const DWORD totalBudgetMs = (DWORD)(Params.ConnectTimeoutSec > 0 ? Params.ConnectTimeoutSec : 20) * 1000;
+    const DWORD wholeMs = (DWORD)(Params.ConnectTimeoutSec > 0 ? Params.ConnectTimeoutSec : 20) * 1000;
+    const DWORD totalBudgetMs = Params.Hurry ? min(wholeMs, (DWORD)CSFTPConnectParams::HURRY_MS) : wholeMs;
     const DWORD sliceMs = 250;   // also the cancel-poll cadence (see below)
     const DWORD staggerMs = 250; // delay before bringing the next candidate in
     const DWORD startTick = GetTickCount();
@@ -1123,7 +1124,8 @@ BOOL CSFTPSession::ConnectAttempt(CSFTPHostKeyList* trustStore, CSFTPConnectResu
     CSshLink::CParams link;
     memset(&link, 0, sizeof(link));
     link.Socket = s; // it is the link's from here on, also after a failure
-    link.TimeoutMs = (Params.OperationTimeoutSec > 0 ? Params.OperationTimeoutSec : 30) * 1000;
+    const int timeoutMs = (Params.OperationTimeoutSec > 0 ? Params.OperationTimeoutSec : 30) * 1000;
+    link.TimeoutMs = Params.Hurry ? min(timeoutMs, (int)CSFTPConnectParams::HURRY_MS) : timeoutMs;
     link.Stop = StopWaiting;
     link.StopContext = this;
     if (!Link.Connect(&link))
@@ -1135,6 +1137,7 @@ BOOL CSFTPSession::ConnectAttempt(CSFTPHostKeyList* trustStore, CSFTPConnectResu
         Disconnect();
         return FALSE;
     }
+    Link.SetTimeout(timeoutMs); // the server lives
     char agreed[300];
     Link.GetAgreed(agreed, sizeof(agreed));
     LogFmt("Agreed with the server: %s", agreed);

@@ -108,6 +108,7 @@ ssh_session ssh_new(void)
     ssh_set_blocking(session, 1);
     session->maxchannel = FIRST_CHANNEL;
     session->partial_rest = PARTIAL_COUNT;
+    session->steps_rest = STEP_COUNT;
     session->proxy_root = true;
 
     session->agent = ssh_agent_new(session);

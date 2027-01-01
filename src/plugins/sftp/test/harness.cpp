@@ -145,6 +145,17 @@ static void TestPaths()
     CHECK(SftpMoveMayRemove(TRUE, TRUE, 0x1FFFFFFFFull, TRUE, 0x1FFFFFFFFull));
     CHECK(!SftpMoveMayRemove(TRUE, FALSE, 0, FALSE, 0));
 
+    // feature 573: a download the server ended early does not count as whole
+    CHECK(SftpDownloadWhole(1234, 1234, FALSE, 0));
+    CHECK(SftpDownloadWhole(0, 0, FALSE, 0));
+    CHECK(SftpDownloadWhole(1300, 1234, TRUE, 1400)); // a log that grows while it is read
+    CHECK(SftpDownloadWhole(1000, 1234, TRUE, 1000)); // it became shorter
+    CHECK(SftpDownloadWhole(5, 20, TRUE, 5));         // the listing told the length of a link
+    CHECK(!SftpDownloadWhole(1000, 1234, TRUE, 1234)); // the server ended it early
+    CHECK(!SftpDownloadWhole(1000, 1234, TRUE, 1100));
+    CHECK(!SftpDownloadWhole(1000, 1234, FALSE, 0)); // it does not say
+    CHECK(!SftpDownloadWhole(0, 1, TRUE, 0x100000000ull)); // no 32-bit comparison
+
     // feature 139: the temporary name of an upload - in the target's own directory, never cut
     {
         char t[64];
