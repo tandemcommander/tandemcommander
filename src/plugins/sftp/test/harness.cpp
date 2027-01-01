@@ -510,6 +510,17 @@ static void TestKeyFormats()
     }
     DeleteFileA(p);
 
+    // the same as PKCS#8 (the first line of a 2048-bit key: all of it that is looked at)
+    p = WriteFixture("tc_fx_dsa8.pem",
+                     "-----BEGIN PRIVATE KEY-----\nMIICZQIBADCCAjkGByqGSM44BAEwggIsAoIBAQDIr529eEGX\n-----END PRIVATE KEY-----\n");
+    {
+        char dsaType[64] = "";
+        reason = 0;
+        CHECK(!KeyFileSupported(p, &reason, dsaType, sizeof(dsaType)));
+        CHECK(reason == IDS_ERR_KEYTYPEUNSUP && strcmp(dsaType, "ssh-dss") == 0);
+    }
+    DeleteFileA(p);
+
     p = WriteFixture("tc_fx.ppk", "PuTTY-User-Key-File-3: ssh-rsa\nEncryption: none\n");
     CHECK(DetectKeyFormat(p) == kfPuTTY);
     reason = 0;

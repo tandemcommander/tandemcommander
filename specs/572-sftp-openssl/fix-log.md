@@ -38,7 +38,7 @@ The defect is reachable: these are ordinary servers and files of `ssh-keygen` an
 
 ## Translations
 
-- Entries: `IDS_ERR_KEYSHA1` (number 57, until now `IDS_ERR_KEYPKCS8`) and `IDS_ERR_KEYSHA1MAYBE` (71) new, `IDS_ERR_KEYTYPEUNSUP` (58) changed. 57 and 58 were set to
+- Entries: `IDS_ERR_KEYSHA1` (number 57, until now `IDS_ERR_KEYPKCS8`) and `IDS_ERR_KEYSHA1MAYBE` (71) new, after the review also `IDS_ERR_KEYUNUSABLE` (72), `IDS_ERR_KEYTYPEUNSUP` (58) changed. 57 and 58 were set to
   `english_fallback` in all 11 `.origin` files before the merge.
 - All 33 texts are written by hand and pinned (`_feature_572`): they say what is safe. The first sentence of 71 is the module's own text of `IDS_ERR_AUTHKEY` in each language.
 - `translate.merge` needs the template of `salamand` too; with that of `sftp` alone it ended with an error after Czech. All 22 were exported, then it ran for the
@@ -50,8 +50,8 @@ The defect is reachable: these are ordinary servers and files of `ssh-keygen` an
 
 | Check | Result |
 |---|---|
-| `probe/matrix572.py` (the measurement of *Before*, with 13 more rows) | **45 of 45** (before: 12 of 32) |
-| `run_hostile_packets.cmd`: without arguments, with `hmac-sha2-256-etm@openssh.com`, with `hmac-sha2-512-etm@openssh.com` | **689 of 689**, three times |
+| `probe/matrix572.py` (the measurement of *Before*, with 18 more rows) | **50 of 50** (before: 12 of 32) |
+| `run_hostile_packets.cmd`: without arguments, with `hmac-sha2-256-etm@openssh.com`, with `hmac-sha2-512-etm@openssh.com` (the rows with MACs of their own are left out then) | **689 of 689, 222 of 222, 222 of 222** |
 | `run_hostile_open.cmd`, `run_keyauth.cmd`, `build_and_run.cmd` | 8 of 8, 7 of 7, 314 of 314 |
 | `specs/564-sftp-etm-macs/probe/openssh564.py --mb 20` (a real OpenSSH) | 101 of 101 |
 | `probe/sftp572_probe.ps1` (the program, Debug, hidden desktop; 0.8.0 stores the server) | 8 of 8: the server with an RSA, an ECDSA and an Ed25519 key stored by 0.8.0 is known, no question; unload, second load; no report of a leak |
@@ -73,4 +73,20 @@ A server without chacha20-poly1305 agreed on AES-CTR before and agrees on AES-GC
 
 ## Review
 
-(filled in by step 7)
+Two independent reviewers at the same time: one for everything but the insides of `openssl.c`, one for `openssl.c` function by function against upstream's present file
+(2f9e833). Neither found a crash, a wrong acceptance of a signature, tag or key, or a key or server of *Expected* that does not work.
+
+| Finding | Severity | Done |
+|---|---|---|
+| MUST: this log said 689 rows three times; the helper script gave the MAC of the server in a place where the test server did not read it, so the first run was done three times | 4 | the runs repeated with the MACs (689, 222, 222), the table corrected; the test server refuses an argument it does not know |
+| The limit of the cost of a PKCS#8 file could be passed by: behind a damaged block, or under the name of a plain key | 4 | one block is read and treated by its name (`key_from_der`); rows `pbkdf2-endless-second`, `-as-plain`, `-as-rsa`, `plain-key-first` |
+| An OpenSSH key file could ask for hours of bcrypt | 3 | at most 2^14 rounds; row `bcrypt-endless` |
+| A row that expects a failure passed when the test server itself failed | 3 | such a failure fails the row; two rows, where the client stops in the middle, say so (`server_breaks`) |
+| A key of a type or an encryption that is not supported was called damaged or its passphrase wrong; a DSA key in PKCS#8 was refused only at the login | 3 | a text of its own, `IDS_ERR_KEYUNUSABLE` (72), in all 11 languages; DSA in PKCS#8 is refused before connecting |
+| The library joins the lines of a key file one by one: megabytes take minutes | 3 | a key file of more than 256 kB is refused (`ReadKeyFileU8`); older than this feature |
+| Notices of the generators of the assembler files missing; `quickstart.md`, `architecture/02`, a comment, `research.md` 3 | 1-2 | corrected |
+| `string_buf_free` does not wipe (the plug-in's own release does); OpenSSL releases PEM data without wiping it; no memory told as a wrong passphrase; 0 rounds told as a wrong passphrase; an OpenSSH file with a byte order mark | 1-2 | left: no effect, or as in 0.8.0 |
+
+Controls of the reviewers: `ssh-ed25519` first fails `hostkey-order-all`; without the patch of `mac.c` the leak counter reports every AES-GCM row; without the length check eight rows
+wait until the time-out; with the same algorithm in the second try two `sign-*` rows fail. 20,000 damaged key files under AddressSanitizer: no memory error. The OpenSSL library
+loaded and unloaded 1,500 times with a worker thread: no handle and no slot is lost.

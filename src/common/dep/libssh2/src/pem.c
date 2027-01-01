@@ -599,7 +599,10 @@ out:
 #define OPENSSH_HEADER_BEGIN "-----BEGIN OPENSSH PRIVATE KEY-----"
 #define OPENSSH_HEADER_END "-----END OPENSSH PRIVATE KEY-----"
 
-#define SSH2_KDF_ROUNDS_MAX (1 << 20)
+/* Tandem Commander local patch (feature 572): upstream has 1 << 20, hours in
+   which the login cannot be cancelled. ssh-keygen writes 24; a key made with
+   this many opens in minutes at most. */
+#define SSH2_KDF_ROUNDS_MAX (1 << 14)
 
 static int
 _libssh2_openssh_pem_parse_data(LIBSSH2_SESSION * session,

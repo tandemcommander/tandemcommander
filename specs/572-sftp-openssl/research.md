@@ -37,7 +37,7 @@ Registry: 3.5 reads Windows registry keys only for its folders and only when it 
 - **What is left out on purpose**: loading a key from a file (the plug-in gives the bytes), security keys (`sk-*`), DSA, RSA signatures with SHA-1, every branch for another
   library or an older OpenSSL. The functions exist where libssh2 refers to them and answer with an error.
 - **What is stricter than upstream**: each step of AES-GCM is checked on its own; the DH value must lie between 1 and p-1; a curve is told by its name, not its length; the
-  public part stored in an ECDSA or Ed25519 key file must belong to the private one; the type of a decrypted key is checked, not assumed.
+  public part stored in an ECDSA or Ed25519 key file must belong to the private one (the OpenSSH form only; a PEM or PKCS#8 file is taken as OpenSSL reads it); the type of a decrypted key is checked, not assumed.
 
 ## 4. An RSA key never signs with SHA-1 (RFC 8332, RFC 8308)
 
@@ -94,7 +94,7 @@ Measured against what a server or a key file can really do. Two readings of the 
 | codex 1 | RSA host key with the exponent 1: anybody can make a signature for it | **fixed** (`_libssh2_rsa_new`: odd, 3 at least). No gain for an attacker: the key is shown and compared as a whole, a server that forges for its own new key has what it has with a good one |
 | codex 2 | EC point at infinity, compressed points | **fixed** (`is_uncompressed_point`, host keys and ECDH); rows `kex-ecdh-compressed`, `kex-ecdh-infinity`. The same consequence as codex 1 |
 | codex 3 | key file encrypted with chacha20-poly1305: read behind the end | **fixed** in `pem.c`: no such cipher for key files; row `key-openssh-chacha20`. AES-GCM files work, row `key-openssh-aes256-gcm` |
-| codex 4, agy 2b, 8 | rounds of the passphrase without a limit, too much memory for scrypt told as a wrong passphrase | **fixed** (`pkcs8_cost_ok`, before anybody is asked for a passphrase); rows `*-endless`, `scrypt-memory*`. The limit of 2^20 rounds for OpenSSH files is upstream's and stays |
+| codex 4, agy 2b, 8 | rounds of the passphrase without a limit, too much memory for scrypt told as a wrong passphrase | **fixed** (`pkcs8_cost_ok`, before anybody is asked for a passphrase); rows `*-endless`, `scrypt-memory*`. The review found two ways around it and the limit for OpenSSH files far too high: see *Review* in `fix-log.md` |
 | codex 5 | a list of algorithms not taken (no memory): the library's own list would be offered | **fixed** (`sshalgs.h` answers, the connection ends) |
 | codex 6 | a composite group of DH group exchange | **rejected**: the server knows the secret anyway, and the exchange is signed by its key; nobody else can choose the group |
 | codex 7 | RSA key of 4096 bits with a passphrase not recognized as encrypted, so nobody asks | **fixed** (`keyload.cpp`); a rule in `harness.cpp`. The fault is older than this feature |

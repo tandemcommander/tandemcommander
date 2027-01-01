@@ -64,7 +64,7 @@ correct Unix permissions (`-rwsr-xr-x` setuid, `drwxrwxrwt` sticky, `lrwxrwxrwx`
 symlinks), a **UTF-8 filename** (`žluťoučký_кůň_日本語.txt`), and file download —
 all passed. This covers the runtime core of SC-001, SC-002, and SC-005.
 
-Build & run:
+Build & run (since feature 572 the objects need OpenSSL: see `src/plugins/sftp/test/openssl_lib.cmd` and the head of `sftp_smoke.c`; the line of 2026-07-17 was for Windows CNG):
 ```
 cl /MD /DLIBSSH2_WINCNG /I<dep>\libssh2\include test\sftp_smoke.c <intermediate>\libssh2_*.obj ws2_32.lib bcrypt.lib crypt32.lib
 sftp_smoke <host> <port> <user> <password> <remotedir>

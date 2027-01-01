@@ -22,6 +22,7 @@ Usage: python tools/build_vendored_notices.py [--check] [--root DIR]
 Exit: 0 written (or --check equal), 1 differs, 2 usage.
 """
 
+import itertools
 import os
 import re
 import sys
@@ -141,10 +142,24 @@ def openssl_files(root):
     return seen
 
 
+def openssl_scripts(root):
+    """{path: opening comment} of the scripts the assembler files of the project's list were generated from."""
+    lib = os.path.join(root, *OPENSSL_REL)
+    found = {}
+    for m in re.findall(r'<MASM Include="([^"]+)\.asm"', read(os.path.join(root, *OPENSSL_LIST_REL))):
+        folder, name = os.path.split(m.replace('\\', '/').split(')')[-1].lstrip('./'))
+        rel = '%s/asm/%s.pl' % (folder, name)
+        if os.path.isfile(os.path.join(lib, rel)):
+            lines = itertools.takewhile(lambda x: x.startswith('#') or not x.strip(), read(os.path.join(lib, rel)).split('\n'))
+            found[rel] = '\n'.join(x for x in lines if not x.startswith('#!')).strip('\n')
+    return found
+
+
 def render_openssl(root):
     blocks = {}
-    for rel, text in sorted(openssl_files(root).items()):
-        c = leading_comments(text)
+    opening = {rel: leading_comments(text) for rel, text in openssl_files(root).items()}
+    opening.update(openssl_scripts(root))
+    for rel, c in sorted(opening.items()):
         others = [x for x in re.findall(r'copyright[^\n]*', c, re.I)
                   if re.search(r'[0-9]{4}|\(c\)', x, re.I) and 'The OpenSSL Project Authors' not in x]
         if others or re.search(r'Redistribution and use|Permission (?:is hereby|to use)', c):

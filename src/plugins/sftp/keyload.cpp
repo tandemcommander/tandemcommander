@@ -118,6 +118,36 @@ static BOOL GetSSHString(const unsigned char* data, DWORD dataLen, DWORD* off,
     return TRUE;
 }
 
+// Feature 572: a PKCS#8 file without a passphrase names its algorithm in its first bytes; DSA is not
+// supported. "head" is the beginning of the file.
+static BOOL IsPlainPkcs8Dsa(const char* head)
+{
+    static const unsigned char dsa[] = {0x06, 0x07, 0x2A, 0x86, 0x48, 0xCE, 0x38, 0x04, 0x01}; // 1.2.840.10040.4.1
+    const char* body = strstr(head, "BEGIN PRIVATE KEY-----");
+    if (body == NULL)
+        return FALSE;
+    body += 22;
+    char b64[41]; // 30 bytes: the sequence, the version and the identifier of the algorithm
+    DWORD n = 0;
+    for (; *body != 0 && *body != '-' && n < 40; body++)
+    {
+        if (*body != '\r' && *body != '\n')
+            b64[n++] = *body;
+    }
+    b64[n] = 0;
+    unsigned char raw[30];
+    DWORD size = sizeof(raw);
+    BOOL found = FALSE;
+    if (n == 40 && CryptStringToBinaryA(b64, n, CRYPT_STRING_BASE64, raw, &size, NULL, NULL))
+    {
+        for (DWORD i = 0; !found && i + sizeof(dsa) <= size; i++)
+            found = memcmp(raw + i, dsa, sizeof(dsa)) == 0;
+    }
+    SecureZeroMemory(b64, sizeof(b64));
+    SecureZeroMemory(raw, sizeof(raw));
+    return found;
+}
+
 // Parses the OpenSSH container header: magic, ciphername, kdfname, kdfoptions,
 // key count, first public key (whose first field is the algorithm name).
 static BOOL ParseOpenSSHRaw(const unsigned char* raw, DWORD n, char* cipherOut, int cipherSize,
@@ -231,10 +261,11 @@ BOOL KeyFileSupported(const char* keyFilePath, int* reasonStrId,
 
     // FR-007: reject an algorithm this build cannot use before connecting.
     char type[64] = "";
-    if (fmt == kfPEM)
+    if (fmt == kfPEM || fmt == kfPKCS8)
     {
         char head[4096];
-        if (ReadKeyHead(keyFilePath, head, sizeof(head)) > 0 && strstr(head, "BEGIN DSA PRIVATE KEY") != NULL)
+        if (ReadKeyHead(keyFilePath, head, sizeof(head)) > 0 &&
+            (strstr(head, "BEGIN DSA PRIVATE KEY") != NULL || IsPlainPkcs8Dsa(head)))
             lstrcpynA(type, "ssh-dss", sizeof(type));
         SecureZeroMemory(head, sizeof(head));
     }

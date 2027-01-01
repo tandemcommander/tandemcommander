@@ -134,7 +134,8 @@
       "IDS_SFTPSTATUS_10": "Cesta neexistuje",
       "IDS_ASK_OVERWRITELOCAL": "Místní soubor již existuje:\\n%s\\n\\nPřepsat?\\n(Ano = tento soubor, Ne = přeskočit, Storno = přeskočit zbytek)",
       "IDS_ERR_KEYSHA1": "Server přijímá klíče RSA jen s podpisy SHA-1, které už nejsou bezpečné a program je nikdy nepoužívá. Použijte klíč Ed25519 nebo ECDSA, nebo nechte server aktualizovat.",
-      "IDS_ERR_KEYSHA1MAYBE": "Přihlášení selhalo: server odmítl privátní klíč.\\nStarý server může přijímat klíče RSA jen s podpisy SHA-1, které už nejsou bezpečné a program je nikdy nepoužívá. V tom případě použijte klíč ECDSA nebo Ed25519, nebo nechte server aktualizovat."
+      "IDS_ERR_KEYSHA1MAYBE": "Přihlášení selhalo: server odmítl privátní klíč.\\nStarý server může přijímat klíče RSA jen s podpisy SHA-1, které už nejsou bezpečné a program je nikdy nepoužívá. V tom případě použijte klíč ECDSA nebo Ed25519, nebo nechte server aktualizovat.",
+      "IDS_ERR_KEYUNUSABLE": "Privátní klíč nelze použít: jeho typ nebo šifrování není podporováno, nebo je soubor poškozený. Použijte klíč Ed25519, ECDSA nebo RSA ve formátu OpenSSH, PEM nebo PKCS#8."
     },
     "slovak": {
       "IDS_ERR_GENERIC": "Chyba SFTP %d: %s",
@@ -179,7 +180,8 @@
       "IDS_SFTPSTATUS_13": "Žiadne médium",
       "IDS_ERR_KEYSHA1": "Server prijíma kľúče RSA iba s podpismi SHA-1, ktoré už nie sú bezpečné a program ich nikdy nepoužíva. Použite kľúč Ed25519 alebo ECDSA, alebo nechajte server aktualizovať.",
       "IDS_ERR_KEYTYPEUNSUP": "Súkromný kľúč je typu %s, ktorý nie je podporovaný. Použite kľúč Ed25519, ECDSA alebo RSA, ktorý je uložený priamo v súbore, nie v bezpečnostnom kľúči.",
-      "IDS_ERR_KEYSHA1MAYBE": "Overenie sa nepodarilo: server odmietol súkromný kľúč.\\nStarý server môže prijímať kľúče RSA iba s podpismi SHA-1, ktoré už nie sú bezpečné a program ich nikdy nepoužíva. V takom prípade použite kľúč ECDSA alebo Ed25519, alebo nechajte server aktualizovať."
+      "IDS_ERR_KEYSHA1MAYBE": "Overenie sa nepodarilo: server odmietol súkromný kľúč.\\nStarý server môže prijímať kľúče RSA iba s podpismi SHA-1, ktoré už nie sú bezpečné a program ich nikdy nepoužíva. V takom prípade použite kľúč ECDSA alebo Ed25519, alebo nechajte server aktualizovať.",
+      "IDS_ERR_KEYUNUSABLE": "Súkromný kľúč nemožno použiť: jeho typ alebo šifrovanie nie je podporované, alebo je súbor poškodený. Použite kľúč Ed25519, ECDSA alebo RSA vo formáte OpenSSH, PEM alebo PKCS#8."
     },
     "french": {
       "IDS_ERR_GENERIC": "Erreur SFTP %d : %s",
@@ -212,7 +214,8 @@
       "IDS_SFTPSTATUS_10": "Chemin d'accès inexistant",
       "IDS_ERR_KEYSHA1": "Le serveur n’accepte les clés RSA qu’avec des signatures SHA-1, qui ne sont plus sûres et ne sont jamais utilisées ici. Utilisez une clé Ed25519 ou ECDSA, ou faites mettre à jour le serveur.",
       "IDS_ERR_KEYTYPEUNSUP": "La clé privée est du type %s, qui n’est pas pris en charge. Utilisez une clé Ed25519, ECDSA ou RSA enregistrée dans le fichier lui-même, et non sur une clé de sécurité.",
-      "IDS_ERR_KEYSHA1MAYBE": "Échec de l'authentification : le serveur a rejeté la clé privée.\\nUn ancien serveur peut n’accepter les clés RSA qu’avec des signatures SHA-1, qui ne sont plus sûres et ne sont jamais utilisées ici. Dans ce cas, utilisez une clé ECDSA ou Ed25519, ou faites mettre à jour le serveur."
+      "IDS_ERR_KEYSHA1MAYBE": "Échec de l'authentification : le serveur a rejeté la clé privée.\\nUn ancien serveur peut n’accepter les clés RSA qu’avec des signatures SHA-1, qui ne sont plus sûres et ne sont jamais utilisées ici. Dans ce cas, utilisez une clé ECDSA ou Ed25519, ou faites mettre à jour le serveur.",
+      "IDS_ERR_KEYUNUSABLE": "La clé privée ne peut pas être utilisée : son type ou son chiffrement n’est pas pris en charge, ou le fichier est endommagé. Utilisez une clé Ed25519, ECDSA ou RSA au format OpenSSH, PEM ou PKCS#8."
     },
     "romanian": {
       "IDS_ERR_GENERIC": "Eroare SFTP %d: %s",
@@ -249,7 +252,8 @@
       "IDS_SFTPSTATUS_10": "Cale inexistentă",
       "IDS_ERR_KEYSHA1": "Serverul acceptă chei RSA numai cu semnături SHA-1, care nu mai sunt sigure și nu sunt folosite niciodată aici. Utilizați o cheie Ed25519 sau ECDSA ori solicitați actualizarea serverului.",
       "IDS_ERR_KEYTYPEUNSUP": "Cheia privată este de tipul %s, care nu este acceptat. Utilizați o cheie Ed25519, ECDSA sau RSA stocată chiar în fișier, nu pe o cheie de securitate.",
-      "IDS_ERR_KEYSHA1MAYBE": "Autentificarea a eșuat: serverul a respins cheia privată.\\nUn server vechi poate accepta chei RSA numai cu semnături SHA-1, care nu mai sunt sigure și nu sunt folosite niciodată aici. În acest caz, utilizați o cheie ECDSA sau Ed25519 ori solicitați actualizarea serverului."
+      "IDS_ERR_KEYSHA1MAYBE": "Autentificarea a eșuat: serverul a respins cheia privată.\\nUn server vechi poate accepta chei RSA numai cu semnături SHA-1, care nu mai sunt sigure și nu sunt folosite niciodată aici. În acest caz, utilizați o cheie ECDSA sau Ed25519 ori solicitați actualizarea serverului.",
+      "IDS_ERR_KEYUNUSABLE": "Cheia privată nu poate fi folosită: tipul sau criptarea ei nu este acceptată ori fișierul este deteriorat. Utilizați o cheie Ed25519, ECDSA sau RSA în format OpenSSH, PEM sau PKCS#8."
     },
     "spanish": {
       "IDS_ERR_GENERIC": "Error de SFTP %d: %s",
@@ -279,7 +283,8 @@
       "IDS_SFTPSTATUS_15": "Cuota superada",
       "IDS_ERR_KEYSHA1": "El servidor solo acepta claves RSA con firmas SHA-1, que ya no son seguras y aquí no se usan nunca. Use una clave Ed25519 o ECDSA, o haga que actualicen el servidor.",
       "IDS_ERR_KEYTYPEUNSUP": "La clave privada es del tipo %s, que no es compatible. Use una clave Ed25519, ECDSA o RSA guardada en el propio archivo, no en una llave de seguridad.",
-      "IDS_ERR_KEYSHA1MAYBE": "Error de autenticación: el servidor ha rechazado la clave privada.\\nEs posible que un servidor antiguo solo acepte claves RSA con firmas SHA-1, que ya no son seguras y aquí no se usan nunca. En ese caso, use una clave ECDSA o Ed25519, o haga que actualicen el servidor."
+      "IDS_ERR_KEYSHA1MAYBE": "Error de autenticación: el servidor ha rechazado la clave privada.\\nEs posible que un servidor antiguo solo acepte claves RSA con firmas SHA-1, que ya no son seguras y aquí no se usan nunca. En ese caso, use una clave ECDSA o Ed25519, o haga que actualicen el servidor.",
+      "IDS_ERR_KEYUNUSABLE": "No se puede usar la clave privada: su tipo o su cifrado no es compatible, o el archivo está dañado. Use una clave Ed25519, ECDSA o RSA en formato OpenSSH, PEM o PKCS#8."
     },
     "german": {
       "IDS_ERR_GENERIC": "SFTP-Fehler %d: %s",
@@ -315,7 +320,8 @@
       "IDS_SFTPSTATUS_21": "Linkschleife",
       "IDS_ERR_KEYSHA1": "Der Server akzeptiert RSA-Schlüssel nur mit SHA-1-Signaturen, die nicht mehr sicher sind und hier nie verwendet werden. Verwenden Sie einen Ed25519- oder ECDSA-Schlüssel, oder lassen Sie den Server aktualisieren.",
       "IDS_ERR_KEYTYPEUNSUP": "Der private Schlüssel ist vom Typ %s, der nicht unterstützt wird. Verwenden Sie einen Ed25519-, ECDSA- oder RSA-Schlüssel, der in der Datei selbst gespeichert ist, nicht auf einem Sicherheitsschlüssel.",
-      "IDS_ERR_KEYSHA1MAYBE": "Die Authentifizierung ist fehlgeschlagen: Der Server hat den privaten Schlüssel abgelehnt.\\nEin alter Server akzeptiert RSA-Schlüssel möglicherweise nur mit SHA-1-Signaturen, die nicht mehr sicher sind und hier nie verwendet werden. Verwenden Sie in diesem Fall einen ECDSA- oder Ed25519-Schlüssel, oder lassen Sie den Server aktualisieren."
+      "IDS_ERR_KEYSHA1MAYBE": "Die Authentifizierung ist fehlgeschlagen: Der Server hat den privaten Schlüssel abgelehnt.\\nEin alter Server akzeptiert RSA-Schlüssel möglicherweise nur mit SHA-1-Signaturen, die nicht mehr sicher sind und hier nie verwendet werden. Verwenden Sie in diesem Fall einen ECDSA- oder Ed25519-Schlüssel, oder lassen Sie den Server aktualisieren.",
+      "IDS_ERR_KEYUNUSABLE": "Der private Schlüssel kann nicht verwendet werden: Sein Typ oder seine Verschlüsselung wird nicht unterstützt, oder die Datei ist beschädigt. Verwenden Sie einen Ed25519-, ECDSA- oder RSA-Schlüssel im Format OpenSSH, PEM oder PKCS#8."
     },
     "dutch": {
       "IDS_ERR_GENERIC": "SFTP-fout %d: %s",
@@ -352,7 +358,8 @@
       "IDS_SFTPSTATUS_21": "Lus van koppelingen",
       "IDS_ERR_KEYSHA1": "De server accepteert RSA-sleutels alleen met SHA-1-handtekeningen, die niet meer veilig zijn en hier nooit worden gebruikt. Gebruik een Ed25519- of ECDSA-sleutel, of laat de server bijwerken.",
       "IDS_ERR_KEYTYPEUNSUP": "De privésleutel is van het type %s, dat niet wordt ondersteund. Gebruik een Ed25519-, ECDSA- of RSA-sleutel die in het bestand zelf is opgeslagen, niet op een beveiligingssleutel.",
-      "IDS_ERR_KEYSHA1MAYBE": "Authenticatie is mislukt: de server heeft de privésleutel geweigerd.\\nEen oude server accepteert RSA-sleutels mogelijk alleen met SHA-1-handtekeningen, die niet meer veilig zijn en hier nooit worden gebruikt. Gebruik in dat geval een ECDSA- of Ed25519-sleutel, of laat de server bijwerken."
+      "IDS_ERR_KEYSHA1MAYBE": "Authenticatie is mislukt: de server heeft de privésleutel geweigerd.\\nEen oude server accepteert RSA-sleutels mogelijk alleen met SHA-1-handtekeningen, die niet meer veilig zijn en hier nooit worden gebruikt. Gebruik in dat geval een ECDSA- of Ed25519-sleutel, of laat de server bijwerken.",
+      "IDS_ERR_KEYUNUSABLE": "De privésleutel kan niet worden gebruikt: het type of de versleuteling wordt niet ondersteund, of het bestand is beschadigd. Gebruik een Ed25519-, ECDSA- of RSA-sleutel in de indeling OpenSSH, PEM of PKCS#8."
     },
     "hungarian": {
       "IDS_KBD_SERVERASKS": "A(z) %s kiszolgáló további adatokat kér a következő felhasználó bejelentkezéséhez: %s. Az alábbi szöveget a kiszolgáló küldte.",
@@ -404,7 +411,8 @@
       "IDS_SFTPSTATUS_21": "Körkörös linkek",
       "IDS_ERR_KEYSHA1": "A szerver csak SHA-1-aláírással fogad el RSA-kulcsot; ez már nem biztonságos, és a program soha nem használja. Használjon Ed25519- vagy ECDSA-kulcsot, vagy kérje a szerver frissítését.",
       "IDS_ERR_KEYTYPEUNSUP": "A titkos kulcs típusa %s, amely nem támogatott. Használjon olyan Ed25519-, ECDSA- vagy RSA-kulcsot, amely magában a fájlban van tárolva, nem biztonsági kulcson.",
-      "IDS_ERR_KEYSHA1MAYBE": "A hitelesítés sikertelen: a szerver elutasította a titkos kulcsot.\\nEgy régi szerver esetleg csak SHA-1-aláírással fogad el RSA-kulcsot; ez már nem biztonságos, és a program soha nem használja. Ebben az esetben használjon ECDSA- vagy Ed25519-kulcsot, vagy kérje a szerver frissítését."
+      "IDS_ERR_KEYSHA1MAYBE": "A hitelesítés sikertelen: a szerver elutasította a titkos kulcsot.\\nEgy régi szerver esetleg csak SHA-1-aláírással fogad el RSA-kulcsot; ez már nem biztonságos, és a program soha nem használja. Ebben az esetben használjon ECDSA- vagy Ed25519-kulcsot, vagy kérje a szerver frissítését.",
+      "IDS_ERR_KEYUNUSABLE": "A titkos kulcs nem használható: a típusa vagy a titkosítása nem támogatott, vagy a fájl sérült. Használjon Ed25519-, ECDSA- vagy RSA-kulcsot OpenSSH, PEM vagy PKCS#8 formátumban."
     },
     "_feature_531": [
       "The login question dialog. IDS_KBD_SERVERASKS, IDS_ERR_LOGINREFUSED and IDS_PASSWORD_NOTPROTECTED of all languages but Czech were written by the feature's run (the DeepL quota was exhausted), after the wording of the module's existing texts."
@@ -499,7 +507,8 @@
       "IDS_SFTPSTATUS_22": "Неизвестное состояние",
       "IDS_ERR_KEYSHA1": "Сервер принимает ключи RSA только с подписями SHA-1, которые больше не безопасны и здесь никогда не используются. Используйте ключ Ed25519 или ECDSA либо попросите обновить сервер.",
       "IDS_ERR_KEYTYPEUNSUP": "Закрытый ключ имеет тип %s, который не поддерживается. Используйте ключ Ed25519, ECDSA или RSA, который хранится в самом файле, а не на аппаратном ключе безопасности.",
-      "IDS_ERR_KEYSHA1MAYBE": "Ошибка аутентификации: сервер отклонил закрытый ключ.\\nСтарый сервер может принимать ключи RSA только с подписями SHA-1, которые больше не безопасны и здесь никогда не используются. В этом случае используйте ключ ECDSA или Ed25519 либо попросите обновить сервер."
+      "IDS_ERR_KEYSHA1MAYBE": "Ошибка аутентификации: сервер отклонил закрытый ключ.\\nСтарый сервер может принимать ключи RSA только с подписями SHA-1, которые больше не безопасны и здесь никогда не используются. В этом случае используйте ключ ECDSA или Ed25519 либо попросите обновить сервер.",
+      "IDS_ERR_KEYUNUSABLE": "Закрытый ключ нельзя использовать: его тип или шифрование не поддерживается либо файл поврежден. Используйте ключ Ed25519, ECDSA или RSA в формате OpenSSH, PEM или PKCS#8."
     },
     "_feature_549": [
       "The machine texts of Chinese, Russian and Ukrainian were read against the English by codex with a glossary of the terms the human translators use; its corrections are the texts here (549, review549.py).",
@@ -559,7 +568,8 @@
       "IDS_SFTPSTATUS_20": "无效的文件名",
       "IDS_ERR_KEYSHA1": "服务器只接受使用 SHA-1 签名的 RSA 密钥，这种签名已不再安全，本程序从不使用。请使用 Ed25519 或 ECDSA 密钥，或要求更新服务器。",
       "IDS_ERR_KEYTYPEUNSUP": "该私钥的类型为 %s，不受支持。请使用保存在文件本身中的 Ed25519、ECDSA 或 RSA 密钥，而不是保存在安全密钥上的密钥。",
-      "IDS_ERR_KEYSHA1MAYBE": "身份验证失败: 服务器拒绝了私钥。\\n旧服务器可能只接受使用 SHA-1 签名的 RSA 密钥，这种签名已不再安全，本程序从不使用。在这种情况下，请使用 ECDSA 或 Ed25519 密钥，或要求更新服务器。"
+      "IDS_ERR_KEYSHA1MAYBE": "身份验证失败: 服务器拒绝了私钥。\\n旧服务器可能只接受使用 SHA-1 签名的 RSA 密钥，这种签名已不再安全，本程序从不使用。在这种情况下，请使用 ECDSA 或 Ed25519 密钥，或要求更新服务器。",
+      "IDS_ERR_KEYUNUSABLE": "无法使用该私钥：其类型或加密方式不受支持，或者文件已损坏。请使用 OpenSSH、PEM 或 PKCS#8 格式的 Ed25519、ECDSA 或 RSA 密钥。"
     },
     "ukrainian": {
       "IDS_ABOUT": "SFTP Client %s\\n\\nПередавання файлів і керування ними на віддалених серверах через SFTP (SSH).\\nСтворено на основі libssh2.\\n\\n%s",
@@ -644,7 +654,8 @@
       "IDS_SFTPSTATUS_22": "Невідомий стан",
       "IDS_ERR_KEYSHA1": "Сервер приймає ключі RSA лише з підписами SHA-1, які більше не є безпечними і тут ніколи не використовуються. Використовуйте ключ Ed25519 або ECDSA чи попросіть оновити сервер.",
       "IDS_ERR_KEYTYPEUNSUP": "Приватний ключ має тип %s, який не підтримується. Використовуйте ключ Ed25519, ECDSA або RSA, який зберігається в самому файлі, а не на апаратному ключі безпеки.",
-      "IDS_ERR_KEYSHA1MAYBE": "Помилка автентифікації: сервер відхилив приватний ключ.\\nСтарий сервер може приймати ключі RSA лише з підписами SHA-1, які більше не є безпечними і тут ніколи не використовуються. У такому разі використовуйте ключ ECDSA або Ed25519 чи попросіть оновити сервер."
+      "IDS_ERR_KEYSHA1MAYBE": "Помилка автентифікації: сервер відхилив приватний ключ.\\nСтарий сервер може приймати ключі RSA лише з підписами SHA-1, які більше не є безпечними і тут ніколи не використовуються. У такому разі використовуйте ключ ECDSA або Ed25519 чи попросіть оновити сервер.",
+      "IDS_ERR_KEYUNUSABLE": "Приватний ключ не можна використати: його тип або шифрування не підтримується чи файл пошкоджений. Використовуйте ключ Ed25519, ECDSA або RSA у форматі OpenSSH, PEM або PKCS#8."
     },
     "_feature_572": [
       "The texts about the SHA-1 signature and the types of keys say what is safe and what is not: written once by hand for all languages, not by a machine. IDS_ERR_KEYPKCS8 is gone, its number 57 is IDS_ERR_KEYSHA1 now."

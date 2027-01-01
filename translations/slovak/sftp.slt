@@ -213,6 +213,7 @@ COMMENT,"Slovenská verzia"
 69,1,"Overenie sa nepodarilo: server neprijal prihlásenie."
 70,1,"Systém Windows nemôže heslo chrániť. Teraz sa použije, ale neuloží sa."
 71,1,"Overenie sa nepodarilo: server odmietol súkromný kľúč.\nStarý server môže prijímať kľúče RSA iba s podpismi SHA-1, ktoré už nie sú bezpečné a program ich nikdy nepoužíva. V takom prípade použite kľúč ECDSA alebo Ed25519, alebo nechajte server aktualizovať."
+72,1,"Súkromný kľúč nemožno použiť: jeho typ alebo šifrovanie nie je podporované, alebo je súbor poškodený. Použite kľúč Ed25519, ECDSA alebo RSA vo formáte OpenSSH, PEM alebo PKCS#8."
 
 [STRINGTABLE 5]
 80,1,"Nie je možné zobraziť zoznam adresára „%s“: %s"

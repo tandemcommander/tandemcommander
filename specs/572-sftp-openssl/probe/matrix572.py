@@ -9,6 +9,7 @@ libssh2_userauth_publickey_frommemory, as CSFTPSession::AuthenticateSteps does.
 Every key is made by this run in a temporary folder that is removed at the end.
 Exit: 0 = every row passed.
 """
+import base64
 import os
 import socket
 import subprocess
@@ -42,14 +43,21 @@ HOSTS = {'rsa': host(paramiko.RSAKey, rsa.generate_private_key(65537, 2048)),
          'ed25519': host(paramiko.Ed25519Key, ed25519.Ed25519PrivateKey.generate())}
 
 
-def keygen(cipher):
+def keygen(cipher, rounds=None):
     """an OpenSSH key file encrypted with this cipher, made by ssh-keygen"""
     with tempfile.TemporaryDirectory(prefix='matrix572_') as folder:
         path = os.path.join(folder, 'key')
         subprocess.run(['ssh-keygen', '-q', '-t', 'ed25519', '-N', PASS.decode(), '-C', 'test', '-Z', cipher, '-f', path],
                        check=True, stdin=subprocess.DEVNULL)
         with open(path, 'rb') as f:
-            return f.read()
+            text = f.read()
+    if rounds is None:
+        return text
+    lines = text.split(b'\n')
+    data = base64.b64decode(b''.join(lines[1:-2]))
+    at = data.index(b'bcrypt') + 6 + 4 + 4 + 16     # behind the lengths of the options and of the salt, and the salt
+    data = data[:at] + rounds.to_bytes(4, 'big') + data[at + 4:]
+    return lines[0] + b'\n' + base64.encodebytes(data) + lines[-2] + b'\n'
 
 
 def der(tag, *parts):
@@ -64,7 +72,6 @@ def number(n):
 
 def pkcs8(oid, *params):
     """an encrypted PKCS#8 file with this way of making the key; what is encrypted is nonsense"""
-    import base64
     body = der(0x30, der(0x30, der(6, bytes.fromhex(oid)), der(0x30, *params)), der(4, bytes(64)))
     return (b'-----BEGIN ENCRYPTED PRIVATE KEY-----\n' + base64.encodebytes(body) + b'-----END ENCRYPTED PRIVATE KEY-----\n')
 
@@ -151,6 +158,13 @@ ROWS = [
     # a file must not hold the login for hours; the same form with a normal number is only a wrong passphrase
     ('pbkdf2-normal', E, {}, 'key', pbes2(PBKDF2, number(1000)), PASS, 'STAGE login fail -48'),
     ('pbkdf2-endless', E, {}, 'key', pbes2(PBKDF2, number(2**31 - 1)), PASS, 'STAGE login fail -16'),
+    # the same behind a damaged block, and under the names of other files
+    ('pbkdf2-endless-second', E, {}, 'key', b'-----BEGIN ENCRYPTED PRIVATE KEY-----\nMAQwAgUA\n-----END ENCRYPTED PRIVATE KEY-----\n'
+     + pbes2(PBKDF2, number(2**31 - 1)), PASS, 'STAGE login fail -16'),
+    ('pbkdf2-endless-as-plain', E, {}, 'key', pbes2(PBKDF2, number(2**31 - 1)).replace(b'ENCRYPTED ', b''), PASS, 'STAGE login fail -16'),
+    ('pbkdf2-endless-as-rsa', E, {}, 'key', pbes2(PBKDF2, number(2**31 - 1)).replace(b'ENCRYPTED', b'RSA'), PASS, 'STAGE login fail -16'),
+    ('plain-key-first', E, {}, 'key', pem(RSA, PKCS8) + pem(RSA, PKCS8, PASS), None, 'STAGE login ok'),
+    ('bcrypt-endless', E, {}, 'key', keygen('aes256-ctr', 2**20), PASS, 'STAGE login fail -16'),
     ('scrypt-normal', E, {}, 'key', pbes2(SCRYPT, number(16384), number(8), number(1)), PASS, 'STAGE login fail -48'),
     ('scrypt-endless', E, {}, 'key', pbes2(SCRYPT, number(65536), number(1), number(65536)), PASS, 'STAGE login fail -16'),
     # more memory than OpenSSL takes for it: also no fault of the passphrase, and no question for one

@@ -213,6 +213,7 @@ COMMENT,"Versiunea romana"
 69,1,"Autentificarea a eșuat: serverul nu a acceptat autentificarea."
 70,1,"Windows nu poate proteja parola. Aceasta va fi folosită acum, dar nu va fi salvată."
 71,1,"Autentificarea a eșuat: serverul a respins cheia privată.\nUn server vechi poate accepta chei RSA numai cu semnături SHA-1, care nu mai sunt sigure și nu sunt folosite niciodată aici. În acest caz, utilizați o cheie ECDSA sau Ed25519 ori solicitați actualizarea serverului."
+72,1,"Cheia privată nu poate fi folosită: tipul sau criptarea ei nu este acceptată ori fișierul este deteriorat. Utilizați o cheie Ed25519, ECDSA sau RSA în format OpenSSH, PEM sau PKCS#8."
 
 [STRINGTABLE 5]
 80,1,"Nu se poate afișa lista din directorul „%s”: %s"

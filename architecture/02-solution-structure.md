@@ -146,7 +146,7 @@ only UI strings, dialogs, and menus.
 | salextx86 | vcxproj/shellext/salextx86.vcxproj | .dll | Shell extension (32-bit) |
 | salextx64 | vcxproj/shellext/salextx64.vcxproj | .dll | Shell extension (64-bit) |
 
-### Helper Libraries (6 projects)
+### Helper Libraries (7 projects)
 
 | Project | Path | Output | Description |
 |---------|------|--------|-------------|

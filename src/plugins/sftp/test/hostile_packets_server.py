@@ -19,7 +19,8 @@ free, no leak, no block of a size the server made up) and the steps ended as the
     'sound'       only the heap matters
 
 and what a row asks for besides (feature 564): `agreed` - this text in the client's line about the
-algorithms it agreed on; `sha1` - whether the plug-in would say that SHA-1 may be the trouble; `says` - the message of the failed step is exactly this one.
+algorithms it agreed on; `server_breaks` - the client stops in the middle and this server fails over
+it, which fails every other row; `sha1` - whether the plug-in would say that SHA-1 may be the trouble; `says` - the message of the failed step is exactly this one.
 
 --macs: the server offers these MACs in every row that does not name its own ones, so one name runs
 the whole suite with it; the rows that do (ETM_ROWS, NEW_ROWS) are left out then.
@@ -1423,7 +1424,7 @@ for mac in MACS:
     # no memory for the MAC of the answer, or of the request; a MAC of zeros is never right
     answer = both(CTR + '|' + mac, answers={FXP_MKDIR: forged_status})
     ETM_ROWS += [('no-memory-for-mac-%s' % mac.split('@')[0], 'mkdir:nomac', answer, 'fail mkdir'),
-                 ('no-memory-for-own-mac-%s' % mac.split('@')[0], 'mkdir:nomac-send', both(CTR + '|' + mac), 'fail mkdir'),
+                 ('no-memory-for-own-mac-%s' % mac.split('@')[0], 'mkdir:nomac-send', both(CTR + '|' + mac, server_breaks=True), 'fail mkdir'),
                  ('zeros-as-mac-%s' % mac.split('@')[0], 'mkdir', answer, 'fail mkdir')]
 
 
@@ -1530,6 +1531,7 @@ def run_row(exe, key_files, row):
     name, operation, options, expected = row
     options = dict(options)
     agreed, says, sha1 = options.pop('agreed', ''), options.pop('says', None), options.pop('sha1', None)
+    breaks = options.pop('server_breaks', False)
     listener = socket.create_server(('127.0.0.1', 0))
     listener.settimeout(20)
     if options.get('slow_reader'):
@@ -1602,7 +1604,7 @@ def run_row(exe, key_files, row):
         elif code and failed[2] != code:
             problems.append('%s ended with %s, not %s' % (step, failed[2], code))
     detail = ' | '.join(line for line in out.splitlines() if line.startswith('[') or ' fail ' in line)
-    problems += trouble if expected == 'ok' else [t for t in trouble if t.startswith('SHA-1')]
+    problems += trouble if expected == 'ok' else [t for t in trouble if t.startswith(('SHA-1', 'server: ')[:1 if breaks else 2])]
     return not problems, name, expected, problems, detail + ''.join(' | ' + t for t in trouble)
 
 
@@ -1613,7 +1615,7 @@ def main():
         at = args.index('--macs')
         macs = Server.macs = args[at + 1]
         del args[at:at + 2]
-    if not args:
+    if not 1 <= len(args) <= 2: # an unknown one is not passed over: a run that was to have other MACs looked right (572)
         print(__doc__)
         return 2
     part = args[1] if len(args) > 1 else ''

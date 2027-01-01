@@ -21,11 +21,11 @@ static int SftpOfferAlgorithms(LIBSSH2_SESSION* ssh)
 {
     int rc = 0;
     rc |= libssh2_session_method_pref(ssh, LIBSSH2_METHOD_KEX,
-                                "curve25519-sha256,curve25519-sha256@libssh.org,"
-                                "ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521,"
-                                "diffie-hellman-group-exchange-sha256,"
-                                "diffie-hellman-group16-sha512,diffie-hellman-group18-sha512,"
-                                "diffie-hellman-group14-sha256");
+                                      "curve25519-sha256,curve25519-sha256@libssh.org,"
+                                      "ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521,"
+                                      "diffie-hellman-group-exchange-sha256,"
+                                      "diffie-hellman-group16-sha512,diffie-hellman-group18-sha512,"
+                                      "diffie-hellman-group14-sha256");
     const char* ciphers = "chacha20-poly1305@openssh.com,aes256-gcm@openssh.com,aes128-gcm@openssh.com,"
                           "aes256-ctr,aes192-ctr,aes128-ctr";
     rc |= libssh2_session_method_pref(ssh, LIBSSH2_METHOD_CRYPT_CS, ciphers);
@@ -41,7 +41,7 @@ static int SftpOfferAlgorithms(LIBSSH2_SESSION* ssh)
     // stored the ECDSA or RSA key of a server: a server that has such a key as well must go on showing it, else
     // every one of them would be reported as changed.
     rc |= libssh2_session_method_pref(ssh, LIBSSH2_METHOD_HOSTKEY,
-                                "ecdsa-sha2-nistp256,ecdsa-sha2-nistp384,ecdsa-sha2-nistp521,"
-                                "rsa-sha2-256,rsa-sha2-512,ssh-ed25519");
+                                      "ecdsa-sha2-nistp256,ecdsa-sha2-nistp384,ecdsa-sha2-nistp521,"
+                                      "rsa-sha2-256,rsa-sha2-512,ssh-ed25519");
     return rc == 0;
 }

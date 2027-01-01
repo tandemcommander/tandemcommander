@@ -213,6 +213,7 @@ COMMENT,"Magyar változat"
 69,1,"A hitelesítés sikertelen: a kiszolgáló nem fogadta el a bejelentkezést."
 70,1,"A Windows nem tudja védeni a jelszót. A program most használja, de nem menti."
 71,1,"A hitelesítés sikertelen: a szerver elutasította a titkos kulcsot.\nEgy régi szerver esetleg csak SHA-1-aláírással fogad el RSA-kulcsot; ez már nem biztonságos, és a program soha nem használja. Ebben az esetben használjon ECDSA- vagy Ed25519-kulcsot, vagy kérje a szerver frissítését."
+72,1,"A titkos kulcs nem használható: a típusa vagy a titkosítása nem támogatott, vagy a fájl sérült. Használjon Ed25519-, ECDSA- vagy RSA-kulcsot OpenSSH, PEM vagy PKCS#8 formátumban."
 
 [STRINGTABLE 5]
 80,1,"Nem lehet felsorolni a „%s” könyvtárat: %s"

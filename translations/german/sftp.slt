@@ -213,6 +213,7 @@ COMMENT,"Deutsche Version"
 69,1,"Die Authentifizierung ist fehlgeschlagen: Der Server hat die Anmeldung nicht akzeptiert."
 70,1,"Windows kann das Passwort nicht schützen. Es wird jetzt verwendet, aber nicht gespeichert."
 71,1,"Die Authentifizierung ist fehlgeschlagen: Der Server hat den privaten Schlüssel abgelehnt.\nEin alter Server akzeptiert RSA-Schlüssel möglicherweise nur mit SHA-1-Signaturen, die nicht mehr sicher sind und hier nie verwendet werden. Verwenden Sie in diesem Fall einen ECDSA- oder Ed25519-Schlüssel, oder lassen Sie den Server aktualisieren."
+72,1,"Der private Schlüssel kann nicht verwendet werden: Sein Typ oder seine Verschlüsselung wird nicht unterstützt, oder die Datei ist beschädigt. Verwenden Sie einen Ed25519-, ECDSA- oder RSA-Schlüssel im Format OpenSSH, PEM oder PKCS#8."
 
 [STRINGTABLE 5]
 80,1,"Verzeichnis „%s“ kann nicht aufgelistet werden: %s"

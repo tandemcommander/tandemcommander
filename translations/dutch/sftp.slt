@@ -213,6 +213,7 @@ COMMENT,"Nederlandse versie"
 69,1,"Authenticatie is mislukt: de server heeft de aanmelding niet geaccepteerd."
 70,1,"Windows kan het wachtwoord niet beveiligen. Het wordt nu gebruikt, maar niet opgeslagen."
 71,1,"Authenticatie is mislukt: de server heeft de privésleutel geweigerd.\nEen oude server accepteert RSA-sleutels mogelijk alleen met SHA-1-handtekeningen, die niet meer veilig zijn en hier nooit worden gebruikt. Gebruik in dat geval een ECDSA- of Ed25519-sleutel, of laat de server bijwerken."
+72,1,"De privésleutel kan niet worden gebruikt: het type of de versleuteling wordt niet ondersteund, of het bestand is beschadigd. Gebruik een Ed25519-, ECDSA- of RSA-sleutel in de indeling OpenSSH, PEM of PKCS#8."
 
 [STRINGTABLE 5]
 80,1,"Kan de map "%s" niet weergeven: %s"

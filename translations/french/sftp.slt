@@ -213,6 +213,7 @@ COMMENT,"Version française"
 69,1,"Échec de l'authentification : le serveur n'a pas accepté la connexion."
 70,1,"Windows ne peut pas protéger le mot de passe. Il sera utilisé maintenant, mais il ne sera pas enregistré."
 71,1,"Échec de l'authentification : le serveur a rejeté la clé privée.\nUn ancien serveur peut n’accepter les clés RSA qu’avec des signatures SHA-1, qui ne sont plus sûres et ne sont jamais utilisées ici. Dans ce cas, utilisez une clé ECDSA ou Ed25519, ou faites mettre à jour le serveur."
+72,1,"La clé privée ne peut pas être utilisée : son type ou son chiffrement n’est pas pris en charge, ou le fichier est endommagé. Utilisez une clé Ed25519, ECDSA ou RSA au format OpenSSH, PEM ou PKCS#8."
 
 [STRINGTABLE 5]
 80,1,"Impossible de lister le répertoire « %s » : %s"

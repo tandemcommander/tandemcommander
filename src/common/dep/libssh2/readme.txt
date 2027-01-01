@@ -366,7 +366,7 @@ Local patches (re-apply when updating; marked "Tandem Commander local patch"):
         in several copies each, and upstream's present file belongs to a tree
         with other names and parameters. Why, and what is stricter than
         upstream: specs\572-sftp-openssl\research.md, decision 3 and section 6.
-        Left out on purpose: keys from files, security keys (sk-*), DSA, RSA
+        Left out on purpose: ML-KEM (not in 1.11.1), keys from files, security keys (sk-*), DSA, RSA
         signatures with SHA-1, other libraries and older versions; these
         functions answer with an error.
       * src\mac.c: mac_method_none_init() says that the key was not kept, else
@@ -375,7 +375,7 @@ Local patches (re-apply when updating; marked "Tandem Commander local patch"):
         refused before memory is taken by it (RFC 5647, 7.2).
       * src\pem.c: an OpenSSH key file encrypted with chacha20-poly1305 is
         refused. Its decryption takes a whole packet and read behind the end
-        of the file.
+        of the file. At most 2^14 rounds of bcrypt (upstream: 2^20).
       * src\userauth.c, src\libssh2_priv.h, include\libssh2.h: an RSA key never
         signs with SHA-1. A server that announces nothing is asked for
         rsa-sha2-512, and if it refuses the key for rsa-sha2-256; upstream

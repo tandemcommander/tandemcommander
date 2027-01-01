@@ -71,6 +71,7 @@ STRINGTABLE
  IDS_ERR_LOGINREFUSED, "Authentication failed: the server did not accept the login."
  IDS_PASSWORD_NOTPROTECTED, "Windows cannot protect the password. It will be used now, but it will not be saved."
  IDS_ERR_KEYSHA1MAYBE, "Authentication failed: the server rejected the private key.\nAn old server may accept RSA keys only with SHA-1 signatures, which are no longer secure and are never used here. In that case use an ECDSA or Ed25519 key, or have the server updated."
+ IDS_ERR_KEYUNUSABLE, "The private key cannot be used: its type or its encryption is not supported, or the file is damaged. Use an Ed25519, ECDSA or RSA key in the OpenSSH, PEM or PKCS#8 format."
  IDS_ERR_LISTDIR, "Cannot list directory ""%s"": %s"
  IDS_ERR_PERMDENIED, "Permission denied."
  IDS_ERR_DISKFULL, "There is not enough space to complete the operation."

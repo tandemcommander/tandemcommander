@@ -59,7 +59,7 @@
 #include <openssl/pemerr.h>
 #include <openssl/pkcs12.h>
 
-/* an uncompressed point and a shared secret of the largest curve, P-521 */
+/* a shared secret of the largest curve, P-521 */
 #define OSSL_MAX_SECRET_LEN 66
 
 /* fetched once: a fetch for every packet costs more than the MAC of a short
@@ -1385,6 +1385,38 @@ encrypted_pkcs8_from_memory(EVP_PKEY **key, X509_SIG *p8,
     return *key ? 0 : LIBSSH2_ERROR_FILE;
 }
 
+/* the key in a PEM block of this name */
+static int
+key_from_der(EVP_PKEY **key, const char *name,
+             const unsigned char *der, long der_len, const char *passphrase)
+{
+    X509_SIG *p8;
+    PKCS8_PRIV_KEY_INFO *info;
+    int rc;
+
+    if(strcmp(name, PEM_STRING_PKCS8) == 0) {
+        p8 = d2i_X509_SIG(NULL, &der, der_len);
+        if(!p8)
+            return LIBSSH2_ERROR_FILE;
+        rc = encrypted_pkcs8_from_memory(key, p8, passphrase);
+        X509_SIG_free(p8);
+        return rc;
+    }
+
+    if(strcmp(name, PEM_STRING_PKCS8INF) == 0) {
+        info = d2i_PKCS8_PRIV_KEY_INFO(NULL, &der, der_len);
+        if(info)
+            *key = EVP_PKCS82PKEY(info);
+        PKCS8_PRIV_KEY_INFO_free(info);
+    }
+    else if(strcmp(name, PEM_STRING_RSA) == 0)
+        *key = d2i_PrivateKey(EVP_PKEY_RSA, NULL, &der, der_len);
+    else if(strcmp(name, PEM_STRING_ECPRIVATEKEY) == 0)
+        *key = d2i_PrivateKey(EVP_PKEY_EC, NULL, &der, der_len);
+
+    return *key ? 0 : LIBSSH2_ERROR_FILE;
+}
+
 /* Every private key comes this way: the OpenSSH format, the classic PEM and
    PKCS#8, each with or without a passphrase. The result is an RSA key, an
    ECDSA key of one of our three curves, or an Ed25519 key.
@@ -1397,8 +1429,11 @@ private_key_from_memory(LIBSSH2_SESSION *session, EVP_PKEY **key,
 {
     struct passphrase_arg pa;
     libssh2_curve_type curve;
-    X509_SIG *p8;
+    unsigned char *der = NULL;
+    long der_len = 0;
+    char *name = NULL;
     BIO *bp;
+    int found;
     int rc;
 
     *key = NULL;
@@ -1413,21 +1448,24 @@ private_key_from_memory(LIBSSH2_SESSION *session, EVP_PKEY **key,
     if(!bp)
         return _libssh2_error(session, LIBSSH2_ERROR_ALLOC,
                               "Unable to allocate memory for a private key");
-    p8 = PEM_read_bio_PKCS8(bp, NULL, NULL, NULL);
     pa.passphrase = passphrase;
     pa.asked = 0;
-    if(!p8 && BIO_reset(bp) == 1) {
-        ERR_clear_error();
-        *key = PEM_read_bio_PrivateKey(bp, NULL, passphrase_cb, &pa);
-    }
+    /* One block, the first with a key, and then what its name says. Not
+       PEM_read_bio_PrivateKey(): it looks into the data itself and would
+       decrypt a PKCS#8 that came to it under another name, or behind a
+       damaged block, without the limits of pkcs8_cost_ok(). */
+    found = PEM_bytes_read_bio(&der, &der_len, &name, PEM_STRING_EVP_PKEY, bp,
+                               passphrase_cb, &pa) == 1;
     BIO_free(bp);
 
-    if(p8) {
-        rc = encrypted_pkcs8_from_memory(key, p8, passphrase);
-        X509_SIG_free(p8);
+    if(found) {
+        rc = key_from_der(key, name, der, der_len, passphrase);
+        OPENSSL_free(name);
+        OPENSSL_clear_free(der, (size_t)der_len);
+        if(rc == LIBSSH2_ERROR_FILE && pa.asked)
+            /* a classic PEM whose padding was right by chance */
+            rc = LIBSSH2_ERROR_KEYFILE_AUTH_FAILED;
     }
-    else if(*key)
-        rc = 0;
     else if(pa.asked)
         rc = unknown_encryption() ? LIBSSH2_ERROR_FILE :
             LIBSSH2_ERROR_KEYFILE_AUTH_FAILED;

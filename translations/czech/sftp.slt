@@ -213,6 +213,7 @@ COMMENT,"Česká verze"
 69,1,"Přihlášení selhalo: server přihlášení nepřijal."
 70,1,"Systém Windows nemůže heslo chránit. Bude nyní použito, ale nebude uloženo."
 71,1,"Přihlášení selhalo: server odmítl privátní klíč.\nStarý server může přijímat klíče RSA jen s podpisy SHA-1, které už nejsou bezpečné a program je nikdy nepoužívá. V tom případě použijte klíč ECDSA nebo Ed25519, nebo nechte server aktualizovat."
+72,1,"Privátní klíč nelze použít: jeho typ nebo šifrování není podporováno, nebo je soubor poškozený. Použijte klíč Ed25519, ECDSA nebo RSA ve formátu OpenSSH, PEM nebo PKCS#8."
 
 [STRINGTABLE 5]
 80,1,"Nelze zobrazit obsah adresáře „%s“: %s"

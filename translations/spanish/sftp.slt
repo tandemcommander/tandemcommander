@@ -213,6 +213,7 @@ COMMENT,"Versión en español"
 69,1,"Error de autenticación: el servidor no ha aceptado el inicio de sesión."
 70,1,"Windows no puede proteger la contraseña. Se utilizará ahora, pero no se guardará."
 71,1,"Error de autenticación: el servidor ha rechazado la clave privada.\nEs posible que un servidor antiguo solo acepte claves RSA con firmas SHA-1, que ya no son seguras y aquí no se usan nunca. En ese caso, use una clave ECDSA o Ed25519, o haga que actualicen el servidor."
+72,1,"No se puede usar la clave privada: su tipo o su cifrado no es compatible, o el archivo está dañado. Use una clave Ed25519, ECDSA o RSA en formato OpenSSH, PEM o PKCS#8."
 
 [STRINGTABLE 5]
 80,1,"No se puede mostrar el contenido del directorio «%s»: %s"

@@ -950,7 +950,8 @@ static BOOL ReadKeyFileU8(const char* u8path, char** data, DWORD* len)
     if (h == INVALID_HANDLE_VALUE)
         return FALSE;
     LARGE_INTEGER size;
-    if (!GetFileSizeEx(h, &size) || size.QuadPart <= 0 || size.QuadPart > (64 * 1024 * 1024))
+    // feature 572: a key is a few kB; the library joins the lines one by one, a file of megabytes took minutes
+    if (!GetFileSizeEx(h, &size) || size.QuadPart <= 0 || size.QuadPart > 256 * 1024)
     {
         CloseHandle(h);
         return FALSE;
@@ -1124,7 +1125,7 @@ BOOL CSFTPSession::AuthenticateSteps(CSFTPConnectResult* result)
         DWORD keyDataLen = 0;
         if (!ReadKeyFileU8(Params.KeyFile, &keyData, &keyDataLen))
         {
-            SplU8CopyTrunc(LastErrorText, sizeof(LastErrorText), LoadStrU8(IDS_ERR_AUTHKEY));
+            SplU8CopyTrunc(LastErrorText, sizeof(LastErrorText), LoadStrU8(IDS_ERR_KEYUNUSABLE)); // the server was not asked
             if (result != NULL)
                 *result = crAuthKey;
             return FALSE;
@@ -1150,9 +1151,10 @@ BOOL CSFTPSession::AuthenticateSteps(CSFTPConnectResult* result)
         CSFTPAuthFailure failure = ClassifyAuthFailure(rc, libssh2_session_last_errno(Ssh));
         if (failure == afKeySide)
         {
-            // FR-005: a key that cannot be decrypted is not a rejected key.
+            // FR-005: a key that cannot be decrypted is not a rejected key. Feature 572: nor is its
+            // passphrase wrong when it is of a kind or an encryption nobody here can read.
             Log("Private key could not be loaded or unlocked.");
-            SplU8CopyTrunc(LastErrorText, sizeof(LastErrorText), LoadStrU8(IDS_ERR_KEYUNLOCK));
+            SplU8CopyTrunc(LastErrorText, sizeof(LastErrorText), LoadStrU8(rc == LIBSSH2_ERROR_FILE ? IDS_ERR_KEYUNUSABLE : IDS_ERR_KEYUNLOCK));
             if (result != NULL)
                 *result = crKeyUnlock;
             // feature 572: only when the passphrase is the trouble; an encrypted key of a kind that
