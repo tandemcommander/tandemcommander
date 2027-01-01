@@ -8,7 +8,7 @@ source: manual
 who: agent
 created: 2027-01-01
 updated: 2027-01-01
-verified: -
+verified: 2027-01-01 8bb3221e7
 effort: L
 feature: -
 related: [ftp-decide-on-the-dormant-openssl-1-0-ftps-code, sftp-session-leak-after-partial-send-or-disconnect]
@@ -130,3 +130,4 @@ only supported assembler". The two libraries of a test built side by side in 105
 - 2027-01-01 — maintainer decisions of 2027-01-01 recorded
 - 2027-01-01 — moved to Next position 2
 - 2027-01-01 — dependency distribute-the-packages-under-the-gpl-version-3 done in feature 571
+- 2027-01-01 — verified at 8bb3221e7: matrix572.py against paramiko 5.0 with the CNG client of HEAD 8bb3221e7: 12 of 32 rows - Ed25519 host and keys, Curve25519, AES-GCM, PKCS#8, classic ECDSA refused
