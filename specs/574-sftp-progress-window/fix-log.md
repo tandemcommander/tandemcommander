@@ -130,3 +130,7 @@ same as on the other side. The program closes in 1.4-1.5 s. Pictures: `probe/win
 Hostile suite: 772 of 772, 232 of 232 with each of the two fixed MACs, 4,348 of 4,348 with failing memory. Unit harness of the plug-in: 300 passed.
 
 Negative control: the row `WINDOW-down` with the program before the change fails (no window seen, no numbers), as it must.
+
+## The whole
+
+`build.cmd full` (Debug x64): exit 0. `saltests` alone: 801,822 checks, 0 failed. `translator.vcxproj` (Release|Win32) from scratch in a folder of its own: built. `check_encoding.py --strict`: `TOTAL: 0 finding(s)`.
