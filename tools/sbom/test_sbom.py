@@ -164,7 +164,7 @@ class List(unittest.TestCase):
                 "no reason for no version": lambda d, c: c["info-zip"].pop("version_note"),
                 "no reason for no cpe": lambda d, c: c["pnglite"].pop("cpe_note"),
                 "no binary": lambda d, c: c["zlib"].update(binaries=[]),
-                "an empty assessment": lambda d, c: c["libssh2"]["assessments"][0].update(reason=""),
+                "an empty assessment": lambda d, c: c["info-zip"]["assessments"][0].update(reason=""),
                 "an unknown field": lambda d, c: c["zlib"].update(licence_text="x"),
                 "a version the notices do not name": lambda d, c: c["md4c"].update(version="0.6"),
                 "a purl nobody can ask for": lambda d, c: c["webview2-sdk"].update(purl="pkg:github/x/y@1"),

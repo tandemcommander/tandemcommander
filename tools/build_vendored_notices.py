@@ -1,22 +1,19 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""Generate the per-file notices of libssh2 (feature 456) and OpenSSL (feature 572) in doc/license:
-libssh2_file_notices.txt and openssl_file_notices.txt.
+"""Generate the per-file notices of libssh (feature 573) and OpenSSL (feature 572) in doc/license:
+libssh_file_notices.txt and openssl_file_notices.txt.
 
-The SFTP plugin compiles libssh2 (src/common/dep/libssh2). Besides its COPYING (shipped as
-doc/license/libssh2_license.txt) several of its files carry their own copyright notice and licence
-- Niels Provos's Blowfish (BSD), Ted Unangst's bcrypt_pbkdf and Damien Miller's ChaCha20-Poly1305
-(ISC-style) - and many name copyright holders that COPYING
-lists only in part. BSD and ISC terms ask a binary distribution to carry those notices.
+The SFTP plugin contains both (src/common/dep/libssh, src/common/dep/openssl). libssh is under the LGPL
+version 2.1 (doc/license/license_lgpl21.txt) with an exception for OpenSSL, OpenSSL under the Apache
+License 2.0; some of their files name other holders or carry terms of their own (BSD, ISC), and those
+ask a binary distribution to carry the notice.
 
-This script takes the files the SFTP plugin's project compiles (src/plugins/sftp/vcxproj/sftp.vcxproj)
-and every libssh2 file they #include "..." (transitively; blowfish.c and openssl.c are included that
-way), reads the comments that open each file, and writes them verbatim, one block per distinct
-text, with the files that carry it. Offline and deterministic: tools/check_third_party_notices.py
-(run by build.cmd) recomputes the text and fails when the committed file differs.
-
-OpenSSL (src/common/dep/openssl, inside the same plugin) is under the Apache License 2.0; the files
-compiled from it that name other holders or carry terms of their own (BSD) are listed the same way.
+This script takes the files the two libraries' projects compile (vcxproj/libssh_files.props,
+vcxproj/openssl_files.props) and every file of the library they #include (transitively), reads the
+comments that open each file, and writes those notices verbatim, one block per distinct text, with the
+files that carry it; for libssh also the exception and the holders its LGPL files name. Offline and
+deterministic: tools/check_third_party_notices.py (run by build.cmd) recomputes the text and fails when
+the committed file differs.
 
 Usage: python tools/build_vendored_notices.py [--check] [--root DIR]
 Exit: 0 written (or --check equal), 1 differs, 2 usage.
@@ -27,13 +24,10 @@ import os
 import re
 import sys
 
-OUT_REL = ('doc', 'license', 'libssh2_file_notices.txt')
-PROJECT_REL = ('src', 'plugins', 'sftp', 'vcxproj', 'sftp.vcxproj')
-LIB_REL = ('src', 'common', 'dep', 'libssh2')
-# crypto.c / crypto.h #include every crypto backend under #if; the plugin defines LIBSSH2_OPENSSL
-# (sftp.props), so only openssl.c / openssl.h are compiled - the others are left out
-INACTIVE = {'wincng.c', 'wincng.h', 'libgcrypt.c', 'libgcrypt.h', 'mbedtls.c', 'mbedtls.h',
-            'os400qc3.c', 'os400qc3.h'}
+LIBSSH_OUT_REL = ('doc', 'license', 'libssh_file_notices.txt')
+LIBSSH_REL = ('src', 'common', 'dep', 'libssh')
+LIBSSH_LIST_REL = LIBSSH_REL + ('vcxproj', 'libssh_files.props')
+LIBSSH_INCLUDES = ('include', 'src')
 OPENSSL_OUT_REL = ('doc', 'license', 'openssl_file_notices.txt')
 OPENSSL_REL = ('src', 'common', 'dep', 'openssl')
 OPENSSL_LIST_REL = OPENSSL_REL + ('vcxproj', 'openssl_files.props')
@@ -45,34 +39,6 @@ DASH = '-' * 80
 def read(path):
     with open(path, encoding='utf-8', errors='surrogateescape') as f:
         return f.read().replace('\r\n', '\n')
-
-
-def compiled_files(root):
-    """Absolute paths of the libssh2 files compiled into the SFTP plugin, includes resolved."""
-    lib = os.path.normcase(os.path.join(root, *LIB_REL))
-    proj = os.path.join(root, *PROJECT_REL)
-    base = os.path.dirname(proj)
-    todo = []
-    for m in re.finditer(r'<(?:ClCompile|ClInclude) Include="([^"]+)"', read(proj)):
-        p = os.path.normpath(os.path.join(base, m.group(1).replace('\\', os.sep)))
-        if os.path.normcase(p).startswith(lib + os.sep):
-            todo.append(p)
-    dirs = [os.path.join(root, *LIB_REL, 'src'), os.path.join(root, *LIB_REL, 'include')]
-    seen = set()
-    while todo:
-        p = todo.pop()
-        key = os.path.normcase(p)
-        if key in seen or not os.path.isfile(p) or os.path.basename(key) in INACTIVE:
-            continue
-        seen.add(key)
-        for inc in re.findall(r'^\s*#\s*include\s+"([^"]+)"', read(p), re.M):
-            for d in [os.path.dirname(p)] + dirs:
-                q = os.path.normpath(os.path.join(d, inc))
-                if os.path.isfile(q):
-                    todo.append(q)
-                    break
-    return sorted((os.path.join(root, *LIB_REL, os.path.relpath(k, lib)) for k in seen),
-                  key=lambda p: os.path.relpath(p, root).replace('\\', '/').lower())
 
 
 def leading_comments(text):
@@ -97,36 +63,11 @@ def leading_comments(text):
     return '\n'.join(out)
 
 
-def render(root):
-    files = compiled_files(root)
-    blocks = {}
-    for p in files:
-        c = leading_comments(read(p))
-        if not re.search(r'copyright|licen[cs]e|public domain|permission', c, re.I):
-            continue
-        blocks.setdefault(c, []).append(os.path.relpath(p, os.path.join(root, *LIB_REL)).replace('\\', '/'))
-    w = ['libssh2 - notices of its individual files\n',
-         '\n',
-         'The SFTP plugin (plugins\\sftp\\sftp.spl) contains libssh2. Its general copyright notice and\n',
-         'licence are doc\\license\\libssh2_license.txt (libssh2\'s COPYING). The files below, compiled into\n',
-         'the plugin, carry their own copyright notices and, some of them, their own licence terms; each\n',
-         'is reproduced verbatim from the opening comment of the file, with the files that carry it.\n',
-         '\n',
-         'Generated by tools/build_vendored_notices.py (feature 456) - do not edit.\n',
-         f'Files compiled: {len(files)}; distinct notices: {len(blocks)}\n']
-    for c in sorted(blocks, key=lambda c: blocks[c][0].lower()):
-        w.append('\n' + EQ + '\n')
-        w.append('Files:   ' + ', '.join(blocks[c]) + '\n')
-        w.append(DASH + '\n')
-        w.append(c.rstrip('\n') + '\n')
-    return ''.join(w)
-
-
-def openssl_files(root):
+def library_files(root, lib_rel, list_rel, includes):
     """{path relative to the library: text} of the C files in the project's list and what they include."""
-    lib = os.path.join(root, *OPENSSL_REL)
+    lib = os.path.join(root, *lib_rel)
     todo = [m.replace('\\', '/').split(')')[-1].lstrip('./')
-            for m in re.findall(r'<ClCompile Include="([^"]+)"', read(os.path.join(root, *OPENSSL_LIST_REL)))]
+            for m in re.findall(r'<ClCompile Include="([^"]+)"', read(os.path.join(root, *list_rel)))]
     seen = {}
     while todo:
         rel = todo.pop()
@@ -134,7 +75,7 @@ def openssl_files(root):
             continue
         text = seen[rel] = read(os.path.join(lib, rel))
         for inc in re.findall(r'^\s*#\s*include\s+["<]([^">]+)[">]', text, re.M):
-            for d in (os.path.dirname(rel),) + OPENSSL_INCLUDES:
+            for d in (os.path.dirname(rel),) + includes:
                 q = os.path.normpath(os.path.join(d, inc)).replace('\\', '/')
                 if not q.startswith('..') and os.path.isfile(os.path.join(lib, q)):
                     todo.append(q)
@@ -155,9 +96,40 @@ def openssl_scripts(root):
     return found
 
 
+def render_libssh(root):
+    blocks, holders = {}, set()
+    for rel, text in sorted(library_files(root, LIBSSH_REL, LIBSSH_LIST_REL, LIBSSH_INCLUDES).items()):
+        c = leading_comments(text)
+        if 'GNU Lesser General Public' in re.sub(r'[\s*]+', ' ', c):
+            holders.update(' '.join(x.split()) for x in re.findall(r'Copyright \(c\)[^\n]*', c, re.I))
+        elif re.search(r'copyright|licen[cs]e|public domain|permission', c, re.I):
+            blocks.setdefault(c, []).append(rel)
+    copying = read(os.path.join(root, *LIBSSH_REL, 'COPYING'))
+    exception = copying[copying.index('  17. In addition'):copying.index('END OF TERMS')].rstrip()
+    w = ['libssh - notices of its individual files\n',
+         '\n',
+         'The SFTP plugin (plugins\\sftp\\sftp.spl) contains libssh, changed for the program. libssh is under the GNU\n',
+         'Lesser General Public License, version 2.1 (doc\\license\\license_lgpl21.txt), some of its files under that\n',
+         'version or later, with this addition of its file COPYING:\n',
+         '\n',
+         exception + '\n',
+         '\n',
+         'Its files compiled into the plugin name these holders:\n',
+         '\n'] + [x + '\n' for x in sorted(holders, key=str.lower)] + [
+         '\n',
+         'The files below carry terms of their own; each notice is reproduced verbatim from the opening comments of\n',
+         'the file, with the files that carry it.\n',
+         '\n',
+         'Generated by tools/build_vendored_notices.py (feature 573) - do not edit.\n',
+         f'Distinct notices: {len(blocks)}\n']
+    for c in sorted(blocks, key=lambda c: blocks[c][0].lower()):
+        w.append('\n' + EQ + '\nFiles:   ' + ', '.join(blocks[c]) + '\n' + DASH + '\n' + c.rstrip('\n') + '\n')
+    return ''.join(w)
+
+
 def render_openssl(root):
     blocks = {}
-    opening = {rel: leading_comments(text) for rel, text in openssl_files(root).items()}
+    opening = {rel: leading_comments(text) for rel, text in library_files(root, OPENSSL_REL, OPENSSL_LIST_REL, OPENSSL_INCLUDES).items()}
     opening.update(openssl_scripts(root))
     for rel, c in sorted(opening.items()):
         others = [x for x in re.findall(r'copyright[^\n]*', c, re.I)
@@ -180,7 +152,7 @@ def render_openssl(root):
 
 
 # what is generated: (library, file, function that makes its text)
-NOTICES = (('libssh2', OUT_REL, render), ('OpenSSL', OPENSSL_OUT_REL, render_openssl))
+NOTICES = (('libssh', LIBSSH_OUT_REL, render_libssh), ('OpenSSL', OPENSSL_OUT_REL, render_openssl))
 
 
 def main(argv):

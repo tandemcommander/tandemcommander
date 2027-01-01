@@ -19,8 +19,8 @@ in the repository or provided as pre-built binaries in
 | NanoSVG | src/common/dep/nanosvg/ | zlib License | Yes | salamand (SVG icons) |
 | fmt | src/common/dep/fmt/ | MIT | Yes | salamand (formatting) |
 | WIL | src/common/dep/wil/ | MIT | Yes | salamand, plugins |
-| libssh2 1.11.1 | src/common/dep/libssh2/ | BSD-3-Clause | Yes | sftp plugin (OpenSSL backend) |
-| OpenSSL 3.5.10 | src/common/dep/openssl/ | Apache 2.0 | Yes | sftp plugin (through libssh2) |
+| libssh 0.12.2 | src/common/dep/libssh/ | LGPL 2.1 | Yes | sftp plugin (the SSH client) |
+| OpenSSL 3.5.10 | src/common/dep/openssl/ | Apache 2.0 | Yes | sftp plugin and libssh in it |
 | libexif | src/plugins/pictview/ | LGPL 2.1 | Yes | pictview plugin |
 | CHMLIB | src/plugins/unchm/ | LGPL 2.1 | Yes | unchm plugin |
 
@@ -43,9 +43,14 @@ fileenc.c, hmac.c, pwd2key.c, sha1.c.
 the folder of Google Backup and Sync with it (`src/shiconov.cpp`). Built as a separate DLL project (sqlite.vcxproj) with
 `SQLITE_API=extern __declspec(dllexport)`.
 
-**libssh2** — SSH2 / SFTP client. The 1.11.1 release with local patches
-(listed in its `readme.txt`), compiled into the SFTP plugin with its OpenSSL
-backend, which is rewritten here (feature 572).
+**libssh** — the SSH client (feature 573, in place of libssh2), a static library
+(`libssh.vcxproj`) linked into `sftp.spl`. The tree is written by
+`tools/libssh/import_libssh.py` from the release and the patches in its
+`patches/` and never edited by hand. Only the client is compiled: no server, scp,
+compression, GSSAPI or configuration files; it reads no file and no environment
+variable. Its SFTP part is not used - the plugin has its own
+(`src/plugins/sftp/sshlink.cpp`), the only file besides `sshkey.cpp` that calls
+the library. Switches and the way to a new version: its `readme.txt`.
 
 **OpenSSL** — libcrypto only, a static library (`openssl.vcxproj`) linked into
 `sftp.spl`; no DLL is shipped. The repository holds the sources with the files
@@ -55,9 +60,9 @@ It reads no configuration file, environment variable or module. Switches, duties
 of who links it and the way to a new version: its `readme.txt`. It is not a
 FIPS-validated module.
 
-The versions of zlib, SQLite, libssh2 and OpenSSL above, that of the 7-Zip engine
+The versions of zlib, SQLite, libssh and OpenSSL above, that of the 7-Zip engine
 (`src/plugins/7zip/7za`), in `doc/third_party.txt` and in the sources are
-compared by `tools/check_vendored_versions.py` on every build (features 532, 553, 572).
+compared by `tools/check_vendored_versions.py` on every build (features 532, 553, 572, 573).
 
 **The list of all third-party parts** (feature 560) is `tools/sbom/components.json`:
 version, licence, origin, subset, local changes, binaries. Every build compares it

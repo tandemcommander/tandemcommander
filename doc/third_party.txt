@@ -164,17 +164,16 @@ Copyright (c) 2013-14 Mikko Mononen
 Its SVG parser is based on the Anti-Grain Geometry 2.4 SVG example:
 Copyright (C) 2002-2004 Maxim Shemanarev (McSeem) (http://www.antigrain.com/)
 
-=== libssh2 ===
-The SFTP plugin uses the libssh2 client-side SSH2/SFTP library
-(https://libssh2.org), version 1.11.1, changed for the program and built with
-OpenSSL (below). libssh2 is distributed under the BSD-3-Clause license;
-its general copyright notice and licence text are
-doc\license\libssh2_license.txt. Several of its files carry their own
-copyright notices and licence terms (among them the Blowfish cipher by Niels
-Provos, bcrypt_pbkdf by Ted Unangst and ChaCha20-Poly1305 by Damien Miller);
-the opening notice of every libssh2
-file compiled into the plugin is reproduced in
-doc\license\libssh2_file_notices.txt.
+=== libssh ===
+The SFTP plugin contains the SSH library libssh (https://www.libssh.org), version
+0.12.2, only the client and changed for the program, and uses it with OpenSSL
+(below). It is licensed under the GNU LGPL, version 2.1, with an exception for
+OpenSSL (doc\license\license_lgpl21.txt). Its source code and our changes are
+in src/common/dep/libssh of the source code of Tandem Commander.
+Copyright (c) 2003-2026 Aris Adamantiadis, Andreas Schneider, Red Hat, Inc.
+and others. All holders, the exception and the notices of its files with terms
+of their own (among them the Blowfish cipher by Niels Provos and bcrypt_pbkdf
+by Ted Unangst) are in doc\license\libssh_file_notices.txt.
 
 === OpenSSL ===
 The SFTP plugin contains the cryptographic library (libcrypto) of OpenSSL

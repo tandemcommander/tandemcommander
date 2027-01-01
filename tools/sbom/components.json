@@ -108,89 +108,26 @@
    "cpe": "sqlite:sqlite"
   },
   {
-   "id": "libssh2",
-   "name": "libssh2",
-   "version": "1.11.1",
-   "licence": "BSD-3-Clause",
-   "url": "https://libssh2.org",
+   "id": "libssh",
+   "name": "libssh",
+   "version": "0.12.2",
+   "licence": "LGPL-2.1-only",
+   "url": "https://www.libssh.org",
    "paths": [
-    "src/common/dep/libssh2"
+    "src/common/dep/libssh"
    ],
    "binaries": [
     "plugins/sftp/sftp.spl"
    ],
-   "subset": "The library with the OpenSSL backend (since feature 572); no compression.",
-   "local_changes": "The upstream fixes made after the release and the local patches listed in src/common/dep/libssh2/readme.txt; the backend src/openssl.c is rewritten for OpenSSL 3.",
+   "subset": "The SSH client, linked into the SFTP plug-in; not its SFTP part, server, scp, GSSAPI, FIDO2, PKCS#11, compression or configuration files. Single files have BSD and ISC terms.",
+   "local_changes": "The patches in src/common/dep/libssh/patches, applied by tools/libssh/import_libssh.py and explained in readme.txt.",
    "version_source": {
-    "file": "src/common/dep/libssh2/include/libssh2.h",
-    "pattern": "#define LIBSSH2_VERSION\\s+\"([^\"]+)\""
+    "file": "src/common/dep/libssh/readme.txt",
+    "pattern": "Vendored version: release ([0-9.]+)"
    },
-   "notice": "libssh2",
-   "cpe": "libssh2:libssh2",
-   "assessments": [
-    {
-     "id": "CVE-2026-55200",
-     "verdict": "fixed-here",
-     "reason": "The upstream correction 97acf3df is in our copy since feature 538 (readme.txt, local patches).",
-     "date": "2026-12-28"
-    },
-    {
-     "id": "CVE-2026-7598",
-     "verdict": "not-affected",
-     "reason": "The sum of the lengths in userauth_password (256d04b6) needs a name of 4 GB to wrap; the plug-in passes the name and the password the user typed from fixed buffers (Params.User is char[256], sftp/session.h).",
-     "date": "2026-12-28"
-    },
-    {
-     "id": "CVE-2026-55199",
-     "verdict": "fixed-here",
-     "reason": "The upstream correction 17626857 is in our copy since feature 538.",
-     "date": "2026-12-28"
-    },
-    {
-     "id": "CVE-2025-15661",
-     "verdict": "fixed-here",
-     "reason": "The upstream correction 2dae3024 is in our copy since feature 538.",
-     "date": "2026-12-28"
-    },
-    {
-     "id": "CVE-2026-66032",
-     "verdict": "fixed-here",
-     "reason": "The upstream correction 5e477614 is in our copy (readme.txt, local patches).",
-     "date": "2026-12-28"
-    },
-    {
-     "id": "CVE-2026-66035",
-     "verdict": "fixed-here",
-     "reason": "The upstream correction 42e33d81 is in our copy since feature 538.",
-     "date": "2026-12-28"
-    },
-    {
-     "id": "CVE-2026-66033",
-     "verdict": "fixed-here",
-     "reason": "The function aesgcm_crypt in our openssl.c checks every size before it computes with it, and transport.c refuses a length that is not whole blocks (feature 572; upstream a2ed82d4).",
-     "date": "2027-01-01"
-    },
-    {
-     "id": "CVE-2026-66034",
-     "verdict": "not-affected",
-     "reason": "The public key subsystem (a13bb6c7) is never used by the plug-in.",
-     "date": "2026-12-28"
-    },
-    {
-     "id": "CVE-2026-58050",
-     "verdict": "not-affected",
-     "reason": "The public key subsystem is never used by the plug-in, and the product is 64-bit only.",
-     "date": "2026-12-28"
-    },
-    {
-     "id": "CVE-2026-58051",
-     "verdict": "not-affected",
-     "reason": "The public key subsystem is never used by the plug-in.",
-     "date": "2026-12-28"
-    }
-   ],
-   "commit": "a312b43325e3383c865a87bb1d26cb52e3292641",
-   "source_sha256": "d9ec76cbe34db98eec3539fe2c899d26b0c837cb3eb466a56b0f109cabf658f7"
+   "notice": "libssh",
+   "cpe": "libssh:libssh",
+   "source_sha256": "49560f677d96e3706a904ac2de1116e25f3680937d51e5c92198fcba4a1c1e9f"
   },
   {
    "id": "openssl",

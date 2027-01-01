@@ -15,8 +15,8 @@ check, run by build.cmd, fails when:
    NOTICE, licence-manifest): the licence text must be a file the packages carry;
 5. the "Engine-JS-SHA256:" of doc\license\codeview_third_party.txt differs from engine.js (the bundle
    changed: its package list may have changed);
-6. doc\license\libssh2_file_notices.txt differs from what tools\build_vendored_notices.py computes
-   from the libssh2 files the SFTP plugin compiles; the same for openssl_file_notices.txt (572).
+6. doc\license\libssh_file_notices.txt differs from what tools\build_vendored_notices.py computes
+   from the libssh files the SFTP plugin contains (573); the same for openssl_file_notices.txt (572).
 
 A reference may be wrapped over two lines ("see" at the end of one, the path on the next).
 
@@ -157,7 +157,7 @@ def check(root):
         problems.append(f'codeview_third_party.txt: {ENGINE_JS_KEY} differs from engine.js - the bundle '
                         'changed; run tools\\codeview\\build_notices.py (it lists the bundled packages)')
 
-    # the per-file notices of libssh2 and OpenSSL: recomputed from the sources the SFTP plugin compiles
+    # the per-file notices of libssh and OpenSSL: recomputed from the sources the SFTP plugin compiles
     spec = importlib.util.spec_from_file_location(
         'build_vendored_notices_456', os.path.join(os.path.dirname(os.path.abspath(__file__)),
                                                    'build_vendored_notices.py'))

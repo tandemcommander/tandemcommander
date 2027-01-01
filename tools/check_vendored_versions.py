@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""The versions of the vendored zlib, SQLite, libssh2, OpenSSL and 7-Zip are named alike everywhere (features 532, 553, 572).
+"""The versions of the vendored zlib, SQLite, libssh, OpenSSL and 7-Zip are named alike everywhere (features 532, 553, 572, 573).
 
 A security review reads the version from the built file and from doc/third_party.txt; an update that
 misses one place makes the two disagree. This check takes the version from the library's own header
-or source and compares every place that repeats it. It also refuses a development version text
-(libssh2's git tags say "1.11.1_DEV"; only the release archive carries the released number).
+or source (a pattern with several groups: the parts of the number) and compares every place that
+repeats it. It also refuses a development version text ("3.55.0_DEV").
 Run by build.cmd. Offline.
 
 Usage: python tools/check_vendored_versions.py [--root DIR]
@@ -38,12 +38,14 @@ LIBS = {
         (THIRD, r'uses SQLite, version\s+' + VER, 1),
         (ARCH, r'\| SQLite ' + VER + r' \|', 1),
     ]),
-    'libssh2': ((DEP + 'libssh2/include/libssh2.h', r'#define LIBSSH2_VERSION\s+"([^"]+)"'), [
-        (DEP + 'libssh2/readme.txt', r'Vendored version: release ' + VER, 1),
-        (THIRD, r'\(https://libssh2\.org\), version\s+' + VER, 1),
-        (ARCH, r'\| libssh2 ' + VER + r' \|', 1),
-        ('architecture/12-project-reference.md', r'SFTP plugin: vendored libssh2 ' + VER, 1),
-        ('PRIVACY.md', r'SSH-2\.0-libssh2_' + VER, 1),
+    'libssh': ((DEP + 'libssh/include/libssh/libssh_version.h', r'#define LIBSSH_VERSION_MAJOR\s+([0-9]+)\s+'
+                r'#define LIBSSH_VERSION_MINOR\s+([0-9]+)\s+#define LIBSSH_VERSION_MICRO\s+([0-9]+)'), [
+        (DEP + 'libssh/readme.txt', r'Vendored version: release ' + VER, 1),
+        (DEP + 'libssh/readme.txt', r'archive libssh-' + VER + r'\.tar\.xz', 1),
+        (THIRD, r'\(https://www\.libssh\.org\), version\s+' + VER, 1),
+        (ARCH, r'\| libssh ' + VER + r' \|', 1),
+        ('architecture/12-project-reference.md', r'SFTP plugin: vendored libssh ' + VER, 1),
+        ('PRIVACY.md', r'SSH-2\.0-libssh_' + VER, 1),
     ]),
     'OpenSSL': ((DEP + 'openssl/include/openssl/opensslv.h', r'define OPENSSL_VERSION_STR "([^"]+)"'), [
         (DEP + 'openssl/readme.txt', r'Vendored version: release ' + VER, 1),
@@ -85,7 +87,7 @@ def check(root):
         if not m:
             out.append('%s: no version in %s' % (lib, src))
             continue
-        want = m.group(1)
+        want = '.'.join(m.groups())
         if not re.fullmatch(r'[0-9]+(\.[0-9]+)+', want):
             out.append('%s: "%s" in %s is not a released version' % (lib, want, src))
         for rel, p, count in places:

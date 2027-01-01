@@ -38,9 +38,8 @@ FILES = [
     "src/plugins/7zip/7za/DOC/copying.txt",
     "src/plugins/7zip/7za/DOC/License.txt",
     "src/res/iconsets/fluent/LICENSE-fluent.txt",
-    "src/plugins/sftp/vcxproj/sftp.vcxproj",
 ]
-TREES = ["doc/license", "src/common/dep/libssh2"]
+TREES = ["doc/license", "src/common/dep/libssh"]
 # of OpenSSL one file is enough, listed alone: the whole library is read by test_tree_passes
 OPENSSL = "src/common/dep/openssl/"
 OPENSSL_FILE = "crypto/x509/v3_pci.c"
@@ -196,24 +195,29 @@ class CheckTest(unittest.TestCase):
                   "(doc\\license\\\nmd4c_licence_missing.txt)")
         self.assertFails("doc\\license\\md4c_licence_missing.txt is not a file the packages carry")
 
-    def test_libssh2_notices_stale(self):
-        # a libssh2 file compiled into the SFTP plugin gets another notice: the shipped list is stale
-        self.edit("src/common/dep/libssh2/src/bcrypt_pbkdf.c", "Copyright (C) Ted Unangst",
-                  "Copyright (C) Ted Unangst and a new holder")
-        self.assertFails("libssh2_file_notices.txt differs")
+    def test_libssh_notices_stale(self):
+        # a libssh file with terms of its own gets another notice: the shipped list is stale
+        self.edit("src/common/dep/libssh/src/external/bcrypt_pbkdf.c", "2013 Ted Unangst",
+                  "2013 a new holder and Ted Unangst")
+        self.assertFails("libssh_file_notices.txt differs")
 
-    def test_libssh2_notices_missing(self):
-        os.remove(self.path("doc/license/libssh2_file_notices.txt"))
+    def test_libssh_holder_stale(self):
+        self.edit("src/common/dep/libssh/src/wrapper.c", "Copyright (c)", "Copyright (c) 1999 a new holder (c)")
+        self.assertFails("libssh_file_notices.txt differs")
+
+    def test_libssh_notices_missing(self):
+        os.remove(self.path("doc/license/libssh_file_notices.txt"))
         code, out = run(self.root)
         self.assertEqual(code, 1, out)
-        self.assertIn("libssh2_file_notices.txt is missing", out)
+        self.assertIn("libssh_file_notices.txt is missing", out)
 
-    def test_libssh2_inactive_backend_not_listed(self):
-        with open(self.path("doc/license/libssh2_file_notices.txt"), encoding="utf-8") as f:
+    def test_libssh_what_is_listed(self):
+        # own terms, among them of a file that is only included; not our own files
+        with open(self.path("doc/license/libssh_file_notices.txt"), encoding="utf-8") as f:
             text = f.read()
-        self.assertIn("src/openssl.c", text)
-        self.assertIn("src/blowfish.c", text)
-        self.assertNotIn("src/wincng.c", text)
+        for name in ("src/external/blowfish.c", "include/libssh/blf.h", "src/match.c", "special exception"):
+            self.assertIn(name, text)
+        self.assertNotIn("tc_libssh", text)
 
     def test_openssl_notices_stale(self):
         self.edit(OPENSSL + OPENSSL_FILE, "Kungliga Tekniska", "Kungliga  Tekniska")

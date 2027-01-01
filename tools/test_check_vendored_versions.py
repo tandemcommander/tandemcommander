@@ -35,7 +35,7 @@ class Tests(unittest.TestCase):
     def break_place(self, rel, pat, new):
         text = self.files[rel]
         m = re.search(pat, text)
-        self.put(rel, text[:m.start(1)] + new + text[m.end(1):])
+        self.put(rel, text[:m.start(1)] + (new if m.re.groups == 1 else '9') + text[m.end(1):])
         found = cvv.check(self.tmp.name)
         self.put(rel, text)
         return found
@@ -59,8 +59,8 @@ class Tests(unittest.TestCase):
                 self.assertEqual(len(self.break_place(src, pat, '9.9.9')), len(places))
 
     def test_development_version_is_refused(self):
-        (src, pat), _ = cvv.LIBS['libssh2']
-        found = self.break_place(src, pat, '1.11.1_DEV')
+        (src, pat), _ = cvv.LIBS['SQLite']
+        found = self.break_place(src, pat, '3.55.0_DEV')
         self.assertIn('not a released version', found[0])
 
     def test_removed_version_is_reported(self):
