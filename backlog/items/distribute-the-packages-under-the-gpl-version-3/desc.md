@@ -1,16 +1,16 @@
 ---
 title: Distribute the installer and portable edition under GPL version 3 or later
 type: improvement
-status: open
+status: in-progress
 severity: 6
 area: build-release
 source: manual
 who: agent
 created: 2027-01-01
 updated: 2027-01-01
-verified: -
+verified: 2027-01-01 74c35bac6
 effort: M
-feature: -
+feature: 571
 related: [decide-how-the-portables-plugin-may-ship-wtl-under-the, establish-the-licence-of-the-info-zip-derived-reduce-decoder]
 depends-on: []
 reason: -
@@ -127,3 +127,5 @@ Severity 6: the next item cannot ship without it.
 - 2027-01-01 — moved to Next position 1
 - 2027-01-01 — extended: Notes on the Visual C++ runtime DLLs (licence texts, the two other ways)
 - 2027-01-01 — maintainer decision 2027-01-01: the Visual C++ runtime DLLs stay in the packages
+- 2027-01-01 — verified at 74c35bac6: every place of the table still states version 2 or later at HEAD; LICENSE.txt of both packages is the version 2 text
+- 2027-01-01 — run started, feature 571
