@@ -1,0 +1,94 @@
+diff --git a/include/libssh/libssh.h b/include/libssh/libssh.h
+index 58aec9f..12744b2 100644
+--- a/include/libssh/libssh.h
++++ b/include/libssh/libssh.h
+@@ -825,6 +825,11 @@ LIBSSH_API void ssh_set_wait_callback(ssh_session session, ssh_wait_callback cb,
+ /* A number that grows when the exchange with the server goes on: an answer that moves it forward came, a further part of a packet
+    came, or data of a channel left the program. Messages that say nothing (ignore, debug, ...) do not count. */
+ LIBSSH_API uint64_t ssh_get_progress(ssh_session session);
++/* Tandem Commander, 04-rsa: a server that does not say which signatures it takes (no server-sig-algs) gets rsa-sha2-512 from an RSA key, or
++   rsa-sha2-256 after ssh_set_rsa_sha256(session, 1). ssh_get_sig_algs_known(): 0 = the server has not said it, 1 = it has, 2 = it has and
++   SHA-1 for RSA is among them. */
++LIBSSH_API int ssh_get_sig_algs_known(ssh_session session);
++LIBSSH_API void ssh_set_rsa_sha256(ssh_session session, int on);
+ LIBSSH_API void ssh_set_counters(ssh_session session, ssh_counter scounter,
+                                  ssh_counter rcounter);
+ LIBSSH_API void ssh_set_fd_except(ssh_session session);
+diff --git a/include/libssh/session.h b/include/libssh/session.h
+index a52da1c..987fbfc 100644
+--- a/include/libssh/session.h
++++ b/include/libssh/session.h
+@@ -126,6 +126,9 @@ enum ssh_pending_call_e {
+ #define SSH_EXT_SIG_RSA_SHA512  0x04
+ /* Host-bound public key authentication extension */
+ #define SSH_EXT_PUBLICKEY_HOSTBOUND 0x08
++/* Tandem Commander, 04-rsa: the server sent server-sig-algs at all */
++#define SSH_EXT_SIG_ALGS 0x10
++#define SSH_EXT_SIG_RSA_SHA1 0x20
+ 
+ /* members that are common to ssh_session and ssh_bind */
+ struct ssh_common_struct {
+@@ -298,6 +301,8 @@ struct ssh_session_struct {
+     ssh_counter socket_counter;
+     ssh_counter raw_counter;
+ 
++    bool rsa_sha256; /* Tandem Commander, 04-rsa: see ssh_set_rsa_sha256() */
++
+     /* Tandem Commander, 01-wait */
+ #define PARTIAL_COUNT 512 /* see partial_rest */
+     ssh_wait_callback wait_callback;
+diff --git a/src/packet_cb.c b/src/packet_cb.c
+index 3cbf9b0..7426043 100644
+--- a/src/packet_cb.c
++++ b/src/packet_cb.c
+@@ -365,6 +365,10 @@ SSH_PACKET_CALLBACK(ssh_packet_ext_info)
+ 
+         if (strcmp(name, "server-sig-algs") == 0) {
+             /* TODO check for NULL bytes */
++            session->extensions |= SSH_EXT_SIG_ALGS;
++            if (match_group(value, "ssh-rsa") == 1) {
++                session->extensions |= SSH_EXT_SIG_RSA_SHA1;
++            }
+             SSH_LOG(SSH_LOG_PACKET, "Extension: %s=<%s>", name, value);
+ 
+             rc = match_group(value, "rsa-sha2-512");
+diff --git a/src/pki.c b/src/pki.c
+index b5fe7cc..dcac3db 100644
+--- a/src/pki.c
++++ b/src/pki.c
+@@ -614,6 +614,22 @@ static enum ssh_digest_e key_type_to_hash(enum ssh_keytypes_e type)
+     return SSH_DIGEST_AUTO;
+ }
+ 
++int ssh_get_sig_algs_known(ssh_session session)
++{
++    if (session == NULL || !(session->extensions & SSH_EXT_SIG_ALGS)) {
++        return 0;
++    }
++
++    return session->extensions & SSH_EXT_SIG_RSA_SHA1 ? 2 : 1;
++}
++
++void ssh_set_rsa_sha256(ssh_session session, int on)
++{
++    if (session != NULL) {
++        session->rsa_sha256 = on != 0;
++    }
++}
++
+ /**
+  * @brief Convert a key type to a hash type. This is usually unambiguous
+  * for all the key types, unless the SHA2 extension (RFC 8332) is
+@@ -654,6 +670,12 @@ enum ssh_digest_e ssh_key_type_to_hash(ssh_session session,
+             return SSH_DIGEST_SHA256;
+         }
+ 
++        /* Tandem Commander, 04-rsa: RFC 8332, 3.3 - without an announcement the client may try. Many servers take SHA-2 and do not say so;
++         * a signature with SHA-1 is never made, its name is not in PUBLICKEY_ACCEPTED_TYPES. */
++        if (session->client && !(session->extensions & SSH_EXT_SIG_ALGS)) {
++            return session->rsa_sha256 ? SSH_DIGEST_SHA256 : SSH_DIGEST_SHA512;
++        }
++
+         /* Default algorithm for RSA is SHA1 */
+         return SSH_DIGEST_SHA1;
+ 

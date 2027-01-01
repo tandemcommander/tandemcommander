@@ -1,0 +1,393 @@
+diff --git a/include/libssh/messages.h b/include/libssh/messages.h
+index 9dd6b06..60170ec 100644
+--- a/include/libssh/messages.h
++++ b/include/libssh/messages.h
+@@ -98,6 +98,7 @@ extern "C" {
+ #endif
+ 
+ SSH_PACKET_CALLBACK(ssh_packet_channel_open);
++SSH_PACKET_CALLBACK(ssh_packet_client_global_request);
+ SSH_PACKET_CALLBACK(ssh_packet_global_request);
+ 
+ #ifdef WITH_SERVER
+diff --git a/src/auth.c b/src/auth.c
+index b4b8fc4..e138998 100644
+--- a/src/auth.c
++++ b/src/auth.c
+@@ -210,8 +210,7 @@ SSH_PACKET_CALLBACK(ssh_packet_userauth_banner)
+ 
+     banner = ssh_buffer_get_ssh_string(packet);
+     if (banner == NULL) {
+-        SSH_LOG(SSH_LOG_TRACE,
+-                "Invalid SSH_USERAUTH_BANNER packet");
++        ssh_set_error(session, SSH_FATAL, "Invalid SSH_USERAUTH_BANNER packet");
+     } else {
+         SSH_LOG(SSH_LOG_DEBUG,
+                 "Received SSH_USERAUTH_BANNER packet");
+diff --git a/src/channels.c b/src/channels.c
+index 8f68257..cc803e5 100644
+--- a/src/channels.c
++++ b/src/channels.c
+@@ -556,8 +556,7 @@ SSH_PACKET_CALLBACK(channel_rcv_change_window)
+ 
+     rc = ssh_buffer_unpack(packet, "d", &bytes);
+     if (channel == NULL || rc != SSH_OK) {
+-        SSH_LOG(SSH_LOG_PACKET,
+-                "Error getting a window adjust message: invalid packet");
++        ssh_set_error(session, SSH_FATAL, "Invalid window adjust message");
+ 
+         return SSH_PACKET_USED;
+     }
+@@ -628,8 +627,7 @@ SSH_PACKET_CALLBACK(channel_rcv_data)
+         uint32_t data_type_code, rc;
+         rc = ssh_buffer_get_u32(packet, &data_type_code);
+         if (rc != sizeof(uint32_t)) {
+-            SSH_LOG(SSH_LOG_PACKET,
+-                    "Failed to read data type code: rc = %" PRIu32, rc);
++            ssh_set_error(session, SSH_FATAL, "Invalid extended data packet");
+ 
+             return SSH_PACKET_USED;
+         }
+@@ -643,7 +641,7 @@ SSH_PACKET_CALLBACK(channel_rcv_data)
+ 
+     str = ssh_buffer_get_ssh_string(packet);
+     if (str == NULL) {
+-        SSH_LOG(SSH_LOG_PACKET, "Invalid data packet!");
++        ssh_set_error(session, SSH_FATAL, "Invalid data packet");
+ 
+         return SSH_PACKET_USED;
+     }
+@@ -842,7 +840,7 @@ SSH_PACKET_CALLBACK(channel_rcv_request)
+ 
+     rc = ssh_buffer_unpack(packet, "sb", &request, &want_reply);
+     if (rc != SSH_OK) {
+-        SSH_LOG(SSH_LOG_PACKET, "Invalid MSG_CHANNEL_REQUEST");
++        ssh_set_error(session, SSH_FATAL, "Invalid MSG_CHANNEL_REQUEST");
+         return SSH_PACKET_USED;
+     }
+ 
+@@ -850,7 +848,7 @@ SSH_PACKET_CALLBACK(channel_rcv_request)
+         SAFE_FREE(request);
+         rc = ssh_buffer_unpack(packet, "d", &channel->exit.code);
+         if (rc != SSH_OK) {
+-            SSH_LOG(SSH_LOG_PACKET, "Invalid exit-status packet");
++            ssh_set_error(session, SSH_FATAL, "Invalid exit-status packet");
+             return SSH_PACKET_USED;
+         }
+         channel->exit.status = true;
+@@ -1006,6 +1004,14 @@ SSH_PACKET_CALLBACK(channel_rcv_request)
+                                        want_reply);
+ #else
+     SSH_LOG(SSH_LOG_DEBUG, "Unhandled channel request %s", request);
++    if (want_reply) {
++        rc = ssh_buffer_pack(session->out_buffer, "bd", SSH2_MSG_CHANNEL_FAILURE, channel->remote_channel);
++        if (rc != SSH_OK) {
++            ssh_set_error_oom(session);
++        } else {
++            ssh_packet_send(session);
++        }
++    }
+ #endif
+ 
+     SAFE_FREE(request);
+diff --git a/src/messages.c b/src/messages.c
+index 5618798..b6df78c 100644
+--- a/src/messages.c
++++ b/src/messages.c
+@@ -1404,6 +1404,67 @@ error:
+ }
+ #endif /* WITH_SERVER */
+ 
++#ifndef WITH_SERVER
++/* Tandem Commander, 02-errors: what a server may ask of a client is refused at once. The handler below keeps a request for a program that
++ * asks for it, which this one never does: no answer would leave, and a server could fill the memory with them. */
++SSH_PACKET_CALLBACK(ssh_packet_client_global_request)
++{
++    char *request = NULL;
++    uint8_t want_reply = 0;
++    int rc;
++
++    (void)type;
++    (void)user;
++
++    rc = ssh_buffer_unpack(packet, "sb", &request, &want_reply);
++    if (rc != SSH_OK) {
++        ssh_set_error(session, SSH_FATAL, "Invalid SSH_MSG_GLOBAL_REQUEST packet");
++        return SSH_PACKET_USED;
++    }
++    SAFE_FREE(request);
++    if (want_reply) {
++        rc = ssh_buffer_add_u8(session->out_buffer, SSH2_MSG_REQUEST_FAILURE);
++        if (rc < 0) {
++            ssh_set_error_oom(session);
++            return SSH_PACKET_USED;
++        }
++        ssh_packet_send(session);
++    }
++
++    return SSH_PACKET_USED;
++}
++
++SSH_PACKET_CALLBACK(ssh_packet_channel_open)
++{
++    char *name = NULL;
++    uint32_t sender = 0, window = 0, size = 0;
++    int rc;
++
++    (void)type;
++    (void)user;
++
++    rc = ssh_buffer_unpack(packet, "sddd", &name, &sender, &window, &size);
++    if (rc != SSH_OK) {
++        ssh_set_error(session, SSH_FATAL, "Invalid SSH_MSG_CHANNEL_OPEN packet");
++        return SSH_PACKET_USED;
++    }
++    SAFE_FREE(name);
++    rc = ssh_buffer_pack(session->out_buffer,
++                         "bddss",
++                         SSH2_MSG_CHANNEL_OPEN_FAILURE,
++                         sender,
++                         SSH2_OPEN_ADMINISTRATIVELY_PROHIBITED,
++                         "",  /* reason */
++                         ""); /* language */
++    if (rc != SSH_OK) {
++        ssh_set_error_oom(session);
++        return SSH_PACKET_USED;
++    }
++    ssh_packet_send(session);
++
++    return SSH_PACKET_USED;
++}
++#else /* WITH_SERVER */
+ SSH_PACKET_CALLBACK(ssh_packet_channel_open){
+   ssh_message msg = NULL;
+   char *type_c = NULL;
+@@ -1524,6 +1585,7 @@ end:
+ 
+   return SSH_PACKET_USED;
+ }
++#endif /* WITH_SERVER */
+ 
+ /**
+  * @internal
+diff --git a/src/packet.c b/src/packet.c
+index f4a5839..79d5859 100644
+--- a/src/packet.c
++++ b/src/packet.c
+@@ -112,7 +112,7 @@ static ssh_packet_callback default_packet_handlers[]= {
+ #ifdef WITH_SERVER
+   ssh_packet_global_request,               // SSH2_MSG_GLOBAL_REQUEST             80
+ #else /* WITH_SERVER */
+-  NULL,
++  ssh_packet_client_global_request,        // SSH2_MSG_GLOBAL_REQUEST             80
+ #endif /* WITH_SERVER */
+   ssh_request_success,                     // SSH2_MSG_REQUEST_SUCCESS            81
+   ssh_request_denied,                      // SSH2_MSG_REQUEST_FAILURE            82
+@@ -1586,7 +1586,10 @@ ssh_packet_socket_callback(const void *data, size_t receivedlen, void *user)
+              */
+             session->packet_state = PACKET_STATE_PROCESSING;
+             session->partial_seen = 0;
+-            ssh_packet_parse_type(session);
++            rc = ssh_packet_parse_type(session);
++            if (rc != SSH_OK) {
++                goto error;
++            }
+             SSH_LOG(SSH_LOG_PACKET,
+                     "packet: read type %hhd [len=%" PRIu32 ",padding=%hhd,"
+                     "comp=%" PRIu32 ",payload=%" PRIu32 "]",
+@@ -1755,6 +1758,12 @@ void ssh_packet_process(ssh_session session, uint8_t type)
+     int rc = SSH_PACKET_NOT_USED;
+     ssh_packet_callbacks cb;
+ 
++    /* Tandem Commander, 02-errors: a handler that finds the message wrong, or has no memory, records a fatal error, and some of them
++     * leave it at that: whoever waits for the answer would wait on. Such an error ends the session. */
++    int old_code = session->common.error.error_code;
++
++    session->common.error.error_code = SSH_NO_ERROR;
++
+     SSH_LOG(SSH_LOG_PACKET, "Dispatching handler for packet type %d", type);
+     if (session->packet_callbacks == NULL) {
+         SSH_LOG(SSH_LOG_RARE, "Packet callback is not initialized !");
+@@ -1800,6 +1809,12 @@ void ssh_packet_process(ssh_session session, uint8_t type)
+             session->flags |= SSH_SESSION_FLAG_KEX_TAINTED;
+         }
+     }
++
++    if (session->common.error.error_code == SSH_FATAL) {
++        session->session_state = SSH_SESSION_STATE_ERROR;
++    } else if (session->common.error.error_code == SSH_NO_ERROR) {
++        session->common.error.error_code = old_code;
++    }
+ }
+ 
+ /** @internal
+@@ -1894,6 +1909,9 @@ int ssh_packet_parse_type(struct ssh_session_struct *session)
+     return SSH_OK;
+ }
+ 
++#define MAX_UNSENT (16 * 1024 * 1024) /* bytes in the output buffer of the socket */
++#define MAX_QUEUED 4096               /* packets that wait for the end of a key exchange */
++
+ /*
+  * This function places the outgoing packet buffer into an outgoing
+  * socket buffer
+@@ -1901,6 +1919,12 @@ int ssh_packet_parse_type(struct ssh_session_struct *session)
+ static int ssh_packet_write(ssh_session session) {
+   int rc = SSH_ERROR;
+ 
++  /* answers to a server that asks and does not read must not fill the memory */
++  if (ssh_socket_buffered_write_bytes(session->socket) > MAX_UNSENT) {
++      ssh_set_error(session, SSH_FATAL, "The server does not read what it asked for");
++      return SSH_ERROR;
++  }
++
+   rc=ssh_socket_write(session->socket,
+       ssh_buffer_get(session->out_buffer),
+       ssh_buffer_get_len(session->out_buffer));
+@@ -2003,6 +2027,12 @@ static int packet_send2(ssh_session session)
+     /* XXX This returns null before switching on crypto, with none MAC
+      * and on various errors.
+      * We should distinguish between these cases to avoid hiding errors. */
++    if (hmac == NULL && crypto != NULL) {
++        /* never send what was not encrypted */
++        ssh_set_error(session, SSH_FATAL, "Encryption of a packet failed");
++        rc = SSH_ERROR;
++        goto error;
++    }
+     if (hmac != NULL) {
+         rc = ssh_buffer_add_data(session->out_buffer,
+                                  hmac,
+@@ -2082,8 +2112,32 @@ ssh_packet_in_rekey(ssh_session session)
+            (session->dh_handshake_state != DH_STATE_NEWKEYS_SENT);
+ }
+ 
++static int ssh_packet_send_or_queue(ssh_session session);
++
++/* Tandem Commander, 02-errors: after an error nothing but the disconnect message leaves, and an error of sending ends the session: a part of
++ * a packet may have left and the counters of the encryption have moved. */
+ int ssh_packet_send(ssh_session session)
+ {
++    int rc;
++
++    if (session->session_state == SSH_SESSION_STATE_ERROR &&
++        (ssh_buffer_get_len(session->out_buffer) < 1 ||
++         *(uint8_t *)ssh_buffer_get(session->out_buffer) != SSH2_MSG_DISCONNECT)) {
++        ssh_buffer_reinit(session->out_buffer);
++        return SSH_ERROR;
++    }
++    rc = ssh_packet_send_or_queue(session);
++    if (rc == SSH_ERROR) {
++        session->session_state = SSH_SESSION_STATE_ERROR;
++        ssh_buffer_reinit(session->out_buffer);
++    }
++
++    return rc;
++}
++
++static int ssh_packet_send_or_queue(ssh_session session)
++{
++    ssh_buffer next = NULL;
+     uint32_t payloadsize;
+     uint8_t type, *payload;
+     bool need_rekey, in_rekey;
+@@ -2108,15 +2162,22 @@ int ssh_packet_send(ssh_session session)
+         }
+         /* Queue the current packet -- we will send it after the rekey */
+         SSH_LOG(SSH_LOG_PACKET, "Queuing packet type %d", type);
+-        rc = ssh_list_append(session->out_queue, session->out_buffer);
+-        if (rc != SSH_OK) {
++        if (ssh_list_count(session->out_queue) >= MAX_QUEUED) {
++            ssh_set_error(session, SSH_FATAL, "Too many packets wait for the key exchange");
++            return SSH_ERROR;
++        }
++        next = ssh_buffer_new();
++        if (next == NULL) {
++            ssh_set_error_oom(session);
+             return SSH_ERROR;
+         }
+-        session->out_buffer = ssh_buffer_new();
+-        if (session->out_buffer == NULL) {
++        rc = ssh_list_append(session->out_queue, session->out_buffer);
++        if (rc != SSH_OK) {
++            SSH_BUFFER_FREE(next);
+             ssh_set_error_oom(session);
+             return SSH_ERROR;
+         }
++        session->out_buffer = next;
+ 
+         if (need_rekey) {
+             /* Send the KEXINIT packet instead.
+diff --git a/src/packet_cb.c b/src/packet_cb.c
+index 6228b44..3cbf9b0 100644
+--- a/src/packet_cb.c
++++ b/src/packet_cb.c
+@@ -229,6 +229,14 @@ SSH_PACKET_CALLBACK(ssh_packet_newkeys)
+                 goto error;
+             }
+ 
++            /* the user has approved one key for this connection: a new exchange of keys cannot bring another */
++            if (session->current_crypto != NULL &&
++                (session->current_crypto->server_pubkey == NULL ||
++                 ssh_key_cmp(session->current_crypto->server_pubkey, server_key, SSH_KEY_CMP_PUBLIC) != 0)) {
++                ssh_set_error(session, SSH_FATAL, "The server changed its host key");
++                goto error;
++            }
++
+             rc = ssh_pki_import_signature_blob(sig_blob, server_key, &sig);
+             ssh_string_burn(sig_blob);
+             SSH_STRING_FREE(sig_blob);
+@@ -295,10 +303,20 @@ error:
+  */
+ SSH_PACKET_CALLBACK(ssh_packet_service_accept)
+ {
+-    (void)packet;
++    char *service = NULL;
++    int rc;
++
+     (void)type;
+     (void)user;
+ 
++    rc = ssh_buffer_unpack(packet, "s", &service);
++    if (rc != SSH_OK || strcmp(service, "ssh-userauth") != 0) {
++        SAFE_FREE(service);
++        ssh_set_error(session, SSH_FATAL, "Invalid SSH_MSG_SERVICE_ACCEPT");
++        return SSH_PACKET_USED;
++    }
++    SAFE_FREE(service);
++
+     session->auth.service_state = SSH_AUTH_SERVICE_ACCEPTED;
+     SSH_LOG(SSH_LOG_PACKET, "Received SSH_MSG_SERVICE_ACCEPT");
+ 
+@@ -323,7 +341,7 @@ SSH_PACKET_CALLBACK(ssh_packet_ext_info)
+ 
+     rc = ssh_buffer_get_u32(packet, &nr_extensions);
+     if (rc == 0) {
+-        SSH_LOG(SSH_LOG_PACKET, "Failed to read number of extensions");
++        ssh_set_error(session, SSH_FATAL, "Invalid SSH_MSG_EXT_INFO");
+         return SSH_PACKET_USED;
+     }
+ 
+@@ -341,7 +359,7 @@ SSH_PACKET_CALLBACK(ssh_packet_ext_info)
+ 
+         rc = ssh_buffer_unpack(packet, "ss", &name, &value);
+         if (rc != SSH_OK) {
+-            SSH_LOG(SSH_LOG_PACKET, "Error reading extension name-value pair");
++            ssh_set_error(session, SSH_FATAL, "Invalid SSH_MSG_EXT_INFO");
+             return SSH_PACKET_USED;
+         }
+ 
+diff --git a/src/session.c b/src/session.c
+index 385359f..091e89c 100644
+--- a/src/session.c
++++ b/src/session.c
+@@ -1076,6 +1076,10 @@ void ssh_socket_exception_callback(int code, int errno_code, void *user){
+             "Socket exception callback: %d (%d)",
+             code,
+             errno_code);
++    if (session->session_state == SSH_SESSION_STATE_ERROR &&
++        session->common.error.error_code == SSH_FATAL) {
++        return; /* Tandem Commander, 02-errors: the first reason is the one to tell */
++    }
+     session->session_state = SSH_SESSION_STATE_ERROR;
+     if (errno_code == 0 && code == SSH_SOCKET_EXCEPTION_EOF) {
+         ssh_set_error(session, SSH_FATAL, "Socket error: disconnected");

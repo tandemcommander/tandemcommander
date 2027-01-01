@@ -1,0 +1,1490 @@
+// SPDX-FileCopyrightText: 2027 Pavel Stupka
+// SPDX-License-Identifier: GPL-2.0-or-later
+
+// See sshlink.h. Compiled without the precompiled header of the plug-in: the test programs take this file as it is.
+
+#include <winsock2.h>
+#include <ws2tcpip.h>
+#include <windows.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <libssh/libssh.h>
+#include <libssh/callbacks.h>
+
+#include "sshalgs.h"
+#include "sshlink.h"
+
+// of the library, not in its public headers (libssh/channels.h, libssh/pki.h)
+extern "C" int ssh_global_request(ssh_session session, const char* request, ssh_buffer buffer, int reply);
+extern "C" int ssh_handle_packets(ssh_session session, int timeout);
+extern "C" const char* ssh_key_get_signature_algorithm(ssh_session session, enum ssh_keytypes_e type);
+
+// The memory of the library (src\common\dep\libssh\vcxproj\tc_libssh_memory.c): wiped when it is freed, and the test
+// programs put their own functions there, so they watch over this file too.
+extern "C" void* tc_libssh_malloc(size_t size);
+extern "C" void* tc_libssh_realloc(void* block, size_t size);
+extern "C" void tc_libssh_free(void* block);
+
+enum
+{
+    FXP_INIT = 1,
+    FXP_VERSION = 2,
+    FXP_OPEN = 3,
+    FXP_CLOSE = 4,
+    FXP_READ = 5,
+    FXP_WRITE = 6,
+    FXP_LSTAT = 7,
+    FXP_SETSTAT = 9,
+    FXP_OPENDIR = 11,
+    FXP_READDIR = 12,
+    FXP_REMOVE = 13,
+    FXP_MKDIR = 14,
+    FXP_RMDIR = 15,
+    FXP_REALPATH = 16,
+    FXP_STAT = 17,
+    FXP_RENAME = 18,
+    FXP_READLINK = 19,
+    FXP_SYMLINK = 20,
+    FXP_STATUS = 101,
+    FXP_HANDLE = 102,
+    FXP_DATA = 103,
+    FXP_NAME = 104,
+    FXP_ATTRS = 105,
+    FXP_EXTENDED = 200,
+};
+
+#define MAX_ANSWER (256 * 1024 + 1024) // no answer of a server is longer
+#define DATA_SIZE 32000                // of one read or write: with its header it fits one packet of SSH
+#define AHEAD_MIN 2                    // data requests on their way at once: the number follows the speed of the line, see NoteSpeed
+#define AHEAD_START 4
+#define AHEAD_MAX 56 // 1.8 MB, less than the window of a channel (2 MB)
+
+static DWORD GetNumber(const BYTE* p)
+{
+    return (DWORD)p[0] << 24 | (DWORD)p[1] << 16 | (DWORD)p[2] << 8 | p[3];
+}
+
+// ---------------------------------------------------------------------------
+// one SFTP message that is being made
+// ---------------------------------------------------------------------------
+
+class CSftpOut
+{
+public:
+    BYTE* Data;
+    int Length;
+    BOOL Good; // FALSE = no memory
+
+    // room for 'extra' bytes besides the fixed parts is asked for at once
+    CSftpOut(int type, size_t extra = 0)
+    {
+        Size = 64 + extra;
+        Data = (BYTE*)tc_libssh_malloc(Size);
+        Length = 9; // length, type, request number: filled by Finish
+        Good = Data != NULL;
+        if (Good)
+            Data[4] = (BYTE)type;
+    }
+    ~CSftpOut() { tc_libssh_free(Data); }
+
+    void Number(DWORD value)
+    {
+        BYTE b[4] = {(BYTE)(value >> 24), (BYTE)(value >> 16), (BYTE)(value >> 8), (BYTE)value};
+        Bytes(b, 4);
+    }
+    void Number64(unsigned __int64 value)
+    {
+        Number((DWORD)(value >> 32));
+        Number((DWORD)value);
+    }
+    void String(const void* data, size_t size)
+    {
+        Number((DWORD)size);
+        Bytes(data, size);
+    }
+    void Text(const char* text) { String(text, strlen(text)); }
+    void Attrs(const CSftpAttrs* a)
+    {
+        Number(a->flags);
+        if (a->flags & SFTP_ATTR_SIZE)
+            Number64(a->filesize);
+        if (a->flags & SFTP_ATTR_UIDGID)
+        {
+            Number(a->uid);
+            Number(a->gid);
+        }
+        if (a->flags & SFTP_ATTR_PERMISSIONS)
+            Number(a->permissions);
+        if (a->flags & SFTP_ATTR_ACMODTIME)
+        {
+            Number(a->atime);
+            Number(a->mtime);
+        }
+    }
+    // 'id' < 0: a message without a number (INIT)
+    void Finish(__int64 id)
+    {
+        if (!Good)
+            return;
+        if (id < 0)
+        {
+            memmove(Data + 5, Data + 9, Length - 9);
+            Length -= 4;
+        }
+        DWORD head[2] = {(DWORD)Length - 4, (DWORD)id};
+        for (int i = 0; i < 4; i++)
+        {
+            Data[i] = (BYTE)(head[0] >> (24 - 8 * i));
+            if (id >= 0)
+                Data[5 + i] = (BYTE)(head[1] >> (24 - 8 * i));
+        }
+    }
+
+private:
+    size_t Size;
+
+    void Bytes(const void* data, size_t size)
+    {
+        if (!Good)
+            return;
+        if (size > Size - Length)
+        {
+            size_t newSize = Length + size + 256;
+            BYTE* d = (BYTE*)tc_libssh_realloc(Data, newSize);
+            if (d == NULL)
+            {
+                Good = FALSE;
+                return;
+            }
+            Data = d;
+            Size = newSize;
+        }
+        memcpy(Data + Length, data, size);
+        Length += (int)size;
+    }
+
+    CSftpOut(const CSftpOut&);
+    CSftpOut& operator=(const CSftpOut&);
+};
+
+// ---------------------------------------------------------------------------
+// one answer that is being read; Good = FALSE once it was shorter than it says
+// ---------------------------------------------------------------------------
+
+struct CSftpIn
+{
+    const BYTE* P;
+    DWORD Left;
+    BOOL Good;
+
+    CSftpIn(const BYTE* data, DWORD size)
+    {
+        P = data;
+        Left = size;
+        Good = TRUE;
+    }
+    const BYTE* Bytes(DWORD size)
+    {
+        if (!Good || size > Left)
+        {
+            Good = FALSE;
+            return NULL;
+        }
+        const BYTE* p = P;
+        P += size;
+        Left -= size;
+        return p;
+    }
+    DWORD Number()
+    {
+        const BYTE* p = Bytes(4);
+        return p != NULL ? GetNumber(p) : 0;
+    }
+    unsigned __int64 Number64()
+    {
+        unsigned __int64 high = Number();
+        return high << 32 | Number();
+    }
+    const BYTE* String(DWORD* size)
+    {
+        *size = Number();
+        const BYTE* p = Bytes(*size);
+        if (p == NULL)
+            *size = 0;
+        return p;
+    }
+    void Attrs(CSftpAttrs* a)
+    {
+        memset(a, 0, sizeof(*a));
+        DWORD flags = Number();
+        if (flags & SFTP_ATTR_SIZE)
+            a->filesize = Number64();
+        if (flags & SFTP_ATTR_UIDGID)
+        {
+            a->uid = Number();
+            a->gid = Number();
+        }
+        if (flags & SFTP_ATTR_PERMISSIONS)
+            a->permissions = Number();
+        if (flags & SFTP_ATTR_ACMODTIME)
+        {
+            a->atime = Number();
+            a->mtime = Number();
+        }
+        if (flags & 0x80000000) // values only some servers know, each a name and a text
+        {
+            DWORD size;
+            for (DWORD count = Number(); Good && count > 0; count--)
+            {
+                String(&size);
+                String(&size);
+            }
+        }
+        a->flags = flags & (SFTP_ATTR_SIZE | SFTP_ATTR_UIDGID | SFTP_ATTR_PERMISSIONS | SFTP_ATTR_ACMODTIME);
+    }
+};
+
+// A request lives in CSshLink::Waiting until its answer comes. Who asked owns it from then on; a request nobody wants
+// any more (Forgotten) is freed when its answer comes, or with the link.
+struct CSftpRequest
+{
+    DWORD Id;
+    int Type;
+    BOOL Forgotten;
+    unsigned __int64 Offset; // of a data request
+    int Size;
+    ULONGLONG SentAt;
+    BYTE* Answer; // without the length; NULL = on its way
+    DWORD AnswerSize;
+    int Used; // bytes of the data given to the caller already
+    CSftpRequest* NextWaiting;
+    CSftpRequest* NextOfFile;
+};
+
+struct CSftpFile
+{
+    BYTE Handle[256]; // the protocol allows no longer one
+    int HandleSize;
+    BOOL IsDirectory;
+    unsigned __int64 Offset; // of the next data request
+    BOOL AtEnd;              // the server said so
+    CSftpRequest* First;     // the data requests, by offset; of a folder the answer with the names that is being read
+    CSftpRequest* Last;
+    int Count;          // of these
+    int Ramp;           // how many this file may have on its way: a small file is not asked for fifty times
+    CSftpIn* Names;     // of a folder: the rest of First->Answer
+    DWORD NamesLeft;    // the names in it
+    int WriteError;     // what came back for a write already told as done
+    unsigned long WriteStatus;
+    CSftpFile* Next;
+};
+
+static void FreeRequest(CSftpRequest* r)
+{
+    if (r != NULL)
+    {
+        tc_libssh_free(r->Answer);
+        tc_libssh_free(r);
+    }
+}
+
+// ---------------------------------------------------------------------------
+// the link
+// ---------------------------------------------------------------------------
+
+CSshLink::CSshLink()
+{
+    Session = NULL;
+    Channel = NULL;
+    Socket = INVALID_SOCKET;
+    Waited = FALSE;
+    memset(&Params, 0, sizeof(Params));
+    Dead = TRUE; // until Connect
+    PosixRenameKnown = FALSE;
+    Error = sleNone;
+    ErrorText[0] = 0;
+    Status = 0;
+    Started = Deadline = 0;
+    Progress = 0;
+    StopSeen = StopAsked = 0;
+    StopReason = sleNone;
+    NextId = 1;
+    Waiting = NULL;
+    Files = NULL;
+    Ahead = AHEAD_START;
+    BestAnswer = MAXDWORD;
+    KeepaliveAt = 0;
+    Callbacks = NULL;
+}
+
+// called by the library before it waits and at least every 100 ms while it does; not 0 = the session is over
+int CSshLink::OnWait(ssh_session_struct* session, void* context)
+{
+    CSshLink* link = (CSshLink*)context;
+    link->Waited = TRUE;
+    ULONGLONG now = GetTickCount64();
+    if (link->Params.Stop != NULL && now - link->StopAsked >= STOP_POLL)
+    {
+        link->StopAsked = now;
+        if (!link->Params.Stop(link->Params.StopContext))
+            link->StopSeen = 0;
+        else if (link->StopSeen == 0)
+            link->StopSeen = now;
+    }
+    // the next request of a stopped operation (the close of its file) has the same time again
+    if (link->StopSeen != 0 && now - max(link->StopSeen, link->Started) >= CANCEL_GRACE)
+    {
+        link->StopReason = sleCancelled;
+        return 1;
+    }
+    unsigned __int64 progress = ssh_get_progress(session);
+    if (progress != link->Progress)
+    {
+        link->Progress = progress;
+        link->Deadline = now + link->Params.TimeoutMs;
+    }
+    if (now >= link->Deadline)
+    {
+        link->StopReason = sleTimeout;
+        return 1;
+    }
+    return 0;
+}
+
+// the start of every public call that talks to the server; FALSE = the link is dead, its reason stays
+BOOL CSshLink::Begin()
+{
+    if (Dead)
+        return FALSE;
+    Error = sleNone;
+    ErrorText[0] = 0;
+    Status = 0;
+    Started = GetTickCount64();
+    Deadline = Started + Params.TimeoutMs;
+    Progress = ssh_get_progress(Session);
+    return TRUE;
+}
+
+// a failure the link survives; always FALSE
+BOOL CSshLink::Fail(int error, const char* text)
+{
+    Error = error;
+    _snprintf_s(ErrorText, _TRUNCATE, "%s", text);
+    return FALSE;
+}
+
+void CSshLink::Kill(int error, const char* text)
+{
+    if (Dead)
+        return; // the first reason counts
+    Fail(error, text);
+    Status = 0;
+    Dead = TRUE;
+}
+
+BOOL CSshLink::LibraryDead()
+{
+    return StopReason != sleNone || (ssh_get_status(Session) & (SSH_CLOSED | SSH_CLOSED_ERROR)) != 0;
+}
+
+BOOL CSshLink::LibraryFailed()
+{
+    // what the library calls the kinds of algorithms, and how it is said here. Its own text holds the lists of the server.
+    static const struct
+    {
+        const char* Library;
+        const char* Text;
+    } kinds[] = {
+        {"kex algos", "key exchange method"},
+        {"server host key algo", "host key type"},
+        {"encryption ", "cipher"},
+        {"mac algo ", "message authentication code (MAC)"},
+        {"compression algo ", "compression method"},
+    };
+    static const char noMatch[] = "kex error : no match for method ";
+
+    const char* text = ssh_get_error(Session);
+    if (StopReason == sleTimeout)
+        Kill(sleTimeout, "The server did not answer in time");
+    else if (StopReason == sleCancelled)
+        Kill(sleCancelled, "Stopped by the user");
+    else if (strncmp(text, noMatch, sizeof(noMatch) - 1) == 0)
+    {
+        const char* kind = "algorithm";
+        for (int i = 0; i < _countof(kinds); i++)
+            if (strncmp(text + sizeof(noMatch) - 1, kinds[i].Library, strlen(kinds[i].Library)) == 0)
+                kind = kinds[i].Text;
+        char buf[200];
+        _snprintf_s(buf, _TRUNCATE, "The server offers no %s this program supports", kind);
+        Kill(sleNoCommonMethod, buf);
+    }
+    else if (strstr(text, ": Out of memory") != NULL)
+        Kill(sleMemory, "Not enough memory");
+    else
+        Kill(sleLost, text[0] != 0 && strstr(text, "No error") == NULL ? text : "The connection ended");
+    return FALSE;
+}
+
+// what the server writes to the error output of its SFTP program is thrown away as it comes: nobody reads it, and it
+// would use up the window of the channel
+static int OnChannelData(ssh_session, ssh_channel, void*, uint32_t size, int isStderr, void*)
+{
+    return isStderr ? (int)size : 0;
+}
+
+BOOL CSshLink::Connect(const CParams* params)
+{
+    Close();
+    Params = *params;
+    Socket = params->Socket;
+    Dead = FALSE;
+    Error = sleNone;
+    ErrorText[0] = 0;
+    StopReason = sleNone;
+    StopSeen = StopAsked = 0;
+    Session = ssh_new();
+    if (Session == NULL)
+    {
+        Kill(sleMemory, "Not enough memory");
+        return FALSE;
+    }
+    BOOL on = TRUE; // a small request must not wait for the answer of the one before
+    setsockopt(Socket, IPPROTO_TCP, TCP_NODELAY, (const char*)&on, sizeof(on));
+
+    // Nothing of this computer is read: no configuration, no list of known hosts, no folder of the user. The names of
+    // the server and of the user would be used for that only (and the library refuses some good ones), so they are not
+    // given here; the login functions get the user.
+    bool config = false;
+    int noLog = SSH_LOG_NOLOG;
+    const char* kex = Params.Kex != NULL ? Params.Kex : SFTP_KEX_METHODS;
+    const char* macs = Params.Macs != NULL ? Params.Macs : SFTP_MACS;
+    int rc = ssh_options_set(Session, SSH_OPTIONS_PROCESS_CONFIG, &config);
+    rc |= ssh_options_set(Session, SSH_OPTIONS_LOG_VERBOSITY, &noLog);
+    rc |= ssh_options_set(Session, SSH_OPTIONS_HOST, "server");
+    rc |= ssh_options_set(Session, SSH_OPTIONS_USER, "user");
+    rc |= ssh_options_set(Session, SSH_OPTIONS_SSH_DIR, "*none");
+    rc |= ssh_options_set(Session, SSH_OPTIONS_KNOWNHOSTS, "*none");
+    rc |= ssh_options_set(Session, SSH_OPTIONS_GLOBAL_KNOWNHOSTS, "*none");
+    rc |= ssh_options_set(Session, SSH_OPTIONS_FD, &Socket);
+    rc |= ssh_options_set(Session, SSH_OPTIONS_KEY_EXCHANGE, kex);
+    rc |= ssh_options_set(Session, SSH_OPTIONS_CIPHERS_C_S, SFTP_CIPHERS);
+    rc |= ssh_options_set(Session, SSH_OPTIONS_CIPHERS_S_C, SFTP_CIPHERS);
+    rc |= ssh_options_set(Session, SSH_OPTIONS_HMAC_C_S, macs);
+    rc |= ssh_options_set(Session, SSH_OPTIONS_HMAC_S_C, macs);
+    rc |= ssh_options_set(Session, SSH_OPTIONS_HOSTKEYS, SFTP_HOST_KEYS);
+    rc |= ssh_options_set(Session, SSH_OPTIONS_PUBLICKEY_ACCEPTED_TYPES, SFTP_LOGIN_KEYS);
+    if (rc != 0) // the library would offer its own lists
+        return LibraryFailed();
+
+    ssh_set_blocking(Session, 1);
+    ssh_set_wait_callback(Session, OnWait, this);
+    Begin();
+    Waited = FALSE;
+    rc = ssh_connect(Session);
+    if (Waited || ssh_get_fd(Session) == Socket)
+    {
+        // The library has the socket now, or has closed it already after an error. Exactly one of us may close it: a
+        // number closed twice can be the socket of another connection by then.
+        Socket = INVALID_SOCKET;
+        if (rc == SSH_OK) // else ssh_disconnect() would leave it open; after an error only ssh_free() comes
+            ssh_options_set(Session, SSH_OPTIONS_FD, &Socket);
+    }
+    // the login is asked for at once: its answer comes behind what the server announces (the signatures it knows), so
+    // the first login step sees that already
+    if (rc != SSH_OK || ssh_service_request(Session, "ssh-userauth") != SSH_OK)
+        return LibraryFailed();
+    KeepaliveAt = GetTickCount64();
+    return TRUE;
+}
+
+void CSshLink::Close()
+{
+    while (Files != NULL)
+        FreeFile(Files);
+    while (Waiting != NULL)
+    {
+        CSftpRequest* next = Waiting->NextWaiting;
+        FreeRequest(Waiting);
+        Waiting = next;
+    }
+    if (Session != NULL)
+    {
+        ssh_set_wait_callback(Session, NULL, NULL);
+        ssh_set_blocking(Session, 0); // nothing below may wait
+        if (Channel != NULL)
+        {
+            if (Callbacks != NULL)
+                ssh_remove_channel_callbacks(Channel, (ssh_channel_callbacks)Callbacks);
+            ssh_channel_free(Channel);
+        }
+        if (!Dead)
+            ssh_disconnect(Session); // says goodbye
+        ssh_free(Session);           // closes the socket
+    }
+    if (Socket != INVALID_SOCKET) // the library never took it
+        closesocket(Socket);
+    tc_libssh_free(Callbacks);
+    Callbacks = NULL;
+    Channel = NULL;
+    Session = NULL;
+    Socket = INVALID_SOCKET;
+    PosixRenameKnown = FALSE;
+    Ahead = AHEAD_START;
+    BestAnswer = MAXDWORD;
+    Kill(sleLost, "The connection is closed");
+}
+
+BOOL CSshLink::GetHostKey(char** base64, unsigned char* sha256, const char** type)
+{
+    *base64 = NULL;
+    if (Dead)
+        return FALSE;
+    ssh_key key = NULL;
+    char* text = NULL;
+    unsigned char* hash = NULL;
+    size_t hashSize = 0;
+    if (ssh_get_server_publickey(Session, &key) == SSH_OK &&
+        ssh_pki_export_pubkey_base64(key, &text) == SSH_OK &&
+        ssh_get_publickey_hash(key, SSH_PUBLICKEY_HASH_SHA256, &hash, &hashSize) == 0 && hashSize == 32)
+    {
+        *base64 = _strdup(text);
+        memcpy(sha256, hash, 32);
+        *type = ssh_key_type_to_char(ssh_key_type(key));
+    }
+    ssh_clean_pubkey_hash(&hash);
+    ssh_string_free_char(text);
+    ssh_key_free(key);
+    return *base64 != NULL;
+}
+
+void CSshLink::GetAgreed(char* text, int textSize)
+{
+    text[0] = 0;
+    if (Dead)
+        return;
+    const char* names[5] = {ssh_get_kex_algo(Session), ssh_get_cipher_out(Session), ssh_get_cipher_in(Session),
+                            ssh_get_hmac_out(Session), ssh_get_hmac_in(Session)};
+    for (int i = 0; i < _countof(names); i++)
+        if (names[i] == NULL)
+            names[i] = "?";
+    _snprintf_s(text, textSize, _TRUNCATE, "kex=%s cipher=%s/%s mac=%s/%s", names[0], names[1], names[2], names[3], names[4]);
+}
+
+// ---------------------------------------------------------------------------
+// the login
+// ---------------------------------------------------------------------------
+
+CSshLoginResult CSshLink::LoginAnswer(int rc)
+{
+    switch (rc)
+    {
+    case SSH_AUTH_SUCCESS:
+        return slrOk;
+    case SSH_AUTH_PARTIAL:
+        return slrPartial;
+    case SSH_AUTH_INFO:
+        return slrQuestions;
+    }
+    // an answer nobody can use (a request to change the password) is a refusal too, the connection goes on
+    if (LibraryDead() || rc != SSH_AUTH_DENIED && strstr(ssh_get_error(Session), ": Out of memory") != NULL)
+    {
+        LibraryFailed();
+        return slrFailed;
+    }
+    return slrRefused;
+}
+
+CSshLoginResult CSshLink::LoginStart(const char* user)
+{
+    return Begin() ? LoginAnswer(ssh_userauth_none(Session, user)) : slrFailed;
+}
+
+int CSshLink::GetLoginMethods()
+{
+    int library = Dead ? 0 : ssh_userauth_list(Session, NULL);
+    return (library & SSH_AUTH_METHOD_PASSWORD ? SSH_LOGIN_PASSWORD : 0) |
+           (library & SSH_AUTH_METHOD_INTERACTIVE ? SSH_LOGIN_QUESTIONS : 0) |
+           (library & SSH_AUTH_METHOD_PUBLICKEY ? SSH_LOGIN_KEY : 0);
+}
+
+CSshLoginResult CSshLink::LoginPassword(const char* user, const char* password)
+{
+    return Begin() ? LoginAnswer(ssh_userauth_password(Session, user, password)) : slrFailed;
+}
+
+CSshLoginResult CSshLink::LoginKey(const char* user, ssh_key_struct* key, BOOL* guessed)
+{
+    if (guessed != NULL)
+        *guessed = FALSE;
+    if (!Begin())
+        return slrFailed;
+    BOOL guess = FALSE;
+    if (ssh_key_type(key) == SSH_KEYTYPE_RSA)
+    {
+        ssh_set_rsa_sha256(Session, 0);
+        const char* algorithm = ssh_key_get_signature_algorithm(Session, SSH_KEYTYPE_RSA);
+        if (algorithm == NULL || strcmp(algorithm, "ssh-rsa") == 0)
+        {
+            if (guessed != NULL)
+                *guessed = ssh_get_sig_algs_known(Session) != 2;
+            return slrSha1Only;
+        }
+        guess = !ssh_get_sig_algs_known(Session);
+    }
+    CSshLoginResult res = LoginAnswer(ssh_userauth_publickey(Session, user, key));
+    if (res == slrRefused && guess && (GetLoginMethods() & SSH_LOGIN_KEY))
+    {
+        // the server did not say what it knows; some know only the other one
+        ssh_set_rsa_sha256(Session, 1);
+        Begin();
+        res = LoginAnswer(ssh_userauth_publickey(Session, user, key));
+        if (guessed != NULL)
+            *guessed = res == slrRefused;
+    }
+    return res;
+}
+
+CSshLoginResult CSshLink::LoginQuestions(const char* user)
+{
+    return Begin() ? LoginAnswer(ssh_userauth_kbdint(Session, user, NULL)) : slrFailed;
+}
+
+CSshLoginResult CSshLink::SendAnswers()
+{
+    return LoginQuestions(NULL); // the library knows that it has asked; the user is not sent again
+}
+
+int CSshLink::GetQuestionCount()
+{
+    int count = Dead ? 0 : ssh_userauth_kbdint_getnprompts(Session);
+    return max(count, 0);
+}
+
+static const char* TextOf(const char* text)
+{
+    return text != NULL ? text : "";
+}
+
+const char* CSshLink::GetQuestionsName()
+{
+    return TextOf(Dead ? NULL : ssh_userauth_kbdint_getname(Session));
+}
+
+const char* CSshLink::GetQuestionsText()
+{
+    return TextOf(Dead ? NULL : ssh_userauth_kbdint_getinstruction(Session));
+}
+
+const char* CSshLink::GetQuestion(int index, BOOL* echo)
+{
+    char e = 0;
+    const char* text = Dead ? NULL : ssh_userauth_kbdint_getprompt(Session, index, &e);
+    *echo = e != 0;
+    return TextOf(text);
+}
+
+BOOL CSshLink::SetAnswer(int index, const char* answer)
+{
+    return !Dead && ssh_userauth_kbdint_setanswer(Session, index, answer) == 0;
+}
+
+// ---------------------------------------------------------------------------
+// SFTP: requests and answers
+// ---------------------------------------------------------------------------
+
+// Sends the request and puts it among the waiting ones ('request', may be NULL for INIT, gets it). FALSE = the link is dead.
+BOOL CSshLink::Send(CSftpOut* out, int kind, CSftpRequest** request)
+{
+    CSftpRequest* r = NULL;
+    if (request != NULL)
+    {
+        *request = NULL;
+        r = (CSftpRequest*)tc_libssh_malloc(sizeof(CSftpRequest));
+        if (r == NULL)
+            out->Good = FALSE;
+        else
+        {
+            memset(r, 0, sizeof(*r));
+            r->Id = NextId++;
+            r->Type = kind;
+        }
+    }
+    out->Finish(r != NULL ? (__int64)r->Id : -1);
+    if (!out->Good)
+    {
+        tc_libssh_free(r);
+        Kill(sleMemory, "Not enough memory");
+        return FALSE;
+    }
+    if (r != NULL)
+    {
+        r->SentAt = GetTickCount64();
+        r->NextWaiting = Waiting;
+        Waiting = r;
+    }
+    if (ssh_channel_write(Channel, out->Data, (uint32_t)out->Length) != out->Length)
+    {
+        if (!LibraryDead() && (ssh_channel_is_closed(Channel) || ssh_channel_is_eof(Channel)))
+            Kill(sleLost, "The server ended SFTP");
+        else
+            LibraryFailed();
+        return FALSE; // 'r' goes with the link
+    }
+    if (request != NULL)
+        *request = r;
+    return TRUE;
+}
+
+BOOL CSshLink::ReadAll(void* buf, int size)
+{
+    for (int got = 0; got < size;)
+    {
+        int n = ssh_channel_read_timeout(Channel, (BYTE*)buf + got, size - got, 0, -1);
+        if (n == 0 || n < 0 && !LibraryDead() && ssh_channel_is_closed(Channel))
+        {
+            Kill(sleLost, "The server ended SFTP");
+            return FALSE;
+        }
+        if (n < 0)
+            return LibraryFailed();
+        got += n;
+    }
+    return TRUE;
+}
+
+// Reads one answer and gives it to its request.
+BOOL CSshLink::Receive()
+{
+    BYTE head[4];
+    if (!ReadAll(head, 4))
+        return FALSE;
+    DWORD size = GetNumber(head);
+    if (size < 5 || size > MAX_ANSWER)
+    {
+        Kill(sleLost, "The server sent something that is not SFTP");
+        return FALSE;
+    }
+    BYTE* answer = (BYTE*)tc_libssh_malloc(size);
+    if (answer == NULL)
+    {
+        Kill(sleMemory, "Not enough memory");
+        return FALSE;
+    }
+    if (!ReadAll(answer, size))
+    {
+        tc_libssh_free(answer);
+        return FALSE;
+    }
+    DWORD id = GetNumber(answer + 1);
+    CSftpRequest** p = &Waiting;
+    while (*p != NULL && (*p)->Id != id)
+        p = &(*p)->NextWaiting;
+    CSftpRequest* r = *p;
+    if (r == NULL)
+    {
+        tc_libssh_free(answer);
+        Kill(sleLost, "The server answered a request that was not sent");
+        return FALSE;
+    }
+    *p = r->NextWaiting;
+    r->NextWaiting = NULL;
+    r->Answer = answer;
+    r->AnswerSize = size;
+    if (r->Type == FXP_READ || r->Type == FXP_WRITE)
+        NoteSpeed(r);
+    if (r->Forgotten)
+        FreeRequest(r);
+    return TRUE;
+}
+
+BOOL CSshLink::Wait(CSftpRequest* request)
+{
+    while (request->Answer == NULL)
+        if (!Receive())
+            return FALSE;
+    return TRUE;
+}
+
+// gives an owned request back: freed now, or when its answer comes
+void CSshLink::Forget(CSftpRequest* request)
+{
+    if (request == NULL)
+        return;
+    if (request->Answer != NULL)
+        FreeRequest(request);
+    else
+        request->Forgotten = TRUE;
+}
+
+// As many data requests are on their way as the line carries in about a third of a second more than its own delay: a
+// fast line is full, and on a slow one the answer to what follows a cancel does not have to wait behind megabytes.
+void CSshLink::NoteSpeed(CSftpRequest* request)
+{
+    ULONGLONG ms = GetTickCount64() - request->SentAt;
+    if (ms < BestAnswer)
+        BestAnswer = ms;
+    if (ms > BestAnswer + 300)
+        Ahead = max(Ahead - 1, AHEAD_MIN);
+    else if (ms < BestAnswer + 150)
+        Ahead = min(Ahead + 1, AHEAD_MAX);
+}
+
+// The status in the answer: sleNone for OK, sleServer with GetStatus() for a refusal; an answer that is no status
+// kills the link (so does OK where it says nothing: 'okIsWrong').
+int CSshLink::StatusOf(CSftpRequest* request, BOOL okIsWrong)
+{
+    CSftpIn in(request->Answer + 5, request->AnswerSize - 5);
+    DWORD code = in.Number();
+    if (request->Answer[0] != FXP_STATUS || !in.Good || code == SFTP_FX_OK && okIsWrong)
+    {
+        Kill(sleLost, "The server sent an answer that makes no sense");
+        return Error;
+    }
+    if (code == SFTP_FX_OK)
+        return sleNone;
+    Fail(sleServer, "The server refused the request");
+    Status = code;
+    return sleServer;
+}
+
+// sends the request and waits for the answer, which the caller frees
+int CSshLink::Ask(CSftpOut* out, CSftpRequest** answer)
+{
+    CSftpRequest* r;
+    *answer = NULL;
+    if (!Send(out, out->Data != NULL ? out->Data[4] : 0, &r))
+        return Error;
+    if (!Wait(r))
+        return Error; // it is among the waiting ones and goes with the link
+    *answer = r;
+    return sleNone;
+}
+
+int CSshLink::AskStatus(CSftpOut* out)
+{
+    CSftpRequest* r;
+    if (Ask(out, &r) != sleNone)
+        return Error;
+    int rc = StatusOf(r, FALSE);
+    FreeRequest(r);
+    return rc;
+}
+
+int CSshLink::StartSftp()
+{
+    if (!Begin())
+        return Error;
+    Channel = ssh_channel_new(Session);
+    Callbacks = tc_libssh_malloc(sizeof(ssh_channel_callbacks_struct));
+    if (Channel == NULL || Callbacks == NULL)
+    {
+        Kill(sleMemory, "Not enough memory");
+        return Error;
+    }
+    ssh_channel_callbacks_struct* cb = (ssh_channel_callbacks_struct*)Callbacks;
+    memset(cb, 0, sizeof(*cb));
+    cb->channel_data_function = OnChannelData;
+    ssh_callbacks_init(cb);
+    if (ssh_set_channel_callbacks(Channel, cb) != SSH_OK || ssh_channel_open_session(Channel) != SSH_OK ||
+        ssh_channel_request_subsystem(Channel, "sftp") != SSH_OK)
+    {
+        LibraryFailed();
+        return Error;
+    }
+    CSftpOut out(FXP_INIT);
+    out.Number(3);
+    BYTE head[5];
+    if (!Send(&out, FXP_INIT, NULL) || !ReadAll(head, 5))
+        return Error;
+    DWORD size = GetNumber(head);
+    if (size < 5 || size > MAX_ANSWER || head[4] != FXP_VERSION)
+    {
+        Kill(sleLost, "The server sent something that is not SFTP");
+        return Error;
+    }
+    size--; // the type
+    BYTE* answer = (BYTE*)tc_libssh_malloc(size);
+    if (answer == NULL)
+    {
+        Kill(sleMemory, "Not enough memory");
+        return Error;
+    }
+    if (ReadAll(answer, size))
+    {
+        CSftpIn in(answer, size);
+        DWORD version = in.Number();
+        while (in.Good && in.Left > 0)
+        {
+            DWORD nameSize, valueSize;
+            const BYTE* name = in.String(&nameSize);
+            const BYTE* value = in.String(&valueSize);
+            static const char posixRename[] = "posix-rename@openssh.com";
+            if (in.Good && nameSize == sizeof(posixRename) - 1 && memcmp(name, posixRename, nameSize) == 0 &&
+                valueSize == 1 && value[0] == '1')
+                PosixRenameKnown = TRUE;
+        }
+        // a higher version than asked for is none; the lower ones have the same messages, only with less in them
+        if (!in.Good || version < 1)
+            Kill(sleLost, "The server sent something that is not SFTP");
+    }
+    tc_libssh_free(answer);
+    return Error;
+}
+
+// REALPATH and READLINK: one name
+int CSshLink::AskPath(int type, const char* path, char* text, int textSize)
+{
+    if (!Begin())
+        return Error;
+    CSftpOut out(type, strlen(path));
+    out.Text(path);
+    CSftpRequest* r;
+    if (Ask(&out, &r) != sleNone)
+        return Error;
+    int rc;
+    if (r->Answer[0] != FXP_NAME)
+        rc = StatusOf(r, TRUE);
+    else
+    {
+        CSftpIn in(r->Answer + 5, r->AnswerSize - 5);
+        DWORD count = in.Number(), size;
+        const BYTE* name = in.String(&size);
+        if (!in.Good || count != 1)
+        {
+            Kill(sleLost, "The server sent an answer that makes no sense");
+            rc = Error;
+        }
+        else if (size >= (DWORD)textSize || memchr(name, 0, size) != NULL)
+        {
+            Fail(sleTooLong, "The path is too long");
+            rc = Error;
+        }
+        else
+        {
+            memcpy(text, name, size);
+            text[size] = 0;
+            rc = (int)size;
+        }
+    }
+    FreeRequest(r);
+    return rc;
+}
+
+int CSshLink::RealPath(const char* path, char* out, int outSize)
+{
+    return AskPath(FXP_REALPATH, path, out, outSize);
+}
+
+int CSshLink::ReadLink(const char* path, char* out, int outSize)
+{
+    return AskPath(FXP_READLINK, path, out, outSize);
+}
+
+int CSshLink::Stat(const char* path, BOOL followLink, CSftpAttrs* attrs)
+{
+    memset(attrs, 0, sizeof(*attrs));
+    if (!Begin())
+        return Error;
+    CSftpOut out(followLink ? FXP_STAT : FXP_LSTAT, strlen(path));
+    out.Text(path);
+    CSftpRequest* r;
+    if (Ask(&out, &r) != sleNone)
+        return Error;
+    int rc = sleNone;
+    if (r->Answer[0] != FXP_ATTRS)
+        rc = StatusOf(r, TRUE);
+    else
+    {
+        CSftpIn in(r->Answer + 5, r->AnswerSize - 5);
+        in.Attrs(attrs);
+        if (!in.Good)
+        {
+            memset(attrs, 0, sizeof(*attrs));
+            Kill(sleLost, "The server sent an answer that makes no sense");
+            rc = Error;
+        }
+    }
+    FreeRequest(r);
+    return rc;
+}
+
+int CSshLink::SetStat(const char* path, const CSftpAttrs* attrs)
+{
+    if (!Begin())
+        return Error;
+    CSftpOut out(FXP_SETSTAT, strlen(path));
+    out.Text(path);
+    out.Attrs(attrs);
+    return AskStatus(&out);
+}
+
+int CSshLink::Mkdir(const char* path, unsigned long mode)
+{
+    if (!Begin())
+        return Error;
+    CSftpAttrs attrs;
+    memset(&attrs, 0, sizeof(attrs));
+    attrs.flags = SFTP_ATTR_PERMISSIONS;
+    attrs.permissions = mode;
+    CSftpOut out(FXP_MKDIR, strlen(path));
+    out.Text(path);
+    out.Attrs(&attrs);
+    return AskStatus(&out);
+}
+
+int CSshLink::Rmdir(const char* path)
+{
+    if (!Begin())
+        return Error;
+    CSftpOut out(FXP_RMDIR, strlen(path));
+    out.Text(path);
+    return AskStatus(&out);
+}
+
+int CSshLink::Unlink(const char* path)
+{
+    if (!Begin())
+        return Error;
+    CSftpOut out(FXP_REMOVE, strlen(path));
+    out.Text(path);
+    return AskStatus(&out);
+}
+
+int CSshLink::Rename(const char* from, const char* to)
+{
+    if (!Begin())
+        return Error;
+    CSftpOut out(FXP_RENAME, strlen(from) + strlen(to));
+    out.Text(from);
+    out.Text(to);
+    return AskStatus(&out);
+}
+
+int CSshLink::PosixRename(const char* from, const char* to)
+{
+    if (!Begin())
+        return Error;
+    if (!PosixRenameKnown)
+    {
+        Fail(sleServer, "The server cannot do it");
+        Status = SFTP_FX_OP_UNSUPPORTED;
+        return Error;
+    }
+    CSftpOut out(FXP_EXTENDED, strlen(from) + strlen(to) + 40);
+    out.Text("posix-rename@openssh.com");
+    out.Text(from);
+    out.Text(to);
+    return AskStatus(&out);
+}
+
+int CSshLink::Symlink(const char* target, const char* linkPath)
+{
+    if (!Begin())
+        return Error;
+    // the target first: OpenSSH has it that way round, against the draft, and every server followed
+    CSftpOut out(FXP_SYMLINK, strlen(target) + strlen(linkPath));
+    out.Text(target);
+    out.Text(linkPath);
+    return AskStatus(&out);
+}
+
+// ---------------------------------------------------------------------------
+// SFTP: files and folders
+// ---------------------------------------------------------------------------
+
+int CSshLink::Open(const char* path, unsigned long flags, unsigned long mode, CSftpFile** file)
+{
+    *file = NULL;
+    if (!Begin())
+        return Error;
+    BOOL directory = (flags & SFTP_OPEN_DIRECTORY) != 0;
+    CSftpOut out(directory ? FXP_OPENDIR : FXP_OPEN, strlen(path));
+    out.Text(path);
+    if (!directory)
+    {
+        CSftpAttrs attrs;
+        memset(&attrs, 0, sizeof(attrs));
+        if (flags & SFTP_OPEN_CREATE)
+        {
+            attrs.flags = SFTP_ATTR_PERMISSIONS;
+            attrs.permissions = mode;
+        }
+        out.Number(flags);
+        out.Attrs(&attrs);
+    }
+    CSftpFile* f = (CSftpFile*)tc_libssh_malloc(sizeof(CSftpFile));
+    if (f == NULL)
+    {
+        Kill(sleMemory, "Not enough memory");
+        return Error;
+    }
+    memset(f, 0, sizeof(*f));
+    f->IsDirectory = directory;
+    f->Ramp = AHEAD_START;
+    CSftpRequest* r;
+    int rc = Ask(&out, &r);
+    if (rc == sleNone)
+    {
+        if (r->Answer[0] != FXP_HANDLE)
+            rc = StatusOf(r, TRUE);
+        else
+        {
+            CSftpIn in(r->Answer + 5, r->AnswerSize - 5);
+            DWORD size;
+            const BYTE* handle = in.String(&size);
+            if (!in.Good || size > sizeof(f->Handle))
+            {
+                Kill(sleLost, "The server sent an answer that makes no sense");
+                rc = Error;
+            }
+            else
+            {
+                memcpy(f->Handle, handle, size);
+                f->HandleSize = (int)size;
+                f->Next = Files;
+                Files = f;
+                *file = f;
+            }
+        }
+        FreeRequest(r);
+    }
+    if (*file == NULL)
+        tc_libssh_free(f);
+    return rc;
+}
+
+void CSshLink::FreeFile(CSftpFile* file)
+{
+    for (CSftpFile** p = &Files; *p != NULL; p = &(*p)->Next)
+        if (*p == file)
+        {
+            *p = file->Next;
+            break;
+        }
+    while (file->First != NULL)
+    {
+        CSftpRequest* next = file->First->NextOfFile;
+        Forget(file->First);
+        file->First = next;
+    }
+    tc_libssh_free(file->Names);
+    tc_libssh_free(file);
+}
+
+int CSshLink::ReadDir(CSftpFile* dir, char* name, int nameSize, char* longName, int longNameSize, CSftpAttrs* attrs)
+{
+    name[0] = longName[0] = 0;
+    memset(attrs, 0, sizeof(*attrs));
+    if (!Begin())
+        return Error;
+    if (!dir->IsDirectory)
+    {
+        Fail(sleBadUse, "Not a folder");
+        return Error;
+    }
+    while (!dir->AtEnd)
+    {
+        if (dir->NamesLeft == 0) // the next part of the listing
+        {
+            FreeRequest(dir->First);
+            dir->First = NULL;
+            CSftpOut out(FXP_READDIR, dir->HandleSize);
+            out.String(dir->Handle, dir->HandleSize);
+            if (dir->Names == NULL)
+                dir->Names = (CSftpIn*)tc_libssh_malloc(sizeof(CSftpIn));
+            if (dir->Names == NULL)
+            {
+                Kill(sleMemory, "Not enough memory");
+                return Error;
+            }
+            if (Ask(&out, &dir->First) != sleNone)
+                return Error;
+            if (dir->First->Answer[0] != FXP_NAME)
+            {
+                int rc = StatusOf(dir->First, TRUE);
+                if (rc != sleServer || Status != SFTP_FX_EOF)
+                    return rc;
+                Begin(); // not an error
+                dir->AtEnd = TRUE;
+                break;
+            }
+            *dir->Names = CSftpIn(dir->First->Answer + 5, dir->First->AnswerSize - 5);
+            dir->NamesLeft = dir->Names->Number();
+            if (dir->NamesLeft == 0 && dir->Names->Good) // some servers end a listing so
+            {
+                dir->AtEnd = TRUE;
+                break;
+            }
+        }
+        DWORD size, longSize;
+        const BYTE* n = dir->Names->String(&size);
+        const BYTE* l = dir->Names->String(&longSize);
+        dir->Names->Attrs(attrs);
+        if (!dir->Names->Good)
+        {
+            Kill(sleLost, "The server sent an answer that makes no sense");
+            return Error;
+        }
+        dir->NamesLeft--;
+        if (size == 0)
+            continue; // an entry without a name is none
+        if (size >= (DWORD)nameSize || memchr(n, 0, size) != NULL)
+        {
+            Fail(sleTooLong, "The name of a file is too long");
+            return Error;
+        }
+        memcpy(name, n, size);
+        name[size] = 0;
+        longSize = min(longSize, (DWORD)longNameSize - 1); // only its first fields are used
+        memcpy(longName, l, longSize);
+        longName[longSize] = 0;
+        return 1;
+    }
+    return 0;
+}
+
+void CSshLink::Seek(CSftpFile* file, unsigned __int64 offset)
+{
+    if (file->First == NULL)
+        file->Offset = offset;
+}
+
+BOOL CSshLink::AskData(CSftpFile* file, unsigned __int64 offset, int size, CSftpRequest** request)
+{
+    CSftpOut out(FXP_READ, file->HandleSize);
+    out.String(file->Handle, file->HandleSize);
+    out.Number64(offset);
+    out.Number((DWORD)size);
+    if (!Send(&out, FXP_READ, request))
+        return FALSE;
+    (*request)->Offset = offset;
+    (*request)->Size = size;
+    return TRUE;
+}
+
+// fills the line with requests for the data that follow
+BOOL CSshLink::AskAhead(CSftpFile* file)
+{
+    while (!file->AtEnd && file->Count < min(Ahead, file->Ramp))
+    {
+        CSftpRequest* r;
+        if (!AskData(file, file->Offset, DATA_SIZE, &r))
+            return FALSE;
+        if (file->Last != NULL)
+            file->Last->NextOfFile = r;
+        else
+            file->First = r;
+        file->Last = r;
+        file->Count++;
+        file->Offset += DATA_SIZE;
+    }
+    return TRUE;
+}
+
+int CSshLink::Read(CSftpFile* file, void* buf, int size)
+{
+    if (!Begin())
+        return Error;
+    int got = 0;
+    while (got < size)
+    {
+        CSftpRequest* r = file->First;
+        if (r == NULL || r->Answer == NULL)
+        {
+            if (got > 0)
+                break; // what there is; the caller comes again
+            if (!AskAhead(file))
+                return Error;
+            r = file->First;
+            if (r == NULL)
+                return 0; // the end
+            if (!Wait(r))
+                return Error;
+        }
+        if (r->Answer[0] != FXP_DATA)
+        {
+            int rc = StatusOf(r, TRUE);
+            if (rc != sleServer)
+                return rc;
+            if (Status != SFTP_FX_EOF)
+            {
+                if (got == 0)
+                    return rc;
+                Begin(); // the data before the refusal first, the refusal stays for the next call
+                break;
+            }
+            // nothing is behind the end: the requests for it are given up
+            Begin();
+            file->AtEnd = TRUE;
+            while (file->First != NULL)
+            {
+                CSftpRequest* next = file->First->NextOfFile;
+                Forget(file->First);
+                file->First = next;
+            }
+            file->Last = NULL;
+            file->Count = 0;
+            break;
+        }
+        CSftpIn in(r->Answer + 5, r->AnswerSize - 5);
+        DWORD dataSize;
+        const BYTE* data = in.String(&dataSize);
+        if (!in.Good || dataSize == 0 || dataSize > (DWORD)r->Size)
+        {
+            Kill(sleLost, "The server sent an answer that makes no sense");
+            return Error;
+        }
+        int n = min(size - got, (int)dataSize - r->Used);
+        memcpy((BYTE*)buf + got, data + r->Used, n);
+        got += n;
+        r->Used += n;
+        if (r->Used < (int)dataSize)
+            break; // 'buf' is full
+        CSftpRequest* follows = r->NextOfFile;
+        CSftpRequest* rest = NULL;
+        if ((int)dataSize < r->Size)
+        {
+            // less than asked for: the rest is asked for again, in front of what was asked for already
+            if (!AskData(file, r->Offset + dataSize, r->Size - (int)dataSize, &rest))
+                return Error;
+            rest->NextOfFile = follows;
+            follows = rest;
+        }
+        else
+            file->Ramp = min(file->Ramp + 1, AHEAD_MAX);
+        file->First = follows;
+        if (file->Last == r)
+            file->Last = rest;
+        if (rest == NULL)
+            file->Count--;
+        FreeRequest(r);
+    }
+    if (!AskAhead(file) && got == 0)
+        return Error;
+    return got; // (a link that died with the last request says so at the next call)
+}
+
+// the answers to writes that have come; sleNone = all of them were good
+int CSshLink::TakeWrites(CSftpFile* file)
+{
+    while (file->First != NULL && file->First->Answer != NULL)
+    {
+        CSftpRequest* r = file->First;
+        int rc = StatusOf(r, FALSE);
+        file->First = r->NextOfFile;
+        if (file->First == NULL)
+            file->Last = NULL;
+        file->Count--;
+        FreeRequest(r);
+        if (rc == sleServer)
+        {
+            if (file->WriteError == sleNone)
+            {
+                file->WriteError = rc;
+                file->WriteStatus = Status;
+            }
+        }
+        else if (rc != sleNone)
+            return rc;
+    }
+    if (file->WriteError != sleNone)
+    {
+        Fail(file->WriteError, "The server refused to write");
+        Status = file->WriteStatus;
+    }
+    return file->WriteError;
+}
+
+int CSshLink::Write(CSftpFile* file, const void* buf, int size)
+{
+    if (!Begin())
+        return Error;
+    for (int done = 0; done < size;)
+    {
+        for (;;)
+        {
+            if (TakeWrites(file) != sleNone)
+                return Error;
+            if (file->Count < Ahead)
+                break;
+            if (!Receive())
+                return Error;
+        }
+        int n = min(size - done, DATA_SIZE);
+        CSftpOut out(FXP_WRITE, file->HandleSize + n);
+        out.String(file->Handle, file->HandleSize);
+        out.Number64(file->Offset);
+        out.String((const BYTE*)buf + done, n);
+        CSftpRequest* r;
+        if (!Send(&out, FXP_WRITE, &r))
+            return Error;
+        if (file->Last != NULL)
+            file->Last->NextOfFile = r;
+        else
+            file->First = r;
+        file->Last = r;
+        file->Count++;
+        file->Offset += n;
+        done += n;
+    }
+    return size;
+}
+
+int CSshLink::CloseFile(CSftpFile* file)
+{
+    if (!Begin())
+    {
+        FreeFile(file);
+        return Error;
+    }
+    // the close goes out behind the writes at once: the server takes the requests in their order
+    CSftpOut out(FXP_CLOSE, file->HandleSize);
+    out.String(file->Handle, file->HandleSize);
+    BOOL written = file->First != NULL && file->First->Type == FXP_WRITE;
+    CSftpRequest* close;
+    int rc = Ask(&out, &close);
+    if (rc == sleNone)
+    {
+        if (written || file->WriteError != sleNone)
+        {
+            for (;;)
+            {
+                rc = TakeWrites(file);
+                if (file->First == NULL || Dead)
+                    break;
+                if (!Receive())
+                {
+                    rc = Error;
+                    break;
+                }
+            }
+        }
+        if (rc == sleNone)
+            rc = StatusOf(close, FALSE);
+        FreeRequest(close);
+    }
+    FreeFile(file);
+    return rc;
+}
+
+int CSshLink::Keepalive(int intervalSec)
+{
+    if (Dead || intervalSec <= 0)
+        return intervalSec;
+    ULONGLONG now = GetTickCount64();
+    ULONGLONG interval = (ULONGLONG)intervalSec * 1000;
+    if (now - KeepaliveAt < interval)
+        return (int)((interval - (now - KeepaliveAt) + 999) / 1000);
+    KeepaliveAt = now;
+    Begin();
+    // without an answer: the line carries the message, that is all it is for
+    int rc = ssh_global_request(Session, "keepalive@openssh.com", NULL, 0);
+    if (rc != SSH_ERROR)
+        rc = ssh_handle_packets(Session, 0);
+    if (rc == SSH_ERROR || LibraryDead())
+        LibraryFailed();
+    else if (Channel != NULL && (ssh_channel_is_closed(Channel) || ssh_channel_is_eof(Channel)))
+        Kill(sleLost, "The server ended SFTP");
+    return intervalSec;
+}

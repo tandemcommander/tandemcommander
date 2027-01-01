@@ -1,0 +1,20 @@
+diff --git a/src/options.c b/src/options.c
+index 1563c90..b952089 100644
+--- a/src/options.c
++++ b/src/options.c
+@@ -917,13 +917,13 @@ int ssh_options_set(ssh_session session, enum ssh_options_e type,
+                 return -1;
+             } else {
+                 socket_t *x = (socket_t *) value;
+-                if (*x < 0) {
++                if (*x == SSH_INVALID_SOCKET) { /* Tandem Commander, 03-socket */
+                     session->opts.fd = SSH_INVALID_SOCKET;
+                     ssh_set_error_invalid(session);
+                     return -1;
+                 }
+ 
+-                session->opts.fd = *x & 0xffff;
++                session->opts.fd = *x; /* a handle of Windows may have more than 16 bits */
+             }
+             break;
+         case SSH_OPTIONS_BINDADDR:

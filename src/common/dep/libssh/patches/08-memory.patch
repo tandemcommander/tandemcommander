@@ -1,0 +1,98 @@
+diff --git a/src/client.c b/src/client.c
+index 7b575ba..7f67125 100644
+--- a/src/client.c
++++ b/src/client.c
+@@ -140,8 +140,10 @@ static size_t callback_receive_banner(const void *data, size_t len, void *user)
+             cmp = strncmp(buffer, "SSH-", 4);
+             if (cmp == 0) {
+                 str = strdup(buffer);
+-                if (str == NULL) {
+-                    return SSH_ERROR;
++                if (str == NULL) { /* Tandem Commander, 08-memory: not only silence */
++                    ssh_set_error_oom(session);
++                    session->session_state = SSH_SESSION_STATE_ERROR;
++                    return 0;
+                 }
+                 /* number of bytes read */
+                 ret = i + 1;
+@@ -435,7 +437,11 @@ static void ssh_client_connection_callback(ssh_session session)
+         break;
+     case SSH_SESSION_STATE_SOCKET_CONNECTED:
+         ssh_set_fd_towrite(session);
+-        ssh_send_banner(session, 0);
++        rc = ssh_send_banner(session, 0);
++        if (rc == SSH_ERROR) { /* Tandem Commander, 08-memory */
++            ssh_set_error_oom(session);
++            goto error;
++        }
+ 
+         break;
+     case SSH_SESSION_STATE_BANNER_RECEIVED:
+@@ -457,6 +463,10 @@ static void ssh_client_connection_callback(ssh_session session)
+         ssh_packet_register_socket_callback(session, session->socket);
+ 
+         ssh_packet_set_default_callbacks(session);
++        if (ssh_list_count(session->packet_callbacks) == 0) { /* Tandem Commander, 08-memory: nobody would handle a packet */
++            ssh_set_error_oom(session);
++            goto error;
++        }
+         session->session_state = SSH_SESSION_STATE_INITIAL_KEX;
+         rc = ssh_set_client_kex(session);
+         if (rc != SSH_OK) {
+diff --git a/src/libcrypto.c b/src/libcrypto.c
+index 1f7d638..2514858 100644
+--- a/src/libcrypto.c
++++ b/src/libcrypto.c
+@@ -410,6 +410,9 @@ static void evp_cipher_init(struct ssh_cipher_struct *cipher)
+     } else {
+         EVP_CIPHER_CTX_reset(cipher->ctx);
+     }
++    if (cipher->ctx == NULL) {
++        return; /* Tandem Commander, 08-memory: the callers find out */
++    }
+ 
+     switch(cipher->ciphertype){
+     case SSH_AES128_CBC:
+@@ -461,7 +464,7 @@ static int evp_cipher_set_encrypt_key(struct ssh_cipher_struct *cipher,
+ 
+     evp_cipher_init(cipher);
+ 
+-    rc = EVP_EncryptInit_ex(cipher->ctx, cipher->cipher, NULL, key, IV);
++    rc = cipher->ctx == NULL ? 0 : EVP_EncryptInit_ex(cipher->ctx, cipher->cipher, NULL, key, IV);
+     if (rc != 1){
+         SSH_LOG(SSH_LOG_TRACE, "EVP_EncryptInit_ex failed");
+         return SSH_ERROR;
+@@ -491,7 +494,7 @@ static int evp_cipher_set_decrypt_key(struct ssh_cipher_struct *cipher,
+ 
+     evp_cipher_init(cipher);
+ 
+-    rc = EVP_DecryptInit_ex(cipher->ctx, cipher->cipher, NULL, key, IV);
++    rc = cipher->ctx == NULL ? 0 : EVP_DecryptInit_ex(cipher->ctx, cipher->cipher, NULL, key, IV);
+     if (rc != 1){
+         SSH_LOG(SSH_LOG_TRACE, "EVP_DecryptInit_ex failed");
+         return SSH_ERROR;
+diff --git a/src/pki_crypto.c b/src/pki_crypto.c
+index 7bb5b64..ab1cac6 100644
+--- a/src/pki_crypto.c
++++ b/src/pki_crypto.c
+@@ -1903,8 +1903,8 @@ ssh_string pki_key_to_blob(const ssh_key key, enum ssh_key_e type)
+         }
+         /* Convert the data to low-level representation */
+         group = EC_GROUP_new_by_curve_name_ex(NULL, NULL, key->ecdsa_nid);
+-        point = EC_POINT_new(group);
+-        rc = EC_POINT_oct2point(group, point, pubkey, pubkey_len, NULL);
++        point = group == NULL ? NULL : EC_POINT_new(group); /* Tandem Commander, 08-memory */
++        rc = point == NULL ? 0 : EC_POINT_oct2point(group, point, pubkey, pubkey_len, NULL);
+         if (group == NULL || point == NULL || rc != 1) {
+             EC_GROUP_free(group);
+             EC_POINT_free(point);
+@@ -1916,8 +1916,7 @@ ssh_string pki_key_to_blob(const ssh_key key, enum ssh_key_e type)
+         EC_POINT_free(point);
+ #endif /* OPENSSL_VERSION_NUMBER */
+         if (e == NULL) {
+-            SSH_BUFFER_FREE(buffer);
+-            return NULL;
++            goto fail; /* Tandem Commander, 08-memory: params too */
+         }
+ 
+         rc = ssh_buffer_add_ssh_string(buffer, e);

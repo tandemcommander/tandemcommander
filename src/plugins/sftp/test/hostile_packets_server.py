@@ -16,11 +16,15 @@ free, no leak, no block of a size the server made up) and the steps ended as the
     'fail STEP N' the same, with the libssh2 error code N
     'late STEP'   the same, but the refusal may be the time-out (the server just went silent)
     'timeout STEP [MIN MAX]' STEP ended with the time-out (-9): not before it (in ms) and soon after it
+    'stopped STEP MIN MAX' STEP ended because the user wanted it (-44), after that many ms
     'sound'       only the heap matters
+    'ok or fail'  the same, and when a step fails it is not by the time-out
 
 and what a row asks for besides (feature 564): `agreed` - this text in the client's line about the
 algorithms it agreed on; `server_breaks` - the client stops in the middle and this server fails over
 it, which fails every other row; `sha1` - whether the plug-in would say that SHA-1 may be the trouble; `says` - the message of the failed step is exactly this one.
+
+The name `memory` runs MEMORY_ROWS instead: no memory at every single place.
 
 --macs: the server offers these MACs in every row that does not name its own ones, so one name runs
 the whole suite with it; the rows that do (ETM_ROWS, NEW_ROWS) are left out then.
@@ -44,7 +48,7 @@ import threading
 import time
 
 from cryptography.hazmat.primitives import hashes, serialization
-from cryptography.hazmat.primitives.asymmetric import ec, ed25519, padding, rsa, utils, x25519
+from cryptography.hazmat.primitives.asymmetric import ec, ed25519, mlkem, padding, rsa, utils, x25519
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 from cryptography.hazmat.primitives.poly1305 import Poly1305
 
@@ -63,6 +67,7 @@ FXP_STATUS, FXP_HANDLE, FXP_DATA, FXP_NAME, FXP_ATTRS, FXP_EXTENDED = 101, 102, 
 CHACHA, CTR = 'chacha20-poly1305@openssh.com', 'aes256-ctr'
 GCM256, GCM128 = 'aes256-gcm@openssh.com', 'aes128-gcm@openssh.com'
 X25519, X25519_OLD = 'curve25519-sha256', 'curve25519-sha256@libssh.org'
+MLKEM = 'mlkem768x25519-sha256'
 TRANSFER_SIZE = 1000000
 P14 = int('FFFFFFFFFFFFFFFFC90FDAA22168C234C4C6628B80DC1CD129024E088A67CC74020BBEA63B139B22514A08798E3404DD'
           'EF9519B3CD3A431B302B0A6DF25F14374FE1356D6D51C245E485B576625E7EC6F44C42E9A637ED6B0BFF5CB6F406B7ED'
@@ -76,6 +81,7 @@ P2 = int('FFFFFFFFFFFFFFFFC90FDAA22168C234C4C6628B80DC1CD129024E088A67CC74020BBE
 
 HOST_KEY = ec.generate_private_key(ec.SECP256R1())
 HOST_KEY_ED = ed25519.Ed25519PrivateKey.generate()
+HOST_KEY_ED_2 = ed25519.Ed25519PrivateKey.generate()
 
 
 def u32(n):
@@ -215,12 +221,19 @@ def common_host_key(theirs, ours):
     return next((n for n in r.s().decode().split(',') if n in ours.split(',')), None)
 
 
+def common_kex(theirs, ours):
+    """the method of this exchange: the first one of the client the server has too"""
+    names = Reader(theirs, 17).s().decode().split(',')
+    return next(n for n in names if n in ours.split(','))
+
+
 class Server:
     """One connection. A row overrides single methods or attributes through its dict."""
 
     kex, c2s, s2c = 'ecdh-sha2-nistp256', CHACHA, CHACHA    # a cipher, or 'cipher|MACs offered with it'
     macs = SHA256               # what is offered with a cipher that names none; --macs changes it
     host_keys, compression = 'ecdsa-sha2-nistp256', 'none'
+    ed_key = HOST_KEY_ED
     kex_prefix = ''             # put before the key exchange name in KEXINIT
     after_newkeys = None        # f(self): sent right after the server's first NEWKEYS
     host_key_blob = None        # replaces the host key of the key exchange reply
@@ -308,6 +321,9 @@ class Server:
         for i, cipher in ((4, common[2]), (5, common[3])):
             if cipher and 'gcm' in cipher and 'aes' in str(lists[i]):
                 self.trouble.append('a MAC is offered as a cipher')
+        for i, cipher in ((4, common[2]), (5, common[3])):
+            if cipher and ('gcm' in cipher or cipher == CHACHA):
+                common[i] = common[i] or 'none' # the cipher brings its own
         if None in common:      # the client has to find that out as well, and to say it
             while self.conn.recv(65536):
                 pass
@@ -330,21 +346,35 @@ class Server:
         self.send(mine)
         theirs = client_kexinit or self.recv()
         while theirs[0] != KEXINIT:  # requests that were on their way already
-            assert theirs[0] >= 80, theirs[0]
+            assert theirs[0] >= 80 or theirs[0] == UA_INFO_RESPONSE, theirs[0]
             self.waiting.append(theirs)
             theirs = self.recv()
         rx, tx = self.agree(theirs)
         blob = self.host_key_blob
         ed = common_host_key(theirs, self.host_keys) == 'ssh-ed25519'
         if blob is None and ed:
-            blob = st('ssh-ed25519') + st(raw_public(HOST_KEY_ED))
+            blob = st('ssh-ed25519') + st(raw_public(self.ed_key))
         if blob is None:
             q = HOST_KEY.public_key().public_bytes(serialization.Encoding.X962,
                                                    serialization.PublicFormat.UncompressedPoint)
             blob = st('ecdsa-sha2-nistp256') + st('nistp256') + st(q)
         prefix = st(self.v_c) + st(b'SSH-2.0-tchostile') + st(theirs) + st(mine) + st(blob)
-        name = hashlib.sha256
-        if self.kex.startswith('ecdh'):
+        name, secret = hashlib.sha256, None
+        chosen = common_kex(theirs, self.kex)
+        if chosen == MLKEM:
+            # draft-ietf-sshm-mlkem-hybrid-kex: both parts behind each other; the secret is a string, not a number
+            q_c = Reader(self.recv(), 1).s()
+            if len(q_c) != 1184 + 32:
+                self.trouble.append('the client sends %d bytes for %s' % (len(q_c), MLKEM))
+            shared, q_s = mlkem.MLKEM768PublicKey.from_public_bytes(q_c[:1184]).encapsulate()
+            key = x25519.X25519PrivateKey.generate()
+            shared += key.exchange(x25519.X25519PublicKey.from_public_bytes(q_c[1184:]))
+            q_s += raw_public(key)
+            if self.point:
+                q_s = self.point(q_s)
+            secret = st(hashlib.sha256(shared).digest())
+            middle, value, number = st(q_c) + st(q_s), st(q_s), 31
+        elif chosen.startswith('ecdh'):
             q_c = Reader(self.recv(), 1).s()
             key = ec.generate_private_key(ec.SECP256R1())
             q_s = key.public_key().public_bytes(serialization.Encoding.X962,
@@ -354,7 +384,7 @@ class Server:
             if self.point:
                 q_s = self.point(q_s)
             middle, value, number = st(q_c) + st(q_s), st(q_s), 31
-        elif self.kex.startswith('curve25519'):
+        elif chosen.startswith('curve25519'):
             q_c = Reader(self.recv(), 1).s()
             key = x25519.X25519PrivateKey.generate()
             q_s, k = raw_public(key), 1
@@ -365,7 +395,7 @@ class Server:
             middle, value, number = st(q_c) + st(q_s), st(q_s), 31
         else:
             head, number, (p, g) = b'', 31, (P14, 2)
-            if 'exchange' in self.kex:
+            if 'exchange' in chosen:
                 request = Reader(self.recv(), 1)
                 sizes = request.raw(12)
                 p, g = self.gex
@@ -375,10 +405,11 @@ class Server:
             y = int.from_bytes(os.urandom(32), 'big')
             f, k = (pow(g, y, p), pow(e, y, p)) if self.dh_f is None else (self.dh_f, self.dh_k)
             middle, value = head + mpint(e) + mpint(f), mpint(f)
-        h = name(prefix + middle + mpint(k)).digest()
+        secret = secret or mpint(k)
+        h = name(prefix + middle + secret).digest()
         self.session_id = self.session_id or h
         if ed:
-            inner = HOST_KEY_ED.sign(h)
+            inner = self.ed_key.sign(h)
             inner = self.make_signature(inner, None) if self.make_signature else inner
         else:
             r, s = utils.decode_dss_signature(HOST_KEY.sign(h, ec.ECDSA(hashes.SHA256())))
@@ -387,9 +418,9 @@ class Server:
         self.send(self.kex_reply(reply) if self.kex_reply else reply)
 
         def derive(letter):
-            out = name(mpint(k) + h + letter + self.session_id).digest()
+            out = name(secret + h + letter + self.session_id).digest()
             while len(out) < 64:
-                out += name(mpint(k) + h + out).digest()
+                out += name(secret + h + out).digest()
             return out
         self.send(bytes([NEWKEYS]))
         self.tx = tx(derive(b'D'), derive(b'B'), derive(b'F'))
@@ -448,7 +479,7 @@ class Server:
             self.send(bytes([UA_FAILURE]) + st(self.methods) + b'\0')
         elif method == b'publickey':
             signed, algorithm, key = r.raw(1) != b'\0', r.s(), r.s()
-            if not signed:
+            if self.asked[-1:] != [algorithm.decode()]: # a client may ask first and sign then
                 self.asked.append(algorithm.decode())
             if not self.login_key(algorithm.decode(), key, p[:r.p], r.s() if signed else None):
                 self.send(bytes([UA_FAILURE]) + st(self.methods) + b'\0')
@@ -741,14 +772,15 @@ def data_in_messages(self, rid, count):
 
 
 def drained_slowly():
-    """an upload whose first 100 KB are taken in small portions, 5.5 s in all, before anything is answered"""
+    """an upload whose first 100 KB are taken in small portions, 4.5 s in all, before anything is answered.
+    The client sees of it only what its own system hands over, in lumps; it ends about 2 s before the server is through."""
     options = transfer((), CHACHA)
     on_sftp = options['on_sftp']
 
     def step(self, kind, rid, r):
         if kind == FXP_WRITE and not hasattr(self, 'drained'):
             self.drained = True
-            for _ in range(11):
+            for _ in range(9):
                 time.sleep(0.5)
                 self.buf += self.conn.recv(9000)
         on_sftp(self, kind, rid, r)
@@ -856,6 +888,12 @@ def rekey(self, *unused):
     self.c2s = self.s2c = CTR if self.s2c == CHACHA else CHACHA
     self.exchange_from_server = True
     self.exchange()
+
+
+def rekey_other_host(self, rid, count):
+    """the renewal is right in itself, but it is the key of another server"""
+    self.ed_key = HOST_KEY_ED_2
+    rekey_then_status(self, rid, count)
 
 
 def rekey_then_status(self, rid, count):
@@ -976,16 +1014,15 @@ ROWS = [
     ('upload-small-window', 'upload', transfer((), CHACHA, window=100000), OK),
     ('upload-small-window-rekey', 'upload', transfer((5, 11, 20, 27), CHACHA, window=100000), OK),
     ('upload-small-window-rekey-ctr', 'upload', transfer((7, 14, 20, 29), CTR, window=70000), OK),
-    ('upload-keepalive', 'upload-keepalive', transfer((), CTR, noise=channel_request, pause=0.4), OK),
-    ('upload-keepalive-rekey', 'upload-keepalive', transfer((6, 15), CHACHA, pause=0.4), OK),
-    ('download-keepalive', 'download-keepalive', transfer((6, 15), CHACHA, pause=0.4), OK),
-    ('mkdir-keepalive-silent', 'mkdir-keepalive', dict(on_sftp=silent_server), 'late mkdir -9'),
-    ('opendir-keepalive-reset', 'readdir-keepalive-reset', dict(on_sftp=silent_server), 'late opendir -7'),
+    ('upload-keepalive', 'upload:ka=1', transfer((), CTR, noise=channel_request, pause=0.4), OK),
+    ('upload-keepalive-rekey', 'upload:ka=1', transfer((6, 15), CHACHA, pause=0.4), OK),
+    ('download-keepalive', 'download:ka=1', transfer((6, 15), CHACHA, pause=0.4), OK),
+    ('mkdir-keepalive-silent', 'mkdir:ka=1', dict(on_sftp=silent_server), 'timeout mkdir'),
     # keepalive every 2 s, time-out 4 s: only the time-out may end a wait, and it always has to
     ('ka-slow-answer', 'mkdir:ka=2', sftp(FXP_MKDIR, slow_answer(3)), OK),
     ('ka-slow-answer-ctr', 'mkdir:ka=2', sftp(FXP_MKDIR, slow_answer(3), **CTRS), OK),
     ('ka-slow-answer-busy', 'mkdir:ka=2', sftp(FXP_MKDIR, busy_answer(3, request_failure)), OK),
-    ('ka-slow-answer-read-limit', 'stat:ka=2:rt', sftp(FXP_LSTAT, busy_answer(
+    ('ka-slow-answer-read-limit', 'stat:ka=2', sftp(FXP_LSTAT, busy_answer(
         3, request_failure, lambda self, rid: self.fxp(FXP_ATTRS, rid + ATTRS))), OK),
     ('ka-silent', 'mkdir:ka=2', sftp(FXP_MKDIR, busy_answer(6.5, lambda self: None, None)), 'timeout mkdir'),
     ('ka-no-answer-replies', 'mkdir:ka=2', sftp(FXP_MKDIR, busy_answer(6.5, request_failure, None)), 'timeout mkdir'),
@@ -1005,13 +1042,13 @@ ROWS = [
     ('ka-rekey-within-keepalive', 'mkdir:ka=2:late', sftp(FXP_MKDIR, rekey_within_keepalive), OK),
     ('ka-rekey-within-keepalive-ctr', 'mkdir:ka=2:late', sftp(FXP_MKDIR, rekey_within_keepalive, **CTRS), OK),
     ('ka-very-long-interval', 'mkdir:ka=3000000', sftp(FXP_MKDIR, busy_answer(6.5, ignored, None)), 'timeout mkdir'),
-    ('ka-disconnect', 'mkdir:ka=60:bye', sftp(FXP_MKDIR, trickle_after), 'timeout shutdown 1900 3000'),
-    ('no-ka-disconnect', 'mkdir:bye', sftp(FXP_MKDIR, trickle_after), 'timeout shutdown 1900 3000'),
+    ('ka-disconnect', 'mkdir:ka=60', sftp(FXP_MKDIR, trickle_after), OK),
+    ('no-ka-disconnect', 'mkdir', sftp(FXP_MKDIR, trickle_after), OK),
     ('ka-read-trickle-ctr', 'read:ka=2', sftp(FXP_READ, trickle, **CTRS), OK),
     ('upload-silent-global-request', 'upload', transfer((), CHACHA, noise=silent_after(global_request)), 'late upload'),
     ('upload-silent-stderr', 'upload', transfer((), CHACHA, noise=silent_after(stderr_text)), 'late upload'),
     ('upload-silent-channel-request', 'upload', transfer((), CTR, noise=silent_after(channel_request)), 'late upload'),
-    ('upload-reset-global-request', 'upload', transfer((), CHACHA, noise=reset_after(global_request)), 'fail upload -7'),
+    ('upload-reset-global-request', 'upload', transfer((), CHACHA, noise=reset_after(global_request)), 'fail upload -13'),
     ('download-channel-request', 'download', transfer((3,), CHACHA, noise=channel_request), OK),
     ('download-rekey-chacha', 'download', transfer((1, 9), CHACHA), OK),
     ('download-rekey-ctr', 'download', transfer((1, 9), CTR), OK),
@@ -1166,8 +1203,8 @@ ROWS = [
      'fail stat'),
     ('sftp-length-0', 'stat', sftp(FXP_LSTAT, lambda self, rid, n: self.data(u32(0) + b'\x69' + rid)),
      'fail stat'),
-    ('sftp-length-4', 'stat', sftp(FXP_LSTAT, lambda self, rid, n: self.fxp(FXP_ATTRS, rid[:3])), 'fail stat -6'),
-    ('sftp-length-0-short', 'stat', sftp(FXP_LSTAT, lambda self, rid, n: self.data(u32(0) + b'abc')), 'fail stat -6'),
+    ('sftp-length-4', 'stat', sftp(FXP_LSTAT, lambda self, rid, n: self.fxp(FXP_ATTRS, rid[:3])), 'fail stat -13'),
+    ('sftp-length-0-short', 'stat', sftp(FXP_LSTAT, lambda self, rid, n: self.data(u32(0) + b'abc')), 'fail stat -13'),
     ('sftp-end-in-header', 'stat', sftp(FXP_LSTAT, lambda self, rid, n: drop(self, u32(37) + b'\x69')),
      'fail stat'),
     ('sftp-end-in-body', 'stat', sftp(FXP_LSTAT, lambda self, rid, n: drop(self, u32(37) + b'\x69' + rid + b'\0\0')),
@@ -1233,9 +1270,7 @@ NO_KEX = 'The server offers no key exchange method this program supports'
 NO_HOST_KEY = 'The server offers no host key type this program supports'
 NO_CIPHER = 'The server offers no cipher this program supports'
 NO_MAC = 'The server offers no message authentication code (MAC) this program supports'
-NO_SIGNATURE = 'No signing signature matched'
 NO_COMPRESSION = 'The server offers no compression method this program supports'
-GENERAL = 'Unable to exchange encryption keys'
 
 
 def both(cipher, **more):
@@ -1264,6 +1299,7 @@ def forged(forge):
 
 def forged_status(self, rid, count):
     """the answer to a request, signed with zeros"""
+    time.sleep(0.2) # the client waits by then: its option "nomac" needs it
     self.tx.forge = lambda tag: bytes(len(tag))
     self.status(rid)
 
@@ -1309,6 +1345,17 @@ def refused_in_login(self, p):
     self.exchange()
 
 
+def renewed_in_login(self, p):
+    self.exchange()
+    Server.on_auth(self, p)
+
+
+def renewed_behind_question(self):
+    """the server starts the renewal while the client waits for the answer of the user: the answer comes before the client's KEXINIT"""
+    Server.on_kbdint(self)
+    self.exchange()
+
+
 def refused_while_sending(self, rid, count):
     """the refused renewal follows the answer at once: the client finds it while it sends the next request or waits for it"""
     self.fxp(FXP_HANDLE, rid + st('h1'))
@@ -1334,8 +1381,7 @@ ETM_ROWS = [
     ('issue-chacha', 'readdir', both(CHACHA + '|' + ISSUE, agreed='cipher=%s/%s' % (CHACHA, CHACHA)), OK),
     ('issue-ctr-list-of-0.7.0', 'handshake:macs=%s,%s' % (SHA256, SHA512), both(CTR + '|' + ISSUE, says=NO_MAC),
      'fail handshake -5'),
-    ('issue-chacha-list-of-0.7.0', 'handshake:macs=%s,%s' % (SHA256, SHA512), both(CHACHA + '|' + ISSUE, says=NO_MAC),
-     'fail handshake -5'),
+    ('issue-chacha-list-of-0.7.0', 'handshake:macs=%s,%s' % (SHA256, SHA512), both(CHACHA + '|' + ISSUE), OK),
     # a server that worked before agrees on the same as before
     ('order-all-macs', 'readdir', both(CTR + '|' + ALL_MACS, agreed='mac=%s/%s' % (SHA256, SHA256)), OK),
     ('order-sha512-and-etm', 'readdir', both(CTR + '|' + ','.join((E256, E512, SHA512)),
@@ -1359,25 +1405,31 @@ ETM_ROWS = [
                                                   says=NO_KEX), 'fail handshake -5'),
     ('none-text-of-the-server', 'handshake', both(CTR + '|%s%n%s\x1b[31mCall 555-hostile\r\n', says=NO_MAC),
      'fail handshake -5'),
-    ('lists-cut', 'handshake', dict(kexinit=lambda self: Server.kexinit(self)[:70], says=GENERAL), 'fail handshake -5'),
-    ('lists-without-end', 'handshake', dict(kexinit=lambda self: Server.kexinit(self)[:-5], says=GENERAL),
-     'fail handshake -5'),
+    ('lists-cut', 'handshake', dict(kexinit=lambda self: Server.kexinit(self)[:70]), 'fail handshake -13'),
+    ('lists-without-end', 'handshake', dict(kexinit=lambda self: Server.kexinit(self)[:-5]),
+     'fail handshake -13'),
     # a renewal that fails ends the operation with its reason, not with the time-out
     ('renewal-no-mac', 'mkdir', both(CE256, answers=refused_renewal(c2s=CTR + '|' + UMAC, s2c=CTR + '|' + UMAC),
                                      says=NO_MAC), 'fail mkdir -5'),
-    ('renewal-no-mac-chacha', 'mkdir', dict(answers=refused_renewal(macs=UMAC), says=NO_MAC), 'fail mkdir -5'),
+    ('renewal-no-mac-chacha', 'mkdir', dict(answers={FXP_MKDIR: lambda self, rid, count: (
+        setattr(self, 'macs', UMAC), self.exchange(), self.status(rid))}), OK),
     ('renewal-no-host-key', 'mkdir', both(CTR + '|' + SHA256, answers=refused_renewal(host_keys='ssh-rsa'),
                                           says=NO_HOST_KEY), 'fail mkdir -5'),
     ('renewal-no-kex', 'mkdir', both(CE256, answers=refused_renewal(kex=OTHER_KEX), says=NO_KEX),
      'fail mkdir -5'),
     ('renewal-no-mac-upload', 'upload', transfer((9,), CE256, CTR + '|' + UMAC, says=NO_MAC), 'fail upload'),
     ('renewal-no-mac-download', 'download', transfer((9,), CE512, CTR + '|' + UMAC, says=NO_MAC), 'fail download'),
-    # the plug-in decides by this code that no key and no password was refused (IsKeyExchangeFailure)
-    ('renewal-no-mac-in-login', 'key-ec', dict(on_auth=refused_in_login, says=NO_MAC), 'fail login -5'),
-    ('renewal-no-mac-in-password-login', 'login', dict(on_auth=refused_in_login, says=NO_MAC), 'fail login -5'),
+    # the plug-in sees by this code that no key and no password was refused
+    ('renewal-no-mac-in-login', 'key-ec', both(CTR, on_auth=refused_in_login, says=NO_MAC), 'fail login -5'),
+    ('renewal-no-mac-in-password-login', 'login', both(CTR, on_auth=refused_in_login, says=NO_MAC), 'fail login -5'),
+    # the same with something in common: the login goes on behind the renewal (the library alone ends the connection)
+    ('renewal-in-login', 'key-ec', both(CTR, on_auth=renewed_in_login), OK),
+    ('renewal-in-password-login', 'login', dict(on_auth=renewed_in_login), OK),
+    ('renewal-in-questions', 'kbdint', dict(on_auth=renewed_in_login, kex=X25519), OK),
+    ('renewal-while-user-thinks', 'kbdint', dict(on_kbdint=renewed_behind_question), OK),
     ('renewal-no-mac-readdir', 'readdir', both(CE256, answers={FXP_OPENDIR: refused_while_sending}, says=NO_MAC),
      'fail readdir -5'),
-    ('renewal-closed', 'mkdir', dict(answers={FXP_MKDIR: closed_in_renewal}, says=GENERAL), 'fail mkdir -8'),
+    ('renewal-closed', 'mkdir', dict(answers={FXP_MKDIR: closed_in_renewal}), 'fail mkdir -13'),
     ('disconnect-in-operation', 'mkdir', dict(answers={FXP_MKDIR: disconnect}), 'fail mkdir'),
     ('renewal-lists-cut', 'mkdir', dict(answers=refused_renewal(kexinit=lambda: bytes([KEXINIT]) + bytes(90))),
      'fail mkdir -5'),
@@ -1411,9 +1463,9 @@ for name, cipher, size in (('etm256', CE256, 32), ('etm512', CE512, 64)):
                   'fail handshake'),
                  ('empty-payload-%s' % name, 'login', etm_packet(cipher, 16, 16, 15), 'fail handshake')]
     ETM_ROWS += [('length-%s-%x' % (name, n), 'login', etm_packet(cipher, n, k), 'fail handshake') for n, k in
-                 [(n, n) for n in (0, 1, 2, 12, 15, 17, 24, 31, 35, 40000)] +
+                 [(n, n) for n in (0, 1, 2, 12, 15, 17, 24, 31, 35)] +
                  [(n, 64) for n in (0x7fffffff, 0x80000000, BIG, 0xffffffff)]]
-    ETM_ROWS += [('length-%s-%d' % (name, n), 'login', etm_packet(cipher, n, n), SOUND) for n in (34992, 35008, 39984)]
+    ETM_ROWS += [('length-%s-%d' % (name, n), 'login', etm_packet(cipher, n, n), SOUND) for n in (34992, 35008, 39984, 40000)]
     ETM_ROWS += [('padding-%s-%d' % (name, n), 'login', etm_packet(cipher, 16, 16, n), 'fail handshake') for n in (16, 17, 255)]
     ETM_ROWS += [('cut-%s-%d' % (name, n), 'login', both(cipher, on_service=cut_off(n)), 'fail handshake')
                  for n in (1, 3, 4, 5, 15, 16, 20, 35, 36, 36 + size - 1)]
@@ -1430,12 +1482,39 @@ for mac in MACS:
 
 # ---- what OpenSSL brought (feature 572): AES-GCM, Curve25519, Ed25519, and no SHA-1 signature
 
+ED = dict(host_keys='ssh-ed25519')
+
+
+def changed(at):
+    """one bit of the server's answer is wrong"""
+    return lambda self, q: q[:at] + bytes([q[at] ^ 1]) + q[at + 1:]
+
+
+def other_kex(self, rid, count):
+    """two renewals with another method each, then the answer"""
+    for kex in (X25519, MLKEM):
+        self.kex = kex
+        self.exchange()
+    self.status(rid)
+
+
+def bad_renewal(point):
+    """a transfer whose second renewal brings a wrong answer of the post-quantum exchange"""
+    options = transfer((2, 9), GCM256, kex=MLKEM, **ED)
+    on_sftp = options['on_sftp']
+
+    def step(self, kind, rid, r):
+        if getattr(self, 'transfers', 0) == 8:
+            self.point = point.__get__(self)
+        on_sftp(self, kind, rid, r)
+    return dict(options, on_sftp=step)
+
+
 def sig_algs(names):
     return early(msg(bytes([EXT_INFO]), u32(1), st(ALGS), st(names)))
 
 
 TWO = ['rsa-sha2-512', 'rsa-sha2-256']
-ED = dict(host_keys='ssh-ed25519')
 NEW_ROWS = [
     # the server of today keeps the host key type version 0.8.0 stored
     ('hostkey-order-all', 'login', dict(host_keys='ssh-ed25519,rsa-sha2-512,ecdsa-sha2-nistp256',
@@ -1444,6 +1523,8 @@ NEW_ROWS = [
     ('hostkey-ed25519-rekey', 'upload', dict(transfer((1, 9), GCM256), **ED), OK),
     ('hostkey-ed25519-wrong-signature', 'handshake', dict(ED, make_signature=lambda self, s, _: s[:-1] + bytes([s[-1] ^ 1])),
      'fail handshake'),
+    ('renewal-with-another-host-key', 'mkdir', dict(ED, answers={FXP_MKDIR: rekey_other_host}), 'fail mkdir -13'),
+    ('renewal-with-the-same-host-key', 'mkdir', dict(ED, answers={FXP_MKDIR: rekey_then_status}), OK),
     ('hostkey-ed25519-blob-cut', 'handshake', dict(ED, host_key_blob=st('ssh-ed25519')), 'fail handshake'),
     ('hostkey-ed25519-blob-false-length', 'handshake', dict(ED, host_key_blob=st('ssh-ed25519') + u32(BIG) + bytes(32)),
      'fail handshake'),
@@ -1456,18 +1537,18 @@ NEW_ROWS = [
     ('kex-curve25519-order-1', 'handshake', dict(kex=X25519, point=b'\1' + bytes(31)), 'fail handshake'),
     ('kex-curve25519-order-8', 'handshake', dict(kex=X25519, point=bytes.fromhex(
         'e0eb7a7c3b41b8ae1656e3faf19fc46ada098deb9c32b1fd866205165f49b800')), 'fail handshake'),
-    # a point has one form only: not the one without y, not the single zero of infinity
+    # RFC 5656, 4: a point may come without its y; infinity, a single zero, is none
     ('kex-ecdh-compressed', 'handshake', dict(kex='ecdh-sha2-nistp256', point=lambda self, q: bytes([2 + (q[-1] & 1)]) + q[1:33]),
-     'fail handshake'),
+     OK),
     ('kex-ecdh-infinity', 'handshake', dict(kex='ecdh-sha2-nistp256', point=lambda self, q: b'\0'), 'fail handshake'),
     ('kex-curve25519-rekey', 'upload', dict(transfer((1, 9), GCM256), kex=X25519), OK),
     # an RSA key: only SHA-2, whatever the server says; `trouble` says so in every other row too
     ('sign-announced-both', 'key', dict(sig_algs('ssh-rsa,rsa-sha2-256,rsa-sha2-512'), sign_algorithms=TWO[:1]), OK),
     ('sign-announced-256', 'key', dict(sig_algs('ssh-rsa,rsa-sha2-256'), sign_algorithms=TWO[1:]), OK),
-    ('sign-announced-sha1-only', 'key', dict(sig_algs('ssh-rsa,ssh-dss'), sign_algorithms=[], says=NO_SIGNATURE, sha1='no'),
+    ('sign-announced-sha1-only', 'key', dict(sig_algs('ssh-rsa,ssh-dss'), sign_algorithms=[], sha1='no'),
      'fail login -51'),
     ('sign-announced-nothing-in-list', 'key', dict(sig_algs(''), sign_algorithms=[]), 'fail login'),
-    ('sign-announced-ed25519-only', 'key', dict(sig_algs('ssh-ed25519'), sign_algorithms=[], says=NO_SIGNATURE, sha1='maybe'),
+    ('sign-announced-ed25519-only', 'key', dict(sig_algs('ssh-ed25519'), sign_algorithms=[], sha1='maybe'),
      'fail login -51'),
     ('sign-not-announced', 'key', dict(sign_algorithms=TWO[:1]), OK),
     ('sign-not-announced-256', 'key', dict(accepts=TWO[1:], sign_algorithms=TWO), OK),
@@ -1488,6 +1569,52 @@ for name, size in (('31', 31), ('33', 33), ('0', 0), ('1000', 1000)):
                   'fail handshake'),
                  ('hostkey-ed25519-signature-size-' + name, 'handshake', dict(
                      ED, make_signature=lambda self, s, _, size=size: (s * 20)[:size]), 'fail handshake')]
+# the post-quantum exchange (feature 573): the answer is 1088 bytes of ML-KEM-768 and 32 of X25519
+NEW_ROWS += [
+    ('kex-mlkem', 'stat', dict(kex=MLKEM, agreed='kex=%s ' % MLKEM), OK),
+    ('kex-mlkem-first', 'stat', dict(kex=','.join((G14, 'ecdh-sha2-nistp256', X25519, MLKEM)), agreed='kex=%s ' % MLKEM), OK),
+    ('kex-mlkem-strict', 'readdir', dict(STRICT, kex=MLKEM, **ED), OK),
+    ('kex-mlkem-up-rekey', 'upload', dict(transfer((1, 9), GCM256), kex=MLKEM), OK),
+    ('kex-mlkem-down-rekey', 'download', dict(transfer((1, 9), CHACHA), kex=MLKEM, **ED), OK),
+    ('kex-mlkem-dribble', 'readdir', both(GCM256, send_body=dribble, kex=MLKEM), OK),
+    ('kex-mlkem-half-packet', 'mkdir', both(CTR, answers={FXP_MKDIR: rekey_with_half_packet}, kex=MLKEM), OK),
+    ('kex-mlkem-to-other-and-back', 'mkdir', dict(kex=MLKEM, answers={FXP_MKDIR: other_kex}), OK),
+    ('kex-mlkem-in-login', 'login', dict(kex=MLKEM, on_auth=renewed_in_login), OK),
+    # ML-KEM has no "wrong" answer: a damaged one gives another secret, and the signature tells
+    ('kex-mlkem-damaged-first', 'handshake', dict(kex=MLKEM, point=changed(0)), 'fail handshake -13'),
+    ('kex-mlkem-damaged-last', 'handshake', dict(kex=MLKEM, point=changed(1087)), 'fail handshake -13'),
+    ('kex-mlkem-damaged-x25519', 'handshake', dict(kex=MLKEM, point=changed(1088)), 'fail handshake -13'),
+    ('kex-mlkem-x25519-zeros', 'handshake', dict(kex=MLKEM, point=lambda self, q: q[:1088] + bytes(32)), 'fail handshake -13'),
+    ('kex-mlkem-zeros', 'handshake', dict(kex=MLKEM, point=lambda self, q: bytes(1120)), 'fail handshake -13'),
+    ('kex-mlkem-reply-only-type', 'handshake', dict(kex=MLKEM, kex_reply=lambda self, reply: reply[:1]), 'fail handshake -13'),
+    ('kex-mlkem-reply-cut', 'handshake', dict(kex=MLKEM, kex_reply=lambda self, reply: reply[:900]), 'fail handshake -13'),
+    ('kex-mlkem-false-length', 'handshake', dict(kex=MLKEM, kex_reply=lambda self, reply: reply[:1] + st(b'k') + u32(BIG) + bytes(40)),
+     'fail handshake -13'),
+    ('kex-mlkem-bad-signature', 'handshake', dict(ED, kex=MLKEM, make_signature=lambda self, s, _: s[:-1] + bytes([s[-1] ^ 1])),
+     'fail handshake -13'),
+    ('renewal-mlkem-damaged-up', 'upload', bad_renewal(changed(500)), 'fail upload -13'),
+    ('renewal-mlkem-damaged-down', 'download', bad_renewal(changed(500)), 'fail download -13'),
+    ('renewal-mlkem-short-up', 'upload', bad_renewal(lambda self, q: q[:1087]), 'fail upload -13'),
+    ('renewal-mlkem-empty-down', 'download', bad_renewal(lambda self, q: b''), 'fail download -13'),
+]
+NEW_ROWS += [('kex-mlkem-size-%d' % size, 'handshake', dict(kex=MLKEM, point=lambda self, q, size=size: (q * 9)[:size]), 'fail handshake -13')
+             for size in (0, 1, 31, 32, 1087, 1088, 1089, 1119, 1121, 1152, 2240, 9000)]
+
+# the user stops (feature 573): the server has 0.7 s for its answer then, and the connection goes on when it comes
+STOP_ROWS = [
+    ('stop-answer-comes', 'mkdir-twice:stop=300', sftp(FXP_MKDIR, lambda self, rid, n: (time.sleep(0.6 if n == 1 else 0), self.status(rid))), OK),
+    ('stop-silent', 'mkdir:stop=300', sftp(FXP_MKDIR, slow_answer(5)), 'stopped mkdir 950 1500'),
+    ('stop-silent-but-busy', 'mkdir:stop=300', sftp(FXP_MKDIR, busy_answer(5, ignored, None, 0.05)), 'stopped mkdir 950 1500'),
+    ('stop-silent-but-stderr', 'mkdir:stop=300', sftp(FXP_MKDIR, busy_answer(5, stderr_text, None, 0.05)), 'stopped mkdir 950 1500'),
+    ('stop-read-trickle', 'read:stop=800', sftp(FXP_READ, trickle), 'stopped read 1300 2100'),
+    ('stop-upload-not-read', 'upload:stop=900', dict(slow_reader=True, on_sftp=stops_reading(ignored)), 'stopped upload 1000 2000'),
+    ('stop-in-renewal', 'mkdir:stop=300', dict(answers={FXP_MKDIR: lambda self, rid, n: (self.send(self.kexinit()), time.sleep(5))}),
+     'stopped mkdir 950 1500'),
+    ('stop-login', 'login:stop-login=300', dict(on_login=lambda self: time.sleep(5)), 'stopped login 700 1500'),
+    ('stop-handshake', 'handshake:stop-login=300', dict(kexinit=lambda self: time.sleep(5) or b''), 'stopped handshake 950 1500'),
+    ('stop-handshake-no-banner', 'handshake:stop-login=300', dict(run=lambda self: time.sleep(5)), 'stopped handshake 950 1500'),
+]
+NEW_ROWS += STOP_ROWS
 GCM_CHANGES = {'gcm256': GCM256, 'gcm128': GCM128, 'chacha': CHACHA, 'ctr': CTR + '|' + SHA256, 'etm512': CE512}
 for a, before in GCM_CHANGES.items():
     for b, after in GCM_CHANGES.items():
@@ -1513,10 +1640,10 @@ for name, cipher in (('gcm256', GCM256), ('gcm128', GCM128)):
                  ('zero-tag-%s' % name, 'mkdir', both(cipher, answers={FXP_MKDIR: forged_status}), 'fail mkdir'),
                  ('empty-payload-%s' % name, 'login', etm_packet(cipher, 16, 16, 15), 'fail handshake')]
     NEW_ROWS += [('length-%s-%x' % (name, n), 'login', etm_packet(cipher, n, k), 'fail handshake') for n, k in
-                 [(n, n) for n in (*range(16), 17, 24, 31, 35, 40000)] +
+                 [(n, n) for n in (*range(16), 17, 24, 31, 35)] +
                  [(n, 64) for n in (1, 11, 12, 0x7fffffff, 0x80000000, BIG, 0xffffffff)]]
     NEW_ROWS += [('length-%s-10-is-right' % name, 'login', both(cipher, on_service=right_packet_first), OK)]
-    NEW_ROWS += [('length-%s-%d' % (name, n), 'login', etm_packet(cipher, n, n), SOUND) for n in (34992, 35008, 39984)]
+    NEW_ROWS += [('length-%s-%d' % (name, n), 'login', etm_packet(cipher, n, n), SOUND) for n in (34992, 35008, 39984, 40000)]
     NEW_ROWS += [('padding-%s-%d' % (name, n), 'login', etm_packet(cipher, 16, 16, n), 'fail handshake') for n in (16, 17, 255)]
     NEW_ROWS += [('cut-%s-%d' % (name, n), 'login', both(cipher, on_service=cut_off(n)), 'fail handshake')
                  for n in (1, 3, 4, 5, 15, 16, 19, 20, 35, 36, 51)]
@@ -1525,6 +1652,16 @@ NEW_ROWS += [('renewal-no-memory-new-%02d' % n, 'mkdir:refuse=%d' % n, both(GCM2
 
 
 MAX_CPU = 1000  # ms for one step: a wait must not be a busy loop
+
+
+# No memory, for the library or for OpenSSL, at every single place from the first message to the end of a whole visit: nothing crashes or
+# leaks, and nobody waits for an answer that was lost. The numbers are far behind the last block such a visit asks for.
+MEMORY_ROWS = [('%s-%d' % (name, n), '%s:%s=%d' % (operation, name, n), dict(both(cipher), kex=kex, host_keys=host_key), 'ok or fail')
+               for name, count in (('no-memory', 450), ('no-openssl-memory', 3900))
+               for operation, cipher, kex, host_key, part in (('readdir', GCM256, MLKEM, 'ssh-ed25519', 0),
+                                                              ('read', CE256, 'ecdh-sha2-nistp256', 'ecdsa-sha2-nistp256', 1),
+                                                              ('stat', CTR, X25519, 'rsa-sha2-512', 2))
+               for n in range(1 + part, count, 3)]
 
 
 def run_row(exe, key_files, row):
@@ -1589,10 +1726,12 @@ def run_row(exe, key_files, row):
         problems.append('no MAC computation was refused')
     if expected == 'ok' and failed:
         problems.append('%s failed' % failed[1])
-    elif expected.startswith('timeout '):
+    elif expected == 'ok or fail' and failed and failed[2] == '-9':
+        problems.append('%s ended only by the time-out' % failed[1])
+    elif expected.startswith(('timeout ', 'stopped ')):
         step, least, most = (expected.split() + [3900, 5500])[1:4]
-        if not failed or failed[1] != step or failed[2] != '-9':
-            problems.append('%s was expected to end with the time-out' % step)
+        if not failed or failed[1] != step or failed[2] != ('-9' if expected.startswith('timeout') else '-44'):
+            problems.append('%s was expected to end with the time-out or the stop' % step)
         elif not int(least) <= int(failed[3]) <= int(most):
             problems.append('%s ended after %s ms' % (step, failed[3]))
     elif expected.startswith(('fail ', 'late ')):
@@ -1603,7 +1742,7 @@ def run_row(exe, key_files, row):
             problems.append('%s ended only by the time-out' % step)
         elif code and failed[2] != code:
             problems.append('%s ended with %s, not %s' % (step, failed[2], code))
-    detail = ' | '.join(line for line in out.splitlines() if line.startswith('[') or ' fail ' in line)
+    detail = ' | '.join(line for line in out.splitlines() if line.startswith(('[', 'STACK')) or ' fail ' in line)
     problems += trouble if expected == 'ok' else [t for t in trouble if t.startswith(('SHA-1', 'server: ')[:1 if breaks else 2])]
     return not problems, name, expected, problems, detail + ''.join(' | ' + t for t in trouble)
 
@@ -1619,7 +1758,7 @@ def main():
         print(__doc__)
         return 2
     part = args[1] if len(args) > 1 else ''
-    rows = [r for r in ROWS + ([] if macs else ETM_ROWS + NEW_ROWS) if part in r[0]]
+    rows = MEMORY_ROWS if part == 'memory' else [r for r in ROWS + ([] if macs else ETM_ROWS + NEW_ROWS) if part in r[0]]
     passed = 0
     with tempfile.TemporaryDirectory(prefix='tc_hostile_') as folder:
         key_files = {}

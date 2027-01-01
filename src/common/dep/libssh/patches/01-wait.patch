@@ -1,0 +1,320 @@
+diff --git a/include/libssh/libssh.h b/include/libssh/libssh.h
+index 190002b..58aec9f 100644
+--- a/include/libssh/libssh.h
++++ b/include/libssh/libssh.h
+@@ -817,6 +817,14 @@ LIBSSH_API int ssh_service_request(ssh_session session, const char *service);
+ LIBSSH_API int ssh_set_agent_channel(ssh_session session, ssh_channel channel);
+ LIBSSH_API int ssh_set_agent_socket(ssh_session session, socket_t fd);
+ LIBSSH_API void ssh_set_blocking(ssh_session session, int blocking);
++/* Tandem Commander, 01-wait: while the library waits for the server it asks this function, before every wait and then at least every 100 ms.
++   A value other than 0 ends the wait and the session (state error). The function must not call the library with this session, but for
++   ssh_get_progress(). */
++typedef int (*ssh_wait_callback)(ssh_session session, void *userdata);
++LIBSSH_API void ssh_set_wait_callback(ssh_session session, ssh_wait_callback cb, void *userdata);
++/* A number that grows when the exchange with the server goes on: an answer that moves it forward came, a further part of a packet
++   came, or data of a channel left the program. Messages that say nothing (ignore, debug, ...) do not count. */
++LIBSSH_API uint64_t ssh_get_progress(ssh_session session);
+ LIBSSH_API void ssh_set_counters(ssh_session session, ssh_counter scounter,
+                                  ssh_counter rcounter);
+ LIBSSH_API void ssh_set_fd_except(ssh_session session);
+diff --git a/include/libssh/session.h b/include/libssh/session.h
+index da39df2..a52da1c 100644
+--- a/include/libssh/session.h
++++ b/include/libssh/session.h
+@@ -298,6 +298,15 @@ struct ssh_session_struct {
+     ssh_counter socket_counter;
+     ssh_counter raw_counter;
+ 
++    /* Tandem Commander, 01-wait */
++#define PARTIAL_COUNT 512 /* see partial_rest */
++    ssh_wait_callback wait_callback;
++    void *wait_userdata;
++    uint64_t progress;     /* see ssh_get_progress() */
++    size_t partial_seen;   /* bytes of the packet that is not complete yet, as they were counted last */
++    uint32_t partial_rest; /* how many more parts of packets may count before a packet that means something comes */
++    size_t out_data_end;   /* where in the output buffer of the socket the last data of a channel end, 0 = no data there */
++
+     /* PKI context structure containing various parameters to configure PKI
+      * operations */
+     struct ssh_pki_ctx_struct *pki_context;
+diff --git a/src/client.c b/src/client.c
+index 0d01d37..7b575ba 100644
+--- a/src/client.c
++++ b/src/client.c
+@@ -659,7 +659,9 @@ pending:
+     if(ssh_is_blocking(session)) {
+         int timeout = (session->opts.timeout * 1000) +
+             (session->opts.timeout_usec / 1000);
+-        if (timeout == 0) {
++        if (session->wait_callback != NULL) {
++            timeout = SSH_TIMEOUT_DEFAULT; /* the callback decides */
++        } else if (timeout == 0) {
+             timeout = 10 * 1000;
+         }
+         SSH_LOG(SSH_LOG_PACKET, "Actual timeout : %d", timeout);
+diff --git a/src/packet.c b/src/packet.c
+index e6f8e57..f4a5839 100644
+--- a/src/packet.c
++++ b/src/packet.c
+@@ -1246,6 +1246,29 @@ static bool ssh_packet_need_rekey(ssh_session session,
+ /* SSH_OK if it has read at least len bytes, otherwise, SSH_AGAIN. */
+ /* in blocking mode, it will read at least len bytes and will block until it's ok. */
+ 
++/* Is a packet of this type a step forward in the exchange with the server? (Tandem Commander, 01-wait) */
++static bool ssh_packet_moves_on(uint8_t type)
++{
++    switch (type) {
++    case SSH2_MSG_SERVICE_ACCEPT:
++    case SSH2_MSG_KEXINIT:
++    case SSH2_MSG_NEWKEYS:
++    case SSH2_MSG_USERAUTH_FAILURE:
++    case SSH2_MSG_USERAUTH_SUCCESS:
++    case SSH2_MSG_USERAUTH_PK_OK: /* and the other answers with the number 60 */
++    case SSH2_MSG_CHANNEL_OPEN_CONFIRMATION:
++    case SSH2_MSG_CHANNEL_OPEN_FAILURE:
++    case SSH2_MSG_CHANNEL_DATA:
++    case SSH2_MSG_CHANNEL_EOF:
++    case SSH2_MSG_CHANNEL_CLOSE:
++    case SSH2_MSG_CHANNEL_SUCCESS:
++    case SSH2_MSG_CHANNEL_FAILURE:
++        return true;
++    default:
++        return type >= SSH2_MSG_KEXDH_INIT && type < SSH2_MSG_USERAUTH_REQUEST; /* the messages of a key exchange */
++    }
++}
++
+ /** @internal
+  * @brief handles a data received event
+  *
+@@ -1401,6 +1424,15 @@ ssh_packet_socket_callback(const void *data, size_t receivedlen, void *user)
+                             packet_len,
+                             receivedlen,
+                             to_be_read);
++                    /* A long answer on a slow line: each further part of it is progress. The parts that count are limited until a
++                     * packet that means something comes, else messages without a meaning could hold the program for ever. */
++                    if (receivedlen > session->partial_seen) {
++                        session->partial_seen = receivedlen;
++                        if (session->partial_rest > 0) {
++                            session->partial_rest--;
++                            session->progress++;
++                        }
++                    }
+                     return 0;
+                 }
+ 
+@@ -1553,6 +1585,7 @@ ssh_packet_socket_callback(const void *data, size_t receivedlen, void *user)
+              * packet callbacks
+              */
+             session->packet_state = PACKET_STATE_PROCESSING;
++            session->partial_seen = 0;
+             ssh_packet_parse_type(session);
+             SSH_LOG(SSH_LOG_PACKET,
+                     "packet: read type %hhd [len=%" PRIu32 ",padding=%hhd,"
+@@ -1578,6 +1611,10 @@ ssh_packet_socket_callback(const void *data, size_t receivedlen, void *user)
+             switch (filter_result) {
+             case SSH_PACKET_ALLOWED:
+                 /* Execute callbacks */
++                if (ssh_packet_moves_on(session->in_packet.type)) {
++                    session->progress++;
++                    session->partial_rest = PARTIAL_COUNT;
++                }
+                 ssh_packet_process(session, session->in_packet.type);
+                 break;
+             case SSH_PACKET_DENIED:
+@@ -1975,6 +2012,9 @@ static int packet_send2(ssh_session session)
+         }
+     }
+ 
++    if (type == SSH2_MSG_CHANNEL_DATA) {
++        session->out_data_end = (size_t)ssh_socket_buffered_write_bytes(session->socket) + ssh_buffer_get_len(session->out_buffer);
++    }
+     rc = ssh_packet_write(session);
+     if (rc == SSH_ERROR) {
+         goto error;
+diff --git a/src/poll.c b/src/poll.c
+index 23d1825..dd735f9 100644
+--- a/src/poll.c
++++ b/src/poll.c
+@@ -198,6 +198,10 @@ static short bsd_socket_compute_revents(int fd, short events)
+ 
+     if (ret > 0 || bsd_socket_not_connected(sock_errno)) {
+         revents = (POLLIN | POLLRDNORM) & events;
++#ifdef _WIN32
++    } else if (ret < 0 && sock_errno == WSAEWOULDBLOCK) {
++        revents = 0; /* the socket stays non-blocking here; nothing came */
++#endif
+     } else if (ret == 0 || bsd_socket_reset(sock_errno)) {
+         errno = sock_errno;
+         revents = POLLHUP;
+diff --git a/src/session.c b/src/session.c
+index e9e91f5..385359f 100644
+--- a/src/session.c
++++ b/src/session.c
+@@ -48,6 +48,9 @@
+ 
+ #define FIRST_CHANNEL 42 // why not ? it helps to find bugs.
+ 
++/* the longest wait in the system without a question to the wait callback, in ms */
++#define WAIT_SLICE 100
++
+ /**
+  * @defgroup libssh_session The SSH session functions
+  * @ingroup libssh
+@@ -102,6 +105,7 @@ ssh_session ssh_new(void)
+     session->auth.supported_methods = 0;
+     ssh_set_blocking(session, 1);
+     session->maxchannel = FIRST_CHANNEL;
++    session->partial_rest = PARTIAL_COUNT;
+     session->proxy_root = true;
+ 
+     session->agent = ssh_agent_new(session);
+@@ -806,6 +810,10 @@ int ssh_handle_packets(ssh_session session, int timeout)
+     if (session == NULL || session->socket == NULL) {
+         return SSH_ERROR;
+     }
++    /* a session with an error is over: nobody may wait for it any more */
++    if (session->session_state == SSH_SESSION_STATE_ERROR) {
++        return SSH_ERROR;
++    }
+ 
+     spoll = ssh_socket_get_poll_handle(session->socket);
+     if (spoll == NULL) {
+@@ -835,14 +843,48 @@ int ssh_handle_packets(ssh_session session, int timeout)
+             tm = 0;
+         }
+     }
+-    rc = ssh_poll_ctx_dopoll(ctx, tm);
++    if (session->wait_callback == NULL || tm == 0) {
++        rc = ssh_poll_ctx_dopoll(ctx, tm);
++    } else {
++        struct ssh_timestamp ts;
++
++        ssh_timestamp_init(&ts);
++        do {
++            int slice = ssh_timeout_update(&ts, tm);
++
++            if (session->wait_callback(session, session->wait_userdata) != 0) {
++                ssh_set_error(session, SSH_FATAL, "Stopped by the program");
++                session->session_state = SSH_SESSION_STATE_ERROR;
++                return SSH_ERROR;
++            }
++            if (slice < 0 || slice > WAIT_SLICE) {
++                slice = WAIT_SLICE;
++            }
++            rc = ssh_poll_ctx_dopoll(ctx, slice);
++        } while (rc == SSH_AGAIN && !ssh_timeout_elapsed(&ts, tm));
++    }
+     if (rc == SSH_ERROR) {
+         session->session_state = SSH_SESSION_STATE_ERROR;
++    } else if (session->session_state == SSH_SESSION_STATE_ERROR) {
++        rc = SSH_ERROR;
+     }
+ 
+     return rc;
+ }
+ 
++void ssh_set_wait_callback(ssh_session session, ssh_wait_callback cb, void *userdata)
++{
++    if (session != NULL) {
++        session->wait_callback = cb;
++        session->wait_userdata = userdata;
++    }
++}
++
++uint64_t ssh_get_progress(ssh_session session)
++{
++    return session != NULL ? session->progress : 0;
++}
++
+ /**
+  * @internal
+  *
+diff --git a/src/socket.c b/src/socket.c
+index 8065e5d..39ca79b 100644
+--- a/src/socket.c
++++ b/src/socket.c
+@@ -271,6 +271,15 @@ void ssh_socket_set_connected(ssh_socket s, struct ssh_poll_handle_struct *p)
+     }
+ }
+ 
++static bool ssh_socket_would_block(int error)
++{
++#ifdef _WIN32
++    return error == WSAEWOULDBLOCK;
++#else
++    return error == EAGAIN || error == EWOULDBLOCK;
++#endif
++}
++
+ /**
+  * @internal
+  *
+@@ -339,6 +348,15 @@ int ssh_socket_pollcallback(struct ssh_poll_handle_struct *p,
+         if (buffer) {
+             nread = ssh_socket_unbuffered_read(s, buffer, MAX_BUF_SIZE);
+         }
++        if (buffer == NULL) {
++            ssh_set_error_oom(s->session);
++            s->session->session_state = SSH_SESSION_STATE_ERROR;
++            return -2;
++        }
++        if (nread < 0 && ssh_socket_would_block(s->last_errno)) {
++            ssh_buffer_pass_bytes_end(s->in_buffer, MAX_BUF_SIZE);
++            goto writing;
++        }
+         if (nread < 0) {
+             ssh_buffer_pass_bytes_end(s->in_buffer, MAX_BUF_SIZE);
+             if (p != NULL) {
+@@ -388,6 +406,7 @@ int ssh_socket_pollcallback(struct ssh_poll_handle_struct *p,
+             p = NULL;
+         }
+     }
++writing:
+ #ifdef _WIN32
+     if (revents & POLLOUT || revents & POLLWRNORM) {
+ #else
+@@ -400,10 +419,8 @@ int ssh_socket_pollcallback(struct ssh_poll_handle_struct *p,
+             SSH_LOG(SSH_LOG_PACKET, "Received POLLOUT in connecting state");
+             ssh_socket_set_connected(s, p);
+ 
+-            rc = ssh_socket_set_blocking(ssh_socket_get_fd(s));
+-            if (rc < 0) {
+-                return -1;
+-            }
++            /* Tandem Commander, 01-wait: the socket stays as it is, non-blocking. A read or a write that waits in the system could not be
++             * ended by the wait callback. */
+ 
+             if (s->callbacks != NULL && s->callbacks->connected != NULL) {
+                 s->callbacks->connected(SSH_SOCKET_CONNECTED_OK,
+@@ -678,6 +695,9 @@ static ssize_t ssh_socket_unbuffered_read(ssh_socket s,
+ #endif
+     s->read_wontblock = 0;
+ 
++    if (rc < 0 && ssh_socket_would_block(s->last_errno)) {
++        return rc;
++    }
+     if (rc < 0) {
+         s->data_except = 1;
+     } else {
+@@ -734,6 +754,9 @@ static ssize_t ssh_socket_unbuffered_write(ssh_socket s,
+         SSH_LOG(SSH_LOG_PACKET, "Enabling POLLOUT for socket");
+         ssh_poll_add_events(s->poll_handle, POLLOUT);
+     }
++    if (w < 0 && ssh_socket_would_block(s->last_errno)) {
++        return 0; /* the rest stays in the buffer, POLLOUT says when to go on */
++    }
+     if (w < 0) {
+         s->data_except = 1;
+     }
+@@ -893,6 +916,11 @@ int ssh_socket_nonblocking_flush(ssh_socket s)
+         }
+ 
+         ssh_buffer_pass_bytes(s->out_buffer, (uint32_t)bwritten);
++        if (bwritten > 0 && session->out_data_end > 0) {
++            /* data of a channel left the program */
++            session->progress++;
++            session->out_data_end -= MIN(session->out_data_end, (size_t)bwritten);
++        }
+         if (s->session->socket_counter != NULL) {
+             s->session->socket_counter->out_bytes += bwritten;
+         }

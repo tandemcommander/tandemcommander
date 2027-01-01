@@ -1,0 +1,76 @@
+diff --git a/include/libssh/threads.h b/include/libssh/threads.h
+index 47340d1..9c2c17c 100644
+--- a/include/libssh/threads.h
++++ b/include/libssh/threads.h
+@@ -39,8 +39,9 @@
+ 
+ #include <windows.h>
+ #include <winbase.h>
+-#define SSH_MUTEX CRITICAL_SECTION *
+-#define SSH_MUTEX_STATIC_INIT NULL
++/* Tandem Commander, 06-lock: a lock that needs no memory and no first use; the one that was here ended the program when two threads met */
++#define SSH_MUTEX SRWLOCK
++#define SSH_MUTEX_STATIC_INIT SRWLOCK_INIT
+ 
+ #else
+ 
+diff --git a/src/init.c b/src/init.c
+index e516c33..85a1a8e 100644
+--- a/src/init.c
++++ b/src/init.c
+@@ -190,13 +190,6 @@ static int _ssh_finalize(unsigned destructor) {
+         ssh_mutex_unlock(&ssh_init_mutex);
+     }
+ 
+-#if (defined(_WIN32) && !defined(HAVE_PTHREAD))
+-    if (ssh_init_mutex != NULL) {
+-        DeleteCriticalSection(ssh_init_mutex);
+-        SAFE_FREE(ssh_init_mutex);
+-    }
+-#endif
+-
+     return 0;
+ }
+ 
+diff --git a/src/threads/winlocks.c b/src/threads/winlocks.c
+index e63635e..1137a99 100644
+--- a/src/threads/winlocks.c
++++ b/src/threads/winlocks.c
+@@ -82,35 +82,12 @@ static struct ssh_threads_callbacks_struct ssh_threads_winlock =
+ 
+ void ssh_mutex_lock(SSH_MUTEX *mutex)
+ {
+-    void *rc = NULL;
+-
+-    CRITICAL_SECTION *mutex_tmp = NULL;
+-
+-    if (*mutex == NULL) {
+-        mutex_tmp = malloc(sizeof(CRITICAL_SECTION));
+-
+-        if (mutex_tmp == NULL) {
+-            exit(ENOMEM);
+-        }
+-
+-        InitializeCriticalSection(mutex_tmp);
+-
+-        rc = InterlockedCompareExchangePointer((PVOID*)mutex,
+-                                               (PVOID)mutex_tmp,
+-                                               NULL);
+-        if (rc != NULL) {
+-            DeleteCriticalSection(mutex_tmp);
+-            free(mutex_tmp);
+-            exit(ENOMEM);
+-        }
+-    }
+-
+-    EnterCriticalSection(*mutex);
++    AcquireSRWLockExclusive(mutex); /* Tandem Commander, 06-lock */
+ }
+ 
+ void ssh_mutex_unlock(SSH_MUTEX *mutex)
+ {
+-    LeaveCriticalSection(*mutex);
++    ReleaseSRWLockExclusive(mutex);
+ }
+ 
+ struct ssh_threads_callbacks_struct *ssh_threads_get_winlock(void)

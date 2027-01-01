@@ -4,8 +4,8 @@
     python matrix572.py CLIENT_EXE [row name part]
 
 CLIENT_EXE = hostile_packets.exe (HOSTILE_EXE_OUT=<file> src/plugins/sftp/test/run_hostile_packets.cmd);
-it offers the algorithms of src/plugins/sftp/sshalgs.h and logs in by
-libssh2_userauth_publickey_frommemory, as CSFTPSession::AuthenticateSteps does.
+it offers the algorithms of src/plugins/sftp/sshalgs.h and reads the key and logs in with the plug-in's own code
+(since 573 sshkey.cpp and sshlink.cpp over libssh).
 Every key is made by this run in a temporary folder that is removed at the end.
 Exit: 0 = every row passed.
 """
@@ -125,7 +125,7 @@ E = ['ecdsa']
 ROWS = [
     ('host-ed25519-only', ['ed25519'], {}, 'login', None, None, 'hostkey=ssh-ed25519'),
     ('host-all-three-as-0.8.0', ALL, {}, 'login', None, None, 'hostkey=ecdsa-sha2-nistp256'),
-    ('host-rsa-and-ed25519-as-0.8.0', ['rsa', 'ed25519'], {}, 'login', None, None, 'hostkey=rsa-sha2-'),
+    ('host-rsa-and-ed25519-as-0.8.0', ['rsa', 'ed25519'], {}, 'login', None, None, 'hostkey=ssh-rsa'), # the type of the key (573: of the algorithm before)
     ('kex-curve25519', E, {'kex': ('curve25519-sha256@libssh.org',)}, 'login', None, None, 'kex=curve25519-sha256@libssh.org'),
     ('cipher-aes256-gcm', E, {'ciphers': ('aes256-gcm@openssh.com',)}, 'login', None, None,
      'cipher=aes256-gcm@openssh.com/aes256-gcm@openssh.com'),

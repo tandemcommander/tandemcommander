@@ -1,0 +1,44 @@
+diff --git a/src/kex.c b/src/kex.c
+index 4b0c806..e412516 100644
+--- a/src/kex.c
++++ b/src/kex.c
+@@ -735,7 +735,9 @@ char *ssh_client_select_hostkeys(ssh_session session)
+             "Order of wanted host keys: \"%s\"",
+             wanted_without_certs);
+ 
++#ifndef WITHOUT_USER_FILES /* Tandem Commander, 05-no-files */
+     known_hosts_algorithms = ssh_known_hosts_get_algorithms_names(session);
++#endif
+     if (known_hosts_algorithms == NULL) {
+         SSH_LOG(SSH_LOG_DEBUG,
+                 "No key found in known_hosts; "
+diff --git a/src/session.c b/src/session.c
+index 091e89c..95e6d20 100644
+--- a/src/session.c
++++ b/src/session.c
+@@ -69,7 +69,9 @@ ssh_session ssh_new(void)
+ {
+     ssh_session session = NULL;
+     char *id = NULL;
++#ifndef WITHOUT_USER_FILES /* Tandem Commander, 05-no-files: used only there */
+     int rc;
++#endif
+ 
+     session = calloc(1, sizeof (struct ssh_session_struct));
+     if (session == NULL) {
+@@ -173,6 +175,7 @@ ssh_session ssh_new(void)
+     }
+ #endif /* WITH_GSSAPI */
+ 
++#ifndef WITHOUT_USER_FILES /* Tandem Commander, 05-no-files: no key is taken from the user's folder */
+     id = strdup("%d/.ssh/id_ed25519");
+     if (id == NULL) {
+         goto err;
+@@ -202,6 +205,7 @@ ssh_session ssh_new(void)
+     if (rc == SSH_ERROR) {
+         goto err;
+     }
++#endif /* WITHOUT_USER_FILES */
+ 
+ #ifdef WITH_FIDO2
+     /* Add security key identities */

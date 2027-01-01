@@ -1,0 +1,40 @@
+diff --git a/src/kex.c b/src/kex.c
+index e412516..e32e093 100644
+--- a/src/kex.c
++++ b/src/kex.c
+@@ -411,7 +411,8 @@ SSH_PACKET_CALLBACK(ssh_packet_kexinit)
+ 
+     SSH_LOG(SSH_LOG_TRACE, "KEXINIT received");
+ 
+-    if (session->session_state == SSH_SESSION_STATE_AUTHENTICATED) {
++    if (session->session_state == SSH_SESSION_STATE_AUTHENTICATED ||
++        session->session_state == SSH_SESSION_STATE_AUTHENTICATING) { /* Tandem Commander, 07-renewal */
+         if (session->dh_handshake_state == DH_STATE_FINISHED) {
+             SSH_LOG(SSH_LOG_DEBUG, "Peer initiated key re-exchange");
+             /* Reset the sent flag if the re-kex was initiated by the peer */
+diff --git a/src/packet.c b/src/packet.c
+index 79d5859..7f2ef15 100644
+--- a/src/packet.c
++++ b/src/packet.c
+@@ -306,6 +306,7 @@ static enum ssh_packet_filter_result_e ssh_packet_incoming_filter(ssh_session se
+          * */
+ 
+         if ((session->session_state != SSH_SESSION_STATE_AUTHENTICATED) &&
++            (session->session_state != SSH_SESSION_STATE_AUTHENTICATING) && /* Tandem Commander, 07-renewal: also during the login */
+             (session->session_state != SSH_SESSION_STATE_INITIAL_KEX))
+         {
+             rc = SSH_PACKET_DENIED;
+@@ -2103,11 +2104,11 @@ ssh_packet_is_kex(unsigned char type)
+ static bool
+ ssh_packet_in_rekey(ssh_session session)
+ {
+-    /* We know we are rekeying if we are authenticated and the DH
++    /* We know we are rekeying if the first exchange is over and the DH
+      * status is not finished, but we only queue packets until we've
+      * sent our NEWKEYS.
+      */
+-    return (session->flags & SSH_SESSION_FLAG_AUTHENTICATED) &&
++    return session->connected && /* Tandem Commander, 07-renewal */
+            (session->dh_handshake_state != DH_STATE_FINISHED) &&
+            (session->dh_handshake_state != DH_STATE_NEWKEYS_SENT);
+ }
