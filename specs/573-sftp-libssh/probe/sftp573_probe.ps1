@@ -108,12 +108,16 @@ function Settle([int]$Id, [double]$Seconds = 60, $Watch = $null) {
     }
     return $r
 }
+function Child([IntPtr]$H, [int]$CtlId) { $c = [Drv098f]::Kids($H) | Where-Object { [Drv098f]::GetDlgCtrlID($_) -eq $CtlId } | Select-Object -First 1; if ($c) { return $c } else { return [IntPtr]::Zero } }
 # one press of Close of the wait window; the watch starts with it
 function Press([int]$Id, [double]$Seconds = 15) {
     $script:PressInfo = ''; $sw = [Diagnostics.Stopwatch]::StartNew()
     while ($sw.Elapsed.TotalSeconds -lt $Seconds) {
         $w = @(Others $Id | Where-Object { [Drv098f]::Cls($_) -eq $WaitClass })
         if ($w.Count) { Start-Sleep -Milliseconds 300; $ok = [W563]::Close($w[0], [IntPtr]::Zero, 0, 0); $script:PressInfo += ' {0} ms: {1} windows, {2}, {3}, {4}' -f $sw.ElapsedMilliseconds, $w.Count, $ok, [W563]::Moved, [W563]::Info; if ($ok -and -not [W563]::Moved) { return [Diagnostics.Stopwatch]::StartNew() } }
+        # since feature 574 a copy has a window of its own: its Cancel
+        $x = @(Others $Id | Where-Object { [Drv098f]::Cls($_) -eq '#32770' -and [Drv098f]::IsWindowEnabled($_) -and (Child $_ 724) -ne [IntPtr]::Zero })
+        if ($x.Count) { Start-Sleep -Milliseconds 300; $script:PressInfo += ' {0} ms: Cancel of the transfer window' -f $sw.ElapsedMilliseconds; $c = Child $x[0] 2; if ($c -ne [IntPtr]::Zero) { Click $c; return [Diagnostics.Stopwatch]::StartNew() } }
         Start-Sleep -Milliseconds 30
     }
     return $null

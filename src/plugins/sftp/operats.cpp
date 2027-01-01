@@ -488,7 +488,7 @@ static void ShowRequestError(COperationCtx* ctx, int fmtID, const char* path, co
 static void ShowSysError(COperationCtx* ctx, int fmtID, const char* path, DWORD err)
 {
     ShowPathError(ctx, fmtID, path, CSFTPMsgText(SalamanderGeneral->GetErrorText(err)).Get(),
-                      ctx->Session->GetLogUID());
+                  ctx->Session->GetLogUID());
 }
 
 #ifdef _DEBUG
@@ -617,7 +617,7 @@ static CXferResult DownloadOneFileImpl(COperationCtx* ctx, const char* remotePat
     if (kind == sdkSpecial)
     {
         ShowPathError(ctx, IDS_ERR_DOWNLOAD, remotePath, LoadStrU8(IDS_WHY_NOTREGULAR),
-                          ctx->Session->GetLogUID());
+                      ctx->Session->GetLogUID());
         return xrFailed; // (a move keeps it on the server)
     }
 
@@ -643,8 +643,8 @@ static CXferResult DownloadOneFileImpl(COperationCtx* ctx, const char* remotePat
         if (ctx->WasWritten(wlocal))
         {
             ShowPathError(ctx, IDS_ERR_DOWNLOAD, remotePath,
-                              LoadStrU8(IDS_WHY_SAMELOCALNAME),
-                              ctx->Session->GetLogUID());
+                          LoadStrU8(IDS_WHY_SAMELOCALNAME),
+                          ctx->Session->GetLogUID());
             return xrFailed;
         }
         unsigned __int64 localSize = ((unsigned __int64)fad.nFileSizeHigh << 32) | fad.nFileSizeLow;
@@ -672,7 +672,7 @@ static CXferResult DownloadOneFileImpl(COperationCtx* ctx, const char* remotePat
         if (fad.dwFileAttributes & FILE_ATTRIBUTE_READONLY)
         {
             ShowPathError(ctx, IDS_ERR_DOWNLOAD, remotePath,
-                              LoadStrU8(IDS_WHY_LOCALREADONLY), ctx->Session->GetLogUID());
+                          LoadStrU8(IDS_WHY_LOCALREADONLY), ctx->Session->GetLogUID());
             return xrFailed;
         }
     }
@@ -815,7 +815,7 @@ static CXferResult DownloadOneFileImpl(COperationCtx* ctx, const char* remotePat
             Logs.AppendFmt(ctx->Session->GetLogUID(), "The server ended the file after %I64u of %I64u bytes.",
                            arrived, known ? now.filesize : remoteSize);
             ShowPathError(ctx, IDS_ERR_DOWNLOAD, remotePath, LoadStrU8(IDS_WHY_UPLOADNOTCONFIRMED),
-                              ctx->Session->GetLogUID());
+                          ctx->Session->GetLogUID());
         }
     }
     DWORD writeErr = ERROR_SUCCESS;
@@ -857,7 +857,7 @@ static CXferResult DownloadOneFileImpl(COperationCtx* ctx, const char* remotePat
                 char* reason = SftpFormatMsgAlloc(LoadStrU8(IDS_WHY_DOWNLOADLEFT), repText.Get(),
                                                   tempU8 != NULL ? tempU8 : LoadStrU8(IDS_WHY_TEMPNEXTTOIT));
                 ShowPathError(ctx, IDS_ERR_DOWNLOAD, remotePath, reason != NULL ? reason : repText.Get(),
-                                  ctx->Session->GetLogUID());
+                              ctx->Session->GetLogUID());
                 free(reason);
                 free(tempU8);
             }

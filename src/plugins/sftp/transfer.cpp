@@ -4,6 +4,7 @@
 #include "precomp.h"
 
 #include <openssl/crypto.h>
+#include <share.h>
 
 #include "sftp.h"
 #include "sftputils.h"
@@ -431,7 +432,6 @@ void CSFTPTransfer::Refresh()
         SetBar(FileBar, n.FilePercent, &FileShown);
         SetBar(TotalBar, n.File == 0 ? -1 : n.TotalPercent, &TotalShown);
     }
-    free(name);
 #ifdef _DEBUG
     // probe seam (debug builds only): every look at the numbers is a line of the file TC_SFTP_PROBE_NUMBERS names
     static char file[MAX_PATH];
@@ -444,13 +444,14 @@ void CSFTPTransfer::Refresh()
             file[0] = 0;
     }
     FILE* f;
-    if (file[0] != 0 && fopen_s(&f, file, "a") == 0)
+    if (file[0] != 0 && (f = _fsopen(file, "a", _SH_DENYNO)) != NULL)
     {
-        fprintf(f, "%I64u\t%d\t%I64d\t%I64d\t%d\t%d\t%I64d\t%I64d\t%I64d\t%I64d\n", GetTickCount64(), Dlg != NULL, n.File, n.Files,
-                n.FilePercent, n.TotalPercent, n.Done, n.Total, n.Speed, n.SecsLeft);
+        fprintf(f, "%I64u\t%d\t%I64d\t%I64d\t%d\t%d\t%I64d\t%I64d\t%I64d\t%I64d\t%s\t%s\t%s\t%s\n", GetTickCount64(), Dlg != NULL, n.File, n.Files,
+                n.FilePercent, n.TotalPercent, n.Done, n.Total, n.Speed, n.SecsLeft, count, name != NULL ? name : "", amount, time);
         fclose(f);
     }
 #endif
+    free(name);
 }
 
 INT_PTR CALLBACK CSFTPTransfer::DialogProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
