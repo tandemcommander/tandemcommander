@@ -219,6 +219,7 @@ CSFTPSession::CSFTPSession()
     KbdPasswordUsed = KbdStopped = UserAsked = ConnectRunning = FALSE;
     Transfer = NULL;
     OwnerThreadID = 0;
+    WorkerWaits = FALSE;
 }
 
 CSFTPSession::~CSFTPSession()
@@ -1913,7 +1914,7 @@ BOOL CSFTPSession::CloseHandleChecked(CSftpFile* h)
 void CSFTPSession::Keepalive(int* secondsToNext)
 {
     int next = 0;
-    if (Connected && !UsedByOther()) // feature 140: nothing is sent on a session marked dead
+    if ((!UsedByOther() || WorkerWaits) && Connected) // feature 140: nothing is sent on a session marked dead
     {
         // feature 051 (U3): runs on the UI thread from the FS timer, so it never waits for the server
         next = Link.Keepalive(Params.KeepAliveSec);

@@ -42,7 +42,7 @@ static void TestTransferProgress574()
         CHECK574("no speed in the first second", n.Speed == -1 && n.SecsLeft == -1);
         p.Bytes(500, t += 500);
         n = Numbers574(p, t);
-        CHECK574("the first is here", n.FilePercent == 100 && n.TotalPercent == 25 && n.Speed >= 990 && n.Speed <= 1000);
+        CHECK574("the first is here, its end is not confirmed yet", n.FilePercent == 99 && n.TotalPercent == 25 && n.Speed >= 990 && n.Speed <= 1000);
         CHECK574("the time left", n.SecsLeft == 4);
         p.EndFile();
         p.BeginFile(TRUE, 3000, t);
@@ -53,7 +53,7 @@ static void TestTransferProgress574()
         p.Bytes(1, t);
         p.EndFile();
         n = Numbers574(p, t);
-        CHECK574("the end", n.File == 2 && n.Files == 2 && n.TotalPercent == 100 && n.Done == 4000 && n.Total == 4000 && n.SecsLeft == -1);
+        CHECK574("the end", n.File == 2 && n.Files == 2 && n.FilePercent == 100 && n.TotalPercent == 100 && n.Done == 4000 && n.Total == 4000 && n.SecsLeft == -1);
     }
     {
         // skipped, failed: what they still had to bring leaves the whole
@@ -93,7 +93,7 @@ static void TestTransferProgress574()
         q.BeginFile(TRUE, 100, t);
         q.FileStartsAt(500);
         q.Bytes(10, t);
-        CHECK574("an offset beyond the size", Numbers574(q, t).FilePercent == 100 && Numbers574(q, t).Total == 10);
+        CHECK574("an offset beyond the size", Numbers574(q, t).FilePercent == 99 && Numbers574(q, t).Total == 10);
     }
     {
         // longer and shorter than the list said
@@ -116,9 +116,16 @@ static void TestTransferProgress574()
         p.BeginFile(TRUE, 1000, t);
         p.FileSize(200); // it is shorter now
         p.Bytes(200, t);
-        CHECK574("another size before the first byte", Numbers574(p, t).FilePercent == 100 && Numbers574(p, t).Total == 5200);
+        CHECK574("another size before the first byte", Numbers574(p, t).FilePercent == 99 && Numbers574(p, t).Total == 5200);
         p.EndFile();
         CHECK574("whole", Numbers574(p, t).TotalPercent == 100);
+        CSalTransferProgress q; // a list that says 0 bytes, looked at before the file is opened
+        q.Plan(Files574(1, 0));
+        q.BeginFile(TRUE, 0, t);
+        CHECK574("nothing has come of an empty file", Numbers574(q, t).FilePercent < 100 && Numbers574(q, t).TotalPercent < 100);
+        q.FileSize(1000);
+        q.Bytes(100, t);
+        CHECK574("the real size counts", Numbers574(q, t).FilePercent == 10 && Numbers574(q, t).TotalPercent == 10);
     }
     {
         // the second transfer of the same file

@@ -1039,7 +1039,7 @@ void WINAPI CPluginFSInterface::Event(int event, DWORD param)
 {
     if (event == FSE_TIMER)
     {
-        if (Session.IsConnected())
+        if (Session.UsedByOther() || Session.IsConnected()) // (feature 574: a worker is not disturbed, the timer goes on)
         {
             int next = 0;
             Session.Keepalive(&next);

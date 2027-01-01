@@ -154,6 +154,8 @@ public:
     {
         Known = CSalTransferShare::IsSize(TRUE, size);
         FileRest = Known ? (__int64)size : 0;
+        if (FileDone == 0) // (it may have been seen with the size of the list)
+            FilePercent = 0;
     }
     // so much of the file is there already: it is no work of this transfer
     void FileStartsAt(unsigned __int64 offset)
@@ -166,8 +168,10 @@ public:
     // the whole file is sent once more; its percent waits until it gets there again
     void FileAgain(unsigned __int64 size)
     {
+        int shown = FilePercent;
         FileDone = 0;
         FileSize(size);
+        FilePercent = shown;
     }
     void Bytes(int count, ULONGLONG now)
     {
@@ -190,6 +194,8 @@ public:
     {
         if (Active)
             Ended++;
+        if (Active && Known && FileRest == 0) // the last bytes may have come after the last look
+            FilePercent = 100;
         Active = FALSE;
         FileRest = 0;
     }
@@ -221,13 +227,13 @@ public:
         n->Total = bytesKnown ? Done + rest : -1;
 
         if (Active && Known)
-            Raise(&FilePercent, Percent(FileDone, FileDone + FileRest, FileRest == 0));
+            Raise(&FilePercent, Percent(FileDone, FileDone + FileRest, FALSE)); // (EndFile says 100)
         n->FilePercent = Active && !Known ? -1 : FilePercent;
 
         if (bytesKnown)
         {
             if (Done + rest > 0)
-                Raise(&TotalPercent, Percent(Done, Done + rest, rest == 0 && filesLeft == 0));
+                Raise(&TotalPercent, Percent(Done, Done + rest, rest == 0 && filesLeft == 0 && !Active));
             else if (File + filesLeft > 0) // only empty files
                 Raise(&TotalPercent, Percent(Ended, File + filesLeft, Ended == File + filesLeft));
         }

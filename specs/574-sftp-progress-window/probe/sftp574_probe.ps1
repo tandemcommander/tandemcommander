@@ -10,6 +10,7 @@
       TRUE-*     the line stops in the middle: what the window says has arrived is what the other side has
       RATE-*     a line of a known speed: the speed shown and the time left are right and do not jump
       SKIP, RESUME, QUESTION-*, MOVE-*   the numbers stay right; a question is above the window and its time is not speed
+      LINKS, HOLD   links, an empty file, a folder that cannot be read; the menu of the window is open meanwhile
       SHORT      a short copy shows no window
       STOP-*     Esc and the close button at a silent server; the window answers meanwhile; free within 1.5 s, no half file
       LOOK       pictures, light and dark
@@ -40,7 +41,7 @@ public static class W574
 # ---- what the window said
 function Numbers {
     if (-not [IO.File]::Exists($Numbers)) { return @() }
-    $f = New-Object IO.FileStream($Numbers, 'Open', 'Read', 'ReadWrite'); $r = New-Object IO.StreamReader($f, $Utf8); $t = $r.ReadToEnd(); $r.Close()
+    $f = $null; for ($i = 0; -not $f -and $i -lt 50; $i++) { try { $f = New-Object IO.FileStream($Numbers, 'Open', 'Read', 'ReadWrite') } catch { Start-Sleep -Milliseconds 10 } }; $r = New-Object IO.StreamReader($f, $Utf8); $t = $r.ReadToEnd(); $r.Close()
     return @($t -split "`n" | Where-Object { $_ -match "`t" } | ForEach-Object { $v = $_.Trim("`r") -split "`t"; [pscustomobject]@{ T = [long]$v[0]; Shown = [int]$v[1]; File = [int]$v[2]; Files = [int]$v[3]; FP = [int]$v[4]; TP = [int]$v[5]; Done = [long]$v[6]; Total = [long]$v[7]; Speed = [long]$v[8]; Left = [long]$v[9]; Texts = $v[10..13] } })
 }
 # what must hold for every transfer: never back, never over, the file's percent back only with a new file
@@ -59,7 +60,9 @@ function Broken($N) {
     }
     return @($bad | Select-Object -First 4)
 }
-function Brief($N) { if (-not $N.Count) { return 'no numbers' }; $l = $N[-1]; return ('{0} looks; at the end file {1} of {2}, {3} %, {4} of {5} bytes' -f $N.Count, $l.File, $l.Files, $l.TP, $l.Done, $l.Total) }
+# the longest time in which the window did not look at the numbers: it is held up
+function Gap($N) { $g = 0; for ($i = 1; $i -lt $N.Count; $i++) { $g = [Math]::Max($g, $N[$i].T - $N[$i - 1].T) }; return $g }
+function Brief($N) { if (-not $N.Count) { return 'no numbers' }; $l = $N[-1]; return ('{0} looks, longest gap {6} ms; at the end file {1} of {2}, {3} %, {4} of {5} bytes' -f $N.Count, $l.File, $l.Files, $l.TP, $l.Done, $l.Total, (Gap $N)) }
 function Whole($N, [int]$Files, [long]$Bytes) { return ($N.Count -gt 0 -and $N[-1].File -eq $Files -and $N[-1].Files -eq $Files -and $N[-1].TP -eq 100 -and $N[-1].Done -eq $Bytes -and $N[-1].Total -eq $Bytes) }
 function The-Window([int]$Id) { return @(Others $Id | Where-Object { [Drv098f]::Cls($_) -eq '#32770' -and (Child $_ 724) -ne [IntPtr]::Zero }) }
 function Wait-Window([int]$Id, [double]$Seconds = 6) { $sw = [Diagnostics.Stopwatch]::StartNew(); while ($sw.Elapsed.TotalSeconds -lt $Seconds) { $w = @(The-Window $Id); if ($w.Count) { return $w[0] }; Start-Sleep -Milliseconds 20 }; return [IntPtr]::Zero }
@@ -80,7 +83,7 @@ function Move-Item574([int]$Id) { $d = Open-ByCmd $Id 728; if ($d -eq [IntPtr]::
 function All-Selected([int]$Id) { Post-Cmd (Get-Main $Id) 842; Start-Sleep -Milliseconds 300 }
 function Folder([string]$Name) { [void][IO.Directory]::CreateDirectory("$OutFiles\$Name") }
 function Local([string]$Name, [long]$Size) { $f = [IO.File]::Create("$OutFiles\$Name"); $left = $Size; while ($left -gt 0) { $n = [int][Math]::Min($left, $bytes.Length); $f.Write($bytes, 0, $n); $left -= $n }; $f.Close() }
-function Row574([string]$Name, [scriptblock]$Body) { if ((Want $Name)) { Clear-In; Start-574; Row $Name $Body } }
+function Row574([string]$Name, [scriptblock]$Body) { if ((Want $Name)) { Clear-In; Start-574; Row $Name $Body; Out ('      {0}: the program closed in {1:n1} s' -f $Name, $script:EndSeconds) } }
 
 $names = @()
 try {
@@ -162,7 +165,7 @@ try {
             $off = @($mid | ForEach-Object { [Math]::Abs($_.Speed - $real) / $real } | Measure-Object -Maximum).Maximum
             $left = @($n | Where-Object { $_.Left -ge 0 }); $miss = @($left | Where-Object { [Math]::Abs($_.Left - ($end - $_.T) / 1000) -gt 2 + 0.25 * ($end - $_.T) / 1000 }).Count
             $jump = 0; for ($i = 1; $i -lt $left.Count; $i++) { $j = [Math]::Abs($left[$i].Left - $left[$i - 1].Left); if ($j -gt $jump) { $jump = $j } }
-            Check "RATE-$way" ($mid.Count -gt 10 -and $off -lt 0.25 -and $left.Count -gt 10 -and $miss -eq 0 -and $jump -le 2 -and $left[0].T - $start -ge 300) ("the line gives {0:n0} bytes/s; shown speed off by at most {1:p0}; the time left was wrong {2}x of {3}, longest jump {4} s, first shown after {5} ms; {6}" -f $real, $off, $miss, $left.Count, $jump, ($left[0].T - $start), (Say $s))
+            Check "RATE-$way" ($mid.Count -gt 10 -and $off -lt 0.25 -and $left.Count -gt 10 -and $miss -eq 0 -and $jump -le 2 -and $left[0].T - $start -ge 300) ("the line gives {0:n0} bytes/s; shown speed off by at most {1:p0}; the time left was wrong {2}x of {3}, longest jump {4} s, first shown after {5} ms; {6}" -f $real, $off, $miss, $left.Count, $jump, ($left[0].T - $start), ((Say $s) + '; ' + (Brief $n)))
         }
         # ---- moving
         Row574 "MOVE-$way" { param($id)
@@ -200,6 +203,19 @@ try {
         $x = [IO.File]::Create("$InDir\big.bin"); for ($i = 0; $i -lt 24; $i++) { $x.Write($bytes, 0, 1000000) }; $x.Close()
         [void](Panels $id "$Via/one" 'down'); Item $id 1; Line 'rate 5000'; Copy-Item573 $id; $s = Settle $id 60; $n = @(Numbers); $first = @($n | Where-Object { $_.FP -ge 0 -and $_.Done -gt 0 })[0]
         Check 'RESUME' ($s.Texts.Count -eq 1 -and $n[-1].TP -eq 100 -and $n[-1].Done -eq $n[-1].Total -and -not @(Broken $n).Count -and (In-Total) -eq 40000000 -and $first.FP -ge 60 -and @($n | Where-Object { $_.Speed -gt 12000000 }).Count -eq 0) ("first numbers of the file: {0} %, {1} bytes; highest speed {2}; {3}; {4}" -f $first.FP, $first.Done, ($n | Measure-Object -Property Speed -Maximum).Maximum, (Brief $n), (Say $s))
+    }
+    # ---- links, an empty file, a link that leads nowhere, a folder that cannot be read: the whole is the truth
+    Row574 'LINKS' { param($id)
+        [void](In-Box $Box "rm -rf $Home573/ln; mkdir -p $Home573/ln/shut; cd $Home573/ln; ln -s ../few/f1.bin a.bin; ln -s ../few folder; ln -s nowhere broken; touch empty; cp ../few/f2.bin z.bin; echo x > shut/x; chown -hR tctest: .; chown root: shut; chmod 700 shut")
+        [void](Panels $id "$Via/ln" 'down'); All-Selected $id; Line 'rate 5000'; Copy-Item573 $id; $s = Settle $id 60; $n = @(Numbers)
+        Check 'LINKS' ((In-Total) -eq 6000000 -and $n[-1].TP -eq 100 -and $n[-1].Done -eq 6000000 -and $n[-1].Total -eq 6000000 -and $n[-1].File -eq $n[-1].Files -and -not @(Broken $n).Count -and $s.Texts.Count -eq 2) ("{0}; wrong: {1}; {2} bytes here; {3}" -f (Brief $n), (@(Broken $n) -join ', '), (In-Total), (Say $s))
+    }
+    # ---- the user holds the window (its menu is open): the transfer goes on, and so do the numbers
+    Row574 'HOLD' { param($id)
+        [void](Panels $id "$Via/one" 'down'); Item $id 1; Line 'rate 5000'; Copy-Item573 $id; $w = Wait-Window $id; [void][Drv098f]::PostMessageW($w, 0x0112, [IntPtr]0xF100, [IntPtr]0x20); Start-Sleep -Milliseconds 800
+        $menu = @([Drv098f]::Top([uint32]$id) | Where-Object { [Drv098f]::Cls($_) -eq '#32768' }).Count; $a = @(Numbers)[-1]; Start-Sleep -Milliseconds 2000; $b = @(Numbers)[-1]; $have = In-Total
+        $s = Settle $id 60; $n = @(Numbers) # nobody closes the menu: the end of the transfer does
+        Check 'HOLD' ($menu -eq 1 -and $s.Ms -ge 0 -and $b.Done - $a.Done -gt 3000000 -and $have -gt $a.Done -and (Whole $n 1 40000000) -and -not $s.Texts.Count) ("menu open: {0}; shown {1}, two seconds later {2}; {3}; {4}" -f $menu, $a.Done, $b.Done, (Brief $n), (Say $s))
     }
     # ---- a short copy shows nothing
     Row574 'SHORT' { param($id)

@@ -111,7 +111,7 @@ The window is right in Light and Dark, at every scaling and text size of Windows
 - An upload that has to be sent a second time, in place: the percents do not go back.
 - A message of the system, the end of the Windows session or an installer that wants to close the program while the window is there: as during any operation of a plug-in, the program does not close in the middle.
 - The keep-alive of the same connection comes due during the transfer: it must not touch the connection that is in use.
-- No window or no thread can be made (low memory): the transfer does not start and the user is told.
+- No thread can be made (low memory): the transfer does not start and the user is told. No window can be made: the transfer is stopped as by *Cancel* and the user is told.
 
 ## Requirements *(mandatory)*
 

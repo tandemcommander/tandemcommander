@@ -30,9 +30,12 @@ CSFTPTransfer::CSFTPTransfer(HWND parent, CSFTPSession* session, BOOL upload, BO
     AskFunction = NULL;
     AskParam = NULL;
     AskResult = 0;
+    EndedNow = FALSE;
+    Asked = 0;
     InitializeCriticalSection(&Lock);
     Name = NULL;
     NameChanged = FALSE;
+    Planned = FALSE;
     Dlg = NULL;
     Count = NameText = Amount = Time = NULL;
     FileBar = TotalBar = NULL;
@@ -78,6 +81,7 @@ int CSFTPTransfer::Ask(CAsk ask, void* param)
     AskFunction = ask;
     AskParam = param;
     AskResult = IDCANCEL;
+    InterlockedExchange(&Asked, 1);
     SetEvent(AskEvent);
     WaitForSingleObject(AnswerEvent, INFINITE); // (the main thread waits for AskEvent until this thread ends)
     EnterCriticalSection(&Lock);
@@ -96,6 +100,7 @@ void CSFTPTransfer::Plan(const CSalTransferShare& share)
 {
     EnterCriticalSection(&Lock);
     Progress.Plan(share);
+    Planned = TRUE;
     LeaveCriticalSection(&Lock);
 }
 
@@ -185,31 +190,33 @@ void CSFTPTransfer::Cancel()
     }
 }
 
-// The worker waits for an answer: its question is shown here. While it waits, the connection is free for the
-// timer that keeps it alive, as it was when the questions came from the main thread.
+// The worker waits for an answer: its question is shown here. What the program has posted meanwhile is handed out by the
+// box: it finds the connection in use. Only the timer that keeps it alive may use it.
 void CSFTPTransfer::Serve()
 {
-    Session->SetTransfer(this, GetCurrentThreadId());
+    InterlockedExchange(&Asked, 0);
+    Session->SetWorkerWaits(TRUE);
     int result = AskFunction(Dlg != NULL ? Dlg : Parent, AskParam);
-    if (WaitForSingleObject(Thread, 0) == WAIT_OBJECT_0)
-        return; // EndNow was here
-    Session->SetTransfer(this, ThreadID);
+    if (EndedNow)
+        return;
+    Session->SetWorkerWaits(FALSE);
     AskResult = result;
     SetEvent(AnswerEvent);
 }
 
 void CSFTPTransfer::EndNow()
 {
-    if (Thread == NULL)
+    if (Thread == NULL || EndedNow)
         return;
     Cancel();
     // (should a question be open below us on the stack, it has not been answered yet)
-    Session->SetTransfer(this, ThreadID);
+    Session->SetWorkerWaits(FALSE);
     AskResult = IDCANCEL;
     while (WaitForSingleObject(Thread, 20) == WAIT_TIMEOUT)
         SetEvent(AnswerEvent);
     Session->SetTransfer(NULL, 0);
     Session->TellWritten(NULL, NULL);
+    EndedNow = TRUE;
 }
 
 // One message. What was posted by the program itself (WM_USER and above) stays in the queue unless it is for our
@@ -258,7 +265,7 @@ BOOL CSFTPTransfer::Run(CWork work, void* param)
     HWND mainWnd = SalamanderGeneral->GetMainWindowHWND();
     HWND parentWnd = GetAncestor(Parent, GA_ROOT);
     BOOL enableMain = FALSE, enableParent = FALSE;
-    BOOL shown = FALSE; // also when the window could not be made: the messages are handled then all the same
+    BOOL shown = FALSE, noWindow = FALSE;
     BOOL quit = FALSE;
     int quitCode = 0;
     const HANDLE waitFor[2] = {Thread, AskEvent};
@@ -275,8 +282,12 @@ BOOL CSFTPTransfer::Run(CWork work, void* param)
             {
                 enableMain = mainWnd != NULL && !EnableWindow(mainWnd, FALSE);
                 enableParent = parentWnd != NULL && parentWnd != mainWnd && !EnableWindow(parentWnd, FALSE);
-                Show();
                 shown = TRUE;
+                if (!Show()) // nobody could stop it: it ends, and the user is told
+                {
+                    noWindow = TRUE;
+                    Cancel();
+                }
                 continue;
             }
         }
@@ -290,20 +301,24 @@ BOOL CSFTPTransfer::Run(CWork work, void* param)
             break;
         if (w == WAIT_OBJECT_0 + 1)
         {
-            Serve();
+            if (quit) // the program ends: no box would be closed any more
+                SetEvent(AnswerEvent);
+            else
+                Serve();
             showAt = GetTickCount64() + SHOW_AFTER;
             continue;
         }
         if (w == WAIT_FAILED)
         {
             TRACE_E("CSFTPTransfer::Run(): the waiting failed");
-            WaitForSingleObject(Thread, 20);
+            if (WaitForSingleObject(Thread, 20) == WAIT_OBJECT_0)
+                break;
             continue;
         }
         for (int i = 0; i < 20 && HandleMessage(&quit, &quitCode); i++)
             ;
     }
-    if (Session->GetTransfer() == this) // (else EndNow was here)
+    if (!EndedNow)
     {
         Session->SetTransfer(NULL, 0);
         Session->TellWritten(NULL, NULL);
@@ -321,6 +336,8 @@ BOOL CSFTPTransfer::Run(CWork work, void* param)
     Dlg = NULL;
     if (quit)
         PostQuitMessage(quitCode);
+    else if (noWindow && !EndedNow)
+        SalamanderGeneral->SalMessageBox(Parent, LOW_MEMORY, LoadStrU8(IDS_SFTPERRORTITLE), MB_OK | MB_ICONEXCLAMATION);
     return TRUE;
 }
 
@@ -328,7 +345,7 @@ BOOL CSFTPTransfer::Run(CWork work, void* param)
 // the window
 // ---------------------------------------------------------------------------
 
-void CSFTPTransfer::Show()
+BOOL CSFTPTransfer::Show()
 {
     // keys pressed since the start were meant for the panel, which cannot take them now; here one would press Cancel
     MSG msg;
@@ -338,12 +355,13 @@ void CSFTPTransfer::Show()
     if (Dlg == NULL)
     {
         TRACE_E("CSFTPTransfer::Show(): the window was not made");
-        return;
+        return FALSE;
     }
     ShowWindow(Dlg, SW_SHOW);
     UpdateWindow(Dlg);
     if (DropTarget != NULL)
         SalamanderGeneral->ActivateDropTarget(DropTarget, Dlg);
+    return TRUE;
 }
 
 void CSFTPTransfer::Init()
@@ -378,7 +396,7 @@ void CSFTPTransfer::Refresh()
     char* name = NULL;
     EnterCriticalSection(&Lock);
     Progress.Get(&n, GetTickCount64());
-    BOOL newName = NameChanged;
+    BOOL newName = NameChanged, planned = Planned;
     if (newName)
         name = _strdup(Name != NULL ? Name : "");
     NameChanged = FALSE;
@@ -386,7 +404,7 @@ void CSFTPTransfer::Refresh()
 
     char a[120], b[120], count[300], amount[300], time[300];
     if (n.File == 0)
-        SplU8CopyTrunc(count, sizeof(count), LoadStrU8(IDS_XFER_READING));
+        SplU8CopyTrunc(count, sizeof(count), planned ? "" : LoadStrU8(IDS_XFER_READING)); // (only folders)
     else
     {
         _snprintf_s(a, _TRUNCATE, "%I64d", n.File);
@@ -430,7 +448,7 @@ void CSFTPTransfer::Refresh()
         if (Time != NULL)
             Time->SetText(time);
         SetBar(FileBar, n.FilePercent, &FileShown);
-        SetBar(TotalBar, n.File == 0 ? -1 : n.TotalPercent, &TotalShown);
+        SetBar(TotalBar, !planned ? -1 : n.TotalPercent, &TotalShown);
     }
 #ifdef _DEBUG
     // probe seam (debug builds only): every look at the numbers is a line of the file TC_SFTP_PROBE_NUMBERS names
@@ -471,7 +489,15 @@ INT_PTR CALLBACK CSFTPTransfer::DialogProc(HWND hwnd, UINT msg, WPARAM wParam, L
         return TRUE; // the focus is on Cancel
     case WM_TIMER:
         if (transfer != NULL)
+        {
             transfer->Refresh();
+            // the menu of the window is open or its title bar is held: that loop ends when the worker waits or has ended
+            if (transfer->Asked || WaitForSingleObject(transfer->Thread, 0) == WAIT_OBJECT_0)
+            {
+                EndMenu();
+                SendMessage(hwnd, WM_CANCELMODE, 0, 0);
+            }
+        }
         return TRUE;
     case WM_COMMAND:
         if (LOWORD(wParam) == IDCANCEL && transfer != NULL) // the button, Esc, the close button of the title bar

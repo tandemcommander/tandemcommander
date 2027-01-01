@@ -77,12 +77,15 @@ private:
     CAsk AskFunction;
     void* AskParam;
     int AskResult;
+    volatile LONG Asked; // a question waits to be shown
+    BOOL EndedNow; // EndNow was here: the session may be gone
 
     // the numbers; written by the worker, read by the window
     CRITICAL_SECTION Lock;
     CSalTransferProgress Progress;
     char* Name;       // of the file in work (UTF-8, malloc); NULL = none yet
     BOOL NameChanged; // since the window took it
+    BOOL Planned;     // the folders have been read
 
     // the window
     HWND Dlg;
@@ -97,7 +100,7 @@ private:
 
     void Cancel();
     void Serve();
-    void Show();
+    BOOL Show();
     void Init();
     void Refresh();
     static void SetBar(CGUIProgressBarAbstract* bar, int percent, int* shown);

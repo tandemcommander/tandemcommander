@@ -12,6 +12,12 @@ application and every plugin. Versions up to 0.1.10 raised only the third number
 
 ## [Unreleased]
 
+- **Copying and moving over SFTP shows how far it is** (feature 574): one window from the first file to the last, in both directions, with the name of the file, a bar and the percent of the file and
+  of the whole, the speed, the time left, and "File 3 of 20". Until now only a small window with the file name appeared, again for every file, and nothing said how long it would take.
+  - The numbers are what has really arrived, or what the server has confirmed. A resumed file starts where it was left, and the time you need to answer a question is not counted as speed.
+  - *Cancel*, Esc and the close button stop the transfer within about a second, also when the server has stopped answering. The window can be moved meanwhile.
+  - A transfer that is done within half a second shows no window. Before the first file the folders are read, so that the whole is known.
+  - Deleting, changing attributes and viewing a file keep their small window.
 - **SFTP protects what you transfer against being recorded now and decrypted later by a quantum computer** (feature 573): with a server that offers it (OpenSSH 9.9 and newer), the plugin agrees on
   the post-quantum key exchange ML-KEM (`mlkem768x25519-sha256`), combined with the Curve25519 exchange used until now. Nothing has to be set; the *SFTP Logs* window shows what was agreed. It protects
   the content of the connection. The login itself and the check of the server's identity use the same signatures as before. With servers that do not offer it nothing changes.

@@ -166,7 +166,7 @@ function Row([string]$Name, [scriptblock]$Body, [int]$TimeOut = 30, [string]$Mor
             $sw = [Diagnostics.Stopwatch]::StartNew(); $f = Fatal-Win $id; $shown = Others $id | ForEach-Object { WinDesc $_ }
             [void][Drv098f]::PostMessageW((Get-Main $id), 0x0010, [IntPtr]::Zero, [IntPtr]::Zero); $r = @{ Secrets = 9; Texts = @(); First = -1; Watch = $sw }
             while ($sw.Elapsed.TotalSeconds -lt 40 -and (Test-Alive $id)) { foreach ($h in @(Get-Tops $id | Where-Object { [Drv098f]::Cls($_) -eq '#32770' -and [Drv098f]::IsWindowEnabled($_) })) { if (Answer-One $h $r) { break } }; Start-Sleep -Milliseconds 60 }
-            $alive = Test-Alive $id; if ($alive) { Kill-Mine $id }
+            $script:EndSeconds = $sw.Elapsed.TotalSeconds; $alive = Test-Alive $id; if ($alive) { Kill-Mine $id }
             $bad = $alive -or $f -or $script:Leaks -ne $leaks -or $sw.Elapsed.TotalSeconds -gt 6
             if ($bad) { Check ($Name + ' END') $false ("ended by itself {0} after {1:n1} s; fatal: {2}; leak boxes {3}; boxes at the end: {4}" -f (-not $alive), $sw.Elapsed.TotalSeconds, $f, ($script:Leaks - $leaks), ($r.Texts -join ' || ')) }
         }

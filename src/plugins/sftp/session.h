@@ -186,6 +186,7 @@ protected:
     BOOL ConnectRunning;     // Connect is on the stack
 
     CSFTPTransfer* Transfer; // feature 574: the copy or move that runs on a thread of its own, NULL = none
+    BOOL WorkerWaits;        // ... its worker waits for an answer: only the timer may keep the connection alive
     DWORD OwnerThreadID;     // ... and the only thread that may use the connection meanwhile
 
 public:
@@ -197,12 +198,12 @@ public:
 
     BOOL IsConnected() const { return Connected; }
 
-    // feature 574: while a transfer runs, the connection belongs to its thread - and to the main thread while that
-    // shows a question of the transfer ('threadID', the worker waits then). A request of any other thread is refused
-    // and leaves the session as it is, the error text too. NULL = the transfer is over: a cancel is forgotten.
+    // feature 574: while a transfer runs, the connection belongs to its thread ('threadID'). A request of any other thread
+    // is refused and leaves the session as it is, the error text too. NULL = the transfer is over: a cancel is forgotten.
     void SetTransfer(CSFTPTransfer* transfer, DWORD threadID);
     CSFTPTransfer* GetTransfer() const { return Transfer; }
     BOOL UsedByOther() const { return Transfer != NULL && OwnerThreadID != GetCurrentThreadId(); }
+    void SetWorkerWaits(BOOL waits) { WorkerWaits = waits; } // main thread: a question of the transfer is open
     // who is told of the bytes the server has confirmed (CSshLink::TellWritten)
     void TellWritten(CSshLink::CWrittenFunction told, void* context) { Link.TellWritten(told, context); }
     const char* GetLastErrorText() const { return LastErrorText; }
