@@ -3,8 +3,7 @@
 
 #pragma once
 
-// winsock2 must be included before windows.h so that libssh2 (which pulls in
-// winsock2.h) does not clash with the older winsock.h dragged in by windows.h
+// winsock2 must be included before windows.h so that it does not clash with the older winsock.h dragged in by windows.h
 #include <winsock2.h>
 #include <ws2tcpip.h>
 

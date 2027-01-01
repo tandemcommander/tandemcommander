@@ -51,6 +51,6 @@ How to update (read https://www.libssh.org/security/ and the release notes; a fi
   4. The version in tools\sbom\components.json, doc\third_party.txt and architecture\04-dependencies.md (tools\check_vendored_versions.py
      compares them), and in PRIVACY.md (the program names itself SSH-2.0-libssh_<version> to a server); python tools\build_vendored_notices.py;
      python tools\sbom\sbom.py check and cve.
-  5. Build, then src\plugins\sftp\test\: run_hostile_packets.cmd (four runs, see its head), run_hostile_open.cmd, run_keyauth.cmd; with Docker
+  5. Build, then src\plugins\sftp\test\: run_hostile_packets.cmd (four runs, see its head); with Docker
      specs\573-sftp-libssh\probe\openssh573.py (1,500 key exchanges, threads, a slow line).
   A new series (0.13) also needs config.h read again, and the functions sshlink.cpp declares itself.

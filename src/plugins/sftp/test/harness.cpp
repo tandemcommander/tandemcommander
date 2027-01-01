@@ -292,48 +292,6 @@ static void TestPaths()
     CHECK((SftpLocalDirIsLink(FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT, IO_REPARSE_TAG_SYMLINK) != FALSE) ==
           (IsReparseTagNameSurrogate(IO_REPARSE_TAG_SYMLINK) != 0)); // the system's own test agrees
 
-    // feature 140: after which libssh2 RETURN codes nothing more is asked of the session:
-    // every negative one but three
-    CHECK(!SftpRcIsDeadTransport(-31)); // LIBSSH2_ERROR_SFTP_PROTOCOL: the server refused - the session lives
-    CHECK(!SftpRcIsDeadTransport(-38)); // LIBSSH2_ERROR_BUFFER_TOO_SMALL: a name over the buffer
-    CHECK(!SftpRcIsDeadTransport(-39)); // LIBSSH2_ERROR_BAD_USE
-    {
-        int alive = 0;
-        for (int rc = -200; rc < 0; rc++)
-            if (!SftpRcIsDeadTransport(rc))
-                alive++;
-        CHECK(alive == 3); // nothing else, also not a code a later library adds
-    }
-    CHECK(SftpRcIsDeadTransport(-9));   // LIBSSH2_ERROR_TIMEOUT
-    CHECK(SftpRcIsDeadTransport(-30));  // LIBSSH2_ERROR_SOCKET_TIMEOUT
-    CHECK(SftpRcIsDeadTransport(-7));   // LIBSSH2_ERROR_SOCKET_SEND
-    CHECK(SftpRcIsDeadTransport(-43));  // LIBSSH2_ERROR_SOCKET_RECV
-    CHECK(SftpRcIsDeadTransport(-13));  // LIBSSH2_ERROR_SOCKET_DISCONNECT
-    CHECK(SftpRcIsDeadTransport(-26));  // LIBSSH2_ERROR_CHANNEL_CLOSED
-    CHECK(SftpRcIsDeadTransport(-37));  // LIBSSH2_ERROR_EAGAIN as a return code: a half-done request
-    CHECK(SftpRcIsDeadTransport(-6));   // LIBSSH2_ERROR_ALLOC: also "Invalid SFTP packet size"
-    CHECK(SftpRcIsDeadTransport(-5) && SftpRcIsDeadTransport(-8) && SftpRcIsDeadTransport(-10) &&
-          SftpRcIsDeadTransport(-11) && SftpRcIsDeadTransport(-14) && SftpRcIsDeadTransport(-49)); // a failed re-key in the keepalive
-    CHECK(SftpRcIsDeadTransport(-41) && SftpRcIsDeadTransport(-25)); // OUT_OF_BOUNDARY, CHANNEL_PACKET_EXCEEDED
-    CHECK(SftpRcIsDeadTransport(-34));  // LIBSSH2_ERROR_INVAL: not an outcome of a request
-    CHECK(SftpRcIsDeadTransport(-2147483647 - 1));
-    CHECK(!SftpRcIsDeadTransport(0));   // success
-    CHECK(!SftpRcIsDeadTransport(1) && !SftpRcIsDeadTransport(8) && !SftpRcIsDeadTransport(4096)); // lengths, SSH_FX_* numbers
-    // feature 140: a code read from the session's last error decides only when it is beyond doubt
-    CHECK(SftpErrnoIsDeadTransport(-9) && SftpErrnoIsDeadTransport(-30) && SftpErrnoIsDeadTransport(-7) &&
-          SftpErrnoIsDeadTransport(-43) && SftpErrnoIsDeadTransport(-13));
-    CHECK(SftpErrnoIsDeadTransport(-5) && SftpErrnoIsDeadTransport(-8)); // feature 564: no keys, no session
-    CHECK(!SftpErrnoIsDeadTransport(-37)); // LIBSSH2_ERROR_EAGAIN: left there by a read that succeeded
-    CHECK(!SftpErrnoIsDeadTransport(-31) && !SftpErrnoIsDeadTransport(-38) && !SftpErrnoIsDeadTransport(-39));
-    CHECK(!SftpErrnoIsDeadTransport(-6) && !SftpErrnoIsDeadTransport(-18)); // memory; a refused password of the connect
-    CHECK(!SftpErrnoIsDeadTransport(0) && !SftpErrnoIsDeadTransport(5));
-    {
-        int dead = 0;
-        for (int code = -200; code <= 200; code++)
-            if (SftpErrnoIsDeadTransport(code))
-                dead++;
-        CHECK(dead == 7);
-    }
     // feature 140: only a regular file (or what cannot be told) is read by a download
     CHECK(SftpDownloadKind(TRUE, SFTP_S_IFREG | 0644) == sdkRegular);
     CHECK(SftpDownloadKind(TRUE, SFTP_S_IFREG) == sdkRegular);
@@ -353,10 +311,9 @@ static void TestPaths()
     // feature 133: only "end" completes a listing
     CHECK(SftpReadDirStep(1) == rdsEntry && SftpReadDirStep(255) == rdsEntry && SftpReadDirStep(2047) == rdsEntry);
     CHECK(SftpReadDirStep(0) == rdsEnd);
-    CHECK(SftpReadDirStep(-38) == rdsError); // LIBSSH2_ERROR_BUFFER_TOO_SMALL: a name over the buffer
-    CHECK(SftpReadDirStep(-30) == rdsError); // LIBSSH2_ERROR_SOCKET_TIMEOUT
-    CHECK(SftpReadDirStep(-31) == rdsError); // LIBSSH2_ERROR_SFTP_PROTOCOL
-    CHECK(SftpReadDirStep(-37) == rdsError); // LIBSSH2_ERROR_EAGAIN is not an end either
+    CHECK(SftpReadDirStep(-38) == rdsError); // a name over the buffer
+    CHECK(SftpReadDirStep(-30) == rdsError); // any other error
+    CHECK(SftpReadDirStep(-31) == rdsError); // the server refused
     CHECK(SftpReadDirStep(-2147483647 - 1) == rdsError);
     // feature 133: a message is never cut - the reason behind a long path stays
     {
@@ -449,7 +406,7 @@ static void TestAttrs()
 // feature 051: key-format detection and the capability gate. These fixtures are
 // the cheap half of the regression net around the freeze - key_auth.c covers the
 // live half. A wrong verdict here is what routed an OpenSSH-container key into
-// libssh2's classic-PEM parser in the first place.
+// the SSH library's classic-PEM parser in the first place.
 static const char* WriteFixture(const char* leaf, const char* content)
 {
     static char path[MAX_PATH];

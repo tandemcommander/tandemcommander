@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""Feature 564: the plug-in's algorithms and the vendored libssh2 against a real OpenSSH set as in GitHub issue #46.
+"""Feature 564: the plug-in's algorithms and its connection layer (libssh since 573) against a real OpenSSH set as in GitHub issue #46.
 
-    python openssh564.py [--mb 50] [--tree NAME=LIBSSH2_FOLDER] [--macs LIST] [--image NAME] [--out FILE]
+    python openssh564.py [--mb 50] [--macs LIST] [--image NAME] [--out FILE]
 
 Needs Docker and the image tandem-sftp-test (user tctest). Own containers (tc564-*, --rm) on 127.0.0.1 only.
-The client is hostile_packets.c built by run_hostile_packets.cmd, so heap damage and leaks count too.
+The client is hostile_packets.cpp built by build_client.cmd, so heap damage and leaks count too.
   transfer  the MACs of the issue, and each ETM MAC alone, with AES-CTR and chacha20-poly1305: upload (SHA-256 on the
             server) and download (compared by the client) by password, ECDSA, RSA and Ed25519 key; RekeyLimit 1M 10s
   same      servers that have an ordinary MAC: the two MACs of 0.7.0 and today's four agree on the same algorithms
@@ -45,7 +45,7 @@ SHA1 = ['PubkeyAcceptedAlgorithms=ssh-rsa', 'PasswordAuthentication=yes']
 # name, options of sshd, the key file (its ssh-keygen arguments; None: by password), what the client has to say
 OPENSSL = [('the host key of 0.8.0 stays', [], None, 'hostkey=ecdsa-sha2-nistp256'),
            ('only an Ed25519 host key', ['HostKeyAlgorithms=ssh-ed25519'], None, 'hostkey=ssh-ed25519'),
-           ('RSA and Ed25519 host keys', ['HostKeyAlgorithms=ssh-ed25519,rsa-sha2-256,rsa-sha2-512'], None, 'hostkey=rsa-sha2-256'),
+           ('RSA and Ed25519 host keys', ['HostKeyAlgorithms=ssh-ed25519,rsa-sha2-256,rsa-sha2-512'], None, 'hostkey=ssh-rsa'),
            ('Curve25519 is agreed on', [], None, 'kex=curve25519-sha256 '),
            ('Curve25519 by its old name', ['KexAlgorithms=curve25519-sha256@libssh.org'], None, 'kex=curve25519-sha256@libssh.org '),
            ('an RSA key, rsa-sha2-256 only', ['PubkeyAcceptedAlgorithms=rsa-sha2-256'], '-t rsa', 'STAGE login ok'),
@@ -143,7 +143,7 @@ def message(number, exe):
     with Sshd('message-%d' % number, options) as sshd:
         done = client(exe, sshd.port, 'handshake')
         log = [x.strip() for x in sshd.log().splitlines() if 'Unable to negotiate' in x]
-    text = ''.join(re.findall(r'^STAGE handshake fail -5 \d+ (.*) \(last -5\)', done.stdout, re.M))
+    text = ''.join(re.findall(r'^STAGE handshake fail -5 \d+ (.*) \(last -5, status 0\)', done.stdout, re.M))
     bad = text != WANT % kind or broken(done)
     return ['%s  message   %s: "%s"%s' % ('FAIL' if bad else 'PASS', options[-1], text, ' | sshd: ' + log[0].split('port')[-1] if log else '')]
 
@@ -170,20 +170,19 @@ def openssl(number, exe, folder):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--mb', type=int, default=50)
-    parser.add_argument('--tree', default='vendored=' + os.path.join(ROOT, 'src', 'common', 'dep', 'libssh2'))
     parser.add_argument('--macs')
     parser.add_argument('--image', default=IMAGE)
     parser.add_argument('--out')
     args = parser.parse_args()
     globals()['IMAGE'] = args.image
-    size, (name, tree) = args.mb * 1000000, args.tree.split('=', 1)
+    size = args.mb * 1000000
     period = bytes((i * 7 + (i >> 8)) & 255 for i in range(65536))
     want = hashlib.sha256((period * (size // 65536 + 1))[:size]).hexdigest()
     with tempfile.TemporaryDirectory(prefix='tc564-') as folder:
         exe = os.path.join(folder, 'client.exe')
-        env = dict(os.environ, HOSTILE_EXE_OUT=exe, CL='/DTRANSFER_SIZE=%d /DWATCHDOG_MS=150000' % size)
-        done = subprocess.run(['cmd', '/c', os.path.join(ROOT, 'src', 'plugins', 'sftp', 'test', 'run_hostile_packets.cmd'),
-                               os.path.abspath(tree)], env=env, capture_output=True, text=True, errors='replace', timeout=300)
+        env = dict(os.environ, CL='/DTRANSFER_SIZE=%d /DWATCHDOG_MS=150000' % size)
+        done = subprocess.run(['cmd', '/c', os.path.join(ROOT, 'src', 'plugins', 'sftp', 'test', 'build_client.cmd'),
+                               'hostile_packets', exe], env=env, capture_output=True, text=True, errors='replace', timeout=300)
         if not os.path.exists(exe):
             raise SystemExit('the client was not built: ' + done.stdout[-600:])
         with concurrent.futures.ThreadPoolExecutor(4) as pool:
@@ -192,7 +191,7 @@ def main():
             jobs += [pool.submit(message, n, exe) for n in range(len(MESSAGES))]
             jobs += [pool.submit(openssl, n, exe, folder) for n in range(len(OPENSSL))]
             lines = [line for job in jobs for line in job.result()]
-    text = ['%s, libssh2 %s, %d MB' % (docker('run', '--rm', IMAGE, 'sshd', '-V').stderr.strip(), name, args.mb), *lines]
+    text = ['%s, %d MB' % (docker('run', '--rm', IMAGE, 'sshd', '-V').stderr.strip(), args.mb), *lines]
     rows = [x for x in lines if x.startswith(('PASS', 'FAIL'))]
     failed = sum(x.startswith('FAIL') for x in rows)
     text.append('TOTAL: %d of %d rows passed' % (len(rows) - failed, len(rows)))

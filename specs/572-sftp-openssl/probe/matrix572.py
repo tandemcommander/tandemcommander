@@ -3,7 +3,7 @@
 
     python matrix572.py CLIENT_EXE [row name part]
 
-CLIENT_EXE = hostile_packets.exe (HOSTILE_EXE_OUT=<file> src/plugins/sftp/test/run_hostile_packets.cmd);
+CLIENT_EXE = the file of src/plugins/sftp/test/build_client.cmd hostile_packets <file>;
 it offers the algorithms of src/plugins/sftp/sshalgs.h and reads the key and logs in with the plug-in's own code
 (since 573 sshkey.cpp and sshlink.cpp over libssh).
 Every key is made by this run in a temporary folder that is removed at the end.

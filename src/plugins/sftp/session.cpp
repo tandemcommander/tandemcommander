@@ -9,13 +9,16 @@
 #include "dialogs.h"
 #include "keyload.h"
 #include "session.h"
-#include "sshalgs.h"
+#include "sshkey.h"
 #include <openssl/crypto.h>
+
+#include <libssh/libssh.h> // only ssh_init, ssh_finalize; everything else is in sshlink.cpp and sshkey.cpp
+
 #include "../../common/salsshhostkey.h" // feature 487
 #include "../../common/salsshkbdint.h"  // feature 531
 
 // ---------------------------------------------------------------------------
-// process-wide libssh2 lifecycle
+// process-wide lifecycle of the SSH library and of OpenSSL
 // ---------------------------------------------------------------------------
 
 static BOOL SSHInitialized = FALSE;
@@ -29,7 +32,7 @@ BOOL InitSSH()
     WinsockInitialized = TRUE;
 
     // feature 572: after OPENSSL_cleanup() this fails until the module is loaded again
-    if (OPENSSL_init_crypto(0, NULL) != 1 || libssh2_init(0) != 0)
+    if (OPENSSL_init_crypto(0, NULL) != 1 || ssh_init() != 0)
     {
         OPENSSL_cleanup(); // the plug-in is not loaded, what was made so far goes with it
         WSACleanup();
@@ -44,7 +47,7 @@ void ReleaseSSH()
 {
     if (SSHInitialized)
     {
-        libssh2_exit();
+        ssh_finalize();
         // feature 572: frees all that OpenSSL holds; the library has no exit handler of its own (built
         // with no-atexit), so nothing of it runs in DllMain. The sessions and the connect threads are
         // gone here, the plug-in is unloaded next.
@@ -85,45 +88,6 @@ CSFTPDirEntry::~CSFTPDirEntry()
 }
 
 // ---------------------------------------------------------------------------
-// feature 531: memory of the SSH library, wiped when released - its packets hold the password
-// and the answers typed by the user. malloc underneath: the library releases the answers the
-// callback below allocates.
-// ---------------------------------------------------------------------------
-
-static void* WipingAlloc(size_t count, void** abstract)
-{
-    (void)abstract;
-    return malloc(count);
-}
-
-static void WipingFree(void* ptr, void** abstract)
-{
-    (void)abstract;
-    if (ptr != NULL)
-    {
-        SecureZeroMemory(ptr, _msize(ptr));
-        free(ptr);
-    }
-}
-
-static void* WipingRealloc(void* ptr, size_t count, void** abstract)
-{
-    if (ptr == NULL)
-        return malloc(count);
-    if (count == 0)
-    {
-        WipingFree(ptr, abstract);
-        return NULL;
-    }
-    void* mem = malloc(count);
-    if (mem == NULL)
-        return NULL; // 'ptr' stays valid, as with realloc
-    memcpy(mem, ptr, min(count, _msize(ptr)));
-    WipingFree(ptr, abstract);
-    return mem;
-}
-
-// ---------------------------------------------------------------------------
 // keyboard-interactive: the server's questions (feature 531)
 // ---------------------------------------------------------------------------
 
@@ -150,49 +114,30 @@ static WCHAR* CleanServerText(const void* text, size_t length, int maxUnits)
     return out;
 }
 
-static BOOL SetKbdAnswer(LIBSSH2_USERAUTH_KBDINT_RESPONSE* response, const char* answer)
+// Answers every question of one round; FALSE = one was not answered (Cancel, or nobody to ask): the login ends and the
+// server gets no answer at all
+BOOL CSFTPSession::AnswerKbdQuestions()
 {
-    size_t len = strlen(answer);
-    response->text = (char*)malloc(len + 1); // released (and wiped) by the library
-    if (response->text == NULL)
-        return FALSE;
-    memcpy(response->text, answer, len + 1);
-    response->length = (unsigned int)len;
-    return TRUE;
-}
-
-extern "C" void kbd_callback(const char* name, int name_len,
-                             const char* instruction, int instruction_len,
-                             int num_prompts,
-                             const LIBSSH2_USERAUTH_KBDINT_PROMPT* prompts,
-                             LIBSSH2_USERAUTH_KBDINT_RESPONSE* responses,
-                             void** abstract)
-{
-    CSFTPSession* session = (CSFTPSession*)*abstract;
-    session->AnswerKbdQuestions(name, name_len, instruction, instruction_len, num_prompts, prompts, responses);
-}
-
-void CSFTPSession::AnswerKbdQuestions(const char* name, int nameLen, const char* instruction, int instructionLen,
-                                      int count, const LIBSSH2_USERAUTH_KBDINT_PROMPT* prompts,
-                                      LIBSSH2_USERAUTH_KBDINT_RESPONSE* responses)
-{
+    int count = Link.GetQuestionCount();
     if (count <= 0)
-        return; // information only: nothing is asked, an empty answer goes back
-    if (KbdStopped)
-        return; // the socket is shut down already
-    WCHAR* wName = CleanServerText(name, nameLen > 0 ? nameLen : 0, 200);
-    WCHAR* wInstruction = CleanServerText(instruction, instructionLen > 0 ? instructionLen : 0, 3000);
+        return TRUE; // information only: nothing is asked, an empty answer goes back
+    const char* name = Link.GetQuestionsName();
+    const char* instruction = Link.GetQuestionsText();
+    WCHAR* wName = CleanServerText(name, strlen(name), 200);
+    WCHAR* wInstruction = CleanServerText(instruction, strlen(instruction), 3000);
     WCHAR* wUser = SplU8ToWAlloc(Params.User);
     BOOL ok = wName != NULL && wInstruction != NULL && wUser != NULL;
     for (int i = 0; ok && i < count; i++)
     {
-        WCHAR* wPrompt = CleanServerText(prompts[i].text, prompts[i].length, 1000);
+        BOOL echo = FALSE;
+        const char* text = Link.GetQuestion(i, &echo);
+        WCHAR* wPrompt = CleanServerText(text, strlen(text), 1000);
         if (wPrompt == NULL)
             ok = FALSE;
-        else if (SalSshKbdAnswerWithPassword(count, prompts[i].echo != 0, wPrompt, wUser, Params.Password[0] != 0, KbdPasswordUsed))
+        else if (SalSshKbdAnswerWithPassword(count, echo, wPrompt, wUser, Params.Password[0] != 0, KbdPasswordUsed))
         {
             KbdPasswordUsed = TRUE;
-            ok = SetKbdAnswer(&responses[i], Params.Password);
+            ok = Link.SetAnswer(i, Params.Password);
         }
         else
         {
@@ -201,8 +146,8 @@ void CSFTPSession::AnswerKbdQuestions(const char* name, int nameLen, const char*
             q.Instruction = wInstruction;
             q.Prompt = wPrompt;
             q.PasswordFor = NULL;
-            q.Echo = prompts[i].echo != 0;
-            ok = AskUser(&q) && SetKbdAnswer(&responses[i], q.Answer);
+            q.Echo = echo;
+            ok = AskUser(&q) && Link.SetAnswer(i, q.Answer);
             SecureZeroMemory(q.Answer, sizeof(q.Answer));
         }
         free(wPrompt);
@@ -210,21 +155,12 @@ void CSFTPSession::AnswerKbdQuestions(const char* name, int nameLen, const char*
     free(wName);
     free(wInstruction);
     free(wUser);
-    if (!ok)
-    {
-        // Cancel, or nobody to ask: the library sends what is in 'responses' in any case, so the
-        // socket is shut down first - the server gets no answer at all
-        KbdStopped = TRUE;
-        EnterCriticalSection(&SocketLock);
-        if (Socket != INVALID_SOCKET)
-            shutdown(Socket, SD_BOTH);
-        LeaveCriticalSection(&SocketLock);
-    }
+    return ok;
 }
 
 // Asks the user from inside the attempt: on the connect worker the question is handed to the UI
 // thread, which waits for the attempt (RunConnectAttemptOnWorker). The time the user takes does not
-// count into the operation timeout: the library measures it from the start of the authentication call.
+// count into the operation timeout: nothing waits for the server meanwhile.
 BOOL CSFTPSession::AskUser(CSFTPKbdQuestion* q)
 {
     q->Answer[0] = 0;
@@ -234,7 +170,6 @@ BOOL CSFTPSession::AskUser(CSFTPKbdQuestion* q)
         return FALSE;
     }
     Log("The server asks a question - waiting for the user's answer."); // never the text or the answer
-    ULONGLONG start = GetTickCount64();
     BOOL answered = FALSE;
     if (AskEvent != NULL && GetCurrentThreadId() != UserThreadID)
     {
@@ -248,13 +183,6 @@ BOOL CSFTPSession::AskUser(CSFTPKbdQuestion* q)
     else
         answered = ShowKbdQuestion(UserParent, Params.Host, Params.User, q);
     UserAsked = TRUE;
-    ULONGLONG spent = GetTickCount64() - start;
-    if (Ssh != NULL)
-    {
-        long t = libssh2_session_get_timeout(Ssh);
-        if (t > 0)
-            libssh2_session_set_timeout(Ssh, (long)min((ULONGLONG)LONG_MAX, (ULONGLONG)t + spent));
-    }
     if (!answered)
     {
         Log("The question was cancelled by the user.");
@@ -269,9 +197,7 @@ BOOL CSFTPSession::AskUser(CSFTPKbdQuestion* q)
 
 CSFTPSession::CSFTPSession()
 {
-    Socket = INVALID_SOCKET;
-    Ssh = NULL;
-    Sftp = NULL;
+    SftpStarted = FALSE;
     Connected = FALSE;
     LogUID = -1;
     LastErrorText[0] = 0;
@@ -286,7 +212,6 @@ CSFTPSession::CSFTPSession()
     ServerOffersPassword = FALSE;
     TellKeyError = FALSE;
     CancelRequested = 0;
-    InitializeCriticalSection(&SocketLock);
     LeftTempCount = 0;
     UserParent = NULL;
     UserThreadID = 0;
@@ -301,7 +226,6 @@ CSFTPSession::~CSFTPSession()
     Disconnect();
     Params.WipeSecrets();
     ClearHostKeyApproval();
-    DeleteCriticalSection(&SocketLock);
     for (int i = 0; i < LeftTempCount; i++)
         free(LeftTemps[i]);
 }
@@ -359,51 +283,46 @@ void CSFTPSession::LogFmt(const char* fmt, ...)
     free(line);
 }
 
-void CSFTPSession::SetLastErrorFromSsh(const char* prefix)
+void CSFTPSession::SetLastErrorFromLink(const char* prefix)
 {
-    char* msg = NULL;
-    int len = 0;
-    if (Ssh != NULL)
-        libssh2_session_last_error(Ssh, &msg, &len, 0);
-    // feature 130: 'prefix' is UTF-8 (LoadStrU8) or ASCII; the library's text is made UTF-8
-    _snprintf_s(LastErrorText, _TRUNCATE, "%s%s%s", prefix != NULL ? prefix : "",
-                (prefix != NULL && prefix[0]) ? ": " : "",
-                (msg != NULL && msg[0] != 0) ? CSFTPMsgText(msg).Get() : LoadStrU8(IDS_ERR_UNKNOWN)); // feature 133: also for an empty text
+    const char* msg = Link.GetErrorText();
+    // feature 130: 'prefix' is UTF-8 (LoadStrU8) or ASCII; the link's text (it can be the server's) is made UTF-8
+    if (Link.GetError() == sleCancelled)
+        SplU8CopyTrunc(LastErrorText, sizeof(LastErrorText), LoadStrU8(IDS_CANCELLED));
+    else if (Link.GetError() == sleTooLong)
+        SplU8CopyTrunc(LastErrorText, sizeof(LastErrorText), LoadStrU8(IDS_TOOLONGPATH));
+    else
+        _snprintf_s(LastErrorText, _TRUNCATE, "%s%s%s", prefix != NULL ? prefix : "",
+                    (prefix != NULL && prefix[0]) ? ": " : "",
+                    msg[0] != 0 ? CSFTPMsgText(msg).Get() : LoadStrU8(IDS_ERR_UNKNOWN)); // feature 133: also for an empty text
     SplU8TrimTornTail(LastErrorText);
-    // feature 051 (U7): every failure funnels through here, so this is the one
-    // place that reliably notices the transport died (Connect's own failures run
-    // before Connected is set, so they cannot be misread as a lost session).
-    NoteTransportError(0);
 }
 
-// feature 131: libssh2 reports every refusal by the server as one session error ("SFTP
-// Protocol Error", "Failed opening remote file"); why the server refused is in the status
-// code of the SFTP layer. The reason is a text of the plug-in where one says it, else
-// "SFTP error <code>: <name>". Any other failure (transport, timeout, memory) keeps the
-// session's text. UTF-8 like every writer of LastErrorText (feature 130).
+// feature 131: why the server refused is in the status code of the SFTP layer. The reason is a
+// text of the plug-in where one says it, else "SFTP error <code>: <name>". Any other failure
+// (transport, timeout, memory) keeps the link's text. UTF-8 like every writer of LastErrorText
+// (feature 130).
 void CSFTPSession::SetLastErrorFromSftp(const char* prefix)
 {
-    unsigned long code = LIBSSH2_FX_OK;
-    if (Ssh != NULL && Sftp != NULL && libssh2_session_last_errno(Ssh) == LIBSSH2_ERROR_SFTP_PROTOCOL)
-        code = libssh2_sftp_last_error(Sftp);
+    unsigned long code = Link.GetStatus();
     LastSftpStatus = code; // feature 139: 0 = the server did not answer with a status
-    if (code == LIBSSH2_FX_OK) // not a status of the server
+    if (code == SFTP_FX_OK) // not a status of the server
     {
-        SetLastErrorFromSsh(prefix);
+        SetLastErrorFromLink(prefix);
         return;
     }
     int resID = 0;
     switch (code)
     {
-    case LIBSSH2_FX_PERMISSION_DENIED:
-    case LIBSSH2_FX_WRITE_PROTECT:
+    case SFTP_FX_PERMISSION_DENIED:
+    case SFTP_FX_WRITE_PROTECT:
         resID = IDS_ERR_PERMDENIED;
         break;
-    case LIBSSH2_FX_NO_SPACE_ON_FILESYSTEM:
-    case LIBSSH2_FX_QUOTA_EXCEEDED:
+    case SFTP_FX_NO_SPACE_ON_FILESYSTEM:
+    case SFTP_FX_QUOTA_EXCEEDED:
         resID = IDS_ERR_DISKFULL;
         break;
-    case LIBSSH2_FX_NOT_A_DIRECTORY:
+    case SFTP_FX_NOT_A_DIRECTORY:
         resID = IDS_ERR_NOTADIR;
         break;
     }
@@ -428,15 +347,6 @@ BOOL CSFTPSession::SetLastErrorNotConnected()
     return FALSE;
 }
 
-// feature 140: SftpRcIsDeadTransport / SftpErrnoIsDeadTransport (sftputils.cpp, compiled without
-// the library's headers) hold the library's numbers - they must be these
-static_assert(LIBSSH2_ERROR_SFTP_PROTOCOL == -31 && LIBSSH2_ERROR_BUFFER_TOO_SMALL == -38 && LIBSSH2_ERROR_BAD_USE == -39 &&
-                  LIBSSH2_ERROR_TIMEOUT == -9 && LIBSSH2_ERROR_SOCKET_TIMEOUT == -30 && LIBSSH2_ERROR_SOCKET_SEND == -7 &&
-                  LIBSSH2_ERROR_SOCKET_RECV == -43 && LIBSSH2_ERROR_SOCKET_DISCONNECT == -13 &&
-                  LIBSSH2_ERROR_EAGAIN == -37 && LIBSSH2_ERROR_ALLOC == -6 &&
-                  LIBSSH2_ERROR_KEX_FAILURE == -5 && LIBSSH2_ERROR_KEY_EXCHANGE_FAILURE == -8,
-              "SftpRcIsDeadTransport: the numbers of libssh2's error codes have changed");
-
 BOOL CSFTPSession::SetLastErrorLost(const char* detail)
 {
     char lost[300];
@@ -456,11 +366,11 @@ BOOL CSFTPSession::SetLastErrorLost(const char* detail)
 
 BOOL CSFTPSession::NoRequest(BOOL quiet)
 {
-    if (Sftp != NULL && Connected)
+    if (SftpStarted && Connected)
         return FALSE;
     if (!quiet)
     {
-        if (Sftp == NULL)
+        if (!SftpStarted)
             SetLastErrorNotConnected();
         else
             SetLastErrorLost(NULL);
@@ -468,8 +378,8 @@ BOOL CSFTPSession::NoRequest(BOOL quiet)
     return TRUE;
 }
 
-// feature 528: the paths of one request are longer than the library can send: a longer request
-// would go out in part, the server would wait for the rest and the session would be lost
+// feature 528: the paths of one request are longer than a server has to take in one message
+// (draft-ietf-secsh-filexfer-02: 34,000 bytes): it would end the session
 BOOL CSFTPSession::PathTooLong(const char* path, const char* path2, BOOL quiet)
 {
     size_t len = (path != NULL ? strlen(path) : 0) + (path2 != NULL ? strlen(path2) : 0);
@@ -483,46 +393,32 @@ BOOL CSFTPSession::PathTooLong(const char* path, const char* path2, BOOL quiet)
     return TRUE;
 }
 
-void CSFTPSession::NoteFailure(int rc, BOOL textIsSet)
+// feature 140: called after a request failed. When the failure ended the link, the session is
+// lost: nothing more is sent, and the reason is the lost connection, the rest is detail - the text this
+// failure left ('textIsSet') or the link's own.
+void CSFTPSession::NoteFailure(BOOL textIsSet)
 {
-    NoteTransportError(rc);
-    if (Sftp == NULL || Connected)
+    if (!Connected || !Link.IsDead())
         return; // the session lives: the failure is the server's answer (or a local one)
-    // this failure ended the session: the reason is the lost connection, the rest is detail
-    if (textIsSet)
-        SetLastErrorLost(LastErrorText);
-    else
-    {
-        char* msg = NULL;
-        int len = 0;
-        if (Ssh != NULL)
-            libssh2_session_last_error(Ssh, &msg, &len, 0);
-        SetLastErrorLost((msg != NULL && msg[0] != 0) ? CSFTPMsgText(msg).Get() : NULL);
-    }
+    LogFmt("Connection to the server was lost (error %d: %s).", Link.GetError(), CSFTPMsgText(Link.GetErrorText()).Get());
+    Connected = FALSE; // EnsureConnected() will offer to reconnect
+    if (!textIsSet)
+        SetLastErrorFromLink(NULL);
+    SetLastErrorLost(LastErrorText);
 }
 
-// feature 140: the code of a call that returns a pointer and has just returned NULL. For such a
-// call the session's last error IS its own failure (every NULL path of the library records
-// one; the blocking wrapper leaves only with a code other than EAGAIN, or after the wait has
-// recorded its own). EAGAIN is still never taken from there: 0 = "not known".
-int CSFTPSession::FailedPointerCallCode()
-{
-    int code = Ssh != NULL ? libssh2_session_last_errno(Ssh) : 0;
-    return code == LIBSSH2_ERROR_EAGAIN ? 0 : code;
-}
-
-BOOL CSFTPSession::RequestFailed(int rc, const char* prefix)
+BOOL CSFTPSession::RequestFailed(const char* prefix)
 {
     SetLastErrorFromSftp(prefix); // the reason and the server's status (if it sent one)
-    NoteFailure(rc, TRUE);
+    NoteFailure(TRUE);
     return FALSE;
 }
 
 #ifdef _DEBUG
 // feature 140, probe seam (debug builds only): TC_SFTP_PROBE_TIMEOUT_AT = "<path suffix>". The
 // FIRST Stat / StatEx / OpenRead / Unlink of this process whose path ends with the suffix is
-// not sent to the server and ends as a request whose answer timed out (LIBSSH2_ERROR_TIMEOUT):
-// the session is marked dead through the same code as after a real one.
+// not sent to the server and ends as a request whose answer timed out: the link ends and the
+// session is marked lost through the same code as after a real one.
 static BOOL ProbeTimeoutAt(const char* path)
 {
     static int armed = -1; // -1 = the variable was not read yet; 0 = not set, or it has fired
@@ -544,25 +440,72 @@ static BOOL ProbeTimeoutAt(const char* path)
 void CSFTPSession::ProbeTimedOut()
 {
     LogFmt("Probe seam: this request is taken for timed out.");
-    SplU8CopyTrunc(LastErrorText, sizeof(LastErrorText), "API timeout expired"); // the library's text of a real one
+    Link.Kill(sleTimeout, "The server did not answer in time"); // the text of a real one
     LastSftpStatus = 0;
-    NoteFailure(LIBSSH2_ERROR_TIMEOUT, TRUE);
+    NoteFailure(FALSE);
 }
 #endif // _DEBUG
 
-BOOL CSFTPSession::OpenSocket(CSFTPConnectResult* result)
+// feature 573: the addresses of 'host', found in a way that can be given up: a name server that does
+// not answer held the program for some ten seconds, whatever the user pressed. NULL = none found,
+// or the user cancelled. Freed with FreeAddrInfoExW.
+ADDRINFOEXW* CSFTPSession::FindAddresses()
 {
-    char portStr[16];
-    _snprintf_s(portStr, _TRUNCATE, "%d", Params.Port);
-
-    struct addrinfo hints;
+    WCHAR port[16];
+    _snwprintf_s(port, _TRUNCATE, L"%d", Params.Port);
+    ADDRINFOEXW hints;
     memset(&hints, 0, sizeof(hints));
     hints.ai_family = AF_UNSPEC;
     hints.ai_socktype = SOCK_STREAM;
     hints.ai_protocol = IPPROTO_TCP;
 
-    struct addrinfo* ai = NULL;
-    if (getaddrinfo(Params.Host, portStr, &hints, &ai) != 0 || ai == NULL)
+    OVERLAPPED overlapped;
+    memset(&overlapped, 0, sizeof(overlapped));
+    overlapped.hEvent = CreateEventW(NULL, TRUE, FALSE, NULL);
+    WCHAR* host = SplU8ToWAlloc(Params.Host);
+    ADDRINFOEXW* found = NULL;
+    if (overlapped.hEvent != NULL && host != NULL)
+    {
+        HANDLE search = NULL;
+        int err = GetAddrInfoExW(host, port, NS_ALL, NULL, &hints, &found, NULL, &overlapped, NULL, &search);
+        if (err == WSA_IO_PENDING)
+        {
+            while (WaitForSingleObject(overlapped.hEvent, 100) == WAIT_TIMEOUT)
+                if (IsCancelRequested())
+                {
+                    GetAddrInfoExCancel(&search);
+                    WaitForSingleObject(overlapped.hEvent, INFINITE); // it is over at once now, and writes here until then
+                    break;
+                }
+            err = GetAddrInfoExOverlappedResult(&overlapped);
+        }
+        if (err != NO_ERROR && found != NULL)
+        {
+            FreeAddrInfoExW(found);
+            found = NULL;
+        }
+    }
+    free(host);
+    if (overlapped.hEvent != NULL)
+        ::CloseHandle(overlapped.hEvent);
+    return found;
+}
+
+// 'connected' = a socket connected to the server, not blocking; the caller closes it
+BOOL CSFTPSession::OpenSocket(SOCKET* connected, CSFTPConnectResult* result)
+{
+    *connected = INVALID_SOCKET;
+    ADDRINFOEXW* ai = FindAddresses();
+    if (IsCancelRequested())
+    {
+        if (ai != NULL)
+            FreeAddrInfoExW(ai);
+        SplU8CopyTrunc(LastErrorText, sizeof(LastErrorText), LoadStrU8(IDS_CANCELLED));
+        if (result != NULL)
+            *result = crCancelled;
+        return FALSE;
+    }
+    if (ai == NULL)
     {
         // feature 130: LastErrorText is UTF-8 (the host is; a code-page template made a mix)
         _snprintf_s(LastErrorText, _TRUNCATE, LoadStrU8(IDS_ERR_RESOLVE), Params.Host);
@@ -600,14 +543,14 @@ BOOL CSFTPSession::OpenSocket(CSFTPConnectResult* result)
     struct CCandidate
     {
         SOCKET Socket;
-        const struct addrinfo* Addr;
+        const ADDRINFOEXW* Addr;
     };
     CCandidate pending[FD_SETSIZE];
     int pendingCount = 0;
 
     SOCKET s = INVALID_SOCKET;
-    const struct addrinfo* winner = NULL;
-    struct addrinfo* next = ai; // the next candidate not yet started
+    const ADDRINFOEXW* winner = NULL;
+    ADDRINFOEXW* next = ai; // the next candidate not yet started
     BOOL cancelled = FALSE;
     BOOL timedOut = FALSE;
     BOOL anyRefused = FALSE; // at least one candidate answered with an error
@@ -623,7 +566,7 @@ BOOL CSFTPSession::OpenSocket(CSFTPConnectResult* result)
         while (next != NULL && pendingCount < FD_SETSIZE &&
                (pendingCount == 0 || now - lastStartTick >= staggerMs))
         {
-            struct addrinfo* p = next;
+            ADDRINFOEXW* p = next;
             next = next->ai_next;
             SOCKET cand = socket(p->ai_family, p->ai_socktype, p->ai_protocol);
             if (cand == INVALID_SOCKET)
@@ -655,9 +598,7 @@ BOOL CSFTPSession::OpenSocket(CSFTPConnectResult* result)
             break; // every candidate has been tried and none is still pending
 
         // (2) wait on ALL pending candidates at once, in short slices. The slice
-        //     is what keeps cancellation prompt: RequestCancel can only shut
-        //     down the session's member socket, which does not exist yet here,
-        //     so polling is the only way a cancel is noticed during connect.
+        //     is what keeps cancellation prompt: a cancel is only a flag.
         if (IsCancelRequested())
         {
             cancelled = TRUE;
@@ -737,16 +678,13 @@ BOOL CSFTPSession::OpenSocket(CSFTPConnectResult* result)
         LogFmt("Connected to %s:%d", addrText[0] != 0 ? addrText : Params.Host, Params.Port);
     }
 
-    // feature 051 (D4/F3): the winning socket deliberately STAYS non-blocking.
-    // With a blocking OS socket, libssh2's blocking API never enters
-    // _libssh2_wait_socket, so libssh2_session_set_timeout is not enforced and
-    // recv() can block forever on a black-holed connection. Keeping the socket
-    // non-blocking makes every later libssh2 call honour that timeout.
+    // feature 051 (D4/F3): the winning socket deliberately STAYS non-blocking: the
+    // link waits for it in short pieces, so that the time-out and a cancel count.
 
-    // freeaddrinfo only after the loop is done with the addresses: a pending
+    // FreeAddrInfoExW only after the loop is done with the addresses: a pending
     // candidate holds a pointer into this list for the whole wait.
-    freeaddrinfo(ai);
-    winner = NULL; // dangling past freeaddrinfo - do not use below
+    FreeAddrInfoExW(ai);
+    winner = NULL; // dangling past FreeAddrInfoExW - do not use below
 
     if (s == INVALID_SOCKET)
     {
@@ -774,32 +712,23 @@ BOOL CSFTPSession::OpenSocket(CSFTPConnectResult* result)
             *result = crConnectFailed;
         return FALSE;
     }
-    EnterCriticalSection(&SocketLock);
-    Socket = s;
-    LeaveCriticalSection(&SocketLock);
-    // A cancel that arrived while the socket was being created would have found
-    // no socket to shut down - honour it here instead of starting the handshake.
-    if (IsCancelRequested())
-    {
-        SplU8CopyTrunc(LastErrorText, sizeof(LastErrorText), LoadStrU8(IDS_CANCELLED));
-        if (result != NULL)
-            *result = crCancelled;
-        return FALSE;
-    }
+    *connected = s;
     return TRUE;
 }
 
-// feature 051 (FR-003/SC-004): abort whatever the session is waiting for.
-// Closing the socket is the only reliable way to make an in-flight libssh2
-// blocking call return at once; the worker then unwinds through its normal
-// error paths.
+// feature 051 (FR-003/SC-004), feature 573: only a flag. Whoever waits for the server asks for it
+// some ten times a second (StopWaiting); nobody touches the socket of a link that is in use.
 void CSFTPSession::RequestCancel()
 {
     InterlockedExchange(&CancelRequested, 1);
-    EnterCriticalSection(&SocketLock);
-    if (Socket != INVALID_SOCKET)
-        shutdown(Socket, SD_BOTH); // wakes a pending recv/send; handle stays valid
-    LeaveCriticalSection(&SocketLock);
+}
+
+// Asked by the link while it waits for the server, on the thread that waits: does the user want to
+// stop? In an operation it is the Close button of the wait window of the main program (FALSE when this
+// thread has shown none); reading it changes nothing, the operation asks for it again itself.
+BOOL CSFTPSession::StopWaiting(void* context)
+{
+    return ((CSFTPSession*)context)->IsCancelRequested() || SalamanderGeneral->GetSafeWaitWindowClosePressed();
 }
 
 // feature 487: see the members' comment in session.h
@@ -817,58 +746,18 @@ void CSFTPSession::ClearHostKeyApproval()
 
 BOOL CSFTPSession::EvaluateHostKey(CSFTPHostKeyList* trustStore, CSFTPConnectResult* result)
 {
-    size_t keyLen = 0;
-    int keyType = 0;
-    const char* keyBlob = libssh2_session_hostkey(Ssh, &keyLen, &keyType);
-    if (keyBlob == NULL || keyLen == 0)
+    char* keyB64 = NULL;
+    unsigned char sha[32];
+    const char* typeName = NULL;
+    if (!Link.GetHostKey(&keyB64, sha, &typeName))
     {
         SplU8CopyTrunc(LastErrorText, sizeof(LastErrorText), LoadStrU8(IDS_ERR_NOHOSTKEY));
         if (result != NULL)
             *result = crHostKeyRejected;
         return FALSE;
     }
-
-    const char* typeName = "ssh-unknown";
-    switch (keyType)
-    {
-    case LIBSSH2_HOSTKEY_TYPE_RSA:
-        typeName = "ssh-rsa";
-        break;
-    case LIBSSH2_HOSTKEY_TYPE_DSS:
-        typeName = "ssh-dss";
-        break;
-    case LIBSSH2_HOSTKEY_TYPE_ECDSA_256:
-        typeName = "ecdsa-sha2-nistp256";
-        break;
-    case LIBSSH2_HOSTKEY_TYPE_ECDSA_384:
-        typeName = "ecdsa-sha2-nistp384";
-        break;
-    case LIBSSH2_HOSTKEY_TYPE_ECDSA_521:
-        typeName = "ecdsa-sha2-nistp521";
-        break;
-    case LIBSSH2_HOSTKEY_TYPE_ED25519:
-        typeName = "ssh-ed25519";
-        break;
-    }
-
-    char* keyB64 = Base64Encode((const unsigned char*)keyBlob, (int)keyLen);
-    if (keyB64 == NULL)
-    {
-        if (result != NULL)
-            *result = crHostKeyRejected;
-        return FALSE;
-    }
-
     char fingerprint[128];
-    BOOL haveFingerprint = FALSE;
-    const char* sha = libssh2_hostkey_hash(Ssh, LIBSSH2_HOSTKEY_HASH_SHA256);
-    if (sha != NULL)
-    {
-        FormatSHA256Fingerprint((const unsigned char*)sha, fingerprint, sizeof(fingerprint));
-        haveFingerprint = TRUE;
-    }
-    else
-        lstrcpynA(fingerprint, "SHA256:?", sizeof(fingerprint));
+    FormatSHA256Fingerprint(sha, fingerprint, sizeof(fingerprint));
 
     char storedFp[128];
     storedFp[0] = 0;
@@ -882,18 +771,6 @@ BOOL CSFTPSession::EvaluateHostKey(CSFTPHostKeyList* trustStore, CSFTPConnectRes
     }
     else
     {
-        // CF-21: an unknown or changed key must be verifiable out-of-band by the
-        // user. If no SHA-256 fingerprint could be computed, fail closed instead
-        // of asking the user to trust "SHA256:?". (An exact blob match above needs
-        // no fingerprint, so this only blocks the interactive trust path.)
-        if (!haveFingerprint)
-        {
-            SplU8CopyTrunc(LastErrorText, sizeof(LastErrorText), LoadStrU8(IDS_ERR_NOFINGERPRINT));
-            if (result != NULL)
-                *result = crHostKeyRejected;
-            free(keyB64);
-            return FALSE;
-        }
         if (SalSshHostKeyApprovalCovers(ApprovedHost, ApprovedPort, ApprovedHostKeyB64,
                                         Params.Host, Params.Port, keyB64))
         {
@@ -934,8 +811,7 @@ BOOL CSFTPSession::EvaluateHostKey(CSFTPHostKeyList* trustStore, CSFTPConnectRes
 }
 
 // CF-9: read a whole file (given a UTF-8 path) into a heap buffer via the W file
-// API, so non-ASCII / long private-key paths work (libssh2's *_fromfile opens
-// via the ANSI CRT, which mangles such paths). Returns TRUE with *data/*len set;
+// API, so non-ASCII / long private-key paths work. Returns TRUE with *data/*len set;
 // the caller frees *data (and should wipe it - it holds private-key bytes).
 static BOOL ReadKeyFileU8(const char* u8path, char** data, DWORD* len)
 {
@@ -950,7 +826,7 @@ static BOOL ReadKeyFileU8(const char* u8path, char** data, DWORD* len)
     if (h == INVALID_HANDLE_VALUE)
         return FALSE;
     LARGE_INTEGER size;
-    // feature 572: a key is a few kB; the library joins the lines one by one, a file of megabytes took minutes
+    // feature 572: a key is a few kB
     if (!GetFileSizeEx(h, &size) || size.QuadPart <= 0 || size.QuadPart > 256 * 1024)
     {
         CloseHandle(h);
@@ -979,95 +855,37 @@ static BOOL ReadKeyFileU8(const char* u8path, char** data, DWORD* len)
     return TRUE;
 }
 
-// feature 051 (U8): classify an authentication failure by the libssh2 error
-// CODE, not by substring-matching the message. The old heuristics were
-// case-sensitive ("unable to" never matched libssh2's "Unable to ..."), so a
-// key that could not be loaded was reported as "server rejected the key".
-enum CSFTPAuthFailure
+// feature 573: the link ended during the login - 'refused' FALSE: nothing was refused, the line or the server is the
+// trouble. TRUE: a secret was sent, and a server that only closes the connection then does not take it.
+BOOL CSFTPSession::LoginLost(CSFTPConnectResult* result, BOOL refused)
 {
-    afKeySide,    // key could not be read/parsed/decrypted - our side
-    afServerSide, // the key was sent and the server refused it
-    afTransport,  // connection-level problem
-    afSha1Only,   // feature 572: an RSA key and a server that knows no SHA-2 signature; nothing was sent
-};
-
-// feature 564: the keys could not be renewed during the login - the session is over, nothing was refused
-static BOOL IsKeyExchangeFailure(int lastErrno)
-{
-    return lastErrno == LIBSSH2_ERROR_KEX_FAILURE || lastErrno == LIBSSH2_ERROR_KEY_EXCHANGE_FAILURE;
-}
-
-static CSFTPAuthFailure ClassifyAuthFailure(int rc, int lastErrno)
-{
-    if (IsKeyExchangeFailure(lastErrno))
-        return afTransport;
-    int code = (rc != 0) ? rc : lastErrno;
-    switch (code)
+    if (refused && Link.GetError() == sleLost)
     {
-    case LIBSSH2_ERROR_FILE:
-    case LIBSSH2_ERROR_KEYFILE_AUTH_FAILED:
-    case LIBSSH2_ERROR_METHOD_NOT_SUPPORTED:
-    case LIBSSH2_ERROR_DECRYPT:
-    case LIBSSH2_ERROR_ALLOC:
-    case LIBSSH2_ERROR_METHOD_NONE: // a key of a type the library does not know
-        return afKeySide;
-    case LIBSSH2_ERROR_ALGO_UNSUPPORTED:
-        return afSha1Only;
-    case LIBSSH2_ERROR_SOCKET_SEND:
-    case LIBSSH2_ERROR_SOCKET_RECV:
-    case LIBSSH2_ERROR_SOCKET_TIMEOUT:
-    case LIBSSH2_ERROR_SOCKET_DISCONNECT:
-    case LIBSSH2_ERROR_TIMEOUT:
-        return afTransport;
-    case LIBSSH2_ERROR_AUTHENTICATION_FAILED:
-    case LIBSSH2_ERROR_PUBLICKEY_UNVERIFIED:
-    default:
-        return afServerSide;
+        SplU8CopyTrunc(LastErrorText, sizeof(LastErrorText), LoadStrU8(IDS_ERR_AUTHPASSWORD));
+        if (result != NULL)
+            *result = crAuthPassword;
+        return FALSE;
     }
-}
-
-// feature 531: the methods the server names now; Known = FALSE: it named none (the connection is gone)
-struct CSFTPAuthMethods
-{
-    BOOL Known;
-    BOOL Password;
-    BOOL Kbd;
-    BOOL PublicKey;
-};
-
-static BOOL AuthListHas(const char* list, const char* method)
-{
-    size_t len = strlen(method);
-    for (const char* s = list; s != NULL; s = strchr(s, ','))
-    {
-        if (*s == ',')
-            s++;
-        if (strncmp(s, method, len) == 0 && (s[len] == 0 || s[len] == ','))
-            return TRUE;
-    }
+    SetLastErrorFromLink(NULL);
+    SetLastErrorLost(LastErrorText);
+    if (result != NULL)
+        *result = crTimeout;
     return FALSE;
-}
-
-static void QueryAuthMethods(LIBSSH2_SESSION* ssh, const char* user, CSFTPAuthMethods* m)
-{
-    const char* list = libssh2_userauth_list(ssh, user, (unsigned int)strlen(user));
-    m->Known = list != NULL;
-    m->Password = AuthListHas(list, "password");
-    m->Kbd = AuthListHas(list, "keyboard-interactive");
-    m->PublicKey = AuthListHas(list, "publickey");
 }
 
 BOOL CSFTPSession::Authenticate(CSFTPConnectResult* result)
 {
     KbdPasswordUsed = KbdStopped = UserAsked = FALSE;
-    long timeout = libssh2_session_get_timeout(Ssh);
     BOOL ok = AuthenticateSteps(result);
-    libssh2_session_set_timeout(Ssh, timeout); // AskUser makes it longer
-    if (!ok && KbdStopped && !IsCancelRequested())
+    if (!ok && KbdStopped)
     {
-        SplU8CopyTrunc(LastErrorText, sizeof(LastErrorText), LoadStrU8(IDS_ERR_LOGINREFUSED));
-        if (result != NULL)
-            *result = crAuthFailed;
+        Link.Kill(sleCancelled, "Stopped by the user"); // not even a goodbye goes to the server
+        if (!IsCancelRequested())
+        {
+            SplU8CopyTrunc(LastErrorText, sizeof(LastErrorText), LoadStrU8(IDS_ERR_LOGINREFUSED));
+            if (result != NULL)
+                *result = crAuthFailed;
+        }
     }
     return ok;
 }
@@ -1075,13 +893,20 @@ BOOL CSFTPSession::Authenticate(CSFTPConnectResult* result)
 BOOL CSFTPSession::AuthenticateSteps(CSFTPConnectResult* result)
 {
     // discover which methods the server offers
-    CSFTPAuthMethods methods;
-    QueryAuthMethods(Ssh, Params.User, &methods);
+    CSshLoginResult got = Link.LoginStart(Params.User);
+    if (got == slrFailed)
+        return LoginLost(result, FALSE);
+    if (got == slrOk)
+    {
+        Log("The server lets this user in without a login.");
+        return TRUE;
+    }
+    int methods = Link.GetLoginMethods(); // SSH_LOGIN_...
     BOOL stepAccepted = FALSE; // feature 531: the server accepted a first step and wants another one
 
     if (Params.AuthMethod == saPrivateKey)
     {
-        if (!methods.PublicKey && methods.Known)
+        if ((methods & SSH_LOGIN_KEY) == 0)
         {
             SplU8CopyTrunc(LastErrorText, sizeof(LastErrorText), LoadStrU8(IDS_ERR_NOAUTHMETHOD));
             if (result != NULL)
@@ -1103,8 +928,7 @@ BOOL CSFTPSession::AuthenticateSteps(CSFTPConnectResult* result)
         }
         // feature 017 (K1) / feature 051 (FR-007): reject a key file this build
         // cannot use up front - format AND, for OpenSSH containers, the algorithm
-        // inside - instead of handing it to libssh2 and surfacing a cryptic
-        // low-level error (or, before the pem.c fix, hanging on it).
+        // inside - with a text that says what is wrong with it.
         int keyReason = 0;
         char keyType[64] = "";
         if (!KeyFileSupported(Params.KeyFile, &keyReason, keyType, sizeof(keyType)))
@@ -1118,9 +942,7 @@ BOOL CSFTPSession::AuthenticateSteps(CSFTPConnectResult* result)
                 *result = crAuthKey;
             return FALSE;
         }
-        // CF-9: load the key bytes via the W API and authenticate from memory so
-        // non-ASCII / long key paths work (libssh2's *_fromfile uses ACP fopen).
-        // libssh2 derives the public key from the private key (pubkey data NULL).
+        // CF-9: load the key bytes via the W API so non-ASCII / long key paths work
         char* keyData = NULL;
         DWORD keyDataLen = 0;
         if (!ReadKeyFileU8(Params.KeyFile, &keyData, &keyDataLen))
@@ -1131,54 +953,43 @@ BOOL CSFTPSession::AuthenticateSteps(CSFTPConnectResult* result)
             return FALSE;
         }
 
-        int rc = libssh2_userauth_publickey_frommemory(
-            Ssh, Params.User, strlen(Params.User), NULL, 0, keyData, keyDataLen,
-            Params.Passphrase[0] ? Params.Passphrase : NULL);
+        ssh_key_struct* key = NULL;
+        CSshKeyResult loaded = SshLoadKey(keyData, (int)keyDataLen, Params.Passphrase, &key);
         SecureZeroMemory(keyData, keyDataLen); // wipe private-key bytes
         free(keyData);
-        if (rc == 0)
+        if (loaded != skrOk)
+        {
+            // FR-005: a key that cannot be decrypted is not a rejected key. Feature 572: nor is its
+            // passphrase wrong when it is of a kind or an encryption nobody here can read.
+            // feature 051: this runs on the connect worker, so it never prompts - it tells the UI
+            // thread what to ask for (D5); only when the passphrase is the trouble (feature 572).
+            Log("Private key could not be loaded or unlocked.");
+            SplU8CopyTrunc(LastErrorText, sizeof(LastErrorText),
+                           loaded == skrMemory ? LOW_MEMORY : LoadStrU8(loaded == skrUnusable ? IDS_ERR_KEYUNUSABLE : IDS_ERR_KEYUNLOCK));
+            if (result != NULL)
+                *result = crKeyUnlock;
+            if (loaded == skrLocked)
+                Prompt = cpPassphrase; // ask for the passphrase and retry
+            return FALSE;
+        }
+
+        // feature 572: 'maybeSha1Only' - a server that does not say which signatures it knows was asked with both
+        // SHA-2 ones, or it says that it knows none for an RSA key
+        BOOL maybeSha1Only = FALSE;
+        got = Link.LoginKey(Params.User, key, &maybeSha1Only);
+        SshFreeKey(key);
+        if (got == slrOk)
         {
             Log("Authenticated with private key.");
             return TRUE;
         }
-
-        // feature 572: a server that does not say which signatures it knows was asked with both SHA-2 ones,
-        // or it says that it knows none for an RSA key
-        BOOL maybeSha1Only = libssh2_userauth_publickey_sha2_refused(Ssh) != 0;
-
-        // feature 051: this runs on the connect worker, so it never prompts - it
-        // classifies the failure and tells the UI thread what to ask for (D5).
-        CSFTPAuthFailure failure = ClassifyAuthFailure(rc, libssh2_session_last_errno(Ssh));
-        if (failure == afKeySide)
-        {
-            // FR-005: a key that cannot be decrypted is not a rejected key. Feature 572: nor is its
-            // passphrase wrong when it is of a kind or an encryption nobody here can read.
-            Log("Private key could not be loaded or unlocked.");
-            SplU8CopyTrunc(LastErrorText, sizeof(LastErrorText), LoadStrU8(rc == LIBSSH2_ERROR_FILE ? IDS_ERR_KEYUNUSABLE : IDS_ERR_KEYUNLOCK));
-            if (result != NULL)
-                *result = crKeyUnlock;
-            // feature 572: only when the passphrase is the trouble; an encrypted key of a kind that
-            // cannot be used was asked about again and again
-            if (rc == LIBSSH2_ERROR_KEYFILE_AUTH_FAILED && KeyFileLooksEncrypted(Params.KeyFile))
-                Prompt = cpPassphrase; // ask for the passphrase and retry
-            return FALSE;
-        }
-        if (failure == afTransport)
-        {
-            SplU8CopyTrunc(LastErrorText, sizeof(LastErrorText), LoadStrU8(IDS_ERR_CONNLOST));
-            if (result != NULL)
-                *result = crTimeout;
-            return FALSE;
-        }
+        if (got == slrFailed)
+            return LoginLost(result, FALSE);
 
         // feature 531: a server that wants a second step answers an accepted key with a "failure"
-        // too and names the methods that are left: the key is not among them any more
-        CSFTPAuthMethods left;
-        if (failure == afSha1Only)
-            left = methods; // the key was not sent: nothing was accepted or refused
-        else
-            QueryAuthMethods(Ssh, Params.User, &left);
-        if (left.Known && !left.PublicKey)
+        // too: with its flag of a partial success, or only by naming the key no more
+        int left = got == slrSha1Only ? methods : Link.GetLoginMethods(); // (the key was not sent: nothing was accepted or refused)
+        if (got == slrPartial || (left & SSH_LOGIN_KEY) == 0)
         {
             Log("The server accepted the private key and asks for another step.");
             methods = left;
@@ -1189,15 +1000,15 @@ BOOL CSFTPSession::AuthenticateSteps(CSFTPConnectResult* result)
             // FR-006: the server refused the key. When it also offers password
             // authentication, the UI thread offers that instead of sending the user
             // back into the connection profile.
-            int reason = maybeSha1Only ? IDS_ERR_KEYSHA1MAYBE : failure == afSha1Only ? IDS_ERR_KEYSHA1
-                                                                                      : IDS_ERR_AUTHKEY;
-            Log(failure == afSha1Only ? "The server announces no SHA-2 signature for an RSA key, and SHA-1 is not used."
-                                      : "Server rejected the private key.");
+            int reason = maybeSha1Only ? IDS_ERR_KEYSHA1MAYBE : got == slrSha1Only ? IDS_ERR_KEYSHA1
+                                                                                   : IDS_ERR_AUTHKEY;
+            Log(got == slrSha1Only ? "The server announces no SHA-2 signature for an RSA key, and SHA-1 is not used."
+                                   : "Server rejected the private key.");
             SplU8CopyTrunc(LastErrorText, sizeof(LastErrorText), LoadStrU8(reason));
             TellKeyError = reason != IDS_ERR_AUTHKEY;
             if (result != NULL)
                 *result = crAuthKey;
-            if (methods.Password)
+            if (methods & SSH_LOGIN_PASSWORD)
             {
                 ServerOffersPassword = TRUE;
                 Prompt = cpPassword;
@@ -1206,20 +1017,19 @@ BOOL CSFTPSession::AuthenticateSteps(CSFTPConnectResult* result)
         }
     }
 
-    // The steps in the order the server allows: the plain password, then keyboard-interactive. After
-    // each one that did not finish the login the server is asked what is left (feature 531): a
-    // method that disappeared was accepted. Each method is used once. After a key the questions of
-    // the server come first - they say what is wanted.
+    // The steps in the order the server allows: the plain password, then keyboard-interactive. Each
+    // answer of the server names what is left (feature 531): a method that disappeared was accepted,
+    // also when the server does not set its flag of a partial success. Each method is used once. After
+    // a key the questions of the server come first - they say what is wanted.
     BOOL passwordDone = FALSE, kbdDone = FALSE;
     for (;;)
     {
-        BOOL usePassword = !passwordDone && (methods.Password || !methods.Known && !stepAccepted);
-        BOOL useKbd = !kbdDone && methods.Kbd;
+        BOOL usePassword = !passwordDone && (methods & SSH_LOGIN_PASSWORD);
+        BOOL useKbd = !kbdDone && (methods & SSH_LOGIN_QUESTIONS);
         if (usePassword && useKbd && Params.Password[0] == 0)
             usePassword = FALSE;
         if (!usePassword && !useKbd)
             break;
-        int rc;
         if (usePassword)
         {
             passwordDone = TRUE;
@@ -1231,9 +1041,8 @@ BOOL CSFTPSession::AuthenticateSteps(CSFTPConnectResult* result)
                 q.PasswordFor = Params.User;
                 q.Echo = FALSE;
                 BOOL answered = AskUser(&q);
-                rc = !answered ? LIBSSH2_ERROR_AUTHENTICATION_FAILED
-                               : libssh2_userauth_password_ex(Ssh, Params.User, (unsigned int)strlen(Params.User),
-                                                              q.Answer, (unsigned int)strlen(q.Answer), NULL);
+                if (answered)
+                    got = Link.LoginPassword(Params.User, q.Answer);
                 SecureZeroMemory(q.Answer, sizeof(q.Answer));
                 if (!answered)
                 {
@@ -1242,50 +1051,38 @@ BOOL CSFTPSession::AuthenticateSteps(CSFTPConnectResult* result)
                 }
             }
             else
-                rc = libssh2_userauth_password_ex(Ssh, Params.User, (unsigned int)strlen(Params.User),
-                                                  Params.Password, (unsigned int)strlen(Params.Password), NULL);
-            if (rc == 0)
-            {
-                Log("Authenticated with password.");
-                return TRUE;
-            }
+                got = Link.LoginPassword(Params.User, Params.Password);
         }
         else
         {
             kbdDone = TRUE;
-            rc = libssh2_userauth_keyboard_interactive_ex(Ssh, Params.User,
-                                                          (unsigned int)strlen(Params.User), &kbd_callback);
-            if (rc == 0 && !KbdStopped)
+            const int MAX_KBD_ROUNDS = 50; // a server that asks for ever; also rounds without a question count
+            got = Link.LoginQuestions(Params.User);
+            for (int round = 0; got == slrQuestions; round++)
             {
-                Log("Authenticated with keyboard-interactive.");
-                return TRUE;
+                if (round == MAX_KBD_ROUNDS)
+                {
+                    Log("The server asks without an end.");
+                    Link.Kill(sleLost, "The server asks without an end");
+                    return LoginLost(result, FALSE);
+                }
+                if (!AnswerKbdQuestions())
+                {
+                    KbdStopped = TRUE;
+                    return FALSE;
+                }
+                got = Link.SendAnswers();
             }
-            if (KbdStopped)
-                return FALSE;
         }
-        int lastErrno = libssh2_session_last_errno(Ssh);
-        BOOL lost = IsKeyExchangeFailure(lastErrno) || UserAsked && ClassifyAuthFailure(rc, lastErrno) == afTransport;
-        CSFTPAuthMethods left = {FALSE, FALSE, FALSE, FALSE};
-        if (!lost)
+        if (got == slrOk)
         {
-            // a refused password goes on to the questions the server named already without asking it
-            // again: that would count as one more failed attempt there (MaxAuthTries)
-            if (usePassword && useKbd)
-                continue;
-            QueryAuthMethods(Ssh, Params.User, &left);
-            lost = UserAsked && !left.Known; // the library reports a connection closed meanwhile as a refusal
+            Log(usePassword ? "Authenticated with password." : "Authenticated with keyboard-interactive.");
+            return TRUE;
         }
-        if (lost)
-        {
-            // the server did not wait for the answer (a login time limit), nothing was refused
-            SplU8CopyTrunc(LastErrorText, sizeof(LastErrorText), LoadStrU8(IDS_ERR_CONNLOST));
-            if (result != NULL)
-                *result = crTimeout;
-            return FALSE;
-        }
-        if (!left.Known)
-            break;
-        if (usePassword ? !left.Password : !left.Kbd)
+        if (got == slrFailed) // after an answer of the user: the server did not wait for it (a login time limit)
+            return LoginLost(result, !UserAsked && Params.Password[0] != 0);
+        int left = Link.GetLoginMethods();
+        if (got == slrPartial || (left & (usePassword ? SSH_LOGIN_PASSWORD : SSH_LOGIN_QUESTIONS)) == 0)
         {
             Log("The server accepted this step and asks for another one.");
             stepAccepted = TRUE;
@@ -1315,44 +1112,32 @@ BOOL CSFTPSession::ConnectAttempt(CSFTPHostKeyList* trustStore, CSFTPConnectResu
 
     LogFmt("Connecting to %s:%d as %s ...", Params.Host, Params.Port, Params.User);
 
-    if (!OpenSocket(result))
+    SOCKET s;
+    if (!OpenSocket(&s, result))
     {
         Log(LastErrorText);
         return FALSE;
     }
 
-    Ssh = libssh2_session_init_ex(WipingAlloc, WipingFree, WipingRealloc, this); // feature 531
-    if (Ssh == NULL)
+    // (the setting for compression changes nothing, as before feature 573: compression has never been built in)
+    CSshLink::CParams link;
+    memset(&link, 0, sizeof(link));
+    link.Socket = s; // it is the link's from here on, also after a failure
+    link.TimeoutMs = (Params.OperationTimeoutSec > 0 ? Params.OperationTimeoutSec : 30) * 1000;
+    link.Stop = StopWaiting;
+    link.StopContext = this;
+    if (!Link.Connect(&link))
     {
-        SplU8CopyTrunc(LastErrorText, sizeof(LastErrorText), LoadStrU8(IDS_ERR_SSHSESSION));
-        Disconnect();
-        return FALSE;
-    }
-    libssh2_session_set_blocking(Ssh, 1);
-    long timeoutMs = (Params.OperationTimeoutSec > 0 ? Params.OperationTimeoutSec : 30) * 1000L;
-    libssh2_session_set_timeout(Ssh, timeoutMs);
-
-    if (!SftpOfferAlgorithms(Ssh)) // sshalgs.h
-    {
-        SplU8CopyTrunc(LastErrorText, sizeof(LastErrorText), LoadStrU8(IDS_ERR_SSHSESSION));
-        Disconnect();
-        return FALSE;
-    }
-
-    // CF-27: honor the user's compression setting (previously a dead option -
-    // the flag was never applied). Must be set before the handshake.
-    if (Params.UseCompression)
-        libssh2_session_flag(Ssh, LIBSSH2_FLAG_COMPRESS, 1);
-
-    if (libssh2_session_handshake(Ssh, Socket) != 0)
-    {
-        SetLastErrorFromSsh(LoadStrU8(IDS_ERR_HANDSHAKE));
+        SetLastErrorFromLink(LoadStrU8(IDS_ERR_HANDSHAKE));
         Log(LastErrorText);
         if (result != NULL)
             *result = crHandshakeFailed;
         Disconnect();
         return FALSE;
     }
+    char agreed[300];
+    Link.GetAgreed(agreed, sizeof(agreed));
+    LogFmt("Agreed with the server: %s", agreed);
 
     if (!EvaluateHostKey(trustStore, result))
     {
@@ -1368,10 +1153,9 @@ BOOL CSFTPSession::ConnectAttempt(CSFTPHostKeyList* trustStore, CSFTPConnectResu
         return FALSE;
     }
 
-    Sftp = libssh2_sftp_init(Ssh);
-    if (Sftp == NULL)
+    if (Link.StartSftp() != sleNone)
     {
-        SetLastErrorFromSsh(LoadStrU8(IDS_ERR_SFTPINIT));
+        SetLastErrorFromLink(LoadStrU8(IDS_ERR_SFTPINIT));
         Log(LastErrorText);
         if (result != NULL)
             *result = crSFTPInitFailed;
@@ -1379,9 +1163,7 @@ BOOL CSFTPSession::ConnectAttempt(CSFTPHostKeyList* trustStore, CSFTPConnectResu
         return FALSE;
     }
 
-    if (Params.KeepAliveSec > 0)
-        libssh2_keepalive_config(Ssh, 1, Params.KeepAliveSec);
-
+    SftpStarted = TRUE;
     Connected = TRUE;
     Log("SFTP session established.");
     return TRUE;
@@ -1409,9 +1191,9 @@ unsigned __stdcall SFTPConnectThreadProc(void* param)
 }
 
 // Runs one attempt on a worker thread. The UI thread shows the plugin's standard
-// wait window and polls its Close button; pressing it cancels the attempt by
-// shutting the socket down, so a stalled server can no longer freeze the app
-// (FR-002) and cancel takes effect in about a second (SC-004).
+// wait window and polls its Close button; pressing it sets a flag the worker looks
+// at while it waits, so a stalled server can no longer freeze the app (FR-002) and
+// cancel takes effect in about a second (SC-004).
 BOOL CSFTPSession::RunConnectAttemptOnWorker(HWND parent, CSFTPHostKeyList* trustStore,
                                              CSFTPConnectResult* result)
 {
@@ -1471,8 +1253,6 @@ BOOL CSFTPSession::RunConnectAttemptOnWorker(HWND parent, CSFTPHostKeyList* trus
         {
             if (!IsCancelRequested())
                 Log("Connect cancelled by the user.");
-            // Re-issued every poll: the socket may not have existed yet when the
-            // first cancel arrived (worker still resolving/connecting).
             RequestCancel();
         }
     }
@@ -1631,87 +1411,25 @@ BOOL CSFTPSession::Reconnect(HWND parent, CSFTPHostKeyList* trustStore, CSFTPCon
     return Connect(parent, &Params, trustStore, result);
 }
 
-// feature 220: see Disconnect
-void CSFTPSession::ShutDownSocketForTeardown()
-{
-    EnterCriticalSection(&SocketLock);
-    if (Socket != INVALID_SOCKET)
-        shutdown(Socket, SD_BOTH);
-    LeaveCriticalSection(&SocketLock);
-}
-
 void CSFTPSession::Disconnect()
 {
-    // feature 051 (U5): tearing a session down talks to the server three times
-    // (sftp_shutdown, session_disconnect, session_free). On a host that went
-    // silent each of those used to wait out the full operation timeout, so
-    // closing a panel could stall for a minute and a half. Give teardown a short
-    // deadline - and none at all once the session is known dead or cancelled.
-    if (Ssh != NULL)
-    {
-        long teardownMs = (Connected && !IsCancelRequested()) ? 2000L : 1L;
-        libssh2_session_set_timeout(Ssh, teardownMs);
-    }
-    // feature 220: a step that ran out of its deadline (the server did not answer the channel's
-    // close) freed nothing - the SFTP structure, the channel and the whole session stayed allocated
-    // (the Debug build's leak report at exit). Then the socket is shut down - its handle stays
-    // valid, so libssh2 never reaches another connection that might reuse a closed handle - and
-    // the step is repeated: a read then fails at once and the channel and the SFTP structure are
-    // freed. Not covered (libssh2): a partly sent packet of an earlier request (a new packet is
-    // refused) and SFTP handles left open on a dead session.
-    BOOL socketShut = FALSE;
-    if (Sftp != NULL)
-    {
-        if (libssh2_sftp_shutdown(Sftp) != 0)
-        {
-            ShutDownSocketForTeardown();
-            socketShut = TRUE;
-            if (libssh2_sftp_shutdown(Sftp) != 0)
-                Log("SFTP teardown: the SFTP subsystem could not be released.");
-        }
-        Sftp = NULL;
-    }
-    if (Ssh != NULL)
-    {
-        if (!socketShut)
-            libssh2_session_disconnect(Ssh, "Bye");
-        if (libssh2_session_free(Ssh) != 0)
-        {
-            if (!socketShut)
-                ShutDownSocketForTeardown();
-            if (libssh2_session_free(Ssh) != 0)
-                Log("SFTP teardown: the SSH session could not be released.");
-        }
-        Ssh = NULL;
-    }
-    EnterCriticalSection(&SocketLock);
-    if (Socket != INVALID_SOCKET)
-    {
-        closesocket(Socket);
-        Socket = INVALID_SOCKET;
-    }
-    LeaveCriticalSection(&SocketLock);
-    Connected = FALSE;
+    // feature 573: says goodbye when the connection lives and never waits for the server, so closing a
+    // panel takes no time even when the server is gone (051, 220). Everything of the connection is freed,
+    // the files left open on it too.
+    Link.Close();
+    Connected = SftpStarted = FALSE;
 }
 
 BOOL CSFTPSession::RealPath(const char* path, char* absPath, int absPathSize)
 {
     if (NoRequest(TRUE) || PathTooLong(path, NULL, TRUE)) // feature 140: nothing is sent on a dead session
         return FALSE;
-    // libssh2 does not NUL-terminate; reserve a byte and always terminate
-    int rc = libssh2_sftp_realpath(Sftp, path, absPath, absPathSize - 1);
-    if (rc <= 0)
-    {
-        if (rc < 0)
-            NoteFailure(rc, FALSE); // feature 140: a timed-out request ends the session (the caller asks IsConnected())
-        // fall back to the requested path
-        lstrcpynA(absPath, (path != NULL && path[0]) ? path : "/", absPathSize);
-        return path != NULL && path[0] != 0;
-    }
-    if (rc >= absPathSize)
-        rc = absPathSize - 1;
-    absPath[rc] = 0;
-    return TRUE;
+    if (Link.RealPath(path, absPath, absPathSize) > 0)
+        return TRUE;
+    NoteFailure(FALSE); // feature 140: a timed-out request ends the session (the caller asks IsConnected())
+    // fall back to the requested path
+    lstrcpynA(absPath, (path != NULL && path[0]) ? path : "/", absPathSize);
+    return path != NULL && path[0] != 0;
 }
 
 #ifdef _DEBUG
@@ -1761,13 +1479,19 @@ BOOL CSFTPSession::ListDir(const char* path, TIndirectArray<CSFTPDirEntry>* entr
     int probeRead = 0;
 #endif
 
-    LIBSSH2_SFTP_HANDLE* dir = libssh2_sftp_opendir(Sftp, path);
-    if (dir == NULL)
-        return RequestFailed(FailedPointerCallCode(), "opendir");
+    CSftpFile* dir;
+    if (Link.Open(path, SFTP_OPEN_DIRECTORY, 0, &dir) != sleNone)
+    {
+        RequestFailed("opendir");
+        if (Link.GetError() != sleCancelled || cancel == NULL)
+            return FALSE;
+        *cancel = TRUE; // the server did not answer after the user's stop
+        return TRUE;
+    }
 
     char nameBuf[2048];
     char longEntry[2048];
-    LIBSSH2_SFTP_ATTRIBUTES attrs;
+    CSftpAttrs attrs;
     // feature 133: the listing is complete only when the server said "no more entries". A
     // failed read and low memory used to leave the loop like the end of the directory did -
     // the part read so far was returned as the whole directory. A stop asked by the user
@@ -1790,19 +1514,12 @@ BOOL CSFTPSession::ListDir(const char* path, TIndirectArray<CSFTPDirEntry>* entr
             stopped = TRUE;
             break;
         }
-        memset(&attrs, 0, sizeof(attrs));
-        // CF-13: readdir_ex returns the NAME length only, not the longentry
-        // length, and libssh2 does not NUL-terminate longentry. Zero the whole
-        // buffer first so a terminator always follows the copied bytes (and a
-        // missing longname does not reuse the previous entry's owner/group).
-        memset(longEntry, 0, sizeof(longEntry));
-        int rc = libssh2_sftp_readdir_ex(dir, nameBuf, sizeof(nameBuf) - 1, longEntry, sizeof(longEntry) - 1, &attrs);
+        int rc = Link.ReadDir(dir, nameBuf, sizeof(nameBuf), longEntry, sizeof(longEntry), &attrs); // a name is never cut
         BOOL probeFailed = FALSE;
 #ifdef _DEBUG
-        if (rc > 0 && probeFailAt > 0 && !(rc <= 2 && nameBuf[0] == '.' && (rc == 1 || nameBuf[1] == '.')) &&
-            ++probeRead == probeFailAt)
+        if (rc > 0 && probeFailAt > 0 && !IsDotOrDotDot(nameBuf) && ++probeRead == probeFailAt)
         {
-            rc = LIBSSH2_ERROR_SOCKET_TIMEOUT; // the seam: this read "failed"
+            rc = sleTimeout; // the seam: this read "failed", on a session that lives
             probeFailed = TRUE;
         }
 #endif
@@ -1814,25 +1531,19 @@ BOOL CSFTPSession::ListDir(const char* path, TIndirectArray<CSFTPDirEntry>* entr
         }
         if (step == rdsError)
         {
-            // the reason, before closedir replaces the session's status. The library does not
-            // record an error for every failure of this call (a name that does not fit the
-            // buffer returns its code and leaves the session's last error as it was - the text
-            // of some earlier failure), so the session's text is used only when it belongs to
-            // this code.
-            if (Ssh != NULL && libssh2_session_last_errno(Ssh) == rc)
-                SetLastErrorFromSftp("readdir");
-            else if (rc == LIBSSH2_ERROR_BUFFER_TOO_SMALL)
-                SplU8CopyTrunc(LastErrorText, sizeof(LastErrorText), LoadStrU8(IDS_TOOLONGPATH));
-            else
-                _snprintf_s(LastErrorText, _TRUNCATE, "readdir: libssh2 error %d", rc);
-            // feature 140: a read that timed out or broke ends the session (it only failed the
-            // listing before, and the next request went out on the same connection). Not for
-            // the seam of feature 133: its rows are a listing that fails on a LIVE session.
-            if (!probeFailed)
-                NoteFailure(rc, TRUE);
+            if (probeFailed)
+            {
+                _snprintf_s(LastErrorText, _TRUNCATE, "readdir: error %d", rc);
+                break;
+            }
+            RequestFailed("readdir"); // feature 140: a read that timed out or broke ends the session
+            if (rc == sleCancelled && cancel != NULL)
+            {
+                *cancel = TRUE;
+                stopped = TRUE;
+            }
             break;
         }
-        nameBuf[rc] = 0;
 
         if (IsDotOrDotDot(nameBuf))
             continue;
@@ -1850,22 +1561,22 @@ BOOL CSFTPSession::ListDir(const char* path, TIndirectArray<CSFTPDirEntry>* entr
             SplU8CopyTrunc(LastErrorText, sizeof(LastErrorText), LOW_MEMORY);
             break;
         }
-        if (attrs.flags & LIBSSH2_SFTP_ATTR_PERMISSIONS)
+        if (attrs.flags & SFTP_ATTR_PERMISSIONS)
         {
             e->Mode = attrs.permissions;
             e->HasMode = TRUE;
         }
-        if (attrs.flags & LIBSSH2_SFTP_ATTR_SIZE)
+        if (attrs.flags & SFTP_ATTR_SIZE)
         {
             e->Size = attrs.filesize;
             e->HasSize = TRUE;
         }
-        if (attrs.flags & LIBSSH2_SFTP_ATTR_UIDGID)
+        if (attrs.flags & SFTP_ATTR_UIDGID)
         {
             e->Uid = attrs.uid;
             e->Gid = attrs.gid;
         }
-        if (attrs.flags & LIBSSH2_SFTP_ATTR_ACMODTIME)
+        if (attrs.flags & SFTP_ATTR_ACMODTIME)
         {
             e->Mtime = (__int64)attrs.mtime;
             e->HasMtime = TRUE;
@@ -1904,20 +1615,15 @@ BOOL CSFTPSession::ListDir(const char* path, TIndirectArray<CSFTPDirEntry>* entr
             break;
         }
     }
-    // feature 140: the handle of a dead session is not closed through the library (see
-    // CloseHandle). A close that fails changes nothing about the listing - the server has said
-    // "no more entries" - but when it is the transport that failed, the session ends here and
-    // the caller's next request is not sent.
-    if (Connected)
-    {
-        int closeRc = libssh2_sftp_closedir(dir);
-        if (closeRc != 0)
-            NoteFailure(closeRc, !(complete || stopped)); // (a failed listing keeps the reason of its own failure)
-    }
+    // A close that fails changes nothing about the listing - the server has said "no more entries" -
+    // but when it is the transport that failed, the session ends here and the caller's next request is
+    // not sent (feature 140). A failed listing keeps the reason of its own failure.
+    if (Connected && Link.CloseFile(dir) != sleNone)
+        NoteFailure(!(complete || stopped));
     return complete || stopped;
 }
 
-BOOL CSFTPSession::Stat(const char* path, BOOL followSymlink, LIBSSH2_SFTP_ATTRIBUTES* attrs)
+BOOL CSFTPSession::Stat(const char* path, BOOL followSymlink, CSftpAttrs* attrs)
 {
     memset(attrs, 0, sizeof(*attrs));
     if (NoRequest(TRUE) || PathTooLong(path, NULL, TRUE)) // feature 140: nothing is sent on a dead session
@@ -1929,18 +1635,14 @@ BOOL CSFTPSession::Stat(const char* path, BOOL followSymlink, LIBSSH2_SFTP_ATTRI
         return FALSE;
     }
 #endif
-    int rc = libssh2_sftp_stat_ex(Sftp, path, (unsigned int)strlen(path),
-                                  followSymlink ? LIBSSH2_SFTP_STAT : LIBSSH2_SFTP_LSTAT, attrs);
-    // feature 139: a timed-out or broken request marks the session dead like every other
-    // request does. Otherwise the library keeps the half-done request and gives its late
-    // answer to the NEXT stat. (The error text is left alone, as before - feature 140: except
-    // when this request ended the session; then it says so.)
-    if (rc != 0)
-        NoteFailure(rc, FALSE);
-    return rc == 0;
+    if (Link.Stat(path, followSymlink, attrs) == sleNone)
+        return TRUE;
+    // (the error text is left alone, except when this request ended the session - feature 140)
+    NoteFailure(FALSE);
+    return FALSE;
 }
 
-CSFTPStatResult CSFTPSession::StatEx(const char* path, BOOL followSymlink, LIBSSH2_SFTP_ATTRIBUTES* attrs)
+CSFTPStatResult CSFTPSession::StatEx(const char* path, BOOL followSymlink, CSftpAttrs* attrs)
 {
     memset(attrs, 0, sizeof(*attrs));
     if (NoRequest() || PathTooLong(path)) // feature 140: also a dead session - sxError, never "not found"
@@ -1952,11 +1654,9 @@ CSFTPStatResult CSFTPSession::StatEx(const char* path, BOOL followSymlink, LIBSS
         return sxError;
     }
 #endif
-    int rc = libssh2_sftp_stat_ex(Sftp, path, (unsigned int)strlen(path),
-                                  followSymlink ? LIBSSH2_SFTP_STAT : LIBSSH2_SFTP_LSTAT, attrs);
-    if (rc == 0)
+    if (Link.Stat(path, followSymlink, attrs) == sleNone)
         return sxFound;
-    RequestFailed(rc, NULL); // (a dead transport: the status is 0 - sxError)
+    RequestFailed(NULL); // (a dead transport: the status is 0 - sxError)
     return SftpStatusIsNotFound(LastSftpStatus) ? sxNotFound : sxError;
 }
 
@@ -1964,16 +1664,10 @@ BOOL CSFTPSession::ReadLink(const char* path, char* target, int targetSize)
 {
     if (NoRequest(TRUE) || PathTooLong(path, NULL, TRUE)) // feature 140
         return FALSE;
-    int rc = libssh2_sftp_symlink_ex(Sftp, path, (unsigned int)strlen(path), target, targetSize - 1,
-                                     LIBSSH2_SFTP_READLINK);
-    if (rc <= 0)
-    {
-        if (rc < 0)
-            NoteFailure(rc, FALSE); // feature 140
-        return FALSE;
-    }
-    target[rc] = 0;
-    return TRUE;
+    int len = Link.ReadLink(path, target, targetSize);
+    if (len < 0)
+        NoteFailure(FALSE); // feature 140
+    return len > 0;
 }
 
 BOOL CSFTPSession::Mkdir(const char* path, long mode)
@@ -1984,20 +1678,14 @@ BOOL CSFTPSession::Mkdir(const char* path, long mode)
     // that is a dead transport ends the session (RequestFailed)
     if (NoRequest() || PathTooLong(path))
         return FALSE;
-    int rc = libssh2_sftp_mkdir_ex(Sftp, path, (unsigned int)strlen(path), mode);
-    if (rc != 0)
-        return RequestFailed(rc, NULL);
-    return TRUE;
+    return Link.Mkdir(path, mode) == sleNone || RequestFailed(NULL);
 }
 
 BOOL CSFTPSession::Rmdir(const char* path)
 {
     if (NoRequest() || PathTooLong(path))
         return FALSE;
-    int rc = libssh2_sftp_rmdir_ex(Sftp, path, (unsigned int)strlen(path));
-    if (rc != 0)
-        return RequestFailed(rc, NULL);
-    return TRUE;
+    return Link.Rmdir(path) == sleNone || RequestFailed(NULL);
 }
 
 BOOL CSFTPSession::Unlink(const char* path)
@@ -2011,10 +1699,7 @@ BOOL CSFTPSession::Unlink(const char* path)
         return FALSE;
     }
 #endif
-    int rc = libssh2_sftp_unlink_ex(Sftp, path, (unsigned int)strlen(path));
-    if (rc != 0)
-        return RequestFailed(rc, NULL);
-    return TRUE;
+    return Link.Unlink(path) == sleNone || RequestFailed(NULL);
 }
 
 BOOL CSFTPSession::Rename(const char* from, const char* to, BOOL replace)
@@ -2025,81 +1710,42 @@ BOOL CSFTPSession::Rename(const char* from, const char* to, BOOL replace)
     // Two requests exist, and they differ in what happens to an existing target:
     //  - posix-rename@openssh.com (an extension OpenSSH and most servers advertise) is
     //    rename(2): atomic, and it REPLACES an existing target without a word;
-    //  - the standard SSH_FXP_RENAME. libssh2 negotiates SFTP version 3 at most
-    //    (LIBSSH2_SFTP_VERSION 3; a higher version offered by the server is lowered to it),
-    //    and for a version below 5 it does not send the flags at all (sftp.c, sftp_rename:
-    //    the flags word is stored only when version >= 5) - in version 3 the request has no
+    //  - the standard SSH_FXP_RENAME. In version 3 of SFTP (the link speaks no other) it has no
     //    way to ask for an overwrite, and the server refuses an existing target (OpenSSH:
     //    SSH_FX_FAILURE).
-    // feature 139: the posix-rename extension used to be tried first for every rename, so
-    // Quick Rename onto an existing name replaced that other file silently. It is now used
-    // only with 'replace' (the caller asked the user). Without it only the standard request
-    // is sent, and without the OVERWRITE flag - so that it could not replace anything even
-    // if a later library negotiated version 5 (ATOMIC and NATIVE are the library's own
-    // defaults next to OVERWRITE; they only say how, not whether an existing target goes).
-    int rc;
-    if (replace)
+    // feature 139: the posix-rename extension is used only with 'replace' (the caller asked the
+    // user). Without it only the standard request is sent.
+    // The plain request follows the extension ONLY when the server does not know it. Any other
+    // failure is the answer: the plain request's FAILURE - "the target exists" - would hide a
+    // PERMISSION_DENIED from the caller. The plain request cannot replace; the caller copes.
+    BOOL known = replace && Link.HasPosixRename();
+    int rc = known ? Link.PosixRename(from, to) : Link.Rename(from, to);
+    if (known && rc == sleServer && Link.GetStatus() == SFTP_FX_OP_UNSUPPORTED)
+        rc = Link.Rename(from, to);
+    if (rc != sleNone)
     {
-        rc = libssh2_sftp_posix_rename_ex(Sftp, from, (unsigned int)strlen(from),
-                                          to, (unsigned int)strlen(to));
-        // The plain request follows ONLY when the extension is not there: the library answers
-        // LIBSSH2_FX_OP_UNSUPPORTED itself, without sending anything, when the server did not
-        // advertise it (sftp.c, sftp_posix_rename), or the server says so. Any other failure
-        // is the answer (it used to be followed by the plain request, whose FAILURE - "the
-        // target exists" - then hid a PERMISSION_DENIED from the caller, and a timed-out
-        // request was followed by another on a dead session). The plain request cannot
-        // replace on a version 3 server; the caller copes.
-        BOOL noExtension = rc == LIBSSH2_FX_OP_UNSUPPORTED ||
-                           (rc == LIBSSH2_ERROR_SFTP_PROTOCOL && libssh2_sftp_last_error(Sftp) == LIBSSH2_FX_OP_UNSUPPORTED);
-        // feature 140: (and only on a session that lives - 'noExtension' is an answer of the
-        // server or of the library itself, so this is a guard)
-        if (noExtension && Connected)
-            rc = libssh2_sftp_rename_ex(Sftp, from, (unsigned int)strlen(from),
-                                        to, (unsigned int)strlen(to),
-                                        LIBSSH2_SFTP_RENAME_OVERWRITE);
-    }
-    else
-    {
-        rc = libssh2_sftp_rename_ex(Sftp, from, (unsigned int)strlen(from),
-                                    to, (unsigned int)strlen(to),
-                                    LIBSSH2_SFTP_RENAME_ATOMIC | LIBSSH2_SFTP_RENAME_NATIVE);
-    }
-    if (rc != 0)
-    {
-        // capture the real libssh2 error - Rename previously returned FALSE
-        // without setting LastErrorText, so "Cannot rename ..." showed no reason.
-        // feature 131: the server's status, not only "SFTP Protocol Error"
-        // (LIBSSH2_FX_OP_UNSUPPORTED from the library itself is a positive number: not a transport code)
-        RequestFailed(rc, NULL);
+        RequestFailed(NULL); // feature 131: the server's status is the reason
         Log(LastErrorText);
     }
-    return rc == 0;
+    return rc == sleNone;
 }
 
 BOOL CSFTPSession::Symlink(const char* target, const char* linkPath)
 {
     if (NoRequest() || PathTooLong(target, linkPath))
         return FALSE;
-    // libssh2_sftp_symlink(sftp, orig, linkpath): create 'linkpath' pointing to 'orig'
-    int rc = libssh2_sftp_symlink_ex(Sftp, target, (unsigned int)strlen(target),
-                                     (char*)linkPath, (unsigned int)strlen(linkPath), LIBSSH2_SFTP_SYMLINK);
-    if (rc != 0)
-        return RequestFailed(rc, NULL);
-    return TRUE;
+    return Link.Symlink(target, linkPath) == sleNone || RequestFailed(NULL);
 }
 
 BOOL CSFTPSession::Chmod(const char* path, unsigned long mode)
 {
     if (NoRequest() || PathTooLong(path))
         return FALSE;
-    LIBSSH2_SFTP_ATTRIBUTES attrs;
+    CSftpAttrs attrs;
     memset(&attrs, 0, sizeof(attrs));
-    attrs.flags = LIBSSH2_SFTP_ATTR_PERMISSIONS;
+    attrs.flags = SFTP_ATTR_PERMISSIONS;
     attrs.permissions = mode;
-    int rc = libssh2_sftp_stat_ex(Sftp, path, (unsigned int)strlen(path), LIBSSH2_SFTP_SETSTAT, &attrs);
-    if (rc != 0)
-        return RequestFailed(rc, NULL);
-    return TRUE;
+    return Link.SetStat(path, &attrs) == sleNone || RequestFailed(NULL);
 }
 
 BOOL CSFTPSession::Chown(const char* path, unsigned long uid, unsigned long gid,
@@ -2116,52 +1762,44 @@ BOOL CSFTPSession::Chown(const char* path, unsigned long uid, unsigned long gid,
         LastSftpStatus = 0;
         return FALSE;
     }
-    LIBSSH2_SFTP_ATTRIBUTES attrs;
+    CSftpAttrs attrs;
     memset(&attrs, 0, sizeof(attrs));
-    int rc;
     if (!setUid || !setGid)
     {
         // start from the current uid/gid so a "leave unchanged" field keeps its value.
         // feature 140: when they cannot be read, nothing is changed. A failed read used to be
         // taken for "both are 0": the field that was to stay became 0 (root) where the server
         // let it - and after a timeout the second request went out on a dead session.
-        rc = libssh2_sftp_stat_ex(Sftp, path, (unsigned int)strlen(path), LIBSSH2_SFTP_STAT, &attrs);
-        if (rc != 0)
-            return RequestFailed(rc, NULL);
-        if ((attrs.flags & LIBSSH2_SFTP_ATTR_UIDGID) == 0)
+        if (Link.Stat(path, TRUE, &attrs) != sleNone)
+            return RequestFailed(NULL);
+        if ((attrs.flags & SFTP_ATTR_UIDGID) == 0)
         {
             SplU8CopyTrunc(LastErrorText, sizeof(LastErrorText), LoadStrU8(IDS_WHY_OWNERNOTREPORTED));
             LastSftpStatus = 0;
             return FALSE;
         }
     }
-    attrs.flags = LIBSSH2_SFTP_ATTR_UIDGID;
+    attrs.flags = SFTP_ATTR_UIDGID;
     if (setUid)
         attrs.uid = uid;
     if (setGid)
         attrs.gid = gid;
-    rc = libssh2_sftp_stat_ex(Sftp, path, (unsigned int)strlen(path), LIBSSH2_SFTP_SETSTAT, &attrs);
-    if (rc != 0)
-        return RequestFailed(rc, NULL);
-    return TRUE;
+    return Link.SetStat(path, &attrs) == sleNone || RequestFailed(NULL);
 }
 
 BOOL CSFTPSession::SetMTime(const char* path, __int64 mtime)
 {
     if (NoRequest() || PathTooLong(path))
         return FALSE;
-    LIBSSH2_SFTP_ATTRIBUTES attrs;
+    CSftpAttrs attrs;
     memset(&attrs, 0, sizeof(attrs));
-    attrs.flags = LIBSSH2_SFTP_ATTR_ACMODTIME;
+    attrs.flags = SFTP_ATTR_ACMODTIME;
     attrs.mtime = (unsigned long)mtime;
     attrs.atime = (unsigned long)mtime;
-    int rc = libssh2_sftp_stat_ex(Sftp, path, (unsigned int)strlen(path), LIBSSH2_SFTP_SETSTAT, &attrs);
-    if (rc != 0)
-        return RequestFailed(rc, NULL);
-    return TRUE;
+    return Link.SetStat(path, &attrs) == sleNone || RequestFailed(NULL);
 }
 
-LIBSSH2_SFTP_HANDLE* CSFTPSession::OpenRead(const char* path)
+CSftpFile* CSFTPSession::OpenRead(const char* path)
 {
     if (NoRequest() || PathTooLong(path))
         return NULL;
@@ -2172,28 +1810,23 @@ LIBSSH2_SFTP_HANDLE* CSFTPSession::OpenRead(const char* path)
         return NULL;
     }
 #endif
-    LIBSSH2_SFTP_HANDLE* h = libssh2_sftp_open_ex(Sftp, path, (unsigned int)strlen(path), LIBSSH2_FXF_READ, 0, LIBSSH2_SFTP_OPENFILE);
-    if (h == NULL)
-        RequestFailed(FailedPointerCallCode(), NULL); // feature 131: the reason shown by "Cannot download ..."
+    CSftpFile* h;
+    if (Link.Open(path, SFTP_OPEN_READ, 0, &h) != sleNone)
+        RequestFailed(NULL); // feature 131: the reason shown by "Cannot download ..."
     return h;
 }
 
-LIBSSH2_SFTP_HANDLE* CSFTPSession::OpenWrite(const char* path, long mode, BOOL append)
+CSftpFile* CSFTPSession::OpenWrite(const char* path, long mode, BOOL append)
 {
     if (NoRequest() || PathTooLong(path))
         return NULL;
-    unsigned long flags = LIBSSH2_FXF_WRITE | LIBSSH2_FXF_CREAT;
-    if (append)
-        flags |= LIBSSH2_FXF_APPEND;
-    else
-        flags |= LIBSSH2_FXF_TRUNC;
-    LIBSSH2_SFTP_HANDLE* h = libssh2_sftp_open_ex(Sftp, path, (unsigned int)strlen(path), flags, mode, LIBSSH2_SFTP_OPENFILE);
-    if (h == NULL)
-        RequestFailed(FailedPointerCallCode(), NULL); // feature 131: the reason shown by "Cannot upload ..."
+    CSftpFile* h;
+    if (Link.Open(path, SFTP_OPEN_WRITE | SFTP_OPEN_CREATE | (append ? SFTP_OPEN_APPEND : SFTP_OPEN_TRUNCATE), mode, &h) != sleNone)
+        RequestFailed(NULL); // feature 131: the reason shown by "Cannot upload ..."
     return h;
 }
 
-LIBSSH2_SFTP_HANDLE* CSFTPSession::OpenWriteNew(const char* path, long mode, BOOL truncate)
+CSftpFile* CSFTPSession::OpenWriteNew(const char* path, long mode, BOOL truncate)
 {
     if (NoRequest() || PathTooLong(path))
         return NULL;
@@ -2201,118 +1834,73 @@ LIBSSH2_SFTP_HANDLE* CSFTPSession::OpenWriteNew(const char* path, long mode, BOO
     // opened, a symbolic link of that name is not followed
     // feature 258: 'truncate' adds TRUNC - nothing on a server that keeps EXCL; on one that
     // ignores it, the file then holds exactly what is written (not the new data over an old tail)
-    unsigned long flags = LIBSSH2_FXF_WRITE | LIBSSH2_FXF_CREAT | LIBSSH2_FXF_EXCL | (truncate ? LIBSSH2_FXF_TRUNC : 0);
-    LIBSSH2_SFTP_HANDLE* h = libssh2_sftp_open_ex(Sftp, path, (unsigned int)strlen(path), flags, mode, LIBSSH2_SFTP_OPENFILE);
-    if (h == NULL)
-        RequestFailed(FailedPointerCallCode(), NULL);
+    CSftpFile* h;
+    if (Link.Open(path, SFTP_OPEN_WRITE | SFTP_OPEN_CREATE | SFTP_OPEN_NEW | (truncate ? SFTP_OPEN_TRUNCATE : 0), mode, &h) != sleNone)
+        RequestFailed(NULL);
     return h;
 }
 
-void CSFTPSession::SeekWrite(LIBSSH2_SFTP_HANDLE* h, unsigned __int64 offset)
+void CSFTPSession::SeekWrite(CSftpFile* h, unsigned __int64 offset)
 {
-    // (talks to nobody: libssh2_sftp_seek64 only sets the offset of the next read / write and
-    // drops what the handle has buffered - nothing to gate)
-    if (h != NULL)
-        libssh2_sftp_seek64(h, offset);
+    // (talks to nobody: only where the next write goes)
+    if (h != NULL && !NoRequest(TRUE))
+        Link.Seek(h, offset);
 }
 
-__int64 CSFTPSession::Read(LIBSSH2_SFTP_HANDLE* h, char* buf, int len)
+__int64 CSFTPSession::Read(CSftpFile* h, char* buf, int len)
 {
     if (h == NULL)
         return -1;
     if (NoRequest()) // feature 140: a read on a dead session would hand out the late answer of an earlier request
         return -1;
-    __int64 n = libssh2_sftp_read(h, buf, len);
+    int n = Link.Read(h, buf, len);
     if (n < 0)
-        NoteFailure((int)n, FALSE); // feature 051 (U7): notice a dropped transport
+        RequestFailed(NULL); // feature 051 (U7): notice a dropped transport
     return n;
 }
 
-__int64 CSFTPSession::Write(LIBSSH2_SFTP_HANDLE* h, const char* buf, int len)
+__int64 CSFTPSession::Write(CSftpFile* h, const char* buf, int len)
 {
     if (h == NULL)
         return -1;
     if (NoRequest()) // feature 140
         return -1;
-    // libssh2_sftp_write may accept only part of the buffer; caller loops
-    __int64 n = libssh2_sftp_write(h, buf, len);
+    // (sent, not confirmed yet: a refusal comes with a later write or with CloseHandleChecked)
+    int n = Link.Write(h, buf, len);
     if (n < 0)
-        NoteFailure((int)n, FALSE);
+        RequestFailed(NULL);
     return n;
 }
 
-void CSFTPSession::CloseHandle(LIBSSH2_SFTP_HANDLE* h)
+void CSFTPSession::CloseHandle(CSftpFile* h)
 {
     if (h == NULL)
         return;
-    // feature 140: not through the library on a dead (or freed) session - see session.h. The
-    // handle is then never touched again: nothing can free it twice.
+    // feature 140: on a dead (or freed) session the handle is not touched: the link frees it, or has done so
     if (NoRequest(TRUE))
         return;
-    int rc = libssh2_sftp_close_handle(h);
-    if (rc != 0)
-        NoteFailure(rc, FALSE); // a close that timed out ends the session like any other request
+    if (Link.CloseFile(h) != sleNone)
+        NoteFailure(FALSE); // a close that timed out ends the session like any other request
 }
 
-BOOL CSFTPSession::CloseHandleChecked(LIBSSH2_SFTP_HANDLE* h)
+BOOL CSFTPSession::CloseHandleChecked(CSftpFile* h)
 {
     if (h == NULL)
         return TRUE; // nothing was open
     if (NoRequest()) // feature 140: not closed, so not confirmed
         return FALSE;
-    // (sftp.c, sftp_close_handle: the handle is freed once the server answered or the request
-    // could not be sent. When the wait for the answer times out, the blocking wrapper returns
-    // with the handle still allocated and its close half done; it is not used again here -
-    // the session is dead from then on.)
-    int rc = libssh2_sftp_close_handle(h);
-    if (rc != 0)
-        return RequestFailed(rc, "close");
-    return TRUE;
+    return Link.CloseFile(h) == sleNone || RequestFailed("close");
 }
 
 void CSFTPSession::Keepalive(int* secondsToNext)
 {
     int next = 0;
-    if (Ssh != NULL && Connected) // feature 140: nothing is sent on a session marked dead
+    if (Connected) // feature 140: nothing is sent on a session marked dead
     {
-        // feature 051 (U3): the keepalive runs on the UI thread from the FS timer.
-        // On a peer that vanished silently the send used to stall for the whole
-        // operation timeout, once per tick. Bound it tightly - a keepalive is
-        // worth at most a moment, and losing one tick is harmless.
-        long saved = (Params.OperationTimeoutSec > 0 ? Params.OperationTimeoutSec : 30) * 1000L;
-        libssh2_session_set_timeout(Ssh, 2000);
-        int rc = libssh2_keepalive_send(Ssh, &next);
-        libssh2_session_set_timeout(Ssh, saved);
-        if (rc != 0)
-            NoteTransportError(rc); // a dead transport must not look alive
+        // feature 051 (U3): runs on the UI thread from the FS timer, so it never waits for the server
+        next = Link.Keepalive(Params.KeepAliveSec);
+        NoteFailure(FALSE); // a dead transport must not look alive
     }
     if (secondsToNext != NULL)
         *secondsToNext = next;
-}
-
-// feature 051 (U7): mark the session dead when a libssh2 call reports a
-// transport-level failure. 'Connected' used to be cleared only by Disconnect(),
-// so after a cable pull or server restart IsConnected() kept returning TRUE,
-// EnsureConnected() short-circuited, and every following operation failed with a
-// raw libssh2 error and no way to recover short of closing the panel.
-void CSFTPSession::NoteTransportError(int rc)
-{
-    // feature 140: a code a call RETURNED is judged by SftpRcIsDeadTransport (every negative
-    // code but three). With 0 the session's last error is looked at - the library does not
-    // clear it on success (EAGAIN stays there after a read that succeeded), so only the codes
-    // that are beyond doubt count on that route (SftpErrnoIsDeadTransport, the list of 051).
-    int code = rc;
-    BOOL dead;
-    if (code != 0)
-        dead = SftpRcIsDeadTransport(code);
-    else
-    {
-        code = Ssh != NULL ? libssh2_session_last_errno(Ssh) : 0;
-        dead = SftpErrnoIsDeadTransport(code);
-    }
-    if (dead && Connected)
-    {
-        LogFmt("Connection to the server was lost (libssh2 error %d).", code);
-        Connected = FALSE; // EnsureConnected() will offer to reconnect
-    }
 }

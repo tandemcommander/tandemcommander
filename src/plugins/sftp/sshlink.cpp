@@ -15,6 +15,8 @@
 #include "sshalgs.h"
 #include "sshlink.h"
 
+#include "../../common/salnocpcalls.h" // the last one
+
 // of the library, not in its public headers (libssh/channels.h, libssh/pki.h)
 extern "C" int ssh_global_request(ssh_session session, const char* request, ssh_buffer buffer, int reply);
 extern "C" int ssh_handle_packets(ssh_session session, int timeout);

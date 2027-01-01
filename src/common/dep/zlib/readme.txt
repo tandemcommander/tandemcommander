@@ -17,7 +17,7 @@ Users:
 - the core (src/vcxproj/salamand.vcxproj) - src/salzlib.cpp, the CSalamanderZLIBAbstract service
   plug-ins use (FTP MODE Z, UnISO DMG and ISZ blocks), and pnglite;
 - saltests (src/vcxproj/saltests/saltests.vcxproj) - src/saltests/zlib532_tests.inc.
-ZIP, TAR and src/salinflt.cpp have their own (Info-ZIP) inflate, libssh2 is built without zlib.
+ZIP, TAR and src/salinflt.cpp have their own (Info-ZIP) inflate, libssh is built without zlib.
 
 IMPORTANT build note (Debug builds): these files must be compiled without /RTCc
 (SmallerTypeCheck=false, set for each file in src/vcxproj/salamand.vcxproj). The code cuts integers

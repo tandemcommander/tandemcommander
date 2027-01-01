@@ -81,3 +81,6 @@ New: 42 rows of the post-quantum exchange (every size of the answer, damaged par
 
 - The text of an ended connection could be "No error" (what the library says when it recorded nothing): "The connection ended".
 
+## Analysis of spec, plan and tasks
+
+First run: 1 HIGH (FR-015 and SC-006 gave two measures of "not slower"), 1 MEDIUM, 1 LOW, all corrected in `spec.md`. Second run: nothing left; every requirement has a task.

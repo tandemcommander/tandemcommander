@@ -21,7 +21,7 @@ The names of the two libraries stand here because the maintainer decided on them
 - Q: What counts as an answer, so that the time-out starts again? → A: data of the channel that arrive, parts of a packet that is not complete yet, and bytes the server takes from us; messages that mean nothing for the request (ignore, keepalive answers, warnings) do not count (autonomous run: item - the rows of the hostile suite of 541 say so)
 - Q: May an error text that comes from the SSH library change? → A: yes, the plug-in's own texts stay (autonomous run: conservative)
 - Q: Which release of libssh? → A: 0.12.2 of 2026-07-28, the newest on the day of the work (autonomous run: item)
-- Q: What happens to the texts that tell why no common algorithm was found (feature 564)? → A: they stay, in the same words: the plug-in makes them from the lists the server sent (autonomous run: conservative)
+- Q: What happens to the texts that tell why no common algorithm was found (feature 564)? → A: they stay, in the same words: the plug-in makes them from the kind of algorithm the library names (autonomous run: conservative)
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -149,7 +149,7 @@ The maintainer takes a new release of the library by replacing its files; the fe
 - **FR-012**: No signature with SHA-1 MUST ever be made or asked for; the weak algorithms not offered today MUST stay out.
 - **FR-013**: The library MUST NOT read a list of known hosts, a configuration file or the environment, MUST NOT write a file and MUST NOT start a program.
 - **FR-014**: Several sessions at once, a slow line and the unload of the plug-in MUST be tested; the Debug build MUST report no leak.
-- **FR-015**: A transfer MUST NOT be slower than with 572.
+- **FR-015**: A transfer MUST NOT be slower than with 572, measured in the program as SC-006 says.
 - **FR-016**: Passwords, answers and keys MUST be wiped from memory when they are released, as today.
 - **FR-017**: `PRIVACY.md` MUST name the new identification of the program to servers; `CHANGELOG.md` and `README.md` MUST name the post-quantum exchange and say that it protects recorded connections, not the login.
 - **FR-018**: The own changes of the library MUST be few, each in a named place, listed in its `readme.txt` with the test that proves it.
@@ -167,7 +167,7 @@ The maintainer takes a new release of the library by replacing its files; the fe
 - **SC-002**: 1,500 connections in a row to a real server with the post-quantum exchange: 0 failures.
 - **SC-003**: From Cancel to the end of the operation: at most 1.5 s in each place, measured in the program.
 - **SC-004**: With a time-out of N seconds a stopped server ends an operation within N + 2 s, an upload included.
-- **SC-005**: All rows of the hostile suite pass in its three runs; a row whose expectation had to change is listed with the reason.
+- **SC-005**: All rows of the hostile suite pass in all its runs; a row whose expectation had to change is listed with the reason.
 - **SC-006**: A 200 MB transfer in both directions takes at most 10 % longer than with 572, on a fast line and on one with a delay.
 - **SC-007**: No block of memory is reported as lost at the end of the Debug build after connecting, working, disconnecting and unloading.
 

@@ -3,7 +3,7 @@
 
     python openssh573.py LINK_LOAD_EXE [row name part] [--soak N]
 
-LINK_LOAD_EXE: src/plugins/sftp/test/link_load.cpp (run_link_load.cmd). Needs Docker with the images tandem-sftp-test
+LINK_LOAD_EXE: src/plugins/sftp/test/link_load.cpp (build_client.cmd link_load <file>). Needs Docker with the images tandem-sftp-test
 (OpenSSH 9.6) and tandem-sftp-test-10 (Dockerfile here; OpenSSH 10, prefers mlkem768x25519-sha256). Own containers
 (tc573-*, --rm) on 127.0.0.1 only, removed at the end.
   threads   8 connections at once, each with the whole work, on both servers and with every cipher

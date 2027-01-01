@@ -3,8 +3,7 @@
 
 #pragma once
 
-#include <libssh2.h>
-#include <libssh2_sftp.h>
+#include "sshlink.h"
 
 class CSFTPHostKeyList;
 
@@ -121,7 +120,7 @@ struct CSFTPKbdQuestion
 };
 
 // ****************************************************************************
-// CSFTPSession - wraps one SSH transport + SFTP subsystem (blocking mode).
+// CSFTPSession - one connection to a server (CSshLink, sshlink.h) as the plug-in uses it.
 // One session belongs to one panel FS or one operation worker; not shared
 // across threads. The connect sequence runs on a worker thread (feature 051)
 // so a stalled server can no longer freeze the application.
@@ -130,10 +129,9 @@ struct CSFTPKbdQuestion
 class CSFTPSession
 {
 protected:
-    SOCKET Socket;
-    LIBSSH2_SESSION* Ssh;
-    LIBSSH2_SFTP* Sftp;
-    BOOL Connected;
+    CSshLink Link;
+    BOOL SftpStarted; // the connection was established whole
+    BOOL Connected;   // ... and it lives
 
     CSFTPConnectParams Params;
     int LogUID; // session log id, -1 = none
@@ -160,9 +158,6 @@ protected:
     BOOL ServerOffersPassword;      // password auth available as a fallback
     BOOL TellKeyError; // feature 572: LastErrorText says why a key that worked before is refused; shown before the question for a password
     volatile LONG CancelRequested;  // set by the UI thread; polled by waits
-    // Guards 'Socket' only: the UI thread shuts the socket down to abort a wait
-    // while the connect worker may be creating or closing it.
-    CRITICAL_SECTION SocketLock;
 
     // feature 258: temporary files of uploads (".tcpart-*", full server paths, malloc) that could
     // not be removed because this session had lost its connection; offered for deletion at the
@@ -178,7 +173,7 @@ protected:
     CSFTPKbdQuestion* Question;
     BOOL QuestionAnswered;
     BOOL KbdPasswordUsed;    // the known password answered a question of this login already
-    BOOL KbdStopped;         // a question was not answered, the socket is shut down
+    BOOL KbdStopped;         // a question was not answered: the login ends
     BOOL UserAsked;          // the user was asked in this login
     BOOL ConnectRunning;     // Connect is on the stack
 
@@ -226,11 +221,11 @@ public:
     // stat/lstat: fills a single entry's attributes. Leaves the error text alone - except
     // when the connection is lost by (or before) this request (feature 140): FALSE then
     // means "not known", never "no such file" - a caller that acts on FALSE asks IsConnected().
-    BOOL Stat(const char* path, BOOL followSymlink, LIBSSH2_SFTP_ATTRIBUTES* attrs);
+    BOOL Stat(const char* path, BOOL followSymlink, CSftpAttrs* attrs);
     // feature 139: stat/lstat that tells "nothing of that name" from "could not be found out".
     // sxError sets GetLastErrorText() / GetLastSftpStatus(); a caller that is about to write
     // must not take it for "nothing there".
-    CSFTPStatResult StatEx(const char* path, BOOL followSymlink, LIBSSH2_SFTP_ATTRIBUTES* attrs);
+    CSFTPStatResult StatEx(const char* path, BOOL followSymlink, CSftpAttrs* attrs);
     BOOL ReadLink(const char* path, char* target, int targetSize);
 
     BOOL Mkdir(const char* path, long mode);
@@ -247,75 +242,60 @@ public:
     BOOL SetMTime(const char* path, __int64 mtime);
 
     // File transfer primitives (blocking). Handles are opaque.
-    LIBSSH2_SFTP_HANDLE* OpenRead(const char* path);
-    LIBSSH2_SFTP_HANDLE* OpenWrite(const char* path, long mode, BOOL append);
+    CSftpFile* OpenRead(const char* path);
+    CSftpFile* OpenWrite(const char* path, long mode, BOOL append);
     // feature 139: creates a NEW file for writing (WRITE | CREAT | EXCL): fails when anything
     // of that name exists - nothing is followed, nothing is truncated
     // feature 258: 'truncate' = also TRUNC (see session.cpp)
-    LIBSSH2_SFTP_HANDLE* OpenWriteNew(const char* path, long mode, BOOL truncate = FALSE);
-    void SeekWrite(LIBSSH2_SFTP_HANDLE* h, unsigned __int64 offset);
-    __int64 Read(LIBSSH2_SFTP_HANDLE* h, char* buf, int len);
-    __int64 Write(LIBSSH2_SFTP_HANDLE* h, const char* buf, int len);
-    void CloseHandle(LIBSSH2_SFTP_HANDLE* h);
+    CSftpFile* OpenWriteNew(const char* path, long mode, BOOL truncate = FALSE);
+    void SeekWrite(CSftpFile* h, unsigned __int64 offset);
+    __int64 Read(CSftpFile* h, char* buf, int len);
+    __int64 Write(CSftpFile* h, const char* buf, int len);
+    void CloseHandle(CSftpFile* h);
     // feature 139: the close of a written file can report that the data did not get to the
     // disk; FALSE = the server (or the transport) reported an error - GetLastErrorText() says
-    // which. The handle must not be used again either way (the library frees it once the
-    // server answered or the request could not be sent; after a timeout of the answer it
-    // stays allocated - nothing here can release it).
-    // feature 140: on a session that is dead (or gone) neither close calls the library - the
-    // close would wait for the timeout again, on a handle whose own request may be half done.
-    // CloseHandleChecked then returns FALSE. The handle's memory stays allocated for good:
-    // the library frees a handle only in its close (sftp.c, sftp_shutdown: "TODO ... kill any
-    // remaining sftp handles").
-    BOOL CloseHandleChecked(LIBSSH2_SFTP_HANDLE* h);
+    // which. The handle must not be used again either way.
+    // feature 140: on a session that is dead (or gone) neither close asks the server; the handle
+    // is freed with the connection (CSshLink::Close). CloseHandleChecked then returns FALSE.
+    BOOL CloseHandleChecked(CSftpFile* h);
 
     // Sends a keepalive if due; returns seconds until the next one is needed.
     void Keepalive(int* secondsToNext);
 
-    // feature 051 (U7): marks the session dead when 'rc' (or the session's last
-    // error) is a transport-level failure, so the next operation can reconnect
-    // instead of failing forever against a dead transport. Pass 0 to classify
-    // the session's last error.
-    // feature 140: which codes those are: SftpRcIsDeadTransport for a code a call returned,
-    // SftpErrnoIsDeadTransport for the session's last error (sftputils.h). From then on
-    // every request method fails at once without calling the library, GetLastErrorText()
-    // says that the connection was lost and GetLastSftpStatus() is 0 - until Disconnect /
-    // Reconnect (the FS reconnects at the start of the next operation, as before).
-    void NoteTransportError(int rc);
-
-    // feature 051 (FR-003/SC-004): abort an in-progress connect or operation.
-    // Called from the UI thread while a worker blocks in libssh2: closing the
-    // socket makes the pending wait fail immediately instead of running to its
-    // timeout. Safe to call when nothing is in flight.
+    // feature 051 (FR-003/SC-004): abort an in-progress connect. Called from the UI thread while a
+    // worker waits for the server; the wait ends within a second. Safe to call when nothing is in flight.
     void RequestCancel();
     BOOL IsCancelRequested() const { return CancelRequested != 0; }
 
-    // feature 531: called by the SSH library with the questions of one round
-    void AnswerKbdQuestions(const char* name, int nameLen, const char* instruction, int instructionLen,
-                            int count, const LIBSSH2_USERAUTH_KBDINT_PROMPT* prompts,
-                            LIBSSH2_USERAUTH_KBDINT_RESPONSE* responses);
+    // feature 573: TRUE = the session ended because the user closed the wait window while a request had
+    // no answer. No failure to show: the operation ends without a box, except for one that names what stays.
+    BOOL StoppedByUser() const { return !Connected && Link.IsDead() && Link.GetError() == sleCancelled; }
 
 protected:
-    BOOL OpenSocket(CSFTPConnectResult* result);
+    static BOOL StopWaiting(void* context); // CSshLink::CStopFunction
+    ADDRINFOEXW* FindAddresses();
+    BOOL OpenSocket(SOCKET* connected, CSFTPConnectResult* result);
     // Non-interactive host-key check: verifies against the trust store and, when
     // the user must decide, fills 'HostKeyInfo' and sets Prompt = cpHostKey.
     BOOL EvaluateHostKey(CSFTPHostKeyList* trustStore, CSFTPConnectResult* result);
     void ClearHostKeyApproval(); // feature 487: forget the approval (and the pending key)
     BOOL Authenticate(CSFTPConnectResult* result);
     BOOL AuthenticateSteps(CSFTPConnectResult* result);
+    BOOL LoginLost(CSFTPConnectResult* result, BOOL refused);
+    BOOL AnswerKbdQuestions(); // feature 531: of one round; FALSE = no answer, the attempt ends
     BOOL AskUser(CSFTPKbdQuestion* q); // feature 531; FALSE = no answer, the attempt ends
     void ForgetUser();
     BOOL ConnectRounds(HWND parent, const CSFTPConnectParams* params,
                        CSFTPHostKeyList* trustStore, CSFTPConnectResult* result);
     // One complete non-interactive connect attempt (socket, handshake, host key,
-    // auth, sftp_init). Runs on the connect worker thread; never shows UI itself (the
+    // auth, the start of SFTP). Runs on the connect worker thread; never shows UI itself (the
     // questions of the server go through AskUser, feature 531).
     BOOL ConnectAttempt(CSFTPHostKeyList* trustStore, CSFTPConnectResult* result);
     // Runs ConnectAttempt on a worker thread while the UI thread waits with a
     // cancellable wait window (feature 051, D4).
     BOOL RunConnectAttemptOnWorker(HWND parent, CSFTPHostKeyList* trustStore,
                                    CSFTPConnectResult* result);
-    void SetLastErrorFromSsh(const char* prefix);
+    void SetLastErrorFromLink(const char* prefix);
     // feature 131: the reason of a failed SFTP request (the server's status code where
     // there is one, else the session's error text); every SFTP operation that fails
     // calls it, so GetLastErrorText() never holds the text of an earlier failure
@@ -326,34 +306,29 @@ protected:
     // NULL, follows in brackets); clears the SFTP status; returns FALSE for 'return' statements
     BOOL SetLastErrorLost(const char* detail);
     // feature 140, the gate of every request: TRUE = nothing may be sent - the session was
-    // never established (Sftp == NULL: "not connected") or it was marked dead (Connected
-    // FALSE: "the connection was lost"). After a timed-out request the library would give the
-    // late answer of that request to the next one of its kind. 'quiet': the error text and
+    // never established ("not connected") or it was marked dead (Connected FALSE: "the
+    // connection was lost"). 'quiet': the error text and
     // the status are left alone (plain Stat, ReadLink, RealPath).
     BOOL NoRequest(BOOL quiet = FALSE);
     // feature 528: the paths of one request ('path2' may be NULL) pass SFTP_REMOTE_PATH_MAX
     // together - nothing is sent, the session stays alive; 'quiet' as above
     BOOL PathTooLong(const char* path, const char* path2 = NULL, BOOL quiet = FALSE);
-    // feature 140: called after a request failed with the library's RETURN code 'rc' (0 = not
-    // known: the session's last error decides, by the narrow list). Marks the session dead when that is a dead
-    // transport; then the error text says that the connection was lost, with the text this
-    // failure left ('textIsSet') or the library's own text as the detail.
-    void NoteFailure(int rc, BOOL textIsSet);
-    // feature 140: the libssh2 code of a pointer-returning call that has just failed (0 = not known)
-    int FailedPointerCallCode();
+    // feature 140: called after a request failed. Marks the session dead when the link has ended; then
+    // the error text says that the connection was lost, with the text this failure left ('textIsSet')
+    // or the link's own text as the detail.
+    void NoteFailure(BOOL textIsSet);
     // feature 140: SetLastErrorFromSftp + NoteFailure; returns FALSE for 'return' statements
-    BOOL RequestFailed(int rc, const char* prefix);
+    BOOL RequestFailed(const char* prefix);
 #ifdef _DEBUG
     // feature 140, probe seam: the request "timed out" (see ProbeTimeoutAt in session.cpp)
     void ProbeTimedOut();
 #endif
     void Log(const char* text);
-    void ShutDownSocketForTeardown(); // feature 220: shutdown(SD_BOTH), the handle kept
     void LogFmt(const char* fmt, ...);
 
     friend unsigned __stdcall SFTPConnectThreadProc(void* param);
 };
 
-// process-wide libssh2 init / shutdown (called from the plugin entry/release)
+// process-wide init / shutdown of the SSH library (called from the plugin entry/release)
 BOOL InitSSH();
 void ReleaseSSH();

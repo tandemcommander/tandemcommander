@@ -290,6 +290,13 @@ struct COperationCtx
             Cancelled = TRUE;
         return Cancelled;
     }
+    // feature 573: did the user end the session, by stopping while the server did not answer?
+    BOOL Stopped()
+    {
+        if (Session->StoppedByUser())
+            Cancelled = TRUE;
+        return Session->StoppedByUser();
+    }
     // feature 140: is the session gone (a request timed out, the transport broke)? From then
     // on the session answers no request, and the operation must stop: nothing more is asked,
     // nothing is removed or replaced on either side, and what a failed call "says" is not a
@@ -301,7 +308,7 @@ struct COperationCtx
     // (ShowRequestError), and not for an operation the user stopped.
     void ReportSessionLost()
     {
-        if (ConnLostShown || Cancelled)
+        if (ConnLostShown || Cancelled || Stopped())
             return;
         ConnLostShown = TRUE;
         char text[700]; // (UTF-8, like the texts of SFTPShowPathError)
@@ -389,9 +396,16 @@ void SFTPShowPathError(HWND parent, int fmtID, const char* path, const char* rea
 // says something else, e.g. where the complete new file was left, follows it) - and every
 // later one goes to the log only. Where a step has no box of its own, ReportSessionLost shows
 // the plain one instead; never both.
+// feature 573: a stop of the user that ended the session is no error to show, unless the caller's
+// reason says more than the session's text (where a file was left).
 static void ShowRequestError(COperationCtx* ctx, int fmtID, const char* path, const char* reason)
 {
     int logUID = ctx->Session->GetLogUID();
+    if (ctx->Stopped() && (reason == NULL || reason[0] == 0 || strcmp(reason, ctx->Session->GetLastErrorText()) == 0))
+    {
+        Logs.AppendFmt(logUID, "Stopped by the user: %s", CSFTPMsgText(path).Get());
+        return;
+    }
     if (!ctx->SessionLost())
     {
         SFTPShowPathError(ctx->Parent, fmtID, path, reason, logUID);
@@ -544,7 +558,7 @@ static CXferResult DownloadOneFileImpl(COperationCtx* ctx, const char* remotePat
         kind = (CSftpDownloadKind)knownKind;
     else
     {
-        LIBSSH2_SFTP_ATTRIBUTES remoteAttrs;
+        CSftpAttrs remoteAttrs;
         BOOL known = ctx->Session->Stat(remotePath, TRUE, &remoteAttrs);
         if (ctx->SessionLost()) // the request ended the session: not "the server gave no answer"
         {
@@ -552,7 +566,7 @@ static CXferResult DownloadOneFileImpl(COperationCtx* ctx, const char* remotePat
             return xrFailed;
         }
         if (known)
-            kind = SftpDownloadKind((remoteAttrs.flags & LIBSSH2_SFTP_ATTR_PERMISSIONS) != 0, remoteAttrs.permissions);
+            kind = SftpDownloadKind((remoteAttrs.flags & SFTP_ATTR_PERMISSIONS) != 0, remoteAttrs.permissions);
     }
     if (kind == sdkSpecial)
     {
@@ -615,7 +629,7 @@ static CXferResult DownloadOneFileImpl(COperationCtx* ctx, const char* remotePat
         }
     }
 
-    LIBSSH2_SFTP_HANDLE* h = ctx->Session->OpenRead(remotePath);
+    CSftpFile* h = ctx->Session->OpenRead(remotePath);
     if (h == NULL)
     {
         ShowRequestError(ctx, IDS_ERR_DOWNLOAD, remotePath, ctx->Session->GetLastErrorText());
@@ -842,8 +856,8 @@ static BOOL RemoveMovedFile(COperationCtx* ctx, const char* remotePath, const ch
     BOOL localKnown = GetFileAttributesExW(wlocal, GetFileExInfoStandard, &fad) &&
                       !(fad.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY);
     unsigned __int64 localSize = localKnown ? (((unsigned __int64)fad.nFileSizeHigh << 32) | fad.nFileSizeLow) : 0;
-    LIBSSH2_SFTP_ATTRIBUTES attrs;
-    BOOL remoteKnown = ctx->Session->Stat(remotePath, TRUE, &attrs) && (attrs.flags & LIBSSH2_SFTP_ATTR_SIZE) != 0;
+    CSftpAttrs attrs;
+    BOOL remoteKnown = ctx->Session->Stat(remotePath, TRUE, &attrs) && (attrs.flags & SFTP_ATTR_SIZE) != 0;
     if (!SftpMoveMayRemove(TRUE, localKnown, localSize, remoteKnown, remoteKnown ? attrs.filesize : 0))
     {
         ReportNotRemoved(ctx, IDS_ERR_DELETE, remotePath,
@@ -957,9 +971,9 @@ static CXferResult DownloadRecursive(COperationCtx* ctx, const char* remotePath,
     {
         if (StopIfSessionLost(ctx, remotePath)) // feature 140
             return xrFailed;
-        LIBSSH2_SFTP_ATTRIBUTES attrs;
+        CSftpAttrs attrs;
         BOOL statOk = ctx->Session->Stat(remotePath, TRUE, &attrs);
-        if (statOk && (attrs.flags & LIBSSH2_SFTP_ATTR_PERMISSIONS) && SFTP_S_ISDIR(attrs.permissions))
+        if (statOk && (attrs.flags & SFTP_ATTR_PERMISSIONS) && SFTP_S_ISDIR(attrs.permissions))
         {
             Logs.AppendFmt(ctx->Session->GetLogUID(), LoadStrU8(IDS_SYMLINK_DIR_SKIPPED), CSFTPMsgText(remotePath).Get());
             return xrSkipped; // directory symlink not followed (clarification #4)
@@ -968,7 +982,7 @@ static CXferResult DownloadRecursive(COperationCtx* ctx, const char* remotePath,
         // server refused (a dangling link) is "unknown": the open reports, as before. A stat
         // that ended the session is not "not a directory" - DownloadOneFile stops at once on a
         // session that is gone.
-        int linkKind = statOk ? (int)SftpDownloadKind((attrs.flags & LIBSSH2_SFTP_ATTR_PERMISSIONS) != 0, attrs.permissions)
+        int linkKind = statOk ? (int)SftpDownloadKind((attrs.flags & SFTP_ATTR_PERMISSIONS) != 0, attrs.permissions)
                               : (int)sdkUnknown;
         // feature 131: the translated text the viewer's download already shows (a UTF-8 sentence)
         WaitText(LoadStrU8(IDS_DOWNLOADINGFILE), CSFTPMsgText(PosixBaseName(remotePath)).Get());
@@ -1210,9 +1224,9 @@ static void UploadOfferLeftTemps(HWND parent, CSFTPSession* session)
     {
         if (answer == IDYES)
         {
-            LIBSSH2_SFTP_ATTRIBUTES a;
+            CSftpAttrs a;
             CSFTPStatResult st = session->StatEx(paths[i], FALSE, &a); // (the link itself, never followed)
-            BOOL regular = st == sxFound && (a.flags & LIBSSH2_SFTP_ATTR_PERMISSIONS) != 0 && SFTP_S_ISREG(a.permissions);
+            BOOL regular = st == sxFound && (a.flags & SFTP_ATTR_PERMISSIONS) != 0 && SFTP_S_ISREG(a.permissions);
             if (st == sxNotFound)
                 Logs.AppendFmt(logUID, "The temporary file %s is gone already.", CSFTPMsgText(paths[i]).Get());
             else if (regular && session->Unlink(paths[i]))
@@ -1276,7 +1290,7 @@ static void UploadShowFailure(COperationCtx* ctx, const char* remotePath, const 
 
 // the write loop of an upload: the whole local file 'lf', from its beginning, into 'h'.
 // Shows nothing: 'why' gets the reason of a failure and stays empty when the user stopped it.
-static CXferResult UploadWriteData(COperationCtx* ctx, HANDLE lf, LIBSSH2_SFTP_HANDLE* h, const char* remotePath,
+static CXferResult UploadWriteData(COperationCtx* ctx, HANDLE lf, CSftpFile* h, const char* remotePath,
                                    unsigned __int64* bytesSent, char* why, int whySize)
 {
     CSFTPSession* session = ctx->Session;
@@ -1312,7 +1326,6 @@ static CXferResult UploadWriteData(COperationCtx* ctx, HANDLE lf, LIBSSH2_SFTP_H
         }
         if (read == 0)
             break;
-        // libssh2_sftp_write may accept a partial buffer; loop until all written
         int off = 0;
         while (off < (int)read)
         {
@@ -1332,7 +1345,8 @@ static CXferResult UploadWriteData(COperationCtx* ctx, HANDLE lf, LIBSSH2_SFTP_H
             if (w <= 0) // (0: nothing accepted - would spin here forever)
             {
                 res = xrFailed;
-                SplU8CopyTrunc(why, whySize, LoadStrU8(IDS_ERR_WRITEREMOTE));
+                if (!ctx->Stopped()) // (the user's stop leaves 'why' empty)
+                    SplU8CopyTrunc(why, whySize, LoadStrU8(IDS_ERR_WRITEREMOTE));
                 break;
             }
             off += (int)w;
@@ -1347,7 +1361,7 @@ static CXferResult UploadWriteData(COperationCtx* ctx, HANDLE lf, LIBSSH2_SFTP_H
 
 // sends the local file into the open 'h' (the remote file 'writtenPath'), closes 'h' and asks
 // the server whether all of it is there. Shows nothing; 'why' as in UploadWriteData.
-static CXferResult UploadSendAndConfirm(COperationCtx* ctx, HANDLE lf, LIBSSH2_SFTP_HANDLE* h, const char* writtenPath,
+static CXferResult UploadSendAndConfirm(COperationCtx* ctx, HANDLE lf, CSftpFile* h, const char* writtenPath,
                                         const char* remotePath, unsigned __int64 localSize, char* why, int whySize)
 {
     CSFTPSession* session = ctx->Session;
@@ -1357,22 +1371,24 @@ static CXferResult UploadSendAndConfirm(COperationCtx* ctx, HANDLE lf, LIBSSH2_S
     if (!session->CloseHandleChecked(h) && res == xrOk)
     {
         res = xrFailed;
-        SplU8CopyTrunc(why, whySize, session->GetLastErrorText());
+        if (!ctx->Stopped())
+            SplU8CopyTrunc(why, whySize, session->GetLastErrorText());
     }
     if (res == xrOk)
     {
         // feature 258: a server that will not show the file (an upload-only folder) refuses the
         // size request; then its acknowledgments of every write and of the close confirm it
-        LIBSSH2_SFTP_ATTRIBUTES newAttrs;
+        CSftpAttrs newAttrs;
         CSFTPStatResult st = session->StatEx(writtenPath, TRUE, &newAttrs);
-        BOOL sizeKnown = st == sxFound && (newAttrs.flags & LIBSSH2_SFTP_ATTR_SIZE) != 0;
+        BOOL sizeKnown = st == sxFound && (newAttrs.flags & SFTP_ATTR_SIZE) != 0;
         BOOL sizeRefused = st == sxError && SftpTargetStatRefused(session->IsConnected(), session->GetLastSftpStatus());
         CSftpUploadConfirm conf =
             SftpUploadConfirmation(sizeKnown, sizeKnown ? newAttrs.filesize : 0, sizeRefused, sent, localSize);
         if (conf == ucNo)
         {
             res = xrFailed;
-            SplU8CopyTrunc(why, whySize, LoadStrU8(IDS_WHY_UPLOADNOTCONFIRMED));
+            if (!ctx->Stopped())
+                SplU8CopyTrunc(why, whySize, LoadStrU8(IDS_WHY_UPLOADNOTCONFIRMED));
         }
         else if (conf == ucByAcks)
             Logs.AppendFmt(session->GetLogUID(),
@@ -1393,11 +1409,11 @@ enum CUploadTempFit
 // was"? Decided before any data is sent, so that a file is never transferred twice for this.
 // The owner and group are compared when the server reports both; the permission bits are set
 // only when they differ.
-static CUploadTempFit UploadTempFitsOld(CSFTPSession* session, const char* temp, const LIBSSH2_SFTP_ATTRIBUTES* oldAttrs,
+static CUploadTempFit UploadTempFitsOld(CSFTPSession* session, const char* temp, const CSftpAttrs* oldAttrs,
                                         char* why, int whySize)
 {
     why[0] = 0;
-    LIBSSH2_SFTP_ATTRIBUTES tempAttrs;
+    CSftpAttrs tempAttrs;
     if (session->StatEx(temp, FALSE, &tempAttrs) != sxFound)
     {
         if (!session->IsConnected())
@@ -1407,15 +1423,15 @@ static CUploadTempFit UploadTempFitsOld(CSFTPSession* session, const char* temp,
         }
         memset(&tempAttrs, 0, sizeof(tempAttrs)); // nothing reported: no owner to compare, the bits are set
     }
-    BOOL oldOwner = (oldAttrs->flags & LIBSSH2_SFTP_ATTR_UIDGID) != 0;
-    if (SftpOwnerDiffers(oldOwner, oldAttrs->uid, oldAttrs->gid, (tempAttrs.flags & LIBSSH2_SFTP_ATTR_UIDGID) != 0,
+    BOOL oldOwner = (oldAttrs->flags & SFTP_ATTR_UIDGID) != 0;
+    if (SftpOwnerDiffers(oldOwner, oldAttrs->uid, oldAttrs->gid, (tempAttrs.flags & SFTP_ATTR_UIDGID) != 0,
                          tempAttrs.uid, tempAttrs.gid))
     {
         BOOL same = session->Chown(temp, oldAttrs->uid, oldAttrs->gid, TRUE, TRUE);
         if (same) // believed only when the server shows it
         {
             same = session->StatEx(temp, FALSE, &tempAttrs) == sxFound &&
-                   (tempAttrs.flags & LIBSSH2_SFTP_ATTR_UIDGID) != 0 &&
+                   (tempAttrs.flags & SFTP_ATTR_UIDGID) != 0 &&
                    !SftpOwnerDiffers(TRUE, oldAttrs->uid, oldAttrs->gid, TRUE, tempAttrs.uid, tempAttrs.gid);
         }
         if (!same)
@@ -1430,8 +1446,8 @@ static CUploadTempFit UploadTempFitsOld(CSFTPSession* session, const char* temp,
         }
     }
     // (after the owner: a change of owner may clear bits)
-    if (SftpModeDiffers((oldAttrs->flags & LIBSSH2_SFTP_ATTR_PERMISSIONS) != 0, oldAttrs->permissions,
-                        (tempAttrs.flags & LIBSSH2_SFTP_ATTR_PERMISSIONS) != 0, tempAttrs.permissions) &&
+    if (SftpModeDiffers((oldAttrs->flags & SFTP_ATTR_PERMISSIONS) != 0, oldAttrs->permissions,
+                        (tempAttrs.flags & SFTP_ATTR_PERMISSIONS) != 0, tempAttrs.permissions) &&
         !session->Chmod(temp, oldAttrs->permissions & 07777))
     {
         if (!session->IsConnected())
@@ -1470,7 +1486,7 @@ static CUploadPlace UploadPlaceTemp(COperationCtx* ctx, const char* temp, const 
     // the rename may have happened, and the "old" file would be the new one.
     if (!existed || !session->IsConnected() || status == 0)
         return uplFailed;
-    LIBSSH2_SFTP_ATTRIBUTES check;
+    CSftpAttrs check;
     if (SftpStatusIsPermission(status))
     {
         // files may be written here, not renamed: in place - if the old file is still there
@@ -1527,7 +1543,7 @@ static CXferResult UploadSecondPass(COperationCtx* ctx, HANDLE lf, const char* t
         return xrFailed;
     }
     BOOL truncated = TRUE; // the old content is gone for certain
-    LIBSSH2_SFTP_HANDLE* h = session->OpenWrite(remotePath, 0644, FALSE);
+    CSftpFile* h = session->OpenWrite(remotePath, 0644, FALSE);
     if (h == NULL)
     {
         SplU8CopyTrunc(why, whySize, session->GetLastErrorText());
@@ -1602,7 +1618,7 @@ static CXferResult UploadDropRoute(COperationCtx* ctx, HANDLE lf, const char* re
         return xrFailed;
     // (TRUNC too: should a server ignore EXCL, the file holds the new content alone - never the
     // new content over the old file's tail, confirmed as complete)
-    LIBSSH2_SFTP_HANDLE* h = session->OpenWriteNew(remotePath, 0644, TRUE);
+    CSftpFile* h = session->OpenWriteNew(remotePath, 0644, TRUE);
     if (h == NULL)
     {
         if (UploadNoteNoFolder(ctx, note, remotePath)) // feature 279: the folder says it, once
@@ -1681,7 +1697,7 @@ static CXferResult UploadOneFileImpl(COperationCtx* ctx, const char* localPath, 
     // what holds the target's name now? The link itself is asked about (lstat). An answer
     // other than "found" or "no such file" is no answer: the item fails - the final rename
     // refusing an existing target is OpenSSH's behaviour, not every server's.
-    LIBSSH2_SFTP_ATTRIBUTES oldAttrs;
+    CSftpAttrs oldAttrs;
     CSFTPStatResult old = session->StatEx(remotePath, FALSE, &oldAttrs);
     if (old == sxError && SftpTargetStatRefused(session->IsConnected(), session->GetLastSftpStatus()))
     {
@@ -1699,7 +1715,7 @@ static CXferResult UploadOneFileImpl(COperationCtx* ctx, const char* localPath, 
         return xrFailed;
     }
     BOOL existed = old == sxFound;
-    BOOL oldHasMode = existed && (oldAttrs.flags & LIBSSH2_SFTP_ATTR_PERMISSIONS) != 0;
+    BOOL oldHasMode = existed && (oldAttrs.flags & SFTP_ATTR_PERMISSIONS) != 0;
     if (existed)
     {
         if (oldHasMode && SFTP_S_ISDIR(oldAttrs.permissions))
@@ -1736,7 +1752,7 @@ static CXferResult UploadOneFileImpl(COperationCtx* ctx, const char* localPath, 
     CSFTPPath tempPath; // feature 528
     char why[900];
     why[0] = 0;
-    LIBSSH2_SFTP_HANDLE* h = NULL;
+    CSftpFile* h = NULL;
     if (!inPlace)
     {
         for (int attempt = 0; attempt < 2; attempt++)
@@ -1763,8 +1779,8 @@ static CXferResult UploadOneFileImpl(COperationCtx* ctx, const char* localPath, 
                 break;
             }
             // anything else (no answer, no space, quota, ...): the item fails and nothing
-            // is opened under the target's name - after an open that timed out the library
-            // would hand the temporary file's handle to the next open
+            // is opened under the target's name - after an open that timed out the
+            // connection is gone
             CloseHandle(lf);
             if (UploadNoteNoFolder(ctx, note, remotePath)) // feature 279: the folder says it, once
                 return xrFailed;
@@ -1839,7 +1855,7 @@ static CXferResult UploadOneFileImpl(COperationCtx* ctx, const char* localPath, 
             // a new target: created, never opened over something that appeared meanwhile
             // (where the server has no exclusive create: as before 139)
             h = session->OpenWriteNew(remotePath, 0644);
-            if (h == NULL && session->IsConnected() && session->GetLastSftpStatus() == LIBSSH2_FX_OP_UNSUPPORTED)
+            if (h == NULL && session->IsConnected() && session->GetLastSftpStatus() == SFTP_FX_OP_UNSUPPORTED)
                 h = session->OpenWrite(remotePath, 0644, FALSE);
         }
         if (h == NULL)
@@ -2007,9 +2023,9 @@ static CXferResult UploadDirLevel(COperationCtx* ctx, const char* localDir, cons
                 FindClose(hFind);
             return xrFailed;
         }
-        LIBSSH2_SFTP_ATTRIBUTES dirAttrs;
+        CSftpAttrs dirAttrs;
         CSFTPStatResult dirSt = session->StatEx(remoteDir, TRUE, &dirAttrs);
-        BOOL isDir = dirSt == sxFound && (dirAttrs.flags & LIBSSH2_SFTP_ATTR_PERMISSIONS) != 0 &&
+        BOOL isDir = dirSt == sxFound && (dirAttrs.flags & SFTP_ATTR_PERMISSIONS) != 0 &&
                      SFTP_S_ISDIR(dirAttrs.permissions);
         if (!isDir) // (a folder: it is there, the items go on as before)
         {
@@ -2334,7 +2350,7 @@ static void NoteAttrRefused(COperationCtx* ctx, int fmtID, const char* remotePat
 static void ShowRefused(COperationCtx* ctx, int fmtID)
 {
     // the lost connection is said here unless the user stopped the operation
-    BOOL sayLost = ctx->SessionLost() && !ctx->Cancelled && !ctx->ConnLostShown;
+    BOOL sayLost = ctx->SessionLost() && !ctx->Stopped() && !ctx->Cancelled && !ctx->ConnLostShown;
     if (ctx->RefusedCount == 0)
     {
         if (sayLost)

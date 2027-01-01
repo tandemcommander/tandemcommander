@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""A hostile SSH / SFTP server for the libssh2 fixes made after 1.11.1 (feature 538) and its runner.
+"""A hostile SSH / SFTP server for the connection layer of the SFTP plug-in (features 538, 564, 572, 573) and its runner.
 
     python hostile_packets_server.py CLIENT_EXE [row name part] [--macs NAMES]
 
@@ -13,7 +13,7 @@ free, no leak, no block of a size the server made up) and the steps ended as the
 
     'ok'          every step succeeded (a correct server, or an odd one that must be tolerated)
     'fail STEP'   everything before STEP succeeded and STEP was refused, before the time-out
-    'fail STEP N' the same, with the libssh2 error code N
+    'fail STEP N' the same, with the error code N (CSshLinkError, or the numbers of hostile_packets.cpp for a login)
     'late STEP'   the same, but the refusal may be the time-out (the server just went silent)
     'timeout STEP [MIN MAX]' STEP ended with the time-out (-9): not before it (in ms) and soon after it
     'stopped STEP MIN MAX' STEP ended because the user wanted it (-44), after that many ms
@@ -619,6 +619,7 @@ KEY_FILES = {
     'key-private-not-a-block': openssh_key(private=lambda: st(bytes(61))),
     'key-private-false-length': openssh_key(private=lambda: u32(0xFFFFFFF0) + bytes(64)),
     'key-container-cut': pem('OPENSSH PRIVATE KEY', b'openssh-key-v1\0' + u32(10) + b'aes'),
+    'key-putty': b'PuTTY-User-Key-File-3: ssh-rsa\nEncryption: none\n',
     'key-container-empty': pem('OPENSSH PRIVATE KEY', b''),
     'key-der-indefinite': pem('RSA PRIVATE KEY', b'\x30\x80' + b'\x02\x80' * 9),
     'key-der-false-length': pem('RSA PRIVATE KEY', b'\x30\x84\xff\xff\xff\xf0' + b'\x02\x01\x00' * 9),
@@ -1224,6 +1225,12 @@ ROWS = [
      'fail open'),
     ('handle-longer-than-packet', 'read', sftp(FXP_OPEN, lambda self, rid, n: self.fxp(
         FXP_HANDLE, rid + u32(200) + b'h')), 'fail open'),
+    # CVE-2026-66032 of the library before 573: "OK" is no answer to an open, whatever follows it (feature 476)
+    *[('%s-answered-ok%s' % (name, suffix), step, sftp(kind, answer), 'fail ' + place)
+      for name, step, kind, place in (('open', 'read', FXP_OPEN, 'open'), ('opendir', 'readdir', FXP_OPENDIR, 'opendir'))
+      for suffix, answer in (('', lambda self, rid, n: self.status(rid)),
+                             ('-and-a-bad-length', lambda self, rid, n: (self.status(rid), self.data(u32(BIG) + b'\x66'))),
+                             ('-and-the-end', lambda self, rid, n: (self.status(rid), drop(self))))],
     ('read-more-than-asked', 'read', sftp(FXP_READ, lambda self, rid, n: self.fxp(
         FXP_DATA, rid + st(b'x' * 200000))), 'fail read'),
     ('read-false-length', 'read', sftp(FXP_READ, lambda self, rid, n: self.fxp(FXP_DATA, rid + u32(900) + b'abc')),

@@ -7,7 +7,7 @@ Vendored version: release 3.5.10 (1 December 2026)
 License: Apache License 2.0 (LICENSE.txt; notices: doc\third_party.txt, doc\license\openssl_file_notices.txt)
 The 3.5 series gets long-term support (fixes of security) until 8 April 2030.
 
-Who uses it: libssh2 inside the SFTP plug-in (feature 572), nobody else. It is linked into sftp.spl; no DLL is shipped. There is no TLS in it: the
+Who uses it: libssh and sshkey.cpp inside the SFTP plug-in (features 572, 573), nobody else. It is linked into sftp.spl; no DLL is shipped. There is no TLS in it: the
 FTP plug-in's src\plugins\ftp\openssl holds only old headers of another interface and has nothing to do with this library.
 
 What is here
@@ -26,7 +26,7 @@ How it is configured (SWITCHES in the script), and why. It runs inside a plug-in
                       OPENSSL_thread_stop() at the end of each thread that used it (sftp: ReleaseSSH(), SFTPConnectThreadProc()). There is no
                       DllMain for it. After OPENSSL_cleanup() the library cannot be started again until the module is loaded anew.
   no-sock, no-http, no-tls ...   no network of its own
-  the other no-*      algorithms that libssh2 does not use. MD5 and DES stay: classic PEM files with a passphrase need them, nothing else does.
+  the other no-*      algorithms that libssh does not use. MD5 and DES stay: classic PEM files with a passphrase need them, nothing else does.
                       ML-KEM stays for the post-quantum key exchange, which the plug-in does not offer yet.
   environment         getenv and GetEnvironmentVariable find nothing in the sources that call them (OPENSSL_CONF, OPENSSL_ia32cap, ...): the project
                       puts tc_openssl_env.h in front of each. The script finds these sources anew at every import.
@@ -41,6 +41,6 @@ How to update (a new 3.5.x: security fixes, do it soon; read https://openssl-lib
   3. Read "git diff": new files, new sources that read the environment, a changed list.
   4. The version in tools\sbom\components.json (also commit and source_sha256), doc\third_party.txt and architecture\04-dependencies.md
      (tools\check_vendored_versions.py compares them); python tools\build_vendored_notices.py; python tools\sbom\sbom.py check and cve.
-  5. Build, then src\plugins\sftp\test\: run_hostile_packets.cmd (three runs, see its head), run_hostile_open.cmd, run_keyauth.cmd; and
+  5. Build, then src\plugins\sftp\test\: run_hostile_packets.cmd (four runs, see its head); and
      specs\572-sftp-openssl\probe\library572.py with a Release tree (imports, environment, paths).
   A new series (after 3.5) also needs the switches read again: its Configure may bring new algorithms and new ways to read a file.

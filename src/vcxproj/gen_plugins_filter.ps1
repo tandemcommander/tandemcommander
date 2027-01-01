@@ -94,8 +94,8 @@ foreach ($line in [System.IO.File]::ReadAllLines($Solution)) {
         foreach ($name in $disabled) {
             if ($lower.Contains("\plugins\$name\")) { $skip = $true; break }
         }
-        # feature 572: OpenSSL is linked into the SFTP plug-in only
-        if ($lower.Contains('\dep\openssl\') -and $disabled -contains 'sftp') { $skip = $true }
+        # features 572, 573: OpenSSL and libssh are linked into the SFTP plug-in only
+        if (($lower.Contains('\dep\openssl\') -or $lower.Contains('\dep\libssh\')) -and $disabled -contains 'sftp') { $skip = $true }
         if (-not $skip) { $projects.Add($path) }
     }
 }

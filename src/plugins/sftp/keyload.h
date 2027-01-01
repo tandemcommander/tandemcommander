@@ -4,9 +4,9 @@
 #pragma once
 
 // ****************************************************************************
-// Private-key loading helpers (FR-003). Authentication goes through libssh2's
-// publickey_frommemory path on the OpenSSL crypto backend (feature 572), which
-// reads classic PEM, PKCS#8 and OpenSSH-container files, encrypted or not, with
+// Private-key loading helpers (FR-003). The key itself is read by sshkey.cpp
+// with OpenSSL (features 572, 573):
+// classic PEM, PKCS#8 and OpenSSH-container files, encrypted or not, with
 // an RSA, ECDSA or Ed25519 key. PuTTY ".ppk" files, DSA keys and the "sk-" keys
 // of a security key cannot be used and are rejected here, before any
 // connection attempt (feature 051).

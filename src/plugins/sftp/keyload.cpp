@@ -236,7 +236,7 @@ BOOL KeyFormatSupported(CSFTPKeyFormat fmt, int* reasonStrId)
         // encrypted or not; the algorithm inside is checked by KeyFileSupported
         return TRUE;
     case kfPuTTY:
-        // CF-10: libssh2 cannot parse PuTTY .ppk keys and the plugin has no .ppk
+        // CF-10: PuTTY .ppk keys cannot be read here and the plugin has no .ppk
         // loader, so accepting them here only defers the failure to a cryptic
         // low-level error. Reject up front with a clear "convert to OpenSSH" hint.
         if (reasonStrId != NULL)

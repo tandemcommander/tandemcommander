@@ -17,6 +17,8 @@
 
 #include "sshkey.h"
 
+#include "../../common/salnocpcalls.h" // the last one
+
 // of the library, not in its public headers (libssh/pki_priv.h)
 extern "C" int bcrypt_pbkdf(const char* pass, size_t passlen, const unsigned char* salt, size_t saltlen,
                             unsigned char* key, size_t keylen, unsigned int rounds);

@@ -613,6 +613,20 @@ BOOL WINAPI CPluginFSInterface::IsOurPath(int currentFSNameIndex, int fsNameInde
     return _stricmp(host, Host) == 0 && port == Port && strcmp(user, User) == 0;
 }
 
+// feature 573: a request that is no part of an operation with a wait window of its own gets one while it
+// runs: a server that does not answer can be given up at once, not after the whole time-out. The window
+// shows itself after a second.
+class CRequestWait
+{
+public:
+    CRequestWait()
+    {
+        SalamanderGeneral->CreateSafeWaitWindow(LoadStrU8(IDS_PLUGINNAME), LoadStrU8(IDS_PLUGINNAME), 1000, TRUE,
+                                                SalamanderGeneral->GetMainWindowHWND());
+    }
+    ~CRequestWait() { SalamanderGeneral->DestroySafeWaitWindow(); }
+};
+
 // feature 140: the session was lost by a request of ChangePath. Connects again - once per
 // call ('*reconnected'); TRUE = the caller repeats its requests. FALSE = the change of path
 // fails: the reconnect failed or was stopped (EnsureConnected has shown why), or this is the
@@ -620,6 +634,8 @@ BOOL WINAPI CPluginFSInterface::IsOurPath(int currentFSNameIndex, int fsNameInde
 BOOL CPluginFSInterface::ReconnectLostInChangePath(BOOL* reconnected)
 {
     HWND parent = SalamanderGeneral->GetMsgBoxParent();
+    if (Session.StoppedByUser())
+        return FALSE; // (nothing to say: the user ended it)
     if (*reconnected)
     {
         SalamanderGeneral->SalMessageBox(parent, Session.GetLastErrorText(), LoadStrU8(IDS_SFTPERRORTITLE),
@@ -772,7 +788,12 @@ RESOLVE_PATH:
         ShowLowMemory(SalamanderGeneral->GetMsgBoxParent());
         return FALSE;
     }
-    if (!Session.RealPath(path.Get(), abs, absSize))
+    BOOL resolved;
+    {
+        CRequestWait wait;
+        resolved = Session.RealPath(path.Get(), abs, absSize);
+    }
+    if (!resolved)
         lstrcpynA(abs, path.Get(), absSize); // fits
     if (!Session.IsConnected())
     {
@@ -808,10 +829,15 @@ RESOLVE_PATH:
             continue;
         }
 
-        LIBSSH2_SFTP_ATTRIBUTES attrs;
-        if (Session.Stat(abs, TRUE, &attrs))
+        CSftpAttrs attrs;
+        BOOL found;
         {
-            if ((attrs.flags & LIBSSH2_SFTP_ATTR_PERMISSIONS) && !SFTP_S_ISDIR(attrs.permissions))
+            CRequestWait wait;
+            found = Session.Stat(abs, TRUE, &attrs);
+        }
+        if (found)
+        {
+            if ((attrs.flags & SFTP_ATTR_PERMISSIONS) && !SFTP_S_ISDIR(attrs.permissions))
             {
                 // it's a file: cut to parent, optionally return the file name
                 char* slash = strrchr(abs, '/');
@@ -887,7 +913,7 @@ BOOL WINAPI CPluginFSInterface::ListCurrentPath(CSalamanderDirectoryAbstract* di
         // (SDK: after ListCurrentPath returns FALSE, ChangePath must change the
         // path) - this is what stops the error dialog from repeating forever
         lstrcpynA(LastFailedListPath, Path, sizeof(LastFailedListPath));
-        if (!cancel) // a user-cancelled listing is not an error worth a dialog
+        if (!cancel && !Session.StoppedByUser()) // a user-cancelled listing is not an error worth a dialog
         {
             SFTPShowPathError(SalamanderGeneral->GetMsgBoxParent(), IDS_ERR_LISTDIR, Path, Session.GetLastErrorText());
         }
@@ -918,6 +944,7 @@ BOOL WINAPI CPluginFSInterface::ListCurrentPath(CSalamanderDirectoryAbstract* di
         }
     }
 
+    CRequestWait linksWait; // feature 573: two requests for every link
     for (int i = 0; i < entries.Count; i++)
     {
         CSFTPDirEntry* e = entries[i];
@@ -926,7 +953,9 @@ BOOL WINAPI CPluginFSInterface::ListCurrentPath(CSalamanderDirectoryAbstract* di
         if (!CSFTPListingData::FillFileData(fd, e, &isDir))
             continue;
         // fill link target for symlinks (for Info line / navigation)
-        if (fd.IsLink)
+        if (fd.IsLink && !cancel)
+            cancel = SalamanderGeneral->GetSafeWaitWindowClosePressed(); // the links without their targets then
+        if (fd.IsLink && !cancel)
         {
             char target[2048]; // (shown only; a longer one is not shown)
             CSFTPPath linkPath; // feature 528
@@ -937,8 +966,8 @@ BOOL WINAPI CPluginFSInterface::ListCurrentPath(CSalamanderDirectoryAbstract* di
                 if (d != NULL)
                 {
                     d->LinkTarget = _strdup(target);
-                    LIBSSH2_SFTP_ATTRIBUTES ta;
-                    if (Session.Stat(linkPath.Get(), TRUE, &ta) && (ta.flags & LIBSSH2_SFTP_ATTR_PERMISSIONS))
+                    CSftpAttrs ta;
+                    if (Session.Stat(linkPath.Get(), TRUE, &ta) && (ta.flags & SFTP_ATTR_PERMISSIONS))
                         d->LinkIsDir = SFTP_S_ISDIR(ta.permissions);
                     else if (Session.IsConnected()) // feature 140: a stat that ended the session says nothing about the link
                         d->LinkBroken = TRUE;
@@ -1170,10 +1199,19 @@ BOOL WINAPI CPluginFSInterface::QuickRenameEx(const char* fsName, int mode, HWND
     // that a plain rename request refuses an existing target is what OpenSSH does, not a
     // promise of every server - so an lstat that could not tell (any failure other than "no
     // such file") refuses the rename as well.
-    LIBSSH2_SFTP_ATTRIBUTES targetAttrs;
-    CSFTPStatResult target = Session.StatEx(to, FALSE, &targetAttrs);
+    CSftpAttrs targetAttrs;
+    CSFTPStatResult target;
+    {
+        CRequestWait wait;
+        target = Session.StatEx(to, FALSE, &targetAttrs);
+    }
     if (target == sxError)
     {
+        if (Session.StoppedByUser())
+        {
+            cancel = TRUE;
+            return FALSE;
+        }
         SFTPShowPathError(parent, IDS_ERR_RENAME, file.Name, Session.GetLastErrorText());
         return FALSE;
     }
@@ -1191,8 +1229,18 @@ BOOL WINAPI CPluginFSInterface::QuickRenameEx(const char* fsName, int mode, HWND
         {
             TIndirectArray<CSFTPDirEntry> entries(64, 64);
             volatile BOOL stopped = FALSE;
-            if (!Session.ListDir(Path, &entries, &stopped) || stopped)
+            BOOL listed;
             {
+                CRequestWait wait;
+                listed = Session.ListDir(Path, &entries, &stopped);
+            }
+            if (!listed || stopped)
+            {
+                if (Session.StoppedByUser())
+                {
+                    cancel = TRUE;
+                    return FALSE;
+                }
                 SFTPShowPathError(parent, IDS_ERR_RENAME, file.Name,
                                   stopped ? LoadStrU8(IDS_WHY_DIRNOTREAD) : Session.GetLastErrorText());
                 return FALSE;
@@ -1222,8 +1270,19 @@ BOOL WINAPI CPluginFSInterface::QuickRenameEx(const char* fsName, int mode, HWND
         }
         replace = TRUE;
     }
-    if (!Session.Rename(from, to, replace))
+    BOOL renamed;
     {
+        CRequestWait wait;
+        renamed = Session.Rename(from, to, replace);
+    }
+    if (!renamed)
+    {
+        if (Session.StoppedByUser()) // not known whether the server did it: the panel reads the truth
+        {
+            SalamanderGeneral->PostRefreshPanelFS(this, FALSE);
+            cancel = TRUE;
+            return FALSE;
+        }
         SFTPShowPathError(parent, IDS_ERR_RENAME, file.Name, Session.GetLastErrorText());
         return FALSE;
     }
@@ -1258,8 +1317,19 @@ BOOL WINAPI CPluginFSInterface::CreateDirEx(const char* fsName, int mode, HWND p
         ShowTooLongPath(parent);
         return FALSE;
     }
-    if (!Session.Mkdir(full.Get(), 0755))
+    BOOL made;
     {
+        CRequestWait wait;
+        made = Session.Mkdir(full.Get(), 0755);
+    }
+    if (!made)
+    {
+        if (Session.StoppedByUser()) // (as QuickRenameEx)
+        {
+            SalamanderGeneral->PostRefreshPanelFS(this, FALSE);
+            cancel = TRUE;
+            return FALSE;
+        }
         SFTPShowPathError(parent, IDS_ERR_MKDIR, newName, Session.GetLastErrorText());
         return FALSE;
     }
@@ -1299,14 +1369,19 @@ void WINAPI CPluginFSInterface::ViewFile(const char* fsName, HWND parent,
     CSFTPItemData* itemData = (CSFTPItemData*)file.PluginData;
     if (itemData == NULL || !itemData->HasMode || !SFTP_S_ISREG(itemData->Mode))
     {
-        LIBSSH2_SFTP_ATTRIBUTES viewAttrs;
-        BOOL known = Session.Stat(remote, TRUE, &viewAttrs);
+        CSftpAttrs viewAttrs;
+        BOOL known;
+        {
+            CRequestWait wait;
+            known = Session.Stat(remote, TRUE, &viewAttrs);
+        }
         if (!Session.IsConnected()) // the request ended the session: nothing more is sent
         {
-            SFTPShowPathError(parent, IDS_ERR_DOWNLOAD, file.Name, Session.GetLastErrorText());
+            if (!Session.StoppedByUser())
+                SFTPShowPathError(parent, IDS_ERR_DOWNLOAD, file.Name, Session.GetLastErrorText());
             return;
         }
-        if (known && SftpDownloadKind((viewAttrs.flags & LIBSSH2_SFTP_ATTR_PERMISSIONS) != 0, viewAttrs.permissions) == sdkSpecial)
+        if (known && SftpDownloadKind((viewAttrs.flags & SFTP_ATTR_PERMISSIONS) != 0, viewAttrs.permissions) == sdkSpecial)
         {
             SFTPShowPathError(parent, IDS_ERR_DOWNLOAD, file.Name, LoadStrU8(IDS_WHY_NOTREGULAR));
             return;
@@ -1349,9 +1424,16 @@ void WINAPI CPluginFSInterface::ViewFile(const char* fsName, HWND parent,
         }
         else
         {
-            LIBSSH2_SFTP_HANDLE* h = Session.OpenRead(remote);
+            CSftpFile* h;
+            {
+                CRequestWait wait;
+                h = Session.OpenRead(remote);
+            }
             if (h == NULL)
-                SFTPShowPathError(parent, IDS_ERR_DOWNLOAD, file.Name, Session.GetLastErrorText());
+            {
+                if (!Session.StoppedByUser())
+                    SFTPShowPathError(parent, IDS_ERR_DOWNLOAD, file.Name, Session.GetLastErrorText());
+            }
             else
             {
                 char buf[64 * 1024]; // CF-23: call-local; a static I/O buffer is a re-entrancy hazard
@@ -1378,6 +1460,7 @@ void WINAPI CPluginFSInterface::ViewFile(const char* fsName, HWND parent,
                     if (n < 0)
                     {
                         ok = FALSE;
+                        cancelled = Session.StoppedByUser();
                         break;
                     }
                     if (n == 0)

@@ -7,7 +7,7 @@ module, ask on a console, name the folders of the machine it was built on.
 
 <Release tree>   the folder with tandemcommander.exe and plugins\
 <openssl.lib>    <build>\obj\Release_x64\openssl\openssl.lib
-<test client>    the program of run_hostile_packets.cmd (HOSTILE_EXE_OUT): matrix572.py runs with OPENSSL_CONF set to a file
+<test client>    the program of build_client.cmd hostile_packets: matrix572.py runs with OPENSSL_CONF set to a file
                  that leaves OpenSSL without any algorithm; the control is the openssl.exe of Git for Windows, which obeys it
 Exit: 0 every row passed, 1 a row failed, 2 could not run
 """
