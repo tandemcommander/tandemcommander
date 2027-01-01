@@ -618,6 +618,8 @@ static CXferResult DownloadOneFileImpl(COperationCtx* ctx, const char* remotePat
             if (!ConfirmOverwrite(ctx, localPath))
                 return xrSkipped;
         }
+        if (ctx->CheckCancel()) // feature 573: stopped before the question: the server is asked for nothing more
+            return xrFailed;
         // feature 139: a read-only local file cannot be replaced (nor resumed) - said here,
         // before the remote file is opened, not after the whole download. After the question:
         // "No" and "skip the rest" stay silent skips.
@@ -1246,6 +1248,9 @@ static void UploadOfferLeftTemps(HWND parent, CSFTPSession* session)
     int answer = SalamanderGeneral->SalMessageBox(parent, msg, LoadStrU8(IDS_PLUGINNAME), MB_YESNO | MB_ICONQUESTION);
     free(msg);
     char* failed = NULL; // the first that could not be deleted (with its reason)
+    if (answer == IDYES) // feature 573: a server that is silent again can be given up at once
+        SalamanderGeneral->CreateSafeWaitWindow(LoadStrU8(IDS_PLUGINNAME), LoadStrU8(IDS_PLUGINNAME), 1000, TRUE,
+                                                SalamanderGeneral->GetMainWindowHWND());
     for (int i = 0; i < n; i++)
     {
         if (answer == IDYES)
@@ -1272,6 +1277,8 @@ static void UploadOfferLeftTemps(HWND parent, CSFTPSession* session)
             Logs.AppendFmt(logUID, "The left temporary file %s was kept (the user's answer).", CSFTPMsgText(paths[i]).Get());
         free(paths[i]);
     }
+    if (answer == IDYES)
+        SalamanderGeneral->DestroySafeWaitWindow();
     if (failed != NULL)
     {
         char* box = SftpFormatMsgAlloc(LoadStrU8(IDS_ERR_LEFTTEMPS), failed, NULL);
@@ -1761,6 +1768,11 @@ static CXferResult UploadOneFileImpl(COperationCtx* ctx, const char* localPath, 
             CloseHandle(lf);
             return xrSkipped;
         }
+    }
+    if (ctx->CheckCancel()) // feature 573: stopped before the question or during it: no temporary file is made
+    {
+        CloseHandle(lf);
+        return xrFailed;
     }
 
     // ---- the route, decided before any data is sent

@@ -26,8 +26,8 @@ extern "C" int bcrypt_pbkdf(const char* pass, size_t passlen, const unsigned cha
 extern "C" void* tc_libssh_malloc(size_t size);
 extern "C" void tc_libssh_free(void* block);
 
-// A file may name as many rounds as it likes, and the login cannot be stopped while they are counted. These are
-// seconds, and far more than any program writes.
+// A file may name as many rounds as it likes, and the login cannot be stopped while they are counted. These are the
+// limits of feature 572, far more than any program writes: seconds, and for bcrypt under two minutes (6 ms a round).
 #define PBE_ROUNDS_MAX 10000000
 #define SCRYPT_COST_MAX (1 << 26) // N * r * p
 // OpenSSL takes 32 MB for it and answers a file that needs more like a wrong passphrase; (N + 2 + p) * r blocks of

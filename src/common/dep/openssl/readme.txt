@@ -27,7 +27,7 @@ How it is configured (SWITCHES in the script), and why. It runs inside a plug-in
                       DllMain for it. After OPENSSL_cleanup() the library cannot be started again until the module is loaded anew.
   no-sock, no-http, no-tls ...   no network of its own
   the other no-*      algorithms that libssh does not use. MD5 and DES stay: classic PEM files with a passphrase need them, nothing else does.
-                      ML-KEM stays for the post-quantum key exchange, which the plug-in does not offer yet.
+                      ML-KEM stays for the post-quantum key exchange, mlkem768x25519-sha256.
   environment         getenv and GetEnvironmentVariable find nothing in the sources that call them (OPENSSL_CONF, OPENSSL_ia32cap, ...): the project
                       puts tc_openssl_env.h in front of each. The script finds these sources anew at every import.
   registry            not read: the folders are fixed texts ("*none") that no file can have as a name.

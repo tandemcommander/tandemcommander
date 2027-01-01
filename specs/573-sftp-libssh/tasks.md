@@ -63,12 +63,12 @@
 
 ## Phase 9: Polish
 
-- [ ] T031 `PRIVACY.md`, `CHANGELOG.md`, `README.md` (FR-017); `architecture/04`, `05`, `10`, `12`, `13`; comments that name libssh2 as today's library
-- [ ] T032 `src/plugins/sftp/lang/lang.rc2` About text, `translations/` by the two-stage refresh
+- [X] T031 `PRIVACY.md`, `CHANGELOG.md`, `README.md` (FR-017); `architecture/04`, `05`, `10`, `12`, `13`; comments that name libssh2 as today's library
+- [X] T032 `src/plugins/sftp/lang/lang.rc2` About text, `translations/` by the two-stage refresh
 - [X] T033 Unload and load again, leak report of Debug, several panels with one stalled (FR-014, SC-007)
-- [ ] T034 Full Debug and Release build (Release in an own folder), `translator.vcxproj` from scratch when `src/common` shared code changed, `saltests`, encoding guard, binary hardening
-- [ ] T035 The related items `sftp-session-leak-after-partial-send-or-disconnect`, `sftp-key-exchange-soak-1500-connections`: note in `closing-report.md` whether they still exist
-- [ ] T036 Both consultants on the finished diff, then the independent review
+- [X] T034 Full Debug and Release build (Release in an own folder), `translator.vcxproj` from scratch when `src/common` shared code changed, `saltests`, encoding guard, binary hardening
+- [X] T035 The related items `sftp-session-leak-after-partial-send-or-disconnect`, `sftp-key-exchange-soak-1500-connections`: note in `closing-report.md` whether they still exist
+- [X] T036 Both consultants on the finished diff, then the independent review
 
 ## Order
 

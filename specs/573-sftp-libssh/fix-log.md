@@ -94,6 +94,7 @@ New: 42 rows of the post-quantum exchange (every size of the answer, damaged par
 2. **A limit that stays:** when the line goes silent after the folder was found and during its listing, the old listing is gone already; the panel then goes to a local drive at
    once, also without waiting.
    Another one: after a cancel or a time-out in the middle of a move or a delete the panel still shows what is gone already, until the user's next action or Ctrl+R.
+   And a line on which no answer comes within 0.7 s (40 kB/s and below, or 900 ms there and back) still loses its connection at a cancel (FR-008).
 3. **The 0.7 s for the server's last answer make no sense while connecting**: nothing could be saved. 1.3-1.4 s became 0.6 s; three rows `stop-*` of the suite expect that now.
 4. A silent server keeps the temporary file of a cancelled upload. The user is told its name once, and the plug-in offers to delete it at the next connection (105, 139).
 5. **A download was 11 % slower than in 572** (172 against 193 MB/s), though the link alone was as fast (216 against 212-228). `Read` gave each answer of 32 KB by itself, so the
@@ -155,7 +156,7 @@ The old local file stays. Where there was none, what has come is kept and the sa
 
 | check | result |
 |---|---|
-| `hostile_packets_server.py`, three runs | 766 of 766, 232 of 232, 232 of 232 |
+| `hostile_packets_server.py`, three runs | 772 of 772, 232 of 232, 232 of 232 |
 | the same, every allocation refused once (`memory`) | 4,348 of 4,348 |
 | unit harness | 300 passed |
 | `matrix572.py` (watched by `library573.py`) | 50 of 50; no file but the key file, no variable, no registry key |
@@ -186,7 +187,7 @@ No loss of data, crash, leak or wrong acceptance was found; the decisions of the
 
 | finding | what was done | before | after |
 |---|---|---|---|
-| **M1** a cancelled upload on a line of 60-200 kB/s ended a connection that worked and left the temporary file: `Write` did not ask for the stop between its requests, and 0.7 s did not do for what was on its way | `Write` stops between two requests (it says how much it took); a server that goes on answering has up to 1.3 s; a transfer starts with 2 requests on their way, not 4 | `stop-slow-upload-keeps` fails; the probe had no row that looked | `CANCEL-*-RATE-200/120/60`: 0.25-0.85 s, no message, no new connection, no `.tcpart` |
+| **M1** a cancelled upload on a line of 60-200 kB/s ended a connection that worked and left the temporary file: `Write` did not ask for the stop between its requests, and 0.7 s did not do for what was on its way | `Write` stops between two requests (it says how much it took); a server that goes on answering has up to 1.3 s; a transfer starts with 2 requests on their way, not 4 | 17 of 24 stops ended the connection (measured by the second review: 50-200 kB/s, both ways, three moments each); the probe had no row that looked | none of 24;  `CANCEL-*-RATE-200/120/60`: 0.25-0.85 s, no message, no new connection, no `.tcpart` |
 | **M2** a Diffie-Hellman group was asked for with 2,048 bits, 572 asked for 4,096 | patch 10-group; the server of the suite checks the numbers it is asked for | 3 rows `*gex` fail | pass |
 | S1 `README.md` promised more of ML-KEM than it gives | it says what is protected and that the login is not changed | | |
 | S2 the text behind a zero in a question of the server is not shown any more: the library ends it there | recorded, no change: a server that asks so hides only its own words (severity 2). The dead code for it is gone | | |
@@ -210,6 +211,19 @@ Both were asked about the small diff alone: does the cleaning end, can a short w
 | the generator p-1 passes the check of the library | agy | unchanged: OpenSSL refuses the secret that follows, the connection ends |
 | RSA host keys from 1,024 bits | agy | unchanged: 572 named no smallest size either |
 | a short write taken for a success | both | not possible: a file is whole only when all its bytes were sent and the close was confirmed |
+
+### Round 2: no MUST, two SHOULD, five NOTE of severity 2-3
+
+The corrections of round 1 were measured again with the code before and after them, also with a stop that comes and goes at random during 6 MB each way: the content was identical.
+
+| finding | what was done |
+|---|---|
+| S1 the rows `stop-slow-*-keeps` passed by luck with the code before | each runs at 400, 550, 700 and 1,000 ms; an upload failed at the first three before, a download at all four |
+| S2 a cancel before the question "overwrite it?" and an answer after more than 2 s: the next request ended a healthy connection, an empty `.tcpart-*` stayed | the cancel is looked at after the question, in both directions, before the server is asked for anything |
+| N1 a cancel in the last moment of a successful login stayed noted and ended a later request | the connection is closed and the login counts as cancelled |
+| N2, N3 two comments that were not true any more (`openssl/readme.txt`, the limits in `sshkey.cpp`) | corrected; the limits stay those of 572 |
+| N4 the delete of left temporary files had no wait window to cancel it | it has one |
+| N5 very slow lines still lose the connection at a cancel | recorded above under the limits |
 
 ## Analysis of spec, plan and tasks
 

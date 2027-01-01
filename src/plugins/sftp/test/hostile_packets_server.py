@@ -1645,8 +1645,8 @@ STOP_ROWS = [
     ('stop-read-trickle', 'read:stop=800', sftp(FXP_READ, trickle), 'stopped read 1300 2100'),
     ('stop-upload-not-read', 'upload:stop=900', dict(slow_reader=True, on_sftp=stops_reading(ignored)), 'stopped upload 1000 2000'),
     # a slow line: the answers to what is on its way come one after another, and the connection stays
-    ('stop-slow-upload-keeps', 'upload:stop=1000,keeps', transfer((), CHACHA, pause=0.3, every=1), OK),
-    ('stop-slow-download-keeps', 'download:stop=1000,keeps', transfer((), CHACHA, pause=0.3, every=1), OK),
+    *[('stop-slow-%s-keeps-%d' % (way, ms), '%s:stop=%d,keeps' % (way, ms), transfer((), CHACHA, pause=0.3, every=1), OK)
+      for way in ('upload', 'download') for ms in (400, 550, 700, 1000)],
     # ... but not for ever: twenty answers would take six seconds
     ('stop-upload-many-answers', 'upload:stop=700,keeps', dict(transfer((), CHACHA, pause=0.3, every=1, first=20), slow_reader=False),
      'stopped upload/close 500 2250'),

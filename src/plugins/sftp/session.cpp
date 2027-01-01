@@ -1263,8 +1263,11 @@ BOOL CSFTPSession::RunConnectAttemptOnWorker(HWND parent, CSFTPHostKeyList* trus
 
     if (result != NULL)
         *result = ctx.Result;
-    if (!ctx.Ok && IsCancelRequested())
+    if (IsCancelRequested())
     {
+        if (ctx.Ok) // feature 573: pressed while the last step succeeded; kept, the flag would end the next request
+            Disconnect();
+        ctx.Ok = FALSE;
         SplU8CopyTrunc(LastErrorText, sizeof(LastErrorText), LoadStrU8(IDS_CANCELLED));
         if (result != NULL)
             *result = crCancelled;
