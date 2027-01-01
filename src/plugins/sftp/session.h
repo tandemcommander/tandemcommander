@@ -6,6 +6,7 @@
 #include "sshlink.h"
 
 class CSFTPHostKeyList;
+class CSFTPTransfer; // feature 574 (transfer.h)
 
 // one entry returned by a directory listing
 struct CSFTPDirEntry
@@ -184,6 +185,9 @@ protected:
     BOOL UserAsked;          // the user was asked in this login
     BOOL ConnectRunning;     // Connect is on the stack
 
+    CSFTPTransfer* Transfer; // feature 574: the copy or move that runs on a thread of its own, NULL = none
+    DWORD OwnerThreadID;     // ... and the only thread that may use the connection meanwhile
+
 public:
     CSFTPSession();
     ~CSFTPSession();
@@ -192,6 +196,15 @@ public:
     int GetLogUID() const { return LogUID; }
 
     BOOL IsConnected() const { return Connected; }
+
+    // feature 574: while a transfer runs, the connection belongs to its thread - and to the main thread while that
+    // shows a question of the transfer ('threadID', the worker waits then). A request of any other thread is refused
+    // and leaves the session as it is, the error text too. NULL = the transfer is over: a cancel is forgotten.
+    void SetTransfer(CSFTPTransfer* transfer, DWORD threadID);
+    CSFTPTransfer* GetTransfer() const { return Transfer; }
+    BOOL UsedByOther() const { return Transfer != NULL && OwnerThreadID != GetCurrentThreadId(); }
+    // who is told of the bytes the server has confirmed (CSshLink::TellWritten)
+    void TellWritten(CSshLink::CWrittenFunction told, void* context) { Link.TellWritten(told, context); }
     const char* GetLastErrorText() const { return LastErrorText; }
     // feature 139: see LastSftpStatus (valid after a request that reported a failure through
     // GetLastErrorText(); plain Stat does not set it - StatEx does)

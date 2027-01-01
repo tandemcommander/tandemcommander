@@ -144,6 +144,7 @@ BOOL CSFTPListingData::FillFileData(CFileData& file, const CSFTPDirEntry* entry,
     memset(d, 0, sizeof(*d));
     d->Mode = mode;
     d->HasMode = entry->HasMode;
+    d->HasSize = entry->HasSize;
     d->Uid = entry->Uid;
     d->Gid = entry->Gid;
     d->Owner = entry->Owner != NULL ? _strdup(entry->Owner) : NULL;

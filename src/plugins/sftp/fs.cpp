@@ -9,6 +9,7 @@
 #include "listing.h"
 #include "dialogs.h"
 #include "operats.h"
+#include "transfer.h"
 #include "keyload.h"
 #include "logs.h"
 #include "fs.h"
@@ -451,6 +452,8 @@ BOOL CPluginFSInterface::ParseUserPart(const char* userPart, char* host, int* po
 
 BOOL CPluginFSInterface::EnsureConnected(HWND parent, BOOL hurry)
 {
+    if (Session.UsedByOther()) // feature 574: a message handled during a transfer started another operation
+        return FALSE;
     if (Session.IsConnected())
         return TRUE;
     if (!HasParams)
@@ -1029,7 +1032,7 @@ BOOL WINAPI CPluginFSInterface::ListCurrentPath(CSalamanderDirectoryAbstract* di
 BOOL WINAPI CPluginFSInterface::TryCloseOrDetach(BOOL forceClose, BOOL canDetach, BOOL& detach, int reason)
 {
     detach = FALSE; // do not keep detached sessions in v1
-    return TRUE;
+    return forceClose || Session.GetTransfer() == NULL; // feature 574: not under a transfer that is running
 }
 
 void WINAPI CPluginFSInterface::Event(int event, DWORD param)
@@ -1050,6 +1053,8 @@ void WINAPI CPluginFSInterface::Event(int event, DWORD param)
 void WINAPI CPluginFSInterface::ReleaseObject(HWND parent)
 {
     SalamanderGeneral->KillPluginFSTimer(this, TRUE, 0); // no timer must fire on a dead FS
+    if (Session.GetTransfer() != NULL) // feature 574: closed by force
+        Session.GetTransfer()->EndNow();
     Session.Disconnect();
 }
 
@@ -1590,7 +1595,7 @@ BOOL WINAPI CPluginFSInterface::CopyOrMoveFromFSEx(BOOL copy, int mode, const ch
 
     // only windows target paths are supported for download; mode 3 passes
     // "path\0mask\0" - the double-NUL leaves the directory part in 'targetPath'
-    BOOL done = SFTPDownloadFromPanel(parent, &Session, panel, Path, targetPath, !copy);
+    BOOL done = SFTPDownloadFromPanel(parent, &Session, panel, Path, targetPath, !copy, dropTarget);
     // feature 138: a move removes sources from the server also when it does not end whole - the
     // panel is refreshed either way (it kept showing items that were gone)
     if (!copy)

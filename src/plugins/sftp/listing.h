@@ -18,6 +18,7 @@ struct CSFTPItemData
     BOOL LinkIsDir;
     BOOL LinkBroken;
     BOOL HasMode;
+    BOOL HasSize; // feature 574: FALSE = the size in the panel is only a 0
 };
 
 // Returns the true remote name for building server paths: the unsanitized

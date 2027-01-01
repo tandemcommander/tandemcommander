@@ -6,9 +6,10 @@
 class CSFTPSession;
 
 // ****************************************************************************
-// File operations (download / upload / delete / chmod). v1 runs them
-// synchronously on the calling thread with a cancellable wait window; the
-// design leaves room for the worker-thread queue described in research.md.
+// File operations (download / upload / delete / chmod). Each returns when it is
+// over. Downloads and uploads run on a thread of their own with a window that shows
+// how far they are (feature 574, transfer.h); the others on the calling thread with a
+// cancellable wait window.
 // Each returns TRUE on full success, FALSE on error/cancel (a message has
 // already been shown for genuine errors).
 // ****************************************************************************
@@ -27,8 +28,9 @@ BOOL SanitizeLocalName(const char* name, char* out, int outSize);
 
 // Recursively downloads the panel's selected/focused items from 'remoteDir'
 // into 'targetLocalPath'. 'move' additionally deletes the source on success.
+// feature 574: 'dropTarget' (may be NULL): the window the items were dropped on.
 BOOL SFTPDownloadFromPanel(HWND parent, CSFTPSession* session, int panel,
-                           const char* remoteDir, const char* targetLocalPath, BOOL move);
+                           const char* remoteDir, const char* targetLocalPath, BOOL move, HWND dropTarget);
 
 // Uploads files/dirs enumerated by 'next'/'nextParam' (relative to
 // 'sourcePath') into remote 'targetRemoteDir'. 'move' deletes local source.

@@ -125,7 +125,6 @@ STRINGTABLE
  IDS_ASK_OVERWRITEREMOTE, "The file already exists on the server:\n%s\n\nOverwrite it?\n(Yes = this file, No = skip it, Cancel = skip the rest)\n\nIt is replaced by a new copy where the server allows it: other hard links to it keep the old content, and its ACL and extended attributes are not carried over."
  IDS_ASK_DELETELEFTTEMPS, "Earlier uploads lost the connection before they could remove their temporary files; these are left on the server:\n%s\nDelete them now?\n(They hold only copies: the files they were uploaded for were not changed by them.)"
  IDS_ERR_LEFTTEMPS, "Not every left temporary file could be deleted; the first one:\n%s"
- IDS_UPLOADINGFILE, "Uploading %s..."
  IDS_DELETINGFILE, "Deleting %s..."
  IDS_SYMLINK_FROMPANEL, "Select the SFTP panel and use the Create Symbolic Link command from there."
  IDS_ERR_SSHINIT, "Cannot initialize the SSH/Winsock subsystem."
@@ -166,6 +165,20 @@ STRINGTABLE
  IDS_ERR_SSHSESSION, "Cannot create an SSH session."
  IDS_WHY_OWNERNOTREPORTED, "the server does not report the current owner and group."
  IDS_WHY_NOTSHOWNREGULAR, "the server does not show it as a regular file"
+
+ // feature 574: the window of a transfer; the words of the program's own window of Copy (texts.rc2 IDS_PROGDLG...)
+ IDS_XFER_DOWNLOADING, "Downloading"
+ IDS_XFER_UPLOADING, "Uploading"
+ IDS_XFER_READING, "Reading folders..."
+ IDS_XFER_STOPPING, "Stopping..."
+ IDS_XFER_FILEOF, "File %s of %s"
+ IDS_XFER_FILENO, "File %s"
+ IDS_XFER_COPIED, "%s of %s copied"
+ IDS_XFER_MOVED, "%s of %s moved"
+ IDS_XFER_COPIEDONLY, "%s copied"
+ IDS_XFER_MOVEDONLY, "%s moved"
+ IDS_XFER_SPEED, "speed: %s/s"
+ IDS_XFER_TIMELEFT, "time left: %s"
 
  // the SFTP status codes 0 - 21 and "unknown" (SftpStatusIndex)
  IDS_SFTPSTATUS_0, "OK"
@@ -422,4 +435,21 @@ BEGIN
     EDITTEXT        IDE_LOGTEXT, 113, 7, 280, 232, ES_MULTILINE | ES_AUTOVSCROLL | ES_READONLY | WS_VSCROLL | WS_HSCROLL
     PUSHBUTTON      "C&lear", IDB_LOGCLEAR, 7, 243, 50, 14
     DEFPUSHBUTTON   "Close", IDOK, 343, 243, 50, 14
+END
+
+// feature 574: copy and move, both ways; filled by CSFTPTransfer (transfer.cpp)
+IDD_TRANSFER DIALOGEX 0, 0, 320, 109
+STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Downloading"
+FONT 9, "Segoe UI", 400, 0, 0x1
+BEGIN
+    CONTROL         "", IDT_XFER_COUNT, "Static", SS_LEFTNOWORDWRAP | SS_NOPREFIX | WS_GROUP, 7, 7, 306, 8
+    CONTROL         "", IDT_XFER_NAME, "Static", SS_LEFTNOWORDWRAP | SS_NOPREFIX | WS_GROUP, 7, 19, 306, 8
+    RTEXT           "File:", IDC_STATIC_1, 7, 35, 36, 8
+    LTEXT           "", IDC_XFER_FILE, 47, 34, 266, 12, NOT WS_GROUP
+    RTEXT           "Total:", IDC_STATIC_2, 7, 50, 36, 8
+    LTEXT           "", IDC_XFER_TOTAL, 47, 49, 266, 12, NOT WS_GROUP
+    CONTROL         "", IDT_XFER_AMOUNT, "Static", SS_LEFTNOWORDWRAP | SS_NOPREFIX | WS_GROUP, 47, 64, 266, 8
+    CONTROL         "", IDT_XFER_TIME, "Static", SS_LEFTNOWORDWRAP | SS_NOPREFIX | WS_GROUP, 47, 75, 266, 8
+    PUSHBUTTON      "Cancel", IDCANCEL, 135, 89, 50, 14, WS_GROUP
 END

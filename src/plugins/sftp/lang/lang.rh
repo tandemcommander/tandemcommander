@@ -130,7 +130,6 @@
 #define IDS_ASK_OVERWRITEREMOTE         172
 #define IDS_ASK_DELETELEFTTEMPS         173
 #define IDS_ERR_LEFTTEMPS               174
-#define IDS_UPLOADINGFILE               175
 #define IDS_DELETINGFILE                176
 #define IDS_SYMLINK_FROMPANEL           177
 #define IDS_ERR_SSHINIT                 178
@@ -171,6 +170,20 @@
 #define IDS_ERR_SSHSESSION              213
 #define IDS_WHY_OWNERNOTREPORTED        214
 #define IDS_WHY_NOTSHOWNREGULAR         215
+
+// feature 574: the window of a transfer
+#define IDS_XFER_DOWNLOADING            216
+#define IDS_XFER_UPLOADING              217
+#define IDS_XFER_READING                218
+#define IDS_XFER_STOPPING               219
+#define IDS_XFER_FILEOF                 220
+#define IDS_XFER_FILENO                 221
+#define IDS_XFER_COPIED                 222
+#define IDS_XFER_MOVED                  223
+#define IDS_XFER_COPIEDONLY             224
+#define IDS_XFER_MOVEDONLY              225
+#define IDS_XFER_SPEED                  226
+#define IDS_XFER_TIMELEFT               227
 
 // feature 549: the names of the SFTP status codes, IDS_SFTPSTATUS + SftpStatusIndex(code)
 #define IDS_SFTPSTATUS                  230
@@ -303,3 +316,12 @@
 #define IDC_OG_SETGROUP                 713
 #define IDE_OG_GROUP                    714
 #define IDC_OG_RECURSE                  715
+
+// the window of a transfer (feature 574)
+#define IDD_TRANSFER                    580
+#define IDT_XFER_COUNT                  720
+#define IDT_XFER_NAME                   721
+#define IDC_XFER_FILE                   722
+#define IDC_XFER_TOTAL                  723
+#define IDT_XFER_AMOUNT                 724
+#define IDT_XFER_TIME                   725

@@ -121,6 +121,7 @@
     <ClCompile Include="..\fs.cpp" />
     <ClCompile Include="..\dialogs.cpp" />
     <ClCompile Include="..\operats.cpp" />
+    <ClCompile Include="..\transfer.cpp" />
     <ClCompile Include="..\logs.cpp" />
   </ItemGroup>
   <ItemGroup>
@@ -149,6 +150,8 @@
     <ClInclude Include="..\fs.h" />
     <ClInclude Include="..\dialogs.h" />
     <ClInclude Include="..\operats.h" />
+    <ClInclude Include="..\transfer.h" />
+    <ClInclude Include="..\..\..\common\salxferprogress.h" />
     <ClInclude Include="..\logs.h" />
   </ItemGroup>
   <ItemGroup>

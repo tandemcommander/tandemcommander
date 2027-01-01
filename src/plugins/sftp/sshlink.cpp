@@ -325,6 +325,8 @@ CSshLink::CSshLink()
     Ahead = AHEAD_START;
     BestAnswer = MAXDWORD;
     KeepaliveAt = 0;
+    Written = NULL;
+    WrittenContext = NULL;
     Callbacks = NULL;
 }
 
@@ -1419,6 +1421,8 @@ int CSshLink::TakeWrites(CSftpFile* file)
     {
         CSftpRequest* r = file->First;
         int rc = StatusOf(r, FALSE);
+        if (rc == sleNone && Written != NULL)
+            Written(WrittenContext, r->Size);
         file->First = r->NextOfFile;
         if (file->First == NULL)
             file->Last = NULL;
@@ -1468,6 +1472,7 @@ int CSshLink::Write(CSftpFile* file, const void* buf, int size)
         CSftpRequest* r;
         if (!Send(&out, FXP_WRITE, &r))
             return Error;
+        r->Size = n;
         if (file->Last != NULL)
             file->Last->NextOfFile = r;
         else

@@ -11,7 +11,7 @@
 - [ ] T002 [P] Rules of the counting (FR-003 to FR-009) in `src/common/salxferprogress.h`
 - [ ] T003 [P] Their checks in `src/saltests/xfer574_tests.inc`, included by `src/saltests/saltests.cpp`
 - [ ] T004 [P] The link tells each confirmed write in `src/plugins/sftp/sshlink.h`, `sshlink.cpp`
-- [ ] T005 The session belongs to one thread during a transfer (FR-016) in `src/plugins/sftp/session.h`, `session.cpp`
+- [ ] T005 The session belongs to one thread during a transfer (FR-016), the file system is neither closed nor released while the worker runs, in `src/plugins/sftp/session.h`, `session.cpp`, `fs.cpp`
 - [ ] T006 Worker, hand-over of boxes, message loop in `src/plugins/sftp/transfer.h`, `transfer.cpp`, `vcxproj/sftp.vcxproj`
 
 ## Phase 3: User Story 1 - how far the transfer is (P1)
@@ -30,7 +30,7 @@
 
 ## Phase 5: User Story 3 - cancel, nothing frozen (P1)
 
-**Independent test**: the probe of 573 with the new window; rows `CANCEL-*`, `SILENT`, `HOLD`
+**Independent test**: the probe of 573 with the new window; rows `CANCEL-*`, `SILENT` (the window answers within 200 ms, SC-004), `HOLD`
 
 - [ ] T011 [US3] Cancel, Esc and close stop the worker, the flag is cleared at its end (FR-010, FR-011) in `src/plugins/sftp/transfer.cpp`, `session.cpp`
 - [ ] T012 [US3] The press of the new window in `specs/573-sftp-libssh/probe/sftp573_probe.ps1`

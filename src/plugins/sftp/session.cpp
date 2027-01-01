@@ -217,6 +217,8 @@ CSFTPSession::CSFTPSession()
     Question = NULL;
     QuestionAnswered = FALSE;
     KbdPasswordUsed = KbdStopped = UserAsked = ConnectRunning = FALSE;
+    Transfer = NULL;
+    OwnerThreadID = 0;
 }
 
 CSFTPSession::~CSFTPSession()
@@ -362,8 +364,18 @@ BOOL CSFTPSession::SetLastErrorLost(const char* detail)
     return FALSE;
 }
 
+void CSFTPSession::SetTransfer(CSFTPTransfer* transfer, DWORD threadID)
+{
+    if (transfer == NULL || Transfer == NULL) // the end, the start
+        InterlockedExchange(&CancelRequested, 0);
+    OwnerThreadID = threadID;
+    Transfer = transfer;
+}
+
 BOOL CSFTPSession::NoRequest(BOOL quiet)
 {
+    if (UsedByOther()) // feature 574: nothing is touched, the worker may be reading the error text
+        return TRUE;
     if (SftpStarted && Connected)
         return FALSE;
     if (!quiet)
@@ -1293,7 +1305,7 @@ BOOL CSFTPSession::Connect(HWND parent, const CSFTPConnectParams* params,
 {
     // feature 531: a question of the server is shown while the worker is inside the SSH library; a
     // message handled meanwhile must not start another connect on the same session
-    if (ConnectRunning)
+    if (ConnectRunning || Transfer != NULL) // (feature 574: nor during a transfer)
     {
         TRACE_E("CSFTPSession::Connect(): the session is just being connected");
         SplU8CopyTrunc(LastErrorText, sizeof(LastErrorText), LoadStrU8(IDS_ERR_NOTCONNECTED));
@@ -1417,6 +1429,8 @@ BOOL CSFTPSession::Reconnect(HWND parent, CSFTPHostKeyList* trustStore, CSFTPCon
 
 void CSFTPSession::Disconnect()
 {
+    if (UsedByOther()) // feature 574: the worker's connection is not taken away (CSFTPTransfer::EndNow ends it)
+        return;
     // feature 573: says goodbye when the connection lives and never waits for the server, so closing a
     // panel takes no time even when the server is gone (051, 220). Everything of the connection is freed,
     // the files left open on it too.
@@ -1511,7 +1525,7 @@ BOOL CSFTPSession::ListDir(const char* path, TIndirectArray<CSFTPDirEntry>* entr
         }
         // also honor the safe-wait-window Close button so huge listings can be
         // aborted (GetSafeWaitWindowClosePressed is FALSE when no window is up)
-        if (SalamanderGeneral->GetSafeWaitWindowClosePressed())
+        if (IsCancelRequested() || SalamanderGeneral->GetSafeWaitWindowClosePressed()) // (feature 574: a transfer)
         {
             if (cancel != NULL)
                 *cancel = TRUE;
@@ -1899,7 +1913,7 @@ BOOL CSFTPSession::CloseHandleChecked(CSftpFile* h)
 void CSFTPSession::Keepalive(int* secondsToNext)
 {
     int next = 0;
-    if (Connected) // feature 140: nothing is sent on a session marked dead
+    if (Connected && !UsedByOther()) // feature 140: nothing is sent on a session marked dead
     {
         // feature 051 (U3): runs on the UI thread from the FS timer, so it never waits for the server
         next = Link.Keepalive(Params.KeepAliveSec);

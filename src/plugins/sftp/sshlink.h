@@ -131,6 +131,13 @@ public:
     // Says goodbye when the link lives, closes the socket and frees everything, open files too. Never waits.
     void Close();
     BOOL IsDead() const { return Dead; }
+    // feature 574: told of every write the server has confirmed, in Write and in CloseFile ('bytes': how many); NULL = nobody
+    typedef void (*CWrittenFunction)(void* context, int bytes);
+    void TellWritten(CWrittenFunction told, void* context)
+    {
+        Written = told;
+        WrittenContext = context;
+    }
     void SetTimeout(int ms) { Params.TimeoutMs = ms; } // from the next call on
 
     // The server's key: 'base64' (free() it) is its public part as known_hosts has it, 'sha256' its 32 bytes of
@@ -232,6 +239,8 @@ private:
     int Ahead;             // how many data requests may be on their way
     ULONGLONG BestAnswer;  // ms, the fastest answer to a data request
     ULONGLONG KeepaliveAt;
+    CWrittenFunction Written; // feature 574
+    void* WrittenContext;
 
     void* Callbacks; // ssh_channel_callbacks_struct
 
