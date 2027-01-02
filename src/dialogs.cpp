@@ -1331,6 +1331,7 @@ MENU_TEMPLATE_ITEM ProgressDialogMenu2[] =
             {
                 HWND activateOperDlg = NULL;
                 OperationsQueue.AutoPauseOperation(HWindow, &activateOperDlg);
+                SuspendWorker(TRUE); // the queue could have resumed it while the menu was open
                 AutoPaused = TRUE;
                 ShowPause = FALSE;
                 SalSetDlgItemTextU8(HWindow, IDB_PAUSERESUME, LoadStrU8(IDS_PROGDLGRESUME));
@@ -1633,7 +1634,7 @@ MENU_TEMPLATE_ITEM ProgressDialogMenu2[] =
                 return TRUE;
             AcceptCommands = FALSE;
 
-            ResetEvent(WorkerNotSuspended); // for a moment: the request of 579 stays
+            SuspendWorker(TRUE);
             // must drain messages from the Worker, otherwise
             // MinimizeApp calls them and the app behaves incorrectly
             MSG msg; // cannot be called recursively (AcceptCommands == FALSE) -> ok
@@ -1656,7 +1657,7 @@ MENU_TEMPLATE_ITEM ProgressDialogMenu2[] =
                 SetThreadPriority(Worker, THREAD_PRIORITY_BELOW_NORMAL);
             SetDlgTitle(TRUE);
 
-            if (ShowPause)
+            if (ShowPause || CancelWorker) // paused and then cancelled: it has to go on to its end
                 SuspendWorker(FALSE);
 
             return TRUE;

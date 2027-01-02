@@ -15,7 +15,7 @@ dialog with a thread of its own, but the one of the main thread would share it w
 **Decision**: worker runs, its event is not reset (`WorkerNotSuspended`), it asks nothing (`WM_USER_DIALOG`), not cancelled. `SalOperationKeepsAwake` in `src/common/salkeepawake.h`, checked by `saltests`.
 
 The event is what really stops the worker: for *Pause*, the queue, the menu of the *Pause* button with *Set Speed Limit*, and the question of *Cancel*. So the dialog changes it at one place (`SuspendWorker`) and the request follows. Only the windows of the worker itself
-are told apart by a flag; there is never more than one, the worker waits for its answer. *Minimize* stops the worker for a moment; that is no wait for the user.
+are told apart by a flag; there is never more than one, the worker waits for its answer. *Minimize* stops the worker for a moment, and the request follows there too.
 
 **Alternative**: counting the windows over the dialog and `ShowPause` (the first plan). An operation in the queue can be started while its menu is open; the worker then works, and the count would still allow the sleep.
 

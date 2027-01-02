@@ -11,7 +11,9 @@ cancel     RUN    PASS        'on', 'on off', 'on off'
 outside    RUN    PASS        'on', 'on off'
 queue      RUN    PASS        '', 'on', 'on', 'on off', 'on off'
 two        RUN    PASS        'on', 'on off', 'on', 'on off on off', 'on', 'on off'
+minimize   RUN    PASS        'on', 'on off on', 'on off on off'
+requeue    RUN    FAIL        'on off' - the first copy ended too soon; expected 'on', got 'on off' @ 67
 wake       RUN    PASS        'on', 'on on', 'on on off'
 end        END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
 Registry: restored; identical=True; SHA-256 before 94F9458CDD9535A1A640B24EF0070F1F8FBA6BDC3160B572F94ED8913AD29631 / after 94F9458CDD9535A1A640B24EF0070F1F8FBA6BDC3160B572F94ED8913AD29631
-ROWS: 15, FAIL: 0
+ROWS: 17, FAIL: 1

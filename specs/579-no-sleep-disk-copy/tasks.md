@@ -18,9 +18,9 @@
 ## Phase 3: Checks
 
 - [X] T004 [US1] [US2] The probe `specs/579-no-sleep-disk-copy/probe/awake579_probe.ps1`, run on the program before and after (SC-001, SC-002)
-- [ ] T005 Builds (also `translator.vcxproj` from scratch: `src/common` and `src/vcxproj` change), encoding guard, `saltests` (SC-003)
-- [ ] T006 Both consultants about the finished diff; the independent review
-- [ ] T007 `CHANGELOG.md` (FR-008), `specs/FEATURE-HISTORY.md`, the release checklist, closing report, backlog; the run's own folder removed
+- [X] T005 Builds (also `translator.vcxproj` from scratch: `src/common` and `src/vcxproj` change), encoding guard, `saltests` (SC-003)
+- [X] T006 Both consultants about the finished diff; the independent review
+- [X] T007 `CHANGELOG.md` (FR-008), `specs/FEATURE-HISTORY.md`, the release checklist, closing report, backlog; the run's own folder removed
 
 ## Dependencies
 

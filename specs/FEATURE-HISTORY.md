@@ -47,7 +47,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | Crash reporting, antivirus findings | 077, 079 |
 | Cloud status icons | 058, 059 |
 | Panel Tree view (Alt+1: tree rows, root, empty-folder look, refresh pause, twins) | 454, 565 |
-| User-facing features (Command Shell, panel tabs, new version check, quick search filter, settings import, network drive names, UNC share lists) | 071, 078, 123, 244, 245, 246, 284, 285, 312, 313, 346, 372, 373, 374, 375, 376, 404, 405, 407, 413, 416, 417, 418, 420, 421, 422, 423, 425, 431, 442, 444, 448, 454, 512, 534, 544, 547, 548, 562 (phone panel: listing, F3, Enter, thumbnails), 563, 566 (Dark: flash of Configuration), 567 (name of the 8.3 column) |
+| User-facing features (Command Shell, panel tabs, new version check, quick search filter, settings import, network drive names, UNC share lists) | 071, 078, 123, 244, 245, 246, 284, 285, 312, 313, 346, 372, 373, 374, 375, 376, 404, 405, 407, 413, 416, 417, 418, 420, 421, 422, 423, 425, 431, 442, 444, 448, 454, 512, 534, 544, 547, 548, 562 (phone panel: listing, F3, Enter, thumbnails), 563, 566 (Dark: flash of Configuration), 567 (name of the 8.3 column), 579 (no automatic sleep during an operation) |
 
 ## Feature notes
 
@@ -10551,3 +10551,9 @@ a few early ones are out of sequence).
   `SS_NOTIFY`; keys typed before the first window would press its buttons (`DropInput`). DeepL's quota was used up: the texts are those of the program and of the former questions, pinned. Limits: modern standby on battery ends the request;
   hard links of a server and full case folding are not noticed. From backlog item `sftp-yes-to-all-and-no-automatic-sleep-during-a-transfer`. Probe `sftp578_probe.ps1` 26 of its first 29 rows failed before -> 34 rows pass; both consultants,
   two reviews (1 MUST in the first, none in the second).
+- 579-no-sleep-disk-copy: a long copy on disks that nobody touched was interrupted by the automatic sleep of the computer - now the progress dialog asks Windows to stay awake while its worker works (`CSalKeepAwake`, `SalOperationKeepsAwake` in
+  `salkeepawake.h`), for every operation of that dialog, and not while it is paused, waits in the queue, its menu or a question is open, after *Cancel* and at the end. A power request (`PowerCreateRequest`) belongs to a handle, so each dialog has its
+  own; `SetThreadExecutionState` belongs to a thread and would have had to be in the worker, which waits at about a hundred places. Rules to keep: `WorkerNotSuspended` is changed by `SuspendWorker` only, the request follows the event and not
+  `ShowPause` (the queue can start an operation while its menu is open, and the menu can send it back); it is made again after the computer wakes (`PBT_APMRESUMEAUTOMATIC`). Traps: `HANDLES` does not know such a handle; on the hidden desktop a menu closes when the active window
+  changes, so a probe waits before it opens one. Limits: modern standby on battery ends the request; the box of Windows about rights (Recycle Bin) is not noticed; a real sleep is a person's check. From backlog item
+  `no-automatic-sleep-during-copying-on-disks`. Probe `awake579_probe.ps1` 14 rows failed before -> 17 pass; six mutants fail the rows they should; both consultants, one review without a MUST.

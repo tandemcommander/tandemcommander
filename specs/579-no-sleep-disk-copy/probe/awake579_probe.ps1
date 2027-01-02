@@ -17,6 +17,8 @@
       outside    cancelled from outside (the program exits): off
       queue      a second copy waits in the queue: nothing for it until the first one has ended, then on
       two        two copies at once: the pause of one and the end of the other do not touch each other
+      minimize   Minimize stops the worker for a moment: off, and on again by itself
+      requeue    the queue starts an operation while its menu is open, and the menu sends it back to the queue: off until its turn comes again
       wake       the message of Windows after a sleep: the request is made again
     A real sleep is never driven. MUST run through tools\run_on_hidden_desktop.ps1. Registry exported, restored and verified.
     Exit code = number of FAIL rows.
@@ -147,6 +149,15 @@ $Cases = [ordered]@{
         Is-Seq $q 'on' 2; Is-Seq $p 'on off'; Wait-End $q; Is-Seq $q 'on off'; Must ((Same "$d\a" "$d\tgt") -and (Same "$d\b" "$d\tgt2")) 'not copied' }
     two      = { param($d) Files "$d\a" 1 1200; Files "$d\b" 1 400; $p = Start-Copy "$d\a" "$d\tgt" 200; $q = Start-Copy "$d\b" "$d\tgt2" 200; Is-Seq $q 'on' 1; Click (Id-In $q 158); Is-Seq $q 'on off'; Is-Seq $p 'on' 1
         Click (Id-In $q 158); Wait-End $q; Is-Seq $q 'on off on off'; Is-Seq $p 'on' 1; Wait-End $p; Is-Seq $p 'on off'; Must ((Same "$d\a" "$d\tgt") -and (Same "$d\b" "$d\tgt2")) 'not copied' }
+    minimize = { param($d) Files "$d\src" 1 600; $p = Start-Copy "$d\src" "$d\tgt" 200; Is-Seq $p 'on' 1; Post-Cmd $p 157; Is-Seq $p 'on off on' 2; Wait-End $p; Is-Seq $p 'on off on off'; Must (Same "$d\src" "$d\tgt") 'not copied' }
+    requeue  = { param($d) Files "$d\a" 1 2200; Files "$d\b" 1 500; Files "$d\c" 1 400
+        $p = Start-Copy "$d\a" "$d\tgt" 200; $q = Start-Copy "$d\b" "$d\tgt2" 200 -Queue; $r = Start-Copy "$d\c" "$d\tgt3" 200 -Queue
+        [void][Drv098f]::PostMessageW($q, 0x0112, [IntPtr]0xF120, [IntPtr]::Zero); Start-Sleep -Milliseconds 700   # restored
+        [void][Drv098f]::PostMessageW($q, 0x8000 + 245, [IntPtr]158, [IntPtr]1); Start-Sleep -Milliseconds 300
+        Must ([Drv098f]::IsWindow($p)) 'the first copy ended too soon'; Wait-End $p; Is-Seq $q 'on' 3
+        foreach ($k in 0x28, 0x28, 0x0D) { [void][Drv098f]::PostMessageW($q, 0x0100, [IntPtr]$k, [IntPtr]1); Start-Sleep -Milliseconds 100 }   # its third item
+        Is-Seq $q 'on off' 3; Is-Seq $r 'on' 2; Wait-End $r; Is-Seq $q 'on off on' 2; Wait-End $q; Is-Seq $q 'on off on off'
+        Must ((Same "$d\b" "$d\tgt2") -and (Same "$d\c" "$d\tgt3")) 'not copied' }
     wake     = { param($d) Files "$d\src" 1 600; $p = Start-Copy "$d\src" "$d\tgt" 200; Is-Seq $p 'on' 1; [void][Drv098f]::PostMessageW($p, 0x0218, [IntPtr]0x12, [IntPtr]::Zero); Is-Seq $p 'on on' 1; Wait-End $p; Is-Seq $p 'on on off' }
 }
 

@@ -359,6 +359,7 @@ still shows a few "too long path name" boxes (Inbox `registry-editor-shows-up-to
 - [ ] SFTP and a real sleep: start a long download, put a computer to sleep for a minute and wake it: the download goes on, or, when the server has dropped the connection, ends with a message after the *Operation timeout* at the latest (feature 577)
 - [ ] SFTP and the automatic sleep: set the sleep of Windows to 2 minutes and the screen to 1 minute (on mains), start a download that takes 10 minutes and leave the computer alone: the screen turns off, the computer stays awake, and some minutes after the end it falls asleep. Then start a copy over an existing file and leave the question open: the computer falls asleep (feature 578)
 - [ ] SFTP, the question about an existing file with a path longer than the window: hold the mouse over the shortened name - a tooltip shows the whole path. Type a letter (`a`) in the panel right after starting a copy over existing files: the question comes and nothing is answered by that letter (feature 578)
+- [ ] Copying on disks and the automatic sleep: set the sleep of Windows to 2 minutes and the screen to 1 minute (on mains), copy files for about 10 minutes (*Speed limit* in the options of the copy window helps) and leave the computer alone: the screen turns off, the computer stays awake, and some minutes after the end it falls asleep. Then the same with the copy paused, and with an open question about an existing file: the computer falls asleep. During a copy, *Sleep* in the Start menu still works, and after the waking the copy goes on and the computer stays awake again (feature 579)
 
 ## Log
 
@@ -505,5 +506,6 @@ still shows a few "too long path name" boxes (Inbox `registry-editor-shows-up-to
 - 2027-01-01 — feature 574: 1 check of the SFTP transfer window appended (real mouse)
 - 2027-01-02 — feature 575: 1 check of SFTP appended (Alt+Insert on the up-dir, dates with a real server)
 - 2027-01-02 — added to Steps
+- 2027-01-02 — edited Steps
 - 2027-01-02 — edited Steps
 - 2027-01-02 — edited Steps

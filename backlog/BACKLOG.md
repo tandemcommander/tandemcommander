@@ -13,13 +13,12 @@ procedure: `RELEASE.md`.
 
 Last triaged: 2027-01-02
 
-Go to: [In progress](#in-progress) (1) · [Next](#next) (175) · [Decisions for the maintainer](#decisions-for-the-maintainer) (26) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (100) · [Parked](#parked) (50) · [Rejected](#rejected) (56) · [Legend](#legend)
+Go to: [In progress](#in-progress) (0) · [Next](#next) (175) · [Decisions for the maintainer](#decisions-for-the-maintainer) (26) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (101) · [Parked](#parked) (50) · [Rejected](#rejected) (56) · [Legend](#legend)
 
 ## In progress
 
 | # | Item | Type | Sev | Area | Feature |
 |---|---|---|---|---|---|
-| 1 | [Copying on disks: no automatic sleep of the computer while an operation works](items/no-automatic-sleep-during-copying-on-disks/desc.md) | improvement | 5 | file-ops | 579 |
 
 ## Next
 
@@ -443,6 +442,7 @@ Go to: [In progress](#in-progress) (1) · [Next](#next) (175) · [Decisions for 
 | [Tooltips of open windows do not follow a change of the text size](items/tooltips-of-open-windows-do-not-follow-the-text-size/desc.md) | bug | 3 | panels-ui | review:570 | 2026-12-29 |
 | [Backlog app: every change during a run is refused since the folder analysis/](items/backlog-app-refuses-every-change-while-a-run-is-going/desc.md) | bug | 4 | tooling | manual | 2027-01-01 |
 | [Decide about the terms of MD5 by RSA, the ISZ SDK and the TWAIN header](items/decide-the-terms-of-md5-isz-sdk-and-twain-header/desc.md) | decision | 4 | build-release | measure:571 | 2027-01-01 |
+| [Queue of copy operations: a start that comes at the wrong moment is lost or comes twice](items/queue-of-operations-loses-a-start-at-the-wrong-moment/desc.md) | bug | 4 | file-ops | measure:579 | 2027-01-02 |
 | [SFTP: small leftovers of the second review of 578 (message after Cancel, names with other case rules, one probe row)](items/sftp-small-leftovers-of-the-second-review-of-578/desc.md) | bug | 2 | sftp | review:578 | 2027-01-02 |
 
 ## Parked

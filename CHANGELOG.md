@@ -12,6 +12,11 @@ application and every plugin. Versions up to 0.1.10 raised only the third number
 
 ## [Unreleased]
 
+- **Copying on disks: the computer does not fall asleep by itself while an operation works** (feature 579). With the usual power settings a long copy that nobody touched was interrupted by the automatic sleep, and a copy to a
+  network drive could end with an error. Copying, moving, deleting, and changing attributes or the coding of files now keep the computer awake, as an SFTP transfer does.
+  - The screen still turns off, and your own sleep, a closed lid or a shutdown is not prevented.
+  - It ends with the operation, and while it is paused, waits for other operations, or a question waits for your answer.
+  - A notebook on battery can fall asleep all the same: newer ones (*Modern Standby*) end such a request some minutes after the screen has gone off. Packing, unpacking and FTP do not keep the computer awake.
 - **SFTP: one answer for all existing files** (feature 578). Copying or moving over older files asked about every single one. The question now offers *Yes*, *All*, *Skip*, *Skip All* and *Cancel*, in both
   directions, and shows the size and date of both files, like the one of ordinary copying.
   - *All* holds for the rest of the operation, in all its folders; a partly downloaded file is then overwritten whole. The next copy asks again. *Skip* is the default button.

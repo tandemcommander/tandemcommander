@@ -1,0 +1,4 @@
+requeue    RUN    PASS        'on', 'on off', 'on', 'on off on', 'on off on off'
+end        END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+Registry: restored; identical=True; SHA-256 before 94F9458CDD9535A1A640B24EF0070F1F8FBA6BDC3160B572F94ED8913AD29631 / after 94F9458CDD9535A1A640B24EF0070F1F8FBA6BDC3160B572F94ED8913AD29631
+ROWS: 2, FAIL: 0
