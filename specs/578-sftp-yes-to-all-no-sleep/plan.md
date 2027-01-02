@@ -16,7 +16,7 @@ It follows both decisions of the maintainer: the "yes to all" button, and no aut
 **Testing**: harness of the plug-in (the rule of the answers), `probe/sftp578_probe.ps1` in the program, the probes of 575 to 577
 **Target Platform**: Windows 11, x64
 **Project Type**: plug-in of a desktop program
-**Constraints**: no change of the plug-in interface, of what goes over the network, of stored data
+**Constraints**: no change of the plug-in interface, of stored data; over the network only one more question about a link that an upload writes through
 **Scale/Scope**: the plug-in `sftp`, its texts in eleven languages
 
 ## Constitution Check

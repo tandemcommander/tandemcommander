@@ -19,9 +19,9 @@
 
 ## Phase 3: Checks
 
-- [ ] T006 [US1] [US2] The probe `specs/578-sftp-yes-to-all-no-sleep/probe/sftp578_probe.ps1`, run on the program before and after
-- [ ] T007 Texts of eleven languages (FR-009): `translations/*/sftp.slt`, `translations/ui-overrides.json`, `tools/translate/runtime_texts.tsv`
-- [ ] T008 The probes of 575 to 577 (their patterns know the new window), full build, encoding guard, `saltests`, harness
+- [X] T006 [US1] [US2] The probe `specs/578-sftp-yes-to-all-no-sleep/probe/sftp578_probe.ps1`, run on the program before and after
+- [X] T007 Texts of eleven languages (FR-009): `translations/*/sftp.slt`, `translations/ui-overrides.json`, `tools/translate/runtime_texts.tsv`
+- [X] T008 The probes of 575 to 577 (their patterns know the new window), full build, encoding guard, `saltests`, harness
 - [ ] T009 Both consultants about the finished diff; one independent review
 - [ ] T010 `specs/FEATURE-HISTORY.md`, `CHANGELOG.md`, closing report, backlog; the run's own folder removed
 

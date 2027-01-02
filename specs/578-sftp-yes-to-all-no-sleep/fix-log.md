@@ -48,3 +48,28 @@ nothing. Row `ALL-TWO-FORMS` showed it. The harness is compiled with `/J` now.
   buttons are those of the program's own question (`salamand`, dialog `IDD_OVERWRITE`), the note is the last sentence of the former `IDS_ASK_OVERWRITEREMOTE`, "read-only" is the word of `IDS_WHY_LOCALREADONLY` - and is pinned in
   `ui-overrides.json` (`_feature_578`); *Cancel* is the module's own. So the merge ran with `specs/534-managed-update-defaults/probe/merge_without_deepl.py` (the project's merge without the network) for all eleven languages.
 - Validation failures 0, doubled access keys 0, nothing that does not fit; 147 controls laid out again (all languages, the usual output); `slt --verify`: byte-exact. Read back in all eleven languages.
+
+## The Spec Kit flow
+
+`specify` and `analyze` ran as skills; the questions of `clarify` were answered in the spec by stop-rules section 1, and plan, research, quickstart and tasks were written by hand in the form of their templates. `analyze`: all nine
+requirements have a task, nothing CRITICAL or HIGH, one LOW (a word of the plan), corrected.
+
+## Checks on the last code
+
+| Check | Result |
+|---|---|
+| `src\plugins\sftp\test\build_and_run.cmd` | 329 passed, 0 failed |
+| `build.cmd full`, `build.cmd portable` | BUILD SUCCEEDED |
+| `saltests.exe` | 801,893 checks, 0 failed (`src/common` and `src/vcxproj` unchanged, so `translator.vcxproj` was not needed) |
+| `tools/test_translate_fit.py` | 48 tests, OK |
+| `tools/check_encoding.py --strict` | TOTAL: 0 finding(s) |
+| `probe/sftp578_probe.ps1` | 31 rows, 0 failed: a copy of 7 existing files asks once (7 times before), an upload of 6 once (6 before) |
+| `sftp575_probe.ps1`, `sftp576_probe.ps1`, `sftp577_probe.ps1` | 33, 9 and 6 rows, 0 failed. Two patterns of 575 know the new window; its server takes two forms of an accented letter for one name when it folds the case |
+
+How to repeat the probes: `quickstart.md`. Two probes at once need two copies of the program and two ports.
+
+## Not driven
+
+- A real sleep: the computer of the maintainer is never put to sleep. What the program asks and what Windows answers (never a refusal) is recorded.
+- The file system closed by force under the open question, and low memory in the window: read in the code only. The first cannot be reached while the plug-in is on the stack (574, 575).
+- The tooltip and a letter typed before the question: no real mouse or keyboard on the hidden desktop. The row `LOOK-*` shows that the names take the mouse.
