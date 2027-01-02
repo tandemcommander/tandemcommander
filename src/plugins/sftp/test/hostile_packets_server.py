@@ -1315,9 +1315,9 @@ ROWS_577 = [
     ('sleep-read', 'read:timeout=1000', sftp(FXP_READ, sleeps_before(
         lambda self, rid, n: self.fxp(FXP_DATA, rid + st(b'x' * 500)) if n == 1 else self.status(rid, 1))), OK),
     ('sleep-upload', 'upload:timeout=1000', sftp(FXP_WRITE, sleeps_before(lambda self, rid, n: self.status(rid), at=5)), OK),
-    # a dead connection still ends: with what was left of the time-out, and also when the computer never stays awake for long
+    # a dead connection still ends: with what was left of the time-out (second row: awake 0.4 s at a time, so in the third or fourth time)
     ('sleep-dead', 'mkdir:timeout=1000', sftp(FXP_MKDIR, sleeps_before(None)), 'timeout mkdir 3900 4700'),
-    ('sleep-dead-again-and-again', 'mkdir:timeout=1000', sftp(FXP_MKDIR, sleeps_before(None, times=8, asleep=1.2, awake=0.4)), 'timeout mkdir 3900 9000'),
+    ('sleep-dead-again-and-again', 'mkdir:timeout=1000', sftp(FXP_MKDIR, sleeps_before(None, times=8, asleep=1.2, awake=0.4)), 'timeout mkdir 3200 6500'),
     # the stop comes 0.3 s after the sleep and has its 0.7 s
     # a sleep behind crumbs, with little time left before they end the wait (4 s): the answer still comes in time
     ('sleep-after-crumbs', 'read:timeout=1000', sftp(FXP_READ, sleeps_behind_crumbs), OK),

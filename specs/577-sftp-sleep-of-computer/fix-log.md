@@ -10,7 +10,8 @@ Rows `sleep-*` of `hostile_packets_server.py`; the server stops the client (`NtS
 |---|---|---|
 | `sleep-mkdir`, `sleep-read`, `sleep-upload` (the answer comes 0.4 s after the sleep) | time-out after 3.4 s, at the first look | whole |
 | `sleep-dead` (no answer) | 3.4 s | ends after 4.2 s: the 0.6 s that were left |
-| `sleep-dead-again-and-again` (12 times 1.2 s of sleep, 0.05 s awake) | 1.25 s | ends after 6.3 s (the second rule, `Crumbs`) |
+| `sleep-dead-again-and-again` (1.2 s of sleep and 0.4 s awake, in turn) | 1.6 s | ends after 3.5 or 4.9 s: the time awake adds up to the time-out |
+| `sleep-after-crumbs` (see *The consultants*) | 6.3 s with the first version | whole |
 | `sleep-stop` (time-out 2 s, *Cancel* 0.3 s after the sleep) | time-out after 3.4 s | stopped after 4.5 s, 0.8 s after the cancel |
 
 A server that wants to stop a client which has given up already is no fault of the row: the helper ends quietly then.
