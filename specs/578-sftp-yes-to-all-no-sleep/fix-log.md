@@ -90,3 +90,6 @@ How to repeat the probes: `quickstart.md`. Two probes at once need two copies of
 | NOTE: *View* (F3) downloads without the request to stay awake | 1 | not part of the item (copy and move), nothing changed |
 
 Changed with it: *All* given at a read-only file first covers the ordinary ones as well ("after *all* no existing file of the same operation is asked about again").
+
+**Review 2** (independent agent; harness, 11 rows, the program before, nine rows of its own, all texts in eleven languages): no MUST, no SHOULD, 4 NOTE of severity 1-2. All findings of review 1 confirmed as corrected. Two of the notes
+and the missing probe row are the Inbox item `sftp-small-leftovers-of-the-second-review-of-578`; the fourth (what *All* covers in a window that says "read-only") is told in the closing report.

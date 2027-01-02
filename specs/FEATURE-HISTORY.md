@@ -39,7 +39,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | Git Client plug-in (window, Git engine, operations, Undo, LFS, progress window, New Tab page, sidebar, repository lock, tab order and drag) | 449, 451, 452, 455, 457, 458, 459, 460, 461, 462, 463, 466, 483, 503, 504, 507, 508, 510, 545 |
 | WebView2 viewers (Markdown, Code) | 081, 085, 262, 314, 408, 424, 430, 450, 497 |
 | Privacy and security | 083, 085, 086, 090, 123, 420, 421, 422, 467, 473, 495, 533, 534, 543, 554, 555, 557, 558, 560 |
-| FTP / SFTP | 051, 056, 085, 090, 094, 099, 116, 121, 258, 269, 277, 279, 288, 303, 323, 341, 345, 347, 348, 384, 385, 410, 476, 477, 487, 529, 531, 532, 538, 541, 550 (dark wait windows), 564, 572 (OpenSSL), 573 (libssh), 574 (window of a transfer), 575 (audit), 576 (slow lines), 577 (sleep) |
+| FTP / SFTP | 051, 056, 085, 090, 094, 099, 116, 121, 258, 269, 277, 279, 288, 303, 323, 341, 345, 347, 348, 384, 385, 410, 476, 477, 487, 529, 531, 532, 538, 541, 550 (dark wait windows), 564, 572 (OpenSSL), 573 (libssh), 574 (window of a transfer), 575 (audit), 576 (slow lines), 577 (sleep), 578 (all existing files, no sleep) |
 | PictView | 105, 111, 120, 267, 427, 440, 485, 511, 537, 545 |
 | Undelete | 114, 115, 148, 324, 489, 491, 506, 559 |
 | File Comparator, Renamer, Database Viewer, Checksum, Disk Map, RegEdit | 102, 104, 117, 118, 121, 143, 147, 254, 257, 266, 278, 287, 387, 388, 427, 474, 482, 486, 494, 513, 514, 529, 540, 545 |
@@ -10543,3 +10543,11 @@ a few early ones are out of sequence).
   programs; on FAT the number belongs to the place in the folder, so size and date decide too - the date only when the download has set it, else the close changes it; the local look comes after the question to the
   server, or an exchange during that question passes. Limits: the instant between comparison and action; FAT not driven. From backlog item `sftp-sleep-of-the-computer-ends-a-transfer`. Rows `sleep-*` (the server suspends the
   client) 0 of 7 before -> 7 pass, probe `sftp577_probe.ps1` 3 of 6 rows failed before -> 6 pass; hostile suite 837 + 2 x 297 + 8,318; both consultants, one review without a MUST.
+- 578-sftp-yes-to-all-no-sleep: a copy or move over existing files asked about each of them, and the computer could fall asleep in the middle of a long transfer - now the question (`IDD_OVERWRITELOCAL` / `IDD_OVERWRITEREMOTE`, the look and
+  words of the program's own) has *Yes / All / Skip / Skip All / Cancel*, *Skip* is the default, *Cancel* stops the transfer; and the worker asks Windows to stay awake (`CSFTPTransfer::KeepAwake`), not while a question waits. `DialogOverwrite` of
+  the interface cannot be used: its default is *Yes*. Rules to keep: an answer holds for a kind of file (`CSftpOverwriteAnswers`: ordinary, read-only for its owner, not known), *Skip All* is the last word; a link of the server is written
+  through, so the file behind it is asked about; whatever a question stood in front of until now has to be checked by the program when *All* may answer it - two forms of one accented letter on a server that does not tell them apart lost a file
+  (`SftpNameKeyAlloc`). Traps: plug-ins are compiled with `/J`, `char` has no sign, the harness was not and passed; what `Ask` gets lies on the stack of the worker and is gone after a forced close; a static control shows a tooltip only with
+  `SS_NOTIFY`; keys typed before the first window would press its buttons (`DropInput`). DeepL's quota was used up: the texts are those of the program and of the former questions, pinned. Limits: modern standby on battery ends the request;
+  hard links of a server and full case folding are not noticed. From backlog item `sftp-yes-to-all-and-no-automatic-sleep-during-a-transfer`. Probe `sftp578_probe.ps1` 26 of its first 29 rows failed before -> 34 rows pass; both consultants,
+  two reviews (1 MUST in the first, none in the second).

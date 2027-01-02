@@ -357,6 +357,8 @@ still shows a few "too long path name" boxes (Inbox `registry-editor-shows-up-to
 - [ ] SFTP, *Change Owner* (menu of the plug-in) of a folder with files and a subfolder, subfolders included, as a user who may do it: owner and group change everywhere and no message comes; the folder is asked about once more after its listing, as in *Change Attributes* (feature 576)
 - [ ] SFTP with a FAT32 or exFAT USB stick as the local side: *Copy* a file from the server over an older one of the same name, then *Move* another one to the stick: both arrive, the moved one is gone from the server, and no message about a changed or unconfirmed local file appears (feature 577)
 - [ ] SFTP and a real sleep: start a long download, put a computer to sleep for a minute and wake it: the download goes on, or, when the server has dropped the connection, ends with a message after the *Operation timeout* at the latest (feature 577)
+- [ ] SFTP and the automatic sleep: set the sleep of Windows to 2 minutes and the screen to 1 minute (on mains), start a download that takes 10 minutes and leave the computer alone: the screen turns off, the computer stays awake, and some minutes after the end it falls asleep. Then start a copy over an existing file and leave the question open: the computer falls asleep (feature 578)
+- [ ] SFTP, the question about an existing file with a path longer than the window: hold the mouse over the shortened name - a tooltip shows the whole path. Type a letter (`a`) in the panel right after starting a copy over existing files: the question comes and nothing is answered by that letter (feature 578)
 
 ## Log
 
@@ -503,4 +505,5 @@ still shows a few "too long path name" boxes (Inbox `registry-editor-shows-up-to
 - 2027-01-01 — feature 574: 1 check of the SFTP transfer window appended (real mouse)
 - 2027-01-02 — feature 575: 1 check of SFTP appended (Alt+Insert on the up-dir, dates with a real server)
 - 2027-01-02 — added to Steps
+- 2027-01-02 — edited Steps
 - 2027-01-02 — edited Steps
