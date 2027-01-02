@@ -44,3 +44,7 @@ Two lines in `manual-checks-owed-before-the-next-release`: a long transfer with 
 ## New Inbox items (slug - title)
 
 - sftp-small-leftovers-of-the-second-review-of-578 - SFTP: small leftovers of the second review of 578 (message after Cancel, names with other case rules, one probe row)
+
+## Left on the computer
+
+Nothing: the run's own folder `%TEMP%\tc578`, two folders of failed harness builds and the containers of the probe of 574 were removed; Docker Desktop is stopped, as it was before.
