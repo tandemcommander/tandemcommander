@@ -39,7 +39,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | Git Client plug-in (window, Git engine, operations, Undo, LFS, progress window, New Tab page, sidebar, repository lock, tab order and drag) | 449, 451, 452, 455, 457, 458, 459, 460, 461, 462, 463, 466, 483, 503, 504, 507, 508, 510, 545 |
 | WebView2 viewers (Markdown, Code) | 081, 085, 262, 314, 408, 424, 430, 450, 497 |
 | Privacy and security | 083, 085, 086, 090, 123, 420, 421, 422, 467, 473, 495, 533, 534, 543, 554, 555, 557, 558, 560 |
-| FTP / SFTP | 051, 056, 085, 090, 094, 099, 116, 121, 258, 269, 277, 279, 288, 303, 323, 341, 345, 347, 348, 384, 385, 410, 476, 477, 487, 529, 531, 532, 538, 541, 550 (dark wait windows), 564, 572 (OpenSSL), 573 (libssh), 574 (window of a transfer), 575 (audit), 576 (slow lines) |
+| FTP / SFTP | 051, 056, 085, 090, 094, 099, 116, 121, 258, 269, 277, 279, 288, 303, 323, 341, 345, 347, 348, 384, 385, 410, 476, 477, 487, 529, 531, 532, 538, 541, 550 (dark wait windows), 564, 572 (OpenSSL), 573 (libssh), 574 (window of a transfer), 575 (audit), 576 (slow lines), 577 (sleep) |
 | PictView | 105, 111, 120, 267, 427, 440, 485, 511, 537, 545 |
 | Undelete | 114, 115, 148, 324, 489, 491, 506, 559 |
 | File Comparator, Renamer, Database Viewer, Checksum, Disk Map, RegEdit | 102, 104, 117, 118, 121, 143, 147, 254, 257, 266, 278, 287, 387, 388, 427, 474, 482, 486, 494, 513, 514, 529, 540, 545 |
@@ -10537,3 +10537,9 @@ a few early ones are out of sequence).
   them to Windows; BytesOut contains what was sent twice; two probes at once need two copies of the program (they share the settings). Limits: a parent folder exchanged for a link, a file exchanged between the
   comparison and its removal, more than 128,000 bytes in front of a renewal on a line that has become slow. From backlog item `sftp-healthy-slow-upload-given-up-and-last-gaps-of-575`. Probe `sftp576_probe.ps1` 5 of 9 rows
   failed before -> 9 pass; hostile suite 830 + 2 x 290 + 8,318; two reviews (1 MUST in the first, none in the second).
+- 577-sftp-sleep-of-computer: a sleep of the computer longer than the time-out ended an SFTP transfer at once after the waking, although the connection lived - now a gap of more than 1 s between two looks at the line
+  (`OnWait` runs every 100 ms) moves the deadline by that gap, so what was left of the time-out is left still; `Crumbs` counts a sleep as one look of 100 ms. And before a temporary file replaces the old one, and before a move
+  removes the source, the identity of the local file is compared (`SftpIsOtherFile`; not known = as before). Traps: a clock that stands during a sleep (`QueryUnbiasedInterruptTime`) goes on when Windows stops only the
+  programs; on FAT the number belongs to the place in the folder, so size and date decide too - the date only when the download has set it, else the close changes it; the local look comes after the question to the
+  server, or an exchange during that question passes. Limits: the instant between comparison and action; FAT not driven. From backlog item `sftp-sleep-of-the-computer-ends-a-transfer`. Rows `sleep-*` (the server suspends the
+  client) 0 of 7 before -> 7 pass, probe `sftp577_probe.ps1` 3 of 6 rows failed before -> 6 pass; hostile suite 837 + 2 x 297 + 8,318; both consultants, one review without a MUST.

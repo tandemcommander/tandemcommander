@@ -355,6 +355,8 @@ still shows a few "too long path name" boxes (Inbox `registry-editor-shows-up-to
 - [ ] SFTP transfer window with a real mouse (feature 574): drag two large files from an SFTP panel into an Explorer window - the transfer window appears in front of it and Esc stops the copy; during another copy hold the title bar of the window with the mouse until the copy ends - the window closes by itself and the panels answer (feature 574)
 - [ ] SFTP with the real keyboard, clipboard and server (feature 575): in an SFTP panel put the cursor on `..` and press Alt+Insert - the clipboard has the address of the folder above; copy one file to your own server and one from it - both keep the date of the original (feature 575)
 - [ ] SFTP, *Change Owner* (menu of the plug-in) of a folder with files and a subfolder, subfolders included, as a user who may do it: owner and group change everywhere and no message comes; the folder is asked about once more after its listing, as in *Change Attributes* (feature 576)
+- [ ] SFTP with a FAT32 or exFAT USB stick as the local side: *Copy* a file from the server over an older one of the same name, then *Move* another one to the stick: both arrive, the moved one is gone from the server, and no message about a changed or unconfirmed local file appears (feature 577)
+- [ ] SFTP and a real sleep: start a long download, put a computer to sleep for a minute and wake it: the download goes on, or, when the server has dropped the connection, ends with a message after the *Operation timeout* at the latest (feature 577)
 
 ## Log
 
@@ -501,3 +503,4 @@ still shows a few "too long path name" boxes (Inbox `registry-editor-shows-up-to
 - 2027-01-01 — feature 574: 1 check of the SFTP transfer window appended (real mouse)
 - 2027-01-02 — feature 575: 1 check of SFTP appended (Alt+Insert on the up-dir, dates with a real server)
 - 2027-01-02 — added to Steps
+- 2027-01-02 — edited Steps

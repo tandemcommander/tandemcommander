@@ -12,6 +12,10 @@ application and every plugin. Versions up to 0.1.10 raised only the third number
 
 ## [Unreleased]
 
+- **SFTP: a transfer goes on after the computer has slept** (feature 577), when the connection to the server has survived the sleep. Until now it ended with "did not answer in time" as soon as the
+  computer woke up, because the time of the sleep counted as silence of the server. A connection that is really gone still ends after the *Operation timeout*.
+  - When another program puts its own file in the place of a downloaded one at the last moment, that file no longer replaces your older one, and a move no longer removes the file on the server.
+    A message tells it. Some network drives do not tell one file from another; there only the size is compared, as before.
 - **SFTP: a slow but working connection is not given up, and a few rare ways to lose a file are closed** (feature 576):
   - With a short *Operation timeout*, an upload right after a quick download, or one long answer of the server, could end with "did not answer in time" although the data were moving all the time.
     What the server has taken counts at once now, and so does the part of an answer that has come. A server that sends or takes practically nothing is still given up.

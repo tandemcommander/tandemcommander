@@ -1318,9 +1318,9 @@ ROWS_577 = [
     # a dead connection still ends: with what was left of the time-out (second row: awake 0.4 s at a time, so in the third or fourth time)
     ('sleep-dead', 'mkdir:timeout=1000', sftp(FXP_MKDIR, sleeps_before(None)), 'timeout mkdir 3900 4700'),
     ('sleep-dead-again-and-again', 'mkdir:timeout=1000', sftp(FXP_MKDIR, sleeps_before(None, times=8, asleep=1.2, awake=0.4)), 'timeout mkdir 3200 6500'),
-    # the stop comes 0.3 s after the sleep and has its 0.7 s
     # a sleep behind crumbs, with little time left before they end the wait (4 s): the answer still comes in time
     ('sleep-after-crumbs', 'read:timeout=1000', sftp(FXP_READ, sleeps_behind_crumbs), OK),
+    # the stop comes 0.3 s after the sleep and has its 0.7 s
     ('sleep-stop', 'mkdir:timeout=2000:stop=3700', sftp(FXP_MKDIR, sleeps_before(None)), 'stopped mkdir 4200 4900'),
 ]
 
