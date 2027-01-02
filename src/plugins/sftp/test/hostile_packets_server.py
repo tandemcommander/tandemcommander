@@ -34,6 +34,7 @@ No step may take more than MAX_CPU ms of processor time.
 
 Exit: 0 = every row passed, 1 = a row failed, 2 = nothing ran.
 """
+import ctypes
 import base64
 import concurrent.futures
 import hashlib
@@ -1261,6 +1262,49 @@ def nothing_in_parts(size, rate):
     return answer
 
 
+# ---- feature 577: the computer sleeps
+
+def computer_sleeps(self, seconds):
+    """the client stands still while the clock goes on: that is what a sleep of the computer is for it"""
+    kernel, native = ctypes.WinDLL('kernel32'), ctypes.WinDLL('ntdll')
+    kernel.OpenProcess.restype = ctypes.c_void_p
+    process = ctypes.c_void_p(kernel.OpenProcess(0x0800, False, self.client['pid'])) # PROCESS_SUSPEND_RESUME
+    if not process or native.NtSuspendProcess(process) != 0:
+        raise RuntimeError('the client could not be suspended')
+    try:
+        time.sleep(seconds)
+    finally:
+        native.NtResumeProcess(process)
+        kernel.CloseHandle(process)
+
+
+def sleeps_before(reply, at=1, times=1, asleep=3, awake=0.4):
+    """the n-th request is answered late: silence, sleep, silence, and then `reply` (None = nothing ever comes)"""
+    def answer(self, rid, count):
+        if count == at:
+            for _ in range(times):
+                time.sleep(awake)
+                computer_sleeps(self, asleep)
+            time.sleep(awake if reply else 6)
+            if not reply:
+                raise Closed()
+        reply(self, rid, count)
+    return answer
+
+
+ROWS_577 = [
+    # the time-out is 1 s: 0.4 s of silence, 3 s of sleep, 0.4 s of silence
+    ('sleep-mkdir', 'mkdir:timeout=1000', sftp(FXP_MKDIR, sleeps_before(lambda self, rid, n: self.status(rid))), OK),
+    ('sleep-read', 'read:timeout=1000', sftp(FXP_READ, sleeps_before(
+        lambda self, rid, n: self.fxp(FXP_DATA, rid + st(b'x' * 500)) if n == 1 else self.status(rid, 1))), OK),
+    ('sleep-upload', 'upload:timeout=1000', sftp(FXP_WRITE, sleeps_before(lambda self, rid, n: self.status(rid), at=5)), OK),
+    # a dead connection still ends: with what was left of the time-out, and also when the computer never stays awake for long
+    ('sleep-dead', 'mkdir:timeout=1000', sftp(FXP_MKDIR, sleeps_before(None)), 'timeout mkdir 3900 4700'),
+    ('sleep-dead-again-and-again', 'mkdir:timeout=1000', sftp(FXP_MKDIR, sleeps_before(None, times=12, asleep=1.2, awake=0.05)), 'timeout mkdir 3900 9000'),
+    # the stop comes 0.3 s after the sleep and has its 0.7 s
+    ('sleep-stop', 'mkdir:timeout=2000:stop=3700', sftp(FXP_MKDIR, sleeps_before(None)), 'stopped mkdir 4200 4900'),
+]
+
 ROWS_576 = [
     # the time-out is 1 s. A healthy slow upload behind a quick download: many parts go out before the first answer is looked at
     ('upload-after-download', 'download-upload:timeout=1000', slow_line(200000, 4000), OK),
@@ -2075,6 +2119,7 @@ def run_row(exe, key_files, row):
     breaks = options.pop('server_breaks', False)
     prints, secret = options.pop('prints', None), options.pop('secret', None)
     receive_buffer = options.pop('receive_buffer', 0)
+    options['client'] = process = {'pid': 0}
     listener = free_port()
     listener.settimeout(20)
     if options.get('slow_reader'):
@@ -2113,8 +2158,14 @@ def run_row(exe, key_files, row):
         command += [key_files[key_file], 'a passphrase']
     env = dict(os.environ, TC575_SECRETS=key_files['secrets'][secret]) if secret else None
     try:
-        done = subprocess.run(command, capture_output=True, text=True, errors='replace', timeout=40, env=env)
-        code, out = done.returncode, done.stdout + done.stderr
+        with subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, errors='replace', env=env) as client:
+            process['pid'] = client.pid
+            try:
+                code, out = 0, ''.join(client.communicate(timeout=40))
+                code = client.returncode
+            except subprocess.TimeoutExpired:
+                client.kill()
+                raise
     except subprocess.TimeoutExpired:
         code, out = -1, ''
     thread.join(5)
@@ -2180,7 +2231,7 @@ def main():
         print(__doc__)
         return 2
     part = args[1] if len(args) > 1 else ''
-    rows = MEMORY_ROWS if part == 'memory' else [r for r in ROWS + ROWS_575 + ROWS_576 + ([] if macs else ETM_ROWS + NEW_ROWS) if part in r[0]]
+    rows = MEMORY_ROWS if part == 'memory' else [r for r in ROWS + ROWS_575 + ROWS_576 + ROWS_577 + ([] if macs else ETM_ROWS + NEW_ROWS) if part in r[0]]
     passed = 0
     with tempfile.TemporaryDirectory(prefix='tc_hostile_') as folder:
         key_files = {'secrets': {}}

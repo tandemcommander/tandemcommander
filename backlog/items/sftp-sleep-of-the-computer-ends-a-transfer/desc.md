@@ -8,7 +8,7 @@ source: review:576
 who: agent
 created: 2027-01-02
 updated: 2027-01-02
-verified: -
+verified: 2027-01-02 4788dbd9b
 effort: S
 feature: -
 related: []
@@ -49,3 +49,4 @@ The hostile suite, the probes 575 and 576 and the full build pass.
 - 2027-01-02 — created (source review:576)
 - 2027-01-02 — edited Notes
 - 2027-01-02 — moved to Next position 1
+- 2027-01-02 — verified at 4788dbd9b: six rows of the hostile suite with a suspended client end at once after the sleep; point 2 read in operats.cpp
