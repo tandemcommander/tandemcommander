@@ -106,7 +106,6 @@
       "IDS_DOWNLOADINGFILE": "Stahování %s...",
       "IDS_ERR_GENERIC": "Chyba SFTP %d: %s",
       "IDS_ERR_LOGINREFUSED": "Přihlášení selhalo: server přihlášení nepřijal.",
-      "IDS_ASK_OVERWRITEREMOTE": "Soubor již na serveru existuje:\\n%s\\n\\nPřepsat?\\n(Ano = tento soubor, Ne = přeskočit, Storno = přeskočit zbytek)\\n\\nKde to server umožňuje, nahradí se novou kopií: ostatní pevné odkazy na něj si ponechají starý obsah a jeho ACL a rozšířené atributy se nepřenesou.",
       "IDS_ASK_DELETELEFTTEMPS": "Při předchozích nahráváních se připojení ztratilo dříve, než se podařilo odstranit dočasné soubory; ty zůstaly na serveru:\\n%s\\nChcete je nyní odstranit?\\n(Jsou to pouze kopie: soubory, pro které byly nahrány, se kvůli nim nezměnily.)",
       "IDS_ERR_LEFTTEMPS": "Některé zbylé dočasné soubory se nepodařilo odstranit; první z nich:\\n%s",
       "IDS_SYMLINK_FROMPANEL": "Vyberte panel SFTP a použijte příkaz Vytvořit symbolický odkaz tam.",
@@ -132,7 +131,6 @@
       "IDS_SFTPSTATUS_2": "Soubor neexistuje",
       "IDS_SFTPSTATUS_3": "Přístup odepřen",
       "IDS_SFTPSTATUS_10": "Cesta neexistuje",
-      "IDS_ASK_OVERWRITELOCAL": "Místní soubor již existuje:\\n%s\\n\\nPřepsat?\\n(Ano = tento soubor, Ne = přeskočit, Storno = přeskočit zbytek)",
       "IDS_ERR_KEYSHA1": "Server přijímá klíče RSA jen s podpisy SHA-1, které už nejsou bezpečné a program je nikdy nepoužívá. Použijte klíč Ed25519 nebo ECDSA, nebo nechte server aktualizovat.",
       "IDS_ERR_KEYSHA1MAYBE": "Přihlášení selhalo: server odmítl privátní klíč.\\nStarý server může přijímat klíče RSA jen s podpisy SHA-1, které už nejsou bezpečné a program je nikdy nepoužívá. V tom případě použijte klíč ECDSA nebo Ed25519, nebo nechte server aktualizovat.",
       "IDS_ERR_KEYUNUSABLE": "Privátní klíč nelze použít: jeho typ nebo šifrování není podporováno, nebo je soubor poškozený. Použijte klíč Ed25519, ECDSA nebo RSA ve formátu OpenSSH, PEM nebo PKCS#8.",
@@ -162,7 +160,16 @@
       "IDS_ERR_KEYMISMATCH": "Privátní klíč nelze použít: veřejná část v souboru nepatří k privátní části. Soubor je poškozený nebo byl změněn.",
       "IDS_ERR_PASSWORDEXPIRED": "Přihlášení selhalo: platnost hesla na serveru vypršela a heslo je nutné změnit. Změňte je tam, například v terminálu SSH, a připojte se znovu.",
       "IDS_HOSTKEY_NOTSTORED": "Hostitelský klíč nebylo možné uložit: nedostatek paměti. Připojení pokračuje a příště bude klíč ověřen znovu.",
-      "IDS_XFER_READINGNO": "Načítání adresářů... (%s)"
+      "IDS_XFER_READINGNO": "Načítání adresářů... (%s)",
+      "#Confirm File Overwrite": "Potvrdit přepsání souboru",
+      "#Overwrite file:": "Přepsat soubor:",
+      "#With file:": "souborem:",
+      "#&Yes": "&Ano",
+      "#&All": "&Vše",
+      "#&Skip": "&Přeskočit",
+      "#S&kip All": "Přes&kočit vše",
+      "IDT_OVER_NOTE": "Kde to server umožňuje, soubor na serveru se nahradí novou kopií: ostatní pevné odkazy na něj si ponechají starý obsah a jeho ACL a rozšířené atributy se nepřenesou.",
+      "IDS_OVER_READONLY": "jen pro čtení"
     },
     "slovak": {
       "IDS_ERR_GENERIC": "Chyba SFTP %d: %s",
@@ -174,7 +181,6 @@
       "IDS_ERR_DELETE": "Nie je možné odstrániť „%s“: %s",
       "IDS_ERR_RENAME": "Nie je možné premenovať „%s“: %s",
       "IDS_ERR_DOWNLOAD": "Nie je možné stiahnuť „%s“: %s",
-      "IDS_ASK_OVERWRITEREMOTE": "Súbor už na serveri existuje:\\n%s\\n\\nPrepísať ho?\\n(Áno = tento súbor, Nie = preskočiť, Zrušiť = preskočiť zvyšok)\\n\\nKde to server umožňuje, nahradí sa novou kópiou: ostatné pevné odkazy naň si ponechajú starý obsah a jeho ACL a rozšírené atribúty sa neprenesú.",
       "IDS_ASK_DELETELEFTTEMPS": "Pri predchádzajúcich nahrávaniach sa pripojenie stratilo skôr, ako sa podarilo odstrániť dočasné súbory; tie zostali na serveri:\\n%s\\nChcete ich teraz odstrániť?\\n(Sú to iba kópie: súbory, pre ktoré boli nahraté, sa kvôli nim nezmenili.)",
       "IDS_ERR_LEFTTEMPS": "Niektoré zvyšné dočasné súbory sa nepodarilo odstrániť; prvý z nich:\\n%s",
       "IDS_DELETINGFILE": "Odstraňovanie %s...",
@@ -231,7 +237,16 @@
       "IDS_WHY_LISTNOEND": "server posiela zoznam, ktorý nemá koniec.",
       "IDS_XFER_READINGNO": "Načítavanie adresárov... (%s)",
       "IDS_WHY_LOCALCHANGED": "lokálny súbor sa medzitým zmenil.",
-      "IDS_WHY_LINKNOWHERE": "lokálny súbor je odkaz a súbor, na ktorý odkazuje, sa nedá otvoriť."
+      "IDS_WHY_LINKNOWHERE": "lokálny súbor je odkaz a súbor, na ktorý odkazuje, sa nedá otvoriť.",
+      "#Confirm File Overwrite": "Potvrdiť prepísanie súboru",
+      "#Overwrite file:": "Prepísať súbor:",
+      "#With file:": "súborom:",
+      "#&Yes": "&Áno",
+      "#&All": "&Všetko",
+      "#&Skip": "&Preskočiť",
+      "#S&kip All": "Pres&kočiť všetko",
+      "IDT_OVER_NOTE": "Kde to server umožňuje, súbor na serveri sa nahradí novou kópiou: ostatné pevné odkazy naň si ponechajú starý obsah a jeho ACL a rozšírené atribúty sa neprenesú.",
+      "IDS_OVER_READONLY": "len na čítanie"
     },
     "french": {
       "IDS_ERR_GENERIC": "Erreur SFTP %d : %s",
@@ -239,7 +254,6 @@
       "IDS_ERR_LOGINREFUSED": "Échec de l'authentification : le serveur n'a pas accepté la connexion.",
       "IDS_PASSWORD_NOTPROTECTED": "Windows ne peut pas protéger le mot de passe. Il sera utilisé maintenant, mais il ne sera pas enregistré.",
       "IDS_ASK_DELETELEFTTEMPS": "Lors d’envois précédents, la connexion a été perdue avant que les fichiers temporaires aient pu être supprimés ; ils sont restés sur le serveur :\\n%s\\nSouhaitez-vous les supprimer maintenant ?\\n(Ce ne sont que des copies : les fichiers pour lesquels ils ont été envoyés n’ont pas été modifiés.)",
-      "IDS_ASK_OVERWRITEREMOTE": "Le fichier existe déjà sur le serveur :\\n%s\\n\\nSouhaitez-vous le remplacer ?\\n(Oui = ce fichier, Non = l'ignorer, Annuler = ignorer le reste)\\n\\nIl est remplacé par une nouvelle copie si le serveur l’autorise : les autres liens physiques vers ce fichier conservent l’ancien contenu, et sa liste de contrôle d’accès (ACL) ainsi que ses attributs étendus ne sont pas repris.",
       "IDS_ERR_LEFTTEMPS": "Certains fichiers temporaires restants n’ont pas pu être supprimés ; le premier :\\n%s",
       "IDS_ERR_UPLOAD": "Impossible d'envoyer « %s » sur le serveur : %s",
       "IDS_DELETINGFILE": "Suppression de %s...",
@@ -285,15 +299,22 @@
       "IDS_WHY_FILENOEND": "le serveur envoie bien plus de données que la taille indiquée ; le transfert a été abandonné.",
       "IDS_WHY_TIMERANGE": "le serveur ne peut enregistrer qu’une date comprise entre 1970 et 2106.",
       "IDS_ERR_PASSWORDEXPIRED": "Échec de l'authentification : le mot de passe a expiré sur le serveur et doit être modifié. Modifiez-le sur le serveur, par exemple à l’aide d’un terminal SSH, puis reconnectez-vous.",
-      "IDS_XFER_READINGNO": "Lecture des répertoires... (%s)"
+      "IDS_XFER_READINGNO": "Lecture des répertoires... (%s)",
+      "#Confirm File Overwrite": "Confirmer l'écrasement du fichier",
+      "#Overwrite file:": "Écraser le fichier:",
+      "#With file:": "Avec le fichier:",
+      "#&Yes": "&Oui",
+      "#&All": "&Tous",
+      "#&Skip": "&Sauter",
+      "#S&kip All": "Tout sa&uter",
+      "IDT_OVER_NOTE": "Le fichier sur le serveur est remplacé par une nouvelle copie si le serveur l’autorise : les autres liens physiques vers ce fichier conservent l’ancien contenu, et sa liste de contrôle d’accès (ACL) ainsi que ses attributs étendus ne sont pas repris.",
+      "IDS_OVER_READONLY": "lecture seule"
     },
     "romanian": {
       "IDS_ERR_GENERIC": "Eroare SFTP %d: %s",
       "IDS_KBD_SERVERASKS": "Serverul %s solicită informații suplimentare pentru autentificarea ca %s. Textul de mai jos a fost trimis de server.",
       "IDS_ERR_LOGINREFUSED": "Autentificarea a eșuat: serverul nu a acceptat autentificarea.",
       "IDS_PASSWORD_NOTPROTECTED": "Windows nu poate proteja parola. Aceasta va fi folosită acum, dar nu va fi salvată.",
-      "IDS_ASK_OVERWRITELOCAL": "Fișierul local există deja:\\n%s\\n\\nDoriți să îl suprascrieți?\\n(Da = acest fișier, Nu = îl omiteți, Anulează = omiteți restul)",
-      "IDS_ASK_OVERWRITEREMOTE": "Fișierul există deja pe server:\\n%s\\n\\nDoriți să îl suprascrieți?\\n(Da = acest fișier, Nu = îl omiteți, Anulează = omiteți restul)\\n\\nAcesta este înlocuit cu o copie nouă acolo unde serverul permite: celelalte legături hard către el păstrează conținutul vechi, iar lista ACL și atributele sale extinse nu sunt preluate.",
       "IDS_ASK_DELETELEFTTEMPS": "La încărcări anterioare, conexiunea s-a pierdut înainte ca fișierele temporare să poată fi șterse; acestea au rămas pe server:\\n%s\\nDoriți să le ștergeți acum?\\n(Sunt doar copii: fișierele pentru care au fost încărcate nu au fost modificate.)",
       "IDS_DELETINGFILE": "Se șterge %s...",
       "IDS_SYMLINK_FROMPANEL": "Selectați panoul SFTP și utilizați acolo comanda „Creare legătură simbolică”.",
@@ -342,7 +363,16 @@
       "IDS_ASK_LOSESTREAMS": "Fluxurile de date suplimentare ale acestui element local nu au fost trimise la server:\\n%s\\n\\nFluxuri: %s\\n\\nÎl ștergeți totuși? Fluxurile se vor pierde.\\n(Da = îl ștergeți, Nu = îl păstrați, Anulează = păstrați toate elementele de acest fel)",
       "IDS_RESUME_OVERWRITE": "Fișierul local „%s” pare a fi începutul fișierului de pe server: este mai mic, iar ultima sa parte este identică.\\n\\nDa = continuați de unde se termină\\nNu = îl suprascrieți cu fișierul întreg\\nAnulează = îl lăsați așa cum este",
       "IDS_XFER_READINGNO": "Se citesc directoarele... (%s)",
-      "IDS_WHY_SAMELOCALDIR": "un alt director al acestei operațiuni a fost deja salvat în același director local; acesta este omis."
+      "IDS_WHY_SAMELOCALDIR": "un alt director al acestei operațiuni a fost deja salvat în același director local; acesta este omis.",
+      "#Confirm File Overwrite": "Confirmă suprascrierea fișierului",
+      "#Overwrite file:": "Suprascriere fișier:",
+      "#With file:": "Cu fișier:",
+      "#&Yes": "&Da",
+      "#&All": "T&ot",
+      "#&Skip": "S&ari Peste",
+      "#S&kip All": "&Sari Peste Tot",
+      "IDT_OVER_NOTE": "Fișierul de pe server este înlocuit cu o copie nouă acolo unde serverul permite: celelalte legături hard către el păstrează conținutul vechi, iar lista ACL și atributele sale extinse nu sunt preluate.",
+      "IDS_OVER_READONLY": "doar pentru citire"
     },
     "spanish": {
       "IDS_ERR_GENERIC": "Error de SFTP %d: %s",
@@ -395,7 +425,16 @@
       "IDS_WHY_LINKNOWHERE": "el archivo local es un enlace, y el archivo al que conduce no se puede abrir.",
       "IDS_WHY_FILENOEND": "el servidor envía muchos más datos que el tamaño indicado; la transferencia se ha abandonado.",
       "IDS_WHY_LOCALPARTIAL": "el archivo local antiguo se ha sobrescrito en su lugar y ahora está incompleto.",
-      "IDS_XFER_READINGNO": "Leyendo directorios... (%s)"
+      "IDS_XFER_READINGNO": "Leyendo directorios... (%s)",
+      "#Confirm File Overwrite": "Confirmar sobreescritura de ficheros",
+      "#Overwrite file:": "Sobreescribir:",
+      "#With file:": "con fichero:",
+      "#&Yes": "&Sí",
+      "#&All": "&Todos",
+      "#&Skip": "S&altar",
+      "#S&kip All": "Saltar t&odos",
+      "IDT_OVER_NOTE": "El fichero del servidor se sustituye por una nueva copia cuando el servidor lo permite: los demás enlaces duros a él conservan el contenido antiguo, y su ACL y sus atributos extendidos no se transfieren.",
+      "IDS_OVER_READONLY": "solo lectura"
     },
     "german": {
       "IDS_ERR_GENERIC": "SFTP-Fehler %d: %s",
@@ -453,7 +492,16 @@
       "IDS_WHY_FILENOEND": "Der Server sendet weitaus mehr Daten als die angegebene Größe; die Übertragung wurde aufgegeben.",
       "IDS_HOSTKEY_NOTSTORED": "Der Hostschlüssel konnte nicht gespeichert werden: nicht genügend Arbeitsspeicher. Die Verbindung wird fortgesetzt, und der Schlüssel wird beim nächsten Mal erneut überprüft.",
       "IDS_XFER_READINGNO": "Verzeichnisse werden gelesen... (%s)",
-      "IDS_WHY_SAMELOCALDIR": "Ein anderes Verzeichnis dieses Vorgangs wurde bereits im selben lokalen Verzeichnis gespeichert; dieses wird übersprungen."
+      "IDS_WHY_SAMELOCALDIR": "Ein anderes Verzeichnis dieses Vorgangs wurde bereits im selben lokalen Verzeichnis gespeichert; dieses wird übersprungen.",
+      "#Confirm File Overwrite": "Überschreiben der Datei bestätigen",
+      "#Overwrite file:": "Datei überschreiben:",
+      "#With file:": "mit Datei:",
+      "#&Yes": "&Ja",
+      "#&All": "&Alle",
+      "#&Skip": "Über&springen",
+      "#S&kip All": "Alle übers&pringen",
+      "IDT_OVER_NOTE": "Die Datei auf dem Server wird durch eine neue Kopie ersetzt, sofern der Server dies zulässt: Andere Hardlinks zu dieser Datei behalten den alten Inhalt bei, und ihre ACL sowie erweiterten Attribute werden nicht übernommen.",
+      "IDS_OVER_READONLY": "schreibgeschützt"
     },
     "dutch": {
       "IDS_ERR_GENERIC": "SFTP-fout %d: %s",
@@ -509,15 +557,22 @@
       "IDS_RESUME_OVERWRITE": "Het lokale bestand \"%s\" lijkt het begin van het bestand op de server te zijn: het is kleiner en het laatste deel ervan is hetzelfde.\\n\\nJa = doorgaan waar het eindigt\\nNee = het overschrijven met het hele bestand\\nAnnuleren = het laten zoals het is",
       "IDS_ASK_LOSESTREAMS": "Extra gegevensstromen van dit lokale item zijn niet naar de server verzonden:\\n%s\\n\\nStromen: %s\\n\\nToch verwijderen? De stromen gaan verloren.\\n(Ja = verwijderen, Nee = behouden, Annuleren = al zulke items behouden)",
       "IDS_WHY_SAMELOCALDIR": "een andere map van deze bewerking is al in dezelfde lokale map opgeslagen; deze wordt overgeslagen.",
-      "IDS_WHY_SAMEREMOTE": "een ander item van deze bewerking is al in hetzelfde bestand op de server opgeslagen; dit item wordt overgeslagen."
+      "IDS_WHY_SAMEREMOTE": "een ander item van deze bewerking is al in hetzelfde bestand op de server opgeslagen; dit item wordt overgeslagen.",
+      "#Confirm File Overwrite": "Bevestig Bestand Overschrijven",
+      "#Overwrite file:": "Bestand Overschrijven:",
+      "#With file:": "Met Bestand:",
+      "#&Yes": "&Ja",
+      "#&All": "&Alles",
+      "#&Skip": "&Overslaan",
+      "#S&kip All": "Alles O&verslaan",
+      "IDT_OVER_NOTE": "Het bestand op de server wordt vervangen door een nieuwe kopie waar de server dit toestaat: andere harde koppelingen ernaar behouden de oude inhoud, en de ACL en uitgebreide attributen worden niet overgenomen.",
+      "IDS_OVER_READONLY": "alleen-lezen"
     },
     "hungarian": {
       "IDS_KBD_SERVERASKS": "A(z) %s kiszolgáló további adatokat kér a következő felhasználó bejelentkezéséhez: %s. Az alábbi szöveget a kiszolgáló küldte.",
       "IDS_ERR_LOGINREFUSED": "A hitelesítés sikertelen: a kiszolgáló nem fogadta el a bejelentkezést.",
       "IDS_PASSWORD_NOTPROTECTED": "A Windows nem tudja védeni a jelszót. A program most használja, de nem menti.",
       "IDS_ERR_DELETE": "A(z) „%s” nem törölhető: %s",
-      "IDS_ASK_OVERWRITELOCAL": "A helyi fájl már létezik:\\n%s\\n\\nFelülírja?\\n(Igen = ezt a fájlt, Nem = kihagyja, Mégse = a többit is kihagyja)",
-      "IDS_ASK_OVERWRITEREMOTE": "A fájl már létezik a kiszolgálón:\\n%s\\n\\nFelülírja?\\n(Igen = ezt a fájlt, Nem = kihagyja, Mégse = a többit is kihagyja)\\n\\nHa a kiszolgáló engedi, új másolat lép a helyébe: a fájlra mutató többi hard link megőrzi a régi tartalmat, a fájl ACL-je és kiterjesztett attribútumai pedig nem kerülnek át.",
       "IDS_ASK_DELETELEFTTEMPS": "Korábbi feltöltések közben a kapcsolat megszakadt, mielőtt az ideiglenes fájlokat el lehetett volna távolítani; ezek a kiszolgálón maradtak:\\n%s\\nTörli most őket?\\n(Ezek csak másolatok: azok a fájlok, amelyekhez feltöltötték őket, nem változtak meg miattuk.)",
       "IDS_SYMLINK_FROMPANEL": "Válassza ki az SFTP-panelt, és ott használja a Szimbolikus link létrehozása parancsot.",
       "IDS_ERR_SSHINIT": "Az SSH/Winsock alrendszert nem lehet inicializálni.",
@@ -583,7 +638,16 @@
       "IDS_WHY_SAMELOCALDIR": "a művelet egy másik könyvtárát már ugyanabba a helyi könyvtárba mentette a program; ez a könyvtár kimarad.",
       "IDS_WHY_SAMEREMOTE": "a művelet egy másik elemét már ugyanabba a fájlba mentette a program a szerveren; ez az elem kimarad.",
       "IDS_HOSTKEY_NOTSTORED": "A gazdagép kulcsát nem sikerült eltárolni: nincs elegendő memória. A kapcsolat folytatódik, és a program a kulcsot legközelebb újra ellenőrzi.",
-      "IDS_XFER_READINGNO": "Könyvtárak olvasása... (%s)"
+      "IDS_XFER_READINGNO": "Könyvtárak olvasása... (%s)",
+      "#Confirm File Overwrite": "Felülírás megerősítése",
+      "#Overwrite file:": "Felülírandó fájl:",
+      "#With file:": "Ezzel a fájllal:",
+      "#&Yes": "&Igen",
+      "#&All": "&Mind",
+      "#&Skip": "Ki&hagy",
+      "#S&kip All": "Mind &kihagy",
+      "IDT_OVER_NOTE": "Ha a kiszolgáló engedi, a kiszolgálón lévő fájl helyébe új másolat lép: a fájlra mutató többi hard link megőrzi a régi tartalmat, a fájl ACL-je és kiterjesztett attribútumai pedig nem kerülnek át.",
+      "IDS_OVER_READONLY": "csak olvasható"
     },
     "_feature_531": [
       "The login question dialog. IDS_KBD_SERVERASKS, IDS_ERR_LOGINREFUSED and IDS_PASSWORD_NOTPROTECTED of all languages but Czech were written by the feature's run (the DeepL quota was exhausted), after the wording of the module's existing texts."
@@ -640,7 +704,6 @@
       "#Enable and enter a numeric owner (UID) or group (GID) to change.": "Чтобы сменить владельца или группу, отметьте нужное поле и введите числовой идентификатор владельца (UID) или группы (GID).",
       "#Close": "Закрыть",
       "IDC_SHOWOCTAL": "Показывать вось&меричный код прав доступа в строке состояния",
-      "IDS_ASK_OVERWRITEREMOTE": "Файл уже существует на сервере:\\n%s\\n\\nПерезаписать его?\\n(Да = этот файл, Нет = пропустить его, Отмена = пропустить остальные)\\n\\nГде это разрешает сервер, файл заменяется новой копией: другие жесткие ссылки на него сохраняют старое содержимое, а его ACL и расширенные атрибуты не переносятся.",
       "IDS_ASK_DELETELEFTTEMPS": "При предыдущих отправках на сервер соединение прервалось до того, как удалось удалить временные файлы; они остались на сервере:\\n%s\\nУдалить их сейчас?\\n(Это только копии: файлы, для которых они были отправлены, из-за них не изменились.)",
       "IDS_SYMLINK_FROMPANEL": "Выберите панель SFTP и воспользуйтесь в ней командой \"Создать символическую ссылку\".",
       "IDS_WHY_DIRNOTREAD": "не удалось прочитать папку целиком.",
@@ -697,7 +760,16 @@
       "IDS_WHY_FILENOEND": "сервер отправляет гораздо больше данных, чем указанный им размер; передача прекращена.",
       "IDS_WHY_LISTNOEND": "сервер отправляет бесконечный список.",
       "IDS_WHY_LOCALPARTIAL": "старый локальный файл был перезаписан на месте и сейчас неполон.",
-      "IDS_ERR_KEYMISMATCH": "Закрытый ключ нельзя использовать: открытая часть в файле не соответствует закрытой части. Файл поврежден или был изменен."
+      "IDS_ERR_KEYMISMATCH": "Закрытый ключ нельзя использовать: открытая часть в файле не соответствует закрытой части. Файл поврежден или был изменен.",
+      "#Confirm File Overwrite": "Подтверждение перезаписи файла",
+      "#Overwrite file:": "Перезаписать файл:",
+      "#With file:": "файлом:",
+      "#&Yes": "&Да",
+      "#&All": "&Все",
+      "#&Skip": "П&ропустить",
+      "#S&kip All": "Пр&опустить все",
+      "IDT_OVER_NOTE": "Файл на сервере заменяется новой копией, если сервер это разрешает: другие жесткие ссылки на него сохраняют старое содержимое, а его ACL и расширенные атрибуты не переносятся.",
+      "IDS_OVER_READONLY": "только для чтения"
     },
     "_feature_549": [
       "The machine texts of Chinese, Russian and Ukrainian were read against the English by codex with a glossary of the terms the human translators use; its corrections are the texts here (549, review549.py).",
@@ -727,7 +799,6 @@
       "#The target file \"%s\" already exists and is smaller than the source. Resume the transfer?": "目标文件“%s”已存在且比源文件小。是否从中断处继续传输？",
       "#Resume Transfer": "断点续传",
       "#Enable and enter a numeric owner (UID) or group (GID) to change.": "请勾选要更改的所有者或组，并输入相应的数字 ID（UID 或 GID）。",
-      "IDS_ASK_OVERWRITEREMOTE": "该文件在服务器上已存在:\\n%s\\n\\n要覆盖它吗？\\n(是 = 此文件，否 = 跳过，取消 = 跳过其余文件)\\n\\n在服务器允许的情况下，该文件将被新副本替换: 指向该文件的其他硬链接将保留旧内容，且其访问控制列表(ACL)和扩展属性不会保留。",
       "IDS_ASK_DELETELEFTTEMPS": "之前的上传在清除临时文件前断开了连接；这些文件仍保留在服务器上:\\n%s\\n现在删除它们吗？\\n(它们只是副本: 上传所针对的文件并未因此被修改。)",
       "IDS_ERR_LEFTTEMPS": "有剩余的临时文件无法删除；第一个是:\\n%s",
       "IDS_DELETINGFILE": "正在删除 %s...",
@@ -775,7 +846,16 @@
       "#Downloading": "正在下载",
       "IDS_RESUME_OVERWRITE": "本地文件\"%s\"看起来是服务器上文件的开头部分: 它较小，且其末尾部分相同。\\n\\n是 = 从其结束处继续\\n否 = 用完整文件覆盖它\\n取消 = 保持原样",
       "IDS_ASK_LOSESTREAMS": "该本地项目的附加数据流未发送到服务器:\\n%s\\n\\n数据流: %s\\n\\n仍要删除它吗？数据流将会丢失。\\n(是 = 删除，否 = 保留，取消 = 保留所有此类项目)",
-      "IDS_WHY_LISTNOEND": "服务器发送的目录列表没有尽头。"
+      "IDS_WHY_LISTNOEND": "服务器发送的目录列表没有尽头。",
+      "#Confirm File Overwrite": "确认文件覆盖",
+      "#Overwrite file:": "覆盖文件:",
+      "#With file:": "用文件:",
+      "#&Yes": "是(&Y)",
+      "#&All": "全部(&A)",
+      "#&Skip": "跳过(&S)",
+      "#S&kip All": "跳过全部(&K)",
+      "IDT_OVER_NOTE": "在服务器允许的情况下，服务器上的文件将被新副本替换: 指向该文件的其他硬链接将保留旧内容，且其访问控制列表(ACL)和扩展属性不会保留。",
+      "IDS_OVER_READONLY": "只读"
     },
     "ukrainian": {
       "IDS_ABOUT": "SFTP Client %s\\n\\nПередавання файлів і керування ними на віддалених серверах через SFTP (SSH).\\nСтворено на основі libssh.\\n\\n%s",
@@ -819,7 +899,6 @@
       "#Skipped directory symbolic link \"%s\" (not followed during recursive transfer).": "Пропущено символічне посилання на папку «%s» (під час рекурсивного передавання перехід за посиланням не здійснюється).",
       "#File group": "Група-власник файлу",
       "#Enable and enter a numeric owner (UID) or group (GID) to change.": "Увімкніть поле власника (UID) або групи (GID) і введіть числовий ідентифікатор для зміни.",
-      "IDS_ASK_OVERWRITEREMOTE": "Файл уже існує на сервері:\\n%s\\n\\nПерезаписати його?\\n(Так = цей файл, Ні = пропустити його, Скасувати = пропустити решту)\\n\\nДе це дозволяє сервер, файл замінюється новою копією: інші жорсткі посилання на нього зберігають старий вміст, а його ACL та розширені атрибути не переносяться.",
       "IDS_ASK_DELETELEFTTEMPS": "Під час попередніх надсилань на сервер з'єднання було втрачено до того, як вдалося видалити тимчасові файли; вони залишилися на сервері:\\n%s\\nВидалити їх зараз?\\n(Це лише копії: файли, для яких їх надіслано, через них не змінилися.)",
       "IDS_SYMLINK_FROMPANEL": "Виберіть панель SFTP і скористайтеся в ній командою «Створити символічне посилання».",
       "IDS_WHY_DIRNOTREAD": "не вдалося прочитати папку повністю.",
@@ -880,7 +959,16 @@
       "IDS_WHY_SAMELOCALDIR": "інша папка цієї операції вже була збережена в тій самій локальній папці; ця папка пропускається.",
       "IDS_WHY_FILENOEND": "сервер надсилає набагато більше даних, ніж указаний ним розмір; передачу припинено.",
       "IDS_WHY_LISTNOEND": "сервер надсилає нескінченний список.",
-      "IDS_ERR_PASSWORDEXPIRED": "Помилка автентифікації: термін дії пароля на сервері закінчився, і його потрібно змінити. Змініть його там, наприклад за допомогою термінала SSH, і підключіться знову."
+      "IDS_ERR_PASSWORDEXPIRED": "Помилка автентифікації: термін дії пароля на сервері закінчився, і його потрібно змінити. Змініть його там, наприклад за допомогою термінала SSH, і підключіться знову.",
+      "#Confirm File Overwrite": "Підтвердити перезапис файлу",
+      "#Overwrite file:": "Перезаписати файл:",
+      "#With file:": "Файлом:",
+      "#&Yes": "&Так",
+      "#&All": "&Усі",
+      "#&Skip": "П&ропустити",
+      "#S&kip All": "Пропустити &всі",
+      "IDT_OVER_NOTE": "Файл на сервері замінюється новою копією, якщо сервер це дозволяє: інші жорсткі посилання на нього зберігають старий вміст, а його ACL та розширені атрибути не переносяться.",
+      "IDS_OVER_READONLY": "лише для читання"
     },
     "_feature_572": [
       "The texts about the SHA-1 signature and the types of keys say what is safe and what is not: written once by hand for all languages, not by a machine. IDS_ERR_KEYPKCS8 is gone, its number 57 is IDS_ERR_KEYSHA1 now."
@@ -892,6 +980,9 @@
     "_feature_575": [
       "Written or corrected by hand (Claude): texts DeepL gave back with lost line breaks or variables, and those that named a thing otherwise",
       "than the module does (private key, local, skipped), or that could be misread. A further change of these texts needs a pin: the quota of DeepL is used up."
+    ],
+    "_feature_578": [
+      "The question about an existing file has the words of the program's own one (salamand, dialog IDD_OVERWRITE); the note is the last sentence of the former IDS_ASK_OVERWRITEREMOTE, read-only as in IDS_WHY_LOCALREADONLY."
     ]
   },
   "mdview": {

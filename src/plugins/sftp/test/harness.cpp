@@ -176,6 +176,34 @@ static void TestPaths()
     memset(&made.MTime, 0, sizeof(made.MTime)); // its date was not set
     CHECK(!SftpIsOtherFile(made, there));
 
+    // feature 578: what an answer about an existing file holds for
+    {
+        CSftpOverwriteAnswers o;
+        CHECK(o.Get(FALSE) == ovAsk && o.Get(TRUE) == ovAsk);
+        o.All(FALSE);
+        CHECK(o.Get(FALSE) == ovAll && o.Get(TRUE) == ovAsk); // a read-only file of the server is asked about
+        o.All(TRUE);
+        CHECK(o.Get(FALSE) == ovAll && o.Get(TRUE) == ovAll);
+    }
+    {
+        CSftpOverwriteAnswers o;
+        o.All(TRUE); // the first file was a read-only one
+        CHECK(o.Get(FALSE) == ovAsk && o.Get(TRUE) == ovAll);
+        o.SkipAll(FALSE);
+        CHECK(o.Get(FALSE) == ovSkipAll && o.Get(TRUE) == ovSkipAll);
+    }
+    {
+        CSftpOverwriteAnswers o;
+        o.SkipAll(TRUE);
+        CHECK(o.Get(FALSE) == ovSkipAll && o.Get(TRUE) == ovSkipAll);
+    }
+    {
+        CSftpOverwriteAnswers o;
+        o.All(FALSE);
+        o.SkipAll(TRUE); // the "all" given before stays
+        CHECK(o.Get(FALSE) == ovAll && o.Get(TRUE) == ovSkipAll);
+    }
+
     // feature 573: a download the server ended early does not count as whole
     CHECK(SftpDownloadWhole(1234, 1234, FALSE, 0));
     CHECK(SftpDownloadWhole(0, 0, FALSE, 0));

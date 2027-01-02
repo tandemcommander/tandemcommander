@@ -141,10 +141,9 @@
 
 // feature 549: the questions and reasons that were English texts of the code
 #define IDS_ERR_LOWMEMORY               170
-#define IDS_ASK_OVERWRITELOCAL          171
-#define IDS_ASK_OVERWRITEREMOTE         172
 #define IDS_ASK_DELETELEFTTEMPS         173
 #define IDS_ERR_LEFTTEMPS               174
+#define IDS_OVER_READONLY               175 // feature 578
 #define IDS_DELETINGFILE                176
 #define IDS_SYMLINK_FROMPANEL           177
 #define IDS_ERR_SSHINIT                 178
@@ -339,3 +338,15 @@
 #define IDC_XFER_TOTAL                  723
 #define IDT_XFER_AMOUNT                 724
 #define IDT_XFER_TIME                   725
+
+// the question about an existing file (feature 578); Skip has the number of "No"
+#define IDD_OVERWRITELOCAL              590
+#define IDD_OVERWRITEREMOTE             591
+#define IDT_OVER_TARGET                 730
+#define IDT_OVER_TARGETINFO             731
+#define IDT_OVER_SOURCE                 732
+#define IDT_OVER_SOURCEINFO             733
+#define IDT_OVER_NOTE                   734
+#define IDB_OVER_ALL                    735
+#define IDB_OVER_SKIPALL                736
+#define IDB_OVER_SKIP                   7

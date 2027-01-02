@@ -59,6 +59,28 @@ CSFTPTransfer::~CSFTPTransfer()
 // the worker
 // ---------------------------------------------------------------------------
 
+// feature 578: while the worker works, the computer does not fall asleep by itself; the screen may go off, and a sleep or a
+// shutdown of the user is not prevented. The request belongs to the thread that made it, so only the worker calls this, and
+// it ends with the thread at the latest. A refusal is no error of the transfer.
+void CSFTPTransfer::KeepAwake(BOOL on)
+{
+    EXECUTION_STATE was = SetThreadExecutionState(on ? ES_CONTINUOUS | ES_SYSTEM_REQUIRED : ES_CONTINUOUS);
+    if (was == 0)
+        TRACE_E("CSFTPTransfer::KeepAwake(): refused");
+#ifdef _DEBUG
+    // probe seam (debug builds only): every request is a line of the file TC_SFTP_PROBE_AWAKE names: the time, what was asked
+    // for, what Windows answered (the state before; 0 = refused)
+    char file[MAX_PATH];
+    DWORD len = GetEnvironmentVariableA("TC_SFTP_PROBE_AWAKE", file, sizeof(file));
+    FILE* f;
+    if (len > 0 && len < sizeof(file) && (f = _fsopen(file, "a", _SH_DENYNO)) != NULL)
+    {
+        fprintf(f, "%I64u\t%s\t%08X\n", GetTickCount64(), on ? "on" : "off", (unsigned)was);
+        fclose(f);
+    }
+#endif
+}
+
 unsigned __stdcall CSFTPTransfer::ThreadProc(void* param)
 {
     unsigned ret = SalamanderDebug->CallWithCallStack(ThreadBody, param);
@@ -70,7 +92,9 @@ unsigned WINAPI CSFTPTransfer::ThreadBody(void* param)
 {
     CALL_STACK_MESSAGE1("CSFTPTransfer::ThreadBody()");
     CSFTPTransfer* transfer = (CSFTPTransfer*)param;
+    KeepAwake(TRUE);
     transfer->Work(transfer->WorkParam);
+    KeepAwake(FALSE);
     return 0;
 }
 
@@ -82,9 +106,12 @@ int CSFTPTransfer::Ask(CAsk ask, void* param)
     AskFunction = ask;
     AskParam = param;
     AskResult = IDCANCEL;
+    KeepAwake(FALSE); // a forgotten question does not keep a notebook awake
     InterlockedExchange(&Asked, 1);
     SetEvent(AskEvent);
     WaitForSingleObject(AnswerEvent, INFINITE); // (the main thread waits for AskEvent until this thread ends)
+    if (!IsCancelled()) // (only the end comes now)
+        KeepAwake(TRUE);
     EnterCriticalSection(&Lock);
     Progress.Resume(GetTickCount64());
     LeaveCriticalSection(&Lock);

@@ -92,7 +92,7 @@ try {
     Row 'RESUME-OTHER' { param($id)
         [void](Srv @{ do = 'put'; path = '/d/big.bin'; size = 300000; seed = 1 }); [void](Srv @{ do = 'save'; file = "$InDir\big.bin"; size = 300000; seed = 2; first = 100000 })
         $s = Do-All $id '/d' 'down'
-        Check 'RESUME-OTHER' ($s.Texts.Count -eq 1 -and $s.Texts[0] -match 'already exists' -and (Sha-File "$InDir\big.bin") -eq (Node '/d/big.bin').sha) ("the local part is of another file; whole afterwards: {0}; {1}" -f ((Sha-File "$InDir\big.bin") -eq (Node '/d/big.bin').sha), (Say $s))
+        Check 'RESUME-OTHER' ($s.Texts.Count -eq 1 -and $s.Texts[0] -match 'already exists|Overwrite file' -and (Sha-File "$InDir\big.bin") -eq (Node '/d/big.bin').sha) ("the local part is of another file; whole afterwards: {0}; {1}" -f ((Sha-File "$InDir\big.bin") -eq (Node '/d/big.bin').sha), (Say $s))
     }
     Row 'RESUME-CUT' { param($id) # the file there becomes shorter than the local part after the first comparison (since 576 there is no second close before the reading)
         [void](Srv @{ do = 'put'; path = '/d/big.bin'; size = 300000; seed = 1 }); [void](Srv @{ do = 'save'; file = "$InDir\big.bin"; size = 300000; seed = 1; first = 100000 }); Fault @{ cut = @{ '/d/big.bin' = @(1, 50000) } }
@@ -122,7 +122,7 @@ try {
     Row 'APPEARED' { param($id)
         Put '/d/a.txt' 'SERVER'; Fault @{ on_open = @{ '/d/a.txt' = @("$InDir\a.txt", 'MINE') } }
         $s = Do-All $id '/d' 'down' 727 @(7)
-        Check 'APPEARED' ((Text-Of "$InDir\a.txt") -eq 'MINE' -and $s.Texts.Count -eq 1 -and $s.Texts[0] -match 'already exists') ("the file holds {0}; {1}" -f (Text-Of "$InDir\a.txt"), (Say $s))
+        Check 'APPEARED' ((Text-Of "$InDir\a.txt") -eq 'MINE' -and $s.Texts.Count -eq 1 -and $s.Texts[0] -match 'already exists|Overwrite file') ("the file holds {0}; {1}" -f (Text-Of "$InDir\a.txt"), (Say $s))
     }
     # ---- 5: the replacing rename is refused
     Row 'RENAME-REFUSED' { param($id)

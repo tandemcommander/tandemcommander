@@ -96,6 +96,7 @@ private:
     CGUIProgressBarAbstract *FileBar, *TotalBar;
     int FileShown, TotalShown; // percent; -1 = not known, -2 = nothing yet
 
+    static void KeepAwake(BOOL on);
     static unsigned __stdcall ThreadProc(void* param);
     static unsigned WINAPI ThreadBody(void* param);
     static void Written(void* context, int bytes);

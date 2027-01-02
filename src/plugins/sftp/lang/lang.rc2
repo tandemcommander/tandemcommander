@@ -136,10 +136,9 @@ STRINGTABLE
 
  // feature 549: these were English texts of the code; every "%s" keeps its order
  IDS_ERR_LOWMEMORY, "Out of memory."
- IDS_ASK_OVERWRITELOCAL, "The local file already exists:\n%s\n\nOverwrite it?\n(Yes = this file, No = skip it, Cancel = skip the rest)"
- IDS_ASK_OVERWRITEREMOTE, "The file already exists on the server:\n%s\n\nOverwrite it?\n(Yes = this file, No = skip it, Cancel = skip the rest)\n\nIt is replaced by a new copy where the server allows it: other hard links to it keep the old content, and its ACL and extended attributes are not carried over."
  IDS_ASK_DELETELEFTTEMPS, "Earlier uploads lost the connection before they could remove their temporary files; these are left on the server:\n%s\nDelete them now?\n(They hold only copies: the files they were uploaded for were not changed by them.)"
  IDS_ERR_LEFTTEMPS, "Not every left temporary file could be deleted; the first one:\n%s"
+ IDS_OVER_READONLY, "read-only"
  IDS_DELETINGFILE, "Deleting %s..."
  IDS_SYMLINK_FROMPANEL, "Select the SFTP panel and use the Create Symbolic Link command from there."
  IDS_ERR_SSHINIT, "Cannot initialize the SSH/Winsock subsystem."
@@ -465,4 +464,42 @@ BEGIN
     CONTROL         "", IDT_XFER_AMOUNT, "Static", SS_LEFTNOWORDWRAP | SS_NOPREFIX | WS_GROUP, 47, 64, 266, 8
     CONTROL         "", IDT_XFER_TIME, "Static", SS_LEFTNOWORDWRAP | SS_NOPREFIX | WS_GROUP, 47, 75, 266, 8
     PUSHBUTTON      "Cancel", IDCANCEL, 135, 89, 50, 14, WS_GROUP
+END
+
+// feature 578: the question about an existing file, like IDD_OVERWRITE of the program; the default button changes no file
+IDD_OVERWRITELOCAL DIALOGEX 0, 0, 350, 89
+STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Confirm File Overwrite"
+FONT 9, "Segoe UI", 400, 0, 0x1
+BEGIN
+    RTEXT           "Overwrite file:", IDC_STATIC_1, 4, 14, 50, 8
+    LTEXT           "", IDT_OVER_TARGET, 58, 14, 286, 8, SS_NOPREFIX | NOT WS_GROUP
+    LTEXT           "", IDT_OVER_TARGETINFO, 58, 24, 286, 8, SS_NOPREFIX | NOT WS_GROUP
+    RTEXT           "With file:", IDC_STATIC_2, 4, 37, 50, 8, NOT WS_GROUP
+    LTEXT           "", IDT_OVER_SOURCE, 58, 37, 286, 8, SS_NOPREFIX | NOT WS_GROUP
+    LTEXT           "", IDT_OVER_SOURCEINFO, 58, 47, 286, 8, SS_NOPREFIX | NOT WS_GROUP
+    PUSHBUTTON      "&Yes", IDYES, 32, 66, 50, 14, WS_GROUP
+    PUSHBUTTON      "&All", IDB_OVER_ALL, 91, 66, 50, 14
+    DEFPUSHBUTTON   "&Skip", IDB_OVER_SKIP, 150, 66, 50, 14
+    PUSHBUTTON      "S&kip All", IDB_OVER_SKIPALL, 209, 66, 50, 14
+    PUSHBUTTON      "Cancel", IDCANCEL, 268, 66, 50, 14
+END
+
+IDD_OVERWRITEREMOTE DIALOGEX 0, 0, 350, 133
+STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Confirm File Overwrite"
+FONT 9, "Segoe UI", 400, 0, 0x1
+BEGIN
+    RTEXT           "Overwrite file:", IDC_STATIC_1, 4, 14, 50, 8
+    LTEXT           "", IDT_OVER_TARGET, 58, 14, 286, 8, SS_NOPREFIX | NOT WS_GROUP
+    LTEXT           "", IDT_OVER_TARGETINFO, 58, 24, 286, 8, SS_NOPREFIX | NOT WS_GROUP
+    RTEXT           "With file:", IDC_STATIC_2, 4, 37, 50, 8, NOT WS_GROUP
+    LTEXT           "", IDT_OVER_SOURCE, 58, 37, 286, 8, SS_NOPREFIX | NOT WS_GROUP
+    LTEXT           "", IDT_OVER_SOURCEINFO, 58, 47, 286, 8, SS_NOPREFIX | NOT WS_GROUP
+    LTEXT           "The file on the server is replaced by a new copy where the server allows it: other hard links to it keep the old content, and its ACL and extended attributes are not carried over.", IDT_OVER_NOTE, 7, 62, 336, 40, NOT WS_GROUP
+    PUSHBUTTON      "&Yes", IDYES, 32, 110, 50, 14, WS_GROUP
+    PUSHBUTTON      "&All", IDB_OVER_ALL, 91, 110, 50, 14
+    DEFPUSHBUTTON   "&Skip", IDB_OVER_SKIP, 150, 110, 50, 14
+    PUSHBUTTON      "S&kip All", IDB_OVER_SKIPALL, 209, 110, 50, 14
+    PUSHBUTTON      "Cancel", IDCANCEL, 268, 110, 50, 14
 END

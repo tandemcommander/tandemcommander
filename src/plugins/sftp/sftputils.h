@@ -141,6 +141,33 @@ BOOL SftpMoveMayRemove(BOOL transferred, BOOL localSizeKnown, unsigned __int64 l
 struct CSalFileIdentity; // salsamefile.h
 BOOL SftpIsOtherFile(const CSalFileIdentity& made, const CSalFileIdentity& there);
 
+// feature 578: what the user has answered about existing files, for one operation. "All" holds for the kind of file it was
+// given for: a file of the server that its owner made read-only is asked about once more. "Skip All" skips the rest, and
+// nothing that was answered by "All" before.
+enum CSftpOverwriteMode
+{
+    ovAsk = 0,
+    ovAll = 1,
+    ovSkipAll = 2,
+};
+
+class CSftpOverwriteAnswers
+{
+public:
+    CSftpOverwriteAnswers() { Plain = ReadOnly = ovAsk; }
+    CSftpOverwriteMode Get(BOOL readOnly) const { return readOnly && Plain != ovSkipAll ? ReadOnly : Plain; }
+    void All(BOOL readOnly) { (readOnly ? ReadOnly : Plain) = ovAll; }
+    void SkipAll(BOOL readOnly)
+    {
+        if (!readOnly || Plain == ovAsk)
+            Plain = ovSkipAll;
+        ReadOnly = ovSkipAll;
+    }
+
+private:
+    CSftpOverwriteMode Plain, ReadOnly;
+};
+
 // feature 573: has a download that the server ended with "end of file" brought the whole file? 'arrived' bytes are here,
 // 'listedSize' is what the listing said; fewer are enough only when the server, asked again, now says so too (the file
 // became shorter, or the listing told the length of a link). Not known = no.

@@ -118,13 +118,6 @@ static BOOL MakeLocalTarget(CSFTPPath* localPath, const char* localDir, const ch
     return ok;
 }
 
-enum COverwriteMode
-{
-    ovAsk = 0,
-    ovAll = 1,
-    ovSkipAll = 2,
-};
-
 // feature 575: the files of the server an upload has written. Two local files can land on ONE of them: one name there is a
 // link to the other, the same for their folders, or the server does not tell upper case from lower. The second would
 // overwrite the first, whose source a move has already removed. Asked only about a target that exists; nothing is asked of
@@ -323,6 +316,14 @@ private:
     CRemoteWritten& operator=(const CRemoteWritten&);
 };
 
+// tri-state so a "move" only deletes the source that was actually transferred
+enum CXferResult
+{
+    xrOk = 0,      // fully transferred (safe to delete source on move)
+    xrSkipped = 1, // deliberately skipped (dir-symlink, user "skip") - keep source
+    xrFailed = 2,  // error - keep source, mark operation failed
+};
+
 struct COperationCtx
 {
     HWND Parent;
@@ -331,7 +332,7 @@ struct COperationCtx
     // operation: on the main thread, with the wait window of the program
     CSFTPTransfer* Transfer;
     volatile BOOL Cancelled;
-    int OverwriteMode; // COverwriteMode
+    CSftpOverwriteAnswers Overwrite; // feature 578
     BOOL TooLongShown; // feature 131: the "too long path" box was shown in this operation
     // feature 138: the local files this operation has written. Two remote names can land on
     // ONE local file - names that differ in case, in characters Windows cannot hold (a:b /
@@ -374,7 +375,6 @@ struct COperationCtx
         Session = session;
         Transfer = NULL;
         Cancelled = FALSE;
-        OverwriteMode = ovAsk;
         TooLongShown = FALSE;
         Written = Folders = NULL;
         WrittenLost = FALSE;
@@ -457,6 +457,32 @@ struct COperationCtx
         else
             ShowBox(Parent, &box);
     }
+    // feature 578: the question about an existing file, in a transfer only. xrOk = replace it, xrSkipped = the user wants to
+    // keep it, xrFailed = the transfer is stopped, or the question could not be shown. 'readOnly': see CSftpOverwriteAnswers
+    CXferResult MayOverwrite(const CSFTPOverwriteQuestion& question, BOOL readOnly)
+    {
+        CSftpOverwriteMode known = Overwrite.Get(readOnly);
+        if (known != ovAsk)
+            return known == ovAll ? xrOk : xrSkipped;
+        COverwriteBox box = {&question, Transfer};
+        switch (Transfer->Ask(ShowOverwrite, &box))
+        {
+        case IDYES:
+            return xrOk;
+        case IDB_OVER_ALL:
+            Overwrite.All(readOnly);
+            return xrOk;
+        case IDB_OVER_SKIP:
+            return xrSkipped;
+        case IDB_OVER_SKIPALL:
+            Overwrite.SkipAll(readOnly);
+            return xrSkipped;
+        case IDCANCEL:
+            return xrFailed;
+        }
+        Logs.AppendFmt(Session->GetLogUID(), "The question about an existing file could not be shown, it is not replaced: %s", question.Target);
+        return xrFailed;
+    }
     int ResumePrompt(const char* name)
     {
         return Transfer != NULL ? Transfer->Ask(ShowResume, (void*)name) : ShowResumePrompt(Parent, name);
@@ -517,9 +543,25 @@ private:
     static int ShowBox(HWND parent, void* param)
     {
         CBox* box = (CBox*)param;
+        // feature 578: 'param' lies on the stack of the worker, which has ended when the file system was closed by force under
+        // the open box (CSFTPTransfer::EndNow): nothing of it is read after the box
+        CSFTPTransfer* stops = box->Stops;
         int answer = SalamanderGeneral->SalMessageBox(parent, box->Text, box->Caption, box->Flags);
-        if (answer == IDCANCEL && box->Stops != NULL)
-            box->Stops->Cancel();
+        if (answer == IDCANCEL && stops != NULL)
+            stops->Cancel();
+        return answer;
+    }
+    struct COverwriteBox
+    {
+        const CSFTPOverwriteQuestion* Question;
+        CSFTPTransfer* Stops;
+    };
+    static int ShowOverwrite(HWND parent, void* param)
+    {
+        CSFTPTransfer* stops = ((COverwriteBox*)param)->Stops; // (see ShowBox)
+        int answer = ShowOverwriteDialog(parent, ((COverwriteBox*)param)->Question);
+        if (answer == IDCANCEL)
+            stops->Cancel();
         return answer;
     }
     static void FreeList(CWrittenFile* list)
@@ -703,37 +745,37 @@ static __int64 ProbeXferFailAfter(const char* remotePath)
 // download
 // ---------------------------------------------------------------------------
 
-// tri-state so a "move" only deletes the source that was actually transferred
-enum CXferResult
+// feature 578: size and date of a file as the program writes them in its own question; what is not known is left out
+struct COverwriteInfo
 {
-    xrOk = 0,      // fully transferred (safe to delete source on move)
-    xrSkipped = 1, // deliberately skipped (dir-symlink, user "skip") - keep source
-    xrFailed = 2,  // error - keep source, mark operation failed
-};
+    char Text[300];
 
-// Confirms overwrite of an existing local target unless the user chose all/none.
-// Returns TRUE to proceed with the write, FALSE to skip this file.
-static BOOL ConfirmOverwrite(COperationCtx* ctx, const char* localPath)
-{
-    if (ctx->OverwriteMode == ovAll)
-        return TRUE;
-    if (ctx->OverwriteMode == ovSkipAll)
-        return FALSE;
-    // feature 528: the whole local path, whatever its length
-    char* msg = SftpFormatMsgAlloc(LoadStrU8(IDS_ASK_OVERWRITELOCAL), localPath, NULL);
-    if (msg == NULL)
-        return FALSE; // the question cannot be asked: the file is not replaced
-    // Yes = overwrite this; No = skip this; Cancel = skip all remaining
-    int r = ctx->Box(msg, LoadStrU8(IDS_SFTPERRORTITLE),
-                     MB_YESNOCANCEL | MB_ICONQUESTION);
-    free(msg);
-    if (r == IDCANCEL)
+    COverwriteInfo(BOOL sizeKnown, unsigned __int64 size, const FILETIME* time, const char* more = NULL)
     {
-        ctx->OverwriteMode = ovSkipAll;
-        return FALSE;
+        Text[0] = 0;
+        char buf[100];
+        if (sizeKnown)
+            Add(SalamanderGeneral->NumberToStr(buf, CQuadWord().SetUI64(size)));
+        FILETIME local;
+        SYSTEMTIME st;
+        if (time != NULL && FileTimeToLocalFileTime(time, &local) && FileTimeToSystemTime(&local, &st))
+        {
+            if (SalGetDateFormatU8(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &st, NULL, buf, sizeof(buf)) != 0)
+                Add(buf);
+            if (SalGetTimeFormatU8(LOCALE_USER_DEFAULT, 0, &st, NULL, buf, sizeof(buf)) != 0)
+                Add(buf);
+        }
+        if (more != NULL)
+            Add(more);
     }
-    return r == IDYES;
-}
+
+private:
+    void Add(const char* part)
+    {
+        size_t len = strlen(Text);
+        _snprintf_s(Text + len, sizeof(Text) - len, _TRUNCATE, "%s%s", len > 0 ? ", " : "", part);
+    }
+};
 
 // feature 575: a file of the server as the caller knows it
 struct CDownFile
@@ -893,7 +935,8 @@ static BOOL AskLocalTarget(COperationCtx* ctx, const char* remotePath, const cha
     // feature 138: no resume in a move - after it only the tail would be known to come from
     // the server, yet the source would be removed on a size match
     // (feature 575: nor after "skip the rest"; a part that differs gets the ordinary question)
-    if (!move && ctx->OverwriteMode != ovSkipAll && target->Size > 0 && target->Size < file.Size &&
+    // (feature 578: nor after "all": such a file is overwritten whole)
+    if (!move && ctx->Overwrite.Get(FALSE) == ovAsk && target->Size > 0 && target->Size < file.Size &&
         target->Size >= (unsigned __int64)Config.ResumeMinFileSize)
     {
         BOOL same = LocalPartLooksSame(ctx, remotePath, wlocal, target->Size);
@@ -919,10 +962,18 @@ static BOOL AskLocalTarget(COperationCtx* ctx, const char* remotePath, const cha
             Logs.AppendFmt(logUID, "%s is not the beginning of the file on the server; the transfer cannot be resumed.", localPath);
     }
     // full/existing file: confirm overwrite so we never silently destroy it
-    if (ask && !ConfirmOverwrite(ctx, localPath))
+    if (ask)
     {
-        *res = xrSkipped;
-        return FALSE;
+        CSFTPMsgText source(remotePath); // the server's bytes are not always UTF-8
+        FILETIME time;
+        if (file.TimeKnown)
+            UnixTimeToFileTime(file.Time, &time);
+        COverwriteInfo targetInfo(TRUE, target->Size, &target->Time), sourceInfo(file.SizeKnown, file.Size, file.TimeKnown ? &time : NULL);
+        CSFTPOverwriteQuestion question = {FALSE, localPath, targetInfo.Text, source.Get(), sourceInfo.Text};
+        *res = ctx->MayOverwrite(question, FALSE); // (a read-only local file is refused below)
+        if (*res != xrOk)
+            return FALSE;
+        *res = xrFailed;
     }
     if (ctx->CheckCancel()) // feature 573: stopped before the question: the server is asked for nothing more
         return FALSE;
@@ -1829,31 +1880,26 @@ BOOL SFTPDownloadFromPanel(HWND parent, CSFTPSession* session, int panel,
 // upload
 // ---------------------------------------------------------------------------
 
-// feature 139: the twin of ConfirmOverwrite for a file that exists on the server (an upload
-// used to truncate it without asking). Returns TRUE to replace it, FALSE to skip this file;
-// Cancel skips all the remaining existing files of the operation (the same OverwriteMode).
-static BOOL ConfirmOverwriteRemote(COperationCtx* ctx, const char* remotePath)
+// feature 139: a file that exists on the server is replaced only after the user said so (an upload
+// used to truncate it without asking).
+// feature 258: what a replacement cannot keep is said where the user decides - the file is
+// normally replaced by a complete new copy (feature 139), and SFTP version 3 reports no link
+// count and no ACL
+static CXferResult ConfirmOverwriteRemote(COperationCtx* ctx, const char* remotePath, const CSftpAttrs& old, BOOL isLink,
+                                          const char* localPath, const BY_HANDLE_FILE_INFORMATION& local)
 {
-    if (ctx->OverwriteMode == ovAll)
-        return TRUE;
-    if (ctx->OverwriteMode == ovSkipAll)
-        return FALSE;
-    CSFTPMsgText text(remotePath); // the server's bytes are not always UTF-8
-    // feature 258: what a replacement cannot keep is said where the user decides - the file is
-    // normally replaced by a complete new copy (feature 139), and SFTP version 3 reports no link
-    // count and no ACL
-    char* msg = SftpFormatMsgAlloc(LoadStrU8(IDS_ASK_OVERWRITEREMOTE), text.Get(), NULL);
-    if (msg == NULL)
-        return FALSE; // the question cannot be asked: the file is not replaced
-    int r = ctx->Box(msg, LoadStrU8(IDS_SFTPERRORTITLE),
-                     MB_YESNOCANCEL | MB_ICONQUESTION);
-    free(msg);
-    if (r == IDCANCEL)
-    {
-        ctx->OverwriteMode = ovSkipAll;
-        return FALSE;
-    }
-    return r == IDYES;
+    CSFTPMsgText target(remotePath); // the server's bytes are not always UTF-8
+    // feature 578: "All" does not cover a file its owner made read-only
+    BOOL readOnly = !isLink && (old.flags & SFTP_ATTR_PERMISSIONS) != 0 && (old.permissions & 0200) == 0;
+    BOOL timeKnown = !isLink && (old.flags & SFTP_ATTR_ACMODTIME) != 0; // (of a link they are its own, not those of the file)
+    FILETIME time;
+    if (timeKnown)
+        UnixTimeToFileTime((__int64)old.mtime, &time);
+    COverwriteInfo targetInfo(!isLink && (old.flags & SFTP_ATTR_SIZE) != 0, old.filesize, timeKnown ? &time : NULL,
+                              readOnly ? LoadStrU8(IDS_OVER_READONLY) : NULL);
+    COverwriteInfo sourceInfo(TRUE, ((unsigned __int64)local.nFileSizeHigh << 32) | local.nFileSizeLow, &local.ftLastWriteTime);
+    CSFTPOverwriteQuestion question = {TRUE, target.Get(), targetInfo.Text, localPath, sourceInfo.Text};
+    return ctx->MayOverwrite(question, readOnly);
 }
 
 // feature 139: a random number for the temporary name of an upload (SalGenRandom; should the
@@ -2604,10 +2650,11 @@ static CXferResult UploadOneFileImpl(COperationCtx* ctx, const char* localPath, 
                 ShowPathError(ctx, IDS_ERR_UPLOAD, remotePath, LoadStrU8(IDS_WHY_SAMEREMOTE), logUID);
             return xrFailed;
         }
-        if (!ConfirmOverwriteRemote(ctx, remotePath))
+        CXferResult may = ConfirmOverwriteRemote(ctx, remotePath, oldAttrs, oldIsLink, localPath, sent.Info);
+        if (may != xrOk)
         {
             CloseHandle(lf);
-            return xrSkipped;
+            return may;
         }
     }
     if (ctx->CheckCancel()) // feature 573: stopped before the question or during it: no temporary file is made

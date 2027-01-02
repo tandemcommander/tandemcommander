@@ -72,5 +72,19 @@ BOOL ShowRenameDialog(HWND parent, const char* prompt, char* name);
 // Returns IDYES (resume), IDNO (overwrite), IDCANCEL (skip/abort).
 int ShowResumePrompt(HWND parent, const char* fileName);
 
+// feature 578: the question about an existing file, like "Confirm File Overwrite" of the program, with Skip as the default
+// button. Names: UTF-8; Info: size and date, may be empty. 'Upload': Target is on the server, else Source. Returns IDYES,
+// IDB_OVER_ALL, IDB_OVER_SKIP, IDB_OVER_SKIPALL or IDCANCEL; anything else = the question could not be shown. 'question' is
+// not used any more once the window is open.
+struct CSFTPOverwriteQuestion
+{
+    BOOL Upload;
+    const char* Target;
+    const char* TargetInfo;
+    const char* Source;
+    const char* SourceInfo;
+};
+int ShowOverwriteDialog(HWND parent, const CSFTPOverwriteQuestion* question);
+
 // Configuration page (embedded). Runs the modal config, applying to Config.
 void ShowConfigDialog(HWND parent);
