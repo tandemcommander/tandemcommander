@@ -13,13 +13,12 @@ procedure: `RELEASE.md`.
 
 Last triaged: 2027-01-02
 
-Go to: [In progress](#in-progress) (1) · [Next](#next) (177) · [Decisions for the maintainer](#decisions-for-the-maintainer) (26) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (102) · [Parked](#parked) (50) · [Rejected](#rejected) (56) · [Legend](#legend)
+Go to: [In progress](#in-progress) (0) · [Next](#next) (177) · [Decisions for the maintainer](#decisions-for-the-maintainer) (26) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (102) · [Parked](#parked) (50) · [Rejected](#rejected) (56) · [Legend](#legend)
 
 ## In progress
 
 | # | Item | Type | Sev | Area | Feature |
 |---|---|---|---|---|---|
-| 1 | [SFTP: a healthy slow upload is given up, and the last narrow gaps of 575](items/sftp-healthy-slow-upload-given-up-and-last-gaps-of-575/desc.md) | bug | 6 | sftp | 576 |
 
 ## Next
 

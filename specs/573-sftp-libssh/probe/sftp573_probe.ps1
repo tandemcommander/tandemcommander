@@ -253,7 +253,7 @@ try {
     foreach ($line in 'rate 3000', 'rate 200', 'rate 120', 'rate 60', 'stall') {
         $n = ($line -replace ' ', '-').ToUpper()
         Row "CANCEL-DOWN-$n" { param($id)
-            [void](Panels $id "$Via/one" 'down'); Item $id 1; if ($line -ne 'stall') { Line $line }; Copy-Item573 $id; Start-Sleep -Milliseconds 1500; if ($line -eq 'stall') { Line 'stall' }
+            [void](Panels $id "$Via/one" 'down'); Item $id 1; if ($line -ne 'stall') { Line $line } else { Line 'rate 3000' }; Copy-Item573 $id; Start-Sleep -Milliseconds 1500; if ($line -eq 'stall') { Line 'stall' }
             $c0 = Relay-Count 'connect'; $w = Press $id; $s = Settle $id 40 $w; $f = In-Files; Line 'pass'; [void](Go $id "$Via/other"); $new = (Relay-Count 'connect') - $c0
             Check "CANCEL-DOWN-$n" ((Cancelled $w $s) -and $f -notmatch 'big\.bin \d' -and (Kept $line $s $new $f)) ("{0}; local files: {1}; connections made afterwards {2}" -f (Say $s), $f, $new)
         }

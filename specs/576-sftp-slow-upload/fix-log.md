@@ -97,3 +97,28 @@ requests of a download counted (`crumbs-rubbish-behind-data`). Now only data, an
   Windows took the write, because nothing followed. Repaired (the end moves once more, `Held`); row `upload-slow-new-keys`: time-out after 7.3 s -> whole.
 - NOTE: FR-001 and SC-002 of the spec said what the first version did: corrected.
 - NOTE: the fast upload of one big file 7 % slower: measured again on the last build, see *Speed*.
+
+**Second review** (22 own rows with renewals of the keys at every place, also with other send buffers; `operats.cpp` read again): no MUST, no SHOULD, three NOTE of severity 1-3, kept as limits:
+
+- during a renewal of the keys the server confirms nothing until our answer arrives behind everything that was sent before it: more than 128,000 bytes in front of it on a line that has become slow
+  end with the time-out (shown with a send buffer of 400,000 bytes, not with that of Windows);
+- after a loss with a time-out of TCP the place may have jumped ahead by what was on its way; until the real one has caught up only the answers tell that the line works (no worse than before);
+- the last bytes the library holds can be up to about 3 kB behind the noted end when nothing follows them.
+
+## Checks on the last build
+
+| Check | Result |
+|---|---|
+| `check_encoding.py --strict`; `build.cmd full`, `build.cmd portable` | `TOTAL: 0`; succeeded (`src/common`, `src/vcxproj` unchanged: no `translator.vcxproj`) |
+| `saltests`; harness of the plug-in | 801,893 checks, 0 failed; 307 of 307 |
+| hostile suite | 830, 290, 290, 8,318: every row passes |
+| probes 573 / 574 / 575 / 576 | 40 / 20 / 35 / 9 rows PASS |
+
+- Two probes at the same time in one folder of the program fought for its settings file (three rows failed): each has a copy of its own now.
+- RATE-down of 574 was 18 % off while the suite and another probe ran; alone it passes.
+- CANCEL-DOWN-STALL of 573 failed twice: the 200 MB were here whole before the line was stopped. The row slows the line first now; 3 of 3 pass.
+
+## Speed (this program / the one before, ms, at most 10 % more)
+
+Last build, best of 6: fast-huge-up 2,515 / 2,456, fast-huge-down 1,187 / 1,158, fast-many-up 1,143 / 1,143, fast-many-down 1,000 / 1,009. First version of the link, best of 2: slow-huge-down 12,716 / 12,616,
+slow-huge-up 8,842 / 8,839, slow-many-down 122,655 / 122,659; slow-many-up one round, 153,783 / 155,551 (the run reached its time limit). The 7 % of fast-huge-up in that run (best of 2) did not repeat.

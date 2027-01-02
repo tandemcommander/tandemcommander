@@ -39,7 +39,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | Git Client plug-in (window, Git engine, operations, Undo, LFS, progress window, New Tab page, sidebar, repository lock, tab order and drag) | 449, 451, 452, 455, 457, 458, 459, 460, 461, 462, 463, 466, 483, 503, 504, 507, 508, 510, 545 |
 | WebView2 viewers (Markdown, Code) | 081, 085, 262, 314, 408, 424, 430, 450, 497 |
 | Privacy and security | 083, 085, 086, 090, 123, 420, 421, 422, 467, 473, 495, 533, 534, 543, 554, 555, 557, 558, 560 |
-| FTP / SFTP | 051, 056, 085, 090, 094, 099, 116, 121, 258, 269, 277, 279, 288, 303, 323, 341, 345, 347, 348, 384, 385, 410, 476, 477, 487, 529, 531, 532, 538, 541, 550 (dark wait windows), 564, 572 (OpenSSL), 573 (libssh), 574 (window of a transfer), 575 (audit) |
+| FTP / SFTP | 051, 056, 085, 090, 094, 099, 116, 121, 258, 269, 277, 279, 288, 303, 323, 341, 345, 347, 348, 384, 385, 410, 476, 477, 487, 529, 531, 532, 538, 541, 550 (dark wait windows), 564, 572 (OpenSSL), 573 (libssh), 574 (window of a transfer), 575 (audit), 576 (slow lines) |
 | PictView | 105, 111, 120, 267, 427, 440, 485, 511, 537, 545 |
 | Undelete | 114, 115, 148, 324, 489, 491, 506, 559 |
 | File Comparator, Renamer, Database Viewer, Checksum, Disk Map, RegEdit | 102, 104, 117, 118, 121, 143, 147, 254, 257, 266, 278, 287, 387, 388, 427, 474, 482, 486, 494, 513, 514, 529, 540, 545 |
@@ -10528,3 +10528,12 @@ a few early ones are out of sequence).
   Limits: dates of folders are not kept; a file that changes while it is being read is not noticed; where no temporary file can be made the old content is lost when the download fails (said in the message);
   OpenSSL 3.5.10 keeps a lock after one refused allocation of 24 bytes. From backlog item `sftp-defects-found-by-the-audit-of-libssh-openssl-and-window`. Probe `sftp575_probe.ps1` with its own server in memory
   (`server575.py`) 22 of 26 rows failed before -> 35 rows pass; hostile suite 817 + 2 x 277 + 8,318; three reviews (2 MUST in the first, none in the last two).
+- 576-sftp-slow-upload: with a short time-out SFTP gave up a slow line that worked (an upload behind a quick download, one long answer), and five narrow gaps of 575 could still touch a wrong file - now what the
+  server has taken (`SIO_TCP_INFO`: `BytesOut - BytesInFlight - BytesRetrans`) is a sign of life and counts, up to four writes since its last answer to one; an answer counts as it comes, at most what it may have; a
+  message that is not whole only puts the decision off. A folder is asked about again after its listing (*Delete*, *Change Attributes*, *Change Owner*) and before its date is set; a move to the server compares the
+  identity of the local file; *Resume* compares and reads through one open file; a partial download of unknown identity stays and is named. Traps: the first rule went by single writes and gave up healthy lines
+  (a write still being sent is in no queue yet, confirmations out of order, the overhead of 56 packets taken off at once) - **in doubt count for the line**, a server that wastes time harms nobody while *Cancel* works;
+  our answers to empty messages are taken by the server too and are no sign of life; during a renewal of the keys no data follow, so the end of the data must be noted again when the library has given the last of
+  them to Windows; BytesOut contains what was sent twice; two probes at once need two copies of the program (they share the settings). Limits: a parent folder exchanged for a link, a file exchanged between the
+  comparison and its removal, more than 128,000 bytes in front of a renewal on a line that has become slow. From backlog item `sftp-healthy-slow-upload-given-up-and-last-gaps-of-575`. Probe `sftp576_probe.ps1` 5 of 9 rows
+  failed before -> 9 pass; hostile suite 830 + 2 x 290 + 8,318; two reviews (1 MUST in the first, none in the second).

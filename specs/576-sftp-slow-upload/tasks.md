@@ -30,10 +30,10 @@
 
 ## Phase 4: Checks
 
-- [ ] T014 Full build, encoding guard, `saltests`, harness of the plug-in, `translator.vcxproj` only if `src/common` or `src/vcxproj` changed
-- [ ] T015 The probes of 573, 574, 575 and the speed cases of 574
-- [ ] T016 The two consultants read the finished diff; then one independent review
-- [ ] T017 `specs/FEATURE-HISTORY.md`, `CHANGELOG.md`, `specs/576-sftp-slow-upload/closing-report.md`, the backlog; the run's own folders removed
+- [X] T014 Full build, encoding guard, `saltests`, harness of the plug-in, `translator.vcxproj` only if `src/common` or `src/vcxproj` changed
+- [X] T015 The probes of 573, 574, 575 and the speed cases of 574
+- [X] T016 The two consultants read the finished diff; then one independent review
+- [X] T017 `specs/FEATURE-HISTORY.md`, `CHANGELOG.md`, `specs/576-sftp-slow-upload/closing-report.md`, the backlog; the run's own folders removed
 
 ## Dependencies
 
