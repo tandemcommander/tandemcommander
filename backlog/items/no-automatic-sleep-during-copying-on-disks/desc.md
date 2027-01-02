@@ -1,16 +1,16 @@
 ---
 title: Copying on disks: no automatic sleep of the computer while an operation works
 type: improvement
-status: open
+status: in-progress
 severity: 5
 area: file-ops
 source: manual
 who: agent
 created: 2027-01-02
 updated: 2027-01-02
-verified: -
+verified: 2027-01-02 416ea215f
 effort: S
-feature: -
+feature: 579
 related: []
 depends-on: []
 reason: -
@@ -58,3 +58,5 @@ Proposals, not decisions; the run checks them:
 - 2027-01-02 — edited Notes
 - 2027-01-02 — edited Decisions
 - 2027-01-02 — moved to Next position 1
+- 2027-01-02 — verified at 416ea215f: confirmed at 416ea215f: no power request anywhere in the core, the progress dialog starts the only worker
+- 2027-01-02 — run started, feature 579
