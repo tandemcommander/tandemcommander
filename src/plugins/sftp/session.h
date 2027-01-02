@@ -274,7 +274,8 @@ public:
     BOOL TimeRefused() const { return Link.TimeRefused(); } // after the close
 
     // File transfer primitives (blocking). Handles are opaque.
-    CSftpFile* OpenRead(const char* path);
+    // 'now' (may be NULL): what Stat would say just before the file is opened, flags 0 = the server did not tell
+    CSftpFile* OpenRead(const char* path, CSftpAttrs* now = NULL);
     CSftpFile* OpenWrite(const char* path, long mode, BOOL append);
     // feature 139: creates a NEW file for writing (WRITE | CREAT | EXCL): fails when anything
     // of that name exists - nothing is followed, nothing is truncated

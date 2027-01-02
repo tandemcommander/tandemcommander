@@ -739,15 +739,16 @@ struct CDownFile
 };
 
 static CXferResult DownloadOneFileImpl(COperationCtx* ctx, const char* remotePath, const char* localPath,
-                                       const CDownFile& file, BOOL move, int knownKind);
+                                       CDownFile& file, BOOL move, int knownKind);
 
 // feature 138: 'move' - the source will be removed after this download, so the local file must be
 // on the disk for certain: flushed and closed without an error
 // feature 140: 'knownKind' - what the path is with links followed (CSftpDownloadKind), when the
 // caller knows: the listing's mode of an entry that is not a link, or the caller's own stat of
 // a link. -1 = not known: it is asked here.
+// feature 575: 'file' gets the size and the date the server tells when it is opened - the listing can be old
 static CXferResult DownloadOneFile(COperationCtx* ctx, const char* remotePath, const char* localPath,
-                                   const CDownFile& file, BOOL move, int knownKind)
+                                   CDownFile& file, BOOL move, int knownKind)
 {
     if (StopIfSessionLost(ctx, remotePath)) // feature 139: no further attempt (and box) per item
         return xrFailed;
@@ -947,7 +948,7 @@ static void CloseAndRemoveMade(HANDLE lf, const wchar_t* wlocal)
 }
 
 static CXferResult DownloadOneFileImpl(COperationCtx* ctx, const char* remotePath, const char* localPath,
-                                       const CDownFile& file, BOOL move, int knownKind)
+                                       CDownFile& file, BOOL move, int knownKind)
 {
     int logUID = ctx->Session->GetLogUID();
     // feature 140: only a regular file is read. A device, a FIFO or a socket - also behind a
@@ -996,11 +997,22 @@ static CXferResult DownloadOneFileImpl(COperationCtx* ctx, const char* remotePat
             wlocal.Set(localPath);
         if (!AskLocalTarget(ctx, remotePath, localPath, wlocal, file, move, &target, &res))
             return res;
-        h = ctx->Session->OpenRead(remotePath);
+        CSftpAttrs now;
+        h = ctx->Session->OpenRead(remotePath, &now);
         if (h == NULL)
         {
             ShowRequestError(ctx, IDS_ERR_DOWNLOAD, remotePath, ctx->Session->GetLastErrorText());
             return xrFailed;
+        }
+        if (now.flags & SFTP_ATTR_SIZE)
+        {
+            file.SizeKnown = TRUE;
+            file.Size = now.filesize;
+        }
+        if (now.flags & SFTP_ATTR_ACMODTIME)
+        {
+            file.TimeKnown = TRUE;
+            file.Time = (__int64)now.mtime;
         }
         if (ctx->CheckCancel()) // feature 574: stopped while it was opened: the local file is not touched
         {
@@ -1405,12 +1417,18 @@ static BOOL RemoveMovedFile(COperationCtx* ctx, const char* remotePath, const ch
     return TRUE;
 }
 
-// Before anything of a moved folder is removed: is it still a folder? Through a link that took its place a move would remove
-// files elsewhere. FALSE = no, or not known; said.
-static BOOL IsStillFolder(COperationCtx* ctx, const char* remoteDir)
+// Before anything in a folder is removed or changed: is it still a folder? Through a link that took its place that would be done
+// to files elsewhere. FALSE = no, or not known.
+static BOOL IsFolderNow(COperationCtx* ctx, const char* remoteDir)
 {
     CSftpAttrs now;
-    if (ctx->Session->Stat(remoteDir, FALSE, &now) && (now.flags & SFTP_ATTR_PERMISSIONS) != 0 && SFTP_S_ISDIR(now.permissions))
+    return ctx->Session->Stat(remoteDir, FALSE, &now) && (now.flags & SFTP_ATTR_PERMISSIONS) != 0 && SFTP_S_ISDIR(now.permissions);
+}
+
+// ... and says it
+static BOOL IsStillFolder(COperationCtx* ctx, const char* remoteDir)
+{
+    if (IsFolderNow(ctx, remoteDir))
         return TRUE;
     ShowRequestError(ctx, IDS_ERR_LISTDIR, remoteDir, ctx->SessionLost() ? ctx->Session->GetLastErrorText() : LoadStrU8(IDS_ERR_NOTADIR));
     return FALSE;
@@ -3218,6 +3236,8 @@ static BOOL DeleteRecursive(COperationCtx* ctx, const char* remotePath, unsigned
 
     if (!isLink && SFTP_S_ISDIR(mode))
     {
+        if (!IsStillFolder(ctx, remotePath)) // feature 575: the listing that says so can be old
+            return FALSE;
         TIndirectArray<CSFTPDirEntry> entries(64, 64);
         // feature 133: a directory that could not be listed (whole) is not emptied from the
         // part that was read, and the server is not asked to remove it either: what it holds
@@ -3389,6 +3409,11 @@ static void ChmodRecursive(COperationCtx* ctx, const char* remotePath, unsigned 
         NoteAttrRefused(ctx, IDS_ERR_CHMOD, remotePath, NULL, LoadStrU8(IDS_WHY_TOODEEP));
         return;
     }
+    if (isDir && recurse && !IsFolderNow(ctx, remotePath)) // feature 575: the listing that says so can be old
+    {
+        NoteAttrRefused(ctx, IDS_ERR_CHMOD, remotePath, NULL, LoadStrU8(IDS_ERR_NOTADIR));
+        return;
+    }
     if (!ctx->Session->Chmod(remotePath, mode))
         NoteAttrRefused(ctx, IDS_ERR_CHMOD, remotePath, NULL, ctx->Session->GetLastErrorText());
     if (isDir && recurse && !ctx->SessionLost())
@@ -3479,6 +3504,11 @@ static void ChownRecursive(COperationCtx* ctx, const char* remotePath,
     if (depth > SFTP_MAX_RECURSION) // CF-5
     {
         NoteAttrRefused(ctx, IDS_ERR_CHOWN, remotePath, NULL, LoadStrU8(IDS_WHY_TOODEEP));
+        return;
+    }
+    if (isDir && recurse && !IsFolderNow(ctx, remotePath)) // feature 575: the listing that says so can be old
+    {
+        NoteAttrRefused(ctx, IDS_ERR_CHOWN, remotePath, NULL, LoadStrU8(IDS_ERR_NOTADIR));
         return;
     }
     if (!ctx->Session->Chown(remotePath, uid, gid, setUid, setGid))

@@ -22,6 +22,7 @@
 //                 "macs=<list>" - offers these MACs instead of the plug-in's (feature 564);
 //                 since feature 575: "timeout=<ms>" - the time-out of the link;
 //                 "time" - an upload gives the file a date;
+//                 "now" - "read" asks about the file when it opens it, and tells the answer;
 //                 "rekey-data=<n>" - the client renews the keys after so many bytes;
 //                 "key-memory=<n>", "key-openssl-memory=<n>" - as "no-memory", counted from the reading of the key file on;
 //                 "wipes" - the memory of OpenSSL is wiped as in the plug-in;
@@ -273,6 +274,7 @@ static void ossl_free(void* p, const char* file, int line)
 static CSshLink g_link;
 static ULONGLONG g_lateFrom, g_stopFrom;
 static BOOL g_keeps;
+static BOOL g_now;
 static int g_keepalive;
 
 static BOOL stopped(void*)
@@ -480,8 +482,11 @@ static void sftp_op(const char* op)
     else if (!strcmp(op, "read"))
     {
         begin("open");
-        if (!end(g_link.Open("/file", SFTP_OPEN_READ, 0, &f) == sleNone))
+        CSftpAttrs now;
+        if (!end(g_link.Open("/file", SFTP_OPEN_READ, 0, &f, g_now ? &now : NULL) == sleNone))
             return;
+        if (g_now)
+            printf("NOW %lu %I64u %lu\n", now.flags, now.filesize, now.mtime);
         begin("read");
         size_t total = 0;
         while ((rc = g_link.Read(f, buf, sizeof(buf))) > 0)
@@ -802,6 +807,7 @@ int main(int argc, char** argv)
                     g_refuse = atoi(strstr(options, "refuse=") + 7);
                 g_time = strstr(options, "time") != NULL && strstr(options, "timeout") == NULL;
                 g_keeps = strstr(options, "keeps") != NULL;
+                g_now = strstr(options, "now") != NULL;
                 if (strstr(options, "stop="))
                     g_stopFrom = GetTickCount64() + atoi(strstr(options, "stop=") + 5);
                 sftp_op(op);

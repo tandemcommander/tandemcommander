@@ -529,7 +529,8 @@ BOOL CPluginFSInterface::GetCurrentPathFull(char* buf, int bufSize)
 
 BOOL WINAPI CPluginFSInterface::GetFullName(CFileData& file, int isDir, char* buf, int bufSize)
 {
-    if (isDir == 2) // up-dir: current path minus last component
+    const char* realName = SFTPRealName(&file); // feature 575: NULL = not known
+    if (isDir == 2 || realName == NULL && strcmp(file.Name, "..") == 0) // up-dir: current path minus last component
     {
         CSFTPPath parent; // feature 528
         BOOL ok = parent.Copy(Path);
@@ -549,7 +550,6 @@ BOOL WINAPI CPluginFSInterface::GetFullName(CFileData& file, int isDir, char* bu
     CSFTPPath full;
     // CF-26: use the real remote name, not the sanitized panel display name.
     // feature 131: no success with a cut name (the core uses it as a path)
-    const char* realName = SFTPRealName(&file); // feature 575: NULL = not known
     if (realName == NULL || !full.JoinRemote(Path, realName))
     {
         if (bufSize > 0)
@@ -1475,7 +1475,10 @@ void WINAPI CPluginFSInterface::ViewFile(const char* fsName, HWND parent,
     // was joined to the cache folder as it was, and the content written (and later deleted)
     // outside the cache. The remote path, the cache key and the messages keep the real name.
     char cacheFileName[1024]; // feature 528: a name of 255 UTF-16 units has up to 765 bytes
-    if (!SalRemoteNameToLocal(realName, cacheFileName, sizeof(cacheFileName)))
+    char* name8 = SplLegacyToU8Alloc(realName); // feature 575: a name that is no UTF-8 would be no path
+    BOOL nameFits = name8 != NULL && SalRemoteNameToLocal(name8, cacheFileName, sizeof(cacheFileName));
+    free(name8);
+    if (!nameFits)
     {
         ShowTooLongPath(parent);
         return;

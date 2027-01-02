@@ -190,6 +190,31 @@ try {
         Put '/d/a.dat' 'a text that is longer'; Fault @{ early = @{ '/d/a.dat' = 5 } }; [void](Go $id ($Root + '/d')); Item $id 1; Post-Cmd (Get-Main $id) 742; Start-Sleep -Milliseconds 800; $s = Settle $id 8
         Check 'VIEW-EARLY' ($s.Texts.Count -eq 1 -and $s.Texts[0] -match 'confirmed complete') (Say $s)
     }
+    Row 'VIEW-BYTES' { param($id) # a name that is no UTF-8
+        Put '/d/caf<E9>.dat' 'text'; [void](Go $id ($Root + '/d')); Item $id 1; [void](Srv @{ do = 'log' }); $w = Open-ByCmd $id 742 15; Start-Sleep -Milliseconds 500; $c = [Drv098f]::Cls($w)
+        $n = @(Srv @{ do = 'log' } | Where-Object { $_ -match '^open /d/caf' }).Count; [void][Drv098f]::PostMessageW($w, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero)
+        Check 'VIEW-BYTES' ($n -eq 1 -and $w -ne [IntPtr]::Zero -and $c -ne '#32770') ("the file was read {0}x; window: {1} {2}" -f $n, $c, (WinDesc $w))
+    }
+    # ---- the review of 575: what the panel shows can be old
+    Row 'OLD-LISTING' { param($id)
+        Put '/d/a.txt' 'AAA' 1111111111; [void](Panels $id ($Root + '/d') 'down'); Put '/d/a.txt' 'LONGER' 1222222222; All $id; Start-Op $id 728; $s = Settle $id 40
+        $e = New-Object DateTime(1970, 1, 1, 0, 0, 0, ([DateTimeKind]::Utc)); $t = [long]([IO.File]::GetLastWriteTimeUtc("$InDir\a.txt") - $e).TotalSeconds
+        Check 'OLD-LISTING' ((Text-Of "$InDir\a.txt") -eq 'LONGER' -and $t -eq 1222222222 -and (There '/d') -eq '' -and -not $s.Texts.Count) ("the file holds {0} of {1}; still on the server: '{2}'; {3}" -f (Text-Of "$InDir\a.txt"), $t, (There '/d'), (Say $s))
+    }
+    foreach ($way in 'DELETE', 'CHMOD') {
+        Row "$way-SWAPPED" { param($id)
+            Put '/x/d/a.txt' 'AAA'; Put '/other/keep.txt' 'K'; [void](Panels $id ($Root + '/x') 'down'); [void](Srv @{ do = 'link'; path = '/x/d'; to = '/other' }); All $id; [void](Srv @{ do = 'log' })
+            if ($way -eq 'DELETE') { Post-Cmd (Get-Main $id) 729 }
+            else { $d = Open-ByCmd $id 748; foreach ($c in @([Drv098f]::Kids($d) | Where-Object { [Drv098f]::GetDlgCtrlID($_) -eq 663 })) { [void][Drv098f]::Send($c, 0x00F5, 0, 0, 3000) }; Click-Ok $d }
+            $s = Settle $id 40; $log = @(Srv @{ do = 'log' } | Where-Object { $_ -match '^(remove|rmdir|setstat|list) ' -and $_ -notmatch '^list /x$' })
+            Check "$way-SWAPPED" ((There '/other') -eq '/other/keep.txt' -and -not $log.Count -and $s.Texts.Count -eq $(if ($way -eq 'DELETE') { 2 } else { 1 })) ("in the other folder: {0}; asked for: {1}; {2}" -f (There '/other'), ($log -join ', '), (Say $s))
+        }
+    }
+    Row 'PROMPT' { param($id) # the password typed in our box answers the server's question, also one with an end of line in it
+        Put '/d/a.txt' 'x'; $r = @(); $texts = @()
+        foreach ($q in "Password:`n", "`r`nPassword: ", "tester's password:`t") { Fault @{ ask = $q }; $s = Go $id ($Root + '/d'); $r += '{0} {1}' -f $s.Secrets, $s.Texts.Count; $texts += $s.Texts; [void](Go $id $InDir) }
+        Check 'PROMPT' (($r -join ', ') -eq '1 0, 1 0, 1 0') ("password boxes and other boxes at the three logins: {0}; {1}" -f ($r -join ', '), ($texts -join ' || '))
+    }
     # ---- 18: one error is enough
     Row 'STOP-ERRORS' { param($id)
         foreach ($i in 1..8) { Put "/d/f$i.txt" 'x' }; Fault @{ deny_open = @('/d/') }; $s = Do-All $id '/d' 'down' 727 @(2)

@@ -3,7 +3,7 @@
 
     python -P server575.py <port> <control port>       (both on 127.0.0.1; needs paramiko; user and password: anything)
 
-The control port takes one JSON object a line and answers with one line:
+The control port takes one JSON object a line and answers with one line ("<E9>" in a path is that byte, which is no UTF-8):
     {"do": "reset"}                                   no files, no faults, an empty log
     {"do": "put", "path": "/a/b", "text": "x" | "size": n, "seed": n, "time": n, "mode": n}   the folders above are made
     {"do": "dir" | "link", "path": "/a/c", "to": "b"}
@@ -40,10 +40,16 @@ FAULTS = {
     "on_open": {},        # {path: [local file, text]} written on this computer while the path is being opened, once
     "here_at": {},        # {"kind path": [local file, text]} written on this computer when that request comes, once
     "renew": {},          # {path: text} the file gets this content, and the date of now, when it is closed
+    "ask": "",            # no password is taken: this question is asked, the answer is "tandem123"
     "stall": "",          # requests of this kind wait as long as it is set
     "delay": {},          # {kind: milliseconds}
 }
 LOCK = threading.RLock()
+# names that are no UTF-8 go through this library too
+ADD, BYTES = Message.add_string, ("utf-8", "surrogateescape")
+Message.add_string = lambda self, s: ADD(self, s.encode(*BYTES) if isinstance(s, str) else s)
+Message.get_text = lambda self: self.get_string().decode(*BYTES)
+paramiko.SFTPAttributes.asbytes = lambda self: str(self).encode(*BYTES)
 T0 = 1000000000
 
 
@@ -304,7 +310,13 @@ class Login(paramiko.ServerInterface):
         return paramiko.AUTH_SUCCESSFUL
 
     def get_allowed_auths(self, user):
-        return "password"
+        return "keyboard-interactive" if F["ask"] else "password"
+
+    def check_auth_interactive(self, user, methods):
+        return paramiko.InteractiveQuery("", "", (F["ask"], False))
+
+    def check_auth_interactive_response(self, answers):
+        return paramiko.AUTH_SUCCESSFUL if answers == ["tandem123"] else paramiko.AUTH_FAILED
 
     def check_channel_request(self, kind, chanid):
         return paramiko.OPEN_SUCCEEDED if kind == "session" else paramiko.OPEN_FAILED_ADMINISTRATIVELY_PROHIBITED
@@ -329,7 +341,7 @@ def control(sock):
             if do == "reset":
                 reset()
             elif do in ("put", "dir", "link"):
-                p = r["path"]
+                p = r["path"].replace("<E9>", "\udce9")
                 up = posixpath.dirname(p)
                 while up not in TREE:
                     TREE[up] = Node("d")

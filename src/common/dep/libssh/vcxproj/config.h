@@ -54,6 +54,7 @@
 
 #define WITH_GEX 1
 #define WITHOUT_USER_FILES 1 /* ours (patches\05-no-files.patch): known_hosts and the keys in the user's folder are not looked at */
+#define MAX_BUF_SIZE 65536   /* ours: what one read from the server takes. With the 4096 of priv.h a fast line loses 15 % of its speed (feature 575) */
 
 /* Off on purpose:
    WITH_SERVER            the plug-in is a client; the code of a server is not in the program

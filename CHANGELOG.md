@@ -12,6 +12,20 @@ application and every plugin. Versions up to 0.1.10 raised only the third number
 
 ## [Unreleased]
 
+- **SFTP: many defects that could damage or lose a file, or stop the program, are repaired** (feature 575), found by an audit of the whole plugin and its libraries:
+  - *Resume* is offered only when your local file really is the beginning of the file on the server. It joined two different versions of a file before. The question says what *Yes*, *No* and *Cancel*
+    do, and the default is *Cancel*.
+  - A move never removes the only copy any more: when two files or folders would land on one (a link on the server, names that differ only in upper and lower case), when the file was changed
+    meanwhile, or when it has additional data streams the server cannot keep (you are asked then).
+  - The old file stays when its replacement fails: on a server that refuses to replace it, behind a symbolic link, and in folders with a very long path.
+  - *Delete* and the changes of permissions and owner no longer follow a link that has taken the place of a folder since the panel was read.
+  - Copied and moved files keep their date, in both directions. The dates of folders are not kept.
+  - *View* (F3) shows the present content of a file, not that of the first view.
+  - *Cancel* in an error message ends the whole transfer. Until now eight files that could not be read meant eight messages.
+  - A target folder that does not exist is offered to be created, and a relative name is refused instead of meaning some folder of the program.
+  - A password that has expired on the server is reported as such. A server that sends a listing or a file without an end no longer fills the memory or the disk.
+  - A damaged or dishonest server can no longer reach files outside the chosen folder by names with a slash, and names cannot pretend another type by invisible characters.
+  - The setting *Keep-alive stop after* is gone from the configuration: it never did anything.
 - **Copying and moving over SFTP shows how far it is** (feature 574): one window from the first file to the last, in both directions, with the name of the file, a bar and the percent of the file and
   of the whole, the speed, the time left, and "File 3 of 20". Until now only a small window with the file name appeared, again for every file, and nothing said how long it would take.
   - The numbers are what has really arrived, or what the server has confirmed. A resumed file starts where it was left, and the time you need to answer a question is not counted as speed.

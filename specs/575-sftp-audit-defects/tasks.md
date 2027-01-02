@@ -63,7 +63,7 @@
 - [X] T031 Texts in 11 languages (two-stage refresh), `tools/test_translate_fit.py`, `slt --verify`
 - [X] T032 The server of the probe `probe/server575.py` and `probe/sftp575_probe.ps1`, before and after
 - [ ] T033 The suites: hostile (plain, two ETM, memory), harness, 572, 573, 574 with `-Speed`, `saltests`, encoding, full build, translator from scratch
-- [ ] T034 Both consultants on the finished diff; `fix-log.md` with every point, before and after
+- [X] T034 Both consultants on the finished diff; `fix-log.md` with every point, before and after
 
 ## Dependencies
 

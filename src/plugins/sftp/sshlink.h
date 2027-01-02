@@ -180,7 +180,9 @@ public:
     BOOL HasPosixRename() const { return PosixRenameKnown; }
     int Symlink(const char* target, const char* linkPath);
 
-    int Open(const char* path, unsigned long flags, unsigned long mode, CSftpFile** file);
+    // 'now' (may be NULL) is what Stat would say just before (flags 0: the server did not tell); it is asked together with the
+    // open, so it costs no time
+    int Open(const char* path, unsigned long flags, unsigned long mode, CSftpFile** file, CSftpAttrs* now = NULL);
     // 1 = an entry, 0 = the end. 'longName' is the line of "ls -l" the server sent, or "". An entry whose name has a slash in
     // it is not given: it would lead out of the folder (feature 575); GetBadNames() says how many there were
     int ReadDir(CSftpFile* dir, char* name, int nameSize, char* longName, int longNameSize, CSftpAttrs* attrs);

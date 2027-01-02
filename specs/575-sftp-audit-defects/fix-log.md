@@ -70,7 +70,7 @@ question of the login is open.
 
 Decided, no change: the percent of the whole counts bytes and files as 574 decided; the date of a folder is not kept (the item speaks of files).
 
-From the notes of the item: a renewal started by our side has rows (`renewal-by-client*`); `MAX_BUF_SIZE` is gone from `config.h`; `getrandom_crypto.c` tells its error (patch 20-small); the counts of the
+From the notes of the item: a renewal started by our side has rows (`renewal-by-client*`); `MAX_BUF_SIZE` stays in `config.h`, with its reason (see *The speed*); `getrandom_crypto.c` tells its error (patch 20-small); the counts of the
 projects are 84 in all three documents; the six advisories of libssh are assessed in `tools/sbom/components.json`.
 
 Older items the library may have settled (only reported, they stay in the backlog): see the closing report.
@@ -110,3 +110,42 @@ agy (7 findings):
 | 5 | `//server/share/new` is not offered to be made | repaired: both kinds of slashes |
 | 6 | parts of the one-time key stay on the stack inside `poly1305_auth` and `chacha_encrypt_bytes` | left: the key itself is wiped, the registers and locals of the two functions are overwritten by the next packet |
 | 7 | a small leak at low memory in `CRemoteWritten::Note` | repaired |
+
+### Translations
+
+14 texts are new or changed (ids 132, 134-139, 141-147), the label *Keep-alive stop* is gone. The refresh reported 14 gaps for each language; DeepL translated 17,472 characters, 11 answers failed the check of the
+variables and ends of lines and were written by hand. The quota of DeepL is used up: a further change of a text needs a pin in `ui-overrides.json`. 35 labels and buttons got more room in the languages that need it.
+
+### Checks before the review (program of 7a7aa1176)
+
+| Check | Result |
+|---|---|
+| `sftp575_probe.ps1`, program of 574 | 22 of 26 rows FAIL |
+| `sftp575_probe.ps1`, new program | 28 of 28 rows PASS |
+| hostile suite: plain, two ETM variants, memory | 809 / 809, 269 / 269 twice, 8,318 / 8,318 |
+| unit harness | 307 / 307 |
+| `saltests` | 801,893 checks, 0 failed |
+| `matrix572.py`, `openssh573.py`, `openssh564.py --mb 20` | 50 / 50, 18 / 18, 101 / 101 |
+| `sftp573_probe.ps1` | 0 failed |
+| `sftp574_probe.ps1` | 1 failed: RESUME. Its local part held other bytes than the file on the server, and since point 1 that is not continued but asked about as another file. The row now takes the real beginning of the file: PASS |
+| `import_libssh.py --check`, `test_sbom`, `sbom check`, `test_translate_fit.py`, `slt --verify`, `check_encoding.py --strict` | 0 findings |
+| `build.cmd full`, `build.cmd portable`, `translator.vcxproj` Release Win32 from scratch | built |
+
+### Review 1 (independent, refute-first): 2 MUST, 2 SHOULD, 3 NOTE; no loss of data
+
+| # | Finding | Repair | Shown by |
+|---|---|---|---|
+| M1 | a question of the server with an end of line in it (`"Password:\n"`) was not known as the one for the password any more: the cleaning for the screen came before the one that knows ends of lines | the text goes to `SalSshKbdCleanText` as it came; that one drops what cannot be seen itself | row PROMPT (three forms of the question) |
+| M2 | F3 on a file whose name is no UTF-8 failed: the name in the cache was made of its bytes | the name is converted first | row VIEW-BYTES |
+| S1 | size and date of a chosen file came from the panel: for a file changed since then the new content got the old date, and a move never removed the source | `Open` asks about the file just before it opens it, in one go, so it costs no time | row OLD-LISTING; suite rows `open-now*` (7) |
+| S2 | while the close of an upload was waited for, the confirmed writes did not count: a healthy slow line was given up after four time-outs | the writes are taken while the close is waited for | suite row `upload-slow-close` (given up after 8.2 s before) |
+| N1 | a link that took the place of a folder since the listing: *Delete* emptied the folder behind it | the folder is asked about with `lstat` first; the same for *Change Permissions* and *Change Owner* with subfolders | rows DELETE-SWAPPED, CHMOD-SWAPPED |
+| N2 | *Copy full name* on `..` gave nothing | the folder above is given | read in the code; the clipboard is not driven on the hidden desktop |
+| N3 | words: two for one thing in Slovak and Romanian | one word for a folder in the whole module, in seven languages (Czech, French, German, Hungarian, Romanian, Slovak, Spanish) | the texts read |
+
+### The speed
+
+The eight cases of 574 against the program of 574. The first run: *200 MB down, fast* 1,319 ms against 1,172 ms, the other seven within 3 % or faster. The same with the programs exchanged and in five rounds, so no chance.
+The time lay in the reading alone (marks in `DownloadOneFileImpl`: 1,270 of 1,274 ms), the allocator that wipes was not it (the same without it), and the connection without the program had it too (`link_load speed`:
+181-210 MB/s before, 170-173 after). The cause was `MAX_BUF_SIZE`: the item says it is set though the log of 573 says it was thrown away, and this feature had removed it. The log of 573 means a patch; the setting lets
+one read take 64 kB in place of 4. It is back, with its reason in `config.h`: 1,174 ms against 1,172 ms, up 2,454 against 2,403 ms.

@@ -152,7 +152,7 @@
       "#Total:": "Celkem:",
       "#Downloading": "Stahování",
       "IDS_RESUME_OVERWRITE": "Místní soubor „%s“ vypadá jako začátek souboru na serveru: je menší a jeho poslední část je stejná.\\n\\nAno = pokračovat tam, kde končí\\nNe = přepsat ho celým souborem\\nStorno = nechat ho tak, jak je",
-      "IDS_WHY_SAMELOCALDIR": "jiná složka této operace již byla uložena do stejné místní složky; tato složka se přeskočí.",
+      "IDS_WHY_SAMELOCALDIR": "jiný adresář této operace již byl uložen do stejného místního adresáře; tento adresář se přeskočí.",
       "IDS_WHY_SAMEREMOTE": "jiná položka této operace již byla uložena do stejného souboru na serveru; tato položka se přeskočí.",
       "IDS_ASK_LOSESTREAMS": "Další datové proudy této místní položky nebyly odeslány na server:\\n%s\\n\\nProudy: %s\\n\\nPřesto ji odstranit? Proudy budou ztraceny.\\n(Ano = odstranit, Ne = ponechat, Storno = ponechat všechny takové položky)",
       "IDS_WHY_FILENOEND": "server posílá mnohem více dat, než jakou velikost udal; přenos byl ukončen.",
@@ -161,7 +161,8 @@
       "IDS_WHY_TIMERANGE": "server umí uložit jen datum od roku 1970 do roku 2106.",
       "IDS_ERR_KEYMISMATCH": "Privátní klíč nelze použít: veřejná část v souboru nepatří k privátní části. Soubor je poškozený nebo byl změněn.",
       "IDS_ERR_PASSWORDEXPIRED": "Přihlášení selhalo: platnost hesla na serveru vypršela a heslo je nutné změnit. Změňte je tam, například v terminálu SSH, a připojte se znovu.",
-      "IDS_HOSTKEY_NOTSTORED": "Hostitelský klíč nebylo možné uložit: nedostatek paměti. Připojení pokračuje a příště bude klíč ověřen znovu."
+      "IDS_HOSTKEY_NOTSTORED": "Hostitelský klíč nebylo možné uložit: nedostatek paměti. Připojení pokračuje a příště bude klíč ověřen znovu.",
+      "IDS_XFER_READINGNO": "Načítání adresářů... (%s)"
     },
     "slovak": {
       "IDS_ERR_GENERIC": "Chyba SFTP %d: %s",
@@ -223,11 +224,14 @@
       "#File:": "Súbor:",
       "#Total:": "Celkom:",
       "#Downloading": "Sťahovanie",
-      "IDS_WHY_SAMELOCALDIR": "iný priečinok tejto operácie už bol uložený do rovnakého lokálneho priečinka; tento priečinok sa preskočí.",
+      "IDS_WHY_SAMELOCALDIR": "iný adresár tejto operácie už bol uložený do rovnakého lokálneho adresára; tento adresár sa preskočí.",
       "IDS_WHY_SAMEREMOTE": "iná položka tejto operácie už bola uložená do rovnakého súboru na serveri; táto položka sa preskočí.",
       "IDS_ASK_LOSESTREAMS": "Ďalšie dátové prúdy tejto lokálnej položky neboli odoslané na server:\\n%s\\n\\nPrúdy: %s\\n\\nNapriek tomu ju odstrániť? Prúdy sa stratia.\\n(Áno = odstrániť, Nie = ponechať, Zrušiť = ponechať všetky takéto položky)",
       "IDS_WHY_FILENOEND": "server posiela oveľa viac dát, než akú veľkosť uviedol; prenos bol ukončený.",
-      "IDS_WHY_LISTNOEND": "server posiela zoznam, ktorý nemá koniec."
+      "IDS_WHY_LISTNOEND": "server posiela zoznam, ktorý nemá koniec.",
+      "IDS_XFER_READINGNO": "Načítavanie adresárov... (%s)",
+      "IDS_WHY_LOCALCHANGED": "lokálny súbor sa medzitým zmenil.",
+      "IDS_WHY_LINKNOWHERE": "lokálny súbor je odkaz a súbor, na ktorý odkazuje, sa nedá otvoriť."
     },
     "french": {
       "IDS_ERR_GENERIC": "Erreur SFTP %d : %s",
@@ -277,10 +281,11 @@
       "#Total:": "Total :",
       "#Downloading": "Téléchargement",
       "IDS_ASK_LOSESTREAMS": "Des flux de données supplémentaires de cet élément local n’ont pas été envoyés au serveur :\\n%s\\n\\nFlux : %s\\n\\nLe supprimer quand même ? Les flux seront perdus.\\n(Oui = le supprimer, Non = le conserver, Annuler = conserver tous les éléments de ce type)",
-      "IDS_WHY_SAMELOCALDIR": "un autre dossier de cette opération a déjà été enregistré dans le même dossier local ; celui-ci est ignoré.",
+      "IDS_WHY_SAMELOCALDIR": "un autre répertoire de cette opération a déjà été enregistré dans le même répertoire local ; celui-ci est ignoré.",
       "IDS_WHY_FILENOEND": "le serveur envoie bien plus de données que la taille indiquée ; le transfert a été abandonné.",
       "IDS_WHY_TIMERANGE": "le serveur ne peut enregistrer qu’une date comprise entre 1970 et 2106.",
-      "IDS_ERR_PASSWORDEXPIRED": "Échec de l'authentification : le mot de passe a expiré sur le serveur et doit être modifié. Modifiez-le sur le serveur, par exemple à l’aide d’un terminal SSH, puis reconnectez-vous."
+      "IDS_ERR_PASSWORDEXPIRED": "Échec de l'authentification : le mot de passe a expiré sur le serveur et doit être modifié. Modifiez-le sur le serveur, par exemple à l’aide d’un terminal SSH, puis reconnectez-vous.",
+      "IDS_XFER_READINGNO": "Lecture des répertoires... (%s)"
     },
     "romanian": {
       "IDS_ERR_GENERIC": "Eroare SFTP %d: %s",
@@ -335,7 +340,9 @@
       "#Total:": "Total:",
       "#Downloading": "Descărcare",
       "IDS_ASK_LOSESTREAMS": "Fluxurile de date suplimentare ale acestui element local nu au fost trimise la server:\\n%s\\n\\nFluxuri: %s\\n\\nÎl ștergeți totuși? Fluxurile se vor pierde.\\n(Da = îl ștergeți, Nu = îl păstrați, Anulează = păstrați toate elementele de acest fel)",
-      "IDS_RESUME_OVERWRITE": "Fișierul local „%s” pare a fi începutul fișierului de pe server: este mai mic, iar ultima sa parte este identică.\\n\\nDa = continuați de unde se termină\\nNu = îl suprascrieți cu fișierul întreg\\nAnulează = îl lăsați așa cum este"
+      "IDS_RESUME_OVERWRITE": "Fișierul local „%s” pare a fi începutul fișierului de pe server: este mai mic, iar ultima sa parte este identică.\\n\\nDa = continuați de unde se termină\\nNu = îl suprascrieți cu fișierul întreg\\nAnulează = îl lăsați așa cum este",
+      "IDS_XFER_READINGNO": "Se citesc directoarele... (%s)",
+      "IDS_WHY_SAMELOCALDIR": "un alt director al acestei operațiuni a fost deja salvat în același director local; acesta este omis."
     },
     "spanish": {
       "IDS_ERR_GENERIC": "Error de SFTP %d: %s",
@@ -383,11 +390,12 @@
       "#Total:": "Total:",
       "#Downloading": "Descarga",
       "IDS_ASK_LOSESTREAMS": "Los flujos de datos adicionales de este elemento local no se han enviado al servidor:\\n%s\\n\\nFlujos: %s\\n\\n¿Desea eliminarlo de todos modos? Los flujos se perderán.\\n(Sí = eliminarlo, No = conservarlo, Cancelar = conservar todos los elementos de este tipo)",
-      "IDS_WHY_SAMELOCALDIR": "ya se había guardado otra carpeta de esta operación en la misma carpeta local; esta se omite.",
+      "IDS_WHY_SAMELOCALDIR": "ya se había guardado otro directorio de esta operación en el mismo directorio local; este se omite.",
       "IDS_WHY_SAMEREMOTE": "ya se había guardado otro elemento de esta operación en el mismo archivo del servidor; este se omite.",
       "IDS_WHY_LINKNOWHERE": "el archivo local es un enlace, y el archivo al que conduce no se puede abrir.",
       "IDS_WHY_FILENOEND": "el servidor envía muchos más datos que el tamaño indicado; la transferencia se ha abandonado.",
-      "IDS_WHY_LOCALPARTIAL": "el archivo local antiguo se ha sobrescrito en su lugar y ahora está incompleto."
+      "IDS_WHY_LOCALPARTIAL": "el archivo local antiguo se ha sobrescrito en su lugar y ahora está incompleto.",
+      "IDS_XFER_READINGNO": "Leyendo directorios... (%s)"
     },
     "german": {
       "IDS_ERR_GENERIC": "SFTP-Fehler %d: %s",
@@ -443,7 +451,9 @@
       "IDS_RESUME_OVERWRITE": "Die lokale Datei „%s“ sieht wie der Anfang der Datei auf dem Server aus: Sie ist kleiner, und ihr letzter Teil ist gleich.\\n\\nJa = dort fortsetzen, wo sie endet\\nNein = mit der ganzen Datei überschreiben\\nAbbrechen = unverändert lassen",
       "IDS_ASK_LOSESTREAMS": "Zusätzliche Datenströme dieses lokalen Elements wurden nicht an den Server gesendet:\\n%s\\n\\nDatenströme: %s\\n\\nTrotzdem löschen? Die Datenströme gehen verloren.\\n(Ja = löschen, Nein = behalten, Abbrechen = alle solchen Elemente behalten)",
       "IDS_WHY_FILENOEND": "Der Server sendet weitaus mehr Daten als die angegebene Größe; die Übertragung wurde aufgegeben.",
-      "IDS_HOSTKEY_NOTSTORED": "Der Hostschlüssel konnte nicht gespeichert werden: nicht genügend Arbeitsspeicher. Die Verbindung wird fortgesetzt, und der Schlüssel wird beim nächsten Mal erneut überprüft."
+      "IDS_HOSTKEY_NOTSTORED": "Der Hostschlüssel konnte nicht gespeichert werden: nicht genügend Arbeitsspeicher. Die Verbindung wird fortgesetzt, und der Schlüssel wird beim nächsten Mal erneut überprüft.",
+      "IDS_XFER_READINGNO": "Verzeichnisse werden gelesen... (%s)",
+      "IDS_WHY_SAMELOCALDIR": "Ein anderes Verzeichnis dieses Vorgangs wurde bereits im selben lokalen Verzeichnis gespeichert; dieses wird übersprungen."
     },
     "dutch": {
       "IDS_ERR_GENERIC": "SFTP-fout %d: %s",
@@ -570,9 +580,10 @@
       "#Downloading": "Letöltés",
       "IDS_RESUME_OVERWRITE": "A(z) „%s” helyi fájl a szerveren lévő fájl elejének tűnik: kisebb, és az utolsó része megegyezik.\\n\\nIgen = folytatás onnan, ahol véget ér\\nNem = felülírás a teljes fájllal\\nMégse = marad úgy, ahogy van",
       "IDS_ASK_LOSESTREAMS": "A helyi elem további adatfolyamai nem lettek elküldve a szerverre:\\n%s\\n\\nAdatfolyamok: %s\\n\\nMégis törli? Az adatfolyamok elvesznek.\\n(Igen = törlés, Nem = megtartás, Mégse = minden ilyen elem megtartása)",
-      "IDS_WHY_SAMELOCALDIR": "a művelet egy másik mappáját már ugyanabba a helyi mappába mentette a program; ez a mappa kimarad.",
+      "IDS_WHY_SAMELOCALDIR": "a művelet egy másik könyvtárát már ugyanabba a helyi könyvtárba mentette a program; ez a könyvtár kimarad.",
       "IDS_WHY_SAMEREMOTE": "a művelet egy másik elemét már ugyanabba a fájlba mentette a program a szerveren; ez az elem kimarad.",
-      "IDS_HOSTKEY_NOTSTORED": "A gazdagép kulcsát nem sikerült eltárolni: nincs elegendő memória. A kapcsolat folytatódik, és a program a kulcsot legközelebb újra ellenőrzi."
+      "IDS_HOSTKEY_NOTSTORED": "A gazdagép kulcsát nem sikerült eltárolni: nincs elegendő memória. A kapcsolat folytatódik, és a program a kulcsot legközelebb újra ellenőrzi.",
+      "IDS_XFER_READINGNO": "Könyvtárak olvasása... (%s)"
     },
     "_feature_531": [
       "The login question dialog. IDS_KBD_SERVERASKS, IDS_ERR_LOGINREFUSED and IDS_PASSWORD_NOTPROTECTED of all languages but Czech were written by the feature's run (the DeepL quota was exhausted), after the wording of the module's existing texts."

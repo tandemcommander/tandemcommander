@@ -63,7 +63,7 @@ CH_EOF, CH_CLOSE, CH_REQUEST, CH_SUCCESS, CH_REQ_FAILURE = 96, 97, 98, 99, 100
 
 FXP_INIT, FXP_VERSION, FXP_OPEN, FXP_CLOSE, FXP_READ, FXP_WRITE, FXP_LSTAT = 1, 2, 3, 4, 5, 6, 7
 FXP_OPENDIR, FXP_READDIR, FXP_MKDIR, FXP_REALPATH, FXP_READLINK, FXP_SYMLINK = 11, 12, 14, 16, 19, 20
-FXP_FSETSTAT = 10
+FXP_FSETSTAT, FXP_STAT = 10, 17
 FXP_STATUS, FXP_HANDLE, FXP_DATA, FXP_NAME, FXP_ATTRS, FXP_EXTENDED = 101, 102, 103, 104, 105, 200
 
 CHACHA, CTR = 'chacha20-poly1305@openssh.com', 'aes256-ctr'
@@ -1148,6 +1148,16 @@ ROWS_575 = [
     ('upload-date', 'upload:time', with_date(), OK),
     ('upload-date-refused', 'upload:time', dict(with_date(refuse=True), prints='TIME refused'), OK),
     ('upload-date-no-answer', 'upload:time', with_date(silent=True), OK),
+    # a healthy slow line: most of the answers come while the close is waited for
+    ('upload-slow-close', 'upload:timeout=1000', dict(transfer((), CHACHA, pause=0.6, every=1, first=20), slow_reader=False), OK),
+    ('open-now', 'read:now', dict(sftp(FXP_STAT, lambda self, rid, n: self.fxp(FXP_ATTRS, rid + ATTRS)), prints='NOW 15 1234 0'), OK),
+    ('open-now-refused', 'read:now', dict(sftp(FXP_STAT, lambda self, rid, n: self.status(rid, 2)), prints='NOW 0 0 0'), OK),
+    ('open-now-answered-ok', 'read:now', dict(prints='NOW 0 0 0'), OK),
+    ('open-now-short', 'read:now', dict(sftp(FXP_STAT, lambda self, rid, n: self.fxp(FXP_ATTRS, rid + u32(15))), prints='NOW 0 0 0'), OK),
+    ('open-now-silent', 'read:now', dict(sftp(FXP_STAT, lambda self, rid, n: None), prints='NOW 0 0 0'), OK),
+    ('open-now-late', 'read:now', dict(answers={FXP_STAT: lambda self, rid, n: setattr(self, 'late', rid), FXP_OPEN: lambda self, rid, n: (
+        self.fxp(FXP_HANDLE, rid + st('h1')), self.fxp(FXP_ATTRS, self.late + ATTRS))}, prints='NOW 0 0 0'), OK),
+    ('open-now-no-file', 'read:now', dict(answers={FXP_STAT: lambda self, rid, n: self.status(rid, 2), FXP_OPEN: lambda self, rid, n: self.status(rid, 2)}), 'fail open'),
     ('password-expired', 'login', dict(on_auth=password_expired, prints='EXPIRED'), 'fail login -18'),
     ('password-expired-questions', 'login-questions', dict(on_auth=password_expired, prints='EXPIRED'), OK),
     ('keepalive-without-answer', 'mkdir-twice', sftp(FXP_MKDIR, keepalive_without_answer, no_replies=True), OK),

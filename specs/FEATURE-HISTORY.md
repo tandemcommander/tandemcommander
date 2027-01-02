@@ -39,7 +39,7 @@ into every session. `CLAUDE.md` keeps only the rules that follow from them.
 | Git Client plug-in (window, Git engine, operations, Undo, LFS, progress window, New Tab page, sidebar, repository lock, tab order and drag) | 449, 451, 452, 455, 457, 458, 459, 460, 461, 462, 463, 466, 483, 503, 504, 507, 508, 510, 545 |
 | WebView2 viewers (Markdown, Code) | 081, 085, 262, 314, 408, 424, 430, 450, 497 |
 | Privacy and security | 083, 085, 086, 090, 123, 420, 421, 422, 467, 473, 495, 533, 534, 543, 554, 555, 557, 558, 560 |
-| FTP / SFTP | 051, 056, 085, 090, 094, 099, 116, 121, 258, 269, 277, 279, 288, 303, 323, 341, 345, 347, 348, 384, 385, 410, 476, 477, 487, 529, 531, 532, 538, 541, 550 (dark wait windows), 564, 572 (OpenSSL), 573 (libssh), 574 (window of a transfer) |
+| FTP / SFTP | 051, 056, 085, 090, 094, 099, 116, 121, 258, 269, 277, 279, 288, 303, 323, 341, 345, 347, 348, 384, 385, 410, 476, 477, 487, 529, 531, 532, 538, 541, 550 (dark wait windows), 564, 572 (OpenSSL), 573 (libssh), 574 (window of a transfer), 575 (audit) |
 | PictView | 105, 111, 120, 267, 427, 440, 485, 511, 537, 545 |
 | Undelete | 114, 115, 148, 324, 489, 491, 506, 559 |
 | File Comparator, Renamer, Database Viewer, Checksum, Disk Map, RegEdit | 102, 104, 117, 118, 121, 143, 147, 254, 257, 266, 278, 287, 387, 388, 427, 474, 482, 486, 494, 513, 514, 529, 540, 545 |
@@ -10517,3 +10517,13 @@ a few early ones are out of sequence).
   its own loop, so its timer ends it when the worker has ended or asks. After *Cancel* no source is removed and no remote file replaced (a download whose last byte has come still takes its place). The folders are read before the first file (a tree known from it is not listed again).
   Limits: no window in the first 0.5 s, so Esc does nothing then; a local file that grows after the counting makes the rest wrong until its folder is over. From backlog item
   `sftp-window-with-the-progress-of-a-transfer`. Probe `sftp574_probe.ps1` 20 rows (the window row fails with the program before), `sftp573_probe.ps1` 40 rows, hostile suite 772 + 2 x 232 + 4,348; as fast as before in ten comparisons; one review without a MUST, its small findings are `sftp-small-leftovers-of-the-transfer-window`.
+- 575-sftp-audit-defects: an audit of SFTP (libssh, OpenSSL, the plug-in, the transfer window) found 28 points: *Resume* joined two versions of a file, a move could remove the only copy, a refused replacement
+  lost the old file, dates were not kept, a hostile server reached other folders or filled memory and disk, several crashes at low memory - now all are repaired (one, the end of Windows during a transfer, was none).
+  Rules to keep: a target is compared with what THIS operation has written (`CRemoteWritten`, `COperationCtx::WasWritten`, also for folders) before it is replaced; the source of a move is removed only when size
+  and date are those that were copied; a local file is deleted only when the download made it (`CREATE_NEW`, removed by its handle); a folder of a move is asked about with `lstat` before and after its listing.
+  A name of the server with a slash is left out in `ReadDir`; no real name = no operation, never the shown name. Waiting: each four time-outs must bring 100 bytes a second (`CSshLink::Crumbs`) - whatever reads in
+  several requests has to call `Brought`, else a long and honest answer ends with the time-out (a listing did, found by a consultant). Paths from 236 characters on are opened in the exact form (`SalOpenFormWAlloc`).
+  OpenSSL frees private numbers without wiping them: the plug-in gives it an allocator that wipes. Patches 12-20 of libssh are explained in its `readme.txt`; the tree is generated, never edited.
+  Limits: dates of folders are not kept; a file that changes while it is being read is not noticed; where no temporary file can be made the old content is lost when the download fails (said in the message);
+  OpenSSL 3.5.10 keeps a lock after one refused allocation of 24 bytes. From backlog item `sftp-defects-found-by-the-audit-of-libssh-openssl-and-window`. Probe `sftp575_probe.ps1` with its own server in memory
+  (`server575.py`) 22 of 26 rows failed before -> 28 rows pass; hostile suite 809 + 2 x 269 + 8,318; @@REVIEWS@@

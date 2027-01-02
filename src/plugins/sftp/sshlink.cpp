@@ -1197,9 +1197,11 @@ int CSshLink::Symlink(const char* target, const char* linkPath)
 // SFTP: files and folders
 // ---------------------------------------------------------------------------
 
-int CSshLink::Open(const char* path, unsigned long flags, unsigned long mode, CSftpFile** file)
+int CSshLink::Open(const char* path, unsigned long flags, unsigned long mode, CSftpFile** file, CSftpAttrs* now)
 {
     *file = NULL;
+    if (now != NULL)
+        memset(now, 0, sizeof(*now));
     if (!Begin())
         return Error;
     BOOL directory = (flags & SFTP_OPEN_DIRECTORY) != 0;
@@ -1229,7 +1231,27 @@ int CSshLink::Open(const char* path, unsigned long flags, unsigned long mode, CS
     f->IsDirectory = directory;
     f->Ramp = AHEAD_START;
     CSftpRequest* r;
+    CSftpRequest* about = NULL;
+    if (now != NULL)
+    {
+        // in front of the open: a file that changes in between looks older than it is, never newer than what is read
+        CSftpOut question(FXP_STAT, strlen(path));
+        question.Text(path);
+        if (!Send(&question, FXP_STAT, &about))
+        {
+            tc_libssh_free(f);
+            return Error;
+        }
+    }
     int rc = Ask(&out, &r);
+    if (rc == sleNone && about != NULL && about->Answer != NULL && about->Answer[0] == FXP_ATTRS)
+    {
+        CSftpIn in(about->Answer + 5, about->AnswerSize - 5);
+        in.Attrs(now);
+        if (!in.Good)
+            memset(now, 0, sizeof(*now));
+    }
+    Forget(about); // (a server that answers the open first is not waited for)
     if (rc == sleNone)
     {
         if (r->Answer[0] != FXP_HANDLE)
@@ -1603,24 +1625,20 @@ int CSshLink::CloseFile(CSftpFile* file)
     CSftpOut out(FXP_CLOSE, file->HandleSize);
     out.String(file->Handle, file->HandleSize);
     BOOL written = file->First != NULL && file->First->Type == FXP_WRITE;
-    CSftpRequest* close;
-    int rc = Ask(&out, &close);
-    if (rc == sleNone)
+    CSftpRequest* close = NULL;
+    int rc = Send(&out, FXP_CLOSE, &close) ? sleNone : Error;
+    BOOL taken = written || file->WriteError != sleNone;
+    while (rc == sleNone || rc == sleServer) // (a refused write: the close is answered all the same)
     {
-        if (written || file->WriteError != sleNone)
-        {
-            for (;;)
-            {
-                rc = TakeWrites(file);
-                if (file->First == NULL || Dead)
-                    break;
-                if (!Receive())
-                {
-                    rc = Error;
-                    break;
-                }
-            }
-        }
+        if (taken) // while the close is waited for: on a slow line what comes is the data of this file, not nothing
+            rc = TakeWrites(file);
+        if (Dead || close->Answer != NULL && (!taken || file->First == NULL))
+            break;
+        if (!Receive())
+            rc = Error;
+    }
+    if (close != NULL && close->Answer != NULL)
+    {
         if (setTime != NULL && setTime->Answer != NULL) // (it comes before the one of the close; a server that owes it is not waited for)
         {
             CSftpIn in(setTime->Answer + 5, setTime->AnswerSize - 5);
@@ -1628,8 +1646,8 @@ int CSshLink::CloseFile(CSftpFile* file)
         }
         if (rc == sleNone)
             rc = StatusOf(close, FALSE);
-        FreeRequest(close);
     }
+    Forget(close);
     Forget(setTime);
     FreeFile(file);
     return rc;

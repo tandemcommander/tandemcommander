@@ -103,8 +103,12 @@ static WCHAR* CleanServerText(const char* text, int maxUnits)
     if (length > 0)
         memcpy(copy, text, length);
     copy[length] = 0;
-    WCHAR* w = SplU8ToWAlloc(CSFTPMsgText(copy).Get());
+    // (not CSFTPMsgText: SalSshKbdCleanText drops what cannot be seen itself, and it needs the ends of lines: "Password:\n" is
+    // the question for the password, with a mark in place of the end of the line it is not)
+    char* text8 = SplLegacyToU8Alloc(copy);
     free(copy);
+    WCHAR* w = text8 != NULL ? SplU8ToWAlloc(text8) : NULL;
+    free(text8);
     WCHAR* out = w != NULL ? (WCHAR*)malloc((maxUnits + 1) * sizeof(WCHAR)) : NULL;
     if (out != NULL)
         SalSshKbdCleanText(w, out, maxUnits);
@@ -1873,8 +1877,10 @@ void CSFTPSession::SetTime(CSftpFile* h, __int64 mtime)
         Link.SetTime(h, (unsigned long)mtime);
 }
 
-CSftpFile* CSFTPSession::OpenRead(const char* path)
+CSftpFile* CSFTPSession::OpenRead(const char* path, CSftpAttrs* now)
 {
+    if (now != NULL)
+        memset(now, 0, sizeof(*now));
     if (NoRequest() || PathTooLong(path))
         return NULL;
 #ifdef _DEBUG
@@ -1885,7 +1891,7 @@ CSftpFile* CSFTPSession::OpenRead(const char* path)
     }
 #endif
     CSftpFile* h;
-    if (Link.Open(path, SFTP_OPEN_READ, 0, &h) != sleNone)
+    if (Link.Open(path, SFTP_OPEN_READ, 0, &h, now) != sleNone)
         RequestFailed(NULL); // feature 131: the reason shown by "Cannot download ..."
     return h;
 }

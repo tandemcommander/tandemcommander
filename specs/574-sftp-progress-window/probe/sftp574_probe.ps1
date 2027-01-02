@@ -201,7 +201,8 @@ try {
     }
     # ---- resumed: the file starts where it was left
     Row574 'RESUME' { param($id)
-        $x = [IO.File]::Create("$InDir\big.bin"); for ($i = 0; $i -lt 24; $i++) { $x.Write($bytes, 0, 1000000) }; $x.Close()
+        # (since feature 575 only what is the beginning of the server's file is continued)
+        [void](In-Box $Box "head -c 24000000 $Home573/one/big.bin > /tmp/part574"); [void](Docker-Run cp ($Box + ':/tmp/part574') "$InDir\big.bin")
         [void](Panels $id "$Via/one" 'down'); Item $id 1; Line 'rate 5000'; Copy-Item573 $id; $s = Settle $id 60; $n = @(Numbers); $first = @($n | Where-Object { $_.FP -ge 0 -and $_.Done -gt 0 })[0]
         Check 'RESUME' ($s.Texts.Count -eq 1 -and $n[-1].TP -eq 100 -and $n[-1].Done -eq $n[-1].Total -and -not @(Broken $n).Count -and (In-Total) -eq 40000000 -and $first.FP -ge 60 -and @($n | Where-Object { $_.Speed -gt 12000000 }).Count -eq 0) ("first numbers of the file: {0} %, {1} bytes; highest speed {2}; {3}; {4}" -f $first.FP, $first.Done, ($n | Measure-Object -Property Speed -Maximum).Maximum, (Brief $n), (Say $s))
     }
