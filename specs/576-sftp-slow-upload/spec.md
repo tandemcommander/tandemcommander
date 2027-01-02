@@ -14,6 +14,7 @@ None in the item. Its notes bind the run: one item, one run, not split; nothing 
 ### Session 2027-01-02
 
 - Q: When does data that is being sent count as brought? → A: when the other side has taken it, as the system reports it, or when the server confirms it - each byte once (autonomous run: item 1, "a line of 4 kB/s ends whole at a time-out of 1 s"; confirmations alone come every 8 s there)
+- Q: How much of what the server has taken counts while it confirms nothing? → A: one write; the next one counts when the one before it is confirmed, so a server that only takes is given up like today (autonomous run: item 2, "all rows crumbs-* still end", conservative)
 - Q: How long may one message that is still incomplete hold the wait, when nobody can tell yet whether it carries anything? → A: as long as it arrives faster than the limit of 575 (100 bytes a second), up to the size of one message and never for more than the open requests may bring; once it is whole only its data count (autonomous run: item 2, conservative)
 - Q: Which bytes of an answer count? → A: the data it declares, at most what was asked for; what follows behind them does not (autonomous run: item 2, "cannot count for more than it may have")
 - Q: The folder is no folder any more after its listing: what does the user see? → A: the same texts as when it is found before the listing (autonomous run: item 3, existing behaviour)
@@ -66,7 +67,7 @@ Somebody with a slow line copies a file from the server and then one to it, or o
 
 ### Functional Requirements
 
-- **FR-001** [1]: While data are sent, every byte the other side has taken MUST count for both rules that end a wait, once, whether the system or the confirmation tells it first. Nothing but the data of writes counts.
+- **FR-001** [1]: While data are sent, every byte the other side has taken MUST count for both rules that end a wait, once, whether the system or the confirmation tells it first. Nothing but the data of writes counts, and of writes without a confirmation only the first.
 - **FR-002** [1]: Answers that are here already MUST be taken before more data are sent.
 - **FR-003** [2]: The data of an answer that was asked for MUST count as they come, at most what the answer declares and what was asked for. Messages without content MUST NOT count once they are whole.
 - **FR-004** [1, 2]: A server that brings nothing MUST be given up; an incomplete message MUST NOT extend the wait without a limit.
