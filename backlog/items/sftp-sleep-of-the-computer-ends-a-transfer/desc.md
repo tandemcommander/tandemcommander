@@ -1,7 +1,7 @@
 ---
 title: SFTP: a sleep of the computer ends a transfer whose connection still works
 type: bug
-status: open
+status: in-progress
 severity: 4
 area: sftp
 source: review:576
@@ -10,7 +10,7 @@ created: 2027-01-02
 updated: 2027-01-02
 verified: 2027-01-02 4788dbd9b
 effort: S
-feature: -
+feature: 577
 related: []
 depends-on: []
 reason: -
@@ -50,3 +50,4 @@ The hostile suite, the probes 575 and 576 and the full build pass.
 - 2027-01-02 — edited Notes
 - 2027-01-02 — moved to Next position 1
 - 2027-01-02 — verified at 4788dbd9b: six rows of the hostile suite with a suspended client end at once after the sleep; point 2 read in operats.cpp
+- 2027-01-02 — run started, feature 577
