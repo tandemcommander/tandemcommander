@@ -7,11 +7,11 @@ area: sftp
 source: measure:528
 who: agent
 created: 2026-12-22
-updated: 2026-12-23
+updated: 2027-01-02
 verified: -
 effort: S
 feature: -
-related: [sftp-open-handles-of-lost-connection-leak]
+related: []
 depends-on: []
 reason: merged into sftp-libssh2-security-fixes-made-after-1-11-1 to save runs - one run does the work of both; maintainer 2026-12-23
 ---
@@ -42,3 +42,4 @@ A reply whose length does not fit the received packet is refused as a protocol e
 - 2026-12-22 — created (source measure:528)
 - 2026-12-22 — related item update-vendored-zlib-sqlite-libssh2 done in feature 532
 - 2026-12-23 — moved to Rejected: merged into sftp-libssh2-security-fixes-made-after-1-11-1 to save runs - one run does the work of both; maintainer 2026-12-23
+- 2027-01-02 — related item sftp-open-handles-of-lost-connection-leak closed: fixed by feature 573: libssh2 replaced by libssh, the handles of a lost connection are freed; maintainer 2027-01-02
