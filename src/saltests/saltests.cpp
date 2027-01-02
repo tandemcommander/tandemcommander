@@ -35054,6 +35054,7 @@ static void TestDarkControls512()
 #include "clean559_tests.inc"      // feature 559: what a cancelled unpack leaves goes, what others put there stays
 #include "reopen559_tests.inc"     // feature 559: a file opened again after Retry
 #include "answer559_tests.inc"     // feature 559: calls that can be given up
+#include "awake579_tests.inc"      // feature 579: no automatic sleep while an operation works
 #include "xfer574_tests.inc"       // feature 574: the numbers of a transfer
 #include "remname575_tests.inc"    // feature 575: a name of a server on the screen and on the disk
 #include "dosvar561_tests.inc"     // feature 561: archiver commands without short names
@@ -36052,6 +36053,7 @@ int main(int argc, char** argv)
     TestClean559();
     TestReopen559();
     TestAnswer559();
+    TestKeepAwake579();
     TestTransferProgress574();
     TestRemoteName575();
     TestDll560();

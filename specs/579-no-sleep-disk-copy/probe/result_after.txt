@@ -1,0 +1,17 @@
+copy       RUN    PASS        'on', 'on off'
+move       RUN    PASS        'on off'
+delete     RUN    PASS        'on off'
+attrs      RUN    PASS        'on off'
+question   RUN    PASS        'on off', 'on off on', 'on off on off'
+error      RUN    PASS        'on off', 'on off on', 'on off on off'
+pause      RUN    PASS        'on', 'on off', 'on off on', 'on off on off'
+menu       RUN    PASS        'on', 'on off', 'on off on', 'on off on off'
+cancelno   RUN    PASS        'on', 'on off', 'on off on', 'on off on off'
+cancel     RUN    PASS        'on', 'on off', 'on off'
+outside    RUN    PASS        'on', 'on off'
+queue      RUN    PASS        '', 'on', 'on', 'on off', 'on off'
+two        RUN    PASS        'on', 'on off', 'on', 'on off on off', 'on', 'on off'
+wake       RUN    PASS        'on', 'on on', 'on on off'
+end        END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+Registry: restored; identical=True; SHA-256 before 94F9458CDD9535A1A640B24EF0070F1F8FBA6BDC3160B572F94ED8913AD29631 / after 94F9458CDD9535A1A640B24EF0070F1F8FBA6BDC3160B572F94ED8913AD29631
+ROWS: 15, FAIL: 0

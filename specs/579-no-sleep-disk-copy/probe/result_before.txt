@@ -1,0 +1,17 @@
+copy       RUN    FAIL        '' - expected 'on', got '' @ 65
+move       RUN    FAIL        '' - expected 'on off', got '' @ 65
+delete     RUN    FAIL        '' - expected 'on off', got '' @ 65
+attrs      RUN    FAIL        '' - expected 'on off', got '' @ 65
+question   RUN    FAIL        '' - expected 'on off', got '' @ 65
+error      RUN    FAIL        '' - expected 'on off', got '' @ 65
+pause      RUN    FAIL        '' - expected 'on', got '' @ 65
+menu       RUN    FAIL        '' - expected 'on', got '' @ 65
+cancelno   RUN    FAIL        '' - expected 'on', got '' @ 65
+cancel     RUN    FAIL        '' - expected 'on', got '' @ 65
+outside    RUN    FAIL        '' - expected 'on', got '' @ 65
+queue      RUN    FAIL        '', '' - expected 'on', got '' @ 65
+two        RUN    FAIL        '' - expected 'on', got '' @ 65
+wake       RUN    FAIL        '' - expected 'on', got '' @ 65
+end        END    PASS        exit 0x00000000; alive True; WM_NULL True; stray 0; new reports 0
+Registry: restored; identical=True; SHA-256 before 94F9458CDD9535A1A640B24EF0070F1F8FBA6BDC3160B572F94ED8913AD29631 / after 94F9458CDD9535A1A640B24EF0070F1F8FBA6BDC3160B572F94ED8913AD29631
+ROWS: 15, FAIL: 14

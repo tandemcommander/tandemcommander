@@ -4,7 +4,8 @@
 
 #pragma once
 
-#include "salheapstr.h" // feature 151: CPluginsDlg::FocusPlugin (header-only, no dependencies)
+#include "salheapstr.h"   // feature 151: CPluginsDlg::FocusPlugin (header-only, no dependencies)
+#include "salkeepawake.h" // feature 579
 
 //
 // ****************************************************************************
@@ -346,7 +347,9 @@ protected:
     virtual INT_PTR DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam);
 
     void LeaveWorker();
-    BOOL FlushCachedData(); // sends modified data to statics and progress bars; returns TRUE if there was something to update (something was dirty)
+    void SuspendWorker(BOOL suspend); // changes WorkerNotSuspended
+    void UpdateKeepAwake();           // feature 579: after every change of Worker, WorkerNotSuspended, WorkerAsks and CancelWorker
+    BOOL FlushCachedData();           // sends modified data to statics and progress bars; returns TRUE if there was something to update (something was dirty)
 
     void SetDlgTitle(BOOL minimized);
     void SetWindowIcon();
@@ -364,6 +367,8 @@ protected:
     int& SummaryProgress;
     HANDLE* LeftWorker;           // see SetMayLeaveWorker
     ULONGLONG CancelTime;         // when Cancel was seen
+    CSalKeepAwake KeepAwake;      // feature 579: no automatic sleep while the worker works
+    BOOL WorkerAsks;              // TRUE = a window of the worker waits for the user (WM_USER_DIALOG)
     BOOL ShowPause;               // the "pause" button text: TRUE = pause, FALSE = resume
     BOOL IsInQueue;               // TRUE = the operation is queued (requested by the user and successfully added)
     BOOL AutoPaused;              // TRUE if the operation is queued and therefore paused

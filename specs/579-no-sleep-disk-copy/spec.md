@@ -17,6 +17,7 @@
 - Q: Is the menu of the *Pause* button, with its *Set Speed Limit* window, such a window? → A: yes. The operation stands still as long as it is open, so a forgotten one must not keep a notebook awake (autonomous run: item, "while it is paused by the user")
 - Q: *Cancel* was confirmed, but the last step has not ended, for example on a server that does not answer? → A: the sleep is allowed from the confirmed *Cancel* on. What is left is short, or hangs (autonomous run: item, "however it ends", and as feature 578)
 - Q: *Cancel* is pressed and its question is open, and the operation reports an error at the same moment? → A: two windows wait; the sleep stays allowed until both are answered (autonomous run: item)
+- Q: An operation waits in the queue, its menu is open, and its turn comes? → A: it works, so the sleep is prevented although the menu is open (autonomous run: item, "while an operation works")
 - Q: Operations of a moment, a rename or the delete of one file? → A: they are treated the same; no limit of time (autonomous run: conservative, one rule for all)
 - Q: Is the reason visible to the user? → A: no new text; Windows shows an administrator who asks for it the title of the operation in the language of the program, never a path (autonomous run: conservative)
 
@@ -52,7 +53,7 @@ Somebody starts a long copy to another disk or a network drive, leaves, and find
 ### Edge Cases
 
 - Windows refuses the request: the operation goes on as if nothing happened, without a message.
-- *Resume* comes from the queue while a question is open: the question still counts.
+- The user puts the computer to sleep and wakes it: the operation goes on, and the sleep is prevented again.
 - A program that crashes or is killed leaves nothing behind.
 - A notebook on battery with *Modern Standby* ends such a request by itself some minutes after the screen went off; this cannot be changed.
 

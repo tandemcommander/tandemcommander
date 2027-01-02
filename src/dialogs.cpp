@@ -465,7 +465,7 @@ CProgressDialog::CProgressDialog(HWND parent, COperations* script, const char* c
                                  BOOL runningInOwnThread, CStartProgressDialogData* progrDlgData)
     : CCommonDialog(HLanguage, IDD_PROGRESSDLG, parent), Work(NewProgressWorker()), Worker(Work->Worker), WContinue(Work->WContinue),
       WorkerNotSuspended(Work->WorkerNotSuspended), CancelWorker(Work->CancelWorker), OperationProgress(Work->OperationProgress),
-      SummaryProgress(Work->SummaryProgress), LeftWorker(NULL), CancelTime(0)
+      SummaryProgress(Work->SummaryProgress), LeftWorker(NULL), CancelTime(0), WorkerAsks(FALSE)
 {
     RunningInOwnThread = runningInOwnThread;
     ProgrDlgData = progrDlgData;
@@ -505,6 +505,50 @@ CProgressDialog::~CProgressDialog()
         LeftWorkers.Add(Work);
 }
 
+void CProgressDialog::SuspendWorker(BOOL suspend)
+{
+    if (suspend)
+        ResetEvent(WorkerNotSuspended);
+    else
+        SetEvent(WorkerNotSuspended);
+    UpdateKeepAwake();
+}
+
+void CProgressDialog::UpdateKeepAwake()
+{
+    const bool on = SalOperationKeepsAwake(Worker != NULL, WorkerNotSuspended == NULL || WaitForSingleObject(WorkerNotSuspended, 0) != WAIT_OBJECT_0,
+                                           WorkerAsks != FALSE, CancelWorker != FALSE);
+    if (on == KeepAwake.IsOn())
+        return;
+    BOOL ok = TRUE;
+    if (on)
+    {
+        WCHAR reason[200];
+        SalU8ToWTruncate(Caption, reason, _countof(reason));
+        ok = KeepAwake.On(reason);
+        if (!ok)
+            TRACE_E("CProgressDialog::UpdateKeepAwake(): refused, error " << GetLastError()); // no error of the operation
+    }
+    else
+        KeepAwake.Off();
+#ifdef _DEBUG
+    // probe seam (debug builds only, specs/579-no-sleep-disk-copy/probe): every request is a line of the file TC_PROBE_KEEP_AWAKE names: the time,
+    // the dialog, what was asked for, what Windows answered
+    CSalHeapArray<WCHAR, SAL_MAX_PATH_UTF8> path;
+    const DWORD len = path == NULL ? 0 : GetEnvironmentVariableW(L"TC_PROBE_KEEP_AWAKE", path, path.Size());
+    if (len == 0 || len >= (DWORD)path.Size()) // unset, or longer than the buffer: never a cut path
+        return;
+    // plain path: the log of a test in a debug build
+    HANDLE file = NOHANDLES(CreateFileW(path, FILE_APPEND_DATA, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL));
+    if (file == INVALID_HANDLE_VALUE)
+        return;
+    char line[100];
+    DWORD written;
+    WriteFile(file, line, sprintf_s(line, "%I64u\t%p\t%s\t%s\n", GetTickCount64(), HWindow, on ? "on" : "off", ok ? "ok" : "refused"), &written, NULL);
+    NOHANDLES(CloseHandle(file));
+#endif
+}
+
 // feature 559: see SetMayLeaveWorker
 void CProgressDialog::LeaveWorker()
 {
@@ -515,6 +559,7 @@ void CProgressDialog::LeaveWorker()
     *LeftWorker = copy;
     Work->Left = Worker;
     Worker = NULL; // nothing that comes from it is done any more
+    UpdateKeepAwake();
     Script = NULL; // the worker frees it
     SetEvent(WorkerNotSuspended);
     SetEvent(WContinue); // it does not wait for this dialog at its end
@@ -757,7 +802,7 @@ CProgressDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             if (startPaused)
             {
                 AutoPaused = TRUE;
-                ResetEvent(WorkerNotSuspended);
+                SuspendWorker(TRUE);
                 ShowPause = FALSE;
                 SalSetDlgItemTextU8(HWindow, IDB_PAUSERESUME, LoadStrU8(ShowPause ? IDS_PROGDLGPAUSE : IDS_PROGDLGRESUME));
                 SetDlgTitle(IsIconic(RunningInOwnThread ? HWindow : MainWindow->HWindow));
@@ -791,6 +836,7 @@ CProgressDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         }
         else
         {
+            UpdateKeepAwake();
             if (RunningInOwnThread)
             {
                 if (ProgrDlgData != NULL)
@@ -875,6 +921,8 @@ CProgressDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             return TRUE; // should terminate, it should not request anything
         }
 
+        WorkerAsks = TRUE;
+        UpdateKeepAwake();
         BOOL canFlash = RunningInOwnThread;
         if (IsIconic(RunningInOwnThread ? HWindow : MainWindow->HWindow))
         {
@@ -1020,6 +1068,8 @@ CProgressDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         }
         }
 
+        WorkerAsks = FALSE;
+        UpdateKeepAwake();
         StatusPaused = FALSE; // now time-left and speed can be displayed again
 
         if (Status != NULL && ShowPause)
@@ -1201,7 +1251,7 @@ CProgressDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
         Script->ChangeSpeedLimit = TRUE; // the speed limit may change, let the worker stop at an "appropriate" point
         if (ShowPause)
-            ResetEvent(WorkerNotSuspended);
+            SuspendWorker(TRUE);
 
         // show the cache so it does not redraw under menus or dialogs
         FlushCachedData();
@@ -1330,7 +1380,7 @@ MENU_TEMPLATE_ITEM ProgressDialogMenu2[] =
         if (Script != NULL)
             Script->ChangeSpeedLimit = FALSE;
         if (ShowPause)
-            SetEvent(WorkerNotSuspended);
+            SuspendWorker(FALSE);
 
         break;
     }
@@ -1344,10 +1394,20 @@ MENU_TEMPLATE_ITEM ProgressDialogMenu2[] =
             CancelWorker = TRUE; // set worker cancel
             EnableWindow(GetDlgItem(HWindow, IDB_PAUSERESUME), FALSE);
             if (WorkerNotSuspended != NULL)
-                SetEvent(WorkerNotSuspended); // so that Cancel proceeds even after Pause is pressed
+                SuspendWorker(FALSE); // so that Cancel proceeds even after Pause is pressed
             DoNotBeepOnClose = TRUE;
         }
         return TRUE; // message processed
+    }
+
+    case WM_POWERBROADCAST: // feature 579: Windows may end the requests when the user puts the computer to sleep
+    {
+        if (wParam == PBT_APMRESUMEAUTOMATIC)
+        {
+            KeepAwake.Off();
+            UpdateKeepAwake();
+        }
+        break;
     }
 
     case WM_USER_PROGRDLG_UPDATEICON:
@@ -1451,6 +1511,7 @@ MENU_TEMPLATE_ITEM ProgressDialogMenu2[] =
             WaitForSingleObject(Worker, INFINITE); // wait until it finishes and exits
             HANDLES(CloseHandle(Worker));
             Worker = NULL;
+            UpdateKeepAwake();
             HANDLES(CloseHandle(WorkerNotSuspended));
             WorkerNotSuspended = NULL;
             HANDLES(CloseHandle(WContinue));
@@ -1470,7 +1531,7 @@ MENU_TEMPLATE_ITEM ProgressDialogMenu2[] =
         {
             if (CanClose && !CancelWorker)
             {
-                ResetEvent(WorkerNotSuspended);
+                SuspendWorker(TRUE);
 
                 //            EndSuspendMode();  // work interruption, time to refresh
                 //            MainWindow->RefreshDiskFreeSpace();
@@ -1514,7 +1575,7 @@ MENU_TEMPLATE_ITEM ProgressDialogMenu2[] =
                 if ((CancelWorker || ShowPause) && // only if it's Cancel or the operation isn't paused
                     WorkerNotSuspended != NULL)
                 {
-                    SetEvent(WorkerNotSuspended); // may be NULL if the message box was closed from IDOK via WM_CLOSE
+                    SuspendWorker(FALSE); // may be NULL if the message box was closed from IDOK via WM_CLOSE
                 }
             }
             return TRUE; // only the worker using IDOK will terminate the dialog ...
@@ -1530,7 +1591,7 @@ MENU_TEMPLATE_ITEM ProgressDialogMenu2[] =
                 if (LOWORD(wParam) != CM_RESUMEOPER || IsWindowEnabled(HWindow)) // nothing open above the dialog (a Cancel question may pop up)
                 {
                     if (ShowPause)
-                        ResetEvent(WorkerNotSuspended);
+                        SuspendWorker(TRUE);
                     else
                     {
                         if (Status != NULL && Script != NULL)
@@ -1538,7 +1599,7 @@ MENU_TEMPLATE_ITEM ProgressDialogMenu2[] =
                             Script->InitSpeedMeters(TRUE);
                             speedMetersInitCalled = TRUE;
                         }
-                        SetEvent(WorkerNotSuspended);
+                        SuspendWorker(FALSE);
                     }
                     ShowPause = !ShowPause;
                 }
@@ -1572,7 +1633,7 @@ MENU_TEMPLATE_ITEM ProgressDialogMenu2[] =
                 return TRUE;
             AcceptCommands = FALSE;
 
-            ResetEvent(WorkerNotSuspended);
+            ResetEvent(WorkerNotSuspended); // for a moment: the request of 579 stays
             // must drain messages from the Worker, otherwise
             // MinimizeApp calls them and the app behaves incorrectly
             MSG msg; // cannot be called recursively (AcceptCommands == FALSE) -> ok
@@ -1596,7 +1657,7 @@ MENU_TEMPLATE_ITEM ProgressDialogMenu2[] =
             SetDlgTitle(TRUE);
 
             if (ShowPause)
-                SetEvent(WorkerNotSuspended);
+                SuspendWorker(FALSE);
 
             return TRUE;
         }
