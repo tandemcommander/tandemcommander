@@ -64,7 +64,8 @@ requirements have a task, nothing CRITICAL or HIGH, one LOW (a word of the plan)
 | `tools/test_translate_fit.py` | 48 tests, OK |
 | `tools/check_encoding.py --strict` | TOTAL: 0 finding(s) |
 | `probe/sftp578_probe.ps1` | 31 rows, 0 failed: a copy of 7 existing files asks once (7 times before), an upload of 6 once (6 before) |
-| `sftp575_probe.ps1`, `sftp576_probe.ps1`, `sftp577_probe.ps1` | 33, 9 and 6 rows, 0 failed. Two patterns of 575 know the new window; its server takes two forms of an accented letter for one name when it folds the case |
+| `sftp574_probe.ps1` (the window of a transfer; Docker) | 20 rows, 0 failed, nothing changed in it: its rows press *Skip* by its number, 7, which the new window keeps |
+| `sftp575_probe.ps1`, `sftp576_probe.ps1`, `sftp577_probe.ps1` | 35, 9 and 6 rows, 0 failed. (`STREAMS-YES` and `STREAMS-NO` of 575 make their names while they run, were missing in the first list of groups and ran after it.) Two patterns of 575 know the new window; its server takes two forms of an accented letter for one name when it folds the case |
 
 How to repeat the probes: `quickstart.md`. Two probes at once need two copies of the program and two ports.
 
