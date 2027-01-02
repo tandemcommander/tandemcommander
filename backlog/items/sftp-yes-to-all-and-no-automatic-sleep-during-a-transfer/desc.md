@@ -1,16 +1,16 @@
 ---
 title: SFTP: 'yes to all' for existing files, and no automatic sleep during a transfer
 type: improvement
-status: open
+status: in-progress
 severity: 5
 area: sftp
 source: manual
 who: agent
 created: 2027-01-02
 updated: 2027-01-02
-verified: -
+verified: 2027-01-02 7885edb1b
 effort: M
-feature: -
+feature: 578
 related: []
 depends-on: []
 reason: -
@@ -74,3 +74,5 @@ Proposals, not decisions; the run checks them:
 - 2027-01-02 — edited Notes
 - 2027-01-02 — edited Decisions
 - 2027-01-02 — moved to Next position 1
+- 2027-01-02 — verified at 7885edb1b: nothing sets ovAll; no call of SetThreadExecutionState or a power request in src outside dep
+- 2027-01-02 — run started, feature 578
