@@ -1,16 +1,16 @@
 ---
 title: SFTP: a healthy slow upload is given up, and the last narrow gaps of 575
 type: bug
-status: open
+status: in-progress
 severity: 6
 area: sftp
 source: review:575
 who: agent
 created: 2027-01-02
 updated: 2027-01-02
-verified: -
+verified: 2027-01-02 42027dc64
 effort: M
-feature: -
+feature: 576
 related: []
 depends-on: []
 reason: -
@@ -67,3 +67,5 @@ Speed within 10 % in the eight cases of 574 (at least the fast upload and downlo
 - 2027-01-02 — created (source review:575)
 - 2027-01-02 — edited Notes
 - 2027-01-02 — moved to Next position 1
+- 2027-01-02 — verified at 42027dc64: points 1 and 2 driven at 42027dc64 (suite rows: time-out after 4.2 s and 1.1 s on healthy lines), points 3-6 read in the code
+- 2027-01-02 — run started, feature 576
