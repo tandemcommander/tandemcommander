@@ -13,7 +13,7 @@ procedure: `RELEASE.md`.
 
 Last triaged: 2027-01-02
 
-Go to: [In progress](#in-progress) (0) · [Next](#next) (174) · [Decisions for the maintainer](#decisions-for-the-maintainer) (26) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (101) · [Parked](#parked) (50) · [Rejected](#rejected) (56) · [Legend](#legend)
+Go to: [In progress](#in-progress) (0) · [Next](#next) (174) · [Decisions for the maintainer](#decisions-for-the-maintainer) (26) · [Person steps](#person-steps) (103) · [Inbox](#inbox) (100) · [Parked](#parked) (50) · [Rejected](#rejected) (56) · [Legend](#legend)
 
 ## In progress
 
@@ -347,7 +347,6 @@ Go to: [In progress](#in-progress) (0) · [Next](#next) (174) · [Decisions for 
 | [Probe library fails to verify the registry restore when started from PowerShell 7](items/probe-library-fails-to-verify-the-registry-restore-when/desc.md) | tech-debt | 3 | tooling | review:475 | 2026-12-14 |
 | [SFTP host-key probe drives no key-authentication rounds](items/sftp-host-key-probe-drives-no-key-authentication-rounds/desc.md) | tech-debt | 2 | tooling | review:487 | 2026-12-14 |
 | [SFTP: a key changed after Connect Once is shown against a stored fingerprint](items/sftp-key-changed-after-once-shown-as-stored-fingerprint/desc.md) | bug | 2 | sftp | review:487 | 2026-12-14 |
-| [SFTP test: the hostile-open regression does not check that okbad reaches the OK branch](items/sftp-test-the-hostile-open-regression-does-not-check-that/desc.md) | tech-debt | 1 | sftp | review:476 | 2026-12-14 |
 | [TAR: the RPM viewer leaks its header buffers when the signature padding is cut off](items/tar-the-rpm-viewer-leaks-its-header-buffers-when-the/desc.md) | bug | 2 | archives | review:488 | 2026-12-14 |
 | [UnCAB: should the next-disk label of a cabinet header be checked at all](items/uncab-should-the-next-disk-label-of-a-cabinet-header-be/desc.md) | decision | 3 | other-plugins | review:479 | 2026-12-14 |
 | [ZIP probe 481: the DEL-TWIN row passes whichever of the two twins is deleted](items/zip-probe-481-the-del-twin-row-passes-whichever-of-the-two/desc.md) | tech-debt | 1 | archives | review:481 | 2026-12-14 |
