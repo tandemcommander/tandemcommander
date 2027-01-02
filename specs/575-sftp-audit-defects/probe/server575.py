@@ -40,6 +40,7 @@ FAULTS = {
     "on_open": {},        # {path: [local file, text]} written on this computer while the path is being opened, once
     "here_at": {},        # {"kind path": [local file, text]} written on this computer when that request comes, once
     "renew": {},          # {path: text} the file gets this content, and the date of now, when it is closed
+    "cut": {},            # {path: [n, size]} at its n-th close the file is cut to that size
     "ask": "",            # no password is taken: this question is asked, the answer is "tandem123"
     "stall": "",          # requests of this kind wait as long as it is set
     "delay": {},          # {kind: milliseconds}
@@ -144,6 +145,10 @@ class Handle(paramiko.SFTPHandle):
             if self.path in F["renew"]:
                 self.node.data[:] = F["renew"].pop(self.path).encode()
                 self.node.mtime = int(time.time())
+            if self.path in F["cut"]:
+                F["cut"][self.path][0] -= 1
+                if F["cut"][self.path][0] == 0:
+                    del self.node.data[F["cut"][self.path][1]:]
 
 
 def change(path, node, attr):

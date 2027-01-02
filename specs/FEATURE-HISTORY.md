@@ -10524,6 +10524,7 @@ a few early ones are out of sequence).
   A name of the server with a slash is left out in `ReadDir`; no real name = no operation, never the shown name. Waiting: each four time-outs must bring 100 bytes a second (`CSshLink::Crumbs`) - whatever reads in
   several requests has to call `Brought`, else a long and honest answer ends with the time-out (a listing did, found by a consultant). Paths from 236 characters on are opened in the exact form (`SalOpenFormWAlloc`).
   OpenSSL frees private numbers without wiping them: the plug-in gives it an allocator that wipes. Patches 12-20 of libssh are explained in its `readme.txt`; the tree is generated, never edited.
+  `CSshLink::Open` can ask about the file in front of its opening (no round trip): what the panel shows is old. `MAX_BUF_SIZE` 65536 in `config.h` of libssh is worth 15 % on a fast line, never remove it.
   Limits: dates of folders are not kept; a file that changes while it is being read is not noticed; where no temporary file can be made the old content is lost when the download fails (said in the message);
   OpenSSL 3.5.10 keeps a lock after one refused allocation of 24 bytes. From backlog item `sftp-defects-found-by-the-audit-of-libssh-openssl-and-window`. Probe `sftp575_probe.ps1` with its own server in memory
-  (`server575.py`) 22 of 26 rows failed before -> 28 rows pass; hostile suite 809 + 2 x 269 + 8,318; @@REVIEWS@@
+  (`server575.py`) 22 of 26 rows failed before -> 33 rows pass; hostile suite 817 + 2 x 277 + 8,318; @@REVIEWS@@

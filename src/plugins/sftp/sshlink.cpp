@@ -1632,6 +1632,14 @@ int CSshLink::CloseFile(CSftpFile* file)
     {
         if (taken) // while the close is waited for: on a slow line what comes is the data of this file, not nothing
             rc = TakeWrites(file);
+        else
+            while (file->First != NULL && file->First->Answer != NULL) // data asked ahead that nobody reads: the line works
+            {
+                CSftpRequest* next = file->First->NextOfFile;
+                Brought(file->First->AnswerSize);
+                FreeRequest(file->First);
+                file->First = next;
+            }
         if (Dead || close->Answer != NULL && (!taken || file->First == NULL))
             break;
         if (!Receive())

@@ -1899,13 +1899,25 @@ MEMORY_ROWS += [('%s-%s-%d' % (kind, name, n), '%s:%s=%d' % (kind, name, n), {},
                 for name, most, by in (('key-memory', 56, 1), ('key-openssl-memory', count, step)) for n in range(1, most, by)]
 
 
+def free_port():
+    """Windows keeps the port of a closed connection for two minutes: thousands of quick rows use all of them up"""
+    for _ in range(40):
+        try:
+            listener = socket.create_server(('127.0.0.1', 0))
+            socket.create_server(('127.0.0.1', 0)).close() # the client needs one too
+            return listener
+        except OSError:
+            time.sleep(5)
+    raise OSError('no free port for 200 s')
+
+
 def run_row(exe, key_files, row):
     name, operation, options, expected = row
     options = dict(options)
     agreed, says, sha1 = options.pop('agreed', ''), options.pop('says', None), options.pop('sha1', None)
     breaks = options.pop('server_breaks', False)
     prints, secret = options.pop('prints', None), options.pop('secret', None)
-    listener = socket.create_server(('127.0.0.1', 0))
+    listener = free_port()
     listener.settimeout(20)
     if options.get('slow_reader'):
         listener.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 4096)

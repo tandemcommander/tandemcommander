@@ -102,14 +102,20 @@ private:
 };
 
 // feature 528: 'localPath' = 'localDir' and the safe local form of the remote name 'name'; FALSE
-// when the path or the name (255 UTF-16 units, the file system's limit) is too long
+// when the path or the name (255 UTF-16 units, the file system's limit) is too long. Feature 575: a name that is no UTF-8 is
+// read as code-page text, as View does it - as it came it is no path, and a folder of that name was made but not found
 static BOOL MakeLocalTarget(CSFTPPath* localPath, const char* localDir, const char* name)
 {
+    char* name8 = SplLegacyToU8Alloc(name);
+    if (name8 == NULL)
+        return FALSE;
     CSFTPPath safe;
-    size_t size = strlen(name) + 2; // (a '_' may be added)
+    size_t size = strlen(name8) + 2; // (a '_' may be added)
     char* buf = safe.Reserve(size);
-    return buf != NULL && SalRemoteNameToLocal(name, buf, (int)size) && SalPathFitsU8(buf, SAL_PATHFIT_NAME) &&
-           localPath->JoinLocal(localDir, buf);
+    BOOL ok = buf != NULL && SalRemoteNameToLocal(name8, buf, (int)size) && SalPathFitsU8(buf, SAL_PATHFIT_NAME) &&
+              localPath->JoinLocal(localDir, buf);
+    free(name8);
+    return ok;
 }
 
 enum COverwriteMode
@@ -1080,6 +1086,13 @@ static CXferResult DownloadOneFileImpl(COperationCtx* ctx, const char* remotePat
             ShowPathError(ctx, IDS_ERR_DOWNLOAD, remotePath, LoadStrU8(IDS_WHY_LOCALCHANGED), logUID);
             return xrFailed;
         }
+        if (file.SizeKnown && file.Size < target.Size) // it has become shorter since it was compared: nothing would be read
+        {
+            ::CloseHandle(lf);
+            ctx->Session->CloseHandle(h);
+            ShowPathError(ctx, IDS_ERR_DOWNLOAD, remotePath, LoadStrU8(IDS_WHY_UPLOADNOTCONFIRMED), logUID);
+            return xrFailed;
+        }
         startOffset = target.Size;
         ctx->Session->SeekWrite(h, startOffset);
         ctx->Transfer->FileStartsAt(startOffset);
@@ -1418,20 +1431,22 @@ static BOOL RemoveMovedFile(COperationCtx* ctx, const char* remotePath, const ch
 }
 
 // Before anything in a folder is removed or changed: is it still a folder? Through a link that took its place that would be done
-// to files elsewhere. FALSE = no, or not known.
-static BOOL IsFolderNow(COperationCtx* ctx, const char* remoteDir)
+// to files elsewhere. NULL = it is, else why not (or why it is not known).
+static const char* WhyNoFolder(COperationCtx* ctx, const char* remoteDir)
 {
     CSftpAttrs now;
-    return ctx->Session->Stat(remoteDir, FALSE, &now) && (now.flags & SFTP_ATTR_PERMISSIONS) != 0 && SFTP_S_ISDIR(now.permissions);
+    if (ctx->Session->StatEx(remoteDir, FALSE, &now) != sxFound) // (Stat does not tell the reason)
+        return ctx->Session->GetLastErrorText();
+    return (now.flags & SFTP_ATTR_PERMISSIONS) != 0 && SFTP_S_ISDIR(now.permissions) ? NULL : LoadStrU8(IDS_ERR_NOTADIR);
 }
 
 // ... and says it
 static BOOL IsStillFolder(COperationCtx* ctx, const char* remoteDir)
 {
-    if (IsFolderNow(ctx, remoteDir))
-        return TRUE;
-    ShowRequestError(ctx, IDS_ERR_LISTDIR, remoteDir, ctx->SessionLost() ? ctx->Session->GetLastErrorText() : LoadStrU8(IDS_ERR_NOTADIR));
-    return FALSE;
+    const char* why = WhyNoFolder(ctx, remoteDir);
+    if (why != NULL)
+        ShowRequestError(ctx, IDS_ERR_LISTDIR, remoteDir, why);
+    return why == NULL;
 }
 
 static CXferResult DownloadDir(COperationCtx* ctx, const char* remoteDir, const char* localDir, CDownItem* item, int depth,
@@ -3399,20 +3414,22 @@ static void ShowRefused(COperationCtx* ctx, int fmtID)
     free(withCount);
 }
 
-static void ChmodRecursive(COperationCtx* ctx, const char* remotePath, unsigned long mode,
+// FALSE = it is no folder any more: nothing of it may be changed
+static BOOL ChmodRecursive(COperationCtx* ctx, const char* remotePath, unsigned long mode,
                            BOOL isDir, BOOL recurse, int depth)
 {
     if (ctx->CheckCancel() || ctx->SessionLost()) // feature 140: nothing more is asked of a session that is gone
-        return;
+        return TRUE;
     if (depth > SFTP_MAX_RECURSION) // CF-5
     {
         NoteAttrRefused(ctx, IDS_ERR_CHMOD, remotePath, NULL, LoadStrU8(IDS_WHY_TOODEEP));
-        return;
+        return TRUE;
     }
-    if (isDir && recurse && !IsFolderNow(ctx, remotePath)) // feature 575: the listing that says so can be old
+    const char* noFolder = isDir ? WhyNoFolder(ctx, remotePath) : NULL; // feature 575: the listing that says so can be old
+    if (noFolder != NULL)
     {
-        NoteAttrRefused(ctx, IDS_ERR_CHMOD, remotePath, NULL, LoadStrU8(IDS_ERR_NOTADIR));
-        return;
+        NoteAttrRefused(ctx, IDS_ERR_CHMOD, remotePath, NULL, noFolder);
+        return FALSE;
     }
     if (!ctx->Session->Chmod(remotePath, mode))
         NoteAttrRefused(ctx, IDS_ERR_CHMOD, remotePath, NULL, ctx->Session->GetLastErrorText());
@@ -3442,6 +3459,7 @@ static void ChmodRecursive(COperationCtx* ctx, const char* remotePath, unsigned 
             }
         }
     }
+    return TRUE;
 }
 
 BOOL SFTPChangeAttrsFromPanel(HWND parent, CSFTPSession* session, int panel, const char* remoteDir)
@@ -3482,7 +3500,8 @@ BOOL SFTPChangeAttrsFromPanel(HWND parent, CSFTPSession* session, int panel, con
             continue;
         }
         BOOL itemIsDir = e->HasMode && SFTP_S_ISDIR(e->Mode);
-        ChmodRecursive(&ctx, rpath.Get(), mode, itemIsDir, recurse, 0);
+        if (!ChmodRecursive(&ctx, rpath.Get(), mode, itemIsDir, recurse, 0))
+            continue;
         // feature 140: a refused time was not even in the log
         if (setTime && !ctx.Cancelled && !ctx.SessionLost() && !session->SetMTime(rpath.Get(), mtime))
             NoteAttrRefused(&ctx, IDS_ERR_CHMOD, rpath.Get(), LoadStrU8(IDS_WHY_TIMENOTSET), session->GetLastErrorText());
@@ -3506,9 +3525,10 @@ static void ChownRecursive(COperationCtx* ctx, const char* remotePath,
         NoteAttrRefused(ctx, IDS_ERR_CHOWN, remotePath, NULL, LoadStrU8(IDS_WHY_TOODEEP));
         return;
     }
-    if (isDir && recurse && !IsFolderNow(ctx, remotePath)) // feature 575: the listing that says so can be old
+    const char* noFolder = isDir ? WhyNoFolder(ctx, remotePath) : NULL; // feature 575: the listing that says so can be old
+    if (noFolder != NULL)
     {
-        NoteAttrRefused(ctx, IDS_ERR_CHOWN, remotePath, NULL, LoadStrU8(IDS_ERR_NOTADIR));
+        NoteAttrRefused(ctx, IDS_ERR_CHOWN, remotePath, NULL, noFolder);
         return;
     }
     if (!ctx->Session->Chown(remotePath, uid, gid, setUid, setGid))

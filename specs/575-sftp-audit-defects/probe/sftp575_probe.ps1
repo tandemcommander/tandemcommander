@@ -94,6 +94,11 @@ try {
         $s = Do-All $id '/d' 'down'
         Check 'RESUME-OTHER' ($s.Texts.Count -eq 1 -and $s.Texts[0] -match 'already exists' -and (Sha-File "$InDir\big.bin") -eq (Node '/d/big.bin').sha) ("the local part is of another file; whole afterwards: {0}; {1}" -f ((Sha-File "$InDir\big.bin") -eq (Node '/d/big.bin').sha), (Say $s))
     }
+    Row 'RESUME-CUT' { param($id) # the file there becomes shorter than the local part after the answer
+        [void](Srv @{ do = 'put'; path = '/d/big.bin'; size = 300000; seed = 1 }); [void](Srv @{ do = 'save'; file = "$InDir\big.bin"; size = 300000; seed = 1; first = 100000 }); Fault @{ cut = @{ '/d/big.bin' = @(2, 50000) } }
+        $s = Do-All $id '/d' 'down'; $l = (New-Object IO.FileInfo("$InDir\big.bin")).Length
+        Check 'RESUME-CUT' ($s.Texts.Count -eq 2 -and $s.Texts[1] -match 'confirmed complete' -and $l -eq 100000 -and (Node '/d/big.bin').size -eq 50000) ("here {0} bytes, there {1}; {2}" -f $l, (Node '/d/big.bin').size, (Say $s))
+    }
     # ---- 20: "skip the rest" holds for the question of resuming too
     Row 'SKIP-REST' { param($id)
         Put '/d/a.txt' 'AAA'; Put '/d/b.txt' 'BBB'; [void](Srv @{ do = 'put'; path = '/d/c.bin'; size = 300000; seed = 1 })
@@ -194,6 +199,10 @@ try {
         Put '/d/caf<E9>.dat' 'text'; [void](Go $id ($Root + '/d')); Item $id 1; [void](Srv @{ do = 'log' }); $w = Open-ByCmd $id 742 15; Start-Sleep -Milliseconds 500; $c = [Drv098f]::Cls($w)
         $n = @(Srv @{ do = 'log' } | Where-Object { $_ -match '^open /d/caf' }).Count; [void][Drv098f]::PostMessageW($w, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero)
         Check 'VIEW-BYTES' ($n -eq 1 -and $w -ne [IntPtr]::Zero -and $c -ne '#32770') ("the file was read {0}x; window: {1} {2}" -f $n, $c, (WinDesc $w))
+    }
+    Row 'NAME-BYTES' { param($id)
+        Put '/d/<E9>x/in<E9>.dat' 'text'; $s = Do-All $id '/d' 'down' 728; $e = [string][char]0xE9
+        Check 'NAME-BYTES' ((Here) -eq ("{0}x\in{0}.dat" -f $e) -and (There '/d') -eq '' -and -not $s.Texts.Count) ("here: {0}; still there: '{1}'; {2}" -f (Here), (There '/d'), (Say $s))
     }
     # ---- the review of 575: what the panel shows can be old
     Row 'OLD-LISTING' { param($id)

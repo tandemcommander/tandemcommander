@@ -149,3 +149,19 @@ The eight cases of 574 against the program of 574. The first run: *200 MB down, 
 The time lay in the reading alone (marks in `DownloadOneFileImpl`: 1,270 of 1,274 ms), the allocator that wipes was not it (the same without it), and the connection without the program had it too (`link_load speed`:
 181-210 MB/s before, 170-173 after). The cause was `MAX_BUF_SIZE`: the item says it is set though the log of 573 says it was thrown away, and this feature had removed it. The log of 573 means a patch; the setting lets
 one read take 64 kB in place of 4. It is back, with its reason in `config.h`: 1,174 ms against 1,172 ms, up 2,454 against 2,403 ms.
+
+### Review 2 (independent, refute-first, of the whole and of the repairs): no MUST, 2 SHOULD, 3 NOTE
+
+| # | Finding | Repair | Shown by |
+|---|---|---|---|
+| S1 (4) | made by the repair of review 1: a file of the server that becomes shorter than the local part after the answer *Yes* counted as copied | the size told at the opening is compared with the local part | row RESUME-CUT |
+| S2 (4) | older: a folder whose name is no UTF-8 could not be downloaded, a file of such a name got another local name than in View | the local name is made as in View | row NAME-BYTES |
+| N1 (2) | *Change Permissions* with a date still changed the date of the folder behind the link | nothing more is done with such an item | read; row CHMOD-SWAPPED |
+| N2 (1) | "not a directory" also when the server refused the question | the reason of the server is shown | read |
+| N3 (1) | at the close of a file that was read only in part, the data still coming did not count | they count | read; suite rows of the stopped and closed downloads |
+
+### Checks after the reviews
+
+| Check | Result |
+|---|---|
+| hostile suite: plain, two ETM variants, memory | 817 / 817, 277 / 277 twice, 8,318 / 8,318. The memory rows used up the ports of Windows once when they ran right after the others; the script waits for a free one now |
