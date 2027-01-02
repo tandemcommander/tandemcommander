@@ -38,7 +38,7 @@ call "%VSINSTALL%\VC\Auxiliary\Build\vcvars64.bat" >nul
 if errorlevel 1 exit /b 1
 
 pushd "%WORK%"
-cl /nologo /EHsc /W3 /std:c++latest /I "%~dp0.." harness.cpp sftputils.cpp keyload.cpp ^
+cl /nologo /EHsc /J /W3 /std:c++latest /I "%~dp0.." harness.cpp sftputils.cpp keyload.cpp ^
    /Fe:harness.exe /link crypt32.lib
 set "CLEXIT=%errorlevel%"
 if %CLEXIT% neq 0 ( popd & echo COMPILE FAILED & exit /b 1 )

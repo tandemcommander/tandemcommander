@@ -473,10 +473,10 @@ CAPTION "Confirm File Overwrite"
 FONT 9, "Segoe UI", 400, 0, 0x1
 BEGIN
     RTEXT           "Overwrite file:", IDC_STATIC_1, 4, 14, 50, 8
-    LTEXT           "", IDT_OVER_TARGET, 58, 14, 286, 8, SS_NOPREFIX | NOT WS_GROUP
+    LTEXT           "", IDT_OVER_TARGET, 58, 14, 286, 8, SS_NOPREFIX | SS_NOTIFY | NOT WS_GROUP
     LTEXT           "", IDT_OVER_TARGETINFO, 58, 24, 286, 8, SS_NOPREFIX | NOT WS_GROUP
     RTEXT           "With file:", IDC_STATIC_2, 4, 37, 50, 8, NOT WS_GROUP
-    LTEXT           "", IDT_OVER_SOURCE, 58, 37, 286, 8, SS_NOPREFIX | NOT WS_GROUP
+    LTEXT           "", IDT_OVER_SOURCE, 58, 37, 286, 8, SS_NOPREFIX | SS_NOTIFY | NOT WS_GROUP
     LTEXT           "", IDT_OVER_SOURCEINFO, 58, 47, 286, 8, SS_NOPREFIX | NOT WS_GROUP
     PUSHBUTTON      "&Yes", IDYES, 32, 66, 50, 14, WS_GROUP
     PUSHBUTTON      "&All", IDB_OVER_ALL, 91, 66, 50, 14
@@ -491,10 +491,10 @@ CAPTION "Confirm File Overwrite"
 FONT 9, "Segoe UI", 400, 0, 0x1
 BEGIN
     RTEXT           "Overwrite file:", IDC_STATIC_1, 4, 14, 50, 8
-    LTEXT           "", IDT_OVER_TARGET, 58, 14, 286, 8, SS_NOPREFIX | NOT WS_GROUP
+    LTEXT           "", IDT_OVER_TARGET, 58, 14, 286, 8, SS_NOPREFIX | SS_NOTIFY | NOT WS_GROUP
     LTEXT           "", IDT_OVER_TARGETINFO, 58, 24, 286, 8, SS_NOPREFIX | NOT WS_GROUP
     RTEXT           "With file:", IDC_STATIC_2, 4, 37, 50, 8, NOT WS_GROUP
-    LTEXT           "", IDT_OVER_SOURCE, 58, 37, 286, 8, SS_NOPREFIX | NOT WS_GROUP
+    LTEXT           "", IDT_OVER_SOURCE, 58, 37, 286, 8, SS_NOPREFIX | SS_NOTIFY | NOT WS_GROUP
     LTEXT           "", IDT_OVER_SOURCEINFO, 58, 47, 286, 8, SS_NOPREFIX | NOT WS_GROUP
     LTEXT           "The file on the server is replaced by a new copy where the server allows it: other hard links to it keep the old content, and its ACL and extended attributes are not carried over.", IDT_OVER_NOTE, 7, 62, 336, 40, NOT WS_GROUP
     PUSHBUTTON      "&Yes", IDYES, 32, 110, 50, 14, WS_GROUP

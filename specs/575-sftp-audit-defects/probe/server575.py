@@ -22,6 +22,7 @@ import stat
 import sys
 import threading
 import time
+import unicodedata
 
 import paramiko
 from paramiko import sftp
@@ -30,7 +31,7 @@ from paramiko.message import Message
 FAULTS = {
     "no_posix": False,    # posix-rename is not announced and not known
     "deny_posix": False,  # ... is known and always refused
-    "fold": False,        # a name in other letters is the same name
+    "fold": False,        # a name in other letters, or in the other form of its accents, is the same name
     "deny_list": {},      # {folder: n} its first n listings are refused
     "deny_open": [],      # a path that begins so is not opened for reading
     "deny_time": False,   # dates are refused
@@ -80,7 +81,7 @@ def same(path):
     """the path as it is stored (with "fold" the letters of an existing name win)"""
     if F["fold"] and path not in TREE:
         for p in TREE:
-            if p.lower() == path.lower():
+            if unicodedata.normalize("NFC", p).lower() == unicodedata.normalize("NFC", path).lower():
                 return p
     return path
 

@@ -403,18 +403,15 @@ int ShowResumePrompt(HWND parent, const char* fileName)
 // overwrite (feature 578)
 // ---------------------------------------------------------------------------
 
-// a path: shortened in the middle when it does not fit, whole in the tooltip
-static void SetPathText(HWND hwnd, int id, const char* path, char separator)
+// a path: shortened in the middle when it does not fit, whole in the tooltip. FALSE = it is not shown
+static BOOL SetPathText(HWND hwnd, int id, const char* path, char separator)
 {
     CGUIStaticTextAbstract* text = SalamanderGUI->AttachStaticText(hwnd, id, STF_PATH_ELLIPSIS);
     if (text == NULL)
-    {
-        SetDlgItemTextU8(hwnd, id, path);
-        return;
-    }
+        return FALSE;
     text->SetPathSeparator(separator);
-    text->SetText(path);
     text->SetToolTipText(path);
+    return text->SetText(path);
 }
 
 static INT_PTR CALLBACK OverwriteProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
@@ -427,9 +424,13 @@ static INT_PTR CALLBACK OverwriteProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM
     case WM_INITDIALOG:
     {
         const CSFTPOverwriteQuestion* q = (const CSFTPOverwriteQuestion*)lParam;
-        SetPathText(hwnd, IDT_OVER_TARGET, q->Target, q->Upload ? '/' : '\\');
+        if (!SetPathText(hwnd, IDT_OVER_TARGET, q->Target, q->Upload ? '/' : '\\') ||
+            !SetPathText(hwnd, IDT_OVER_SOURCE, q->Source, q->Upload ? '\\' : '/'))
+        {
+            EndDialog(hwnd, -1); // low memory: nobody is asked about a file that is not named
+            return FALSE;
+        }
         SetDlgItemTextU8(hwnd, IDT_OVER_TARGETINFO, q->TargetInfo);
-        SetPathText(hwnd, IDT_OVER_SOURCE, q->Source, q->Upload ? '\\' : '/');
         SetDlgItemTextU8(hwnd, IDT_OVER_SOURCEINFO, q->SourceInfo);
         SalamanderGeneral->MultiMonCenterWindow(hwnd, GetParent(hwnd), TRUE);
         SetFocus(GetDlgItem(hwnd, IDB_OVER_SKIP)); // the default button, not the first one

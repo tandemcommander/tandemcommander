@@ -12,6 +12,14 @@ application and every plugin. Versions up to 0.1.10 raised only the third number
 
 ## [Unreleased]
 
+- **SFTP: one answer for all existing files** (feature 578). Copying or moving over older files asked about every single one. The question now offers *Yes*, *All*, *Skip*, *Skip All* and *Cancel*, in both
+  directions, and shows the size and date of both files, like the one of ordinary copying.
+  - *All* holds for the rest of the operation, in all its folders; a partly downloaded file is then overwritten whole. The next copy asks again. *Skip* is the default button.
+  - *All* does not answer anything else: a file on the server that its owner made read-only is asked about once more, and two files that would land on one, lost data streams and errors are told as before.
+  - *Cancel* now stops the transfer, as in the other messages. It used to skip the remaining existing files; that is *Skip All* now.
+- **SFTP: the computer does not fall asleep by itself during a transfer** (feature 578). The screen still turns off, and your own sleep, a closed lid or a shutdown is not prevented. It ends with the transfer, and
+  while a question waits for your answer. A notebook on battery can fall asleep all the same: newer ones (*Modern Standby*) end such a request some minutes after the screen has gone off.
+- **SFTP: a move to a server that does not tell two forms of an accented letter apart no longer loses a file** (feature 578): when two files differ only in that, the second one stays and a message says so.
 - **SFTP: a transfer goes on after the computer has slept** (feature 577), when the connection to the server has survived the sleep. Until now it ended with "did not answer in time" as soon as the
   computer woke up, because the time of the sleep counted as silence of the server. A connection that is really gone still ends after the *Operation timeout*.
   - When another program puts its own file in the place of a downloaded one at the last moment, that file no longer replaces your older one, and a move no longer removes the file on the server.

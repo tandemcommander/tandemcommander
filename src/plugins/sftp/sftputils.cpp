@@ -375,6 +375,24 @@ char* SftpFormatMsgAlloc(const char* fmt, const char* a, const char* b)
     return msg;
 }
 
+char* SftpNameKeyAlloc(const char* name)
+{
+    const char* s = name;
+    while (*s != 0 && (unsigned char)*s < 0x80)
+        s++;
+    if (*s == 0 || !SplIsWtf8(name)) // ASCII, or the bytes of another encoding
+        return _strdup(name);
+    WCHAR* text = SplU8ToWAlloc(name);
+    size_t most = text != NULL ? 3 * (wcslen(text) + 1) : 0; // (the composed form is never longer than three times the text)
+    WCHAR* composed = text != NULL ? (WCHAR*)malloc(most * sizeof(WCHAR)) : NULL;
+    char* key = NULL;
+    if (composed != NULL) // (half of a surrogate pair has no such form)
+        key = NormalizeString(NormalizationC, text, -1, composed, (int)most) > 0 ? SplWToU8Alloc(composed) : _strdup(name);
+    free(composed);
+    free(text);
+    return key;
+}
+
 BOOL SftpIsOtherFile(const CSalFileIdentity& made, const CSalFileIdentity& there)
 {
     int match = SalFileIdMatch(made, there);

@@ -189,19 +189,29 @@ static void TestPaths()
         CSftpOverwriteAnswers o;
         o.All(TRUE); // the first file was a read-only one
         CHECK(o.Get(FALSE) == ovAsk && o.Get(TRUE) == ovAll);
-        o.SkipAll(FALSE);
-        CHECK(o.Get(FALSE) == ovSkipAll && o.Get(TRUE) == ovSkipAll);
-    }
-    {
-        CSftpOverwriteAnswers o;
-        o.SkipAll(TRUE);
+        o.SkipAll();
         CHECK(o.Get(FALSE) == ovSkipAll && o.Get(TRUE) == ovSkipAll);
     }
     {
         CSftpOverwriteAnswers o;
         o.All(FALSE);
-        o.SkipAll(TRUE); // the "all" given before stays
-        CHECK(o.Get(FALSE) == ovAll && o.Get(TRUE) == ovSkipAll);
+        o.SkipAll(); // the last word
+        CHECK(o.Get(FALSE) == ovSkipAll && o.Get(TRUE) == ovSkipAll);
+    }
+    {
+        // one letter with an accent, or the letter and the accent: one key
+        char* one = SftpNameKeyAlloc("\xC3\xA9.txt");
+        char* two = SftpNameKeyAlloc("e\xCC\x81.txt");
+        char* plain = SftpNameKeyAlloc("e.txt");
+        char* other = SftpNameKeyAlloc("\xE9.txt"); // no UTF-8: as it is
+        CHECK_STR(one, "\xC3\xA9.txt");
+        CHECK_STR(two, "\xC3\xA9.txt");
+        CHECK_STR(plain, "e.txt");
+        CHECK_STR(other, "\xE9.txt");
+        free(one);
+        free(two);
+        free(plain);
+        free(other);
     }
 
     // feature 573: a download the server ended early does not count as whole

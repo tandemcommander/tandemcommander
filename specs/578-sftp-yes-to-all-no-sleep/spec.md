@@ -18,7 +18,8 @@
 - Q: Which button is the default? → A: *Skip* (autonomous run: item, "the default button and Esc change no file")
 - Q: What does *Cancel* do? → A: it stops the whole operation, as in the program's own window (autonomous run: item)
 - Q: *All* and a file on the server that its owner made read-only: today a single *Yes* replaces it. → A: *All* does not cover it. Such a file is asked about once more, the window says "read-only", and *All* there covers the read-only ones of the same operation (autonomous run: item, "it never covers a read-only file"; conservative. So at most one question more, also where there are hundreds, e.g. the objects of a Git repository). A read-only file of this computer is refused as today
-- Q: *Skip All*: does it skip the read-only ones too? → A: yes, as "skip the rest" does today (autonomous run: conservative, nothing is changed)
+- Q: *Skip All*: does it skip the read-only ones too, and does it end an *All* given before? → A: yes to both, it is the last word (autonomous run: conservative: a skipped file can be copied again, a replaced one cannot be brought back)
+- Q: A link on the server? → A: it is written through, so the file behind it decides whether *All* covers it (autonomous run: item, "it never covers a read-only file")
 - Q: The question about continuing a partly downloaded file: does it get *All* as well? → A: no, it stays; it only does not come after *All* or *Skip All* (autonomous run: item names nothing more)
 - Q: From when to when is the sleep prevented? → A: as long as the transfer works, the reading of the folders before the first file included; not while it waits for an answer of the user (autonomous run: item)
 

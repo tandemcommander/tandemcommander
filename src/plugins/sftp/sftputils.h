@@ -142,8 +142,8 @@ struct CSalFileIdentity; // salsamefile.h
 BOOL SftpIsOtherFile(const CSalFileIdentity& made, const CSalFileIdentity& there);
 
 // feature 578: what the user has answered about existing files, for one operation. "All" holds for the kind of file it was
-// given for: a file of the server that its owner made read-only is asked about once more. "Skip All" skips the rest, and
-// nothing that was answered by "All" before.
+// given for: a file of the server that its owner made read-only is asked about once more. "Skip All" is the last word: no
+// existing file is replaced after it, whatever was answered before.
 enum CSftpOverwriteMode
 {
     ovAsk = 0,
@@ -155,18 +155,17 @@ class CSftpOverwriteAnswers
 {
 public:
     CSftpOverwriteAnswers() { Plain = ReadOnly = ovAsk; }
-    CSftpOverwriteMode Get(BOOL readOnly) const { return readOnly && Plain != ovSkipAll ? ReadOnly : Plain; }
+    CSftpOverwriteMode Get(BOOL readOnly) const { return readOnly ? ReadOnly : Plain; }
     void All(BOOL readOnly) { (readOnly ? ReadOnly : Plain) = ovAll; }
-    void SkipAll(BOOL readOnly)
-    {
-        if (!readOnly || Plain == ovAsk)
-            Plain = ovSkipAll;
-        ReadOnly = ovSkipAll;
-    }
+    void SkipAll() { Plain = ReadOnly = ovSkipAll; }
 
 private:
     CSftpOverwriteMode Plain, ReadOnly;
 };
+
+// feature 578: 'name' with its letters in one form: an accented letter can be written as one character or as two, and some
+// servers (macOS) take both for the same name. NULL = low memory; free() it
+char* SftpNameKeyAlloc(const char* name);
 
 // feature 573: has a download that the server ended with "end of file" brought the whole file? 'arrived' bytes are here,
 // 'listedSize' is what the listing said; fewer are enough only when the server, asked again, now says so too (the file

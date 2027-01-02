@@ -60,6 +60,16 @@ $rows = @'
         $s = Do-All $id '/up' 'up' 727 @(735, 6); $w = Wrong-There @('a.txt', 'b.txt', 'c.txt', 'd.txt')
         Check 'ALL-READONLY-THERE' ((Asked $s) -eq 2 -and $s.Texts.Count -eq 2 -and $s.Texts[0] -notmatch 'read-only' -and $s.Texts[1] -match 'read-only' -and -not $w) ("{0} questions for 2 ordinary and 2 read-only files; not new: '{1}'; {2}" -f $s.Texts.Count, $w, (Say $s))
     }
+    Row 'ALL-LINK-THERE' { param($id) # a link is written through: the file behind it counts
+        foreach ($x in 'a.txt', 'z.txt') { Mine $x "NEW $x" }; Put '/up/a.txt' 'old'; [void](Srv @{ do = 'put'; path = '/far/kept.txt'; text = 'kept'; mode = 0x124 }); [void](Srv @{ do = 'link'; path = '/up/z.txt'; to = '/far/kept.txt' })
+        $s = Do-All $id '/up' 'up' 727 @(735, 7)
+        Check 'ALL-LINK-THERE' ((Asked $s) -eq 2 -and $s.Texts.Count -eq 2 -and $s.Texts[0] -notmatch 'read-only' -and $s.Texts[1] -match 'id=731\] 4, .*read-only') (Say $s)
+    }
+    Row 'ALL-TWO-FORMS' { param($id) # one letter with an accent, and the letter and the accent: one name for the server
+        $one = [string][char]0xE9 + '.txt'; $two = 'e' + [char]0x301 + '.txt'; Mine $one 'one'; Mine $two 'two'; Put "/up/$one" 'old'; Fault @{ fold = $true }
+        $s = Do-All $id '/up' 'up' 728 @(735, 6, 1); $left = @([IO.Directory]::GetFiles($OutFiles)).Count; $size = @((Tree).PSObject.Properties | Where-Object { $_.Name -like '/up/*' -and $_.Value.kind -eq 'f' }).Count
+        Check 'ALL-TWO-FORMS' ($s.Texts.Count -eq 2 -and (Asked $s) -eq 1 -and $left -eq 1 -and $size -eq 1) ("files there: {0}, still here: {1} of 2; {3}; {2}" -f $size, $left, (Say $s), ((Srv @{ do = 'log' }) -join ' | '))
+    }
     Row 'ALL-READONLY-HERE' { param($id)
         foreach ($x in 'a.txt', 'b.txt', 'c.txt') { Put "/d/$x" "NEW $x"; Old $x }; [IO.File]::SetAttributes("$InDir\b.txt", 'ReadOnly')
         $s = Do-All $id '/d' 'down' 728 @(735, 6, 1); [IO.File]::SetAttributes("$InDir\b.txt", 'Normal')
@@ -108,9 +118,10 @@ $rows = @'
             $w = Others $id | Where-Object { [Drv098f]::Cls($_) -eq '#32770' -and [Drv098f]::IsWindowEnabled($_) } | Select-Object -First 1; $d = WinDesc $w; $b = @(Buttons $w | ForEach-Object { [Drv098f]::GetDlgCtrlID($_) }) -join ' '
             $def = @(Buttons $w | Where-Object { ([P550]::GetWindowLongW($_, -16) -band 0xF) -eq 1 } | ForEach-Object { [Drv098f]::GetDlgCtrlID($_) }) -join ' '
             if ($Picture) { . '%TOOLS%\probe_capture.ps1'; [void](Save-ProbeCapture -Hwnd $w -Path "$OutDir\question_$way.png") }
+            $tip = @(730, 732 | Where-Object { [W575]::Ask((Child $w $_), 0x0084, 0, 0) -eq 1 }).Count -eq 2
             $script:Pick = @(7); [void](Settle $id 20)
             $links = ($d -match 'hard links' -and $d -match 'ACL' -and $d -match 'extended attributes') -eq ($way -eq 'up')
-            Check "LOOK-$($way.ToUpper())" ($b -eq '6 735 7 736 2' -and $def -eq '7' -and $links -and $d -match '\b8, .*2005' -and $d -match '\b3, .*20' -or ($way -eq 'up' -and $b -eq '6 735 7 736 2' -and $def -eq '7' -and $links -and $d -match '8, .*2005')) ("buttons {0}, default {1}; {2}" -f $b, $def, $d)
+            Check "LOOK-$($way.ToUpper())" ($tip -and $b -eq '6 735 7 736 2' -and $def -eq '7' -and $links -and $d -match '\b8, .*2005' -and $d -match '\b3, .*20' -or ($tip -and $way -eq 'up' -and $b -eq '6 735 7 736 2' -and $def -eq '7' -and $links -and $d -match '8, .*2005')) ("buttons {0}, default {1}, the paths take the mouse: {3}; {2}" -f $b, $def, $d, $tip)
         }
     }
     # ---- the sleep: the lines of the seam are "time, on or off, what Windows answered"

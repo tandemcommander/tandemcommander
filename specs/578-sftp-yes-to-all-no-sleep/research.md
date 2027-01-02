@@ -14,6 +14,8 @@
 **Decision**: `CSftpOverwriteAnswers` keeps one answer for ordinary files and one for files of the server whose owner has no right to write. The rest of the item's list is decided at other places already, before or after this question:
 two sources for one target (`WasWritten`, `CRemoteWritten::Has`) before it, a read-only local file and lost streams after it. The question about continuing is only asked while nothing was answered for all.
 
+*Skip All* ends both. A link counts as the file behind it; a file whose rights the server does not tell counts with the read-only ones, without being called so.
+
 **Alternative**: *All* also for read-only files of the server, as one *Yes* does today: against the words of the item. Asking about each of them: an upload over a Git repository would ask thousands of times.
 
 ## 3. How the sleep is prevented
@@ -32,4 +34,4 @@ asks of Windows and what Windows answers (`TC_SFTP_PROBE_AWAKE`, debug builds).
 
 codex: nine points, checked one by one. True and done: nothing on the stack of the worker may be read after the box when the file system was closed by force (`ShowBox` of today did); *All* and a read-only file of the server; *Cancel* is
 "failed", not "skipped"; no new request after a cancel. Known limits: hard links of the server, modern standby. Not followed: a link or device of the server is written through after *All* as after *Yes* (the item does not name it); *All*
-in the question about continuing. agy: see `fix-log.md`.
+in the question about continuing. agy: six points, among them again the stack of the worker, read-only files and links. What both said about the finished diff: `fix-log.md`.

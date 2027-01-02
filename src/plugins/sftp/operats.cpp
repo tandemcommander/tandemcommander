@@ -138,6 +138,7 @@ public:
             while (Files[i] != NULL)
             {
                 CFile* next = Files[i]->Next;
+                free(Files[i]->Key);
                 free(Files[i]);
                 Files[i] = next;
             }
@@ -169,11 +170,16 @@ public:
         CDir* dir = Dir(path, (size_t)(name - path));
         size_t size = strlen(name) + 1;
         CFile* f = dir != NULL ? (CFile*)malloc(sizeof(CFile) + size) : NULL;
+        if (f != NULL && (f->Key = SftpNameKeyAlloc(name)) == NULL)
+        {
+            free(f);
+            f = NULL;
+        }
         if (f != NULL)
         {
             memcpy(f->Name, name, size);
             f->Dir = dir;
-            int i = Bucket(name);
+            int i = Bucket(f->Key);
             f->Next = Files[i];
             Files[i] = f;
         }
@@ -201,17 +207,19 @@ public:
         CDir here;
         memset(&here, 0, sizeof(here));
         here.Path = (char*)malloc((size_t)(name - path) + 1);
-        BOOL has = here.Path == NULL;
+        char* key = SftpNameKeyAlloc(name);
+        BOOL has = here.Path == NULL || key == NULL;
         if (!has)
         {
             memcpy(here.Path, path, (size_t)(name - path));
             here.Path[name - path] = 0;
         }
-        for (CFile* f = Files[Bucket(name)]; f != NULL && !has; f = f->Next)
+        for (CFile* f = has ? NULL : Files[Bucket(key)]; f != NULL && !has; f = f->Next)
         {
-            if (SalNameOrderEqualCI(f->Name, -1, name, -1))
+            if (SalNameOrderEqualCI(f->Key, -1, key, -1))
                 has = Same(session, f, &here, name, path);
         }
+        free(key);
         free(here.Path);
         free(here.Real);
         free(real);
@@ -234,13 +242,25 @@ private:
     {
         CFile* Next;
         CDir* Dir;
+        char* Key; // the name with its letters in one form (feature 578)
         char Name[1];
     };
     CFile* Files[BUCKETS];
     CDir* LastDir; // the folder of the last file; an upload writes folder after folder
     BOOL Lost, Any;
 
-    static int Bucket(const char* name) // names that differ in case only go into one
+    static BOOL SameLetters(const char* a, const char* b) // (a doubt is a yes)
+    {
+        if (SalNameOrderEqualCI(a, -1, b, -1))
+            return TRUE;
+        char* keyA = SftpNameKeyAlloc(a);
+        char* keyB = SftpNameKeyAlloc(b);
+        BOOL same = keyA == NULL || keyB == NULL || SalNameOrderEqualCI(keyA, -1, keyB, -1);
+        free(keyA);
+        free(keyB);
+        return same;
+    }
+    static int Bucket(const char* name) // keys that differ in case only go into one
     {
         unsigned hash = 2166136261u;
         for (; *name != 0; name++)
@@ -275,7 +295,8 @@ private:
         }
         return dir->Real;
     }
-    // 'name' (the last part of 'path') in the folder 'here': is it 'f'? The names are equal but for the case
+    // 'name' (the last part of 'path') in the folder 'here': is it 'f'? The names are equal but for the case and the form
+    // of the letters
     static BOOL Same(CSFTPSession* session, const CFile* f, CDir* here, const char* name, const char* path)
     {
         BOOL nameEqual = strcmp(f->Name, name) == 0;
@@ -295,10 +316,10 @@ private:
                 if (nameEqual)
                     return TRUE;
             }
-            else if (!SalNameOrderEqualCI(a, -1, b, -1))
+            else if (!SameLetters(a, b))
                 return FALSE;
         }
-        // Only the case differs. A server that takes both for one file shows one; on any other they are two files, and two
+        // Only the case or the form differs. A server that takes both for one file shows one; on any other they are two files, and two
         // that are alike in everything are taken for one.
         CSFTPPath written;
         CSftpAttrs x, y;
@@ -475,7 +496,7 @@ struct COperationCtx
         case IDB_OVER_SKIP:
             return xrSkipped;
         case IDB_OVER_SKIPALL:
-            Overwrite.SkipAll(readOnly);
+            Overwrite.SkipAll();
             return xrSkipped;
         case IDCANCEL:
             return xrFailed;
@@ -968,7 +989,8 @@ static BOOL AskLocalTarget(COperationCtx* ctx, const char* remotePath, const cha
         FILETIME time;
         if (file.TimeKnown)
             UnixTimeToFileTime(file.Time, &time);
-        COverwriteInfo targetInfo(TRUE, target->Size, &target->Time), sourceInfo(file.SizeKnown, file.Size, file.TimeKnown ? &time : NULL);
+        COverwriteInfo targetInfo(TRUE, target->Size, &target->Time, (fad.dwFileAttributes & FILE_ATTRIBUTE_READONLY) != 0 ? LoadStrU8(IDS_OVER_READONLY) : NULL);
+        COverwriteInfo sourceInfo(file.SizeKnown, file.Size, file.TimeKnown ? &time : NULL);
         CSFTPOverwriteQuestion question = {FALSE, localPath, targetInfo.Text, source.Get(), sourceInfo.Text};
         *res = ctx->MayOverwrite(question, FALSE); // (a read-only local file is refused below)
         if (*res != xrOk)
@@ -1885,21 +1907,25 @@ BOOL SFTPDownloadFromPanel(HWND parent, CSFTPSession* session, int panel,
 // feature 258: what a replacement cannot keep is said where the user decides - the file is
 // normally replaced by a complete new copy (feature 139), and SFTP version 3 reports no link
 // count and no ACL
-static CXferResult ConfirmOverwriteRemote(COperationCtx* ctx, const char* remotePath, const CSftpAttrs& old, BOOL isLink,
+static CXferResult ConfirmOverwriteRemote(COperationCtx* ctx, const char* remotePath, CSftpAttrs old, BOOL isLink,
                                           const char* localPath, const BY_HANDLE_FILE_INFORMATION& local)
 {
     CSFTPMsgText target(remotePath); // the server's bytes are not always UTF-8
-    // feature 578: "All" does not cover a file its owner made read-only
-    BOOL readOnly = !isLink && (old.flags & SFTP_ATTR_PERMISSIONS) != 0 && (old.permissions & 0200) == 0;
-    BOOL timeKnown = !isLink && (old.flags & SFTP_ATTR_ACMODTIME) != 0; // (of a link they are its own, not those of the file)
+    // feature 578: a link is written through, so the file behind it counts. What is not known is left out below
+    if (isLink && ctx->Session->StatEx(remotePath, TRUE, &old) != sxFound)
+        old.flags = 0;
+    // "All" covers only the files that are known to be ordinary ones; a file its owner made read-only is asked about
+    BOOL modeKnown = (old.flags & SFTP_ATTR_PERMISSIONS) != 0;
+    BOOL readOnly = modeKnown && (old.permissions & 0200) == 0;
+    BOOL timeKnown = (old.flags & SFTP_ATTR_ACMODTIME) != 0;
     FILETIME time;
     if (timeKnown)
         UnixTimeToFileTime((__int64)old.mtime, &time);
-    COverwriteInfo targetInfo(!isLink && (old.flags & SFTP_ATTR_SIZE) != 0, old.filesize, timeKnown ? &time : NULL,
+    COverwriteInfo targetInfo((old.flags & SFTP_ATTR_SIZE) != 0, old.filesize, timeKnown ? &time : NULL,
                               readOnly ? LoadStrU8(IDS_OVER_READONLY) : NULL);
     COverwriteInfo sourceInfo(TRUE, ((unsigned __int64)local.nFileSizeHigh << 32) | local.nFileSizeLow, &local.ftLastWriteTime);
     CSFTPOverwriteQuestion question = {TRUE, target.Get(), targetInfo.Text, localPath, sourceInfo.Text};
-    return ctx->MayOverwrite(question, readOnly);
+    return ctx->MayOverwrite(question, readOnly || !modeKnown);
 }
 
 // feature 139: a random number for the temporary name of an upload (SalGenRandom; should the
