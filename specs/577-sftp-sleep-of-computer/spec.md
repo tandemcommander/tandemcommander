@@ -15,7 +15,7 @@ None in the item. Its notes bind the run: one small item, one run, nothing besid
 
 - Q: How is a sleep told from a server that is silent? → A: while the program waits it looks at the line ten times a second; a second or more between two looks is time in which nobody looked - a sleep, also one in which the system only stops its programs (autonomous run: item, "a seam or the suspended test client"; the rule of 575 does the same already)
 - Q: How much time is left after the sleep: what was left, or a whole new time-out? → A: what was left (autonomous run: item, "at least as much of the time-out left as before"; conservative: a dead connection ends as soon as it can)
-- Q: A computer that falls asleep again and again: may a dead connection wait for ever? → A: no; the second rule of the wait counts one second for each sleep and ends it after four time-outs (autonomous run: item, "a dead connection still ends")
+- Q: A computer that falls asleep again and again: may a dead connection wait for ever? → A: no; the time in which the computer is awake adds up over all sleeps, and the second rule of the wait counts a little for each (autonomous run: item, "a dead connection still ends")
 - Q: What does the user see when the temporary file is another one? → A: the download failed, "the local file has changed in the meantime"; the old file and the other one stay (autonomous run: item 2, "told as in the neighbouring cases"; existing text)
 - Q: And when the local copy of a move is another file? → A: the same text as for another size: the local copy could not be confirmed, the file stays on the server (autonomous run: item 2, existing text)
 

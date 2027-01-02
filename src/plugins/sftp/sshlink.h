@@ -19,7 +19,8 @@
 // goes on (data come, or the server takes ours, also when only Windows knows it: LookAtTaken). Crumbs end it too: each
 // CRUMBS_AFTER time-outs of waiting (of a file: all its waits together) must bring CRUMBS_LEAST bytes a second. What counts there:
 // the data of an answer we have asked for, as they come; the data of a write when the server has confirmed them, and TAKEN_MOST when it has only taken them. Messages
-// that say nothing do not count; one that is not whole yet only puts the decision off (UnderWay). A cancel gives the
+// that say nothing do not count; one that is not whole yet only puts the decision off (UnderWay). A sleep of the computer
+// does not count as silence. A cancel gives the
 // server CANCEL_GRACE ms to answer, whatever it sends (none while connecting); then the link is dead. After one such end nothing
 // waits any more: every call on a dead link fails at once, so a silent server costs one time-out, never two.
 //
@@ -224,6 +225,8 @@ public:
         CANCEL_MOST = 1300, // ms after the cancel: so long a server that goes on answering may take to answer what is on its way
         CANCEL_ALL = 2000,  // ms after the cancel: the most for everything that is cleaned up, however many requests it takes
         STOP_POLL = 50,     // ms between two questions to the stop function
+        LOOK_MOST = 1000,   // ms between two looks at the line; more = the program did not run (feature 577)
+        LOOK_SLEEP = 100,   // ... and that counts as so much
         CRUMBS_AFTER = 4,   // feature 575: see "Waiting" above
         CRUMBS_LEAST = 100, // (a line of 4 kB/s is forty times above it)
         LISTING_MOST = 5000000,          // entries of one folder, feature 575: a server can go on for ever

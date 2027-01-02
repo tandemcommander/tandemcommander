@@ -462,8 +462,8 @@ unsigned __int64 CSshLink::UnderWay()
 
 BOOL CSshLink::Crumbs(ULONGLONG now)
 {
-    // (the library calls every 100 ms: a longer time between two looks is the sleep of the computer)
-    WaitMs += min(now - LookedAt, 1000);
+    // (a sleep, see OnWait, counts as one look: not as silence, and a computer that sleeps again and again does not wait for ever)
+    WaitMs += now - LookedAt > LOOK_MOST ? LOOK_SLEEP : now - LookedAt;
     LookedAt = now;
     if (WaitFile != NULL)
         WaitFile->WaitMs = WaitMs;
@@ -503,6 +503,10 @@ int CSshLink::OnWait(ssh_session_struct* session, void* context)
             return 1;
         }
     }
+    // feature 577: the library calls every 100 ms. A longer time between two looks is a sleep of the computer, or the program was
+    // stopped: nobody has looked at the line, so that is no silence of the server, and what was left of the time-out is left still
+    if (now - link->LookedAt > LOOK_MOST)
+        link->Deadline += now - link->LookedAt;
     unsigned __int64 progress = ssh_get_progress(session);
     if (progress != link->Progress)
     {

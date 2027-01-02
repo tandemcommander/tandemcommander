@@ -17,23 +17,23 @@ $rows = @'
     function Temps { return @([IO.Directory]::GetFiles($InDir, 'tcp*.tmp')) }
     # the temporary file of a download is another one when it is to take the place of the old file
     Row 'REPLACE-OTHER' { param($id)
-        Put '/d/b.txt' 'BBB'; [IO.File]::WriteAllText("$InDir\b.txt", 'OLD'); Fault @{ swap_closed = @{ '/d/b.txt' = @("$InDir\tcp*.tmp", 'NEW') } }
-        $s = Do-All $id '/d' 'down'; $t = Temps; $swapped = @(Srv @{ do = 'log' } | Where-Object { $_ -eq 'swapped 1' }).Count
+        Put '/d/b.txt' 'BBB'; [IO.File]::WriteAllText("$InDir\b.txt", 'OLD'); Fault @{ swap_closed = @{ '/d/b.txt' = @("$InDir\tcp*.tmp", 'NEW', 'now') } }
+        $s = Do-All $id '/d' 'down'; $t = @(Temps); $swapped = @(Srv @{ do = 'log' } | Where-Object { $_ -eq 'swapped 1' }).Count
         Check 'REPLACE-OTHER' ($swapped -eq 1 -and (Text-Of "$InDir\b.txt") -eq 'OLD' -and $t.Count -eq 1 -and (Text-Of $t[0]) -eq 'NEW' -and $s.Texts.Count -eq 2 -and $s.Texts[1] -match 'changed in the meantime') ("exchanged {0}x; the old file holds {1}; the file of somebody else: {2}; {3}" -f $swapped, (Text-Of "$InDir\b.txt"), $(if ($t.Count) { Text-Of $t[0] } else { 'gone' }), (Say $s))
     }
     Row 'REPLACE-PLAIN' { param($id)
         Put '/d/b.txt' 'BBB'; [IO.File]::WriteAllText("$InDir\b.txt", 'OLD'); $s = Do-All $id '/d' 'down'
-        Check 'REPLACE-PLAIN' ((Text-Of "$InDir\b.txt") -eq 'BBB' -and -not (Temps).Count -and $s.Texts.Count -eq 1) ("here: {0}; {1}" -f (Text-Of "$InDir\b.txt"), (Say $s))
+        Check 'REPLACE-PLAIN' ((Text-Of "$InDir\b.txt") -eq 'BBB' -and -not @(Temps).Count -and $s.Texts.Count -eq 1) ("here: {0}; {1}" -f (Text-Of "$InDir\b.txt"), (Say $s))
     }
     # the local copy is another file of the same size and date when the source of a move is to be removed: exchanged when the file of
     # the server is closed, and (a replaced old file) when the server is asked for its size once more
     Row 'MOVE-OTHER' { param($id)
-        Put '/d/b.txt' 'BBB'; Fault @{ swap_closed = @{ '/d/b.txt' = @("$InDir\b.txt", 'NEW') } }
+        Put '/d/b.txt' 'BBB'; Fault @{ swap_closed = @{ '/d/b.txt' = @("$InDir\b.txt", 'NEW', 'now') } }
         $s = Do-All $id '/d' 'down' 728; $there = (Node '/d/b.txt').sha -eq (Sha-Text 'BBB')
         Check 'MOVE-OTHER' ($there -and (Text-Of "$InDir\b.txt") -eq 'NEW' -and $s.Texts.Count -eq 1 -and $s.Texts[0] -match 'could not be confirmed') ("the source is there: {0}; here: {1}; {2}" -f $there, (Text-Of "$InDir\b.txt"), (Say $s))
     }
     Row 'MOVE-REPLACE-OTHER' { param($id)
-        Put '/d/b.txt' 'BBB'; [IO.File]::WriteAllText("$InDir\b.txt", 'OLD'); Fault @{ swap_here = @{ 'stat /d/b.txt' = @("$InDir\b.txt", 'NEW') } }
+        Put '/d/b.txt' 'BBB'; [IO.File]::WriteAllText("$InDir\b.txt", 'OLD'); Fault @{ swap_closed = @{ '/d/b.txt' = @("$InDir\b.txt", 'NEW', 'stat') } }
         $s = Do-All $id '/d' 'down' 728; $there = (Node '/d/b.txt').sha -eq (Sha-Text 'BBB')
         Check 'MOVE-REPLACE-OTHER' ($there -and (Text-Of "$InDir\b.txt") -eq 'NEW' -and $s.Texts.Count -eq 2 -and $s.Texts[1] -match 'could not be confirmed') ("the source is there: {0}; here: {1}; {2}" -f $there, (Text-Of "$InDir\b.txt"), (Say $s))
     }

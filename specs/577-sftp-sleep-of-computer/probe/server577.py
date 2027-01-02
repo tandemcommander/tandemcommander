@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Feature 577: the server of feature 576 (server576.py) with one more fault:
 
-    "swap_closed": {path: [pattern of a local file, text]}   when that file of the server is closed after it was read, the local file is
-                                                             replaced by another one with this text and the date of the old one, once.
-                                                             The program closes its own file before it asks the server to close.
+    "swap_closed": {path: [pattern of a local file, text, when]}   when that file of the server is closed after it was read, the local file
+                                                                   is replaced by another one with this text and the date of the old one,
+                                                                   once: "now", or at the next "stat" of the path. The program closes its
+                                                                   own file before it asks the server to close.
 """
 import glob
 import os
@@ -21,12 +22,13 @@ CLOSE = s.Handle.close
 
 def close(self):
     if self.path in s.F["swap_closed"]:
-        pattern, text = s.F["swap_closed"].pop(self.path)
+        pattern, text, when = s.F["swap_closed"].pop(self.path)
         found = glob.glob(pattern)
         s.LOG.append("swapped %d" % len(found))
         for name in found[:1]:
-            s.F["swap_here"]["now " + self.path] = [name, text]
-            server576.step("now", self.path)
+            s.F["swap_here"][when + " " + self.path] = [name, text]
+            if when == "now":
+                server576.step(when, self.path)
     CLOSE(self)
 
 

@@ -135,6 +135,12 @@ CSftpReadDirStep SftpReadDirStep(int rc);
 BOOL SftpMoveMayRemove(BOOL transferred, BOOL localSizeKnown, unsigned __int64 localSize,
                        BOOL remoteSizeKnown, unsigned __int64 remoteSize);
 
+// feature 577: is 'there' another file than 'made'? Only when the disk tells it: an identity that is not known is no difference.
+// On FAT the number belongs to the place in the folder, which a new file can get: there size and date decide too
+// (a date of 0 in 'made' is not compared).
+struct CSalFileIdentity; // salsamefile.h
+BOOL SftpIsOtherFile(const CSalFileIdentity& made, const CSalFileIdentity& there);
+
 // feature 573: has a download that the server ended with "end of file" brought the whole file? 'arrived' bytes are here,
 // 'listedSize' is what the listing said; fewer are enough only when the server, asked again, now says so too (the file
 // became shorter, or the listing told the length of a link). Not known = no.

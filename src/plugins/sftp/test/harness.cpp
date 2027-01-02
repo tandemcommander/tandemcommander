@@ -10,6 +10,7 @@
 #include <windows.h>
 #include <stdio.h>
 #include "sftputils.h"
+#include "../../common/salsamefile.h"
 #include "keyload.h"
 #include "precomp.h" // the resource ids
 
@@ -144,6 +145,36 @@ static void TestPaths()
     CHECK(!SftpMoveMayRemove(TRUE, TRUE, 0x100000000ull, TRUE, 0)); // no 32-bit comparison
     CHECK(SftpMoveMayRemove(TRUE, TRUE, 0x1FFFFFFFFull, TRUE, 0x1FFFFFFFFull));
     CHECK(!SftpMoveMayRemove(TRUE, FALSE, 0, FALSE, 0));
+
+    // feature 577: another file in the place of a downloaded one, only where the disk tells it
+    CSalFileIdentity made = {TRUE, TRUE}, there;
+    made.Vsn32 = 7;
+    made.Index64 = 42;
+    made.Size = 1234;
+    made.MTime.dwHighDateTime = 31000000;
+    CHECK(!SftpIsOtherFile(made, made));
+    there = made;
+    there.Index64 = 43;
+    CHECK(SftpIsOtherFile(made, there));
+    there.Index64 = 0; // no number: not known
+    CHECK(!SftpIsOtherFile(made, there));
+    memset(&there, 0, sizeof(there)); // could not be read
+    CHECK(!SftpIsOtherFile(made, there));
+    CHECK(!SftpIsOtherFile(there, made));
+    there = made;
+    there.Size = 1235; // the same number is the same file on NTFS ...
+    CHECK(!SftpIsOtherFile(made, there));
+    there.WeakIds = TRUE; // ... and the same place in the folder on FAT
+    CHECK(SftpIsOtherFile(made, there));
+    there.Size = 1234;
+    CHECK(!SftpIsOtherFile(made, there));
+    there.MTime.dwLowDateTime = 20000000; // 2 s: the steps of FAT
+    CHECK(!SftpIsOtherFile(made, there));
+    there.MTime.dwLowDateTime = 30000000;
+    CHECK(SftpIsOtherFile(made, there));
+    CHECK(!SftpIsOtherFile(there, made)); // ('there' decides whether the disk is a FAT one)
+    memset(&made.MTime, 0, sizeof(made.MTime)); // its date was not set
+    CHECK(!SftpIsOtherFile(made, there));
 
     // feature 573: a download the server ended early does not count as whole
     CHECK(SftpDownloadWhole(1234, 1234, FALSE, 0));

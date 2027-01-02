@@ -1269,8 +1269,12 @@ def computer_sleeps(self, seconds):
     kernel, native = ctypes.WinDLL('kernel32'), ctypes.WinDLL('ntdll')
     kernel.OpenProcess.restype = ctypes.c_void_p
     process = ctypes.c_void_p(kernel.OpenProcess(0x0800, False, self.client['pid'])) # PROCESS_SUSPEND_RESUME
-    if not process or native.NtSuspendProcess(process) != 0:
-        raise RuntimeError('the client could not be suspended')
+    status = native.NtSuspendProcess(process) & 0xFFFFFFFF if process else 1
+    if status != 0:
+        kernel.CloseHandle(process)
+        if status == 0xC000010A: # STATUS_PROCESS_IS_TERMINATING: it has given up already
+            raise Closed()
+        raise RuntimeError('the client could not be suspended: %x' % status)
     try:
         time.sleep(seconds)
     finally:
@@ -1292,6 +1296,19 @@ def sleeps_before(reply, at=1, times=1, asleep=3, awake=0.4):
     return answer
 
 
+def sleeps_behind_crumbs(self, rid, count):
+    """one byte after 0.9 s, four times; then a sleep, and the rest of the file"""
+    if count <= 4:
+        time.sleep(0.9 if count < 4 else 0.6)
+        self.fxp(FXP_DATA, rid + st(b'x'))
+    elif count == 5:
+        computer_sleeps(self, 3)
+        time.sleep(0.2)
+        self.fxp(FXP_DATA, rid + st(b'x' * 2000))
+    else:
+        self.status(rid, 1)
+
+
 ROWS_577 = [
     # the time-out is 1 s: 0.4 s of silence, 3 s of sleep, 0.4 s of silence
     ('sleep-mkdir', 'mkdir:timeout=1000', sftp(FXP_MKDIR, sleeps_before(lambda self, rid, n: self.status(rid))), OK),
@@ -1300,8 +1317,10 @@ ROWS_577 = [
     ('sleep-upload', 'upload:timeout=1000', sftp(FXP_WRITE, sleeps_before(lambda self, rid, n: self.status(rid), at=5)), OK),
     # a dead connection still ends: with what was left of the time-out, and also when the computer never stays awake for long
     ('sleep-dead', 'mkdir:timeout=1000', sftp(FXP_MKDIR, sleeps_before(None)), 'timeout mkdir 3900 4700'),
-    ('sleep-dead-again-and-again', 'mkdir:timeout=1000', sftp(FXP_MKDIR, sleeps_before(None, times=12, asleep=1.2, awake=0.05)), 'timeout mkdir 3900 9000'),
+    ('sleep-dead-again-and-again', 'mkdir:timeout=1000', sftp(FXP_MKDIR, sleeps_before(None, times=8, asleep=1.2, awake=0.4)), 'timeout mkdir 3900 9000'),
     # the stop comes 0.3 s after the sleep and has its 0.7 s
+    # a sleep behind crumbs, with little time left before they end the wait (4 s): the answer still comes in time
+    ('sleep-after-crumbs', 'read:timeout=1000', sftp(FXP_READ, sleeps_behind_crumbs), OK),
     ('sleep-stop', 'mkdir:timeout=2000:stop=3700', sftp(FXP_MKDIR, sleeps_before(None)), 'stopped mkdir 4200 4900'),
 ]
 

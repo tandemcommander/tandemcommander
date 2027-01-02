@@ -3,6 +3,7 @@
 
 #include "precomp.h"
 #include "sftputils.h"
+#include "../../common/salsamefile.h"
 
 char UnixTypeChar(unsigned long mode)
 {
@@ -372,6 +373,15 @@ char* SftpFormatMsgAlloc(const char* fmt, const char* a, const char* b)
     if (_snprintf_s(msg, size, _TRUNCATE, fmt, a, b) < 0)
         msg[size - 1] = 0; // cannot happen with "%s" inserts only; never unterminated
     return msg;
+}
+
+BOOL SftpIsOtherFile(const CSalFileIdentity& made, const CSalFileIdentity& there)
+{
+    int match = SalFileIdMatch(made, there);
+    if (match != simEqual || !there.WeakIds)
+        return match == simDifferent;
+    ULONGLONG a = SalFileTimeSeconds(made.MTime), b = SalFileTimeSeconds(there.MTime);
+    return made.Size != there.Size || a != 0 && (a > b ? a - b : b - a) > 2; // (FAT keeps dates in steps of 2 s)
 }
 
 BOOL SftpMoveMayRemove(BOOL transferred, BOOL localSizeKnown, unsigned __int64 localSize,

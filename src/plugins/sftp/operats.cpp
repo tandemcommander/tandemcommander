@@ -742,6 +742,7 @@ struct CDownFile
     unsigned __int64 Size; // 0 when not known
     BOOL TimeKnown;
     __int64 Time; // seconds since 1970
+    CSalFileIdentity LocalId = {}; // feature 577: of the downloaded file in its final place
 };
 
 static CXferResult DownloadOneFileImpl(COperationCtx* ctx, const char* remotePath, const char* localPath,
@@ -1223,18 +1224,22 @@ static CXferResult DownloadOneFileImpl(COperationCtx* ctx, const char* remotePat
     SalFileIdentityClear(&writtenId);
     CSalFileIdentity tempId; // feature 576
     SalFileIdentityClear(&tempId);
-    if (tempPath != NULL)
-        SalFileIdentityFromHandle(lf, &tempId);
-    else if (res == xrOk)
-        SalFileIdentityFromHandle(lf, &writtenId);
     // feature 575: the date of the file on the server; after the last write, so nothing changes it any more
+    BOOL timeSet = FALSE;
     if (res == xrOk && !endedEarly && file.TimeKnown)
     {
         FILETIME time;
         UnixTimeToFileTime(file.Time, &time);
-        if (!SetFileTime(lf, NULL, NULL, &time))
+        timeSet = SetFileTime(lf, NULL, NULL, &time);
+        if (!timeSet)
             Logs.AppendFmt(logUID, "The date of %s could not be set (error %u).", localPath, (unsigned)GetLastError());
     }
+    // (feature 577: with the date it has now; one that was not set can still change when the file is closed)
+    CSalFileIdentity& openId = tempPath != NULL ? tempId : writtenId;
+    if (tempPath != NULL || res == xrOk)
+        SalFileIdentityFromHandle(lf, &openId);
+    if (!timeSet)
+        memset(&openId.MTime, 0, sizeof(openId.MTime));
     // flushed before it counts: for a move (the source is removed afterwards, feature 138) and
     // for a temporary file (it replaces the user's file, feature 139)
     if ((move || tempPath != NULL) && res == xrOk && !FlushFileBuffers(lf))
@@ -1263,6 +1268,18 @@ static CXferResult DownloadOneFileImpl(COperationCtx* ctx, const char* remotePat
         BOOL keepTemp = FALSE;
         if (res == xrOk && ctx->CheckCancel()) // feature 575: the last moment to stop with the old file as it was
             res = xrFailed;
+        if (res == xrOk)
+        {
+            // feature 577: still the file this download has written? (an identity the disk does not tell changes nothing)
+            CSalFileIdentity there;
+            SalGetFileIdentityW(tempPath, TRUE, &there, TRUE);
+            if (SftpIsOtherFile(tempId, there))
+            {
+                keepTemp = TRUE; // it is not ours
+                res = xrFailed;
+                ShowPathError(ctx, IDS_ERR_DOWNLOAD, remotePath, LoadStrU8(IDS_WHY_LOCALCHANGED), logUID);
+            }
+        }
         if (res == xrOk)
         {
             // the complete, closed temporary file takes the place of the user's file
@@ -1306,6 +1323,7 @@ static CXferResult DownloadOneFileImpl(COperationCtx* ctx, const char* remotePat
         // feature 575: overwritten in place, because no temporary file could be made: the file is the user's, so it is not
         // removed, but its old content is gone (the user agreed to that) and the new one is not whole - also after a stop
         ShowPathError(ctx, IDS_ERR_DOWNLOAD, remotePath, LoadStrU8(IDS_WHY_LOCALPARTIAL), logUID);
+    file.LocalId = writtenId;
     if (res == xrOk)
         ctx->NoteWritten(&ctx->Written, wlocal, writtenId); // the FINAL file
     return endedEarly ? xrFailed : res;      // (a moved file stays on the server)
@@ -1440,6 +1458,7 @@ static void ReportNotRemoved(COperationCtx* ctx, int fmtID, const char* remotePa
 // stays too). A move used to remove top-level files without this check, and nothing inside a
 // directory at all - a moved directory stayed on the server whole, without a word.
 // Feature 575: nor when its date is another one than before the download: a new content can have the length of the old one.
+// Feature 577: nor when another file has taken the place of the local copy, where the disk tells it.
 static BOOL RemoveMovedFile(COperationCtx* ctx, const char* remotePath, const char* localPath, const CDownFile& file)
 {
     // feature 140: nothing is removed once the connection is lost (the close of the downloaded
@@ -1449,20 +1468,30 @@ static BOOL RemoveMovedFile(COperationCtx* ctx, const char* remotePath, const ch
         return FALSE;
     if (ctx->CheckCancel()) // feature 574: after a stop nothing is removed any more
         return FALSE;
-    // feature 575: of the file itself, also behind a local link (a folder cannot be opened this way)
-    LARGE_INTEGER localSize;
-    localSize.QuadPart = 0;
-    HANDLE lf = CreateFileW(CLocalWidePath(localPath), FILE_READ_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
-                            NULL, OPEN_EXISTING, 0, NULL);
-    BOOL localKnown = lf != INVALID_HANDLE_VALUE && GetFileSizeEx(lf, &localSize);
-    if (lf != INVALID_HANDLE_VALUE)
-        ::CloseHandle(lf);
     CSftpAttrs attrs;
     BOOL remoteKnown = ctx->Session->Stat(remotePath, TRUE, &attrs) && (attrs.flags & SFTP_ATTR_SIZE) != 0;
     if (ctx->Stopped() || ctx->CheckCancel()) // feature 575: the source stays because the user has stopped it: no box
         return FALSE;
+    // feature 575: of the file itself, also behind a local link (a folder cannot be opened this way)
+    // (feature 577: after the question to the server, so that nothing takes long between this look and the removal)
+    LARGE_INTEGER localSize;
+    localSize.QuadPart = 0;
+    CSalFileIdentity localId;
+    SalFileIdentityClear(&localId);
+    HANDLE lf = CreateFileW(CLocalWidePath(localPath), FILE_READ_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                            NULL, OPEN_EXISTING, 0, NULL);
+    BOOL localKnown = lf != INVALID_HANDLE_VALUE && GetFileSizeEx(lf, &localSize);
+    if (lf != INVALID_HANDLE_VALUE)
+    {
+        if (SalFileIdentityFromHandle(lf, &localId)) // (else it stays "unknown")
+            SalFileIdentityVolumeTraits(lf, NULL, &localId);
+        ::CloseHandle(lf);
+    }
+    if (ctx->CheckCancel()) // (a slow network drive)
+        return FALSE;
     BOOL changed = file.TimeKnown && (attrs.flags & SFTP_ATTR_ACMODTIME) != 0 && (__int64)attrs.mtime != file.Time;
-    if (changed || !SftpMoveMayRemove(TRUE, localKnown, (unsigned __int64)localSize.QuadPart, remoteKnown, remoteKnown ? attrs.filesize : 0))
+    if (changed || SftpIsOtherFile(file.LocalId, localId) ||
+        !SftpMoveMayRemove(TRUE, localKnown, (unsigned __int64)localSize.QuadPart, remoteKnown, remoteKnown ? attrs.filesize : 0))
     {
         ReportNotRemoved(ctx, IDS_ERR_DELETE, remotePath,
                          LoadStrU8(IDS_WHY_COPYNOTCONFIRMED));
