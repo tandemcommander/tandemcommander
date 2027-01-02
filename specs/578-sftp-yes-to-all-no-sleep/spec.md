@@ -17,9 +17,9 @@
 - Q: Which window asks? → A: one of the plug-in with the look and the words of the program's own "Confirm File Overwrite": both names, size and date of both files, *Yes / All / Skip / Skip All / Cancel* (autonomous run: item, "with the look and the words the rest of the program uses"). The program's own window cannot be used as it is: its default button is *Yes*, which the item forbids, and giving it another one would change the plug-in interface
 - Q: Which button is the default? → A: *Skip* (autonomous run: item, "the default button and Esc change no file")
 - Q: What does *Cancel* do? → A: it stops the whole operation, as in the program's own window (autonomous run: item)
-- Q: *All* and a file on the server that its owner made read-only: today a single *Yes* replaces it. → A: *All* does not cover it. Such a file is asked about once more, the window says "read-only", and *All* there covers the read-only ones of the same operation (autonomous run: item, "it never covers a read-only file"; conservative. So at most one question more, also where there are hundreds, e.g. the objects of a Git repository). A read-only file of this computer is refused as today
+- Q: *All* and a file on the server that its owner made read-only: today a single *Yes* replaces it. → A: *All* does not cover it. Such a file is asked about once more, the window says "read-only", and *All* there covers the read-only ones of the same operation, and the ordinary ones too (autonomous run: item, "it never covers a read-only file"; conservative. So at most one question more, also where there are hundreds, e.g. the objects of a Git repository). A read-only file of this computer is refused as today
 - Q: *Skip All*: does it skip the read-only ones too, and does it end an *All* given before? → A: yes to both, it is the last word (autonomous run: conservative: a skipped file can be copied again, a replaced one cannot be brought back)
-- Q: A link on the server? → A: it is written through, so the file behind it decides whether *All* covers it (autonomous run: item, "it never covers a read-only file")
+- Q: A link on the server? → A: it is written through, so the file behind it decides whether *All* covers it. One the server tells nothing about, e.g. a link that leads nowhere, is asked about once more as well, and *All* there says nothing about the read-only ones (autonomous run: item, "it never covers a read-only file")
 - Q: The question about continuing a partly downloaded file: does it get *All* as well? → A: no, it stays; it only does not come after *All* or *Skip All* (autonomous run: item names nothing more)
 - Q: From when to when is the sleep prevented? → A: as long as the transfer works, the reading of the folders before the first file included; not while it waits for an answer of the user (autonomous run: item)
 
@@ -82,7 +82,7 @@ Somebody starts a long transfer, leaves, and finds it finished.
 
 ### Measurable Outcomes
 
-- **SC-001**: A folder with any number of existing files needs one answer (two when read-only ones are among them on the server); before the change it needs one for each.
+- **SC-001**: A folder with any number of existing files needs one answer (one more when read-only ones are among them on the server, one more when it tells nothing about some); before the change it needs one for each.
 - **SC-002**: No row in which a file must stay loses one.
 - **SC-003**: In every row the request to stay awake is there while data move, and is gone during each question and after each end.
 - **SC-004**: The probes of 575 to 577 and the full build pass.

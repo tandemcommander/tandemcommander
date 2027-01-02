@@ -479,10 +479,10 @@ struct COperationCtx
             ShowBox(Parent, &box);
     }
     // feature 578: the question about an existing file, in a transfer only. xrOk = replace it, xrSkipped = the user wants to
-    // keep it, xrFailed = the transfer is stopped, or the question could not be shown. 'readOnly': see CSftpOverwriteAnswers
-    CXferResult MayOverwrite(const CSFTPOverwriteQuestion& question, BOOL readOnly)
+    // keep it, xrFailed = the transfer is stopped, or the question could not be shown
+    CXferResult MayOverwrite(const CSFTPOverwriteQuestion& question, CSftpTargetKind kind)
     {
-        CSftpOverwriteMode known = Overwrite.Get(readOnly);
+        CSftpOverwriteMode known = Overwrite.Get(kind);
         if (known != ovAsk)
             return known == ovAll ? xrOk : xrSkipped;
         COverwriteBox box = {&question, Transfer};
@@ -491,7 +491,7 @@ struct COperationCtx
         case IDYES:
             return xrOk;
         case IDB_OVER_ALL:
-            Overwrite.All(readOnly);
+            Overwrite.All(kind);
             return xrOk;
         case IDB_OVER_SKIP:
             return xrSkipped;
@@ -502,6 +502,7 @@ struct COperationCtx
             return xrFailed;
         }
         Logs.AppendFmt(Session->GetLogUID(), "The question about an existing file could not be shown, it is not replaced: %s", question.Target);
+        ErrorBox(LOW_MEMORY);
         return xrFailed;
     }
     int ResumePrompt(const char* name)
@@ -957,7 +958,7 @@ static BOOL AskLocalTarget(COperationCtx* ctx, const char* remotePath, const cha
     // the server, yet the source would be removed on a size match
     // (feature 575: nor after "skip the rest"; a part that differs gets the ordinary question)
     // (feature 578: nor after "all": such a file is overwritten whole)
-    if (!move && ctx->Overwrite.Get(FALSE) == ovAsk && target->Size > 0 && target->Size < file.Size &&
+    if (!move && ctx->Overwrite.Get(tkPlain) == ovAsk && target->Size > 0 && target->Size < file.Size &&
         target->Size >= (unsigned __int64)Config.ResumeMinFileSize)
     {
         BOOL same = LocalPartLooksSame(ctx, remotePath, wlocal, target->Size);
@@ -992,7 +993,7 @@ static BOOL AskLocalTarget(COperationCtx* ctx, const char* remotePath, const cha
         COverwriteInfo targetInfo(TRUE, target->Size, &target->Time, (fad.dwFileAttributes & FILE_ATTRIBUTE_READONLY) != 0 ? LoadStrU8(IDS_OVER_READONLY) : NULL);
         COverwriteInfo sourceInfo(file.SizeKnown, file.Size, file.TimeKnown ? &time : NULL);
         CSFTPOverwriteQuestion question = {FALSE, localPath, targetInfo.Text, source.Get(), sourceInfo.Text};
-        *res = ctx->MayOverwrite(question, FALSE); // (a read-only local file is refused below)
+        *res = ctx->MayOverwrite(question, tkPlain); // (a read-only local file is refused below)
         if (*res != xrOk)
             return FALSE;
         *res = xrFailed;
@@ -1913,19 +1914,28 @@ static CXferResult ConfirmOverwriteRemote(COperationCtx* ctx, const char* remote
     CSFTPMsgText target(remotePath); // the server's bytes are not always UTF-8
     // feature 578: a link is written through, so the file behind it counts. What is not known is left out below
     if (isLink && ctx->Session->StatEx(remotePath, TRUE, &old) != sxFound)
+    {
+        if (ctx->CheckCancel()) // (no question after a stop)
+            return xrFailed;
+        if (ctx->SessionLost())
+        {
+            ShowRequestError(ctx, IDS_ERR_UPLOAD, remotePath, ctx->Session->GetLastErrorText());
+            return xrFailed;
+        }
         old.flags = 0;
-    // "All" covers only the files that are known to be ordinary ones; a file its owner made read-only is asked about
-    BOOL modeKnown = (old.flags & SFTP_ATTR_PERMISSIONS) != 0;
-    BOOL readOnly = modeKnown && (old.permissions & 0200) == 0;
+    }
+    if (ctx->CheckCancel())
+        return xrFailed;
+    CSftpTargetKind kind = (old.flags & SFTP_ATTR_PERMISSIONS) == 0 ? tkUnknown : (old.permissions & 0200) == 0 ? tkReadOnly : tkPlain;
     BOOL timeKnown = (old.flags & SFTP_ATTR_ACMODTIME) != 0;
     FILETIME time;
     if (timeKnown)
         UnixTimeToFileTime((__int64)old.mtime, &time);
     COverwriteInfo targetInfo((old.flags & SFTP_ATTR_SIZE) != 0, old.filesize, timeKnown ? &time : NULL,
-                              readOnly ? LoadStrU8(IDS_OVER_READONLY) : NULL);
+                              kind == tkReadOnly ? LoadStrU8(IDS_OVER_READONLY) : NULL);
     COverwriteInfo sourceInfo(TRUE, ((unsigned __int64)local.nFileSizeHigh << 32) | local.nFileSizeLow, &local.ftLastWriteTime);
     CSFTPOverwriteQuestion question = {TRUE, target.Get(), targetInfo.Text, localPath, sourceInfo.Text};
-    return ctx->MayOverwrite(question, readOnly || !modeKnown);
+    return ctx->MayOverwrite(question, kind);
 }
 
 // feature 139: a random number for the temporary name of an upload (SalGenRandom; should the

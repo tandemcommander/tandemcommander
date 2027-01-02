@@ -65,6 +65,18 @@ $rows = @'
         $s = Do-All $id '/up' 'up' 727 @(735, 7)
         Check 'ALL-LINK-THERE' ((Asked $s) -eq 2 -and $s.Texts.Count -eq 2 -and $s.Texts[0] -notmatch 'read-only' -and $s.Texts[1] -match 'id=731\] 4, .*read-only') (Say $s)
     }
+    Row 'ALL-LINK-NOWHERE' { param($id) # nothing is known about such a target: "all" there says nothing about the read-only ones
+        foreach ($x in 'a.txt', 'y.txt', 'z.txt') { Mine $x "NEW $x" }; [void](Srv @{ do = 'put'; path = '/up/z.txt'; text = 'kept'; mode = 0x124 }); Put '/up/y.txt' 'old'; [void](Srv @{ do = 'dir'; path = '/far' }); [void](Srv @{ do = 'link'; path = '/up/a.txt'; to = '/far/none.txt' })
+        $s = Do-All $id '/up' 'up' 727 @(735, 7)
+        Check 'ALL-LINK-NOWHERE' ((Asked $s) -eq 2 -and $s.Texts.Count -eq 2 -and $s.Texts[0] -notmatch 'id=731\] \d' -and $s.Texts[1] -match 'id=731\] 4, .*read-only' -and -not (Wrong-There @('y.txt'))) (Say $s)
+    }
+    foreach ($how in 'STOPPED', 'LOST') { # the server does not answer about the file behind the link: nothing is asked of the user
+        Row "LINK-$how" { param($id)
+            Mine 'a.txt' 'NEW a.txt'; Put '/far/x.txt' 'kept'; [void](Srv @{ do = 'link'; path = '/up/a.txt'; to = '/far/x.txt' })
+            [void](Panels $id ($Root + '/up') 'up'); All $id; Fault @{ stall = 'stat' }; [void](Srv @{ do = 'log' }); Start-Op $id 727; $w = $(if ($how -eq 'STOPPED') { Press $id }); $s = Settle $id 20 $w; Fault @{ stall = '' }; $asked = @((Srv @{ do = 'log' }) | Where-Object { $_ -eq 'stat /up/a.txt' }).Count
+            Check "LINK-$how" ($asked -eq 1 -and (Asked $s) -eq 0 -and $s.Texts.Count -eq $(if ($how -eq 'LOST') { 1 } else { 0 }) -and (Node '/far/x.txt').size -eq 4) ("the server was asked about the file behind the link {0}x; {1}" -f $asked, (Say $s))
+        } 4
+    }
     Row 'ALL-TWO-FORMS' { param($id) # one letter with an accent, and the letter and the accent: one name for the server
         $one = [string][char]0xE9 + '.txt'; $two = 'e' + [char]0x301 + '.txt'; Mine $one 'one'; Mine $two 'two'; Put "/up/$one" 'old'; Fault @{ fold = $true }
         $s = Do-All $id '/up' 'up' 728 @(735, 6, 1); $left = @([IO.Directory]::GetFiles($OutFiles)).Count; $size = @((Tree).PSObject.Properties | Where-Object { $_.Name -like '/up/*' -and $_.Value.kind -eq 'f' }).Count

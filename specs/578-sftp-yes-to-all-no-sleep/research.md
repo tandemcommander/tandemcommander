@@ -11,10 +11,10 @@
 
 ## 2. What *All* holds for
 
-**Decision**: `CSftpOverwriteAnswers` keeps one answer for ordinary files and one for files of the server whose owner has no right to write. The rest of the item's list is decided at other places already, before or after this question:
+**Decision**: `CSftpOverwriteAnswers` keeps one answer for ordinary files, one for files of the server whose owner has no right to write, and one for files whose rights the server does not tell. *All* given for one of the last two covers the ordinary files too. The rest of the item's list is decided at other places already, before or after this question:
 two sources for one target (`WasWritten`, `CRemoteWritten::Has`) before it, a read-only local file and lost streams after it. The question about continuing is only asked while nothing was answered for all.
 
-*Skip All* ends both. A link counts as the file behind it; a file whose rights the server does not tell counts with the read-only ones, without being called so.
+*Skip All* ends both. A link counts as the file behind it.
 
 **Alternative**: *All* also for read-only files of the server, as one *Yes* does today: against the words of the item. Asking about each of them: an upload over a Git repository would ask thousands of times.
 

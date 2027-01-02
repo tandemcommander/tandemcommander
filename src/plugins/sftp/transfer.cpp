@@ -218,8 +218,6 @@ void CSFTPTransfer::Cancel()
     }
 }
 
-// The worker waits for an answer: its question is shown here. What the program has posted meanwhile is handed out by the
-// box: it finds the connection in use. Only the timer that keeps it alive may use it.
 // keys and clicks made before there was a window of ours were meant for the panel; in the window they would press a button
 static void DropInput()
 {
@@ -235,6 +233,8 @@ static void DropInput()
     }
 }
 
+// The worker waits for an answer: its question is shown here. What the program has posted meanwhile is handed out by the
+// box: it finds the connection in use. Only the timer that keeps it alive may use it.
 void CSFTPTransfer::Serve()
 {
     if (Dlg == NULL)

@@ -179,24 +179,18 @@ static void TestPaths()
     // feature 578: what an answer about an existing file holds for
     {
         CSftpOverwriteAnswers o;
-        CHECK(o.Get(FALSE) == ovAsk && o.Get(TRUE) == ovAsk);
-        o.All(FALSE);
-        CHECK(o.Get(FALSE) == ovAll && o.Get(TRUE) == ovAsk); // a read-only file of the server is asked about
-        o.All(TRUE);
-        CHECK(o.Get(FALSE) == ovAll && o.Get(TRUE) == ovAll);
-    }
-    {
-        CSftpOverwriteAnswers o;
-        o.All(TRUE); // the first file was a read-only one
-        CHECK(o.Get(FALSE) == ovAsk && o.Get(TRUE) == ovAll);
-        o.SkipAll();
-        CHECK(o.Get(FALSE) == ovSkipAll && o.Get(TRUE) == ovSkipAll);
-    }
-    {
-        CSftpOverwriteAnswers o;
-        o.All(FALSE);
+        CHECK(o.Get(tkPlain) == ovAsk && o.Get(tkReadOnly) == ovAsk && o.Get(tkUnknown) == ovAsk);
+        o.All(tkPlain);
+        CHECK(o.Get(tkPlain) == ovAll && o.Get(tkReadOnly) == ovAsk && o.Get(tkUnknown) == ovAsk);
+        o.All(tkReadOnly);
+        CHECK(o.Get(tkPlain) == ovAll && o.Get(tkReadOnly) == ovAll && o.Get(tkUnknown) == ovAsk);
         o.SkipAll(); // the last word
-        CHECK(o.Get(FALSE) == ovSkipAll && o.Get(TRUE) == ovSkipAll);
+        CHECK(o.Get(tkPlain) == ovSkipAll && o.Get(tkReadOnly) == ovSkipAll && o.Get(tkUnknown) == ovSkipAll);
+    }
+    {
+        CSftpOverwriteAnswers o;
+        o.All(tkUnknown); // a link that leads nowhere came first: it says nothing about the read-only files
+        CHECK(o.Get(tkPlain) == ovAll && o.Get(tkReadOnly) == ovAsk && o.Get(tkUnknown) == ovAll);
     }
     {
         // one letter with an accent, or the letter and the accent: one key

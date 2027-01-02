@@ -141,9 +141,9 @@ BOOL SftpMoveMayRemove(BOOL transferred, BOOL localSizeKnown, unsigned __int64 l
 struct CSalFileIdentity; // salsamefile.h
 BOOL SftpIsOtherFile(const CSalFileIdentity& made, const CSalFileIdentity& there);
 
-// feature 578: what the user has answered about existing files, for one operation. "All" holds for the kind of file it was
-// given for: a file of the server that its owner made read-only is asked about once more. "Skip All" is the last word: no
-// existing file is replaced after it, whatever was answered before.
+// feature 578: what the user has answered about existing files, for one operation. "All" holds for the ordinary files and for
+// the kind it was given for: a file of the server that its owner made read-only, or one the server tells nothing about, is
+// asked about once more. "Skip All" is the last word: no existing file is replaced after it, whatever was answered before.
 enum CSftpOverwriteMode
 {
     ovAsk = 0,
@@ -151,16 +151,29 @@ enum CSftpOverwriteMode
     ovSkipAll = 2,
 };
 
+enum CSftpTargetKind
+{
+    tkPlain = 0,
+    tkReadOnly = 1, // its owner may not write it
+    tkUnknown = 2,  // the server does not tell its rights
+    tkCount = 3
+};
+
 class CSftpOverwriteAnswers
 {
 public:
-    CSftpOverwriteAnswers() { Plain = ReadOnly = ovAsk; }
-    CSftpOverwriteMode Get(BOOL readOnly) const { return readOnly ? ReadOnly : Plain; }
-    void All(BOOL readOnly) { (readOnly ? ReadOnly : Plain) = ovAll; }
-    void SkipAll() { Plain = ReadOnly = ovSkipAll; }
+    CSftpOverwriteAnswers() { SetAll(ovAsk); }
+    CSftpOverwriteMode Get(CSftpTargetKind kind) const { return Modes[kind]; }
+    void All(CSftpTargetKind kind) { Modes[tkPlain] = Modes[kind] = ovAll; }
+    void SkipAll() { SetAll(ovSkipAll); }
 
 private:
-    CSftpOverwriteMode Plain, ReadOnly;
+    void SetAll(CSftpOverwriteMode mode)
+    {
+        for (int i = 0; i < tkCount; i++)
+            Modes[i] = mode;
+    }
+    CSftpOverwriteMode Modes[tkCount];
 };
 
 // feature 578: 'name' with its letters in one form: an accented letter can be written as one character or as two, and some

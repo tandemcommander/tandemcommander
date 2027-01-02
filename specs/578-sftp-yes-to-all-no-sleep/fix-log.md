@@ -56,14 +56,16 @@ requirements have a task, nothing CRITICAL or HIGH, one LOW (a word of the plan)
 
 ## Checks on the last code
 
+Repeated after review 1, except `build.cmd full` and `saltests`: it changed neither texts nor `src/common`; `build.cmd` and `build.cmd portable` passed.
+
 | Check | Result |
 |---|---|
-| `src\plugins\sftp\test\build_and_run.cmd` | 329 passed, 0 failed |
+| `src\plugins\sftp\test\build_and_run.cmd` | 328 passed, 0 failed |
 | `build.cmd full`, `build.cmd portable` | BUILD SUCCEEDED |
 | `saltests.exe` | 801,893 checks, 0 failed (`src/common` and `src/vcxproj` unchanged, so `translator.vcxproj` was not needed) |
 | `tools/test_translate_fit.py` | 48 tests, OK |
 | `tools/check_encoding.py --strict` | TOTAL: 0 finding(s) |
-| `probe/sftp578_probe.ps1` | 31 rows, 0 failed: a copy of 7 existing files asks once (7 times before), an upload of 6 once (6 before) |
+| `probe/sftp578_probe.ps1` | 34 rows, 0 failed: a copy of 7 existing files asks once (7 times before), an upload of 6 once (6 before) |
 | `sftp574_probe.ps1` (the window of a transfer; Docker) | 20 rows, 0 failed, nothing changed in it: its rows press *Skip* by its number, 7, which the new window keeps |
 | `sftp575_probe.ps1`, `sftp576_probe.ps1`, `sftp577_probe.ps1` | 35, 9 and 6 rows, 0 failed. (`STREAMS-YES` and `STREAMS-NO` of 575 make their names while they run, were missing in the first list of groups and ran after it.) Two patterns of 575 know the new window; its server takes two forms of an accented letter for one name when it folds the case |
 
@@ -74,3 +76,17 @@ How to repeat the probes: `quickstart.md`. Two probes at once need two copies of
 - A real sleep: the computer of the maintainer is never put to sleep. What the program asks and what Windows answers (never a refusal) is recorded.
 - The file system closed by force under the open question, and low memory in the window: read in the code only. The first cannot be reached while the plug-in is on the stack (574, 575).
 - The tooltip and a letter typed before the question: no real mouse or keyboard on the hidden desktop. The row `LOOK-*` shows that the names take the mouse.
+
+## Review
+
+**Review 1** (independent agent, refute-first; harness, all 31 rows, ten rows with the program before, two rows of its own): 1 MUST, 2 SHOULD, 3 NOTE.
+
+| Finding | Severity | What was done |
+|---|---|---|
+| MUST: *All* at a link that leads nowhere counted as *All* for the read-only files of the server, and its window does not say "read-only": a later read-only file was replaced without a question | 4 | a file the server tells nothing about is a kind of its own (`CSftpTargetKind`); harness, row `ALL-LINK-NOWHERE` |
+| SHOULD: the question came after *Cancel*, or on a lost connection, when the server did not answer about the file behind a link | 3 | both are looked at after that request; rows `LINK-STOPPED`, `LINK-LOST` |
+| SHOULD: the table of texts did not know "read-only" in the window of a download | 2 | corrected |
+| NOTE: a comment stood at the wrong function; a question that cannot be shown was only a line of the log | 1, 2 | both corrected |
+| NOTE: *View* (F3) downloads without the request to stay awake | 1 | not part of the item (copy and move), nothing changed |
+
+Changed with it: *All* given at a read-only file first covers the ordinary ones as well ("after *all* no existing file of the same operation is asked about again").
