@@ -12,6 +12,14 @@ application and every plugin. Versions up to 0.1.10 raised only the third number
 
 ## [Unreleased]
 
+- **SFTP: a slow but working connection is not given up, and a few rare ways to lose a file are closed** (feature 576):
+  - With a short *Operation timeout*, an upload right after a quick download, or one long answer of the server, could end with "did not answer in time" although the data were moving all the time.
+    What the server has taken counts at once now, and so does the part of an answer that has come. A server that sends or takes practically nothing is still given up.
+  - *Delete* and the changes of permissions and owner look at a folder once more after they have read it, so a link that takes its place at that moment is not followed.
+  - A move to the server compares the local file itself before it removes it, not only its size and date.
+  - *Resume* compares the end of your local part with the very file it then reads from, so it cannot join two files when the one on the server is exchanged at that moment.
+  - If a partial download cannot be safely recognised as the program's own file, it stays, and a message says where.
+  - Still possible: on a server somebody else changes at the same moment, a folder *above* the one you work with can be exchanged for a link; SFTP offers no protection against it.
 - **SFTP: many defects that could damage or lose a file, or stop the program, are repaired** (feature 575), found by an audit of the whole plugin and its libraries:
   - *Resume* is offered only when your local file really is the beginning of the file on the server. It joined two different versions of a file before. The question says what *Yes*, *No* and *Cancel*
     do, and the default is *Cancel*.

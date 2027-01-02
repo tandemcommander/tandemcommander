@@ -272,6 +272,7 @@ private:
     unsigned __int64 DataEnd;    // of Line[1]: where the last data of the channel end
     DWORD TakenCounted;          // what was taken and has counted since the last answer to a write
     ULONGLONG TakenAskedAt;
+    BOOL Held;                   // the library still held some of them at the last look
     __int64 NotData;             // of Line[1]: what is no data of the channel
     unsigned __int64 MessagesIn; // Raw[2] as it was seen last
     unsigned __int64 MessageAt;  // Line[0] then

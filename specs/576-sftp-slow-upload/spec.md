@@ -67,7 +67,7 @@ Somebody with a slow line copies a file from the server and then one to it, or o
 
 ### Functional Requirements
 
-- **FR-001** [1]: While data are sent, every byte the other side has taken MUST count for both rules that end a wait, once, whether the system or the confirmation tells it first. Nothing but the data of writes counts, and of writes without a confirmation only the first.
+- **FR-001** [1]: While data are sent, every byte the other side has taken MUST count for both rules that end a wait, as soon as the system or the confirmation tells it. As brought, only the data of writes count, and of data without a confirmation at most four writes since the last one.
 - **FR-002** [1]: Answers that are here already MUST be taken before more data are sent.
 - **FR-003** [2]: The data of an answer that was asked for MUST count as they come, at most what the answer declares and what was asked for. Messages without content MUST NOT count once they are whole.
 - **FR-004** [1, 2]: A server that brings nothing MUST be given up; an incomplete message MUST NOT extend the wait without a limit.
@@ -81,7 +81,7 @@ Somebody with a slow line copies a file from the server and then one to it, or o
 ### Measurable Outcomes
 
 - **SC-001**: All new rows with a slow line end whole; before the change they end with a time-out after 1.1 to 4.2 s.
-- **SC-002**: All rows with a server that brings nothing still end, in at most two periods of the rule plus one incomplete message.
+- **SC-002**: All rows with a server that brings nothing still end. (A server that confirms nothing can have four writes counted first: at just over 100 bytes a second that is about 20 minutes, and *Cancel* ends it at once.)
 - **SC-003**: Each exchange of points 3-6 that loses or damages a file before the change leaves it untouched after it.
 - **SC-004**: The speed cases of 574 stay within 10 %.
 - **SC-005**: The checks of 573, 574 and 575 pass.

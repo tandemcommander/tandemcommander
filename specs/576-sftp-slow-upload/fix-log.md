@@ -88,3 +88,12 @@ counts when its answer comes, in whatever order.**
 
 Two own mistakes on the way, both found by the rows: bytes of the packets instead of their data counted (`crumbs-write` did not end: 20 bytes of data make 80 on the line), and the small
 requests of a download counted (`crumbs-rubbish-behind-data`). Now only data, and only while a write is not answered.
+
+## Review
+
+**First review** (independent agent, refute-first; own rows, its tests 200 rows of the suite): one MUST, three NOTE, nothing in points 3-6.
+
+- MUST: a healthy slow upload was still given up when the server renews the keys in the middle of it. While the library holds a write, the end of the data was noted in front of it and not moved when
+  Windows took the write, because nothing followed. Repaired (the end moves once more, `Held`); row `upload-slow-new-keys`: time-out after 7.3 s -> whole.
+- NOTE: FR-001 and SC-002 of the spec said what the first version did: corrected.
+- NOTE: the fast upload of one big file 7 % slower: measured again on the last build, see *Speed*.

@@ -1198,6 +1198,20 @@ def first_confirmed_last():
     return dict(row, on_sftp=other_order)
 
 
+def slow_line_new_keys(rate, piece):
+    """the keys are renewed at the second write: until that is over, no data follow those Windows has got"""
+    row = slow_line(rate, piece)
+    on_sftp = row['on_sftp']
+
+    def renew(self, kind, rid, r):
+        if kind == FXP_WRITE:
+            self.writes = getattr(self, 'writes', 0) + 1
+            if self.writes == 2:
+                self.exchange()
+        on_sftp(self, kind, rid, r)
+    return dict(row, on_sftp=renew)
+
+
 def rubbish_behind_name(self, rid, count):
     """a listing with one entry, and behind it 200,000 bytes that belong to nothing"""
     raw = rid + u32(1) + entry('a') + b'r' * 200000
@@ -1261,6 +1275,7 @@ ROWS_576 = [
     ('crumbs-rubbish-behind-data', 'read:timeout=1000', sftp(FXP_READ, rubbish_behind), 'timeout read 3500 6000'),
     ('upload-small-window-4k', 'upload:timeout=1000:up=40000', small_window_4k(), OK),
     ('upload-first-confirmed-last', 'download-upload:timeout=1000:up=300000', first_confirmed_last(), OK),
+    ('upload-slow-new-keys', 'download-upload:timeout=1000:up=150000', slow_line_new_keys(20000, 1000), OK),
     ('crumbs-rubbish-behind-name', 'readdir:timeout=1000', sftp(FXP_READDIR, rubbish_behind_name), 'timeout readdir 3500 13000'),
     # a server that takes the data, slowly, and confirms none of them: four writes count, not all that are on their way
     ('crumbs-taken-not-confirmed', 'download-upload:timeout=1000', slow_line(40000, 4000, confirms=False), 'timeout upload 5000 11000'),

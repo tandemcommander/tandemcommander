@@ -385,6 +385,7 @@ void CSshLink::ClearStream()
     TakenAskedAt = 0;
     TakenData = DataSent = DataEnd = 0;
     NotData = 0;
+    Held = FALSE;
     TakenCounted = 0;
     MessagesIn = MessageAt = 0;
     Here = 0;
@@ -407,18 +408,20 @@ static BOOL AskTaken(SOCKET socket, unsigned __int64* bytes, BOOL sent = FALSE)
 // Windows takes 32 kB at once from us and is silent until they have left: on a slow line nothing seems to happen for seconds,
 // and the answers come later still. So Windows is asked what the server has taken. That is a sign of life, and while writes
 // are not answered their data count as brought - up to TAKEN_MOST since the last answer to one, else a server that takes
-// everything and confirms nothing would hold an upload for hours. In doubt it counts: a healthy slow line comes before a server that wastes time,
-// which the user can stop at any moment.
+// everything and confirms nothing would hold an upload for hours. In doubt it counts: a healthy slow line comes before a
+// server that wastes time, which the user can stop at any moment.
 void CSshLink::LookAtTaken(ULONGLONG now)
 {
     if (!Ready || !TakenKnown || now - TakenAskedAt < TAKEN_POLL)
         return;
     TakenAskedAt = now;
     // where the last data of the channel end: what lies behind (our answers to messages without content) is no sign of life.
-    // While the library still holds some of them, the difference is smaller than it was
+    // While the library still holds some of them, the difference is smaller than it was; the end moves once more when they have left
+    // (during a renewal of the keys nothing follows that would move it)
     __int64 notData = (__int64)(Line[1] - Payload[1]);
-    if (Payload[1] != DataSent || notData < NotData)
+    if (Payload[1] != DataSent || notData < NotData || Held)
         DataEnd = Line[1];
+    Held = notData < NotData;
     DataSent = Payload[1];
     NotData = max(NotData, notData);
     unsigned __int64 taken;
