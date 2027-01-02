@@ -165,3 +165,9 @@ one read take 64 kB in place of 4. It is back, with its reason in `config.h`: 1,
 | Check | Result |
 |---|---|
 | hostile suite: plain, two ETM variants, memory | 817 / 817, 277 / 277 twice, 8,318 / 8,318. The memory rows used up the ports of Windows once when they ran right after the others; the script waits for a free one now |
+
+### Review 3 (only the repairs of review 2): no MUST, no SHOULD, 3 NOTE of severity 1-2, nothing changed
+
+- A server that lists permissions but refuses `LSTAT` cannot have the mode or the owner of a folder changed any more: it fails closed and says so; no such server is known.
+- No memory for the name of a local file is told as "too long" (the item is skipped, its source stays), as before.
+- The last answer of a listing that was left early counts twice in the wait for its close: a little more patience, nothing else.

@@ -7,7 +7,7 @@ area: build-release
 source: manual
 who: person
 created: 2026-11-06
-updated: 2027-01-01
+updated: 2027-01-02
 verified: -
 effort: M
 feature: -
@@ -353,6 +353,7 @@ still shows a few "too long path name" boxes (Inbox `registry-editor-shows-up-to
 - [ ] Two monitors of different scaling with a text size of 150 % (feature 570): drag the main window, Find and Configuration from one to the other and back - texts and status bars are whole on both.
 - [ ] The website at the next release: where tandemcommander.org names the licence of the program or of its packages, it says GNU GPL version 3 or later for versions after 0.8.0, and links the version 3 text (feature 571)
 - [ ] SFTP transfer window with a real mouse (feature 574): drag two large files from an SFTP panel into an Explorer window - the transfer window appears in front of it and Esc stops the copy; during another copy hold the title bar of the window with the mouse until the copy ends - the window closes by itself and the panels answer (feature 574)
+- [ ] SFTP with the real keyboard, clipboard and server (feature 575): in an SFTP panel put the cursor on `..` and press Alt+Insert - the clipboard has the address of the folder above; copy one file to your own server and one from it - both keep the date of the original (feature 575)
 
 ## Log
 
@@ -497,3 +498,4 @@ still shows a few "too long path name" boxes (Inbox `registry-editor-shows-up-to
 - 2026-12-29 — feature 570: 3 checks of the new font and the text size appended (own screen, change while running, two monitors)
 - 2027-01-01 — added to Steps
 - 2027-01-01 — feature 574: 1 check of the SFTP transfer window appended (real mouse)
+- 2027-01-02 — feature 575: 1 check of SFTP appended (Alt+Insert on the up-dir, dates with a real server)

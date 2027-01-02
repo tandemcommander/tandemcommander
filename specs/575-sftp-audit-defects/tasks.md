@@ -62,7 +62,7 @@
 - [X] T030 `src/common/dep/libssh/readme.txt` (list of patches), `vcxproj/config.h` (`MAX_BUF_SIZE`), `architecture/02-solution-structure.md` (row of libssh, totals), the note about `tools/sbom/sbom.py cve`
 - [X] T031 Texts in 11 languages (two-stage refresh), `tools/test_translate_fit.py`, `slt --verify`
 - [X] T032 The server of the probe `probe/server575.py` and `probe/sftp575_probe.ps1`, before and after
-- [ ] T033 The suites: hostile (plain, two ETM, memory), harness, 572, 573, 574 with `-Speed`, `saltests`, encoding, full build, translator from scratch
+- [X] T033 The suites: hostile (plain, two ETM, memory), harness, 572, 573, 574 with `-Speed`, `saltests`, encoding, full build, translator from scratch
 - [X] T034 Both consultants on the finished diff; `fix-log.md` with every point, before and after
 
 ## Dependencies
