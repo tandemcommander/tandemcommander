@@ -19,7 +19,7 @@ None in the item. Its notes bind the run: one item, one run, not split; nothing 
 - Q: Which bytes of an answer count? → A: the data it declares, at most what was asked for; what follows behind them does not (autonomous run: item 2, "cannot count for more than it may have")
 - Q: The folder is no folder any more after its listing: what does the user see? → A: the same texts as when it is found before the listing (autonomous run: item 3, existing behaviour)
 - Q: The disk does not tell an identity: is the local file removed after the move? → A: size and date decide as today (autonomous run: item 4, "where the disk tells one")
-- Q: The last comparison of *Resume* finds a difference: what follows? → A: nothing is joined, the local part stays as it is, the user is told that the file has changed (autonomous run: item 5, conservative)
+- Q: The last comparison of *Resume* finds a difference: what follows? → A: nothing is joined, the local part stays as it is, the user is told that the file could not be confirmed (autonomous run: item 5, conservative)
 - Q: Where is the user told about a partial download that stays? → A: in the message about that file, with its full path (autonomous run: item 6, existing text)
 
 ## User Scenarios & Testing *(mandatory)*

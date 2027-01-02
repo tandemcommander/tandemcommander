@@ -798,15 +798,15 @@ def channel_success(self):
     self.send(bytes([CH_SUCCESS]) + u32(self.peer))
 
 
-def in_pieces(self, rid, size, pieces, pause):
-    """one DATA message in small pieces"""
+def in_pieces(self, rid, size, pieces, pause, kind=FXP_DATA, answer=None):
+    """one message (DATA with `size` bytes, or another answer) in small pieces"""
     raw, send_body = [], self.send_body
 
     def keep(body, length=None):
         raw.append(self.tx.seal(self.tx_seq, len(body), body))
         self.tx_seq += 1
     self.send_body = keep
-    self.fxp(FXP_DATA, rid + st(b'x' * size))
+    self.fxp(kind, rid + (answer or st(b'x' * size)))
     self.send_body = send_body
     raw = b''.join(raw)
     step = len(raw) // pieces + 1
@@ -1124,6 +1124,90 @@ def password_expired(self, p):
     self.send(bytes([UA_60]) + st('change it') + st(''))
 
 
+# ---- feature 576
+
+def slow_line(rate, piece, confirms=True):
+    """quick until a file is opened for writing; from then on `piece` bytes are taken at a time, `rate` bytes a second"""
+    row = transfer((), CHACHA)
+    before, on_sftp = row['answers'][FXP_OPEN], row['on_sftp']
+
+    def no_confirmation(self, kind, rid, r):
+        if kind != FXP_WRITE:
+            on_sftp(self, kind, rid, r)
+
+    def on_open_file(self, rid, n):
+        self.pace = n > 1
+        before(self, rid, n)
+
+    def read(self, n):
+        while len(self.buf) < n:
+            if getattr(self, 'pace', False):
+                self.due = max(getattr(self, 'due', 0), time.time() - 0.3) + piece / rate
+                time.sleep(max(0, self.due - time.time()))
+            data = self.conn.recv(piece if getattr(self, 'pace', False) else 65536)
+            if not data:
+                raise Closed()
+            self.buf += data
+        out, self.buf = self.buf[:n], self.buf[n:]
+        return out
+    return dict(row, answers={FXP_OPEN: on_open_file}, read=read, on_sftp=on_sftp if confirms else no_confirmation, receive_buffer=1024)
+
+
+def slow_answer_4k(self, rid, count):
+    """one answer of 32,000 bytes, four times 1,000 bytes a second"""
+    if count > 1:
+        return self.status(rid, 1)
+    in_pieces(self, rid, 32000, 32, 0.25)
+
+
+def slow_names_4k(self, rid, count):
+    one = st('n' * 300) + st('') + u32(0)
+    if count > 1:
+        return self.status(rid, 1)
+    in_pieces(self, rid, 0, 32, 0.25, FXP_NAME, u32(100) + one * 100)
+
+
+def rubbish_behind(self, rid, count):
+    """one byte of data, and behind it 3,000 that belong to nothing"""
+    time.sleep(0.3)
+    self.fxp(FXP_DATA, rid + st(b'x') + b'r' * 3000)
+
+
+def nothing_in_parts(size, rate):
+    """messages that carry nothing, each so long that its parts arrive one after another"""
+    def answer(self, rid, count):
+        send_body, raw = self.send_body, []
+
+        def keep(body, length=None):
+            raw.append(self.tx.seal(self.tx_seq, len(body), body))
+            self.tx_seq += 1
+        while True:
+            self.send_body = keep
+            self.send(bytes([IGNORE]) + st(b'i' * size))
+            self.send_body = send_body
+            data = raw.pop()
+            for i in range(0, len(data), 100):
+                self.conn.sendall(data[i:i + 100])
+                time.sleep(100 / rate)
+    return answer
+
+
+ROWS_576 = [
+    # the time-out is 1 s. A healthy slow upload behind a quick download: many parts go out before the first answer is looked at
+    ('upload-after-download', 'download-upload:timeout=1000', slow_line(200000, 4000), OK),
+    ('upload-after-download-4k', 'download-upload:timeout=1000:up=36000', slow_line(4000, 1000), OK),
+    # one long answer over a line of 4 kB/s
+    ('slow-answer-4k', 'read:timeout=1000', sftp(FXP_READ, slow_answer_4k), OK),
+    ('slow-answer-4k-ctr', 'read:timeout=1000', sftp(FXP_READ, slow_answer_4k, **CTRS), OK),
+    ('slow-listing-answer-4k', 'readdir:timeout=1000', sftp(FXP_READDIR, slow_names_4k), 'ENTRIES 100'),
+    # ... but parts of messages that carry nothing are no answer
+    ('crumbs-nothing-in-parts', 'read:timeout=1000', sftp(FXP_READ, nothing_in_parts(3000, 1000)), 'timeout read 3500 11000'),
+    ('crumbs-nothing-in-parts-mkdir', 'mkdir:timeout=1000', sftp(FXP_MKDIR, nothing_in_parts(3000, 1000)), 'timeout mkdir 3500 6000'),
+    ('crumbs-rubbish-behind-data', 'read:timeout=1000', sftp(FXP_READ, rubbish_behind), 'timeout read 3500 6000'),
+    # a server that takes the data, slowly, and confirms none of them: one write counts, not all that are on their way
+    ('crumbs-taken-not-confirmed', 'download-upload:timeout=1000', slow_line(20000, 4000, confirms=False), 'timeout upload 5000 10000'),
+]
+
 ROWS_575 = [
     ('readdir-name-with-slash', 'readdir', sftp(FXP_READDIR, names(4, entry('a'), entry('../other'), entry('b'), entry('/etc'))), 'ENTRIES 2'),
     ('readdir-name-with-slash-told', 'readdir', sftp(FXP_READDIR, names(2, entry('a'), entry('../other')), prints='LEFT OUT 1: ../other'), 'ENTRIES 1'),
@@ -1140,7 +1224,7 @@ ROWS_575 = [
      'timeout readdir 3500 6000'),
     ('crumbs-answer', 'mkdir:timeout=1000', sftp(FXP_MKDIR, in_crumbs('no' * 200, 0.3)), 'timeout mkdir 3500 6000'),
     ('crumbs-write', 'upload:timeout=1000', dict(on_open=lambda self: self.confirm(50000), answers={FXP_WRITE: crumbs_of_window}),
-     'timeout upload 3500 6000'),
+     'timeout upload 7000 10000'), # (the first write is taken: that pays for the first four)
     ('crumbs-handshake', 'handshake:timeout=1000', dict(send_body=slow_kexinit), 'timeout handshake 900 2000'),
     ('slow-line-4k', 'read:timeout=1000', sftp(FXP_READ, small_parts(1000, 0.25, 36)), OK),
     # ... and so does a folder with many entries: ten seconds of waiting in parts of a second
@@ -1917,10 +2001,13 @@ def run_row(exe, key_files, row):
     agreed, says, sha1 = options.pop('agreed', ''), options.pop('says', None), options.pop('sha1', None)
     breaks = options.pop('server_breaks', False)
     prints, secret = options.pop('prints', None), options.pop('secret', None)
+    receive_buffer = options.pop('receive_buffer', 0)
     listener = free_port()
     listener.settimeout(20)
     if options.get('slow_reader'):
         listener.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 4096)
+    if receive_buffer:
+        listener.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, receive_buffer)
     trouble = []
 
     def serve():
@@ -2020,7 +2107,7 @@ def main():
         print(__doc__)
         return 2
     part = args[1] if len(args) > 1 else ''
-    rows = MEMORY_ROWS if part == 'memory' else [r for r in ROWS + ROWS_575 + ([] if macs else ETM_ROWS + NEW_ROWS) if part in r[0]]
+    rows = MEMORY_ROWS if part == 'memory' else [r for r in ROWS + ROWS_575 + ROWS_576 + ([] if macs else ETM_ROWS + NEW_ROWS) if part in r[0]]
     passed = 0
     with tempfile.TemporaryDirectory(prefix='tc_hostile_') as folder:
         key_files = {'secrets': {}}

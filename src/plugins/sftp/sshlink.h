@@ -16,8 +16,10 @@
 // (specs\573-sftp-libssh\research.md).
 //
 // Waiting: every public call has the time-out of the link for itself. It starts again whenever the exchange
-// goes on (data come, or the server takes ours); messages that say nothing do not count. Crumbs end it too: each
-// CRUMBS_AFTER time-outs of waiting (of a file: all its waits together) must bring CRUMBS_LEAST bytes a second. A cancel gives the
+// goes on (data come, or the server takes ours, also when only Windows knows it: LookAtTaken). Crumbs end it too: each
+// CRUMBS_AFTER time-outs of waiting (of a file: all its waits together) must bring CRUMBS_LEAST bytes a second. What counts there:
+// the data of an answer we have asked for, as they come; the data of a write when the server has taken them, each once. Messages
+// that say nothing do not count; one that is not whole yet only puts the decision off (UnderWay). A cancel gives the
 // server CANCEL_GRACE ms to answer, whatever it sends (none while connecting); then the link is dead. After one such end nothing
 // waits any more: every call on a dead link fails at once, so a silent server costs one time-out, never two.
 //
@@ -259,6 +261,19 @@ private:
     unsigned __int64 WaitBytes;  // and what it has got: of a file its data, of anything else the bytes of the answers
     CSftpFile* WaitFile;         // the two belong to this file, NULL = to the call
     unsigned __int64 Line[4];    // ssh_counter_struct: bytes in, out, packets in, out
+    // feature 576: where the exchange stands in the stream of bytes
+    unsigned __int64 Raw[4];     // ssh_counter_struct: [2] = the whole messages that have come
+    unsigned __int64 Payload[4]; // the same of the channel: [1] = the bytes of SFTP that were sent
+    BOOL TakenKnown;             // Windows tells what the server has taken
+    unsigned __int64 TakenBase;  // ... and had told so much when the library got the socket
+    unsigned __int64 TakenAt;    // of Payload[1]: so much the server has taken; only grows
+    ULONGLONG TakenAskedAt;
+    __int64 NotPayload;          // of Line[1]: what is no data of the channel
+    unsigned __int64 MessagesIn; // Raw[2] as it was seen last
+    unsigned __int64 MessageAt;  // Line[0] then
+    int Here;                    // bytes that lie in the channel unread
+    DWORD AnswerLength;          // of the answer that is being read, 0 = its length was not read yet
+    DWORD AnswerMay;             // so many bytes of it may still count
     int StopReason; // sleTimeout or sleCancelled once the library was told to end the wait
 
     // SFTP
@@ -277,6 +292,10 @@ private:
     static int OnWait(ssh_session_struct* session, void* context);
     BOOL Stopping(); // does the user want to stop?
     BOOL Begin(CSftpFile* file = NULL);
+    static int OnChannelData(ssh_session_struct* session, ssh_channel_struct* channel, void* data, unsigned int size, int isStderr, void* context);
+    void ClearStream();
+    void LookAtTaken(ULONGLONG now);
+    unsigned __int64 UnderWay();
     BOOL Crumbs(ULONGLONG now); // has the exchange brought so little that it does not count?
     void Brought(unsigned __int64 size);
     BOOL Fail(int error, const char* text);
@@ -284,8 +303,10 @@ private:
     BOOL LibraryDead();
     CSshLoginResult LoginAnswer(int rc);
 
-    BOOL Send(CSftpOut* out, int kind, CSftpRequest** request);
+    BOOL Send(CSftpOut* out, int kind, CSftpRequest** request, int dataSize = 0);
     BOOL ReadAll(void* buf, int size);
+    BOOL ReadLength();
+    BOOL AnswerIsHere();
     BOOL Receive(); // one answer
     BOOL Wait(CSftpRequest* request);
     int Ask(CSftpOut* out, CSftpRequest** answer);

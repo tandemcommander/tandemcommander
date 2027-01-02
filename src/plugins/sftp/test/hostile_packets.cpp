@@ -26,6 +26,7 @@
 //                 "rekey-data=<n>" - the client renews the keys after so many bytes;
 //                 "key-memory=<n>", "key-openssl-memory=<n>" - as "no-memory", counted from the reading of the key file on;
 //                 "wipes" - the memory of OpenSSL is wiped as in the plug-in;
+//                 since feature 576: "up=<n>" - "download-upload" (a download, then an upload) sends so many bytes only;
 //                 "login-questions" is an operation: a password, and the questions of the server when it has expired
 // The variable TC575_SECRETS has byte strings in hex, separated by commas: none may be in a block OpenSSL gives back.
 // The variable TC573_WATCH names a file: each file, folder, variable, registry key and program this process asks for is
@@ -276,6 +277,7 @@ static ULONGLONG g_lateFrom, g_stopFrom;
 static BOOL g_keeps;
 static BOOL g_now;
 static int g_keepalive;
+static int g_up; // "up="
 
 static BOOL stopped(void*)
 {
@@ -350,7 +352,7 @@ static char* read_file(const char* name, int* len)
 
 static BOOL g_time;
 
-static void transfer(BOOL up)
+static void transfer(BOOL up, int size = TRANSFER_SIZE)
 {
     char* data = (char*)malloc(TRANSFER_SIZE);
     char* got = (char*)malloc(100000);
@@ -367,16 +369,16 @@ static void transfer(BOOL up)
         int total = 0, bad = 0, rc = 1;
         if (g_time)
             g_link.SetTime(f, 1234567890);
-        while (rc > 0 && (!up || total < TRANSFER_SIZE) && !(keeps && stopped(NULL))) // the program asks between two parts
+        while (rc > 0 && (!up || total < size) && !(keeps && stopped(NULL))) // the program asks between two parts
         {
             keepalive();
-            rc = up ? g_link.Write(f, data + total, min(TRANSFER_SIZE - total, 200000)) : g_link.Read(f, got, 100000);
-            if (rc > 0 && !up && (total + rc > TRANSFER_SIZE || memcmp(got, data + total, rc) != 0))
+            rc = up ? g_link.Write(f, data + total, min(size - total, 200000)) : g_link.Read(f, got, 100000);
+            if (rc > 0 && !up && (total + rc > size || memcmp(got, data + total, rc) != 0))
                 bad++;
             if (rc > 0)
                 total += rc;
         }
-        BOOL ok = rc >= 0 && bad == 0 && (keeps ? total < TRANSFER_SIZE : total == TRANSFER_SIZE);
+        BOOL ok = rc >= 0 && bad == 0 && (keeps ? total < size : total == size);
         // the writes are confirmed by the close, so it belongs to them
         if (ok && up && !keeps)
         {
@@ -501,6 +503,11 @@ static void sftp_op(const char* op)
     }
     else if (!strcmp(op, "download") || !strcmp(op, "upload"))
         transfer(op[0] == 'u');
+    else if (!strcmp(op, "download-upload"))
+    {
+        transfer(FALSE);
+        transfer(TRUE, g_up > 0 && g_up < TRANSFER_SIZE ? g_up : TRANSFER_SIZE);
+    }
 }
 
 // the end of a login step as one number
@@ -695,7 +702,7 @@ int main(int argc, char** argv)
         return 2;
     }
     static const char* const operations[] = {"handshake", "login", "login-questions", "list", "kbdint", "key", "readlink", "realpath", "symlink", "stat",
-                                             "mkdir", "mkdir-twice", "mkdir-many", "rename", "readdir", "read", "download", "upload"};
+                                             "mkdir", "mkdir-twice", "mkdir-many", "rename", "readdir", "read", "download", "upload", "download-upload"};
     int known = 0;
     while (known < _countof(operations) && strcmp(op, operations[known]) != 0)
         known++;
@@ -706,7 +713,7 @@ int main(int argc, char** argv)
     }
     u_long on = 1;
     ioctlsocket(s, FIONBIO, &on); // as the plug-in
-    if (!strcmp(op, "upload") || !strcmp(op, "download"))
+    if (!strcmp(op, "upload") || !strncmp(op, "download", 8))
     {
         int size = 2048; // the sends of the client itself have to wait
         setsockopt(s, SOL_SOCKET, SO_SNDBUF, (char*)&size, sizeof(size));
@@ -807,6 +814,8 @@ int main(int argc, char** argv)
                     g_refuse = atoi(strstr(options, "refuse=") + 7);
                 g_time = strstr(options, "time") != NULL && strstr(options, "timeout") == NULL;
                 g_keeps = strstr(options, "keeps") != NULL;
+                if (strstr(options, "up="))
+                    g_up = atoi(strstr(options, "up=") + 3);
                 g_now = strstr(options, "now") != NULL;
                 if (strstr(options, "stop="))
                     g_stopFrom = GetTickCount64() + atoi(strstr(options, "stop=") + 5);

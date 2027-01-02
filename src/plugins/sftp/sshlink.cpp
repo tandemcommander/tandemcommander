@@ -5,6 +5,7 @@
 
 #include <winsock2.h>
 #include <ws2tcpip.h>
+#include <mstcpip.h>
 #include <windows.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -66,6 +67,11 @@ enum
 #define AHEAD_START 2
 #define AHEAD_MAX 56 // 1.8 MB, less than the window of a channel (2 MB)
 #define FILL_TIME 20 // ms, how long a read goes on after the first data to fill the buffer
+#define TAKEN_POLL 50        // ms between two questions to Windows how much the server has taken
+#define ONE_MESSAGE 33000    // so much one message of SSH brings at most: an answer of DATA_SIZE, or a part of a longer one
+#define STATUS_LEAST 13      // no answer to a write is shorter
+#define NAME_MOST (16 * 1024) // what counts of an answer with one name
+#define OTHER_MOST 4096       // ... and of any other answer
 
 static DWORD GetNumber(const BYTE* p)
 {
@@ -263,7 +269,9 @@ struct CSftpRequest
     int Type;
     BOOL Forgotten;
     unsigned __int64 Offset; // of a data request
-    int Size;
+    int Size;                // ... of its data
+    unsigned __int64 End;    // where it ends in the data of the channel
+    int Counted;             // of a write: bytes that counted as brought before its answer, see LookAtTaken
     ULONGLONG SentAt;
     BYTE* Answer; // without the length; NULL = on its way
     DWORD AnswerSize;
@@ -327,6 +335,7 @@ CSshLink::CSshLink()
     LineAt = WaitBytes = 0;
     WaitFile = NULL;
     memset(Line, 0, sizeof(Line));
+    ClearStream();
     Error = sleNone;
     ErrorText[0] = 0;
     Status = 0;
@@ -368,6 +377,77 @@ void CSshLink::Brought(unsigned __int64 size)
         WaitFile->WaitBytes = WaitBytes;
 }
 
+void CSshLink::ClearStream()
+{
+    memset(Raw, 0, sizeof(Raw));
+    memset(Payload, 0, sizeof(Payload));
+    TakenKnown = FALSE;
+    TakenBase = TakenAt = 0;
+    TakenAskedAt = 0;
+    NotPayload = 0;
+    MessagesIn = MessageAt = 0;
+    Here = 0;
+    AnswerLength = AnswerMay = 0;
+}
+
+// feature 576: how many bytes the other side has confirmed on this socket since it was connected
+static BOOL AskTaken(SOCKET socket, unsigned __int64* bytes)
+{
+    DWORD version = 0, size;
+    TCP_INFO_v0 info;
+    if (socket == INVALID_SOCKET ||
+        WSAIoctl(socket, SIO_TCP_INFO, &version, sizeof(version), &info, sizeof(info), &size, NULL, NULL) != 0 || size < sizeof(info))
+        return FALSE;
+    unsigned __int64 open = (unsigned __int64)info.BytesInFlight + info.BytesRetrans; // (what was sent twice is in BytesOut twice)
+    *bytes = info.BytesOut > open ? info.BytesOut - open : 0;
+    return TRUE;
+}
+
+// Windows takes 32 kB at once from us and is silent until they have left: on a slow line nothing seems to happen for seconds,
+// and the answers come later still. So Windows is asked what the server has taken. That is a sign of life, and the data of the
+// writes in it count. Of writes without an answer only the first one (and one more for each answer that waits to be read):
+// else a server that takes everything and confirms nothing would hold an upload for hours.
+void CSshLink::LookAtTaken(ULONGLONG now)
+{
+    if (!Ready || !TakenKnown || TakenAt >= Payload[1] || now - TakenAskedAt < TAKEN_POLL)
+        return;
+    TakenAskedAt = now;
+    // what is on the line besides the data of the channel (the login, padding, new keys). Data the library still holds make the
+    // difference smaller, never bigger
+    NotPayload = max(NotPayload, (__int64)(Line[1] - Payload[1]));
+    unsigned __int64 taken;
+    if (!AskTaken(ssh_get_fd(Session), &taken) || taken <= TakenBase)
+        return;
+    __int64 place = (__int64)min(taken - TakenBase, Line[1]) - NotPayload; // in the data of the channel
+    if (place <= (__int64)TakenAt) // (our answers to messages without content are no sign of life)
+        return;
+    TakenAt = (unsigned __int64)place;
+    Deadline = now + Params.TimeoutMs;
+    CSftpRequest* r = WaitFile != NULL ? WaitFile->First : NULL;
+    for (int may = 1 + Here / STATUS_LEAST; may > 0 && r != NULL && r->Type == FXP_WRITE; may--, r = r->NextOfFile)
+    {
+        __int64 come = min(place - (__int64)(r->End - r->Size), (__int64)r->Size);
+        if (come > r->Counted)
+        {
+            Brought((unsigned __int64)(come - r->Counted));
+            r->Counted = (int)come;
+        }
+    }
+}
+
+// What has come and cannot be judged yet: a message that is not whole, and what lies in the channel unread. At most what the
+// requests for data that are open may bring.
+unsigned __int64 CSshLink::UnderWay()
+{
+    unsigned __int64 may = AnswerMay;
+    for (CSftpRequest* r = Waiting; r != NULL && may < ONE_MESSAGE; r = r->NextWaiting)
+        if (r->Type == FXP_READ)
+            may += r->Size;
+        else if (r->Type == FXP_READDIR)
+            may = ONE_MESSAGE;
+    return min(min(may, ONE_MESSAGE), Line[0] - MessageAt + Here);
+}
+
 BOOL CSshLink::Crumbs(ULONGLONG now)
 {
     // (the library calls every 100 ms: a longer time between two looks is the sleep of the computer)
@@ -380,7 +460,8 @@ BOOL CSshLink::Crumbs(ULONGLONG now)
     if (WaitMs <= (ULONGLONG)CRUMBS_AFTER * Params.TimeoutMs)
         return FALSE;
     if (WaitBytes * 1000 < CRUMBS_LEAST * WaitMs)
-        return TRUE;
+        // one long answer over a slow line: judged again when it is whole, then only what it has brought counts
+        return (WaitBytes + UnderWay()) * 1000 < CRUMBS_LEAST * WaitMs;
     // enough has come: counted from here again, else a quick beginning would pay for hours of crumbs
     WaitMs = WaitBytes = 0;
     LineAt = Line[0] + Line[1];
@@ -416,6 +497,12 @@ int CSshLink::OnWait(ssh_session_struct* session, void* context)
         link->Progress = progress;
         link->Deadline = now + link->Params.TimeoutMs;
     }
+    if (link->Raw[2] != link->MessagesIn) // a message is whole
+    {
+        link->MessagesIn = link->Raw[2];
+        link->MessageAt = link->Line[0];
+    }
+    link->LookAtTaken(now);
     if (link->Crumbs(now) || now >= link->Deadline)
     {
         link->StopReason = sleTimeout;
@@ -505,8 +592,10 @@ BOOL CSshLink::LibraryFailed()
 
 // what the server writes to the error output of its SFTP program is thrown away as it comes: nobody reads it, and it
 // would use up the window of the channel
-static int OnChannelData(ssh_session, ssh_channel, void*, uint32_t size, int isStderr, void*)
+int CSshLink::OnChannelData(ssh_session_struct*, ssh_channel_struct*, void*, unsigned int size, int isStderr, void* context)
 {
+    if (!isStderr)
+        ((CSshLink*)context)->Here = (int)size; // everything that lies there unread
     return isStderr ? (int)size : 0;
 }
 
@@ -558,7 +647,12 @@ BOOL CSshLink::Connect(const CParams* params)
     ssh_set_wait_callback(Session, OnWait, this);
     static_assert(sizeof(ssh_counter_struct) == sizeof(Line), "Line");
     memset(Line, 0, sizeof(Line));
-    ssh_set_counters(Session, (ssh_counter)Line, NULL);
+    ClearStream();
+    ssh_set_counters(Session, (ssh_counter)Line, (ssh_counter)Raw);
+    DWORD version = 0, size; // (everything sent on the socket before the library gets it, taken or not)
+    TCP_INFO_v0 info;
+    TakenKnown = WSAIoctl(Socket, SIO_TCP_INFO, &version, sizeof(version), &info, sizeof(info), &size, NULL, NULL) == 0;
+    TakenBase = TakenKnown ? info.BytesOut - info.BytesRetrans : 0;
     Begin();
     Waited = FALSE;
     rc = ssh_connect(Session);
@@ -783,8 +877,8 @@ BOOL CSshLink::SetAnswer(int index, const char* answer)
 // SFTP: requests and answers
 // ---------------------------------------------------------------------------
 
-// Sends the request and puts it among the waiting ones ('request', may be NULL for INIT, gets it). FALSE = the link is dead.
-BOOL CSshLink::Send(CSftpOut* out, int kind, CSftpRequest** request)
+// 'dataSize': of a read or write. Sends the request and puts it among the waiting ones ('request', may be NULL for INIT, gets it). FALSE = the link is dead.
+BOOL CSshLink::Send(CSftpOut* out, int kind, CSftpRequest** request, int dataSize)
 {
     CSftpRequest* r = NULL;
     if (ForgottenCount > MAX_FORGOTTEN) // a server that answers only what it likes would fill the memory
@@ -814,6 +908,8 @@ BOOL CSshLink::Send(CSftpOut* out, int kind, CSftpRequest** request)
     }
     if (r != NULL)
     {
+        r->Size = dataSize;
+        r->End = Payload[1] + out->Length;
         r->SentAt = GetTickCount64();
         r->NextWaiting = Waiting;
         Waiting = r;
@@ -844,14 +940,23 @@ BOOL CSshLink::ReadAll(void* buf, int size)
         if (n < 0)
             return LibraryFailed();
         got += n;
+        Here = max(Here - n, 0);
+        DWORD counts = min((DWORD)n, AnswerMay); // at once: a long answer takes longer than a time-out on a slow line
+        if (counts > 0)
+        {
+            AnswerMay -= counts;
+            Brought(counts);
+        }
     }
     return TRUE;
 }
 
-// Reads one answer and gives it to its request.
-BOOL CSshLink::Receive()
+// the length in front of an answer, once
+BOOL CSshLink::ReadLength()
 {
     BYTE head[4];
+    if (AnswerLength != 0)
+        return TRUE;
     if (!ReadAll(head, 4))
         return FALSE;
     DWORD size = GetNumber(head);
@@ -860,13 +965,37 @@ BOOL CSshLink::Receive()
         Kill(sleLost, "The server sent something that is not SFTP");
         return FALSE;
     }
+    AnswerLength = size;
+    return TRUE;
+}
+
+// is there a whole answer that Receive takes without waiting? (FALSE also when the link has died)
+BOOL CSshLink::AnswerIsHere()
+{
+    int here = ssh_channel_poll(Channel, 0);
+    if (AnswerLength == 0)
+    {
+        if (here < 4 || !ReadLength())
+            return FALSE;
+        here -= 4;
+    }
+    return here >= (int)AnswerLength;
+}
+
+// Reads one answer and gives it to its request.
+BOOL CSshLink::Receive()
+{
+    if (!ReadLength())
+        return FALSE;
+    DWORD size = AnswerLength;
     BYTE* answer = (BYTE*)tc_libssh_malloc(size);
     if (answer == NULL)
     {
         Kill(sleMemory, "Not enough memory");
         return FALSE;
     }
-    if (!ReadAll(answer, size))
+    DWORD got = 5; // the type and the number of the request: what may come depends on them
+    if (!ReadAll(answer, got))
     {
         tc_libssh_free(answer);
         return FALSE;
@@ -882,6 +1011,28 @@ BOOL CSshLink::Receive()
         Kill(sleLost, "The server answered a request that was not sent");
         return FALSE;
     }
+    // what of it counts: no more than it may have. Of data only what it says itself, not what stands behind it
+    BOOL good = TRUE;
+    DWORD may = OTHER_MOST;
+    if (answer[0] == FXP_NAME)
+        may = r->Type == FXP_READDIR ? MAX_ANSWER : NAME_MOST;
+    else if (answer[0] == FXP_DATA)
+    {
+        may = 0;
+        if (r->Type == FXP_READ && size >= got + 4)
+        {
+            good = ReadAll(answer + got, 4);
+            may = good ? min(GetNumber(answer + got), (DWORD)r->Size) : 0;
+            got += 4;
+        }
+    }
+    AnswerMay = may;
+    if (!good || !ReadAll(answer + got, (int)(size - got)))
+    {
+        tc_libssh_free(answer);
+        return FALSE;
+    }
+    AnswerMay = AnswerLength = 0;
     *p = r->NextWaiting;
     r->NextWaiting = NULL;
     r->Answer = answer;
@@ -987,6 +1138,8 @@ int CSshLink::StartSftp()
     ssh_channel_callbacks_struct* cb = (ssh_channel_callbacks_struct*)Callbacks;
     memset(cb, 0, sizeof(*cb));
     cb->channel_data_function = OnChannelData;
+    cb->userdata = this;
+    ssh_channel_set_counter(Channel, (ssh_counter)Payload);
     ssh_callbacks_init(cb);
     if (ssh_set_channel_callbacks(Channel, cb) != SSH_OK || ssh_channel_open_session(Channel) != SSH_OK ||
         ssh_channel_request_subsystem(Channel, "sftp") != SSH_OK)
@@ -1339,7 +1492,6 @@ int CSshLink::ReadDir(CSftpFile* dir, char* name, int nameSize, char* longName, 
                 dir->AtEnd = TRUE;
                 break;
             }
-            Brought(dir->First->AnswerSize); // (else a long listing would end as one that brings nothing)
             *dir->Names = CSftpIn(dir->First->Answer + 5, dir->First->AnswerSize - 5);
             dir->NamesLeft = dir->Names->Number();
             if (dir->NamesLeft == 0 && dir->Names->Good) // some servers end a listing so
@@ -1404,10 +1556,9 @@ BOOL CSshLink::AskData(CSftpFile* file, unsigned __int64 offset, int size, CSftp
     out.String(file->Handle, file->HandleSize);
     out.Number64(offset);
     out.Number((DWORD)size);
-    if (!Send(&out, FXP_READ, request))
+    if (!Send(&out, FXP_READ, request, size))
         return FALSE;
     (*request)->Offset = offset;
-    (*request)->Size = size;
     return TRUE;
 }
 
@@ -1509,7 +1660,6 @@ int CSshLink::Read(CSftpFile* file, void* buf, int size)
             file->Last = rest;
         if (rest == NULL)
             file->Count--;
-        Brought(dataSize);
         FreeRequest(r);
     }
     if (!Stopping() && !AskAhead(file) && got == 0)
@@ -1525,7 +1675,7 @@ int CSshLink::TakeWrites(CSftpFile* file)
         CSftpRequest* r = file->First;
         int rc = StatusOf(r, FALSE);
         if (rc == sleNone)
-            Brought(r->Size);
+            Brought((unsigned __int64)(r->Size - r->Counted)); // (the rest of it: LookAtTaken)
         if (rc == sleNone && Written != NULL)
             Written(WrittenContext, r->Size);
         file->First = r->NextOfFile;
@@ -1560,6 +1710,11 @@ int CSshLink::Write(CSftpFile* file, const void* buf, int size)
     {
         for (;;)
         {
+            while (AnswerIsHere()) // so the writes that are confirmed are known as such, however many may be on their way
+                if (!Receive())
+                    return Error;
+            if (Dead)
+                return Error;
             if (TakeWrites(file) != sleNone)
                 return Error;
             if (Stopping())
@@ -1575,9 +1730,8 @@ int CSshLink::Write(CSftpFile* file, const void* buf, int size)
         out.Number64(file->Offset);
         out.String((const BYTE*)buf + done, n);
         CSftpRequest* r;
-        if (!Send(&out, FXP_WRITE, &r))
+        if (!Send(&out, FXP_WRITE, &r, n))
             return Error;
-        r->Size = n;
         if (file->Last != NULL)
             file->Last->NextOfFile = r;
         else
@@ -1636,7 +1790,6 @@ int CSshLink::CloseFile(CSftpFile* file)
             while (file->First != NULL && file->First->Answer != NULL) // data asked ahead that nobody reads: the line works
             {
                 CSftpRequest* next = file->First->NextOfFile;
-                Brought(file->First->AnswerSize);
                 FreeRequest(file->First);
                 file->First = next;
             }

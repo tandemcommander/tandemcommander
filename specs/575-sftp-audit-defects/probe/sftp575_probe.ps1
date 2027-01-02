@@ -94,8 +94,8 @@ try {
         $s = Do-All $id '/d' 'down'
         Check 'RESUME-OTHER' ($s.Texts.Count -eq 1 -and $s.Texts[0] -match 'already exists' -and (Sha-File "$InDir\big.bin") -eq (Node '/d/big.bin').sha) ("the local part is of another file; whole afterwards: {0}; {1}" -f ((Sha-File "$InDir\big.bin") -eq (Node '/d/big.bin').sha), (Say $s))
     }
-    Row 'RESUME-CUT' { param($id) # the file there becomes shorter than the local part after the answer
-        [void](Srv @{ do = 'put'; path = '/d/big.bin'; size = 300000; seed = 1 }); [void](Srv @{ do = 'save'; file = "$InDir\big.bin"; size = 300000; seed = 1; first = 100000 }); Fault @{ cut = @{ '/d/big.bin' = @(2, 50000) } }
+    Row 'RESUME-CUT' { param($id) # the file there becomes shorter than the local part after the first comparison (since 576 there is no second close before the reading)
+        [void](Srv @{ do = 'put'; path = '/d/big.bin'; size = 300000; seed = 1 }); [void](Srv @{ do = 'save'; file = "$InDir\big.bin"; size = 300000; seed = 1; first = 100000 }); Fault @{ cut = @{ '/d/big.bin' = @(1, 50000) } }
         $s = Do-All $id '/d' 'down'; $l = (New-Object IO.FileInfo("$InDir\big.bin")).Length
         Check 'RESUME-CUT' ($s.Texts.Count -eq 2 -and $s.Texts[1] -match 'confirmed complete' -and $l -eq 100000 -and (Node '/d/big.bin').size -eq 50000) ("here {0} bytes, there {1}; {2}" -f $l, (Node '/d/big.bin').size, (Say $s))
     }

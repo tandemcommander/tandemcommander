@@ -794,21 +794,16 @@ static BOOL FollowLocalLink(CLocalWidePath& path, WIN32_FILE_ATTRIBUTE_DATA* dat
 // feature 575: is the local file the beginning of the server's file? Its last part (4096 bytes, or what the configuration says
 // when that is more) is compared with the same place on the server. A resume used to ask nothing: it put the end of a newer
 // file behind the beginning of an older one. FALSE = no, or it cannot be told.
-// Both files are open only here: the question that follows can take long, and its "No" replaces the local one. The server's
-// needs a file of its own anyway: after a read its next parts are on their way, and it cannot be moved any more.
-static BOOL LocalPartIsSame(COperationCtx* ctx, const char* remotePath, const wchar_t* wlocal, unsigned __int64 localSize)
+// 'h': the server's file, nothing was read from it yet; its next read gives what follows the local part (feature 576).
+static BOOL LocalPartIsSame(COperationCtx* ctx, CSftpFile* h, HANDLE lf, unsigned __int64 localSize)
 {
     unsigned __int64 left = max(4096, Config.ResumeOverlap);
     if (left > localSize)
         left = localSize;
     LARGE_INTEGER from;
     from.QuadPart = (LONGLONG)(localSize - left);
-    HANDLE lf = CreateFileW(wlocal, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, 0, NULL); // plain path: the caller gives CLocalWidePath, the exact form
-    if (lf == INVALID_HANDLE_VALUE)
-        return FALSE;
     char* mine = (char*)malloc(XFER_BUFSIZE);
-    CSftpFile* h = mine != NULL && SetFilePointerEx(lf, from, NULL, FILE_BEGIN) ? ctx->Session->OpenRead(remotePath) : NULL;
-    BOOL same = h != NULL;
+    BOOL same = mine != NULL && SetFilePointerEx(lf, from, NULL, FILE_BEGIN);
     if (same)
         ctx->Session->SeekWrite(h, (unsigned __int64)from.QuadPart);
     while (same && left > 0)
@@ -819,8 +814,19 @@ static BOOL LocalPartIsSame(COperationCtx* ctx, const char* remotePath, const wc
         if (same)
             left -= (unsigned __int64)n;
     }
-    ctx->Session->CloseHandle(h);
     free(mine);
+    return same;
+}
+
+// The same before the question. Both files are open only here: the question can take long, and its "No" replaces the local one.
+static BOOL LocalPartLooksSame(COperationCtx* ctx, const char* remotePath, const wchar_t* wlocal, unsigned __int64 localSize)
+{
+    HANDLE lf = CreateFileW(wlocal, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, 0, NULL); // plain path: the caller gives CLocalWidePath, the exact form
+    if (lf == INVALID_HANDLE_VALUE)
+        return FALSE;
+    CSftpFile* h = ctx->Session->OpenRead(remotePath);
+    BOOL same = h != NULL && LocalPartIsSame(ctx, h, lf, localSize);
+    ctx->Session->CloseHandle(h);
     ::CloseHandle(lf);
     return same;
 }
@@ -889,7 +895,7 @@ static BOOL AskLocalTarget(COperationCtx* ctx, const char* remotePath, const cha
     if (!move && ctx->OverwriteMode != ovSkipAll && target->Size > 0 && target->Size < file.Size &&
         target->Size >= (unsigned __int64)Config.ResumeMinFileSize)
     {
-        BOOL same = LocalPartIsSame(ctx, remotePath, wlocal, target->Size);
+        BOOL same = LocalPartLooksSame(ctx, remotePath, wlocal, target->Size);
         if (ctx->SessionLost())
         {
             ShowRequestError(ctx, IDS_ERR_DOWNLOAD, remotePath, ctx->Session->GetLastErrorText());
@@ -906,16 +912,7 @@ static BOOL AskLocalTarget(COperationCtx* ctx, const char* remotePath, const cha
                 *res = xrSkipped;
                 return FALSE;
             }
-            target->Append = r == IDYES;
-            // once more: the question may have waited for long, and another file may be there now
-            if (target->Append && !LocalPartIsSame(ctx, remotePath, wlocal, target->Size))
-            {
-                if (ctx->SessionLost())
-                    ShowRequestError(ctx, IDS_ERR_DOWNLOAD, remotePath, ctx->Session->GetLastErrorText());
-                else if (!ctx->CheckCancel())
-                    ShowPathError(ctx, IDS_ERR_DOWNLOAD, remotePath, LoadStrU8(IDS_WHY_UPLOADNOTCONFIRMED), logUID);
-                return FALSE;
-            }
+            target->Append = r == IDYES; // (compared once more by DownloadOneFileImpl: the question may have waited for long)
         }
         else
             Logs.AppendFmt(logUID, "%s is not the beginning of the file on the server; the transfer cannot be resumed.", localPath);
@@ -939,18 +936,47 @@ static BOOL AskLocalTarget(COperationCtx* ctx, const char* remotePath, const cha
     return TRUE;
 }
 
+// feature 576: removes the closed local file by its name when it still is the one with the identity 'made'. Where the disk does
+// not tell one, nobody knows whose file it is: it stays, and the user is told where.
+static void RemoveMadeByName(COperationCtx* ctx, const CSalFileIdentity& made, const wchar_t* wlocal, const char* localPath, DWORD err)
+{
+    CSalFileIdentity there;
+    SalGetFileIdentityW(wlocal, TRUE, &there); // plain path: the caller gives CLocalWidePath, the exact form
+    int match = SalFileIdMatch(made, there);
+    if (match == simEqual)
+    {
+        if (DeleteFileW(wlocal)) // plain path: the caller gives CLocalWidePath, the exact form
+            return;
+        err = GetLastError();
+    }
+    else if (match == simDifferent || GetFileAttributesW(wlocal) == INVALID_FILE_ATTRIBUTES && GetLastError() == ERROR_FILE_NOT_FOUND) // plain path: the caller gives CLocalWidePath, the exact form
+        return; // it has gone from there already
+    ShowSysError(ctx, IDS_ERR_DELETE, localPath, err);
+}
+
 // feature 575: closes the local file 'lf' and removes it. Only for a file this download has made: removed through its handle,
 // so nothing that has taken its name meanwhile goes with it.
-static void CloseAndRemoveMade(HANDLE lf, const wchar_t* wlocal)
+static void CloseAndRemoveMade(COperationCtx* ctx, HANDLE lf, const wchar_t* wlocal, const char* localPath)
 {
-    CSalFileIdentity made, there;
-    BOOL known = SalFileIdentityFromHandle(lf, &made);
+    CSalFileIdentity made;
+    SalFileIdentityFromHandle(lf, &made);
     FILE_DISPOSITION_INFO gone = {TRUE};
-    BOOL done = SetFileInformationByHandle(lf, FileDispositionInfo, &gone, sizeof(gone));
+    BOOL done = FALSE;
+    DWORD err = ERROR_NOT_SUPPORTED;
+#ifdef _DEBUG
+    // probe seam of feature 576 (debug builds only): TC_SFTP_PROBE_NO_IDENTITY=1 makes the disk one that tells no identity and
+    // removes nothing through a handle
+    if (GetEnvironmentVariableA("TC_SFTP_PROBE_NO_IDENTITY", NULL, 0) != 0)
+        SalFileIdentityClear(&made);
+    else
+#endif
+    {
+        done = SetFileInformationByHandle(lf, FileDispositionInfo, &gone, sizeof(gone));
+        err = GetLastError();
+    }
     ::CloseHandle(lf);
-    // (opened without the right to delete, or a file system that does not know it)
-    if (!done && (!known || SalGetFileIdentityW(wlocal, FALSE, &there) && SalFileIdMatch(made, there) != simDifferent)) // plain path: the caller gives CLocalWidePath, the exact form
-        DeleteFileW(wlocal); // plain path: the caller gives CLocalWidePath, the exact form
+    if (!done) // (opened without the right to delete, or a file system that does not know it)
+        RemoveMadeByName(ctx, made, wlocal, localPath, err);
 }
 
 static CXferResult DownloadOneFileImpl(COperationCtx* ctx, const char* remotePath, const char* localPath,
@@ -1045,7 +1071,8 @@ static CXferResult DownloadOneFileImpl(COperationCtx* ctx, const char* remotePat
         {
             DWORD how = target.Append ? OPEN_EXISTING : target.Existed ? TRUNCATE_EXISTING
                                                                        : CREATE_NEW;
-            DWORD access = target.Existed ? GENERIC_WRITE : GENERIC_WRITE | DELETE; // (see CloseAndRemoveMade)
+            DWORD access = target.Append ? GENERIC_READ | GENERIC_WRITE : target.Existed ? GENERIC_WRITE
+                                                                                         : GENERIC_WRITE | DELETE; // (see CloseAndRemoveMade)
             lf = CreateFileW(wlocal, access, 0, NULL, how, FILE_ATTRIBUTE_NORMAL, NULL);
             if (lf == INVALID_HANDLE_VALUE && how == CREATE_NEW && GetLastError() == ERROR_ACCESS_DENIED)
                 lf = CreateFileW(wlocal, GENERIC_WRITE, 0, NULL, how, FILE_ATTRIBUTE_NORMAL, NULL);
@@ -1079,7 +1106,7 @@ static CXferResult DownloadOneFileImpl(COperationCtx* ctx, const char* remotePat
         LARGE_INTEGER end;
         end.QuadPart = (LONGLONG)target.Size;
         if (!GetFileInformationByHandle(lf, &info) || info.nFileSizeHigh != (DWORD)end.HighPart || info.nFileSizeLow != end.LowPart ||
-            CompareFileTime(&info.ftLastWriteTime, &target.Time) != 0 || !SetFilePointerEx(lf, end, NULL, FILE_BEGIN))
+            CompareFileTime(&info.ftLastWriteTime, &target.Time) != 0)
         {
             ::CloseHandle(lf);
             ctx->Session->CloseHandle(h);
@@ -1093,8 +1120,18 @@ static CXferResult DownloadOneFileImpl(COperationCtx* ctx, const char* remotePat
             ShowPathError(ctx, IDS_ERR_DOWNLOAD, remotePath, LoadStrU8(IDS_WHY_UPLOADNOTCONFIRMED), logUID);
             return xrFailed;
         }
+        // feature 576: through the file the rest is read from: one that was put in its place after the question is another file
+        if (!LocalPartIsSame(ctx, h, lf, target.Size) || !SetFilePointerEx(lf, end, NULL, FILE_BEGIN))
+        {
+            ::CloseHandle(lf);
+            if (ctx->SessionLost())
+                ShowRequestError(ctx, IDS_ERR_DOWNLOAD, remotePath, ctx->Session->GetLastErrorText());
+            else if (!ctx->CheckCancel())
+                ShowPathError(ctx, IDS_ERR_DOWNLOAD, remotePath, LoadStrU8(IDS_WHY_UPLOADNOTCONFIRMED), logUID);
+            ctx->Session->CloseHandle(h);
+            return xrFailed;
+        }
         startOffset = target.Size;
-        ctx->Session->SeekWrite(h, startOffset);
         ctx->Transfer->FileStartsAt(startOffset);
     }
 
@@ -1203,7 +1240,7 @@ static CXferResult DownloadOneFileImpl(COperationCtx* ctx, const char* remotePat
     {
         // CF-17: a file this download has made, left partial on cancel/error. (Append/resume keeps the file, since the
         // original bytes are still valid.)
-        CloseAndRemoveMade(lf, wlocal);
+        CloseAndRemoveMade(ctx, lf, wlocal, localPath);
         removed = TRUE;
     }
     else if (!::CloseHandle(lf) && writeErr == ERROR_SUCCESS)
@@ -1213,7 +1250,7 @@ static CXferResult DownloadOneFileImpl(COperationCtx* ctx, const char* remotePat
         res = xrFailed;
         ShowSysError(ctx, IDS_ERR_DOWNLOAD, remotePath, writeErr);
         if (made && !removed)
-            DeleteFileW(wlocal);
+            RemoveMadeByName(ctx, writtenId, wlocal, localPath, writeErr);
     }
     ctx->Session->CloseHandle(h);
 
@@ -2403,22 +2440,31 @@ static BOOL MayLoseStreams(COperationCtx* ctx, const wchar_t* wpath, const char*
 
 // feature 575: is under the name still the file that was sent? ('sent': read while it was open.) Between its close and its
 // removal the server is asked, and the user may be: a file another program has saved there meanwhile is not on the server.
-static BOOL IsStillSent(const wchar_t* wlocal, const BY_HANDLE_FILE_INFORMATION& sent)
+// (feature 576: by its identity too, where the disk tells one: another file can have the same size and date)
+struct CSentFile
+{
+    BY_HANDLE_FILE_INFORMATION Info;
+    CSalFileIdentity Id;
+};
+
+static BOOL IsStillSent(const wchar_t* wlocal, const CSentFile& sent)
 {
     BY_HANDLE_FILE_INFORMATION now;
+    CSalFileIdentity id;
     HANDLE h = CreateFileW(wlocal, FILE_READ_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_EXISTING, 0, NULL); // plain path: the callers give CLocalWidePath, the exact form
     if (h == INVALID_HANDLE_VALUE)
         return FALSE;
     BOOL known = GetFileInformationByHandle(h, &now);
+    SalFileIdentityFromHandle(h, &id);
     ::CloseHandle(h);
-    return known && now.nFileSizeHigh == sent.nFileSizeHigh && now.nFileSizeLow == sent.nFileSizeLow &&
-           CompareFileTime(&now.ftLastWriteTime, &sent.ftLastWriteTime) == 0;
+    return known && now.nFileSizeHigh == sent.Info.nFileSizeHigh && now.nFileSizeLow == sent.Info.nFileSizeLow &&
+           CompareFileTime(&now.ftLastWriteTime, &sent.Info.ftLastWriteTime) == 0 && SalFileIdMatch(sent.Id, id) != simDifferent;
 }
 
 // the end of an upload of one file ('lf' is closed): with 'move', the local source is removed
 // after a confirmed upload; xrOk = uploaded AND removed
 static CXferResult UploadFinishMove(COperationCtx* ctx, const wchar_t* wlocal, const char* localPath, CXferResult res,
-                                    BOOL move, const BY_HANDLE_FILE_INFORMATION& sent)
+                                    BOOL move, const CSentFile& sent)
 {
     // feature 140: nothing is removed once the connection is lost - also on this side (the
     // upload is confirmed; a request after it, the removal of a spare temporary file, may be
@@ -2460,14 +2506,15 @@ static CXferResult UploadOneFileImpl(COperationCtx* ctx, const char* localPath, 
         return xrFailed;
     }
     LARGE_INTEGER localSize;
-    BY_HANDLE_FILE_INFORMATION sent; // (nobody writes into the file while it is open here)
-    if (!GetFileSizeEx(lf, &localSize) || !GetFileInformationByHandle(lf, &sent))
+    CSentFile sent; // (nobody writes into the file while it is open here)
+    if (!GetFileSizeEx(lf, &localSize) || !GetFileInformationByHandle(lf, &sent.Info))
     {
         DWORD sizeErr = GetLastError();
         CloseHandle(lf);
         ShowSysError(ctx, IDS_ERR_UPLOAD, remotePath, sizeErr);
         return xrFailed;
     }
+    SalFileIdentityFromHandle(lf, &sent.Id); // (FALSE leaves it "unknown")
     ctx->Transfer->FileSize((unsigned __int64)localSize.QuadPart); // (a link to a file, a file that has changed)
 
     // what holds the target's name now? The link itself is asked about (lstat). An answer
@@ -3263,6 +3310,9 @@ static BOOL DeleteRecursive(COperationCtx* ctx, const char* remotePath, unsigned
             ShowRequestError(ctx, IDS_ERR_LISTDIR, remotePath, ctx->Session->GetLastErrorText());
             return FALSE;
         }
+        // feature 576: a link that took its place while it was read: the names are those of the folder behind the link
+        if (entries.Count > 0 && !ctx->CheckCancel() && !IsStillFolder(ctx, remotePath))
+            return FALSE;
         // feature 133: the directory is removed only when every item of it is known to be gone.
         // An item that was skipped or could not be deleted has been reported where it failed; the
         // server used to be asked to remove each parent directory all the same (it refused, and
@@ -3444,6 +3494,13 @@ static BOOL ChmodRecursive(COperationCtx* ctx, const char* remotePath, unsigned 
         }
         else
         {
+            // feature 576: a link that took its place while it was read: the names are those of the folder behind the link
+            noFolder = entries.Count > 0 && !ctx->CheckCancel() ? WhyNoFolder(ctx, remotePath) : NULL;
+            if (noFolder != NULL)
+            {
+                NoteAttrRefused(ctx, IDS_ERR_CHMOD, remotePath, NULL, noFolder);
+                return FALSE;
+            }
             for (int i = 0; i < entries.Count && !ctx->CheckCancel() && !ctx->SessionLost(); i++)
             {
                 CSFTPDirEntry* e = entries[i];
@@ -3543,6 +3600,13 @@ static void ChownRecursive(COperationCtx* ctx, const char* remotePath,
         }
         else
         {
+            // feature 576: a link that took its place while it was read: the names are those of the folder behind the link
+            noFolder = entries.Count > 0 && !ctx->CheckCancel() ? WhyNoFolder(ctx, remotePath) : NULL;
+            if (noFolder != NULL)
+            {
+                NoteAttrRefused(ctx, IDS_ERR_CHOWN, remotePath, NULL, noFolder);
+                return;
+            }
             for (int i = 0; i < entries.Count && !ctx->CheckCancel() && !ctx->SessionLost(); i++)
             {
                 CSFTPDirEntry* e = entries[i];
