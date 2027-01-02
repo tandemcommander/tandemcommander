@@ -69,8 +69,9 @@ enum
 #define FILL_TIME 20 // ms, how long a read goes on after the first data to fill the buffer
 #define TAKEN_POLL 50        // ms between two questions to Windows how much the server has taken
 #define ONE_MESSAGE 33000    // so much one message of SSH brings at most: an answer of DATA_SIZE, or a part of a longer one
-#define STATUS_LEAST 13      // no answer to a write is shorter
+#define TAKEN_MOST (4 * DATA_SIZE) // so much counts because the server has taken it, until it confirms a write
 #define NAME_MOST (16 * 1024) // what counts of an answer with one name
+#define ENTRY_MOST 4096       // ... and of one with many, for each of them
 #define OTHER_MOST 4096       // ... and of any other answer
 
 static DWORD GetNumber(const BYTE* p)
@@ -270,8 +271,6 @@ struct CSftpRequest
     BOOL Forgotten;
     unsigned __int64 Offset; // of a data request
     int Size;                // ... of its data
-    unsigned __int64 End;    // where it ends in the data of the channel
-    int Counted;             // of a write: bytes that counted as brought before its answer, see LookAtTaken
     ULONGLONG SentAt;
     BYTE* Answer; // without the length; NULL = on its way
     DWORD AnswerSize;
@@ -384,55 +383,65 @@ void CSshLink::ClearStream()
     TakenKnown = FALSE;
     TakenBase = TakenAt = 0;
     TakenAskedAt = 0;
-    NotPayload = 0;
+    TakenData = DataSent = DataEnd = 0;
+    NotData = 0;
+    TakenCounted = 0;
     MessagesIn = MessageAt = 0;
     Here = 0;
     AnswerLength = AnswerMay = 0;
 }
 
-// feature 576: how many bytes the other side has confirmed on this socket since it was connected
-static BOOL AskTaken(SOCKET socket, unsigned __int64* bytes)
+// feature 576: how many bytes the other side has confirmed on this socket since it was connected ('sent': or has still to)
+static BOOL AskTaken(SOCKET socket, unsigned __int64* bytes, BOOL sent = FALSE)
 {
     DWORD version = 0, size;
     TCP_INFO_v0 info;
     if (socket == INVALID_SOCKET ||
         WSAIoctl(socket, SIO_TCP_INFO, &version, sizeof(version), &info, sizeof(info), &size, NULL, NULL) != 0 || size < sizeof(info))
         return FALSE;
-    unsigned __int64 open = (unsigned __int64)info.BytesInFlight + info.BytesRetrans; // (what was sent twice is in BytesOut twice)
+    unsigned __int64 open = (unsigned __int64)(sent ? 0 : info.BytesInFlight) + info.BytesRetrans; // (what was sent twice is in BytesOut twice)
     *bytes = info.BytesOut > open ? info.BytesOut - open : 0;
     return TRUE;
 }
 
 // Windows takes 32 kB at once from us and is silent until they have left: on a slow line nothing seems to happen for seconds,
-// and the answers come later still. So Windows is asked what the server has taken. That is a sign of life, and the data of the
-// writes in it count. Of writes without an answer only the first one (and one more for each answer that waits to be read):
-// else a server that takes everything and confirms nothing would hold an upload for hours.
+// and the answers come later still. So Windows is asked what the server has taken. That is a sign of life, and while writes
+// are not answered their data count as brought - up to TAKEN_MOST since the last answer to one, else a server that takes
+// everything and confirms nothing would hold an upload for hours. In doubt it counts: a healthy slow line comes before a server that wastes time,
+// which the user can stop at any moment.
 void CSshLink::LookAtTaken(ULONGLONG now)
 {
-    if (!Ready || !TakenKnown || TakenAt >= Payload[1] || now - TakenAskedAt < TAKEN_POLL)
+    if (!Ready || !TakenKnown || now - TakenAskedAt < TAKEN_POLL)
         return;
     TakenAskedAt = now;
-    // what is on the line besides the data of the channel (the login, padding, new keys). Data the library still holds make the
-    // difference smaller, never bigger
-    NotPayload = max(NotPayload, (__int64)(Line[1] - Payload[1]));
+    // where the last data of the channel end: what lies behind (our answers to messages without content) is no sign of life.
+    // While the library still holds some of them, the difference is smaller than it was
+    __int64 notData = (__int64)(Line[1] - Payload[1]);
+    if (Payload[1] != DataSent || notData < NotData)
+        DataEnd = Line[1];
+    DataSent = Payload[1];
+    NotData = max(NotData, notData);
     unsigned __int64 taken;
-    if (!AskTaken(ssh_get_fd(Session), &taken) || taken <= TakenBase)
+    if (TakenAt >= DataEnd || !AskTaken(ssh_get_fd(Session), &taken) || taken <= TakenBase)
         return;
-    __int64 place = (__int64)min(taken - TakenBase, Line[1]) - NotPayload; // in the data of the channel
-    if (place <= (__int64)TakenAt) // (our answers to messages without content are no sign of life)
+    taken = min(taken - TakenBase, DataEnd);
+    if (taken <= TakenAt)
         return;
-    TakenAt = (unsigned __int64)place;
     Deadline = now + Params.TimeoutMs;
-    CSftpRequest* r = WaitFile != NULL ? WaitFile->First : NULL;
-    for (int may = 1 + Here / STATUS_LEAST; may > 0 && r != NULL && r->Type == FXP_WRITE; may--, r = r->NextOfFile)
+    TakenAt = taken;
+    __int64 data = (__int64)taken - NotData; // the data of the channel in it, or less
+    if (data <= (__int64)TakenData)
+        return;
+    CSftpRequest* r = Waiting;
+    while (r != NULL && r->Type != FXP_WRITE)
+        r = r->NextWaiting;
+    if (WaitFile != NULL && r != NULL)
     {
-        __int64 come = min(place - (__int64)(r->End - r->Size), (__int64)r->Size);
-        if (come > r->Counted)
-        {
-            Brought((unsigned __int64)(come - r->Counted));
-            r->Counted = (int)come;
-        }
+        DWORD counts = (DWORD)min((unsigned __int64)data - TakenData, (unsigned __int64)(TAKEN_MOST - TakenCounted));
+        TakenCounted += counts;
+        Brought(counts);
     }
+    TakenData = (unsigned __int64)data;
 }
 
 // What has come and cannot be judged yet: a message that is not whole, and what lies in the channel unread. At most what the
@@ -649,10 +658,7 @@ BOOL CSshLink::Connect(const CParams* params)
     memset(Line, 0, sizeof(Line));
     ClearStream();
     ssh_set_counters(Session, (ssh_counter)Line, (ssh_counter)Raw);
-    DWORD version = 0, size; // (everything sent on the socket before the library gets it, taken or not)
-    TCP_INFO_v0 info;
-    TakenKnown = WSAIoctl(Socket, SIO_TCP_INFO, &version, sizeof(version), &info, sizeof(info), &size, NULL, NULL) == 0;
-    TakenBase = TakenKnown ? info.BytesOut - info.BytesRetrans : 0;
+    TakenKnown = AskTaken(Socket, &TakenBase, TRUE);
     Begin();
     Waited = FALSE;
     rc = ssh_connect(Session);
@@ -909,7 +915,6 @@ BOOL CSshLink::Send(CSftpOut* out, int kind, CSftpRequest** request, int dataSiz
     if (r != NULL)
     {
         r->Size = dataSize;
-        r->End = Payload[1] + out->Length;
         r->SentAt = GetTickCount64();
         r->NextWaiting = Waiting;
         Waiting = r;
@@ -1014,8 +1019,18 @@ BOOL CSshLink::Receive()
     // what of it counts: no more than it may have. Of data only what it says itself, not what stands behind it
     BOOL good = TRUE;
     DWORD may = OTHER_MOST;
-    if (answer[0] == FXP_NAME)
-        may = r->Type == FXP_READDIR ? MAX_ANSWER : NAME_MOST;
+    if (r->Type == FXP_WRITE)
+        may = 0; // (its data count, below)
+    else if (answer[0] == FXP_NAME)
+    {
+        may = NAME_MOST;
+        if (r->Type == FXP_READDIR && size >= got + 4)
+        {
+            good = ReadAll(answer + got, 4);
+            may = good ? min(GetNumber(answer + got), (DWORD)MAX_ANSWER / ENTRY_MOST) * ENTRY_MOST : 0;
+            got += 4;
+        }
+    }
     else if (answer[0] == FXP_DATA)
     {
         may = 0;
@@ -1038,6 +1053,12 @@ BOOL CSshLink::Receive()
     r->Answer = answer;
     r->AnswerSize = size;
     AnswerAt = GetTickCount64();
+    if (r->Type == FXP_WRITE) // (in whatever order they are confirmed)
+    {
+        TakenCounted = 0;
+        if (answer[0] == FXP_STATUS && size >= 9 && GetNumber(answer + 5) == SFTP_FX_OK)
+            Brought((unsigned __int64)r->Size);
+    }
     if (r->Type == FXP_READ || r->Type == FXP_WRITE)
         NoteSpeed(r);
     if (r->Forgotten)
@@ -1674,8 +1695,6 @@ int CSshLink::TakeWrites(CSftpFile* file)
     {
         CSftpRequest* r = file->First;
         int rc = StatusOf(r, FALSE);
-        if (rc == sleNone)
-            Brought((unsigned __int64)(r->Size - r->Counted)); // (the rest of it: LookAtTaken)
         if (rc == sleNone && Written != NULL)
             Written(WrittenContext, r->Size);
         file->First = r->NextOfFile;

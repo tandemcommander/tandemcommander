@@ -18,7 +18,7 @@
 // Waiting: every public call has the time-out of the link for itself. It starts again whenever the exchange
 // goes on (data come, or the server takes ours, also when only Windows knows it: LookAtTaken). Crumbs end it too: each
 // CRUMBS_AFTER time-outs of waiting (of a file: all its waits together) must bring CRUMBS_LEAST bytes a second. What counts there:
-// the data of an answer we have asked for, as they come; the data of a write when the server has taken them, each once. Messages
+// the data of an answer we have asked for, as they come; the data of a write when the server has confirmed them, and TAKEN_MOST when it has only taken them. Messages
 // that say nothing do not count; one that is not whole yet only puts the decision off (UnderWay). A cancel gives the
 // server CANCEL_GRACE ms to answer, whatever it sends (none while connecting); then the link is dead. After one such end nothing
 // waits any more: every call on a dead link fails at once, so a silent server costs one time-out, never two.
@@ -266,9 +266,13 @@ private:
     unsigned __int64 Payload[4]; // the same of the channel: [1] = the bytes of SFTP that were sent
     BOOL TakenKnown;             // Windows tells what the server has taken
     unsigned __int64 TakenBase;  // ... and had told so much when the library got the socket
-    unsigned __int64 TakenAt;    // of Payload[1]: so much the server has taken; only grows
+    unsigned __int64 TakenAt;    // of Line[1]: so much the server has taken, seen last
+    unsigned __int64 TakenData;  // ... and of Payload[1]
+    unsigned __int64 DataSent;   // Payload[1] as it was seen last
+    unsigned __int64 DataEnd;    // of Line[1]: where the last data of the channel end
+    DWORD TakenCounted;          // what was taken and has counted since the last answer to a write
     ULONGLONG TakenAskedAt;
-    __int64 NotPayload;          // of Line[1]: what is no data of the channel
+    __int64 NotData;             // of Line[1]: what is no data of the channel
     unsigned __int64 MessagesIn; // Raw[2] as it was seen last
     unsigned __int64 MessageAt;  // Line[0] then
     int Here;                    // bytes that lie in the channel unread

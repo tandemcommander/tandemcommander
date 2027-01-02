@@ -949,7 +949,7 @@ static void RemoveMadeByName(COperationCtx* ctx, const CSalFileIdentity& made, c
             return;
         err = GetLastError();
     }
-    else if (match == simDifferent || GetFileAttributesW(wlocal) == INVALID_FILE_ATTRIBUTES && GetLastError() == ERROR_FILE_NOT_FOUND) // plain path: the caller gives CLocalWidePath, the exact form
+    else if (match == simDifferent || GetFileAttributesW(wlocal) == INVALID_FILE_ATTRIBUTES && (GetLastError() == ERROR_FILE_NOT_FOUND || GetLastError() == ERROR_PATH_NOT_FOUND)) // plain path: the caller gives CLocalWidePath, the exact form
         return; // it has gone from there already
     ShowSysError(ctx, IDS_ERR_DELETE, localPath, err);
 }
@@ -1221,7 +1221,11 @@ static CXferResult DownloadOneFileImpl(COperationCtx* ctx, const char* remotePat
     // COperationCtx::Written). One that cannot be read stays "unknown" - the path is remembered.
     CSalFileIdentity writtenId;
     SalFileIdentityClear(&writtenId);
-    if (res == xrOk && tempPath == NULL)
+    CSalFileIdentity tempId; // feature 576
+    SalFileIdentityClear(&tempId);
+    if (tempPath != NULL)
+        SalFileIdentityFromHandle(lf, &tempId);
+    else if (res == xrOk)
         SalFileIdentityFromHandle(lf, &writtenId);
     // feature 575: the date of the file on the server; after the last write, so nothing changes it any more
     if (res == xrOk && !endedEarly && file.TimeKnown)
@@ -1289,7 +1293,13 @@ static CXferResult DownloadOneFileImpl(COperationCtx* ctx, const char* remotePat
         // a failed or stopped download: only the temporary file goes - the user's file keeps
         // its old content (it used to be deleted here)
         if (res != xrOk && !keepTemp)
-            DeleteFileW(tempPath);
+        {
+            // (feature 576: not one that has taken its name. Where the disk tells no identity the name decides: no one else uses it)
+            CSalFileIdentity there;
+            SalGetFileIdentityW(tempPath, TRUE, &there);
+            if (SalFileIdMatch(tempId, there) != simDifferent)
+                DeleteFileW(tempPath);
+        }
         free(tempPath);
     }
     else if (res != xrOk && target.Existed && !target.Append)
@@ -3559,6 +3569,13 @@ BOOL SFTPChangeAttrsFromPanel(HWND parent, CSFTPSession* session, int panel, con
         BOOL itemIsDir = e->HasMode && SFTP_S_ISDIR(e->Mode);
         if (!ChmodRecursive(&ctx, rpath.Get(), mode, itemIsDir, recurse, 0))
             continue;
+        // feature 576: the date follows a link; the listing of an empty folder, or of a large one, took its time
+        const char* noFolder = setTime && itemIsDir && recurse && !ctx.CheckCancel() && !ctx.SessionLost() ? WhyNoFolder(&ctx, rpath.Get()) : NULL;
+        if (noFolder != NULL)
+        {
+            NoteAttrRefused(&ctx, IDS_ERR_CHMOD, rpath.Get(), LoadStrU8(IDS_WHY_TIMENOTSET), noFolder);
+            continue;
+        }
         // feature 140: a refused time was not even in the log
         if (setTime && !ctx.Cancelled && !ctx.SessionLost() && !session->SetMTime(rpath.Get(), mtime))
             NoteAttrRefused(&ctx, IDS_ERR_CHMOD, rpath.Get(), LoadStrU8(IDS_WHY_TIMENOTSET), session->GetLastErrorText());

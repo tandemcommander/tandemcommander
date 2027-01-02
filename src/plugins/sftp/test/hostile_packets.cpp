@@ -502,7 +502,7 @@ static void sftp_op(const char* op)
         end(g_link.CloseFile(f) == sleNone);
     }
     else if (!strcmp(op, "download") || !strcmp(op, "upload"))
-        transfer(op[0] == 'u');
+        transfer(op[0] == 'u', op[0] == 'u' && g_up > 0 && g_up < TRANSFER_SIZE ? g_up : TRANSFER_SIZE);
     else if (!strcmp(op, "download-upload"))
     {
         transfer(FALSE);

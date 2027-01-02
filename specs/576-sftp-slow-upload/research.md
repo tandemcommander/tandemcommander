@@ -12,12 +12,12 @@ Measured at 42027dc64 with `T` = 1 s, after a quick download:
 | 4 kB/s, 36,000 bytes | 1.1 s | Deadline | Windows takes a `send()` of 32 kB whole and says nothing until the room is free again |
 
 **Decision**: `OnWait` asks Windows what the other side has acknowledged (`SIO_TCP_INFO`: `BytesOut - BytesRetrans - BytesInFlight`, at most what was given to the
-socket, only ever growing). When it grows, *Deadline* starts again. For *Crumbs* the acknowledged place of the stream is turned into a place in the data of the
-channel (everything that is not data of the channel is taken off: login, padding, renewals of keys, answers to messages without content) and the bytes of a write
-that lie before it count. The confirmation of a write brings only what has not been counted yet.
+socket, only ever growing). When it grows in front of the end of the channel's last data, *Deadline* starts again (what lies behind are our answers to messages without content).
+For *Crumbs* the growth in the data of the channel counts while a write is not answered (everything that is not data of the channel is taken off: login, padding, renewals of keys).
+The confirmation of a write counts its data when it comes, in whatever order. So a byte can count twice: in doubt for the line.
 
-- Of writes without a confirmation **only the first** counts (one more for each answer that lies in the channel unread). Else a server that takes everything and
-  confirms nothing would hold an upload for hours; so it is given up after two periods.
+- **At most four writes (128,000 bytes) count as taken since the last answer to a write.** Else a server that takes everything and confirms nothing would hold an upload for hours.
+  (The first version went by single writes and let one unanswered write count; it gave up healthy lines whose write is still being sent - see the fix-log.)
 - Before each part the answers that are here whole are taken. One that is here in part is not waited for.
 
 **Alternatives**: no system call, but small writes whose size follows the speed (both consultants). It works behind a proxy too, but costs round trips in every
@@ -31,7 +31,7 @@ and has an upper end), so a dead line lives at most one `T` longer. Measured wit
 
 **Decision**: the number of the request stands at the beginning of an answer; it is read first, then the data count as they come: of DATA what it declares and at most
 what was asked for, of a listing at most 256 kB, of a name 16 kB, of anything else 4 kB. Bytes behind the declared data do not count (the consultants: a server could
-send one byte of data and 30,000 of rubbish for ever).
+send one byte of data and 30,000 of rubbish for ever). Of a listing at most 4 kB for each name it declares. An answer to a write counts its data, when it is OK.
 
 ## 3. A message that is not whole (point 2)
 

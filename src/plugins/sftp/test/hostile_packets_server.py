@@ -1153,6 +1153,61 @@ def slow_line(rate, piece, confirms=True):
     return dict(row, answers={FXP_OPEN: on_open_file}, read=read, on_sftp=on_sftp if confirms else no_confirmation, receive_buffer=1024)
 
 
+def small_window_4k():
+    """a server that takes 16 kB at first and then 1,000 bytes four times a second: one write waits for its room for seconds"""
+    def read(self, n):
+        while len(self.buf) < n:
+            if getattr(self, 'grants', False):
+                time.sleep(0.25)
+                self.send(bytes([CH_ADJUST]) + u32(self.peer) + u32(1000))
+                self.conn.settimeout(0.01)
+            try:
+                data = self.conn.recv(65536)
+                if not data:
+                    raise Closed()
+                self.buf += data
+            except TimeoutError:
+                pass
+            finally:
+                self.conn.settimeout(20)
+        out, self.buf = self.buf[:n], self.buf[n:]
+        return out
+
+    def on_open_file(self, rid, n):
+        self.grants = True
+        self.fxp(FXP_HANDLE, rid + st('h1xxxxxxxx'))
+    return dict(transfer((), CHACHA, window=1 << 30), on_open=lambda self: self.confirm(16000), answers={FXP_OPEN: on_open_file}, read=read)
+
+
+def first_confirmed_last():
+    """a slow line, and the first write is confirmed behind all the others"""
+    row = slow_line(40000, 4000)
+    on_sftp = row['on_sftp']
+
+    def other_order(self, kind, rid, r):
+        if kind != FXP_WRITE:
+            if kind == FXP_CLOSE and getattr(self, 'late', None):
+                self.status(self.late)
+            return on_sftp(self, kind, rid, r)
+        if not getattr(self, 'late', None):
+            self.late, self.status = rid, lambda *a: None
+            on_sftp(self, kind, rid, r)
+            del self.status
+        else:
+            on_sftp(self, kind, rid, r)
+    return dict(row, on_sftp=other_order)
+
+
+def rubbish_behind_name(self, rid, count):
+    """a listing with one entry, and behind it 200,000 bytes that belong to nothing"""
+    raw = rid + u32(1) + entry('a') + b'r' * 200000
+    raw = bytes([FXP_NAME]) + raw
+    raw = u32(len(raw)) + raw
+    for i in range(0, len(raw), 1000):
+        self.data(raw[i:i + 1000])
+        time.sleep(0.25)
+
+
 def slow_answer_4k(self, rid, count):
     """one answer of 32,000 bytes, four times 1,000 bytes a second"""
     if count > 1:
@@ -1204,8 +1259,11 @@ ROWS_576 = [
     ('crumbs-nothing-in-parts', 'read:timeout=1000', sftp(FXP_READ, nothing_in_parts(3000, 1000)), 'timeout read 3500 11000'),
     ('crumbs-nothing-in-parts-mkdir', 'mkdir:timeout=1000', sftp(FXP_MKDIR, nothing_in_parts(3000, 1000)), 'timeout mkdir 3500 6000'),
     ('crumbs-rubbish-behind-data', 'read:timeout=1000', sftp(FXP_READ, rubbish_behind), 'timeout read 3500 6000'),
-    # a server that takes the data, slowly, and confirms none of them: one write counts, not all that are on their way
-    ('crumbs-taken-not-confirmed', 'download-upload:timeout=1000', slow_line(20000, 4000, confirms=False), 'timeout upload 5000 10000'),
+    ('upload-small-window-4k', 'upload:timeout=1000:up=40000', small_window_4k(), OK),
+    ('upload-first-confirmed-last', 'download-upload:timeout=1000:up=300000', first_confirmed_last(), OK),
+    ('crumbs-rubbish-behind-name', 'readdir:timeout=1000', sftp(FXP_READDIR, rubbish_behind_name), 'timeout readdir 3500 13000'),
+    # a server that takes the data, slowly, and confirms none of them: four writes count, not all that are on their way
+    ('crumbs-taken-not-confirmed', 'download-upload:timeout=1000', slow_line(40000, 4000, confirms=False), 'timeout upload 5000 11000'),
 ]
 
 ROWS_575 = [

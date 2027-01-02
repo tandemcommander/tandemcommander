@@ -11,22 +11,22 @@
 
 **Goal**: FR-001 to FR-004. **Independent test**: the rows of the hostile suite.
 
-- [ ] T003 [US1] Rows for the slow upload, the long answer, parts of empty messages, rubbish behind the data in `src/plugins/sftp/test/hostile_packets_server.py`, `hostile_packets.cpp`
-- [ ] T004 [US1] What the other side has taken counts for both rules (FR-001) in `src/plugins/sftp/sshlink.cpp`, `sshlink.h`
-- [ ] T005 [US1] Answers that are here are taken before each part of an upload (FR-002) in `src/plugins/sftp/sshlink.cpp`
-- [ ] T006 [US1] An answer counts as it comes, at most what it may have (FR-003); a message that is not whole only postpones (FR-004) in `src/plugins/sftp/sshlink.cpp`
-- [ ] T007 [US1] The hostile suite, four runs; a pulled line if it can be made; results in `specs/576-sftp-slow-upload/fix-log.md`
+- [X] T003 [US1] Rows for the slow upload, the long answer, parts of empty messages, rubbish behind the data in `src/plugins/sftp/test/hostile_packets_server.py`, `hostile_packets.cpp`
+- [X] T004 [US1] What the other side has taken counts for both rules (FR-001) in `src/plugins/sftp/sshlink.cpp`, `sshlink.h`
+- [X] T005 [US1] Answers that are here are taken before each part of an upload (FR-002) in `src/plugins/sftp/sshlink.cpp`
+- [X] T006 [US1] An answer counts as it comes, at most what it may have (FR-003); a message that is not whole only postpones (FR-004) in `src/plugins/sftp/sshlink.cpp`
+- [X] T007 [US1] The hostile suite, four runs; a pulled line if it can be made; results in `specs/576-sftp-slow-upload/fix-log.md`
 
 ## Phase 3: User Story 2 - nothing but the chosen files is changed or removed (P1)
 
 **Goal**: FR-005 to FR-008. **Independent test**: `specs/576-sftp-slow-upload/probe/sftp576_probe.ps1`, before and after.
 
-- [ ] T008 [US2] The probe with the exchange at the exact moment in `specs/576-sftp-slow-upload/probe/`, run on the program before the change
-- [ ] T009 [US2] The folder is asked about after its listing (FR-005) in `src/plugins/sftp/operats.cpp`
-- [ ] T010 [US2] The identity of the local file before its removal (FR-006) in `src/plugins/sftp/operats.cpp`
-- [ ] T011 [US2] The last comparison of a resume through the file that is read (FR-007) in `src/plugins/sftp/operats.cpp`
-- [ ] T012 [US2] A partial download of unknown identity stays and is named (FR-008) in `src/plugins/sftp/operats.cpp`
-- [ ] T013 [US2] The probe on the changed program; results in `specs/576-sftp-slow-upload/fix-log.md`
+- [X] T008 [US2] The probe with the exchange at the exact moment in `specs/576-sftp-slow-upload/probe/`, run on the program before the change
+- [X] T009 [US2] The folder is asked about after its listing (FR-005) in `src/plugins/sftp/operats.cpp`
+- [X] T010 [US2] The identity of the local file before its removal (FR-006) in `src/plugins/sftp/operats.cpp`
+- [X] T011 [US2] The last comparison of a resume through the file that is read (FR-007) in `src/plugins/sftp/operats.cpp`
+- [X] T012 [US2] A partial download of unknown identity stays and is named (FR-008) in `src/plugins/sftp/operats.cpp`
+- [X] T013 [US2] The probe on the changed program; results in `specs/576-sftp-slow-upload/fix-log.md`
 
 ## Phase 4: Checks
 
